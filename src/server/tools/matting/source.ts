@@ -1,0 +1,144 @@
+import 'server-only'
+
+import { randomUUID } from 'node:crypto'
+import path from 'node:path'
+
+import { isNil } from 'lodash-es'
+
+import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
+import type { ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+
+import { HttpError } from '../../errors'
+import { resolveMediaRef } from '../../fs/media-ref'
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { readEditStack } from '../../repos/edit-stacks'
+import { imageOutputFile, loadImage } from '../../repos/images'
+
+export interface SourceImage {
+  recordId: string
+  file: string
+  ref: string
+  width: number
+  height: number
+  hasAlpha: boolean
+  parentVersionId: string | null
+}
+
+interface SavedOutputParams {
+  outputs: ImageOutput[]
+  outputId: string | undefined
+}
+
+function isRecordSource(source: ToolSource): source is ToolRecordSource {
+  return 'recordKind' in source
+}
+
+function findSavedOutput(params: SavedOutputParams): ImageSavedOutput {
+  const { outputs, outputId } = params
+
+  const saved = outputs.filter((output): output is ImageSavedOutput => {
+    return output.status === 'saved'
+  })
+
+  let found: ImageSavedOutput | undefined
+
+  if (isNil(outputId)) {
+    found = saved[0]
+  } else {
+    found = saved.find((output) => {
+      return output.id === outputId
+    })
+  }
+
+  if (isNil(found)) {
+    throw new HttpError(404, 'Saved image not found')
+  }
+
+  return found
+}
+
+function resolveVersion(
+  outputId: string | undefined,
+  versions: EditVersion[],
+): EditVersion | undefined {
+  if (isNil(outputId)) {
+    return undefined
+  }
+
+  return versions.find((entry) => {
+    return entry.id === outputId && entry.status === 'completed'
+  })
+}
+
+/**
+ * Resolves the saved output, or an edit version when its id is selected.
+ */
+export async function resolveSource(source: ToolSource): Promise<SourceImage> {
+  if (!isRecordSource(source)) {
+    throw new HttpError(400, 'Remove background works on history images only')
+  }
+
+  if (source.recordKind !== 'image') {
+    throw new HttpError(400, 'Remove background works on images only')
+  }
+
+  const record = await loadImage(source.recordId)
+
+  if (isNil(record)) {
+    throw new HttpError(404, 'Record not found')
+  }
+
+  const stack = await readEditStack(record.id)
+  const version = resolveVersion(source.outputId, stack?.versions ?? [])
+
+  if (!isNil(version)) {
+    const resolved = await resolveMediaRef(version.file.split('/'))
+
+    return {
+      recordId: record.id,
+      file: resolved.absolutePath,
+      ref: resolved.ref,
+      width: version.width,
+      height: version.height,
+      hasAlpha: version.hasAlpha,
+      parentVersionId: version.id,
+    }
+  }
+
+  const output = findSavedOutput({ outputs: record.outputs, outputId: source.outputId })
+  const file = imageOutputFile(output)
+
+  if (isNil(file)) {
+    throw new HttpError(404, 'Saved image file not found')
+  }
+
+  const metadata = await sharpQueue.run(() => {
+    return sharp(file, SHARP_INPUT_OPTIONS).metadata()
+  })
+
+  return {
+    recordId: record.id,
+    file,
+    ref: `images/${path.basename(output.file)}`,
+    width: output.width,
+    height: output.height,
+    hasAlpha: metadata.hasAlpha ?? false,
+    parentVersionId: null,
+  }
+}
+
+export function rootVersion(source: SourceImage): EditVersion {
+  return {
+    id: randomUUID(),
+    parentId: null,
+    toolId: 'original',
+    file: source.ref,
+    width: source.width,
+    height: source.height,
+    hasAlpha: source.hasAlpha,
+    label: 'Original',
+    createdAt: new Date().toISOString(),
+    status: 'completed',
+  }
+}

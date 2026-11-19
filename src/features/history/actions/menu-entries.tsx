@@ -10,6 +10,7 @@ import {
   Pencil,
   RefreshCw,
   RotateCcw,
+  Scissors,
   Sparkles,
   Square,
   Trash2,
@@ -30,6 +31,7 @@ export interface MenuActions {
   onCopySeed: () => void
   onExportVersions: () => void
   onUpscale: () => void
+  onRemoveBackground: () => void
 }
 
 interface MenuEntriesParams {
@@ -117,6 +119,12 @@ function editEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
           label: 'Upscale',
           icon: <Sparkles size={14} aria-hidden />,
           onSelect: actions.onUpscale,
+        },
+        {
+          key: 'remove-background',
+          label: 'Remove background',
+          icon: <Scissors size={14} aria-hidden />,
+          onSelect: actions.onRemoveBackground,
         },
       ],
     },

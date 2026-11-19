@@ -8,12 +8,13 @@ import { videoRecordAspect } from '@/core/media/aspect'
 import { aspectSize, parseAspect } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { GenerationRecord, RecordOutput } from '@/core/schemas/generation-record'
 import type {
   ImageOutput,
   ImageOutputStatus,
   ImageRecord,
   ImageRecordStatus,
+  ImageSavedOutput,
 } from '@/core/schemas/image-record'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { downloadMediaUrl, mediaUrl, thumbUrl } from '@/lib/api/media-urls'
@@ -211,6 +212,26 @@ const costOf = (record: ImageRecord): number => {
   return total / imageShareCount(record)
 }
 
+function hasCoverAlpha(record: ImageRecord | GenerationRecord): boolean {
+  return record.edits?.hasAlpha ?? false
+}
+
+interface ItemAlphaParams {
+  record: ImageRecord | GenerationRecord
+  cover: string | null
+  output: ImageSavedOutput | RecordOutput | null
+}
+
+function itemHasAlpha(params: ItemAlphaParams): boolean {
+  const { record, cover, output } = params
+
+  if (!isNil(cover)) {
+    return hasCoverAlpha(record)
+  }
+
+  return output?.hasAlpha ?? false
+}
+
 function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridItem {
   const base = {
     id: output.id,
@@ -238,6 +259,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       mediaSrc: '',
       cover: null,
       versionCount: recordVersionCount(record),
+      hasAlpha: hasCoverAlpha(record),
     }
   }
 
@@ -252,6 +274,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       mediaSrc: '',
       cover: null,
       versionCount: recordVersionCount(record),
+      hasAlpha: hasCoverAlpha(record),
     }
   }
 
@@ -268,6 +291,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     mediaSrc: imageMediaSrc(ref),
     cover,
     versionCount: recordVersionCount(record),
+    hasAlpha: itemHasAlpha({ record, cover, output }),
   }
 }
 
@@ -287,6 +311,7 @@ function placeholderItem(record: ImageRecord, index: number): ImageGridItem {
     mediaSrc: '',
     cover: null,
     versionCount: recordVersionCount(record),
+    hasAlpha: hasCoverAlpha(record),
     modelTitle: record.preset.title,
     prompt: record.input.prompt,
     costUsd: costOf(record),
@@ -311,6 +336,7 @@ export function videoItem(record: GenerationRecord): VideoGridItem {
     mediaSrc: videoSrc(record),
     cover: recordCover(record),
     versionCount: recordVersionCount(record),
+    hasAlpha: itemHasAlpha({ record, cover: recordCover(record), output: record.output ?? null }),
     modelTitle: record.preset.title,
     prompt: canonicalPrompt(record),
     costUsd: record.cost.actualUsd ?? record.cost.estimatedUsd,

@@ -218,6 +218,6 @@ describe('edit delete rules', () => {
     const child = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
     const stack = { recordId: 'record-1', coverId: 'v2', versions: [root, child] }
 
-    expect(editStackSummary(stack)).toEqual({ count: 2, coverId: 'v2' })
+    expect(editStackSummary(stack)).toEqual({ count: 2, coverId: 'v2', hasAlpha: false })
   })
 })

@@ -106,6 +106,7 @@ export async function startServer(options = {}) {
     REMOTE_MOCK: '1',
     CUSTOM_ENDPOINT_MOCK: '1',
     UPSCALE_MOCK: '1',
+    MATTING_MOCK: '1',
     E2E: '1',
     NODE_ENV: 'production',
     FFMPEG_PATH: ffmpeg,
@@ -117,7 +118,15 @@ export async function startServer(options = {}) {
     delete env.APP_TOKEN_FILE
     delete env.UPAI_DESKTOP
   } else {
-    env.APP_TOKEN = TOKEN
+    const sessionFile = path.join(storageRoot, 'desktop-session.json')
+
+    await fs.writeFile(
+      sessionFile,
+      JSON.stringify({ token: TOKEN, parentSecret: TOKEN, bootNonce: 'e2e' }),
+      { mode: 0o600 },
+    )
+    env.APP_TOKEN_FILE = sessionFile
+    env.UPAI_DESKTOP = '1'
   }
 
   const { command, args } = startCommand()
@@ -205,7 +214,17 @@ export async function startServer(options = {}) {
     await stopChild({ child })
   }
 
-  return { baseUrl, port, storageRoot, logs, api, stop, token: sessionToken, sessionUrl }
+  return {
+    baseUrl,
+    port,
+    storageRoot,
+    logs,
+    api,
+    stop,
+    token: sessionToken,
+    parentSecret: browserMode ? '' : TOKEN,
+    sessionUrl,
+  }
 }
 
 /** Polls the record route until `predicate` accepts the record with `id`. */

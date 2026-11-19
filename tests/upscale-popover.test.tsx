@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { UpscalePopover, type UpscaleRunChoice } from '@/features/tools/upscale-popover'
+import { type UpscaleRunChoice } from '@/features/tools/upscale-panel'
+import { UpscalePopover } from '@/features/tools/upscale-popover'
 
 import { imageItem } from './helpers/image-details-fixture'
 

@@ -5,6 +5,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { getPreset } from '@/core/presets'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { requestRemoveBackground } from '@/features/tools/matting-action'
 import { requestUpscale } from '@/features/tools/upscale-request'
 import { cn } from '@/lib/cn'
 import {
@@ -80,7 +81,25 @@ function deleteCopy(isVideo: boolean): DeleteCopy {
   }
 }
 
-/** Record actions: frame capture, reference copy, clipboard, reveal, delete. */
+interface OpenImageToolParams {
+  image: ImageGridItem | null
+  request: (outputId: string) => void
+}
+
+function openImageTool(params: OpenImageToolParams): void {
+  const { image, request } = params
+
+  if (isNil(image)) {
+    return
+  }
+
+  request(image.id)
+  useHistoryViewerStore.getState().open(image.id)
+}
+
+/**
+ * Record actions: frame capture, reference copy, clipboard, reveal, delete.
+ */
 export function MoreMenu(props: MoreMenuProps) {
   const { item, className, variant = 'overlay' } = props
   const isCompact = props.isCompact === true
@@ -108,12 +127,11 @@ export function MoreMenu(props: MoreMenuProps) {
   }
 
   const handleUpscale = () => {
-    if (isNil(image)) {
-      return
-    }
+    openImageTool({ image, request: requestUpscale })
+  }
 
-    requestUpscale(image.id)
-    useHistoryViewerStore.getState().open(image.id)
+  const handleRemoveBackground = () => {
+    openImageTool({ image, request: requestRemoveBackground })
   }
 
   const actions = useMoreMenuActions({
@@ -122,6 +140,7 @@ export function MoreMenu(props: MoreMenuProps) {
     onRegenerate: regenerateDialog.on,
     onRemove: handleRemove,
     onUpscale: handleUpscale,
+    onRemoveBackground: handleRemoveBackground,
   })
 
   const entries = menuEntries({

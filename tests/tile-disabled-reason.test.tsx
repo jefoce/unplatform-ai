@@ -28,6 +28,7 @@ const ITEM: GridItem = {
   mediaSrc: '/api/media/images/a.png',
   cover: null,
   versionCount: 0,
+  hasAlpha: false,
   modelTitle: 'Fixture',
   prompt: 'a cat',
   costUsd: 0.01,

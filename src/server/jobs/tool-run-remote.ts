@@ -146,11 +146,14 @@ function kindOf(job: UpaiJob): MediaKind {
   return 'image'
 }
 
-function outputsOf(job: UpaiJob): ToolOutput[] {
+function outputsOf(record: ToolRecord, job: UpaiJob): ToolOutput[] {
   const kind = kindOf(job)
 
   return (job.urls ?? []).map((file, index) => {
-    return { index, kind, file, role: 'primary' }
+    const isExtraMattingOutput = record.role === 'remove_background' && index > 0
+    const role = isExtraMattingOutput ? 'mask' : 'primary'
+
+    return { index, kind, file, role }
   })
 }
 
@@ -195,7 +198,7 @@ async function runJob(params: ToolJobParams): Promise<void> {
       ...current,
       status: 'saving',
       progress: 100,
-      outputs: outputsOf(job),
+      outputs: outputsOf(record, job),
       cost: { ...current.cost, actualUsd: job.usage.cost },
     }
   })

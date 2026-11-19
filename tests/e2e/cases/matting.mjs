@@ -1,0 +1,207 @@
+import path from 'node:path'
+
+import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+
+const WAIT_MS = 30_000
+
+function tileOf(outputId) {
+  return `#history-item-${outputId}`
+}
+
+function alphaStatsScript() {
+  return `(async () => {
+    const image = document.querySelector('[data-matting-preview] img')
+    if (image === null || !image.complete || image.naturalWidth === 0) return null
+    const canvas = document.createElement('canvas')
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    const context = canvas.getContext('2d')
+    context.drawImage(image, 0, 0)
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let total = 0
+    let partial = 0
+    for (let index = 3; index < data.length; index += 4) {
+      const value = data[index]
+      total += value
+      if (value > 0 && value < 255) partial += 1
+    }
+    return { total, partial, src: image.src }
+  })()`
+}
+
+function clickHardEdgeScript() {
+  return `(() => {
+    const node = [...document.querySelectorAll('[data-matting-popover] [role="radio"]')].find((entry) => entry.innerText.includes('Hard edge'))
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`
+}
+
+function parentHeaders(server) {
+  return {
+    'x-unplatform-ai-parent': server.parentSecret,
+  }
+}
+
+async function exportStatus(context, record, output, target) {
+  const { server } = context
+
+  const grant = await fetch(`${server.baseUrl}/api/system/export-path`, {
+    method: 'POST',
+    headers: {
+      cookie: `upai_session=${server.token}`,
+      'content-type': 'application/json',
+      'sec-fetch-site': 'same-origin',
+      ...parentHeaders(server),
+    },
+    body: JSON.stringify({ path: target }),
+  })
+
+  if (!grant.ok) {
+    throw new Error(`Export grant failed with ${String(grant.status)}`)
+  }
+
+  const response = await fetch(
+    `${server.baseUrl}/api/images/${record.id}/outputs/${output.id}/export`,
+    {
+      method: 'POST',
+      headers: {
+        cookie: `upai_session=${server.token}`,
+        'content-type': 'application/json',
+        'sec-fetch-site': 'same-origin',
+        ...parentHeaders(server),
+      },
+      body: JSON.stringify({ path: target }),
+    },
+  )
+
+  return { status: response.status, text: await response.text() }
+}
+
+async function mattingCase(context) {
+  const { driver, server, width } = context
+  const record = await seedImage(server, `e2e matting ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const tile = tileOf(output.id)
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(tile)})`,
+      WAIT_MS,
+      'the seeded image tile',
+    )
+
+    await driver.click(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+
+    await driver.clickLabel('Tools')
+    await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+
+    await driver.click('[data-tools-menu] [data-matting-source="builtin"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-matting-popover]')`,
+      WAIT_MS,
+      'the background remover panel',
+    )
+
+    await driver.click('[data-matting-popover] [data-matting-run]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-matting-preview] img')`,
+      WAIT_MS,
+      'the transparent preview',
+    )
+
+    await driver.waitFor(
+      `(() => {
+        const badge = document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})
+        return badge !== null && badge.innerText.trim() === '2'
+      })()`,
+      WAIT_MS,
+      'the two-version badge',
+    )
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`${tile} [data-alpha-checker]`)})`,
+      WAIT_MS,
+      'the checkerboard behind the cover thumb',
+    )
+
+    const stack = await server.api(`/api/edits/${record.id}`)
+    const cover = stack.versions.find((entry) => {
+      return entry.id === stack.coverId
+    })
+
+    if (cover === undefined || !cover.hasAlpha) {
+      throw new Error(`The stack cover has no alpha: ${JSON.stringify(cover)}`)
+    }
+
+    const imageRecord = await server.api(`/api/images/${record.id}`)
+
+    if (imageRecord.edits?.hasAlpha !== true) {
+      throw new Error(`The record summary has no alpha: ${JSON.stringify(imageRecord.edits)}`)
+    }
+
+    const soft = await driver.evaluate(alphaStatsScript())
+
+    if (soft === null || soft.partial === 0) {
+      throw new Error(`The soft preview has no partial alpha: ${JSON.stringify(soft)}`)
+    }
+
+    const toggled = await driver.evaluate(clickHardEdgeScript())
+
+    if (!toggled) {
+      throw new Error('The Hard edge toggle is missing')
+    }
+
+    await driver.waitFor(
+      `${alphaStatsScript()}.then((stats) => stats !== null && stats.src !== ${JSON.stringify(soft.src)} && stats.partial === 0)`,
+      WAIT_MS,
+      'the hard edge preview',
+    )
+
+    const hard = await driver.evaluate(alphaStatsScript())
+
+    if (hard === null || hard.partial !== 0) {
+      throw new Error(`The hard preview still has partial alpha: ${JSON.stringify(hard)}`)
+    }
+
+    const jpeg = path.join(server.storageRoot, 'matting-export.jpg')
+    const jpegResult = await exportStatus(context, record, output, jpeg)
+
+    if (jpegResult.status !== 400 || !jpegResult.text.includes('transparency')) {
+      throw new Error(`JPEG export was ${String(jpegResult.status)} ${jpegResult.text}`)
+    }
+
+    const png = path.join(server.storageRoot, 'matting-export.png')
+    const pngResult = await exportStatus(context, record, output, png)
+
+    if (pngResult.status !== 201) {
+      throw new Error(`PNG export was ${String(pngResult.status)} ${pngResult.text}`)
+    }
+
+    console.log(
+      `matting ${String(width)}: badge 2, alpha ${String(soft.partial)} partial, hard binary, JPEG refused, PNG saved`,
+    )
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+export const mattingCases = [
+  {
+    name: 'tools/matting',
+    run: mattingCase,
+  },
+]

@@ -30,6 +30,7 @@ export type EditStack = z.infer<typeof EditStackSchema>
 export const EditsSummarySchema = z.object({
   count: z.number().int().min(0),
   coverId: z.string().min(1),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type EditsSummary = z.infer<typeof EditsSummarySchema>

@@ -8,6 +8,7 @@ import { cancelImageGrace } from '../actions/image-actions'
 import { endpointOfflineView, imageStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { useImageRecordOffline } from '../status/use-record-offline'
+import { AlphaChecker } from './AlphaChecker'
 
 interface ImageTileMediaProps {
   item: ImageGridItem
@@ -36,5 +37,17 @@ export function ImageTileMedia(props: ImageTileMediaProps) {
     return <StatusOverlay view={view} fill className={radius} />
   }
 
-  return <RetryImage src={thumbSrc} alt="" className={cn('size-full object-cover', radius)} />
+  const image = (
+    <RetryImage
+      src={thumbSrc}
+      alt=""
+      className={cn('relative z-10 size-full object-cover', radius)}
+    />
+  )
+
+  if (!item.hasAlpha) {
+    return image
+  }
+
+  return <AlphaChecker className={cn('size-full', radius)}>{image}</AlphaChecker>
 }

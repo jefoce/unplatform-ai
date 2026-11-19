@@ -14,6 +14,7 @@ import { imageFirstCases } from './cases/image-first.mjs'
 import { landmarkCases } from './cases/landmarks.mjs'
 import { layoutCases } from './cases/layout.mjs'
 import { likeCases } from './cases/like.mjs'
+import { mattingCases } from './cases/matting.mjs'
 import { menuCases } from './cases/menu.mjs'
 import { modelsCases } from './cases/models.mjs'
 import { motionCases } from './cases/motion.mjs'
@@ -55,6 +56,7 @@ const CASES = [
   ...editStackCases,
   ...feedCases,
   ...likeCases,
+  ...mattingCases,
   ...failureCases,
   ...selectionCases,
   ...sessionCases,

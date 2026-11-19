@@ -36,6 +36,23 @@ export const UPSCALE_TILE_OVERLAP_PX = 32
 export const UPSCALE_SESSION_IDLE_MS = 5 * 60_000
 
 /**
+ * Matting input side.
+ * RMBG-1.4 takes a square 1024 px tensor.
+ */
+export const MATTING_MODEL_SIDE_PX = 1024
+
+/**
+ * Alpha cut point for the hard edge mode.
+ */
+export const MATTING_ALPHA_THRESHOLD = 0.5
+
+/**
+ * CoreML keeps about 2.7 GB for a warm RMBG session.
+ * Drop it when idle.
+ */
+export const MATTING_SESSION_IDLE_MS = 5 * 60_000
+
+/**
  * Version depth after which the edit strip flattens its branches.
  * Depth 1 is the original. Depth 3 rows render at the root with a note.
  */

@@ -301,5 +301,13 @@ function fallbackCoverId(versions: readonly EditVersion[]): string {
  * Shape written into the record file next to the stack on disk.
  */
 export function editStackSummary(stack: EditStack): EditsSummary {
-  return { count: stack.versions.length, coverId: stack.coverId }
+  const cover = stack.versions.find((version) => {
+    return version.id === stack.coverId
+  })
+
+  return {
+    count: stack.versions.length,
+    coverId: stack.coverId,
+    hasAlpha: cover?.hasAlpha ?? false,
+  }
 }

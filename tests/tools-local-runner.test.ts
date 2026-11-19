@@ -180,7 +180,7 @@ describe('runLocalTool', () => {
     const toolId = randomUUID()
 
     await tools.saveTool(
-      toolRecord({ toolId, role: 'remove_background', ...card, inputs: { edge: 'hard' } }),
+      toolRecord({ toolId, role: 'segment', ...card, inputs: { points: [], boxes: [] } }),
     )
 
     await runLocalTool(toolId, new AbortController().signal)
@@ -188,7 +188,7 @@ describe('runLocalTool', () => {
     const saved = await tools.getTool(toolId)
 
     expect(saved?.status).toBe('failed')
-    expect(saved?.error).toBe('The remove background tool is not implemented yet')
+    expect(saved?.error).toBe('The segment tool is not implemented yet')
   })
 })
 

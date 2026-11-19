@@ -106,6 +106,7 @@ const RecordOutputSchema = z.object({
   height: z.number().optional(),
   durationSec: z.number().optional(),
   bytes: z.number().optional(),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type RecordOutput = z.infer<typeof RecordOutputSchema>

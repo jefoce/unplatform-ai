@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 const TOOL_EDGE_MODES = ['soft', 'hard'] as const
 
+export type ToolEdgeMode = (typeof TOOL_EDGE_MODES)[number]
+
 const ToolPointSchema = z.object({
   x: z.number().min(0),
   y: z.number().min(0),

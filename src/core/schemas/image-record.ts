@@ -50,6 +50,7 @@ const ImageSavedOutputSchema = ImageOutputBaseSchema.extend({
   bytes: z.number(),
   favorite: z.boolean(),
   seed: z.number().nullable().default(null),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type ImageSavedOutput = z.infer<typeof ImageSavedOutputSchema>

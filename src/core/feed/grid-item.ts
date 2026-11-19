@@ -28,6 +28,7 @@ export interface GridItem {
    */
   cover: string | null
   versionCount: number
+  hasAlpha: boolean
   modelTitle: string
   prompt: string
   costUsd: number | null

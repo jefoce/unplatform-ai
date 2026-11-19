@@ -8,6 +8,8 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/Button'
 
+import { EditStripThumb } from './EditStripThumb'
+
 interface EditStripRowProps {
   row: EditTreeRow
   isCover: boolean
@@ -42,11 +44,12 @@ export function EditStripRow(props: EditStripRowProps) {
       data-edit-cover={Boolean(isCover)}
       data-edit-status={version.status}
       className={cn(
-        'flex items-center gap-1.5 rounded-lg px-2 py-1.5',
+        'group/row flex items-center gap-1.5 rounded-lg px-2 py-1.5',
         row.indent > 0 && 'ml-4',
         isCover && 'bg-white/5',
       )}
     >
+      {isCompleted && <EditStripThumb version={version} />}
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass)} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-fg">{row.label}</p>

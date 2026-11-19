@@ -7,6 +7,20 @@ function tileOf(outputId) {
   return `#history-item-${outputId}`
 }
 
+async function chooseUpscale(driver) {
+  const result = await driver.evaluate(`(() => {
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === 'Upscale')
+    if (item === undefined) return { found: false }
+    if (item.disabled) return { found: true, disabled: true, text: item.innerText }
+    item.click()
+    return { found: true, clicked: true }
+  })()`)
+
+  if (!result.clicked) {
+    throw new Error(`Upscale menu item not usable: ${JSON.stringify(result)}`)
+  }
+}
+
 function pickTargetScript(target) {
   return `(() => {
     const node = [...document.querySelectorAll('[data-upscale-popover] [role="radio"]')].find((entry) => entry.innerText.trim().startsWith(${JSON.stringify(target)}))
@@ -43,6 +57,10 @@ async function upscaleCase(context) {
     await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
 
     await driver.clickLabel('Tools')
+    await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+
+    await chooseUpscale(driver)
+
     await driver.waitFor(
       `window.__e2e.exists('[data-upscale-popover]')`,
       WAIT_MS,
@@ -63,6 +81,14 @@ async function upscaleCase(context) {
     )
 
     await driver.clickLabel('Tools')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tools-menu]')`,
+      WAIT_MS,
+      'the Tools menu again',
+    )
+
+    await chooseUpscale(driver)
+
     await driver.waitFor(
       `window.__e2e.exists('[data-upscale-popover]')`,
       WAIT_MS,

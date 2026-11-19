@@ -1,4 +1,5 @@
 import type { EditStack } from '@/core/schemas/edit-stack'
+import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
 
 import { withQuery } from './query'
@@ -56,6 +57,30 @@ interface DetachEditVersionParams {
 
 export interface DetachEditVersionResult {
   recordId: string
+}
+
+interface SetEditVersionEdgeParams {
+  recordId: string
+  versionId: string
+  edge: ToolEdgeMode
+}
+
+export interface EditVersionEdgeResult {
+  file: string
+  edge: ToolEdgeMode
+}
+
+/**
+ * Rebuilds one alpha version from its stored mask.
+ * @public
+ */
+export function setEditVersionEdge(
+  params: SetEditVersionEdgeParams,
+): Promise<EditVersionEdgeResult> {
+  const { recordId, versionId, edge } = params
+  const url = `${editStackKey(recordId)}/versions/${encodeURIComponent(versionId)}/alpha`
+
+  return apiPost<EditVersionEdgeResult>(url, { edge })
 }
 
 /**
