@@ -85,8 +85,12 @@ export function WorkspaceIsland() {
       data-island="true"
       data-scrolled={dataScrolled}
       className={cn(ISLAND_CLASSES, opacityClasses)}
+      data-landmark="workspace-island"
     >
-      <div className={cn(SURFACE_CLASSES, 'w-80 shrink-0 items-center justify-between')}>
+      <div
+        className={cn(SURFACE_CLASSES, 'w-80 shrink-0 items-center justify-between')}
+        data-landmark="island-tabs"
+      >
         <SegmentedTabs
           options={WORKSPACE_TAB_OPTIONS}
           value={tab}
@@ -98,6 +102,7 @@ export function WorkspaceIsland() {
           <button
             type="button"
             aria-label={settingsLabel}
+            data-landmark="island-settings"
             onClick={handleOpenSettings}
             className="relative inline-flex size-7 items-center justify-center rounded-lg border border-white/8 bg-white/2 text-fg-2 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg"
           >
@@ -112,8 +117,11 @@ export function WorkspaceIsland() {
           <CreditsBadge />
         </div>
       </div>
-      <div className={cn(SURFACE_CLASSES, 'gap-2')}>
-        <div className="flex h-9 shrink-0 items-center gap-2 rounded-control bg-page-2 px-1">
+      <div className={cn(SURFACE_CLASSES, 'gap-2')} data-landmark="island-view-controls">
+        <div
+          className="flex h-9 shrink-0 items-center gap-2 rounded-control bg-page-2 px-1"
+          data-landmark="island-zoom-view"
+        >
           <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
           <ViewToggle views={IMAGE_VIEWS} view={view} onViewChange={handleViewChange} />
         </div>

@@ -24,6 +24,8 @@ interface ImagePromptControlsProps {
   warnings: ValidationIssue[]
 }
 
+const CONTROLS_CLASSES = 'flex min-w-0 items-center gap-1 overflow-x-auto'
+
 /** Prompt field and scrolling settings row beside the generate button. */
 export function ImagePromptControls(props: ImagePromptControlsProps) {
   const { preset } = props
@@ -71,8 +73,8 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
   const clear = useClearImageDraft()
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      <div data-image-prompt-input className="relative">
+    <div className="flex min-w-0 flex-1 flex-col gap-3" data-landmark="prompt-controls">
+      <div data-image-prompt-input className="relative" data-landmark="prompt-input">
         <PromptField
           value={prompt}
           onChange={setPrompt}
@@ -90,10 +92,11 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
         />
       </div>
 
-      <div data-image-controls className="flex min-w-0 items-center gap-1 overflow-x-auto">
+      <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
         <button
           type="button"
           data-add-reference
+          data-landmark="image-add-reference"
           aria-label="Add references"
           onClick={openReferencePicker}
           className={BAR_ICON_CLASSES}

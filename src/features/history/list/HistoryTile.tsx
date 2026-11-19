@@ -152,6 +152,7 @@ export function HistoryTile(props: HistoryTileProps) {
       className={cn(BASE_CLASSES, cursorClass, radius, SIZE_CLASSES[variant])}
       style={tileStyle}
       data-compact={compactAttr}
+      data-landmark="history-tile"
     >
       {item.canSelect && (
         <SelectionCheckbox id={item.id} label={selectionLabel(item)} isCompact={isCompact} />

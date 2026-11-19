@@ -10,6 +10,7 @@ import { detailsCases } from './cases/details.mjs'
 import { failureCases } from './cases/failure.mjs'
 import { feedCases } from './cases/feed.mjs'
 import { imageFirstCases } from './cases/image-first.mjs'
+import { landmarkCases } from './cases/landmarks.mjs'
 import { layoutCases } from './cases/layout.mjs'
 import { likeCases } from './cases/like.mjs'
 import { menuCases } from './cases/menu.mjs'
@@ -41,6 +42,7 @@ let outbound = 0
 
 const CASES = [
   ...imageFirstCases,
+  ...landmarkCases,
   ...cardActionsCases,
   ...cspCases,
   ...creditsCases,

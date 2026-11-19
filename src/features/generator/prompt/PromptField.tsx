@@ -124,7 +124,7 @@ export function PromptField(props: PromptFieldProps) {
   const editor = (
     <PromptMentionsProvider mentions={mentions}>
       <LexicalExtensionComposer key={editorKey} extension={EDITOR_EXTENSION} contentEditable={null}>
-        <div className="relative" data-prompt-editor>
+        <div className="relative" data-prompt-editor data-landmark="prompt-editor">
           <PlainTextPlugin
             contentEditable={<ContentEditable aria-label="Prompt" className={contentClass} />}
             placeholder={<p className={placeholderClass}>{placeholder}</p>}

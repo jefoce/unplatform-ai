@@ -242,7 +242,7 @@ export function GenerateButton(props: GenerateButtonProps) {
 
   return (
     <Tooltip content={tooltipText({ isDisabled, error, hint })}>
-      <span className={WRAPPER_CLASSES[variant]}>
+      <span className={WRAPPER_CLASSES[variant]} data-landmark="generate-action">
         <button
           type="button"
           onClick={props.onGenerate}

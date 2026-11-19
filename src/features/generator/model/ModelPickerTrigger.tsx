@@ -37,6 +37,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         <button
           type="button"
           data-model-chip
+          data-landmark="image-model-chip"
           className={cn(
             'flex shrink-0 items-center gap-1.5 px-2.5 text-left hover:bg-white/10',
             BAR_CONTROL_CLASSES,

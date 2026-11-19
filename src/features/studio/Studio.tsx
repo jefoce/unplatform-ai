@@ -58,7 +58,7 @@ export function Studio() {
   return (
     <EndpointsStatusProvider>
       <JobWatcher imageRecords={imageWorkspace.records}>
-        <main className={layout}>
+        <main className={layout} data-landmark="studio-main">
           {isImage && (
             <ImageWorkspace
               {...imageWorkspace}

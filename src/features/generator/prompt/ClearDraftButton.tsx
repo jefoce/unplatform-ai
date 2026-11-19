@@ -41,6 +41,7 @@ export function ClearDraftButton(props: ClearDraftButtonProps) {
       <button
         type="button"
         data-clear-draft
+        data-landmark="clear-draft"
         aria-label="Clear prompt and inputs"
         disabled={isDisabled}
         onClick={handleClear}

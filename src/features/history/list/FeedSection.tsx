@@ -55,6 +55,8 @@ interface ToolbarSlotParams {
   toolbar: ReactNode
 }
 
+const SECTION_CLASSES = 'relative flex h-full min-h-0 flex-col overflow-hidden'
+
 /** Toolbar in the flow, or floating over the scroll area in its shell frame. */
 function toolbarSlot(params: ToolbarSlotParams): ReactNode {
   const { placement, toolbar } = params
@@ -65,7 +67,11 @@ function toolbarSlot(params: ToolbarSlotParams): ReactNode {
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-30">
-      <div className={SHELL_FRAME} style={{ paddingTop: IMAGE_ISLAND_TOP_PX }}>
+      <div
+        className={SHELL_FRAME}
+        style={{ paddingTop: IMAGE_ISLAND_TOP_PX }}
+        data-landmark="island-frame"
+      >
         {toolbar}
       </div>
     </div>
@@ -155,7 +161,7 @@ export function FeedSection(props: FeedSectionProps) {
   }
 
   return (
-    <section id={props.sectionId} className="relative flex h-full min-h-0 flex-col overflow-hidden">
+    <section id={props.sectionId} className={SECTION_CLASSES} data-landmark="feed-section">
       <FeedScrollContext.Provider value={isScrolled}>
         {toolbarSlot({ placement, toolbar: props.toolbar })}
       </FeedScrollContext.Provider>
@@ -164,6 +170,7 @@ export function FeedSection(props: FeedSectionProps) {
         className={scrollClasses(isOverlay, paddingClass)}
         style={scrollStyle(isOverlay)}
         onScroll={handleScroll}
+        data-landmark="feed-scroll"
       >
         <FeedContent
           items={items}

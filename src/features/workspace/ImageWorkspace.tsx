@@ -51,7 +51,7 @@ export function ImageWorkspace(props: ImageWorkspaceProps) {
   const pageKey = imagePageKey(filters)
 
   return (
-    <div className="h-full" data-image-page-key={pageKey}>
+    <div className="h-full" data-image-page-key={pageKey} data-landmark="image-workspace">
       <FeedSection
         items={items}
         isLoading={isLoading}

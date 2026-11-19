@@ -141,13 +141,23 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
   }
 
   return (
-    <div data-image-prompt-bar className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-      <div ref={barRef} className="w-full max-w-220">
-        <div className="rounded-panel bg-surface p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]">
-          <div className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-3">
+    <div
+      data-image-prompt-bar
+      data-landmark="image-prompt-bar"
+      className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
+    >
+      <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
+        <div
+          className="rounded-panel bg-surface p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]"
+          data-landmark="prompt-bar-surface"
+        >
+          <div
+            className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-3"
+            data-landmark="prompt-bar-body"
+          >
             <ImageReferences isUploadsLoading={isUploadsLoading} />
 
-            <div className="flex min-w-0 items-end gap-3">
+            <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
               <ImagePromptControls preset={preset} onSubmit={handleGenerate} warnings={warnings} />
 
               <GenerateButton

@@ -75,6 +75,7 @@ export function MasonryGrid(props: MasonryGridProps) {
       className="relative w-full"
       style={{ height: totalHeight }}
       data-grid-width={width}
+      data-landmark="feed-grid"
     >
       {visibleRows.map((row) => {
         return row.items.map((tile) => {
