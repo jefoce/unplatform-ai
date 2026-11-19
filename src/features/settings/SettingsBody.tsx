@@ -14,6 +14,7 @@ import { CustomEndpointSection } from './CustomEndpointSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
+import { StorageSection } from './storage-section'
 import type { SettingsDraft } from './use-settings-draft'
 
 const STORAGE_DESCRIPTION = 'optional: needed for video/audio refs on some models'
@@ -116,6 +117,8 @@ export function SettingsBody(props: SettingsBodyProps) {
           />
         )
       })}
+
+      <StorageSection sectionRef={sectionRefs.storage} />
 
       {appSection}
     </>

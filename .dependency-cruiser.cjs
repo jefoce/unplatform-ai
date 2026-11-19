@@ -91,10 +91,17 @@ module.exports = {
       to: { path: '^src/features/(?!player/)' },
     },
     {
-      name: 'settings-is-leaf',
+      name: 'settings-uses-models',
       severity: 'error',
       from: { path: '^src/features/settings/' },
-      to: { path: '^src/features/(?!settings/)' },
+      to: { path: '^src/features/(?!settings/|models/)' },
+    },
+    {
+      name: 'models-is-leaf',
+      severity: 'error',
+      comment: 'The model manager imports lib, core and ui only.',
+      from: { path: '^src/features/models/' },
+      to: { path: '^src/features/(?!models/)' },
     },
     {
       name: 'updates-is-leaf',

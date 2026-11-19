@@ -6,6 +6,8 @@ export const REMOTE_STATUS_KEY = '/api/remote/status'
 export const CREDITS_KEY = '/api/credits'
 export const SECRETS_KEY = '/api/settings/secrets'
 export const MODELS_KEY = '/api/models'
+export const BUILTIN_MODELS_KEY = '/api/models/builtin'
+export const STORAGE_KEY = '/api/storage'
 export const ENDPOINTS_KEY = '/api/endpoints'
 export const HISTORY_FACETS_PATH = '/api/history/facets'
 export const IMAGES_KEY = '/api/images'
@@ -19,6 +21,18 @@ export const IMAGE_ESTIMATE_URL = '/api/images/estimate'
 
 export type GenerationEstimateKey = readonly [string, string]
 export type ImageEstimateKey = readonly [string, string]
+
+export function modelPath(id: string): string {
+  return `${BUILTIN_MODELS_KEY}/${encodeURIComponent(id)}`
+}
+
+export function modelDownloadPath(id: string): string {
+  return `${modelPath(id)}/download`
+}
+
+export function modelCancelPath(id: string): string {
+  return `${modelPath(id)}/cancel`
+}
 
 export function toolKey(id: string): string {
   return `${TOOLS_KEY}/${id}`

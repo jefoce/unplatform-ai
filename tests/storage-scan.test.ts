@@ -1,0 +1,97 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import type * as ScanModule from '@/server/services/storage-scan'
+
+const ROOT = path.join(os.tmpdir(), `storage-scan-${process.pid}-${Date.now()}`)
+
+let scan: typeof ScanModule
+
+async function putFile(relativePath: string, body: string): Promise<string> {
+  const file = path.join(ROOT, relativePath)
+
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.writeFile(file, body)
+
+  return file
+}
+
+beforeAll(async () => {
+  process.env.STORAGE_ROOT = ROOT
+  scan = await import('@/server/services/storage-scan')
+})
+
+afterAll(async () => {
+  await fs.rm(ROOT, { recursive: true, force: true })
+})
+
+describe('storage scan', () => {
+  it('totals models, edit stacks and caches without writing', async () => {
+    const model = await putFile('models/realesr/abc/model.onnx', 'abcd')
+    const edit = await putFile('edits/stack-1/mask.png', 'abc')
+    const edit2 = await putFile('edits/stack-1/source.png', 'de')
+    const thumb = await putFile('.cache/thumbs/a.webp', '1234')
+    const compat = await putFile('.cache/compat/b.webp', '12')
+
+    const before = await Promise.all(
+      [model, edit, edit2, thumb, compat].map((file) => {
+        return fs.stat(file)
+      }),
+    )
+
+    const result = await scan.scanStorage()
+
+    expect(result.models).toEqual({ files: 1, bytes: 4 })
+    expect(result.edits).toEqual({ files: 2, bytes: 5 })
+    expect(result.caches).toEqual({ files: 2, bytes: 6 })
+
+    expect(result.cacheEntries).toEqual([
+      { name: 'compat', files: 1, bytes: 2 },
+      { name: 'thumbs', files: 1, bytes: 4 },
+    ])
+
+    const after = await Promise.all(
+      [model, edit, edit2, thumb, compat].map((file) => {
+        return fs.stat(file)
+      }),
+    )
+
+    expect(
+      after.map((stats) => {
+        return stats.mtimeMs
+      }),
+    ).toEqual(
+      before.map((stats) => {
+        return stats.mtimeMs
+      }),
+    )
+  })
+
+  it('skips symlinked cache folders', async () => {
+    await fs.symlink(path.join(ROOT, 'edits'), path.join(ROOT, '.cache', 'linked'))
+
+    const result = await scan.scanStorage()
+
+    const names = result.cacheEntries.map((entry) => {
+      return entry.name
+    })
+
+    expect(names).not.toContain('linked')
+  })
+
+  it('reports zero when the folders are missing', async () => {
+    await fs.rm(path.join(ROOT, 'models'), { recursive: true, force: true })
+    await fs.rm(path.join(ROOT, 'edits'), { recursive: true, force: true })
+    await fs.rm(path.join(ROOT, '.cache'), { recursive: true, force: true })
+
+    const result = await scan.scanStorage()
+
+    expect(result.models).toEqual({ files: 0, bytes: 0 })
+    expect(result.edits).toEqual({ files: 0, bytes: 0 })
+    expect(result.caches).toEqual({ files: 0, bytes: 0 })
+    expect(result.cacheEntries).toEqual([])
+  })
+})

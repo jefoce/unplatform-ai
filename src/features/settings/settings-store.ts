@@ -9,9 +9,13 @@ import {
   type StorageProviderId,
 } from '@/core/providers/types'
 
-export const SETTINGS_SECTION_IDS = [...PROVIDER_KIND_IDS, ...STORAGE_PROVIDER_IDS] as const
+export const SETTINGS_SECTION_IDS = [
+  ...PROVIDER_KIND_IDS,
+  ...STORAGE_PROVIDER_IDS,
+  'storage',
+] as const
 
-export type SettingsSection = ProviderKindId | StorageProviderId
+export type SettingsSection = ProviderKindId | StorageProviderId | 'storage'
 
 interface SettingsState {
   open: boolean

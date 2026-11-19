@@ -14,6 +14,7 @@ import { landmarkCases } from './cases/landmarks.mjs'
 import { layoutCases } from './cases/layout.mjs'
 import { likeCases } from './cases/like.mjs'
 import { menuCases } from './cases/menu.mjs'
+import { modelsCases } from './cases/models.mjs'
 import { motionCases } from './cases/motion.mjs'
 import { persistenceCases } from './cases/persistence.mjs'
 import { promptCases } from './cases/prompt.mjs'
@@ -62,6 +63,7 @@ const CASES = [
   ...promptCases,
   ...layoutCases,
   ...menuCases,
+  ...modelsCases,
   ...motionCases,
 ]
 

@@ -39,7 +39,10 @@ export const UPLOADS_DIR = path.join(STORAGE_ROOT, 'uploads')
 export const STORAGE_TMP_DIR = path.join(STORAGE_ROOT, 'tmp')
 export const DATA_DIR = path.join(STORAGE_ROOT, 'data')
 export const TOOLS_DIR = path.join(STORAGE_ROOT, 'tools')
+export const MODELS_DIR = path.join(STORAGE_ROOT, 'models')
+export const EDITS_DIR = path.join(STORAGE_ROOT, 'edits')
 
+export const CACHE_DIR = path.join(STORAGE_ROOT, '.cache')
 export const THUMBS_DIR = path.join(STORAGE_ROOT, '.cache', 'thumbs')
 export const COMPAT_DIR = path.join(STORAGE_ROOT, '.cache', 'compat')
 export const FOLDERS_FILE = path.join(DATA_DIR, 'folders.json')
@@ -67,6 +70,8 @@ export async function ensureDirs(): Promise<void> {
       IMAGES_DIR,
       UPLOADS_DIR,
       TOOLS_DIR,
+      MODELS_DIR,
+      EDITS_DIR,
       DATA_DIR,
       THUMBS_DIR,
       COMPAT_DIR,

@@ -126,17 +126,20 @@ function getDraftFlags(params: DraftFlagsParams): DraftFlags {
     return isNull(edits[name]) || isNull(secretError(name, edits[name] ?? ''))
   })
 
-  const sectionReady = Object.fromEntries(
-    [...PROVIDERS, ...STORAGE_PROVIDERS].map((descriptor) => {
-      return [
-        descriptor.id,
-        isMock === true ||
-          descriptor.requiredSecrets.every((name) => {
-            return status?.keys[name].set === true
-          }),
-      ]
-    }),
-  ) as Record<SettingsSection, boolean>
+  const sectionReady: Record<SettingsSection, boolean> = {
+    ...(Object.fromEntries(
+      [...PROVIDERS, ...STORAGE_PROVIDERS].map((descriptor) => {
+        return [
+          descriptor.id,
+          isMock === true ||
+            descriptor.requiredSecrets.every((name) => {
+              return status?.keys[name].set === true
+            }),
+        ]
+      }),
+    ) as Record<Exclude<SettingsSection, 'storage'>, boolean>),
+    storage: true,
+  }
 
   const storageValid = Object.fromEntries(
     STORAGE_PROVIDERS.map((descriptor) => {

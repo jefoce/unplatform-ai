@@ -137,7 +137,8 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 | `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                 |
 | `features/media-picker`    | `preview`, `player`                                                      |
 | `features/preview`         | `player`                                                                 |
-| `features/settings`        | nothing in `features`                                                    |
+| `features/settings`        | `models`                                                                 |
+| `features/models`          | nothing in `features`                                                    |
 | `features/player`          | nothing in `features`                                                    |
 | `features/updates`         | nothing in `features`                                                    |
 | `features/shared`          | nothing in `features`                                                    |
