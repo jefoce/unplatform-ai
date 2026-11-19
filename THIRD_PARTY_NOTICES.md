@@ -121,6 +121,10 @@ The full text of every npm production package and every shipped Rust crate is in
 
 ## npm production dependencies
 
+### (MIT OR CC0-1.0)
+
+- type-fest 0.20.2
+
 ### 0BSD
 
 - tslib 2.8.1
@@ -164,6 +168,7 @@ The full text of every npm production package and every shipped Rust crate is in
 
 ### BSD-3-Clause
 
+- global-agent 4.1.7
 - ieee754 1.2.1
 - source-map-js 1.2.2
 
@@ -277,23 +282,36 @@ The full text of every npm production package and every shipped Rust crate is in
 - @radix-ui/react-visually-hidden 1.2.13
 - @radix-ui/rect 1.1.3
 - @types/trusted-types 2.0.7
+- adm-zip 0.6.1
 - aria-hidden 1.2.6
 - base64-js 1.5.1
 - bowser 2.14.1
 - buffer 5.6.0
 - client-only 0.0.1
 - clsx 2.1.1
+- define-data-property 1.1.4
+- define-properties 1.2.1
 - dequal 2.0.3
 - detect-node-es 1.1.0
+- es-define-property 1.0.1
+- es-errors 1.3.0
+- escape-string-regexp 4.0.0
 - events 3.3.0
 - get-nonce 1.0.1
+- globalthis 1.0.4
+- gopd 1.2.0
+- has-property-descriptors 1.0.2
 - isomorphic.js 0.2.5
 - lexical 0.52.0
 - lexical-beautiful-mentions 0.1.48
 - lib0 0.2.119
 - lodash-es 4.18.1
+- matcher 4.0.0
 - nanoid 3.3.20
 - next 16.4.2
+- object-keys 1.1.1
+- onnxruntime-common 1.31.1
+- onnxruntime-node 1.31.1
 - postcss 8.5.23
 - radix-ui 1.8.1
 - react 19.3.0
@@ -304,6 +322,7 @@ The full text of every npm production package and every shipped Rust crate is in
 - readable-stream 3.6.2
 - safe-buffer 5.2.1
 - scheduler 0.28.0
+- serialize-error 8.1.0
 - server-only 0.0.1
 - sonner 2.0.8
 - stream-browserify 3.0.0

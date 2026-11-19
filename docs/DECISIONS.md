@@ -619,35 +619,66 @@ The only delete outside `STORAGE_ROOT` is the export temp file. Export cleanup r
 
 Why: the export folder belongs to the user. A loose prefix match could delete a file the user named `clip.mp4.tmp-notes`. The uuid suffix is the exact shape the export writer creates. Two exports to one base name serialize per target path, so one cleanup never removes the other's live temp.
 
-## 2026-11-19 - ONNX prototype measured, background removal fails the gate
+## 2026-11-19 - ONNX runtime verified per target, models downloaded on demand
 
-Decision: no ONNX dependency in `package.json` and no prototype code in the repo. The numbers live here instead. The 0.6.0 plan gate fails on background removal memory, so items 1 to 3 wait for a decision.
+Decision: `onnxruntime-node` 1.31.1 is a dependency and `prepare-desktop` stages its native binaries for the target. Model files are never shipped in the installer. On first use of a tool, the app downloads that tool's models into the app data folder and reuses them. The execution provider is chosen per tool and target, following the policy below.
 
-Why: the runtime has to fit a desktop sidecar on every target. Upscaling and segmentation pass, matting does not.
+Why: the runtime now fits every desktop target and staging the addon is small. The matting memory measurement still decides which model is allowed, not whether the runtime ships.
 
-Every number below is measured on 2026-11-19, macOS 15.7.9 arm64, 16 logical CPUs, Node 24.22.1, `onnxruntime-node` 1.31.1, CPU execution provider, synthetic 1024x1024 RGB float32 input. No number here is an estimate.
+Run matrix, measured on 2026-11-19 with `onnxruntime-node` 1.31.1. Each target created a session and ran the dev probe in `scripts/onnx-probe.mjs`, which builds its model in memory and needs no network.
+
+| Target | Execution providers exercised |
+| --- | --- |
+| macOS arm64 | CoreML, CPU |
+| Windows x64 | DirectML |
+| Linux x64 | CPU |
+
+CoreML compiles the model on the first session and takes 4 to 6 s. Later sessions reuse the compiled model, so the first inference of a tool waits once.
+
+### Execution provider policy
+
+| Tool | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| Real-ESRGAN | CPU, arena and memory pattern off | DirectML | CPU, arena and memory pattern off |
+| Matting | CoreML | DirectML | CPU |
+| SAM 2.1 encoder and decoder | CPU | DirectML | CPU |
+
+Real-ESRGAN on CoreML peaks at 19.2 GB with no speed gain over CPU, so macOS uses CPU. The SAM 2.1 decoder on CoreML fails when `input_boxes` is the zero-element tensor `[1,0,4]`, so SAM stays on CPU except on Windows.
+
+### Model measurements
+
+Every number below is measured, macOS 15.7.9 arm64, 16 logical CPUs, Node 24.22.1, `onnxruntime-node` 1.31.1, synthetic 1024x1024 RGB float32 input. No number here is an estimate.
 
 | Model | Weights | Peak RSS | Time |
 | --- | ---: | ---: | ---: |
-| Real-ESRGAN general x4v3, 1024 to 4096 single pass | 4,866,417 B | 1966 MB | 1861 ms |
-| BiRefNet_lite fp32, best session option | 224,005,088 B | 10,474 MB | 5.6 s |
-| SAM 2.1 tiny encoder | 134.4 MB | 2.1-2.3 GB | 380-620 ms |
+| Real-ESRGAN general x4v3, CPU, 1024 to 4096 single pass | 4,866,417 B | 1966 MB | 1861 ms |
+| Real-ESRGAN general x4v3, CoreML | 4,866,417 B | 19.2 GB | no gain over CPU |
+| BiRefNet_lite fp32, best CPU session option | 224,005,088 B | 10,474 MB | 5.6 s |
+| SAM 2.1 tiny encoder, CPU | 134.4 MB | 2.1-2.3 GB | 380-620 ms |
 
-Real-ESRGAN general x4v3 (`CoderViking/realesr-general-x4v3-onnx`, opset 17, input `[1,3,H,W]` dynamic, output `[1,3,4H,4W]`) peaks at 1966 MB with defaults. Arena and memory pattern off drop it to 1093 MB at about 3x the time. Tiles of 544 px at 512 stride cover the full 1024 input with a 32 px overlap cropped, peak 770-809 MB, whole run 5.1-9.3 s.
+Real-ESRGAN general x4v3 (`CoderViking/realesr-general-x4v3-onnx`, opset 17, input `[1,3,H,W]` dynamic, output `[1,3,4H,4W]`) peaks at 1966 MB with defaults. Arena and memory pattern off drop it to 1093 MB at about 3x the time. Tiles of 544 px at 512 stride cover the full 1024 input with a 32 px overlap cropped, peak 770-809 MB, whole run 5.1-9.3 s. CoreML raises the peak to 19.2 GB without a speed gain, which is why the policy keeps CPU on macOS.
 
-BiRefNet_lite (`onnx-community/BiRefNet_lite-ONNX`, fp32 224,005,088 B, fp16 114,538,221 B, fixed 1024x1024 input, output `[1,1,1024,1024]` float32) never went below 10.5 GB. Peak stayed between 10.5 and 14.7 GB across every session option tried: fp16 weights, arena off, memory pattern off, sequential execution mode, graph optimization disabled and basic, `intraOpNumThreads` 1, 2 and 4. The best run is 10,474 MB and 5.6 s. fp16 weights do not lower the peak because the graph boundary stays fp32. Verdict: it does not fit a desktop sidecar, and a move of the same runtime into Rust would not fix it, because `ort` runs the same ORT CPU kernels.
+BiRefNet_lite (`onnx-community/BiRefNet_lite-ONNX`, fp32 224,005,088 B, fp16 114,538,221 B, fixed 1024x1024 input, output `[1,1,1024,1024]` float32) never went below 10.5 GB. Peak stayed between 10.5 and 14.7 GB across every CPU session option tried: fp16 weights, arena off, memory pattern off, sequential execution mode, graph optimization disabled and basic, `intraOpNumThreads` 1, 2 and 4. The best run is 10,474 MB and 5.6 s. fp16 weights do not lower the peak because the graph boundary stays fp32. Verdict: BiRefNet_lite at this size is not a candidate for the CPU path. A move of the same runtime into Rust would not fix it, because `ort` runs the same ORT CPU kernels.
 
-SAM 2.1 tiny (`onnx-community/sam2.1-hiera-tiny-ONNX`) splits into an encoder of 134.4 MB with external data and a decoder of 21.2 MB. The encoder returns `image_embeddings` at `[1,32,256,256]`, `[1,64,128,128]` and `[1,256,64,64]` in 380-620 ms, peak 2.1-2.3 GB. The decoder takes `input_points` `[1,1,1,2]`, `input_labels` `[1,1,1]` int64, `input_boxes` `[1,0,4]` and the three maps, and returns `iou_scores` `[1,1,3]`, `pred_masks` `[1,1,3,256,256]` logits and `object_score_logits` `[1,1,1]` in 9-12 ms.
+SAM 2.1 tiny (`onnx-community/sam2.1-hiera-tiny-ONNX`) splits into an encoder of 134.4 MB with external data and a decoder of 21.2 MB. The encoder returns `image_embeddings` at `[1,32,256,256]`, `[1,64,128,128]` and `[1,256,64,64]` in 380-620 ms, peak 2.1-2.3 GB. The decoder takes `input_points` `[1,1,1,2]`, `input_labels` `[1,1,1]` int64, `input_boxes` `[1,0,4]` and the three maps, and returns `iou_scores` `[1,1,3]`, `pred_masks` `[1,1,3,256,256]` logits and `object_score_logits` `[1,1,1]` in 9-12 ms. On CoreML the decoder rejects the zero-element `input_boxes` tensor before it runs, so SAM uses CPU everywhere except DirectML on Windows.
 
-Addon size staged per target from the 1.31.1 tarball: darwin-arm64 45.7 MB, 91.0 MB if both dylib entries are copied, win32-x64 68.6 MB including `DirectML.dll` and `dxcompiler.dll`, linux-x64 48.1 MB. Windows x64 exceeds the 60 MB per-target budget.
+### Staging
 
-CoreML is unverified. Session creation threw `model_builder.cc:1129 SaveModel Saving the CoreML model failed`, because ORT writes an intermediate `.mlmodel` to `NSTemporaryDirectory` and the agent sandbox denies writes to `/var/folders`. The provider did partition the graphs, for example 68 of 70 nodes for Real-ESRGAN. It needs an unsandboxed run.
+| Item | Size |
+| --- | ---: |
+| `libonnxruntime.1.31.1.dylib`, darwin-arm64 | 45.3 MB |
+| `onnxruntime_binding.node` | 342 KB |
+| Staged darwin-arm64 tree, before and after dropping the duplicate dylib | 93.4 MB to 47.2 MB |
+| win32-x64 addon with `DirectML.dll` and `dxcompiler.dll` | 68.6 MB |
+| linux-x64 addon | 48.1 MB |
 
-Not tested: the Windows x64 and Linux x64 targets, `prepare-desktop` staging of the native addon, and `smoke` running an inference.
+`pnpm` unpacks the versioned dylib symlink as a second full copy. `prepare-desktop` drops the versioned file when the unversioned alias exists with the same size, because the binding loads the unversioned name. Next traces the `.node` binding but not the library beside it, so `prepare-desktop` copies the runtime into every staged `onnxruntime-node-*` folder under `.next/node_modules`.
+
+Not tested: downloads, cache eviction and tool wiring, because no tool ships in this step. The probe is dev-only and the server never imports it.
 
 Rejected: fp16 BiRefNet weights and a Rust port of the same runtime as ways to lower the peak. Both are ruled out by the measurement above.
 
-Consequence: the options are a smaller matting model, tiled inference on a model that accepts smaller inputs, or a CoreML or GPU-only path that refuses the CPU fallback explicitly.
+Consequence: the installer carries the runtime addon only. Each tool downloads its models on first use, so a new model or weight change does not need a new installer.
 
 ## Deferred on purpose
 

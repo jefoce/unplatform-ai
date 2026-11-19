@@ -468,7 +468,9 @@ function nativePackages(platform) {
   return [`@img/sharp-win32-${arch}`, `@napi-rs/keyring-win32-${arch}-msvc`]
 }
 
-/** Next traces the sharp .node file but not the DLLs beside it, copy the whole native package. */
+/**
+ * Next traces the sharp .node file but not the DLLs beside it, copy the whole native package.
+ */
 async function copyNativePackages(platform) {
   for (const name of nativePackages(platform)) {
     const source = path.join(ROOT, 'node_modules', name)
@@ -482,6 +484,72 @@ async function copyNativePackages(platform) {
 
     await fs.rm(target, { recursive: true, force: true })
     await fs.cp(source, target, { recursive: true, dereference: true })
+  }
+}
+
+/**
+ * pnpm unpacks onnxruntime's versioned dylib symlink as a second full copy.
+ * The binding loads the unversioned name, so the second copy adds only bytes.
+ */
+async function dropOnnxRuntimeDuplicateDylib(dir) {
+  const names = await fs.readdir(dir)
+  for (const name of names) {
+    const match = name.match(/^(libonnxruntime\.\d+)\.\d+\.\d+\.dylib$/)
+    if (!match) continue
+
+    const alias = `${match[1]}.dylib`
+    if (!names.includes(alias)) continue
+
+    const [versioned, plain] = await Promise.all(
+      [name, alias].map((file) => fs.stat(path.join(dir, file))),
+    )
+
+    if (versioned.size !== plain.size) continue
+
+    await fs.rm(path.join(dir, name), { force: true })
+  }
+}
+
+/**
+ * Next traces the onnxruntime .node binding but not the runtime library beside it.
+ * Turbopack dereferences the hashed external folder, so the library has to land there.
+ */
+async function copyOnnxRuntimeBinaries(platform) {
+  const externalRoot = path.join(RESOURCES_DIR, '.next', 'node_modules')
+  const externalNames = await fs.readdir(externalRoot).catch(() => [])
+  const roots = externalNames
+    .filter((name) => name.startsWith('onnxruntime-node-'))
+    .map((name) => path.join(externalRoot, name))
+
+  if (roots.length === 0) roots.push(path.join(RESOURCES_DIR, 'node_modules', 'onnxruntime-node'))
+
+  const staged = []
+  for (const root of roots) {
+    const isStaged = await fs.access(path.join(root, 'dist', 'index.js')).then(
+      () => true,
+      () => false,
+    )
+
+    if (isStaged) staged.push(root)
+  }
+
+  if (staged.length === 0) return
+
+  const [system, arch] = platform.name.split('-')
+  const name = system === 'win' ? 'win32' : system
+  const source = path.join(ROOT, 'node_modules', 'onnxruntime-node', 'bin', 'napi-v6', name, arch)
+  const exists = await fs.access(source).then(
+    () => true,
+    () => false,
+  )
+
+  if (!exists) fail(`Missing onnxruntime-node binaries for ${name}/${arch}: ${source}`)
+
+  for (const root of staged) {
+    const target = path.join(root, 'bin', 'napi-v6', name, arch)
+    await fs.rm(target, { recursive: true, force: true })
+    await fs.cp(source, target, { recursive: true, dereference: true })
+    await dropOnnxRuntimeDuplicateDylib(target)
   }
 }
 
@@ -1027,6 +1095,7 @@ async function main() {
   console.log(`[prepare-desktop] target ${triple}`)
   await copyServerResources()
   await copyNativePackages(platform)
+  await copyOnnxRuntimeBinaries(platform)
   await signMachOFiles(platform)
   await copyLicenses()
   await pruneFfmpegStatic()
