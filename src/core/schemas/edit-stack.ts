@@ -1,0 +1,35 @@
+import { z } from 'zod'
+
+import { EDIT_VERSION_STATUSES } from '../edits/edit-stack-types'
+
+const EditVersionSchema = z.object({
+  id: z.string().min(1),
+  parentId: z.string().min(1).nullable(),
+  toolId: z.string().min(1),
+  file: z.string().min(1),
+  width: z.number().int().min(0),
+  height: z.number().int().min(0),
+  hasAlpha: z.boolean(),
+  masks: z.array(z.string().min(1)).optional(),
+  label: z.string().min(1),
+  createdAt: z.string(),
+  status: z.enum(EDIT_VERSION_STATUSES),
+  error: z.string().optional(),
+})
+
+export type EditVersion = z.infer<typeof EditVersionSchema>
+
+export const EditStackSchema = z.object({
+  recordId: z.string().min(1),
+  coverId: z.string().min(1),
+  versions: z.array(EditVersionSchema),
+})
+
+export type EditStack = z.infer<typeof EditStackSchema>
+
+export const EditsSummarySchema = z.object({
+  count: z.number().int().min(0),
+  coverId: z.string().min(1),
+})
+
+export type EditsSummary = z.infer<typeof EditsSummarySchema>

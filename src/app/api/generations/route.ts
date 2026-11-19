@@ -19,6 +19,7 @@ const QuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(HISTORY_MAX_PAGE_SIZE).catch(HISTORY_PAGE_SIZE),
   favorite: z.enum(['1', 'true']).optional(),
+  edited: z.enum(['1', 'true']).optional(),
   status: z.enum(STATUS_FILTERS).catch('all'),
   tab: z.enum([...GENERATOR_TABS, 'all']).catch('all'),
   mode: z.enum(HISTORY_MODES).catch('all'),
@@ -71,12 +72,18 @@ export async function GET(request: Request) {
 
     const hasFavorite = !isNil(query.data.favorite)
     const hasFavoriteValue = hasFavorite ? true : undefined
+    let isEdited: true | undefined
+
+    if (!isNil(query.data.edited)) {
+      isEdited = true
+    }
 
     const filtered = sortRecords(
       applyFilters(records, {
         q: query.data.q,
         model: query.data.model,
         favorite: hasFavoriteValue,
+        edited: isEdited,
         status: query.data.status,
         tab: query.data.tab,
         mode: query.data.mode,

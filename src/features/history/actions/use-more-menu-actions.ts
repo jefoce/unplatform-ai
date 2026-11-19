@@ -1,5 +1,8 @@
+import { isNil } from 'lodash-es'
+
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
+import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'
 import type { MenuActions } from './menu-entries'
 import { deleteRecord, rerunRecord } from './record-actions'
@@ -99,6 +102,16 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
+  const recordId = video?.recordId ?? image?.recordId
+
+  const handleExportVersions = () => {
+    if (isNil(recordId)) {
+      return
+    }
+
+    void exportEditVersions(recordId)
+  }
+
   return {
     onRegenerate,
     onReveal: handleReveal,
@@ -110,5 +123,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onAddReference: handleAddReference,
     onCopyPrompt: handleCopyPrompt,
     onCopySeed: handleCopySeed,
+    onExportVersions: handleExportVersions,
   }
 }

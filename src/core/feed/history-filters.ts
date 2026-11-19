@@ -78,6 +78,14 @@ const matchesFavorite = (record: GenerationRecord, filters: HistoryFilters): boo
   return isNil(filters.favorite) || record.favorite === filters.favorite
 }
 
+const matchesEdited = (record: GenerationRecord, filters: HistoryFilters): boolean => {
+  if (filters.edited !== true) {
+    return true
+  }
+
+  return (record.edits?.count ?? 0) >= 2
+}
+
 const matchesStatusFilter = (record: GenerationRecord, filters: HistoryFilters): boolean => {
   return isNil(filters.status) || matchesStatus(record.status, filters.status)
 }
@@ -148,6 +156,7 @@ const FILTER_CHECKS = [
   matchesQuery,
   matchesModel,
   matchesFavorite,
+  matchesEdited,
   matchesStatusFilter,
   matchesMode,
   matchesTab,

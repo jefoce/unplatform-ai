@@ -116,6 +116,7 @@ export function MoreMenu(props: MoreMenuProps) {
     isVideo: !isNil(video),
     isCompleted,
     hasFullVideoRefs,
+    versionCount: item.versionCount,
     revealLabel: revealLabel(),
     actions,
     stop,

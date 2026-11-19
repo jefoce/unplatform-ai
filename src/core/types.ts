@@ -34,6 +34,7 @@ export interface HistoryFilters {
   q?: string
   model?: string
   favorite?: boolean
+  edited?: boolean
   status?: StatusFilter
   tab?: GeneratorTab | 'all'
   mode?: HistoryMode

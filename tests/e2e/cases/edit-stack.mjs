@@ -1,0 +1,195 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+import sharp from 'sharp'
+
+import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+
+const WAIT_MS = 20_000
+
+function version(params) {
+  const { id, parentId, label, file, width, height } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file,
+    width,
+    height,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
+async function solidPng(file, size, color) {
+  await sharp({
+    create: { width: size.width, height: size.height, channels: 3, background: color },
+  })
+    .png()
+    .toFile(file)
+}
+
+async function seedStack(server) {
+  const record = await seedImage(server, `e2e edit stack ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const rootId = randomUUID()
+  const secondId = randomUUID()
+  const thirdId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const secondFile = `${secondId}.png`
+  const thirdFile = `${thirdId}.png`
+
+  await fs.mkdir(dir, { recursive: true })
+  await solidPng(path.join(dir, secondFile), output, { r: 255, g: 0, b: 0 })
+  await solidPng(path.join(dir, thirdFile), output, { r: 0, g: 0, b: 255 })
+
+  const stack = {
+    recordId: record.id,
+    coverId: secondId,
+    versions: [
+      version({
+        id: rootId,
+        parentId: null,
+        label: 'Original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+      }),
+      version({
+        id: secondId,
+        parentId: rootId,
+        label: 'Upscale 4x',
+        file: `edits/${record.id}/${secondFile}`,
+        width: output.width,
+        height: output.height,
+      }),
+      version({
+        id: thirdId,
+        parentId: secondId,
+        label: 'Remove background',
+        file: `edits/${record.id}/${thirdFile}`,
+        width: output.width,
+        height: output.height,
+      }),
+    ],
+  }
+
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+
+  // PATCH writes the summary onto the record so the feed shows the badge.
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: secondId }),
+  })
+
+  return { record, output, rootId, secondId, thirdId }
+}
+
+async function editStack(context) {
+  const { driver, server, width } = context
+  const seeded = await seedStack(server)
+  const tile = `#history-item-${seeded.output.id}`
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, ['unplatform-ai:view'])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the edited image tile')
+
+    await driver.waitFor(
+      `(document.querySelector('${tile} [data-edit-badge]')?.innerText.trim() ?? '') === '3'`,
+      WAIT_MS,
+      'the edit badge count',
+    )
+
+    await driver.mouseClick(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-strip]')`,
+      WAIT_MS,
+      'the version strip',
+    )
+
+    await driver.click(`[role="dialog"] [aria-label="Set V1 · Original as cover"]`)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.rootId}"][data-edit-cover="true"]')`,
+      WAIT_MS,
+      'V1 marked as cover',
+    )
+
+    await driver.clickLabel('Close')
+    await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
+    await driver.waitFor(
+      `document.querySelector('${tile} img')?.src.includes('${seeded.rootId}') === true`,
+      WAIT_MS,
+      'the card thumb on the new cover',
+    )
+
+    await driver.mouseClick(`${tile} [aria-label="More actions"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
+
+    const hasExport = await driver.evaluate(`(() => {
+      const item = window.__e2e.all('[role="menuitem"]').find((node) => {
+        return node.innerText.includes('Export all versions')
+      })
+
+      if (item === undefined) {
+        return false
+      }
+
+      item.dataset.e2eTarget = 'export-versions'
+      return true
+    })()`)
+
+    if (!hasExport) {
+      throw new Error('The more menu has no export all versions item')
+    }
+
+    await driver.mouseClick('[data-e2e-target="export-versions"]')
+    await driver.waitFor(
+      `document.body.innerText.includes('Exporting 3 versions')`,
+      WAIT_MS,
+      'the export count toast',
+    )
+
+    await driver.mouseClick(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
+    await driver.click(`[role="dialog"] [aria-label="Save V2 · Upscale 4x as a new card"]`)
+    await driver.waitFor(
+      `document.body.innerText.includes('Saved as new card')`,
+      WAIT_MS,
+      'the detach toast',
+    )
+    await driver.clickLabel('Close')
+    await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
+    await driver.waitFor(
+      `window.__e2e.all('[id^="history-item-"]').length >= 2`,
+      WAIT_MS,
+      'the detached card',
+    )
+
+    console.log(`edit-stack ${String(width)}: badge, cover, export and detach passed`)
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+export const editStackCases = [
+  {
+    name: 'history/edit-stack',
+    run: editStack,
+  },
+]

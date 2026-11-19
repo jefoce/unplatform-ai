@@ -17,6 +17,7 @@ import { MoreMenu } from '../actions/MoreMenu'
 import { toggleFavoriteId } from '../actions/record-actions'
 import { videoCardActions } from '../actions/video-card-actions'
 import { CardVignette } from './CardVignette'
+import { EditBadge } from './EditBadge'
 
 const isTerminal = (item: HistoryItem, isCompleted: boolean): boolean => {
   if (isCompleted) {
@@ -83,6 +84,7 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
   return (
     <>
       {isCompleted && <CardVignette scope="card" />}
+      <EditBadge count={item.versionCount} />
       {isCompleted && item.favorite && (
         <FavoriteBadge isFavorite onToggle={handleFavorite} isCompact={isCompact} />
       )}

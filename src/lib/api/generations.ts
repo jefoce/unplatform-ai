@@ -85,6 +85,10 @@ function historyKey(filters: HistoryFilters): string {
     params.favorite = '1'
   }
 
+  if (filters.edited === true) {
+    params.edited = '1'
+  }
+
   for (const [key, fallback] of FILTER_PARAMS) {
     const value = filters[key]
 

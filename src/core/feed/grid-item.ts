@@ -22,6 +22,12 @@ export interface GridItem {
   height: number | null
   thumbSrc: string
   mediaSrc: string
+
+  /**
+   * Media ref of the version the card shows. Null when there are no edits.
+   */
+  cover: string | null
+  versionCount: number
   modelTitle: string
   prompt: string
   costUsd: number | null

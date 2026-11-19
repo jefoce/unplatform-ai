@@ -17,6 +17,7 @@ const PersistedFiltersSchema = z.object({
   q: z.string().optional(),
   model: z.string().optional(),
   favorite: z.boolean().optional(),
+  edited: z.boolean().optional(),
   status: z.enum(STATUS_FILTERS).optional(),
   tab: z.enum([...GENERATOR_TABS, 'all']).optional(),
   mode: z.enum(HISTORY_MODES).optional(),
@@ -72,11 +73,12 @@ export function countActiveFilters(filters: HistoryFilters): number {
   })
 
   const favorites = filters.favorite === true ? 1 : 0
+  const edited = Number(filters.edited === true)
   const isQuery = Boolean(filters.q?.trim())
 
   const query = isQuery ? 1 : 0
 
-  return active.length + favorites + query
+  return active.length + favorites + edited + query
 }
 
 export const useHistoryViewStore = createViewStore<HistoryFilters, HistoryView>({

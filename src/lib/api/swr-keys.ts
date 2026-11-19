@@ -13,6 +13,7 @@ export const HISTORY_FACETS_PATH = '/api/history/facets'
 export const IMAGES_KEY = '/api/images'
 export const ACTIVE_IMAGES_KEY = withQuery(IMAGES_KEY, { active: '1' })
 export const TOOLS_KEY = '/api/tools'
+const EDITS_KEY = '/api/edits'
 const TOOLS_AVAILABLE_PATH = '/api/tools/available'
 
 const GENERATION_ESTIMATE_URL = '/api/generations/estimate'
@@ -36,6 +37,13 @@ export function modelCancelPath(id: string): string {
 
 export function toolKey(id: string): string {
   return `${TOOLS_KEY}/${id}`
+}
+
+/**
+ * SWR key for one record's edit stack.
+ */
+export function editStackKey(recordId: string): string {
+  return `${EDITS_KEY}/${encodeURIComponent(recordId)}`
 }
 
 /**

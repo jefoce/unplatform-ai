@@ -27,6 +27,8 @@ const ITEM: GridItem = {
   height: 1024,
   thumbSrc: '/api/thumbs/images/a.png',
   mediaSrc: '/api/media/images/a.png',
+  cover: null,
+  versionCount: 0,
   modelTitle: 'Fixture',
   prompt: 'a cat',
   costUsd: 0.01,

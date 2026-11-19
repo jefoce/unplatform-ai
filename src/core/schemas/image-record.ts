@@ -4,6 +4,7 @@ import { IMAGE_COUNT_MAX, SEED_MAX } from '../constants'
 import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
   PRICE_SOURCES,
@@ -112,8 +113,20 @@ export const ImageRecordSchema = z.object({
   outputs: z.array(ImageOutputSchema),
   seedUsed: z.number().nullable(),
 
-  /** True when the requested seed is kept on regenerate. */
+  /**
+   * True when the requested seed is kept on regenerate.
+   */
   seedLocked: z.boolean().optional(),
+
+  /**
+   * Version stack summary, kept in sync under the record lock.
+   */
+  edits: EditsSummarySchema.optional(),
+
+  /**
+   * Source record id when this card was saved from one of its versions.
+   */
+  derivedFrom: z.string().optional(),
   cost: ImageCostSchema,
   error: z.string().optional(),
   errorStatus: z.number().optional(),

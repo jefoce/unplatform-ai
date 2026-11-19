@@ -2,6 +2,7 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
+import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem, GridItemStatus } from '@/core/feed/grid-item'
 import { videoRecordAspect } from '@/core/media/aspect'
 import { aspectSize, parseAspect } from '@/core/media/geometry'
@@ -68,8 +69,31 @@ const imageMediaSrc = (ref: string): string => {
   return mediaUrl(ref)
 }
 
-/** Download URL for a stored video file. */
+/**
+ * Cover ref of the version stack, null when the card has no edits.
+ */
+function recordCover(record: GenerationRecord | ImageRecord): string | null {
+  if (isNil(record.edits)) {
+    return null
+  }
+
+  return editCoverRef({ recordId: record.id, versionId: record.edits.coverId })
+}
+
+function recordVersionCount(record: GenerationRecord | ImageRecord): number {
+  return record.edits?.count ?? 0
+}
+
+/**
+ * Download URL for a stored video file, or its cover when an edit exists.
+ */
 function videoSrc(record: GenerationRecord): string {
+  const cover = recordCover(record)
+
+  if (!isNil(cover)) {
+    return mediaUrl(cover)
+  }
+
   return downloadMediaUrl(record.output?.video ?? `${record.id}.mp4`)
 }
 
@@ -84,6 +108,12 @@ function posterWidth(widthPx: number): number {
 
 /** Poster thumb rounded up to a fixed bucket, defaults to the preview width. */
 export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): string | undefined {
+  const cover = recordCover(record)
+
+  if (!isNil(cover)) {
+    return thumbSrc(cover, posterWidth(widthPx))
+  }
+
   const preview = record.output?.preview
 
   if (isNil(preview) || preview === '') {
@@ -206,6 +236,8 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       height: size.height,
       thumbSrc: '',
       mediaSrc: '',
+      cover: null,
+      versionCount: recordVersionCount(record),
     }
   }
 
@@ -218,10 +250,13 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       height: null,
       thumbSrc: '',
       mediaSrc: '',
+      cover: null,
+      versionCount: recordVersionCount(record),
     }
   }
 
-  const ref = `images/${output.file}`
+  const cover = recordCover(record)
+  const ref = cover ?? `images/${output.file}`
 
   return {
     ...base,
@@ -231,6 +266,8 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     height: output.height,
     thumbSrc: thumbSrc(ref),
     mediaSrc: imageMediaSrc(ref),
+    cover,
+    versionCount: recordVersionCount(record),
   }
 }
 
@@ -248,6 +285,8 @@ function placeholderItem(record: ImageRecord, index: number): ImageGridItem {
     height: size.height,
     thumbSrc: '',
     mediaSrc: '',
+    cover: null,
+    versionCount: recordVersionCount(record),
     modelTitle: record.preset.title,
     prompt: record.input.prompt,
     costUsd: costOf(record),
@@ -270,6 +309,8 @@ export function videoItem(record: GenerationRecord): VideoGridItem {
     height: record.output?.height ?? null,
     thumbSrc: posterSrc(record) ?? '',
     mediaSrc: videoSrc(record),
+    cover: recordCover(record),
+    versionCount: recordVersionCount(record),
     modelTitle: record.preset.title,
     prompt: canonicalPrompt(record),
     costUsd: record.cost.actualUsd ?? record.cost.estimatedUsd,
@@ -289,7 +330,15 @@ export function imageThumbForWidth(params: ImageThumbForWidthParams): string {
   const { item, mediaWidth, devicePixelRatio } = params
   const width = thumbWidthFor(mediaWidth, devicePixelRatio)
 
-  if (isNil(width) || item.output?.status !== 'saved') {
+  if (isNil(width)) {
+    return item.thumbSrc
+  }
+
+  if (!isNil(item.cover)) {
+    return thumbSrc(item.cover, width)
+  }
+
+  if (item.output?.status !== 'saved') {
     return item.thumbSrc
   }
 

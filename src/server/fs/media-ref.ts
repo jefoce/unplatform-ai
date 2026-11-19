@@ -5,13 +5,22 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
 import { kindFromExt, kindFromName } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
+import { EditStackSchema } from '@/core/schemas/edit-stack'
 import { FoldersFileSchema } from '@/core/schemas/folder-item'
 import { UploadItemSchema } from '@/core/schemas/upload-item'
 
 import { HttpError } from '../errors'
-import { DOWNLOADS_DIR, FOLDERS_FILE, IMAGES_DIR, uploadPaths, UPLOADS_DIR } from '../paths'
+import {
+  DOWNLOADS_DIR,
+  EDITS_DIR,
+  FOLDERS_FILE,
+  IMAGES_DIR,
+  uploadPaths,
+  UPLOADS_DIR,
+} from '../paths'
 import { isOwnedName, readJson } from './json-file'
 import { resolveInside, resolveRealInside, SafePathError } from './safe-path'
 
@@ -49,6 +58,10 @@ export async function resolveMediaRef(segments: string[]): Promise<ResolvedMedia
 
   if (namespace === 'folders') {
     return resolveFolder(rest, ref)
+  }
+
+  if (namespace === 'edits') {
+    return resolveEdit(rest, ref)
   }
 
   throw new MediaRefError(400, `Unknown media ref: ${ref}`)
@@ -148,6 +161,89 @@ async function resolveFolder(rest: string[], ref: string): Promise<ResolvedMedia
     }
 
     throw error
+  }
+}
+
+/**
+ * A cover ref names a version id, and `stack.json` maps it to a file.
+ * A bare owned file name inside the record directory resolves directly.
+ */
+async function resolveEdit(rest: string[], ref: string): Promise<ResolvedMediaRef> {
+  if (rest.length !== 2) {
+    throw new MediaRefError(400, `Invalid edits ref: ${ref}`)
+  }
+
+  const [recordId, target] = rest
+
+  if (isNil(recordId) || isNil(target) || !isUuid(recordId)) {
+    throw new MediaRefError(400, `Invalid edits ref: ${ref}`)
+  }
+
+  if (isUuid(target)) {
+    return resolveEditVersion({ recordId, versionId: target, ref })
+  }
+
+  return resolveEditFile({ recordId, name: target, ref })
+}
+
+interface ResolveEditVersionParams {
+  recordId: string
+  versionId: string
+  ref: string
+}
+
+async function resolveEditVersion(params: ResolveEditVersionParams): Promise<ResolvedMediaRef> {
+  const { recordId, versionId, ref } = params
+  const stackPath = path.join(EDITS_DIR, recordId, EDIT_STACK_FILE_NAME)
+  const stack = await readJson(stackPath, EditStackSchema)
+
+  if (isNil(stack)) {
+    throw new MediaRefError(404, `Edit stack not found: ${recordId}`)
+  }
+
+  const version = stack.versions.find((entry) => {
+    return entry.id === versionId
+  })
+
+  if (isNil(version)) {
+    throw new MediaRefError(404, `Edit version not found: ${versionId}`)
+  }
+
+  const segments = version.file.split('/')
+
+  if (segments[0] === 'edits') {
+    const [, fileRecordId, name, ...extra] = segments
+
+    if (fileRecordId !== recordId || isNil(name) || extra.length > 0) {
+      throw new MediaRefError(400, `Invalid edit file ref: ${version.file}`)
+    }
+
+    return resolveEditFile({ recordId, name, ref })
+  }
+
+  const resolved = await resolveMediaRef(segments)
+
+  return { ...resolved, ref }
+}
+
+interface ResolveEditFileParams {
+  recordId: string
+  name: string
+  ref: string
+}
+
+function resolveEditFile(params: ResolveEditFileParams): ResolvedMediaRef {
+  const { recordId, name, ref } = params
+  const kind = kindFromName(name)
+
+  if (name !== path.basename(name) || !isOwnedName(name) || isNil(kind)) {
+    throw new MediaRefError(400, `Invalid edit file: ${name}`)
+  }
+
+  return {
+    absolutePath: inside(path.join(EDITS_DIR, recordId), name),
+    kind,
+    ref,
   }
 }
 

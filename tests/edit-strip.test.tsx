@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { SWRConfig } from 'swr'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
+import {
+  deleteVersion,
+  detachVersion,
+  setCover,
+} from '../src/features/history/actions/edit-version-actions'
+import { EditStrip } from '../src/features/history/details/EditStrip'
+import { getEditStack } from '../src/lib/api/edits'
+
+vi.mock('../src/lib/api/edits')
+vi.mock('../src/features/history/actions/edit-version-actions')
+
+const ROOT_ID = '11111111-1111-4111-8111-111111111111'
+const SECOND_ID = '22222222-2222-4222-8222-222222222222'
+const THIRD_ID = '33333333-3333-4333-8333-333333333333'
+const FOURTH_ID = '44444444-4444-4444-8444-444444444444'
+const FAILED_ID = '55555555-5555-4555-8555-555555555555'
+
+function version(params: {
+  id: string
+  parentId: string | null
+  label: string
+  status?: EditVersion['status']
+}): EditVersion {
+  const { id, parentId, label, status = 'completed' } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file: `edits/record-1/${id}.png`,
+    width: 64,
+    height: 64,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status,
+  }
+}
+
+const STACK: EditStack = {
+  recordId: 'record-1',
+  coverId: THIRD_ID,
+  versions: [
+    version({ id: ROOT_ID, parentId: null, label: 'Original' }),
+    version({ id: SECOND_ID, parentId: ROOT_ID, label: 'Upscale 4x' }),
+    version({ id: THIRD_ID, parentId: SECOND_ID, label: 'Remove background' }),
+    version({ id: FOURTH_ID, parentId: THIRD_ID, label: 'Sharpen' }),
+    version({ id: FAILED_ID, parentId: SECOND_ID, label: 'Failed run', status: 'failed' }),
+  ],
+}
+
+function renderStrip() {
+  return render(
+    <SWRConfig
+      value={{
+        provider: () => {
+          return new Map()
+        },
+      }}
+    >
+      <EditStrip recordId="record-1" recordKind="image" />
+    </SWRConfig>,
+  )
+}
+
+describe('edit version strip', () => {
+  beforeEach(() => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK)
+    vi.mocked(setCover).mockResolvedValue(true)
+    vi.mocked(deleteVersion).mockResolvedValue(true)
+    vi.mocked(detachVersion).mockResolvedValue('new-record')
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it('renders labels, the flatten note and the cover marker', async () => {
+    renderStrip()
+
+    expect(await screen.findByText('V1 · Original')).toBeDefined()
+    expect(screen.getByText('V3 · Remove background')).toBeDefined()
+    expect(screen.getAllByText('from V2').length).toBe(2)
+    expect(screen.getByText('from V3')).toBeDefined()
+    expect(screen.getByText('Cover')).toBeDefined()
+  })
+
+  it('marks a failed version with the red dot', async () => {
+    renderStrip()
+
+    const failed = await screen.findByText('V5 · Failed run')
+
+    expect(failed.closest('[data-edit-status]')?.getAttribute('data-edit-status')).toBe('failed')
+  })
+
+  it('sets another version as cover', async () => {
+    renderStrip()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Set V1 · Original as cover' }))
+
+    await waitFor(() => {
+      expect(setCover).toHaveBeenCalledWith({
+        recordId: 'record-1',
+        versionId: ROOT_ID,
+        recordKind: 'image',
+      })
+    })
+  })
+
+  it('asks before deleting a version with children', async () => {
+    renderStrip()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete V2 · Upscale 4x' }))
+
+    expect(await screen.findByText('Delete version?')).toBeDefined()
+    expect(deleteVersion).not.toHaveBeenCalled()
+  })
+
+  it('saves a version as a new card', async () => {
+    renderStrip()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save V3 · Remove background as a new card' }),
+    )
+
+    await waitFor(() => {
+      expect(detachVersion).toHaveBeenCalledWith({
+        recordId: 'record-1',
+        versionId: THIRD_ID,
+        recordKind: 'image',
+      })
+    })
+  })
+})

@@ -18,12 +18,20 @@ export function HistoryFilterForm() {
     return state.resetFilters
   })
 
+  const handleEditedChange = (isEdited: boolean) => {
+    const isEditedFilter = isEdited ? true : undefined
+
+    setFilters({ edited: isEditedFilter })
+  }
+
   return (
     <FilterForm
       filters={filters}
       setFilters={setFilters}
       resetFilters={resetFilters}
       favoriteLabel="Liked only"
+      isEdited={filters.edited === true}
+      onEditedChange={handleEditedChange}
     >
       <FilterChoices />
     </FilterForm>

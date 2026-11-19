@@ -330,6 +330,7 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 | `ENDPOINT_JOB_FAILURE_THRESHOLD` | 3 | Consecutive failures before an endpoint with a running job is reported offline |
 | `ENDPOINT_TEST_CACHE_LIMIT` | 32 | Cached server tests kept in memory, oldest insertion evicted first |
 | `EXPORT_TOKEN_TTL_MS` | 600000 | Window to use a save-dialog path |
+| `EDIT_TREE_MAX_DEPTH` | 3 | Version depth at which the edit strip flattens |
 | `FETCH_TIMEOUTS.submit` | 300000 | Submit request timeout |
 | `FETCH_TIMEOUTS.poll` | 30000 | Poll request timeout |
 | `FETCH_TIMEOUTS.content` | 600000 | Video download timeout |

@@ -1,0 +1,95 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import { videoRecordAspect } from '@/core/media/aspect'
+import { LazyVideo } from '@/features/player/LazyVideo'
+import {
+  type HistoryItem,
+  itemAspect,
+  posterSrc,
+  type VideoGridItem,
+} from '@/lib/feed/output-items'
+import { MediaBox } from '@/ui/MediaBox'
+import { MediaImage } from '@/ui/MediaImage'
+import { ZoomLayer } from '@/ui/ZoomLayer'
+
+import { HistoryModalStatus } from './HistoryModalStatus'
+
+interface HistoryModalContentProps {
+  item: HistoryItem
+  onCancel: () => void
+}
+
+function videoAspectOf(item: VideoGridItem): number {
+  const [width, height] = videoRecordAspect(item.source).split('/').map(Number)
+
+  const isValid =
+    !isNil(width) &&
+    !isNil(height) &&
+    Number.isFinite(width) &&
+    Number.isFinite(height) &&
+    height > 0
+
+  if (!isValid) {
+    return 16 / 9
+  }
+
+  return width / height
+}
+
+function aspectOf(item: HistoryItem): number {
+  if (item.recordKind === 'video') {
+    return videoAspectOf(item)
+  }
+
+  return itemAspect(item)
+}
+
+/**
+ * Completed video, completed image, or the running and failed status panel.
+ */
+export function HistoryModalContent(props: HistoryModalContentProps) {
+  const { item } = props
+
+  if (item.status !== 'completed') {
+    if (item.recordKind === 'video') {
+      return (
+        <div className="@container w-full max-w-2xl">
+          <HistoryModalStatus item={item} onCancel={props.onCancel} />
+        </div>
+      )
+    }
+
+    return null
+  }
+
+  if (item.recordKind === 'video') {
+    const poster = posterSrc(item.source, 1280) ?? ''
+    const videoPoster = poster === '' ? undefined : poster
+
+    return (
+      <MediaBox aspect={aspectOf(item)}>
+        <LazyVideo
+          key={item.id}
+          id={`modal-${item.id}`}
+          src={item.mediaSrc}
+          poster={videoPoster}
+          posterFit="contain"
+          videoFit="contain"
+          seekKeys="shiftArrows"
+          autoPlay
+          className="size-full"
+        />
+      </MediaBox>
+    )
+  }
+
+  return (
+    <ZoomLayer resetKey={item.id}>
+      <MediaBox aspect={aspectOf(item)}>
+        <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" />
+      </MediaBox>
+    </ZoomLayer>
+  )
+}

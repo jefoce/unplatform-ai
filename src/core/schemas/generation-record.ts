@@ -4,6 +4,7 @@ import { FLATTEN_COLORS, IMAGE_FORMATS } from '../media/media-types'
 import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { EditsSummarySchema } from './edit-stack'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
@@ -167,8 +168,15 @@ export const GenerationRecordSchema = z.object({
   cost: GenerationCostSchema,
   output: RecordOutputSchema.optional(),
 
-  /** False once the poster step ran, even when it produced no preview. */
+  /**
+   * False once the poster step ran, even when it produced no preview.
+   */
   previewPending: z.boolean().optional(),
+
+  /**
+   * Version stack summary, kept in sync under the record lock.
+   */
+  edits: EditsSummarySchema.optional(),
   error: z.string().optional(),
   errorStatus: z.number().optional(),
 })

@@ -36,6 +36,7 @@ import { DetailsActions } from './DetailsActions'
 import { DetailsPrompt } from './DetailsPrompt'
 import { DetailsSettings } from './DetailsSettings'
 import { DetailsSource } from './DetailsSource'
+import { EditStrip } from './EditStrip'
 import { ImageActions } from './ImageActions'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
@@ -112,6 +113,7 @@ function videoBody(params: VideoBodyParams) {
       <DetailsPrompt plain={plain} counts={counts} slots={slots} snapshot={record.inputsSnapshot} />
       <InputThumbs items={thumbItems(record)} />
       <DetailsSettings record={record} />
+      <EditStrip recordId={record.id} recordKind="video" />
       <DetailsActions record={record} isActive={isActive} now={now} onDeleted={params.onDeleted} />
     </>
   )
@@ -188,6 +190,7 @@ function imageBody(params: ImageBodyParams) {
       />
       <InputThumbs items={imageReferenceThumbItems(item.source)} />
       {imageSettings(item)}
+      <EditStrip recordId={item.recordId} recordKind="image" />
       <ImageActions item={item} onDeleted={params.onDeleted} />
     </>
   )
