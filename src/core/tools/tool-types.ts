@@ -1,0 +1,45 @@
+import type { MediaKind } from '../media/media-types'
+import type { ProviderKindId } from '../providers/types'
+
+export const TOOL_ROLES = ['upscale', 'remove_background', 'segment', 'mask_apply'] as const
+
+export type ToolRole = (typeof TOOL_ROLES)[number]
+
+export const TOOL_ENGINES = ['builtin', 'custom'] as const
+
+type ToolEngine = (typeof TOOL_ENGINES)[number]
+
+export const TOOL_STATUSES = [
+  'queued',
+  'running',
+  'saving',
+  'completed',
+  'failed',
+  'cancelled',
+] as const
+
+export type ToolStatus = (typeof TOOL_STATUSES)[number]
+
+/**
+ * Statuses a record still runs in.
+ * Terminal records never start again.
+ */
+export const TOOL_ACTIVE_STATUSES = ['queued', 'running', 'saving'] as const
+
+export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
+
+/**
+ * Capability an endpoint advertises in its health payload.
+ * It gates the custom tool catalog.
+ */
+export const TOOL_FEATURE = 'tools.v1'
+
+export interface ToolAvailabilityEntry {
+  role: ToolRole
+  engine: ToolEngine
+  provider: ProviderKindId | null
+  endpointId: string | null
+  modelId: string
+  title: string
+  kind: MediaKind
+}

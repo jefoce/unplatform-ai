@@ -401,11 +401,19 @@ async function copyServerResources() {
     'uploads',
   ])
 
-  /** Keeps traced dev files and env secrets out of the bundled server. */
+  // The tool worker is spawned from this path at runtime, so keep it under the excluded src tree.
+  const keptSrcFiles = new Set(['src/server/jobs/tool-worker.mjs'])
+  const keptSrcDirs = new Set(['src', 'src/server', 'src/server/jobs'])
+
+  /**
+   * Keeps traced dev files and env secrets out of the bundled server.
+   */
   function include(source) {
     const base = path.basename(source)
     if (base.startsWith('.env')) return false
-    const [top] = path.relative(standalone, source).split(path.sep)
+    const relative = path.relative(standalone, source).split(path.sep).join('/')
+    if (keptSrcFiles.has(relative) || keptSrcDirs.has(relative)) return true
+    const [top] = relative.split('/')
     if (excluded.has(top)) return false
     return !(top.endsWith('.md') || top === 'project.txt' || top.endsWith('.tsbuildinfo'))
   }

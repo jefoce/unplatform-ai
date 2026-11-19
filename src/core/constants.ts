@@ -4,8 +4,21 @@ export const MAX_ACTIVE_JOBS = 4
 /** Active image generations, counted apart from video. */
 export const IMAGE_MAX_ACTIVE = 4
 
-/** Records one submit queue runs at once. */
+/**
+ * Records one submit queue runs at once.
+ */
 export const SUBMIT_QUEUE_CONCURRENCY = 2
+
+/**
+ * Built-in tool jobs that run at once.
+ * One worker holds one runtime.
+ */
+export const TOOL_LOCAL_PARALLEL = 1
+
+/**
+ * Longest one synchronous click segmentation may run.
+ */
+export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 
 /** Ids accepted in one history ids filter or reference plan. */
 export const MAX_IDS = 100

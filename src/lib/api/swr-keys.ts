@@ -1,3 +1,5 @@
+import type { ToolAvailableQuery } from '@/core/api/tools'
+
 import { withQuery } from './query'
 
 export const REMOTE_STATUS_KEY = '/api/remote/status'
@@ -8,6 +10,8 @@ export const ENDPOINTS_KEY = '/api/endpoints'
 export const HISTORY_FACETS_PATH = '/api/history/facets'
 export const IMAGES_KEY = '/api/images'
 export const ACTIVE_IMAGES_KEY = withQuery(IMAGES_KEY, { active: '1' })
+export const TOOLS_KEY = '/api/tools'
+const TOOLS_AVAILABLE_PATH = '/api/tools/available'
 
 const GENERATION_ESTIMATE_URL = '/api/generations/estimate'
 
@@ -15,6 +19,18 @@ export const IMAGE_ESTIMATE_URL = '/api/images/estimate'
 
 export type GenerationEstimateKey = readonly [string, string]
 export type ImageEstimateKey = readonly [string, string]
+
+export function toolKey(id: string): string {
+  return `${TOOLS_KEY}/${id}`
+}
+
+/**
+ * SWR key for the available tools.
+ * The query narrows by role and kind.
+ */
+export function toolsAvailableKey(query: ToolAvailableQuery): string {
+  return withQuery(TOOLS_AVAILABLE_PATH, { role: query.role, kind: query.kind })
+}
 
 /** SWR key for one price-only estimate body. */
 export function generationEstimateKey(json: string): GenerationEstimateKey {

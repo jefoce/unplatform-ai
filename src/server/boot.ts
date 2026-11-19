@@ -13,6 +13,10 @@ import { onJobSent } from './jobs/job-events'
 import { startPoller } from './jobs/poller'
 import { runSubmit } from './jobs/run-submit'
 import { configureSubmitQueue } from './jobs/submit-queue'
+import { configureToolQueue, type ToolOutcome } from './jobs/tool-queue'
+import { resumeTools } from './jobs/tool-reconcile'
+import { runLocalTool } from './jobs/tool-run-local'
+import { runRemoteTool } from './jobs/tool-run-remote'
 import { assertFfmpeg } from './media/ffmpeg'
 import { startParentWatch } from './parent-watch'
 import { STORAGE_ROOT } from './paths'
@@ -27,6 +31,7 @@ import {
 } from './providers/openrouter/pricing'
 import { registerVideoModelsSecretsListener } from './providers/openrouter/video-models'
 import { registerImageProvider } from './providers/registry'
+import { loadTool } from './repos/tools'
 import { secretsReady } from './secrets'
 import { probeEnabledEndpoints, registerEndpointHealthListener } from './services/endpoint-health'
 import { registerModelCatalogSecretsListener } from './services/model-catalog'
@@ -34,7 +39,24 @@ import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
 
-/** Prints the browser session URL as its own block. Desktop mode prints nothing. */
+async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
+  const record = await loadTool(id)
+
+  if (isNil(record)) {
+    return 'done'
+  }
+
+  if (record.engine === 'builtin') {
+    return runLocalTool(id, signal)
+  }
+
+  return runRemoteTool(id, signal)
+}
+
+/**
+ * Prints the browser session URL as its own block.
+ * Desktop mode prints nothing.
+ */
 export function logBrowserSession(): void {
   const sessionUrl = browserSessionUrl()
 
@@ -79,6 +101,7 @@ export async function bootServer(): Promise<void> {
 
   configureImageSubmitQueue({ run: runImageSubmit })
   configureSubmitQueue({ run: runSubmit })
+  configureToolQueue(runTool)
   onJobSent(startPoller)
 
   await sweepInterruptedTemps()
@@ -86,6 +109,7 @@ export async function bootServer(): Promise<void> {
   startPoller()
   startParentWatch()
   await reconcileImages()
+  await resumeTools()
 
   const ffmpeg = assertFfmpeg()
 

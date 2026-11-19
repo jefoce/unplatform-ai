@@ -107,11 +107,7 @@ export const UpaiReferenceLimitSchema = z
 
 export type UpaiReferenceLimit = z.infer<typeof UpaiReferenceLimitSchema>
 
-export const UpaiReferenceLimitsSchema = z
-  .object({
-    image: UpaiReferenceLimitSchema,
-  })
-  .loose()
+export const UpaiReferenceLimitsSchema = z.object({ image: UpaiReferenceLimitSchema }).loose()
 
 export type UpaiReferenceLimits = z.infer<typeof UpaiReferenceLimitsSchema>
 
@@ -195,6 +191,7 @@ export const UpaiModelSchema = z
     pricing: UpaiPricingSchema,
     capabilities: UpaiCapabilitiesSchema,
     workflow: UpaiWorkflowSchema.nullish(),
+    role: z.string().optional(), // Present only on tool models.
   })
   .loose()
 
@@ -225,6 +222,7 @@ export const UpaiHealthSchema = z
     max_inline_bytes: z.number().int().min(0).optional(),
     disk_free_bytes: z.number().int().min(0).optional(),
     result_delete: z.boolean().optional(),
+    features: z.array(z.string()).optional(), // Absent on old packs.
   })
   .loose()
 

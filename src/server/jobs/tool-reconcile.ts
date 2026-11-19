@@ -1,0 +1,143 @@
+import 'server-only'
+
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import { isNil } from 'lodash-es'
+
+import type { ToolRecord } from '@/core/schemas/tool-record'
+
+import { getTool, listTools, updateTool } from '../repos/tools'
+import { startTool } from './tool-queue'
+
+export type ToolRestartAction = 'start' | 'requeue' | 'resume' | 'recheck' | 'none'
+
+/**
+ * What boot must do with a record left behind by the last process.
+ * A local job lost its worker, so it restarts from zero.
+ */
+export function restartActionOf(record: ToolRecord): ToolRestartAction {
+  if (record.status === 'queued') {
+    return 'start'
+  }
+
+  if (record.status === 'saving') {
+    return 'recheck'
+  }
+
+  if (record.status !== 'running') {
+    return 'none'
+  }
+
+  if (record.engine === 'builtin') {
+    return 'requeue'
+  }
+
+  return 'resume'
+}
+
+function isRemoteFile(file: string): boolean {
+  return file.startsWith('http://') || file.startsWith('https://')
+}
+
+async function isPresent(file: string): Promise<boolean> {
+  if (isRemoteFile(file)) {
+    return true
+  }
+
+  return fs.stat(file).then(
+    () => {
+      return true
+    },
+    () => {
+      return false
+    },
+  )
+}
+
+async function missingOutput(record: ToolRecord): Promise<string | null> {
+  if (record.outputs.length === 0) {
+    return 'no output'
+  }
+
+  for (const output of record.outputs) {
+    const hasFile = await isPresent(output.file)
+
+    if (!hasFile) {
+      return path.basename(output.file)
+    }
+  }
+
+  return null
+}
+
+/**
+ * Re-checks the saved files.
+ * A missing one fails the record.
+ */
+export async function completeSaving(id: string): Promise<void> {
+  const record = await getTool(id)
+
+  if (isNil(record) || record.status !== 'saving') {
+    return
+  }
+
+  const missing = await missingOutput(record)
+
+  if (!isNil(missing)) {
+    const detail = missing === 'no output' ? 'no output' : `missing file ${missing}`
+
+    await updateTool(id, (current) => {
+      if (current.status !== 'saving') {
+        return null
+      }
+
+      return { ...current, status: 'failed', error: `Tool output is incomplete: ${detail}` }
+    })
+
+    return
+  }
+
+  await updateTool(id, (current) => {
+    if (current.status !== 'saving') {
+      return null
+    }
+
+    return { ...current, status: 'completed', progress: 100 }
+  })
+}
+
+/**
+ * Applies the restart rules to every record left behind.
+ * Then starts the queue.
+ */
+export async function resumeTools(): Promise<void> {
+  for (const record of await listTools()) {
+    const action = restartActionOf(record)
+
+    if (action === 'none') {
+      continue
+    }
+
+    if (action === 'recheck') {
+      await completeSaving(record.id)
+      continue
+    }
+
+    if (action === 'requeue') {
+      const requeued = await updateTool(record.id, (current) => {
+        if (current.status !== 'running') {
+          return null
+        }
+
+        return { ...current, status: 'queued', progress: 0, error: undefined }
+      })
+
+      if (isNil(requeued)) {
+        continue
+      }
+    }
+
+    await startTool(record.id)
+  }
+}

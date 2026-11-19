@@ -38,6 +38,7 @@ export const UPLOADS_DIR = path.join(STORAGE_ROOT, 'uploads')
  */
 export const STORAGE_TMP_DIR = path.join(STORAGE_ROOT, 'tmp')
 export const DATA_DIR = path.join(STORAGE_ROOT, 'data')
+export const TOOLS_DIR = path.join(STORAGE_ROOT, 'tools')
 
 export const THUMBS_DIR = path.join(STORAGE_ROOT, '.cache', 'thumbs')
 export const COMPAT_DIR = path.join(STORAGE_ROOT, '.cache', 'compat')
@@ -65,6 +66,7 @@ export async function ensureDirs(): Promise<void> {
       DOWNLOADS_DIR,
       IMAGES_DIR,
       UPLOADS_DIR,
+      TOOLS_DIR,
       DATA_DIR,
       THUMBS_DIR,
       COMPAT_DIR,
@@ -96,6 +98,10 @@ export function uploadPaths(id: string, ext: string): UploadPaths {
 
 export function imageRecordPath(id: string): string {
   return path.join(IMAGES_DIR, `${id}.json`)
+}
+
+export function toolRecordPath(id: string): string {
+  return path.join(TOOLS_DIR, `${id}.json`)
 }
 
 interface ImageFileParams {

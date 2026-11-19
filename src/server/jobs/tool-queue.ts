@@ -1,0 +1,182 @@
+import 'server-only'
+
+import { isNil } from 'lodash-es'
+
+import { messageOf } from '@/core/errors'
+import { isOneOf } from '@/core/guards'
+import type { ToolRecord } from '@/core/schemas/tool-record'
+import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
+
+import { globalState } from '../global-state'
+import { getTool, listTools, updateTool } from '../repos/tools'
+
+export type ToolOutcome = 'done' | 'requeue'
+
+export type ToolRunner = (id: string, signal: AbortSignal) => Promise<ToolOutcome>
+
+export interface ToolQueueOptions {
+  key: string
+  load: (id: string) => Promise<ToolRecord | null>
+  list: () => Promise<ToolRecord[]>
+}
+
+export interface ToolQueue {
+  configure(run: ToolRunner | null): void
+  start(id: string): Promise<void>
+  resume(): Promise<void>
+  cancel(id: string): Promise<void>
+  stop(): void
+  isOwned(id: string): boolean
+  isStopped(): boolean
+}
+
+interface ToolQueueState {
+  runner: ToolRunner | null
+  controllers: Map<string, AbortController>
+  stopped: boolean
+}
+
+function createState(): ToolQueueState {
+  return { runner: null, controllers: new Map(), stopped: false }
+}
+
+async function failTool(id: string, error: unknown): Promise<void> {
+  await updateTool(id, (record) => {
+    if (!isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+      return null
+    }
+
+    return { ...record, status: 'failed', error: messageOf(error, 'Tool failed') }
+  })
+}
+
+export function createToolQueue(options: ToolQueueOptions): ToolQueue {
+  const state = globalState<ToolQueueState>(`toolQueue:${options.key}`, createState)
+
+  async function activate(id: string, controller: AbortController): Promise<void> {
+    let outcome: ToolOutcome = 'done'
+
+    try {
+      outcome = (await state.runner?.(id, controller.signal)) ?? 'done'
+    } catch (error) {
+      await failTool(id, error)
+    } finally {
+      if (state.controllers.get(id) === controller) {
+        state.controllers.delete(id)
+      }
+    }
+
+    if (outcome === 'requeue') {
+      await start(id)
+    }
+  }
+
+  async function start(id: string): Promise<void> {
+    if (state.stopped || isNil(state.runner) || state.controllers.has(id)) {
+      return
+    }
+
+    const record = await options.load(id)
+
+    if (isNil(record) || !isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+      return
+    }
+
+    const controller = new AbortController()
+
+    state.controllers.set(id, controller)
+
+    await activate(id, controller)
+  }
+
+  async function resume(): Promise<void> {
+    const records = await options.list()
+
+    await Promise.all(
+      records
+        .filter((record) => {
+          return isOneOf(TOOL_ACTIVE_STATUSES, record.status)
+        })
+        .map((record) => {
+          return start(record.id)
+        }),
+    )
+  }
+
+  async function cancel(id: string): Promise<void> {
+    state.controllers.get(id)?.abort()
+
+    await updateTool(id, (record) => {
+      if (!isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+        return null
+      }
+
+      return { ...record, status: 'cancelled', progress: undefined }
+    })
+  }
+
+  function stop(): void {
+    state.stopped = true
+
+    for (const controller of state.controllers.values()) {
+      controller.abort()
+    }
+
+    state.controllers.clear()
+  }
+
+  function configure(run: ToolRunner | null): void {
+    state.runner = run
+    state.stopped = false
+  }
+
+  function isOwned(id: string): boolean {
+    return state.controllers.has(id)
+  }
+
+  function isStopped(): boolean {
+    return state.stopped
+  }
+
+  return { configure, start, resume, cancel, stop, isOwned, isStopped }
+}
+
+const queue = createToolQueue({
+  key: 'toolQueue',
+  load: getTool,
+  list: listTools,
+})
+
+/**
+ * Wired in boot.ts, so tests can hand the queue a fake runner.
+ */
+export function configureToolQueue(run: ToolRunner): void {
+  queue.configure(run)
+}
+
+export function startTool(id: string): Promise<void> {
+  return queue.start(id)
+}
+
+export function resumeToolQueue(): Promise<void> {
+  return queue.resume()
+}
+
+export function cancelTool(id: string): Promise<void> {
+  return queue.cancel(id)
+}
+
+/**
+ * Closes the queue and aborts running jobs.
+ */
+export function stopToolQueue(): void {
+  queue.stop()
+}
+
+export function isToolOwned(id: string): boolean {
+  return queue.isOwned(id)
+}
+
+export function isToolQueueStopped(): boolean {
+  return queue.isStopped()
+}
