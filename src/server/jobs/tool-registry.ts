@@ -1,0 +1,30 @@
+import 'server-only'
+
+import type { ToolOutput } from '@/core/schemas/tool-record'
+import type { ToolRole } from '@/core/tools/tool-types'
+
+import { runUpscaleTool } from '../tools/upscale/run'
+
+interface LocalToolParams {
+  id: string
+  signal: AbortSignal
+}
+
+export type LocalToolRunner = (params: LocalToolParams) => Promise<ToolOutput[]>
+
+function unsupportedRunner(role: ToolRole): LocalToolRunner {
+  return async (): Promise<ToolOutput[]> => {
+    throw new Error(`The ${role.replaceAll('_', ' ')} tool is not implemented yet`)
+  }
+}
+
+/**
+ * One runner per built-in role.
+ * The queue only calls this map for `engine: builtin` records.
+ */
+export const LOCAL_TOOL_RUNNERS = {
+  upscale: runUpscaleTool,
+  remove_background: unsupportedRunner('remove_background'),
+  segment: unsupportedRunner('segment'),
+  mask_apply: unsupportedRunner('mask_apply'),
+} satisfies Record<ToolRole, LocalToolRunner>

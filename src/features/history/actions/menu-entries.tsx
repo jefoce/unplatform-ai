@@ -7,8 +7,10 @@ import {
   Frame,
   Hash,
   Layers2,
+  Pencil,
   RefreshCw,
   RotateCcw,
+  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react'
@@ -27,10 +29,12 @@ export interface MenuActions {
   onCopyPrompt: () => void
   onCopySeed: () => void
   onExportVersions: () => void
+  onUpscale: () => void
 }
 
 interface MenuEntriesParams {
   isVideo: boolean
+  isImage: boolean
   isCompleted: boolean
   hasFullVideoRefs: boolean
   versionCount: number
@@ -97,10 +101,42 @@ function stopEntries(stop: () => void): MenuEntry[] {
   ]
 }
 
-/** Regenerate, reveal, reuse and delete, plus the video frame and clipboard rows. */
+function editEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
+  if (!isImage) {
+    return []
+  }
+
+  return [
+    {
+      key: 'edit',
+      label: 'Edit',
+      icon: <Pencil size={14} aria-hidden />,
+      entries: [
+        {
+          key: 'upscale',
+          label: 'Upscale',
+          icon: <Sparkles size={14} aria-hidden />,
+          onSelect: actions.onUpscale,
+        },
+      ],
+    },
+  ]
+}
+
+/**
+ * Regenerate, reveal, reuse and delete, plus the video frame and clipboard rows.
+ */
 export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
-  const { isVideo, isCompleted, hasFullVideoRefs, versionCount, revealLabel, actions, stop } =
-    params
+  const {
+    isVideo,
+    isImage,
+    isCompleted,
+    hasFullVideoRefs,
+    versionCount,
+    revealLabel,
+    actions,
+    stop,
+  } = params
 
   if (!isNil(stop)) {
     return stopEntries(stop)
@@ -125,6 +161,8 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
 
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...exportVersionEntries(versionCount, actions))
+
+    entries.push(...editEntries(isImage, actions))
   }
 
   entries.push({

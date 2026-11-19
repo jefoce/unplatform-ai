@@ -122,8 +122,22 @@ describe('tool availability', () => {
     expect(withoutFeature).toEqual([])
   })
 
-  it('returns no tools when the install has no endpoint', async () => {
-    await expect(listAvailableTools()).resolves.toEqual([])
+  it('returns the built-in image tools when the install has no endpoint', async () => {
+    const entries = await listAvailableTools()
+
+    expect(
+      entries
+        .map((entry) => {
+          return entry.role
+        })
+        .sort(),
+    ).toEqual(['remove_background', 'segment', 'upscale'])
+
+    expect(
+      entries.every((entry) => {
+        return entry.engine === 'builtin'
+      }),
+    ).toBe(true)
   })
 
   it('ignores a model whose role is not a tool role', () => {

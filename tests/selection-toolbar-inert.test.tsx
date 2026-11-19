@@ -24,6 +24,9 @@ function renderToolbar(params: ToolbarParams): HTMLElement {
       byId={new Map()}
       completedCount={1}
       isBusy={false}
+      canUpscale={false}
+      isUpscaling={false}
+      onUpscale={vi.fn()}
       onDownload={vi.fn()}
       onDelete={vi.fn()}
       onClear={vi.fn()}

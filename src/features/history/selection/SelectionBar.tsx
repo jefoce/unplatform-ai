@@ -3,8 +3,12 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type UpscaleRunRequest } from '@/features/tools/upscale-action'
+import { UpscaleDownloadDialog } from '@/features/tools/upscale-download-dialog'
+import { useUpscaleRun } from '@/features/tools/use-upscale-run'
+import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -22,7 +26,27 @@ interface SelectionBarProps {
   items: HistoryItem[]
 }
 
-/** Selection state and batch handlers for the floating toolbar. */
+function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
+  if (items.length === 0 || items.length > HISTORY_BATCH_MAX) {
+    return []
+  }
+
+  const images = items.filter(isImageItem)
+
+  if (images.length !== items.length) {
+    return []
+  }
+
+  return images
+}
+
+function toUpscaleRequest(item: ImageGridItem): UpscaleRunRequest {
+  return { item, scale: 4 }
+}
+
+/**
+ * Selection state and batch handlers for the floating toolbar.
+ */
 export function SelectionBar(props: SelectionBarProps) {
   const { items } = props
 
@@ -35,6 +59,7 @@ export function SelectionBar(props: SelectionBarProps) {
   })
 
   const [busy, setBusy] = useState<'delete' | 'download' | null>(null)
+  const upscale = useUpscaleRun()
 
   const { selectedItems, byId } = useSelectedItems(items, ids)
   const isActive = ids.size > 0
@@ -46,6 +71,8 @@ export function SelectionBar(props: SelectionBarProps) {
   const kind: RecordKind = isImageSelection ? 'image' : 'video'
 
   const completedCount = selectedItems.filter(isDownloadable).length
+  const targets = upscaleTargets(selectedItems)
+  const canUpscale = targets.length > 0
 
   const handleDownload = async () => {
     if (completedCount === 0) {
@@ -80,18 +107,38 @@ export function SelectionBar(props: SelectionBarProps) {
     }
   }
 
+  const handleUpscale = () => {
+    if (targets.length === 0) {
+      return
+    }
+
+    void upscale.run(targets.map(toUpscaleRequest))
+    clearSelection()
+  }
+
   return (
-    <SelectionToolbar
-      isActive={isActive}
-      count={ids.size}
-      kind={kind}
-      stack={stack}
-      byId={byId}
-      completedCount={completedCount}
-      isBusy={!isNil(busy)}
-      onDownload={handleDownload}
-      onDelete={handleDelete}
-      onClear={clearSelection}
-    />
+    <>
+      <SelectionToolbar
+        isActive={isActive}
+        count={ids.size}
+        kind={kind}
+        stack={stack}
+        byId={byId}
+        completedCount={completedCount}
+        isBusy={!isNil(busy) || upscale.isRunning}
+        canUpscale={canUpscale}
+        isUpscaling={upscale.isRunning}
+        onUpscale={handleUpscale}
+        onDownload={handleDownload}
+        onDelete={handleDelete}
+        onClear={clearSelection}
+      />
+      {upscale.isDialogOpen && (
+        <UpscaleDownloadDialog
+          onOpenChange={upscale.onDialogOpenChange}
+          onReady={upscale.onModelReady}
+        />
+      )}
+    </>
   )
 }

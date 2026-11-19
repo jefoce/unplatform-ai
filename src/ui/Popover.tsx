@@ -21,6 +21,11 @@ export const PopoverContent = forwardRef<
 
   const { handlePointerDown, handleKeyDown, handleCloseAutoFocus } = usePointerCloseFocus()
 
+  const handleContentKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    handleKeyDown()
+    props.onKeyDown?.(event)
+  }
+
   const handleOpenAutoFocus = (event: Event): void => {
     const content = event.currentTarget
 
@@ -48,9 +53,9 @@ export const PopoverContent = forwardRef<
         collisionPadding={collisionPadding}
         onPointerDown={handlePointerDown}
         onPointerDownOutside={handlePointerDown}
-        onKeyDown={handleKeyDown}
         onCloseAutoFocus={handleCloseAutoFocus}
         {...rest}
+        onKeyDown={handleContentKeyDown}
         onOpenAutoFocus={handleOpenAutoFocus}
         className={cn(
           'z-50 max-w-100 min-w-40 rounded-xl border-0 bg-glass p-2 text-fg shadow-[0_0_0_1px_var(--color-overlay)] backdrop-blur-2xl outline-none linux:bg-glass',

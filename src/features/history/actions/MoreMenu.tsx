@@ -4,6 +4,8 @@ import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { getPreset } from '@/core/presets'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { requestUpscale } from '@/features/tools/upscale-request'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -105,15 +107,26 @@ export function MoreMenu(props: MoreMenuProps) {
     confirmDialog.on()
   }
 
+  const handleUpscale = () => {
+    if (isNil(image)) {
+      return
+    }
+
+    requestUpscale(image.id)
+    useHistoryViewerStore.getState().open(image.id)
+  }
+
   const actions = useMoreMenuActions({
     video,
     image,
     onRegenerate: regenerateDialog.on,
     onRemove: handleRemove,
+    onUpscale: handleUpscale,
   })
 
   const entries = menuEntries({
     isVideo: !isNil(video),
+    isImage: !isNil(image),
     isCompleted,
     hasFullVideoRefs,
     versionCount: item.versionCount,

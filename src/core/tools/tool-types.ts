@@ -34,6 +34,14 @@ export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
  */
 export const TOOL_FEATURE = 'tools.v1'
 
+/**
+ * Endpoint capability required for video tools that stream ranged uploads.
+ */
+export const TOOL_RANGE_FEATURE = 'range.v1'
+
+/** Record error when the tool pack is not installed. */
+export const TOOL_MODEL_MISSING_ERROR = 'model_missing'
+
 export interface ToolAvailabilityEntry {
   role: ToolRole
   engine: ToolEngine

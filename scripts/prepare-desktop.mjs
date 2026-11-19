@@ -401,9 +401,9 @@ async function copyServerResources() {
     'uploads',
   ])
 
-  // The tool worker is spawned from this path at runtime, so keep it under the excluded src tree.
-  const keptSrcFiles = new Set(['src/server/jobs/tool-worker.mjs'])
-  const keptSrcDirs = new Set(['src', 'src/server', 'src/server/jobs'])
+  // The session worker is spawned from this path at runtime, so keep it under the excluded src tree.
+  const keptSrcFiles = new Set(['src/server/tools/upscale/session-worker.mjs'])
+  const keptSrcDirs = new Set(['src', 'src/server', 'src/server/tools', 'src/server/tools/upscale'])
 
   /**
    * Keeps traced dev files and env secrets out of the bundled server.

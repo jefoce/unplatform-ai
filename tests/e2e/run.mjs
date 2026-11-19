@@ -24,6 +24,7 @@ import { selectionCases } from './cases/selection.mjs'
 import { sessionCases } from './cases/session.mjs'
 import { settingsCases } from './cases/settings.mjs'
 import { statusCases } from './cases/status.mjs'
+import { upscaleCases } from './cases/upscale.mjs'
 import { viewerCases } from './cases/viewer.mjs'
 import {
   assertHoverMedia,
@@ -59,6 +60,7 @@ const CASES = [
   ...sessionCases,
   ...settingsCases,
   ...statusCases,
+  ...upscaleCases,
   ...viewerCases,
   ...referenceCases,
   ...persistenceCases,

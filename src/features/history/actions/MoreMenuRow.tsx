@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
-const MENU_ITEM_CLASSES =
+export const MENU_ITEM_CLASSES =
   'flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg px-2 text-sm font-medium leading-5 tracking-[0.00625rem] outline-none data-[highlighted]:bg-hover'
 
 interface MoreMenuRowProps {

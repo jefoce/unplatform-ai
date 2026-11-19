@@ -21,6 +21,21 @@ export const TOOL_LOCAL_PARALLEL = 1
 export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 
 /**
+ * Upscale input tile side in pixels.
+ */
+export const UPSCALE_TILE_PX = 512
+
+/**
+ * Overlap between neighbouring upscale tiles in pixels.
+ */
+export const UPSCALE_TILE_OVERLAP_PX = 32
+
+/**
+ * Idle time after which the upscale ONNX session unloads.
+ */
+export const UPSCALE_SESSION_IDLE_MS = 5 * 60_000
+
+/**
  * Version depth after which the edit strip flattens its branches.
  * Depth 1 is the original. Depth 3 rows render at the root with a note.
  */

@@ -1,7 +1,8 @@
 'use client'
 
-import { Download, Trash2, X } from 'lucide-react'
+import { Download, Sparkles, Trash2, X } from 'lucide-react'
 
+import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
@@ -25,6 +26,9 @@ interface SelectionToolbarProps {
   byId: Map<string, HistoryItem>
   completedCount: number
   isBusy: boolean
+  canUpscale: boolean
+  isUpscaling: boolean
+  onUpscale: () => void
   onDownload: () => void
   onDelete: () => void
   onClear: () => void
@@ -32,7 +36,8 @@ interface SelectionToolbarProps {
 
 /** Floating batch actions for the current selection. */
 export function SelectionToolbar(props: SelectionToolbarProps) {
-  const { isActive, count, kind, stack, byId, completedCount, isBusy } = props
+  const { isActive, count, kind, stack, byId, completedCount, isBusy, canUpscale, isUpscaling } =
+    props
 
   const noun = NOUN[kind]
   const canDownload = completedCount > 0
@@ -40,6 +45,10 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
   const downloadTitle = canDownload
     ? `Download ${completedCount} selected ${noun}`
     : 'Nothing finished to download'
+
+  const upscaleTitle = canUpscale
+    ? `Upscale ${count} selected images`
+    : `Select up to ${HISTORY_BATCH_MAX} images`
 
   return (
     <div
@@ -61,6 +70,20 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
       >
         {count} selected
       </span>
+
+      <Tooltip content={upscaleTitle}>
+        <span className="inline-flex">
+          <button
+            type="button"
+            className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
+            disabled={!canUpscale || isBusy || isUpscaling}
+            onClick={props.onUpscale}
+          >
+            <Sparkles size={15} aria-hidden />
+            Upscale
+          </button>
+        </span>
+      </Tooltip>
 
       <Tooltip content={downloadTitle}>
         <span className="inline-flex">

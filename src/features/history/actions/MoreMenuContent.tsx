@@ -1,9 +1,10 @@
+import { ChevronRight } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import type { ReactNode } from 'react'
 
 import { usePointerCloseFocus } from '@/ui/use-pointer-close-focus'
 
-import { MoreMenuRow } from './MoreMenuRow'
+import { MENU_ITEM_CLASSES, MoreMenuRow } from './MoreMenuRow'
 
 interface MenuRow {
   key: string
@@ -19,7 +20,14 @@ interface MenuSeparator {
   separator: true
 }
 
-export type MenuEntry = MenuRow | MenuSeparator
+interface MenuSubmenu {
+  key: string
+  label: string
+  icon: ReactNode
+  entries: MenuRow[]
+}
+
+export type MenuEntry = MenuRow | MenuSeparator | MenuSubmenu
 
 interface MoreMenuContentProps {
   entries: MenuEntry[]
@@ -44,6 +52,35 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
           if ('separator' in entry) {
             return (
               <DropdownMenuPrimitive.Separator key={entry.key} className="my-1 h-px bg-divider" />
+            )
+          }
+
+          if ('entries' in entry) {
+            return (
+              <DropdownMenuPrimitive.Sub key={entry.key}>
+                <DropdownMenuPrimitive.SubTrigger className={MENU_ITEM_CLASSES}>
+                  <span className="flex shrink-0 items-center text-fg-2">{entry.icon}</span>
+                  {entry.label}
+                  <ChevronRight size={14} aria-hidden className="ml-auto text-fg-3" />
+                </DropdownMenuPrimitive.SubTrigger>
+                <DropdownMenuPrimitive.Portal>
+                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-xl bg-page-2 p-2 shadow-[0_0_0_1px_var(--color-hover)]">
+                    {entry.entries.map((row) => {
+                      return (
+                        <MoreMenuRow
+                          key={row.key}
+                          icon={row.icon}
+                          disabled={row.isDisabled}
+                          destructive={row.isDestructive}
+                          onSelect={row.onSelect}
+                        >
+                          {row.label}
+                        </MoreMenuRow>
+                      )
+                    })}
+                  </DropdownMenuPrimitive.SubContent>
+                </DropdownMenuPrimitive.Portal>
+              </DropdownMenuPrimitive.Sub>
             )
           }
 

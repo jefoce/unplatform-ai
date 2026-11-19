@@ -185,7 +185,15 @@ describe('tool lifecycle', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual([])
+
+    expect(await response.json()).toEqual([
+      expect.objectContaining({
+        role: 'upscale',
+        engine: 'builtin',
+        kind: 'image',
+        modelId: 'realesr-general-x4v3',
+      }),
+    ])
   })
 })
 

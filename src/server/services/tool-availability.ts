@@ -7,11 +7,15 @@ import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import {
   TOOL_FEATURE,
+  TOOL_RANGE_FEATURE,
   TOOL_ROLES,
   type ToolAvailabilityEntry,
   type ToolRole,
 } from '@/core/tools/tool-types'
 
+import { isCustomEndpointMockMode } from '../config/mock-mode'
+import { listBuiltinModels } from '../models/manifest'
+import { isModelInstalled } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
 import { runHealthProbe } from '../providers/custom/health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
@@ -38,6 +42,7 @@ interface CustomToolModel {
   kind: string
   status: string
   role?: string
+  input_kind?: string
 }
 
 export interface CustomToolParams {
@@ -90,6 +95,14 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
     }
 
     if (!isOneOf(MEDIA_KINDS, model.kind)) {
+      return []
+    }
+
+    if (
+      model.role === 'upscale' &&
+      model.kind === 'video' &&
+      (model.input_kind !== 'video' || !features.includes(TOOL_RANGE_FEATURE))
+    ) {
       return []
     }
 
@@ -148,7 +161,27 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
   }
 }
 
+async function builtinTools(): Promise<BuiltinToolModel[]> {
+  return Promise.all(
+    listBuiltinModels().map(async (model) => {
+      const isInstalled = await isModelInstalled(model)
+
+      return {
+        role: model.toolRole,
+        modelId: model.id,
+        title: model.title,
+        kind: 'image',
+        pack: { installed: isInstalled, downloadable: !isInstalled && model.files.length > 0 },
+      }
+    }),
+  )
+}
+
 async function customTools(): Promise<ToolAvailabilityEntry[]> {
+  if (isCustomEndpointMockMode()) {
+    return []
+  }
+
   const endpoints = getEndpointsSync().filter((endpoint) => {
     return endpoint.enabled
   })
@@ -164,10 +197,9 @@ async function customTools(): Promise<ToolAvailabilityEntry[]> {
 
 /**
  * Lists every tool this install can run.
- * The built-in pack manifest arrives with the model manager, so it is empty for now.
  */
 export async function listAvailableTools(): Promise<ToolAvailabilityEntry[]> {
-  const builtin = availableBuiltinTools([])
+  const builtin = availableBuiltinTools(await builtinTools())
   const custom = await customTools()
 
   return [...builtin, ...custom]

@@ -30,7 +30,7 @@ export const ToolSourceSchema = z.union([ToolRecordSourceSchema, ToolUploadSourc
 
 export type ToolSource = z.infer<typeof ToolSourceSchema>
 
-export const ToolOutputSchema = z
+const ToolOutputSchema = z
   .object({
     index: z.number().int().min(0),
     kind: z.enum(MEDIA_KINDS),

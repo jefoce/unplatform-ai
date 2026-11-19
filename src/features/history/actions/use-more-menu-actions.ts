@@ -36,11 +36,12 @@ export async function deleteMenuItem(item: MenuItem): Promise<void> {
 interface MoreMenuActionsParams extends MenuItem {
   onRegenerate: () => void
   onRemove: () => void
+  onUpscale: () => void
 }
 
 /** Handlers shared by the image and video menu entries. */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove } = params
+  const { video, image, onRegenerate, onRemove, onUpscale } = params
 
   const handleReveal = () => {
     if (video) {
@@ -124,5 +125,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onCopyPrompt: handleCopyPrompt,
     onCopySeed: handleCopySeed,
     onExportVersions: handleExportVersions,
+    onUpscale,
   }
 }

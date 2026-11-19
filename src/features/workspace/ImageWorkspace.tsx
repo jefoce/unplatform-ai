@@ -4,19 +4,27 @@ import { type ReactNode } from 'react'
 
 import { ReferenceButton } from '@/features/history/actions/ReferenceButton'
 import { FeedSection } from '@/features/history/list/FeedSection'
+import { ToolsPill } from '@/features/tools/tools-pill'
 import { imagePageKey } from '@/lib/api/images'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 
 import { useImageViewStore } from './image-view-store'
 import { WorkspaceIsland } from './WorkspaceIsland'
 
-/** Reference action for a saved image output in the viewer. */
+/**
+ * Tool and reference actions for a saved image output in the viewer.
+ */
 export function renderImageToolbar(item: HistoryItem): ReactNode {
   if (!isImageItem(item)) {
     return null
   }
 
-  return <ReferenceButton item={item} />
+  return (
+    <div className="flex items-center gap-2">
+      <ToolsPill item={item} />
+      <ReferenceButton item={item} />
+    </div>
+  )
 }
 
 interface ImageWorkspaceProps {

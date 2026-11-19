@@ -192,6 +192,7 @@ export const UpaiModelSchema = z
     capabilities: UpaiCapabilitiesSchema,
     workflow: UpaiWorkflowSchema.nullish(),
     role: z.string().optional(), // Present only on tool models.
+    input_kind: z.string().optional(), // Present only on tool models.
   })
   .loose()
 

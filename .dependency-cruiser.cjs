@@ -110,6 +110,13 @@ module.exports = {
       to: { path: '^src/features/(?!updates/)' },
     },
     {
+      name: 'tools-direction',
+      severity: 'error',
+      comment: 'Tools use preview, shared and models only.',
+      from: { path: '^src/features/tools/' },
+      to: { path: '^src/features/(?!(tools|preview|shared|models)/)' },
+    },
+    {
       name: 'preview-uses-player-only',
       severity: 'error',
       comment: 'Preview renders the media stage only. Callers supply the toolbar node.',
@@ -138,7 +145,7 @@ module.exports = {
       name: 'workspace-direction',
       severity: 'error',
       from: { path: '^src/features/workspace/' },
-      to: { path: '^src/features/(?!(workspace|generator|history|settings|shared)/)' },
+      to: { path: '^src/features/(?!(workspace|generator|history|settings|shared|tools)/)' },
     },
     {
       name: 'viewers-direction',

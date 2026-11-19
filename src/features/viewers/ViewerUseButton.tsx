@@ -7,6 +7,7 @@ import { focusGenerator } from '@/features/generator/focus-generator'
 import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -15,9 +16,6 @@ import { closeViewers } from './close-viewers'
 interface ViewerUseButtonProps {
   target: MediaTarget
 }
-
-const BUTTON_CLASSES =
-  'inline-flex h-10 items-center gap-2 rounded-full bg-black/60 px-4 text-sm font-semibold text-fg backdrop-blur-sm linux:bg-solid-overlay transition hover:bg-black/80 disabled:opacity-50'
 
 /** Adds the current media as a reference or start frame for the active generator mode. */
 export function ViewerUseButton(props: ViewerUseButtonProps) {
@@ -55,7 +53,7 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
           type="button"
           disabled={media.isDisabled || apply.isRunning}
           onClick={apply.run}
-          className={BUTTON_CLASSES}
+          className={STAGE_PILL_CLASSES}
         >
           <ImagePlus size={16} aria-hidden />
           {media.label}

@@ -421,6 +421,9 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 | `UPDATE_CHECK_DELAY_MS` | 15000 | Delay before the first automatic update check |
 | `UPDATE_CHECK_INTERVAL_MS` | 43200000 | Automatic update check interval |
 | `UPLOAD_CLEANUP_MS` | 3600000 | Age before stale temp files are deleted |
+| `UPSCALE_SESSION_IDLE_MS` | 300000 | Idle time before the upscale session unloads |
+| `UPSCALE_TILE_OVERLAP_PX` | 32 | Overlap between neighbouring upscale tiles |
+| `UPSCALE_TILE_PX` | 512 | Upscale input tile side |
 | `ZOOM_DEFAULT` | 5 | Default zoom step |
 | `ZOOM_MAX` | 5 | Maximum zoom step |
 | `ZOOM_MIN` | 0 | Minimum zoom step |

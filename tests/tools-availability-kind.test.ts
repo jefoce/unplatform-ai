@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+
+import { availableBuiltinTools, customToolEntries } from '@/server/services/tool-availability'
+
+const VIDEO_UPSCALER = {
+  id: 'upscale-video-x',
+  name: 'Video Upscaler',
+  kind: 'video',
+  status: 'ready',
+  role: 'upscale',
+  input_kind: 'video',
+}
+
+describe('tool availability by kind', () => {
+  it('offers the image upscaler while its pack is installed or downloadable', () => {
+    const base = {
+      role: 'upscale',
+      modelId: 'realesr-general-x4v3',
+      title: 'Upscaler',
+      kind: 'image',
+    } as const
+
+    const entries = availableBuiltinTools([
+      { ...base, pack: { installed: true, downloadable: false } },
+      { ...base, pack: { installed: false, downloadable: true } },
+      { ...base, pack: { installed: false, downloadable: false } },
+    ])
+
+    expect(entries).toHaveLength(2)
+
+    expect(
+      entries.every((entry) => {
+        return entry.kind === 'image'
+      }),
+    ).toBe(true)
+  })
+
+  it('lists a custom video upscaler only with input_kind video and range.v1', () => {
+    const entries = customToolEntries({
+      endpointId: 'endpoint-1',
+      features: ['tools.v1', 'range.v1'],
+      models: [VIDEO_UPSCALER],
+    })
+
+    expect(entries).toEqual([
+      {
+        role: 'upscale',
+        engine: 'custom',
+        provider: 'custom',
+        endpointId: 'endpoint-1',
+        modelId: VIDEO_UPSCALER.id,
+        title: VIDEO_UPSCALER.name,
+        kind: 'video',
+      },
+    ])
+  })
+
+  it('hides a video upscaler without range.v1', () => {
+    const entries = customToolEntries({
+      endpointId: 'endpoint-1',
+      features: ['tools.v1'],
+      models: [VIDEO_UPSCALER],
+    })
+
+    expect(entries).toEqual([])
+  })
+
+  it('hides a video upscaler whose input_kind is not video', () => {
+    const entries = customToolEntries({
+      endpointId: 'endpoint-1',
+      features: ['tools.v1', 'range.v1'],
+      models: [{ ...VIDEO_UPSCALER, input_kind: 'image' }],
+    })
+
+    expect(entries).toEqual([])
+  })
+
+  it('keeps a custom image upscaler regardless of range.v1', () => {
+    const entries = customToolEntries({
+      endpointId: 'endpoint-1',
+      features: ['tools.v1'],
+      models: [
+        {
+          id: 'upscale-image-x',
+          name: 'Image Upscaler',
+          kind: 'image',
+          status: 'ready',
+          role: 'upscale',
+        },
+      ],
+    })
+
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.kind).toBe('image')
+  })
+})
