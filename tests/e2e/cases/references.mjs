@@ -289,11 +289,13 @@ async function referencesRouting(context) {
   )
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the image viewer')
   await driver.waitFor(
-    `window.__e2e.all('[data-slot="toolbar"] button').length === 1`,
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
     10_000,
     'the viewer reference button',
   )
-  await driver.evaluate(`document.querySelector('[data-slot="toolbar"] button').click()`)
+  await driver.evaluate(
+    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference').click()`,
+  )
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer to close')
   await waitImageRefs(driver, 2)
 

@@ -45,10 +45,13 @@ async function viewerUseButtonAndRoundedMedia(context) {
   await openFirstTile(driver, 'Open image details')
 
   const imageButtons = await toolbarButtons(driver)
+  const imageUseButtons = imageButtons.filter((label) => {
+    return label !== 'Tools'
+  })
 
-  if (imageButtons.length !== 1) {
+  if (imageUseButtons.length !== 1) {
     throw new Error(
-      `Image viewer has ${String(imageButtons.length)} use buttons: ${imageButtons.join(', ')}`,
+      `Image viewer has ${String(imageUseButtons.length)} use buttons: ${imageUseButtons.join(', ')}`,
     )
   }
 
