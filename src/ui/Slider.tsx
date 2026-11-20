@@ -38,8 +38,8 @@ export function Slider(props: SliderProps) {
       name={name}
       className={cn('relative flex h-5 w-full touch-none items-center select-none', className)}
     >
-      <SliderPrimitive.Track className="relative h-1 w-full grow cursor-pointer overflow-hidden rounded-full bg-white/5">
-        <SliderPrimitive.Range className="absolute h-full rounded-full bg-white/10" />
+      <SliderPrimitive.Track className="relative h-1 w-full grow cursor-pointer overflow-hidden rounded-full bg-hover">
+        <SliderPrimitive.Range className="absolute h-full rounded-full bg-hover-strong" />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         aria-label={ariaLabel}

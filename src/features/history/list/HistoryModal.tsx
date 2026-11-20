@@ -139,7 +139,7 @@ export function HistoryModal(props: HistoryModalProps) {
       open={isOpen}
       onOpenChange={handleOpenChange}
       label="Item details"
-      backdropClassName="bg-black/80"
+      backdropClassName="bg-scrim"
       showClose
       className="h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden bg-page-2 p-3"
     >

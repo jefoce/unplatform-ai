@@ -24,13 +24,13 @@ export const BAR_ICON_CLASSES =
   'flex size-8 shrink-0 items-center justify-center rounded-lg bg-hover text-sm text-fg-2 transition hover:text-fg'
 
 const VARIANTS = {
-  default: 'bg-page-2 text-fg hover:bg-white/5',
+  default: 'bg-page-2 text-fg hover:bg-hover',
   warning: 'bg-warn text-white hover:brightness-110',
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {
   sm: 'h-6 gap-1.5 rounded-lg px-1.5 text-xs/4 font-medium',
-  bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-white/10`,
+  bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
 } satisfies Record<ChipSize, string>
 
 /** Prompt chip, also usable as a popover trigger. */

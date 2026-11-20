@@ -71,8 +71,8 @@ export function CheckItem(props: CheckItemProps) {
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={cn(
-        'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white/10 focus-visible:bg-hover',
-        isChecked && 'bg-white/6',
+        'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover-strong focus-visible:bg-hover',
+        isChecked && 'bg-hover',
         className,
       )}
     >

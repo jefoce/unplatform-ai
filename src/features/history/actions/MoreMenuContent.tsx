@@ -46,7 +46,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
         onPointerDownOutside={handlePointerDown}
         onKeyDown={handleKeyDown}
         onCloseAutoFocus={handleCloseAutoFocus}
-        className="z-50 min-w-52 rounded-xl bg-page-2 p-2 shadow-[0_0_0_1px_var(--color-hover)]"
+        className="z-50 min-w-52 rounded-popover bg-page-2 p-2 shadow-menu"
       >
         {props.entries.map((entry) => {
           if ('separator' in entry) {
@@ -64,7 +64,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
                   <ChevronRight size={14} aria-hidden className="ml-auto text-fg-3" />
                 </DropdownMenuPrimitive.SubTrigger>
                 <DropdownMenuPrimitive.Portal>
-                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-xl bg-page-2 p-2 shadow-[0_0_0_1px_var(--color-hover)]">
+                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-popover bg-page-2 p-2 shadow-menu">
                     {entry.entries.map((row) => {
                       return (
                         <MoreMenuRow

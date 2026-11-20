@@ -59,7 +59,7 @@ export function MediaStage(props: MediaStageProps) {
         )}
       </div>
 
-      <div aria-hidden className="absolute inset-0 -z-10 bg-black/45" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-backdrop/90" />
 
       <div
         style={{ containerType: 'size' }}

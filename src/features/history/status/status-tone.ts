@@ -32,7 +32,7 @@ export const GLOW_CLASSES = {
 } satisfies Record<Tone, string>
 
 export const PILL_CLASSES =
-  'inline-flex h-8 max-w-full items-center gap-0 whitespace-nowrap rounded-full bg-solid-pill px-2 text-xs font-semibold shadow-[inset_0_0_0_1px_var(--color-line)] @min-[240px]:h-9 @min-[240px]:gap-2 @min-[240px]:px-3 @min-[240px]:text-sm'
+  'inline-flex h-8 max-w-full items-center gap-0 whitespace-nowrap rounded-full bg-solid-pill px-2 text-xs font-semibold shadow-pill @min-[240px]:h-9 @min-[240px]:gap-2 @min-[240px]:px-3 @min-[240px]:text-sm'
 
 /** Visually hidden but measurable, and read by screen readers. */
 export const PILL_LABEL_CLASSES = 'sr-only @max-[239px]:sr-only'

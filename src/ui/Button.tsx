@@ -18,10 +18,10 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTS = {
   primary:
-    'bg-[radial-gradient(circle,var(--color-accent-hi)_40%,var(--color-accent))] pb-0.5 text-on-accent shadow-[inset_0_-3px_rgba(0,0,0,0.43)] hover:opacity-80 active:scale-[0.97] active:opacity-60 disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-100',
-  secondary: 'bg-surface-2 text-fg hover:bg-white/10',
-  ghost: 'bg-transparent text-fg hover:bg-white/5',
-  outline: 'border border-line-strong bg-transparent text-fg hover:bg-white/5',
+    'bg-[radial-gradient(circle,var(--color-accent-hi)_40%,var(--color-accent))] pb-0.5 text-on-accent shadow-button hover:opacity-80 active:scale-[0.97] active:opacity-60 disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-100',
+  secondary: 'bg-surface-2 text-fg hover:bg-hover-strong',
+  ghost: 'bg-transparent text-fg hover:bg-hover',
+  outline: 'border border-line-strong bg-transparent text-fg hover:bg-hover',
   danger: 'border border-danger/40 bg-transparent text-danger hover:bg-danger/10',
 } satisfies Record<ButtonVariant, string>
 

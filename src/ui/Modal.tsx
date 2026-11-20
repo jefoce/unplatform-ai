@@ -53,7 +53,7 @@ export function Modal(props: ModalProps) {
           data-keep-panels={keepPanelsValue}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(900px,90vw)] -translate-1/2',
-            'rounded-2xl border border-line-strong bg-surface shadow-[0_0_0_1px_var(--color-overlay),0_24px_60px_-20px_var(--color-backdrop)] outline-none',
+            'rounded-panel border border-line-strong bg-surface shadow-float outline-none',
             className,
           )}
         >
@@ -63,7 +63,7 @@ export function Modal(props: ModalProps) {
               <button
                 type="button"
                 aria-label="Close"
-                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass text-fg transition hover:bg-black/80 focus-visible:bg-black/80 linux:bg-solid-overlay"
+                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass text-fg transition hover:bg-page focus-visible:bg-page linux:bg-solid-overlay"
               >
                 <X size={18} aria-hidden />
               </button>

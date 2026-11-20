@@ -2,7 +2,7 @@ import { cn } from '@/lib/cn'
 
 const TONE_CLASSES = {
   accent: 'border-t-accent',
-  muted: 'border-t-white/50',
+  muted: 'border-t-fg-2',
   onAccent: 'border-on-accent/20 border-t-on-accent',
 } as const
 
@@ -22,7 +22,7 @@ export function Spinner(props: SpinnerProps) {
       aria-label="Loading"
       style={{ width: size, height: size }}
       className={cn(
-        'inline-block shrink-0 animate-spin rounded-full border-2 border-white/15',
+        'inline-block shrink-0 animate-spin rounded-full border-2 border-line-strong',
         TONE_CLASSES[tone],
         className,
       )}

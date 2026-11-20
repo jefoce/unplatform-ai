@@ -1,7 +1,7 @@
 import { Layers2 } from 'lucide-react'
 
 const EDIT_BADGE_CLASSES =
-  'absolute top-3 left-3 z-20 inline-flex h-6 items-center gap-1 rounded-md bg-white/5 px-1.5 font-mono text-xxs text-fg-2'
+  'absolute top-3 left-3 z-20 inline-flex h-6 items-center gap-1 rounded-md bg-hover px-1.5 font-mono text-xxs text-fg-2'
 
 interface EditBadgeProps {
   count: number

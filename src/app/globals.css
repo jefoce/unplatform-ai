@@ -10,6 +10,7 @@
   --color-line-strong: #ffffff1a; /* panel outlines */
   --color-divider: #ffffff14; /* dashed borders */
   --color-hover: #ffffff0d; /* overlay hover */
+  --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
   --color-fg: #ffffff;
   --color-fg-2: #898a8b; /* font-secondary */
@@ -35,12 +36,24 @@
   --color-solid-overlay: #23262a; /* opaque control on Linux */
   --color-solid-pill: #131517; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
+  --color-scrim: #000000cc; /* media detail backdrop */
+  --color-vignette: #0000008c; /* tile hover vignette edge */
+  --color-vignette-soft: #0000002e;
+  --color-vignette-mid: #0000006b;
   --shadow-toolbar: 0 2px 2px 0 #0000001f, inset 0 2px 3px 0 #ffffff0d;
   --shadow-selection: 0 18px 45px -15px #000c;
+  --shadow-panel: 0 20px 50px -20px var(--color-backdrop);
+  --shadow-float: 0 24px 60px -20px var(--color-backdrop);
+  --shadow-menu: 0 0 0 1px var(--color-line-strong), 0 24px 60px -20px var(--color-backdrop);
+  --shadow-tooltip: 0 8px 24px -12px var(--color-backdrop);
+  --shadow-tile: 0 2px 6px -2px var(--color-backdrop);
+  --shadow-pill: inset 0 0 0 1px var(--color-line);
+  --shadow-button: inset 0 -3px #0000006e;
   --radius-panel: 1.25rem;
   --radius-card: 1rem;
   --radius-chip: 0.5rem;
   --radius-control: 0.625rem;
+  --radius-popover: 0.75rem;
   --text-3xs: 0.5rem;
   --text-3xs--line-height: 0.78125rem;
   --text-xxs: 0.625rem;

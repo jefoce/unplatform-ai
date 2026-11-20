@@ -15,7 +15,7 @@ const CONTROLS_CLASSES =
   'pointer-events-none absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full glass px-2 py-1 text-fg opacity-0 linux:bg-solid-overlay transition-opacity group-hover/zoom:pointer-events-auto group-hover/zoom:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100'
 
 const CONTROL_CLASSES =
-  'flex size-8 items-center justify-center rounded-full text-fg tabular-nums transition hover:bg-white/10 focus-visible:bg-white/10'
+  'flex size-8 items-center justify-center rounded-full text-fg tabular-nums transition hover:bg-hover-strong focus-visible:bg-hover-strong'
 
 /** Zoom buttons and the current percentage for a zoom layer. */
 export function ZoomControls(props: ZoomControlsProps) {
