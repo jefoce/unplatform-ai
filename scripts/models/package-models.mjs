@@ -20,6 +20,16 @@ const ARCHIVE_SUFFIX = '.tar.zst'
 const BLOCK = 512
 const ZSTD_LEVEL = 22 // zstd's highest level, the archive hash must stay stable
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
+const DISCOVERY_BASE_URL = 'https://huggingface.co/api/models'
+const DISCOVERY_LIMIT = 20
+const DISCOVERY_TERMS = ['realesrgan', 'real-esrgan', 'anime6b', 'sam2.1']
+// Each search term points at the sources.json entry a maintainer fills next.
+const DISCOVERY_ENTRIES = {
+  realesrgan: 'realesr-x4plus',
+  'real-esrgan': 'realesr-x4plus',
+  anime6b: 'realesr-anime6b',
+  'sam2.1': 'sam2-base',
+}
 
 /**
  * Parses flags and environment.
@@ -32,6 +42,7 @@ export function parseArgs(params) {
     repo: env.UPAI_MODELS_REPO || DEFAULT_REPO,
     tag: env.UPAI_MODELS_TAG || DEFAULT_TAG,
     list: false,
+    discover: null,
     only: null,
     skipDownload: false,
     upload: true,
@@ -44,6 +55,23 @@ export function parseArgs(params) {
 
     if (argument === '--list') {
       options.list = true
+      continue
+    }
+
+    if (argument === '--discover') {
+      const terms = []
+
+      while (index + 1 < argv.length && !argv[index + 1].startsWith('--')) {
+        index += 1
+        terms.push(argv[index])
+      }
+
+      options.discover = terms.length > 0 ? terms : DISCOVERY_TERMS
+      continue
+    }
+
+    if (argument.startsWith('--discover=')) {
+      options.discover = [inlineValue(argument, '--discover')]
       continue
     }
 
@@ -144,6 +172,7 @@ function printHelp() {
   console.log(`Usage: node scripts/models/package-models.mjs [flags]
 
   --list              Show the source table and exit
+  --discover [term...] Probe Hugging Face for ONNX candidates, no download
   --only <id>         Package one model
   --skip-download     Package files already under the models dir
   --no-upload         Package but skip the GitHub release
@@ -615,6 +644,174 @@ function listSources(sources) {
   }
 }
 
+function discoveryUrl(term) {
+  const query = new URLSearchParams({
+    search: term,
+    filter: 'onnx',
+    sort: 'downloads',
+    direction: '-1',
+    limit: String(DISCOVERY_LIMIT),
+  })
+
+  return `${DISCOVERY_BASE_URL}?${query.toString()}`
+}
+
+/**
+ * Parses one Hugging Face search page.
+ * Repos without an ONNX file are dropped before they reach the printer.
+ */
+export function parseDiscovery(models) {
+  if (!Array.isArray(models)) {
+    return []
+  }
+
+  const candidates = []
+
+  for (const model of models) {
+    if (typeof model?.id !== 'string' || model.id === '') {
+      continue
+    }
+
+    const files = onnxFiles(model)
+
+    if (files.length === 0) {
+      continue
+    }
+
+    candidates.push({
+      id: model.id,
+      downloads: Number.isInteger(model.downloads) ? model.downloads : 0,
+      license: licenseTag(model),
+      gated: Boolean(model.gated),
+      files,
+    })
+  }
+
+  return candidates
+}
+
+function onnxFiles(model) {
+  if (!Array.isArray(model.siblings)) {
+    return []
+  }
+
+  const files = []
+
+  for (const sibling of model.siblings) {
+    const name = sibling?.rfilename
+
+    if (typeof name !== 'string' || !name.toLowerCase().endsWith('.onnx')) {
+      continue
+    }
+
+    files.push({ path: name, bytes: siblingSize(sibling) })
+  }
+
+  return files
+}
+
+function siblingSize(sibling) {
+  if (Number.isInteger(sibling.size) && sibling.size > 0) {
+    return sibling.size
+  }
+
+  if (Number.isInteger(sibling.lfs?.size) && sibling.lfs.size > 0) {
+    return sibling.lfs.size
+  }
+
+  return null
+}
+
+function licenseTag(model) {
+  if (!Array.isArray(model.tags)) {
+    return 'unknown'
+  }
+
+  for (const tag of model.tags) {
+    if (typeof tag === 'string' && tag.startsWith('license:')) {
+      return tag.slice('license:'.length)
+    }
+  }
+
+  return 'unknown'
+}
+
+function formatCandidate(candidate) {
+  const files = candidate.files
+    .map((file) => {
+      return file.bytes === null ? file.path : `${file.path}(${file.bytes} bytes)`
+    })
+    .join(',')
+
+  return `[models] ${candidate.id} downloads=${candidate.downloads} license=${candidate.license} gated=${candidate.gated ? 'yes' : 'no'} onnx=${files}`
+}
+
+function discoverySuggestion(params) {
+  const { term, candidates, sources } = params
+  const sourceId = Object.hasOwn(DISCOVERY_ENTRIES, term) ? DISCOVERY_ENTRIES[term] : undefined
+
+  if (sourceId === undefined || candidates.length === 0) {
+    return null
+  }
+
+  const source = sources.find((entry) => {
+    return entry.id === sourceId
+  })
+
+  if (source === undefined || source.resolved) {
+    return null
+  }
+
+  const best = candidates[0]
+  const paths = best.files.map((file) => {
+    return file.path
+  })
+
+  return `[models] suggest sources.json ${sourceId}: repo ${best.id}, files ${paths.join(', ')}`
+}
+
+/**
+ * Queries the Hugging Face search API for ONNX candidates.
+ * Only metadata is read, weights never leave the API.
+ */
+export async function discoverModels(params) {
+  const { terms, sources = [], fetcher = fetch, out = console.log } = params
+
+  for (const term of terms) {
+    const response = await fetcher(discoveryUrl(term))
+
+    if (!response.ok) {
+      throw new Error(`Hugging Face returned ${response.status} for ${term}`)
+    }
+
+    const candidates = parseDiscovery(await response.json())
+
+    out(`[models] discover ${term}: ${candidates.length} candidate(s)`)
+
+    for (const candidate of candidates) {
+      out(formatCandidate(candidate))
+    }
+
+    const suggestion = discoverySuggestion({ term, candidates, sources })
+
+    if (suggestion !== null) {
+      out(suggestion)
+    }
+  }
+}
+
+async function runDiscovery(params) {
+  const { terms, sources } = params
+
+  try {
+    await discoverModels({ terms, sources })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : error
+
+    console.log(`discovery unavailable: ${message}`)
+  }
+}
+
 async function downloadSource(params) {
   const { source, filesDir } = params
 
@@ -692,6 +889,11 @@ async function main(params = {}) {
   }
 
   const sources = await loadSources()
+
+  if (options.discover !== null) {
+    await runDiscovery({ terms: options.discover, sources })
+    return
+  }
 
   if (options.list) {
     listSources(sources)

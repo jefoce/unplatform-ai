@@ -103,14 +103,14 @@
     {
       "id": "realesr-x4plus",
       "role": "upscale",
-      "tier": "balanced",
+      "tier": "quality",
       "resolved": false,
       "note": "Repo, commit, files and license come from the --discover probe output."
     },
     {
       "id": "realesr-anime6b",
       "role": "upscale",
-      "tier": "balanced",
+      "tier": "anime",
       "resolved": false,
       "note": "Repo, commit, files and license come from the --discover probe output."
     },
