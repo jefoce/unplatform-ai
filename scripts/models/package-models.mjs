@@ -23,6 +23,8 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/
 const DISCOVERY_BASE_URL = 'https://huggingface.co/api/models'
 const DISCOVERY_LIMIT = 50
 const DISCOVERY_TERMS = ['realesrgan', 'real-esrgan', 'anime6b', 'sam2.1']
+const FP32_MARKERS = ['fp32', 'float32']
+const QUANTIZED_MARKERS = ['int8', 'uint8', 'quantized', 'q4', 'q8']
 // Each search term points at the sources.json entry a maintainer fills next.
 const DISCOVERY_ENTRIES = {
   realesrgan: 'realesr-x4plus',
@@ -662,13 +664,14 @@ function discoveryUrl(term) {
     search: term,
     limit: String(DISCOVERY_LIMIT),
     full: 'true',
+    blobs: 'true',
   })
 
   return `${DISCOVERY_BASE_URL}?${query.toString()}`
 }
 
 function repoUrl(repoId) {
-  return `${DISCOVERY_BASE_URL}/${repoId}?full=true`
+  return `${DISCOVERY_BASE_URL}/${repoId}?full=true&blobs=true`
 }
 
 /**
@@ -687,9 +690,7 @@ export function parseDiscovery(models) {
       continue
     }
 
-    const files = onnxFiles(model)
-
-    if (files.length === 0) {
+    if (!hasOnnxFile(model)) {
       continue
     }
 
@@ -698,7 +699,7 @@ export function parseDiscovery(models) {
       downloads: Number.isInteger(model.downloads) ? model.downloads : 0,
       license: licenseTag(model),
       gated: Boolean(model.gated),
-      files,
+      files: modelFiles(model),
     })
   }
 
@@ -714,7 +715,7 @@ function parseRepo(model) {
     id: model.id,
     license: licenseTag(model),
     gated: Boolean(model.gated),
-    files: repoFiles(model),
+    files: modelFiles(model),
   }
 }
 
@@ -738,10 +739,30 @@ function repoFiles(model) {
   return files
 }
 
-function onnxFiles(model) {
-  return repoFiles(model).filter((file) => {
-    return file.path.toLowerCase().endsWith('.onnx')
+function isOnnxFile(name) {
+  return name.toLowerCase().endsWith('.onnx')
+}
+
+function isModelFile(name) {
+  const lower = name.toLowerCase()
+
+  return lower.endsWith('.onnx') || lower.endsWith('.onnx_data')
+}
+
+function hasOnnxFile(model) {
+  return repoFiles(model).some((file) => {
+    return isOnnxFile(file.path)
   })
+}
+
+function modelFiles(model) {
+  return repoFiles(model)
+    .filter((file) => {
+      return isModelFile(file.path)
+    })
+    .sort((left, right) => {
+      return left.path.localeCompare(right.path)
+    })
 }
 
 function siblingSize(sibling) {
@@ -770,18 +791,52 @@ function licenseTag(model) {
   return 'unknown'
 }
 
+function formatSize(bytes) {
+  if (bytes === null) {
+    return 'size unknown'
+  }
+
+  const megabytes = (bytes / (1024 * 1024)).toFixed(1)
+
+  return `${megabytes} MB (${bytes} bytes)`
+}
+
 function formatFile(file) {
-  return file.bytes === null ? `${file.path} size unknown` : `${file.path} ${file.bytes} bytes`
+  return `${file.path} ${formatSize(file.bytes)}`
 }
 
 function formatCandidate(candidate) {
   const files = candidate.files
     .map((file) => {
-      return file.bytes === null ? file.path : `${file.path}(${file.bytes} bytes)`
+      return formatFile(file)
     })
-    .join(',')
+    .join(', ')
 
   return `[models] ${candidate.id} downloads=${candidate.downloads} license=${candidate.license} gated=${candidate.gated ? 'yes' : 'no'} onnx=${files}`
+}
+
+function onnxTotal(files) {
+  const onnx = files.filter((file) => {
+    return isOnnxFile(file.path)
+  })
+  const sized = onnx.filter((file) => {
+    return file.bytes !== null
+  })
+  const bytes = sized.reduce((sum, file) => {
+    return sum + file.bytes
+  }, 0)
+
+  return { bytes, count: onnx.length, sized: sized.length }
+}
+
+function hasVariant(paths, markers) {
+  return paths.some((name) => {
+    const lower = name.toLowerCase()
+
+    return markers.some((marker) => {
+      return lower.includes(marker)
+    })
+  })
 }
 
 function discoverySuggestion(params) {
@@ -871,6 +926,22 @@ export async function discoverRepo(params) {
 
   for (const file of repo.files) {
     out(`[models]   ${formatFile(file)}`)
+  }
+
+  const total = onnxTotal(repo.files)
+
+  if (total.count > 0 && total.sized > 0) {
+    const suffix = total.sized === total.count ? '' : ` (${total.sized}/${total.count} sized)`
+
+    out(`[models]   onnx total ${formatSize(total.bytes)}${suffix}`)
+  }
+
+  const paths = repo.files.map((file) => {
+    return file.path
+  })
+
+  if (hasVariant(paths, FP32_MARKERS) && hasVariant(paths, QUANTIZED_MARKERS)) {
+    out('[models]   variants fp32 and quantized')
   }
 
   return repo

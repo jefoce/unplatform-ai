@@ -10,7 +10,7 @@ node scripts/models/package-models.mjs --repo <owner/name>
 node scripts/models/package-models.mjs
 ```
 
-`--discover [term...]` prints Hugging Face ONNX candidates and the `sources.json` edit to make, without downloading or writing anything. It searches with `full=true` and filters ONNX locally, so a zero row count is a real result. `--repo <id>` prints one Hugging Face repo with every sibling and its size, the sanity check for a known ONNX repo. No term searches `realesrgan`, `real-esrgan`, `anime6b` and `sam2.1`, and an offline run prints `discovery unavailable: <message>`.
+`--discover [term...]` prints Hugging Face ONNX candidates and the `sources.json` edit to make, without downloading or writing anything. It searches with `full=true&blobs=true`, filters ONNX locally, and lists each `.onnx` and `.onnx_data` file in MB and exact bytes. `--repo <id>` prints one Hugging Face repo with that file list, the total onnx bytes and a note when fp32 and quantized variants both exist. No term searches `realesrgan`, `real-esrgan`, `anime6b` and `sam2.1`, and an offline run prints `discovery unavailable: <message>`.
 
 The run downloads each resolved model and license to `$UPAI_MODELS_DIR/downloads`,
 writes `<id>-<rev>.tar.zst` archives and `manifest.json` to `$UPAI_MODELS_DIR/dist`,
