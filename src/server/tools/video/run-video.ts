@@ -109,8 +109,11 @@ function readPlan(record: ToolRecord): ToolPlan {
 }
 
 async function readMode(plan: ToolPlan, isMock: boolean): Promise<FrameMode> {
+  const isMattingMock = isMock && plan.isMatting
+
   const mode: FrameMode = {
-    isMock,
+    isMock: isMock && !isMattingMock,
+    mattingMock: isMattingMock,
     isUpscale: plan.isUpscale,
     isMatting: plan.isMatting,
     scale: plan.scale,
@@ -189,7 +192,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
 
       requireAbort(signal)
 
-      const container = containerFor(plan, source)
+      const container = containerFor(source)
       const tempOut = path.join(tempDir, `output.${container}`)
       const size = outputSize({ meta, plan, isMock })
 
@@ -199,7 +202,6 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         sourcePath: source.file,
         outPath: tempOut,
         audioCodec: meta.audioCodec,
-        hasAlpha: plan.isMatting,
         signal,
       })
 
@@ -214,7 +216,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         width: size.width,
         height: size.height,
         durationSec: meta.durationSec,
-        hasAlpha: plan.isMatting,
+        hasAlpha: false,
         label: versionLabel(plan),
       })
 

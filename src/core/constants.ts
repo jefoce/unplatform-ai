@@ -173,6 +173,18 @@ export const LOW_RES_MIN_PX = 300
 /** Decode cap for every user-supplied image, about 50 MP. */
 export const MAX_IMAGE_PIXELS = 50_000_000
 
+/**
+ * Green used behind a video matte.
+ * Values are red, green and blue bytes.
+ */
+export const GREEN_SCREEN_RGB = [0, 255, 0] as const
+
+/**
+ * Matte alpha below this becomes pure green.
+ * It keeps a low matte edge from tinting the background.
+ */
+export const GREEN_SCREEN_ALPHA_MIN = 32
+
 export const FLATTEN_BACKGROUND = '#ffffff'
 export const FLATTEN_LIGHT = '#1c1e20'
 export const FLATTEN_LUMINANCE = 0.6

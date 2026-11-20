@@ -10,8 +10,9 @@ import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import { type MattingExecutor, removeBackgroundImage } from '../matting/engine'
 import { type TileExecutor, upscaleImage } from '../upscale/engine'
+import { compositeGreenScreen } from './executors'
 import { frameFileName, videoContainerFor, type VideoInfo } from './frames'
-import { copyFrame } from './mock'
+import { copyFrame, writeMockGreenFrame } from './mock'
 import { type SourceVideo } from './source'
 
 export interface ToolPlan {
@@ -23,6 +24,7 @@ export interface ToolPlan {
 
 export interface FrameMode {
   isMock: boolean
+  mattingMock: boolean
   isUpscale: boolean
   isMatting: boolean
   scale: UpscaleScale
@@ -72,6 +74,12 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
     return
   }
 
+  if (mode.mattingMock) {
+    await writeMockGreenFrame({ source: frame, target })
+
+    return
+  }
+
   if (mode.isUpscale) {
     if (isNil(mode.upscaleExecutor)) {
       throw new Error('Upscale executor is missing')
@@ -99,7 +107,7 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
     executor: mode.mattingExecutor,
   })
 
-  await fs.writeFile(target, result.data)
+  await fs.writeFile(target, await compositeGreenScreen(result.data))
 }
 
 export async function processFrames(params: ProcessFramesParams): Promise<void> {
@@ -134,12 +142,8 @@ export function outputSize(params: OutputSizeParams): OutputSize {
   return { width: meta.width * plan.scale, height: meta.height * plan.scale }
 }
 
-export function containerFor(plan: ToolPlan, source: SourceVideo): string {
-  if (plan.isUpscale) {
-    return videoContainerFor(source.file)
-  }
-
-  return 'webm'
+export function containerFor(source: SourceVideo): string {
+  return videoContainerFor(source.file)
 }
 
 export function versionLabel(plan: ToolPlan): string {
@@ -147,5 +151,5 @@ export function versionLabel(plan: ToolPlan): string {
     return `Upscale ${String(plan.scale)}x`
   }
 
-  return 'Remove background'
+  return 'Remove background (green)'
 }

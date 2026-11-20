@@ -63,7 +63,6 @@ describe('video frames', () => {
       sourcePath: FIXTURE,
       outPath,
       audioCodec: 'aac',
-      hasAlpha: false,
       signal,
     })
 
@@ -81,9 +80,9 @@ describe('video frames', () => {
     expect(rebuilt).toHaveLength(24)
   })
 
-  it('keeps mp4 as the container and rejects an aborted extraction', async () => {
+  it('keeps h264 containers and rejects an aborted extraction', async () => {
     expect(videoContainerFor('clip.mov')).toBe('mov')
-    expect(videoContainerFor('clip.webm')).toBe('webm')
+    expect(videoContainerFor('clip.webm')).toBe('mp4')
     expect(videoContainerFor('clip.mkv')).toBe('mp4')
 
     const controller = new AbortController()

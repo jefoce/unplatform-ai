@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { EditStack } from '../src/core/schemas/edit-stack'
@@ -10,11 +12,17 @@ import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolOutput, ToolRecord } from '../src/core/schemas/tool-record'
 import { TOOL_MODEL_MISSING_ERROR, type ToolRole } from '../src/core/tools/tool-types'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
+import { captureStderr } from '../src/server/media/ffmpeg'
 import { downloadPaths, STORAGE_TMP_DIR } from '../src/server/paths'
 import { readEditStack } from '../src/server/repos/edit-stacks'
 import { loadGeneration, saveGeneration } from '../src/server/repos/generations'
 import { loadTool, saveTool } from '../src/server/repos/tools'
-import { probeVideo, type VideoInfo } from '../src/server/tools/video/frames'
+import {
+  extractFrames,
+  probeVideo,
+  removeTempDir,
+  type VideoInfo,
+} from '../src/server/tools/video/frames'
 import { record } from './helpers/history-records'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
@@ -104,6 +112,39 @@ async function outputInfo(tool: ToolRecord): Promise<VideoInfo> {
   return probeVideo(primaryOutput(tool).file)
 }
 
+async function outputCodec(tool: ToolRecord): Promise<string | null> {
+  const stderr = await captureStderr(['-i', primaryOutput(tool).file])
+  const match = /Video:\s*([^,\s]+)/.exec(stderr)
+
+  return match?.[1] ?? null
+}
+
+async function backgroundPixel(tool: ToolRecord): Promise<[number, number, number]> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'video-green-'))
+  const controller = new AbortController()
+
+  try {
+    const frames = await extractFrames({
+      sourcePath: primaryOutput(tool).file,
+      outDir: path.join(root, 'frames'),
+      signal: controller.signal,
+    })
+
+    const frame = frames[0]
+
+    if (isNil(frame)) {
+      throw new Error('Output has no frame')
+    }
+
+    const { data, info } = await sharp(frame).raw().toBuffer({ resolveWithObject: true })
+    const index = (4 * info.width + 4) * info.channels
+
+    return [data[index] ?? -1, data[index + 1] ?? -1, data[index + 2] ?? -1]
+  } finally {
+    await removeTempDir(root)
+  }
+}
+
 async function stackOf(recordId: string): Promise<EditStack> {
   const stack = await readEditStack(recordId)
 
@@ -173,7 +214,7 @@ describe('video tools', () => {
     await assertUpscaleResult({ id, tool, stack, updated, output, info })
   })
 
-  it('removes the background from a video version into webm', async () => {
+  it('removes the background from a video version onto green', async () => {
     const stack = await stackOf(RECORD_ID)
     const parent = stack.versions[1]
 
@@ -193,14 +234,21 @@ describe('video tools', () => {
     const output = primaryOutput(tool)
     const info = await outputInfo(tool)
 
-    const version = next.versions.find((item) => {
-      return item.id === next.coverId
-    })
+    const version = next.versions.at(-1)
 
     expect(tool.status).toBe('completed')
-    expect(output.file.endsWith('.webm')).toBe(true)
+    expect(output.file.endsWith('.mp4')).toBe(true)
     expect(info.hasAudio).toBe(true)
-    expect(version?.hasAlpha).toBe(true)
+    expect(info.hasAlpha).toBe(false)
+    expect(await outputCodec(tool)).toBe('h264')
+    expect(version?.hasAlpha).toBe(false)
+    expect(version?.label).toBe('Remove background (green)')
+
+    const [red, green, blue] = await backgroundPixel(tool)
+
+    expect(red).toBeLessThanOrEqual(8)
+    expect(green).toBeGreaterThanOrEqual(247)
+    expect(blue).toBeLessThanOrEqual(8)
     expect(version?.parentId).toBe(parent.id)
     expect(next.versions).toHaveLength(3)
   })

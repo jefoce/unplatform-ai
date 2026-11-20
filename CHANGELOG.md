@@ -8,6 +8,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 
 - Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.
 - Remove the background with RMBG-1.4 and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
+- Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 masks and 50 undo steps, cut out, or export the mask as PNG.
 - Send a mask to a ComfyUI workflow that includes UPAI Mask. Run with picks the model and takes an optional prompt, and the mask uploads with the job.
 - Every tool result joins one version stack on the card. Choose the cover, branch three levels deep, hold `\` to compare with the parent or `Shift+\` with the original, export every version, or save one as a new card.

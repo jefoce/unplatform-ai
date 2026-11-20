@@ -130,7 +130,7 @@ An image record carries the same `source` and `presetSnapshot` fields as a video
 | Field | Meaning | Writer |
 |---|---|---|
 | `id`, `createdAt`, `updatedAt` | Identity and clock | create route, queue |
-| `role`, `engine` | `upscale`, `remove_background`, `segment`, `mask_apply` or `inpaint`, and `builtin` or `custom` | create route |
+| `role`, `engine` | `upscale`, `remove_background`, `upscale_video`, `remove_background_video`, `segment`, `mask_apply` or `inpaint`, and `builtin` or `custom` | create route |
 | `source` | Record output or upload the tool reads | create route |
 | `inputs`, `masks` | Role inputs and up to `MASK_LIMIT` mask refs | create route |
 | `status` | `queued`, `running`, `saving`, `completed`, `failed` or `cancelled` | queue and runners |
@@ -373,6 +373,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `FFMPEG_TIMEOUTS.mock` | 60000 | Mock ffmpeg timeout |
 | `FFMPEG_TIMEOUTS.videoExtract` | 900000 | Video tool frame extraction timeout |
 | `FFMPEG_TIMEOUTS.videoEncode` | 900000 | Video tool re-encode timeout |
+| `GREEN_SCREEN_ALPHA_MIN` | 32 | Matte alpha at or below this becomes pure green |
 | `FLATTEN_LUMINANCE` | 0.6 | Luminance threshold for flattening transparency |
 | `GRACE_STALE_MS` | 60000 | Grace older than this at boot is cancelled, not sent |
 | `HIDDEN_POLL_MS` | 15000 | Slower history tick while the page is hidden |

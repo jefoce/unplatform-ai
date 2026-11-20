@@ -1,3 +1,6 @@
+import { spawnSync } from 'node:child_process'
+import path from 'node:path'
+
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
 
@@ -6,6 +9,50 @@ const TERMINAL = new Set(['completed', 'failed', 'cancelled'])
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function ffmpegBinary() {
+  const configured = process.env.FFMPEG_PATH?.trim()
+  return configured === undefined || configured === '' ? 'ffmpeg' : configured
+}
+
+function coverPath(server, recordId, cover) {
+  const name = cover.file.split('/').at(-1)
+  return path.join(server.storageRoot, 'edits', recordId, name)
+}
+
+function coverCodec(file) {
+  const result = spawnSync(ffmpegBinary(), ['-hide_banner', '-i', file], { encoding: 'utf8' })
+  const match = /Video:\s*([^,\s]+)/.exec(result.stderr)
+  return match?.[1] ?? ''
+}
+
+function coverPixel(file) {
+  const result = spawnSync(
+    ffmpegBinary(),
+    [
+      '-v',
+      'error',
+      '-i',
+      file,
+      '-frames:v',
+      '1',
+      '-vf',
+      'crop=8:8:4:4,scale=1:1',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ],
+    { encoding: null },
+  )
+
+  if (result.status !== 0 || result.stdout.length < 3) {
+    throw new Error(`Pixel sample failed: ${String(result.stderr)}`)
+  }
+
+  return [result.stdout[0], result.stdout[1], result.stdout[2]]
 }
 
 function tileOf(recordId) {
@@ -220,25 +267,37 @@ async function videoToolsCase(context) {
       return entry.id === afterMatting.coverId
     })
 
-    if (mattingCover === undefined || mattingCover.label !== 'Remove background') {
+    if (mattingCover === undefined || mattingCover.label !== 'Remove background (green)') {
       throw new Error(`The matting cover is ${JSON.stringify(mattingCover)}`)
     }
 
-    if (!mattingCover.hasAlpha || !mattingCover.file.endsWith('.webm')) {
-      throw new Error(`The matting cover has no alpha: ${JSON.stringify(mattingCover)}`)
+    if (mattingCover.hasAlpha || !mattingCover.file.endsWith('.mp4')) {
+      throw new Error(`The matting cover is not a green mp4: ${JSON.stringify(mattingCover)}`)
+    }
+
+    const file = coverPath(server, record.id, mattingCover)
+    const codec = coverCodec(file)
+    const [red, green, blue] = coverPixel(file)
+
+    if (codec !== 'h264') {
+      throw new Error(`The matting cover codec is ${codec}`)
+    }
+
+    if (red > 8 || green < 247 || blue > 8) {
+      throw new Error(`The background pixel is ${red},${green},${blue}`)
     }
 
     await driver.waitFor(
       `(() => {
         const row = document.querySelector('[data-edit-version][data-edit-cover="true"]')
-        return row !== null && row.innerText.includes('Remove background') && row.querySelector('[data-version-duration]') !== null
+        return row !== null && row.innerText.includes('Remove background (green)') && row.querySelector('[data-version-duration]') !== null
       })()`,
       WAIT_MS,
       'the matting row with its duration',
     )
 
     console.log(
-      `video tools ${String(width)}: badge 3, progress upscale ${upscale.progressing.join('/')} matting ${matting.progressing.join('/')}, cover ${mattingCover.file}`,
+      `video tools ${String(width)}: badge 3, pixel ${red},${green},${blue}, codec ${codec}, progress upscale ${upscale.progressing.join('/')} matting ${matting.progressing.join('/')}, cover ${mattingCover.file}`,
     )
   } finally {
     await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)

@@ -81,7 +81,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `[fail]` in the prompt | Mock job ends as failed. |
 | `UPSCALE_MOCK=1` | Upscaling resizes each tile with sharp cubic and needs no model pack. |
 | `MATTING_MOCK=1` | Background removal returns the same soft mask on every run, bright center and fading border. No model pack. |
-| `VIDEO_TOOL_MOCK=1` | Video upscale and background removal copy each frame without a model. The container, frame rate, frame count and audio still round trip. |
+| `VIDEO_TOOL_MOCK=1` | Video upscale copies each frame without a model. Background removal uses the deterministic matting mask, composites over green and encodes H.264, so the container, frame rate, frame count and audio still round trip. |
 | `SEGMENT_MOCK=1` | Click segmentation returns a circle around the first positive point. The mask editor works without the pack. |
 
 Mock mode keeps the Test button enabled without stored keys.

@@ -14,8 +14,6 @@ const FRAME_PREFIX = 'frame-'
 
 const FRAME_SUFFIX = '.png'
 
-const WEBM_AUDIO_CODECS = new Set(['opus', 'vorbis'])
-
 const MAX_FRAME_LENGTH = 6
 
 interface StreamFacts {
@@ -47,7 +45,6 @@ export interface EncodeFramesParams {
   sourcePath: string
   outPath: string
   audioCodec: string | null
-  hasAlpha: boolean
   signal: AbortSignal
 }
 
@@ -192,57 +189,17 @@ async function listFrames(framesDir: string): Promise<string[]> {
 }
 
 /**
- * Keeps the source container for upscale.
- * Falls back to mp4 when the source is not a known container.
+ * Container that can carry H.264.
+ * Keeps mov or mp4, everything else falls back to mp4.
  */
 export function videoContainerFor(sourcePath: string): string {
   const ext = path.extname(sourcePath).replace('.', '').toLowerCase()
 
-  if (ext === 'mp4' || ext === 'mov' || ext === 'webm') {
+  if (ext === 'mp4' || ext === 'mov') {
     return ext
   }
 
   return 'mp4'
-}
-
-interface VideoArgsParams {
-  isWebm: boolean
-  hasAlpha: boolean
-}
-
-function videoArgsFor(params: VideoArgsParams): string[] {
-  const { isWebm, hasAlpha } = params
-
-  if (!isWebm) {
-    return ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium']
-  }
-
-  const pixelFormat = hasAlpha ? 'yuva420p' : 'yuv420p'
-
-  return ['-c:v', 'libvpx-vp9', '-pix_fmt', pixelFormat, '-b:v', '0', '-crf', '32']
-}
-
-interface AudioArgsParams {
-  isWebm: boolean
-  audioCodec: string | null
-}
-
-/**
- * WebM cannot hold AAC, so only webm-native audio is copied.
- * Every other source codec is re-encoded to Opus.
- */
-function audioArgsFor(params: AudioArgsParams): string[] {
-  const { isWebm, audioCodec } = params
-
-  if (isNil(audioCodec)) {
-    return []
-  }
-
-  if (!isWebm || WEBM_AUDIO_CODECS.has(audioCodec)) {
-    return ['-c:a', 'copy']
-  }
-
-  return ['-c:a', 'libopus', '-b:a', '128k']
 }
 
 /**
@@ -250,11 +207,9 @@ function audioArgsFor(params: AudioArgsParams): string[] {
  * Audio comes from the source when it has any.
  */
 export async function encodeFrames(params: EncodeFramesParams): Promise<void> {
-  const { framesDir, fps, sourcePath, outPath, audioCodec, hasAlpha, signal } = params
+  const { framesDir, fps, sourcePath, outPath, audioCodec, signal } = params
 
   throwIfAborted(signal)
-
-  const isWebm = path.extname(outPath).toLowerCase() === '.webm'
 
   const args = [
     '-framerate',
@@ -269,12 +224,18 @@ export async function encodeFrames(params: EncodeFramesParams): Promise<void> {
     '0:v:0',
     '-map',
     '1:a:0?',
-    ...videoArgsFor({ isWebm, hasAlpha }),
-    ...audioArgsFor({ isWebm, audioCodec }),
+    '-c:v',
+    'libx264',
+    '-pix_fmt',
+    'yuv420p',
+    '-crf',
+    '18',
+    '-preset',
+    'medium',
   ]
 
-  if (hasAlpha && isWebm) {
-    args.push('-auto-alt-ref', '0', '-metadata:s:v:0', 'alpha_mode=1')
+  if (!isNil(audioCodec)) {
+    args.push('-c:a', 'copy')
   }
 
   args.push('-y', outPath)
