@@ -3,17 +3,19 @@
 import { type ReactNode, useRef } from 'react'
 
 import { cn } from '@/lib/cn'
+import { RetryImage } from '@/ui/RetryImage'
 import { ZoomControls } from '@/ui/ZoomControls'
 
 import { useEditZoom } from './use-edit-zoom'
 
 interface EditStageProps {
   children: ReactNode
+  imageSrc: string
   resetKey: string
 }
 
 /**
- * Canvas stage with wheel zoom and middle-button panning.
+ * Image and canvas stage with wheel zoom and middle-button panning.
  */
 export function EditStage(props: EditStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -39,8 +41,17 @@ export function EditStage(props: EditStageProps) {
           transform: zoom.transform,
           willChange,
         }}
-        className="size-full"
+        className="relative size-full"
       >
+        <div data-mask-image className="pointer-events-none absolute inset-0">
+          <RetryImage
+            src={props.imageSrc}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="size-full object-contain"
+          />
+        </div>
         {props.children}
       </div>
       <ZoomControls

@@ -1,3 +1,9 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+import sharp from 'sharp'
+
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -5,6 +11,94 @@ const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 const SIZE = '[aria-label="Brush size"]'
+const IMAGE_TOLERANCE = 12
+const TINT_TOLERANCE = 40
+const TINT_CHANGE = 20
+const MATCH_FRACTION = 0.7
+const SAMPLE_BOX = { x: 0.25, y: 0.15, width: 0.5, height: 0.4 }
+const TINT = { r: 255, g: 92, b: 92, alpha: 140 / 255 }
+
+function channelDistance(a, b) {
+  return Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b))
+}
+
+function tinted(color) {
+  return {
+    r: Math.round(color.r * (1 - TINT.alpha) + TINT.r * TINT.alpha),
+    g: Math.round(color.g * (1 - TINT.alpha) + TINT.g * TINT.alpha),
+    b: Math.round(color.b * (1 - TINT.alpha) + TINT.b * TINT.alpha),
+  }
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+function absolutePixel(frame, x, y) {
+  const px = Math.min(frame.info.width - 1, Math.max(0, Math.round(x)))
+  const py = Math.min(frame.info.height - 1, Math.max(0, Math.round(y)))
+  const index = (py * frame.info.width + px) * frame.info.channels
+
+  return { r: frame.data[index], g: frame.data[index + 1], b: frame.data[index + 2] }
+}
+
+function stagePixel(frame, rect, xRatio, yRatio) {
+  return absolutePixel(frame, rect.x + rect.width * xRatio, rect.y + rect.height * yRatio)
+}
+
+function matchingFraction(frame, rect, color, tolerance) {
+  const x0 = Math.floor(rect.x + rect.width * SAMPLE_BOX.x)
+  const y0 = Math.floor(rect.y + rect.height * SAMPLE_BOX.y)
+  const x1 = Math.min(
+    frame.info.width,
+    Math.ceil(rect.x + rect.width * (SAMPLE_BOX.x + SAMPLE_BOX.width)),
+  )
+  const y1 = Math.min(
+    frame.info.height,
+    Math.ceil(rect.y + rect.height * (SAMPLE_BOX.y + SAMPLE_BOX.height)),
+  )
+  let matching = 0
+  let total = 0
+
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      const index = (y * frame.info.width + x) * frame.info.channels
+
+      if (
+        Math.abs(frame.data[index] - color.r) <= tolerance &&
+        Math.abs(frame.data[index + 1] - color.g) <= tolerance &&
+        Math.abs(frame.data[index + 2] - color.b) <= tolerance
+      ) {
+        matching += 1
+      }
+
+      total += 1
+    }
+  }
+
+  return matching / total
+}
+
+/**
+ * Center pixel of the saved mock image, which is a solid PNG.
+ */
+async function imageColor(server, output) {
+  const file = path.join(server.storageRoot, 'images', output.file)
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true })
+  const x = Math.floor(info.width / 2)
+  const y = Math.floor(info.height / 2)
+  const index = (y * info.width + x) * info.channels
+
+  return { r: data[index], g: data[index + 1], b: data[index + 2] }
+}
+
+async function captureViewport(driver) {
+  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+
+  return sharp(Buffer.from(shot.data, 'base64')).raw().toBuffer({ resolveWithObject: true })
+}
 
 const UNDO_MODIFIERS = process.platform === 'darwin' ? 4 : 2
 const REDO_MODIFIERS = UNDO_MODIFIERS | 8
@@ -178,7 +272,7 @@ async function waitSignature(driver, expected, message) {
 
 async function maskCase(context) {
   const { driver, server, width } = context
-  const { record, tile } = await openMaskEditor(context)
+  const { record, output, tile } = await openMaskEditor(context)
 
   try {
     await driver.waitFor(
@@ -195,6 +289,42 @@ async function maskCase(context) {
       throw new Error(
         `The mask renderer is ${String(renderer)}, expected the OffscreenCanvas worker`,
       )
+    }
+
+    await driver.waitFor(
+      `(() => {
+        const image = document.querySelector('[data-mask-image] img')
+        return image !== null && image.complete && image.naturalWidth > 0
+      })()`,
+      WAIT_MS,
+      'the mask stage image',
+    )
+
+    const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+    if (rect === null) {
+      throw new Error('The mask canvas has no rect')
+    }
+
+    const before = await captureViewport(driver)
+    const expectedImage = await imageColor(server, output)
+    const center = stagePixel(before, rect, 0.5, 0.5)
+    const backdrop = stagePixel(before, rect, 0.02, 0.5)
+    const matchFraction = matchingFraction(before, rect, expectedImage, IMAGE_TOLERANCE)
+    const strokeBefore = stagePixel(before, rect, 0.3, 0.3)
+
+    if (channelDistance(center, expectedImage) > IMAGE_TOLERANCE) {
+      throw new Error(
+        `The mask stage center is ${JSON.stringify(center)}, expected ${JSON.stringify(expectedImage)}`,
+      )
+    }
+
+    if (channelDistance(backdrop, expectedImage) <= IMAGE_TOLERANCE) {
+      throw new Error(`The mask stage backdrop matches the image: ${JSON.stringify(backdrop)}`)
+    }
+
+    if (matchFraction < MATCH_FRACTION) {
+      throw new Error(`Only ${matchFraction.toFixed(2)} of the stage matches the image`)
     }
 
     const sameSize = await driver.evaluate(`(() => {
@@ -256,6 +386,41 @@ async function maskCase(context) {
     )
 
     const painted = await driver.evaluate(signatureOf())
+    const expectedTint = tinted(expectedImage)
+    let stroke = strokeBefore
+
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      stroke = stagePixel(await captureViewport(driver), rect, 0.3, 0.3)
+
+      const isTinted = channelDistance(stroke, expectedTint) <= TINT_TOLERANCE
+      const isChanged = channelDistance(stroke, strokeBefore) >= TINT_CHANGE
+
+      if (isTinted && isChanged) {
+        break
+      }
+
+      await sleep(100)
+    }
+
+    if (channelDistance(stroke, expectedTint) > TINT_TOLERANCE) {
+      throw new Error(
+        `The painted tint is ${JSON.stringify(stroke)}, expected ${JSON.stringify(expectedTint)} over ${JSON.stringify(strokeBefore)}`,
+      )
+    }
+
+    if (channelDistance(stroke, strokeBefore) < TINT_CHANGE) {
+      throw new Error(`The painted tint did not change the stage: ${JSON.stringify(stroke)}`)
+    }
+
+    if (width === 1280) {
+      const shot = await driver.captureScreenshot('mask-fixed')
+      const reportDir = path.join(os.tmpdir(), 'unplatform-ai-report')
+      const reportFile = path.join(reportDir, 'mask-fixed.png')
+
+      await fs.mkdir(reportDir, { recursive: true })
+      await fs.copyFile(shot, reportFile)
+      console.log(`# screenshot ${reportFile}`)
+    }
 
     await driver.pressKey('i', 'KeyI')
     await driver.waitFor(
@@ -379,6 +544,8 @@ async function maskCase(context) {
 
     console.log(
       `mask ${String(width)}: renderer ${String(renderer)}, stage ${String(sameSize.mask.width)}x${String(sameSize.mask.height)}, ` +
+        `image ${JSON.stringify(expectedImage)} center ${JSON.stringify(center)} backdrop ${JSON.stringify(backdrop)} match ${matchFraction.toFixed(3)}, ` +
+        `stroke ${JSON.stringify(strokeBefore)}->${JSON.stringify(stroke)}, tint ${JSON.stringify(expectedTint)}, ` +
         `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, badge 3, cut out alpha cover, mock run cover`,
     )
   } finally {

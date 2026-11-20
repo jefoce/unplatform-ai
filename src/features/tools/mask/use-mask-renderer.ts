@@ -1,14 +1,13 @@
 import { type RefObject, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { createRenderer, type Renderer } from './mask-renderer'
+import { createRenderer, releaseRenderer, type Renderer } from './mask-renderer'
 
 const CANVAS_SCALE = 2
 
 interface UseMaskRendererParams {
   containerRef: RefObject<HTMLDivElement | null>
   canvasRef: RefObject<HTMLCanvasElement | null>
-  src: string
   mask: Uint8Array | null
   width: number
   height: number
@@ -24,7 +23,7 @@ function displaySize(container: HTMLDivElement) {
 }
 
 export function useMaskRenderer(params: UseMaskRendererParams): RefObject<Renderer | null> {
-  const { containerRef, canvasRef, src, mask, width, height } = params
+  const { containerRef, canvasRef, mask, width, height } = params
   const rendererRef = useRef<Renderer | null>(null)
 
   useEffect(() => {
@@ -43,14 +42,13 @@ export function useMaskRenderer(params: UseMaskRendererParams): RefObject<Render
 
     rendererRef.current = renderer
     observer.observe(container)
-    renderer.loadImage(src)
 
     return () => {
       observer.disconnect()
-      renderer.dispose()
+      releaseRenderer(canvas)
       rendererRef.current = null
     }
-  }, [canvasRef, containerRef, height, src, width])
+  }, [canvasRef, containerRef, height, width])
 
   useEffect(() => {
     if (!isNil(mask)) {

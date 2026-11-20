@@ -25,7 +25,6 @@ function maskSignature(mask: Uint8Array | null): string {
 }
 
 interface MaskCanvasProps {
-  src: string
   width: number
   height: number
   mask: Uint8Array | null
@@ -38,7 +37,8 @@ interface MaskCanvasProps {
 }
 
 /**
- * Draws the displayed mask and commits one full-resolution stroke at pointer up.
+ * Transparent overlay that draws the mask tint and commits one full-resolution
+ * stroke at pointer up. The image is a separate layer below it.
  */
 export function MaskCanvas(props: MaskCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -47,7 +47,6 @@ export function MaskCanvas(props: MaskCanvasProps) {
   const rendererRef = useMaskRenderer({
     containerRef,
     canvasRef,
-    src: props.src,
     mask: props.mask,
     width: props.width,
     height: props.height,

@@ -6,7 +6,6 @@ let displayMask = new Uint8Array(1)
 let fullMask = null
 let fullWidth = 1
 let fullHeight = 1
-let imageBitmap = null
 let tint = [255, 255, 255, 140]
 
 function coverage(params) {
@@ -83,10 +82,6 @@ function render() {
 
   context.clearRect(0, 0, width, height)
 
-  if (imageBitmap !== null) {
-    context.drawImage(imageBitmap, 0, 0, width, height)
-  }
-
   const frame = context.getImageData(0, 0, width, height)
   const data = frame.data
   const [red, green, blue, alpha] = tint
@@ -94,16 +89,15 @@ function render() {
   for (let pixel = 0; pixel < displayMask.length; pixel += 1) {
     const value = displayMask[pixel]
 
-    if (value >= 255) {
+    if (value === 0) {
       continue
     }
 
     const index = pixel * 4
-    const amount = ((255 - value) / 255) * (alpha / 255)
-
-    data[index] = Math.round(data[index] + (red - data[index]) * amount)
-    data[index + 1] = Math.round(data[index + 1] + (green - data[index + 1]) * amount)
-    data[index + 2] = Math.round(data[index + 2] + (blue - data[index + 2]) * amount)
+    data[index] = red
+    data[index + 1] = green
+    data[index + 2] = blue
+    data[index + 3] = Math.round((value / 255) * alpha)
   }
 
   context.putImageData(frame, 0, 0)
@@ -122,8 +116,6 @@ function resizeMask() {
         next[y * width + x] = fullMask[sourceY * fullWidth + sourceX]
       }
     }
-  } else {
-    next.fill(255)
   }
 
   displayMask = next
@@ -154,13 +146,6 @@ self.onmessage = (event) => {
     canvas.width = width
     canvas.height = height
     resizeMask()
-    render()
-
-    return
-  }
-
-  if (message.type === 'image') {
-    imageBitmap = message.bitmap
     render()
 
     return

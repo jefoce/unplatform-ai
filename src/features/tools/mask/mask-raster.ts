@@ -37,15 +37,16 @@ interface TintPixelParams {
   red: number
   green: number
   blue: number
-  amount: number
+  alpha: number
 }
 
 function tintPixel(params: TintPixelParams): void {
-  const { data, index, red, green, blue, amount } = params
+  const { data, index, red, green, blue, alpha } = params
 
-  data[index] = Math.round((data[index] ?? 0) + (red - (data[index] ?? 0)) * amount)
-  data[index + 1] = Math.round((data[index + 1] ?? 0) + (green - (data[index + 1] ?? 0)) * amount)
-  data[index + 2] = Math.round((data[index + 2] ?? 0) + (blue - (data[index + 2] ?? 0)) * amount)
+  data[index] = red
+  data[index + 1] = green
+  data[index + 2] = blue
+  data[index + 3] = alpha
 }
 
 interface OverlayMaskParams extends MaskSize {
@@ -53,14 +54,17 @@ interface OverlayMaskParams extends MaskSize {
   displayMask: Uint8Array
 }
 
+/**
+ * Draws only the painted mask as a translucent tint.
+ * Empty mask pixels stay transparent, so the image layer shows through.
+ */
 export function overlayMask(params: OverlayMaskParams): void {
   const { context, displayMask, width, height } = params
   const frame = context.getImageData(0, 0, width, height)
   const [red, green, blue, alpha] = TINT
-  const tintAlpha = alpha / 255
 
   for (const [pixel, value] of displayMask.entries()) {
-    if (value >= 255) {
+    if (value === 0) {
       continue
     }
 
@@ -70,7 +74,7 @@ export function overlayMask(params: OverlayMaskParams): void {
       red,
       green,
       blue,
-      amount: ((255 - value) / 255) * tintAlpha,
+      alpha: Math.round((value / 255) * alpha),
     })
   }
 

@@ -21,11 +21,10 @@ export function MaskEditBody(props: MaskEditBodyProps) {
   const { editor } = props
 
   return (
-    <div data-mask-editor className="relative size-full min-h-0">
+    <div data-mask-editor className="relative flex size-full min-h-0 flex-col">
       <MediaStage backdrop={{ kind: 'image', src: editor.src }}>
-        <EditStage resetKey={editor.src}>
+        <EditStage imageSrc={editor.src} resetKey={editor.src}>
           <MaskCanvas
-            src={editor.src}
             width={editor.width}
             height={editor.height}
             mask={editor.mask}
