@@ -51,6 +51,7 @@ export const PopoverContent = forwardRef<
         sideOffset={sideOffset}
         align={align}
         collisionPadding={collisionPadding}
+        data-glass-refract
         onPointerDown={handlePointerDown}
         onPointerDownOutside={handlePointerDown}
         onCloseAutoFocus={handleCloseAutoFocus}
@@ -58,7 +59,7 @@ export const PopoverContent = forwardRef<
         onKeyDown={handleContentKeyDown}
         onOpenAutoFocus={handleOpenAutoFocus}
         className={cn(
-          'z-50 max-w-100 min-w-40 rounded-xl border-0 bg-glass p-2 text-fg shadow-[0_0_0_1px_var(--color-overlay)] backdrop-blur-2xl outline-none linux:bg-glass',
+          'z-50 max-w-100 min-w-40 rounded-xl border-0 glass p-2 text-fg shadow-[0_0_0_1px_var(--color-overlay)] outline-none linux:bg-glass',
           className,
         )}
       />

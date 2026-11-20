@@ -21,6 +21,8 @@ import { useUpdateCheck } from '@/features/updates/use-update-check'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
 import { useImageWorkspaceItems } from '@/features/workspace/use-image-workspace-items'
+import { useGlassLevel } from '@/lib/use-glass-level'
+import { useGlassProbe } from '@/lib/use-glass-probe'
 import { usePointerBlur } from '@/lib/use-pointer-blur'
 
 import { JobWatcher } from './JobWatcher'
@@ -45,6 +47,8 @@ export function Studio() {
   const imageWorkspace = useImageWorkspaceItems()
 
   usePointerBlur()
+  useGlassLevel()
+  useGlassProbe()
   useUpdateCheck()
 
   const { isDragging, hint } = useWindowFileInput({

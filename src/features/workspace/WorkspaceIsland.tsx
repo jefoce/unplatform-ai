@@ -24,7 +24,7 @@ import { countImageFilters, IMAGE_VIEWS, useImageViewStore } from './image-view-
 import { ImageFilterForm } from './ImageFilterForm'
 
 const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-2xl border border-line-strong bg-glass-island px-2 shadow-toolbar backdrop-blur-island linux:bg-page-2'
+  'flex h-12 items-center rounded-2xl border border-line-strong glass px-2 shadow-toolbar linux:bg-page-2'
 
 const ISLAND_CLASSES =
   'pointer-events-auto flex w-full items-center justify-between gap-2 transition-opacity duration-200 ease-out'
@@ -90,6 +90,7 @@ export function WorkspaceIsland() {
       <div
         className={cn(SURFACE_CLASSES, 'w-80 shrink-0 items-center justify-between')}
         data-landmark="island-tabs"
+        data-glass-refract
       >
         <SegmentedTabs
           options={WORKSPACE_TAB_OPTIONS}

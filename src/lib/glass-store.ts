@@ -1,0 +1,110 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+import { z } from 'zod'
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
+
+export const DEFAULT_GLASS_LEVEL: GlassLevel = 'light'
+
+const STORAGE_KEY = 'glass-level'
+
+const PersistedGlassSchema = z.object({
+  level: z.enum(GLASS_LEVELS).optional(),
+})
+
+let didClampStoredLevel = false
+
+interface GlassState {
+  level: GlassLevel
+  isFallback: boolean
+  setLevel: (level: GlassLevel) => void
+  applyFallback: () => void
+}
+
+function isLinux(): boolean {
+  if (typeof document === 'undefined') {
+    return false
+  }
+
+  return document.documentElement.dataset.os === 'linux'
+}
+
+function allowedLevel(level: GlassLevel): GlassLevel {
+  if (levelsForOs(isLinux()).includes(level)) {
+    return level
+  }
+
+  return DEFAULT_GLASS_LEVEL
+}
+
+function rehydrateGlass(state: GlassState | undefined): void {
+  if (!didClampStoredLevel || isNil(state)) {
+    return
+  }
+
+  didClampStoredLevel = false
+  state.setLevel(state.level)
+}
+
+function onRehydrate(): (state?: GlassState) => void {
+  return rehydrateGlass
+}
+
+/**
+ * The level in effect, with a session probe fallback overriding a stored Full.
+ */
+export function selectGlassLevel(state: GlassState): GlassLevel {
+  if (state.isFallback && state.level === 'full') {
+    return DEFAULT_GLASS_LEVEL
+  }
+
+  return state.level
+}
+
+export const useGlassStore = create<GlassState>()(
+  persist(
+    (set) => {
+      return {
+        level: DEFAULT_GLASS_LEVEL,
+        isFallback: false,
+        setLevel: (level) => {
+          set({ level: allowedLevel(level), isFallback: false })
+        },
+        applyFallback: () => {
+          set((state) => {
+            if (state.level === 'full') {
+              return { isFallback: true }
+            }
+
+            return {}
+          })
+        },
+      }
+    },
+    {
+      name: STORAGE_KEY,
+      partialize: (state) => {
+        return { level: state.level }
+      },
+      merge: (persisted, current) => {
+        const parsed = PersistedGlassSchema.safeParse(persisted)
+
+        if (!parsed.success || isNil(parsed.data.level)) {
+          didClampStoredLevel = false
+
+          return current
+        }
+
+        const level = allowedLevel(parsed.data.level)
+
+        didClampStoredLevel = level !== parsed.data.level
+
+        return { ...current, level }
+      },
+      onRehydrateStorage: onRehydrate,
+    },
+  ),
+)

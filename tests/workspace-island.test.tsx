@@ -222,11 +222,12 @@ describe('island layout', () => {
     const right = required(header.children[1], 'right surface')
 
     for (const surface of [left, right]) {
-      expect(surface.className).toContain('bg-glass-island')
+      expect(surface.className).toContain('glass')
       expect(surface.className).toContain('rounded-2xl')
-      expect(surface.className).toContain('backdrop-blur-island')
     }
 
+    expect(left.getAttribute('data-glass-refract')).not.toBeNull()
+    expect(right.getAttribute('data-glass-refract')).toBeNull()
     expect(left.className).toContain('w-80')
     expect(right.className).not.toContain('w-80')
   })
@@ -292,8 +293,8 @@ describe('image workspace', () => {
 
     const island = screen.getByRole('tab', { name: 'Image' }).closest('header')?.firstElementChild
 
-    expect(island?.className).toContain('bg-glass-island')
-    expect(island?.className).toContain('backdrop-blur-island')
+    expect(island?.className).toContain('glass')
+    expect(island?.getAttribute('data-glass-refract')).not.toBeNull()
     expect(screen.queryByText('History')).toBeNull()
     expect(screen.queryByRole('tab', { name: 'List' })).toBeNull()
     expect(screen.getAllByRole('button', { name: 'Open image details' })).toHaveLength(2)

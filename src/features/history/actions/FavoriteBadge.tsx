@@ -35,7 +35,7 @@ export function FavoriteBadge(props: FavoriteBadgeProps) {
       aria-label={label}
       onClick={handleFavorite}
       className={cn(
-        'absolute top-3 right-3 inline-flex items-center gap-1 rounded-2xl border border-white/10 bg-black/25 bg-linear-[180deg] from-favorite/22 to-favorite/8 text-white backdrop-blur-sm transition-opacity group-hover/card:pointer-events-none group-hover/card:invisible group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:invisible group-has-focus-visible/card:opacity-0 group-has-[[data-card-menu][data-state=open]]/card:pointer-events-none group-has-[[data-card-menu][data-state=open]]/card:invisible group-has-[[data-card-menu][data-state=open]]/card:opacity-0 linux:bg-solid-pill',
+        'absolute top-3 right-3 inline-flex items-center gap-1 rounded-2xl border border-white/10 bg-solid-pill bg-linear-[180deg] from-favorite/22 to-favorite/8 text-white transition-opacity group-hover/card:pointer-events-none group-hover/card:invisible group-hover/card:opacity-0 group-has-focus-visible/card:pointer-events-none group-has-focus-visible/card:invisible group-has-focus-visible/card:opacity-0 group-has-[[data-card-menu][data-state=open]]/card:pointer-events-none group-has-[[data-card-menu][data-state=open]]/card:invisible group-has-[[data-card-menu][data-state=open]]/card:opacity-0',
         sizeClass,
       )}
     >

@@ -15,7 +15,7 @@ const SIDE_OFFSET = 8
 const TOP_GAP = DOCKED_PANEL_EDGE_GAP + SIDE_OFFSET
 
 const PANEL_CLASSES =
-  'z-50 flex flex-col overflow-hidden rounded-2xl border border-line bg-page-2/85 p-2 shadow-[0_24px_60px_-20px_var(--color-backdrop)] backdrop-blur-xl linux:bg-page-2 outline-none'
+  'z-50 flex flex-col overflow-hidden rounded-2xl border border-line glass p-2 shadow-[0_24px_60px_-20px_var(--color-backdrop)] linux:bg-page-2 outline-none'
 
 const MODAL_CLASSES =
   'flex h-[min(720px,85vh)] max-h-none w-[min(900px,90vw)] flex-col bg-page-2 p-2 max-compact:w-[calc(100vw-16px)]'

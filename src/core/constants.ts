@@ -370,5 +370,17 @@ export const DOCKED_PANEL_WIDTH = 560
 /** Gap kept between a docked panel and the viewport edges. */
 export const DOCKED_PANEL_EDGE_GAP = 16
 
-/** Frames the media width hook retries a zero measurement before it stops. */
+/**
+ * Frames the media width hook retries a zero measurement before it stops.
+ */
 export const MEDIA_WIDTH_RETRY_FRAMES = 30
+
+/**
+ * Glass fallback frame-time p95 above which Full drops to Light.
+ */
+export const FALLBACK_P95_MS = 25
+
+/**
+ * Glass fallback probe window at startup and on focus.
+ */
+export const FALLBACK_PROBE_MS = 2_000

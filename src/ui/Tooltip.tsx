@@ -31,7 +31,7 @@ export function Tooltip(props: TooltipProps) {
               side={side}
               sideOffset={6}
               className={cn(
-                'z-50 max-w-70 rounded-lg bg-page-2/90 px-2 py-1 text-xs/4 font-medium text-fg shadow-lg ring-1 ring-white/5 backdrop-blur-md linux:bg-page-2',
+                'z-50 max-w-70 rounded-lg glass px-2 py-1 text-xs/4 font-medium text-fg shadow-lg ring-1 ring-white/5 linux:bg-page-2',
                 className,
               )}
             >
