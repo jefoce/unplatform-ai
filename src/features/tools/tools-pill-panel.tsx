@@ -1,8 +1,9 @@
 'use client'
 
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { MattingPopover } from './matting-popover'
 import { ToolsMenu } from './tools-menu'
@@ -16,7 +17,8 @@ export type ToolsMode = typeof TOOLS_MENU | typeof TOOLS_UPSCALE | typeof TOOLS_
 
 interface ToolsPillPanelProps {
   mode: ToolsMode
-  item: ImageGridItem
+  kind: RecordKind
+  item: HistoryItem
   upscaleSources: ToolAvailabilityEntry[]
   mattingSources: ToolAvailabilityEntry[]
   selectedSource: ToolAvailabilityEntry | null
@@ -33,6 +35,8 @@ interface ToolsPillPanelProps {
   onSelectMask: () => void
   onRunUpscale: (choice: UpscaleRunChoice) => void
   onRunMatting: () => void
+  onCancelUpscale: () => void
+  onCancelMatting: () => void
   onEdgeChange: (edge: ToolEdgeMode) => void
   onClose: () => void
 }
@@ -44,6 +48,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
   if (props.mode === TOOLS_MENU) {
     return (
       <ToolsMenu
+        kind={props.kind}
         hasUpscale={props.upscaleSources.length > 0}
         hasMatting={props.mattingSources.length > 0}
         onSelectUpscale={props.onSelectUpscale}
@@ -60,6 +65,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
         sources={props.upscaleSources}
         isRunning={props.isUpscaleRunning}
         progress={props.upscaleProgress}
+        onCancel={props.onCancelUpscale}
         onClose={props.onClose}
         onRun={props.onRunUpscale}
       />
@@ -68,6 +74,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
 
   return (
     <MattingPopover
+      kind={props.kind}
       item={props.item}
       sources={props.mattingSources}
       source={props.selectedSource}
@@ -79,6 +86,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
       stamp={props.mattingStamp}
       onEdgeChange={props.onEdgeChange}
       onRun={props.onRunMatting}
+      onCancel={props.onCancelMatting}
       onClose={props.onClose}
     />
   )

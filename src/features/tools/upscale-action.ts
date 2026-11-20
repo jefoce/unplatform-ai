@@ -5,14 +5,18 @@ import { isNil } from 'lodash-es'
 import { isOneOf } from '@/core/guards'
 import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import { TOOL_ACTIVE_STATUSES, TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import {
+  TOOL_ACTIVE_STATUSES,
+  TOOL_MODEL_MISSING_ERROR,
+  type ToolRole,
+} from '@/core/tools/tool-types'
 import { createTool, getTool } from '@/lib/api/tools'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 const POLL_MS = 750
 
 export interface UpscaleRunRequest {
-  item: ImageGridItem
+  item: HistoryItem
   scale: UpscaleScale
 }
 
@@ -25,7 +29,23 @@ export interface UpscaleRunSize {
  * Saved dimensions of the card output.
  * Null while it cannot be read.
  */
-export function upscaleSourceSize(item: ImageGridItem): UpscaleRunSize | null {
+function videoSourceSize(item: HistoryItem): UpscaleRunSize | null {
+  if (!isVideoItem(item) || isNil(item.width) || isNil(item.height)) {
+    return null
+  }
+
+  if (item.width <= 0 || item.height <= 0) {
+    return null
+  }
+
+  return { width: item.width, height: item.height }
+}
+
+export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
+  if (isVideoItem(item)) {
+    return videoSourceSize(item)
+  }
+
   const output = item.output
 
   if (isNil(output) || output.status !== 'saved') {
@@ -43,18 +63,27 @@ export function upscaleSourceSize(item: ImageGridItem): UpscaleRunSize | null {
   return { width: output.width, height: output.height }
 }
 
-function recordSource(item: ImageGridItem): ToolRecordSource {
+function recordSource(item: HistoryItem): ToolRecordSource {
+  if (isVideoItem(item)) {
+    return { recordKind: 'video', recordId: item.recordId }
+  }
+
   return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
 }
 
 /**
- * Queues one built-in upscale for a saved image output.
+ * Queues one built-in upscale for a saved image or video output.
  */
 export async function startUpscale(request: UpscaleRunRequest): Promise<ToolRecord> {
   const { item, scale } = request
+  let role: ToolRole = 'upscale'
+
+  if (isVideoItem(item)) {
+    role = 'upscale_video'
+  }
 
   return createTool({
-    role: 'upscale',
+    role,
     engine: 'builtin',
     source: recordSource(item),
     inputs: { scale },

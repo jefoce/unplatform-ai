@@ -101,10 +101,13 @@ async function viewerUseButtonAndRoundedMedia(context) {
   await setView(driver, 'Grid')
   await openFirstTile(driver, 'Open video details')
   const videoButtons = await toolbarButtons(driver)
+  const videoUseButtons = videoButtons.filter((label) => {
+    return label !== 'Tools'
+  })
 
-  if (videoButtons.length !== 1) {
+  if (videoUseButtons.length !== 1) {
     throw new Error(
-      `Video viewer has ${String(videoButtons.length)} use buttons: ${videoButtons.join(', ')}`,
+      `Video viewer has ${String(videoUseButtons.length)} use buttons: ${videoUseButtons.join(', ')}`,
     )
   }
 

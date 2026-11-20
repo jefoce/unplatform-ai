@@ -6,6 +6,7 @@ import { CopyPlus, Image as ImageIcon, Trash2 } from 'lucide-react'
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
+import { formatSecondsShort } from '@/lib/format'
 import { Button } from '@/ui/Button'
 
 import { EditStripThumb } from './EditStripThumb'
@@ -54,6 +55,11 @@ export function EditStripRow(props: EditStripRowProps) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-fg">{row.label}</p>
         {!isNil(row.fromNumber) && <p className="text-xxs text-fg-3">from V{row.fromNumber}</p>}
+        {!isNil(version.durationSec) && (
+          <p data-version-duration className="text-xxs text-fg-3">
+            {formatSecondsShort(version.durationSec)}
+          </p>
+        )}
       </div>
       {isCover && <span className="text-xxs text-fg-2">Cover</span>}
       <Button

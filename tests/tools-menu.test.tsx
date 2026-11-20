@@ -28,9 +28,29 @@ function actions(): MenuActions {
 afterEach(cleanup)
 
 describe('ToolsMenu', () => {
+  it('offers only upscale and background removal for video', () => {
+    render(
+      <ToolsMenu
+        kind="video"
+        hasUpscale
+        hasMatting
+        onSelectUpscale={vi.fn()}
+        onSelectMatting={vi.fn()}
+        onSelectMask={vi.fn()}
+      />,
+    )
+
+    const labels = screen.getAllByRole('menuitem').map((item) => {
+      return item.textContent
+    })
+
+    expect(labels).toEqual(['Upscale', 'Remove background'])
+  })
+
   it('lists the three tool roles', () => {
     render(
       <ToolsMenu
+        kind="image"
         hasUpscale
         hasMatting
         onSelectUpscale={vi.fn()}
@@ -51,6 +71,7 @@ describe('ToolsMenu', () => {
 
     render(
       <ToolsMenu
+        kind="image"
         hasUpscale
         hasMatting
         onSelectUpscale={vi.fn()}

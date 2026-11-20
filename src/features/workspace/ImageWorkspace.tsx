@@ -21,7 +21,7 @@ export function renderImageToolbar(item: HistoryItem): ReactNode {
 
   return (
     <div className="flex items-center gap-2">
-      <ToolsPill item={item} />
+      <ToolsPill item={item} kind="image" />
       <ReferenceButton item={item} />
     </div>
   )

@@ -59,7 +59,7 @@ function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): M
 export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const upscale = useUpscaleRun()
   const matting = useMattingRun()
-  const { mattingSources } = useToolSources()
+  const { mattingSources } = useToolSources('image')
   const mattingSource = mattingSources[0] ?? null
 
   const clearSelection = useSelectionStore((state) => {

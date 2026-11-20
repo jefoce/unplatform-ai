@@ -7,6 +7,8 @@ export const TOOL_ROLES = [
   'segment',
   'mask_apply',
   'inpaint',
+  'upscale_video',
+  'remove_background_video',
 ] as const
 
 export type ToolRole = (typeof TOOL_ROLES)[number]

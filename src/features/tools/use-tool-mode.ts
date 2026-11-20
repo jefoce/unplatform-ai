@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 
 import { openMaskEditor } from './mask/mask-editor-store'
 import { useMattingRequestStore } from './matting-action'
@@ -31,7 +31,7 @@ function requestedMode(params: RequestedModeParams): ToolsMode | null {
 }
 
 interface UseToolModeParams {
-  item: ImageGridItem
+  item: HistoryItem
   firstMatting: ToolAvailabilityEntry | null
   onReset: () => void
 }
@@ -114,7 +114,10 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
 
   const handleSelectMask = () => {
     handleClose()
-    openMaskEditor(item)
+
+    if (isImageItem(item)) {
+      openMaskEditor(item)
+    }
   }
 
   return {

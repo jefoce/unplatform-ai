@@ -2,9 +2,12 @@
 
 import { Paintbrush, Scissors, Sparkles } from 'lucide-react'
 
+import type { RecordKind } from '@/core/feed/grid-item'
+
 import { ToolsMenuItem } from './tools-menu-item'
 
 interface ToolsMenuProps {
+  kind: RecordKind
   hasUpscale: boolean
   hasMatting: boolean
   onSelectUpscale: () => void
@@ -14,9 +17,11 @@ interface ToolsMenuProps {
 
 /**
  * Stage Tools menu: upscale, background removal and mask.
+ * Video gets no mask entry.
  */
 export function ToolsMenu(props: ToolsMenuProps) {
-  const { hasUpscale, hasMatting } = props
+  const { kind, hasUpscale, hasMatting } = props
+  const hasMask = kind === 'image'
 
   return (
     <div role="menu" aria-label="Tools" data-tools-menu className="w-64 space-y-1">
@@ -38,13 +43,15 @@ export function ToolsMenu(props: ToolsMenuProps) {
         onSelect={props.onSelectMatting}
       />
 
-      <ToolsMenuItem
-        value="mask"
-        icon={<Paintbrush size={14} aria-hidden />}
-        label="Mask"
-        isDisabled={false}
-        onSelect={props.onSelectMask}
-      />
+      {hasMask && (
+        <ToolsMenuItem
+          value="mask"
+          icon={<Paintbrush size={14} aria-hidden />}
+          label="Mask"
+          isDisabled={false}
+          onSelect={props.onSelectMask}
+        />
+      )}
     </div>
   )
 }

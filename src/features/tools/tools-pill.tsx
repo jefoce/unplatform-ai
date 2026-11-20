@@ -3,9 +3,10 @@
 import { isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { ToolDownloadDialogs } from './tool-download-dialogs'
@@ -17,18 +18,19 @@ import { useToolSources } from './use-tool-sources'
 import { useUpscaleRun } from './use-upscale-run'
 
 interface ToolsPillProps {
-  item: ImageGridItem
+  item: HistoryItem
+  kind: RecordKind
 }
 
 /**
  * Stage pill that opens the tool menu, then the chosen tool panel.
  */
 export function ToolsPill(props: ToolsPillProps) {
-  const { item } = props
+  const { item, kind } = props
   const upscale = useUpscaleRun()
   const matting = useMattingRun()
 
-  const { upscaleSources, mattingSources } = useToolSources()
+  const { upscaleSources, mattingSources } = useToolSources(kind)
   const firstMatting = mattingSources[0] ?? null
 
   const toolMode = useToolMode({
@@ -76,6 +78,7 @@ export function ToolsPill(props: ToolsPillProps) {
         <PopoverContent align="end" className="w-auto p-2">
           <ToolsPillPanel
             mode={toolMode.mode}
+            kind={kind}
             item={item}
             upscaleSources={upscaleSources}
             mattingSources={mattingSources}
@@ -93,6 +96,8 @@ export function ToolsPill(props: ToolsPillProps) {
             onSelectMask={toolMode.onSelectMask}
             onRunUpscale={handleUpscaleRun}
             onRunMatting={handleMattingRun}
+            onCancelUpscale={upscale.cancel}
+            onCancelMatting={matting.cancel}
             onEdgeChange={handleEdgeChange}
             onClose={toolMode.onClose}
           />

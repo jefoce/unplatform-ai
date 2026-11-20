@@ -249,6 +249,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       source: source.file,
       scale: inputs.data.scale,
       executor,
+      plan: null,
     })
 
     const versionId = randomUUID()

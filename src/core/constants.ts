@@ -268,7 +268,12 @@ export const FFMPEG_TIMEOUTS = {
   compatPerSec: 10_000,
   compatMax: 600_000,
   mock: 60_000,
+  videoExtract: 900_000,
+  videoEncode: 900_000,
 } as const
+
+/** A video tool refuses more frames than this, one frame is processed at a time. */
+export const VIDEO_TOOL_MAX_FRAMES = 7_200
 
 export const PRICE_DEBOUNCE_MS = 500
 export const PRICING_FALLBACK_TTL_MS = 5 * 60_000

@@ -42,6 +42,7 @@ export function UpscalePopover(props: UpscalePopoverProps) {
           sources={props.sources}
           isRunning={props.isRunning}
           progress={props.progress}
+          onCancel={handleClose}
           onClose={handleClose}
           onRun={props.onRun}
           priceUsd={props.priceUsd}

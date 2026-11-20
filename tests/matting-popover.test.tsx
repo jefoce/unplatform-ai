@@ -43,6 +43,7 @@ interface HarnessProps {
 function Harness(props: HarnessProps) {
   return (
     <MattingPopover
+      kind="image"
       item={imageItem()}
       sources={props.sources ?? [BUILTIN]}
       source={props.source === undefined ? BUILTIN : props.source}
@@ -54,6 +55,7 @@ function Harness(props: HarnessProps) {
       onSourceChange={props.onSourceChange ?? vi.fn()}
       onEdgeChange={props.onEdgeChange ?? vi.fn()}
       onRun={props.onRun ?? vi.fn()}
+      onCancel={vi.fn()}
       onClose={vi.fn()}
     />
   )

@@ -371,6 +371,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `FFMPEG_TIMEOUTS.compatPerSec` | 10000 | Extra compat time per second |
 | `FFMPEG_TIMEOUTS.compatMax` | 600000 | Compat transcode cap |
 | `FFMPEG_TIMEOUTS.mock` | 60000 | Mock ffmpeg timeout |
+| `FFMPEG_TIMEOUTS.videoExtract` | 900000 | Video tool frame extraction timeout |
+| `FFMPEG_TIMEOUTS.videoEncode` | 900000 | Video tool re-encode timeout |
 | `FLATTEN_LUMINANCE` | 0.6 | Luminance threshold for flattening transparency |
 | `GRACE_STALE_MS` | 60000 | Grace older than this at boot is cancelled, not sent |
 | `HIDDEN_POLL_MS` | 15000 | Slower history tick while the page is hidden |
@@ -463,6 +465,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `THUMB_WIDTH` | 320 | Thumbnail width |
 | `TOOL_LOCAL_PARALLEL` | 1 | Built-in tool jobs that run at once |
 | `TOOL_SEGMENT_TIMEOUT_MS` | 2000 | Longest synchronous click segmentation |
+| `VIDEO_TOOL_MAX_FRAMES` | 7200 | Frames one video tool accepts |
 | `UPDATE_CHECK_DELAY_MS` | 15000 | Delay before the first automatic update check |
 | `UPDATE_CHECK_INTERVAL_MS` | 43200000 | Automatic update check interval |
 | `UPLOAD_CLEANUP_MS` | 3600000 | Age before stale temp files are deleted |

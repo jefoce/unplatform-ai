@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/output-items'
 import { Button } from '@/ui/Button'
 
 import { pickToolSource, toolSourceKey, ToolSources } from './tool-sources'
@@ -19,10 +19,11 @@ export interface UpscaleRunChoice {
 }
 
 export interface UpscalePanelProps {
-  item: ImageGridItem
+  item: HistoryItem
   sources: ToolAvailabilityEntry[]
   isRunning: boolean
   progress: number | null
+  onCancel: () => void
   onClose: () => void
   onRun: (choice: UpscaleRunChoice) => void
   priceUsd?: number | null
@@ -41,7 +42,7 @@ function scaleFor(value: string): UpscaleScale | null {
 }
 
 interface ResultSizeParams {
-  item: ImageGridItem
+  item: HistoryItem
   source: ToolAvailabilityEntry | null
   scale: UpscaleScale
 }
@@ -125,6 +126,14 @@ export function UpscalePanel(props: UpscalePanelProps) {
     props.onClose()
   }
 
+  const handleCancel = () => {
+    if (isRunning) {
+      props.onCancel()
+    }
+
+    props.onClose()
+  }
+
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     handleContentKey({ event, onClose: props.onClose, onRun: handleRun })
   }
@@ -161,7 +170,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
       />
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button size="sm" variant="ghost" onClick={props.onClose}>
+        <Button size="sm" variant="ghost" data-tool-cancel onClick={handleCancel}>
           Cancel
         </Button>
         <Button

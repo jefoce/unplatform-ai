@@ -2,7 +2,8 @@
 
 import useSWR from 'swr'
 
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { RecordKind } from '@/core/feed/grid-item'
+import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { toolsAvailableKey } from '@/lib/api/swr-keys'
 import { availableTools } from '@/lib/api/tools'
 
@@ -11,29 +12,41 @@ export interface ToolSources {
   mattingSources: ToolAvailabilityEntry[]
 }
 
-async function loadSources(
-  role: 'upscale' | 'remove_background',
-): Promise<ToolAvailabilityEntry[]> {
-  return availableTools({ role, kind: 'image' })
+interface ToolRoles {
+  upscale: ToolRole
+  matting: ToolRole
+}
+
+function rolesFor(kind: RecordKind): ToolRoles {
+  if (kind === 'video') {
+    return { upscale: 'upscale_video', matting: 'remove_background_video' }
+  }
+
+  return { upscale: 'upscale', matting: 'remove_background' }
+}
+
+interface LoadSourcesParams {
+  role: ToolRole
+  kind: RecordKind
+}
+
+async function loadSources(params: LoadSourcesParams): Promise<ToolAvailabilityEntry[]> {
+  return availableTools({ role: params.role, kind: params.kind })
 }
 
 /**
  * Both stage tool catalogs, from the same availability endpoint.
  */
-export function useToolSources(): ToolSources {
-  const { data: upscaleSources } = useSWR(
-    toolsAvailableKey({ role: 'upscale', kind: 'image' }),
-    () => {
-      return loadSources('upscale')
-    },
-  )
+export function useToolSources(kind: RecordKind): ToolSources {
+  const roles = rolesFor(kind)
 
-  const { data: mattingSources } = useSWR(
-    toolsAvailableKey({ role: 'remove_background', kind: 'image' }),
-    () => {
-      return loadSources('remove_background')
-    },
-  )
+  const { data: upscaleSources } = useSWR(toolsAvailableKey({ role: roles.upscale, kind }), () => {
+    return loadSources({ role: roles.upscale, kind })
+  })
+
+  const { data: mattingSources } = useSWR(toolsAvailableKey({ role: roles.matting, kind }), () => {
+    return loadSources({ role: roles.matting, kind })
+  })
 
   return {
     upscaleSources: upscaleSources ?? [],

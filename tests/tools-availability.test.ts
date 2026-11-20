@@ -122,7 +122,7 @@ describe('tool availability', () => {
     expect(withoutFeature).toEqual([])
   })
 
-  it('returns the built-in image tools when the install has no endpoint', async () => {
+  it('returns the built-in image and video tools when the install has no endpoint', async () => {
     const entries = await listAvailableTools()
 
     expect(
@@ -131,7 +131,13 @@ describe('tool availability', () => {
           return entry.role
         })
         .sort(),
-    ).toEqual(['remove_background', 'segment', 'upscale'])
+    ).toEqual([
+      'remove_background',
+      'remove_background_video',
+      'segment',
+      'upscale',
+      'upscale_video',
+    ])
 
     expect(
       entries.every((entry) => {

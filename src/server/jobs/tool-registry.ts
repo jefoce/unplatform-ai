@@ -6,6 +6,7 @@ import type { ToolRole } from '@/core/tools/tool-types'
 import { runMaskApplyTool } from '../tools/mask/apply'
 import { runRemoveBackgroundTool } from '../tools/matting/run'
 import { runUpscaleTool } from '../tools/upscale/run'
+import { runVideoTool } from '../tools/video/run-video'
 
 interface LocalToolParams {
   id: string
@@ -27,6 +28,8 @@ function unsupportedRunner(role: ToolRole): LocalToolRunner {
 export const LOCAL_TOOL_RUNNERS = {
   upscale: runUpscaleTool,
   remove_background: runRemoveBackgroundTool,
+  upscale_video: runVideoTool,
+  remove_background_video: runVideoTool,
   segment: unsupportedRunner('segment'),
   mask_apply: runMaskApplyTool,
   inpaint: unsupportedRunner('inpaint'),

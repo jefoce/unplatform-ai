@@ -20,6 +20,8 @@ const DIALOG_TITLES = {
   segment: 'Download segmenter',
   mask_apply: 'Download mask tool',
   inpaint: 'Download mask runner',
+  upscale_video: 'Download video upscaler',
+  remove_background_video: 'Download video background remover',
 } satisfies Record<ToolRole, string>
 
 const SAVED_NOTE = 'Saved to ~/.unplatform-ai/models. You can delete it in Settings > Storage.'

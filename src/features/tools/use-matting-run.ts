@@ -1,10 +1,14 @@
 'use client'
 
-import { useCallback, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { useCallback, useRef, useState } from 'react'
+import { find, isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { cancelTool } from '@/lib/api/tools'
+import { isVideoItem } from '@/lib/feed/output-items'
+import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -25,10 +29,38 @@ interface ApplyMattingEdgeParams {
 
 type RefreshRecord = (recordId: string) => Promise<string | null>
 
-async function refreshRecords(
-  requests: MattingRunRequest[],
-  refresh: RefreshRecord,
-): Promise<(string | null)[]> {
+interface MattingJobsParams {
+  requests: MattingRunRequest[]
+  signal: AbortSignal
+  onProgress: (progress: number | null) => void
+  onStarted: (ids: string[]) => void
+}
+
+async function runMattingJobs(params: MattingJobsParams): Promise<ToolRecord[]> {
+  const { requests, signal, onProgress, onStarted } = params
+  const started = await Promise.all(requests.map(startRemoveBackground))
+
+  onStarted(
+    started.map((record) => {
+      return record.id
+    }),
+  )
+
+  return Promise.all(
+    started.map((record) => {
+      return waitForRemoveBackground({ id: record.id, signal, onProgress })
+    }),
+  )
+}
+
+interface MattingRefreshParams {
+  requests: MattingRunRequest[]
+  refresh: RefreshRecord
+}
+
+async function refreshRecords(params: MattingRefreshParams): Promise<(string | null)[]> {
+  const { requests, refresh } = params
+
   const recordIds = [
     ...new Set(
       requests.map((request) => {
@@ -37,39 +69,49 @@ async function refreshRecords(
     ),
   ]
 
-  const covers = await Promise.all(
+  const isVideo = requests.some((request) => {
+    return isVideoItem(request.item)
+  })
+
+  if (isVideo) {
+    await refreshHistoryFeeds()
+  }
+
+  return Promise.all(
     recordIds.map((recordId) => {
       return refresh(recordId)
     }),
   )
-
-  return covers
 }
 
-export interface MattingRunController {
+async function cancelJobs(controller: AbortController | null, ids: string[]): Promise<void> {
+  controller?.abort()
+
+  await Promise.all(ids.map(cancelTool)).catch(() => {
+    return null
+  })
+}
+
+interface MattingJob {
   isRunning: boolean
   progress: number | null
   versionId: string | null
   edge: ToolEdgeMode
   stamp: number
-  isDialogOpen: boolean
   setEdge: (edge: ToolEdgeMode) => void
   run: (requests: MattingRunRequest[]) => Promise<void>
+  cancel: () => Promise<void>
   applyEdge: (params: ApplyMattingEdgeParams) => Promise<void>
   reset: () => void
-  onDialogOpenChange: (isOpen: boolean) => void
-  onModelReady: () => void
 }
 
-/**
- * Starts background removals, then refreshes the feed and version stack.
- */
-export function useMattingRun(): MattingRunController {
+function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): MattingJob {
   const [isRunning, setIsRunning] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
   const [versionId, setVersionId] = useState<string | null>(null)
+  const activeIds = useRef<string[]>([])
+  const abortRef = useRef<AbortController | null>(null)
   const { edge, stamp, setEdge, applyEdge, refreshRecord, resetEdge } = useMattingEdge()
-  const { isDialogOpen, openDialog, onDialogOpenChange, takePending } = useMattingDialog()
 
   const reset = useCallback(() => {
     setVersionId(null)
@@ -86,7 +128,10 @@ export function useMattingRun(): MattingRunController {
         return
       }
 
-      const signal = new AbortController().signal
+      const controller = new AbortController()
+      const { signal } = controller
+
+      abortRef.current = controller
 
       reset()
       setEdge(first.edge)
@@ -94,17 +139,14 @@ export function useMattingRun(): MattingRunController {
       setProgress(0)
 
       try {
-        const started = await Promise.all(
-          requests.map((request) => {
-            return startRemoveBackground(request)
-          }),
-        )
-
-        const records = await Promise.all(
-          started.map((record) => {
-            return waitForRemoveBackground({ id: record.id, signal, onProgress: setProgress })
-          }),
-        )
+        const records = await runMattingJobs({
+          requests,
+          signal,
+          onProgress: setProgress,
+          onStarted: (ids) => {
+            activeIds.current = ids
+          },
+        })
 
         if (records.some(isMattingModelMissing)) {
           openDialog(requests)
@@ -112,7 +154,7 @@ export function useMattingRun(): MattingRunController {
           return
         }
 
-        const failed = records.find((record) => {
+        const failed = find(records, (record) => {
           return !isMattingDone(record)
         })
 
@@ -122,14 +164,18 @@ export function useMattingRun(): MattingRunController {
           return
         }
 
-        const covers = await refreshRecords(requests, refreshRecord)
+        const covers = await refreshRecords({ requests, refresh: refreshRecord })
 
         if (requests.length === 1) {
           setVersionId(covers[0] ?? null)
         }
       } catch (error) {
-        toastError(messageOf(error, 'Background removal failed'))
+        if (!signal.aborted) {
+          toastError(messageOf(error, 'Background removal failed'))
+        }
       } finally {
+        activeIds.current = []
+        abortRef.current = null
         setIsRunning(false)
         setProgress(null)
       }
@@ -137,13 +183,9 @@ export function useMattingRun(): MattingRunController {
     [openDialog, refreshRecord, reset, setEdge],
   )
 
-  const handleModelReady = useCallback(() => {
-    const requests = takePending()
-
-    if (requests.length > 0) {
-      void execute(requests)
-    }
-  }, [execute, takePending])
+  const cancel = useCallback(async () => {
+    await cancelJobs(abortRef.current, activeIds.current)
+  }, [])
 
   return {
     isRunning,
@@ -151,11 +193,39 @@ export function useMattingRun(): MattingRunController {
     versionId,
     edge,
     stamp,
-    isDialogOpen,
     setEdge,
     run: execute,
+    cancel,
     applyEdge,
     reset,
+  }
+}
+
+export interface MattingRunController extends MattingJob {
+  isDialogOpen: boolean
+  onDialogOpenChange: (isOpen: boolean) => void
+  onModelReady: () => void
+}
+
+/**
+ * Starts background removals, then refreshes the feed and version stack.
+ */
+export function useMattingRun(): MattingRunController {
+  const { isDialogOpen, openDialog, onDialogOpenChange, takePending } = useMattingDialog()
+  const job = useMattingJob(openDialog)
+  const { run } = job
+
+  const handleModelReady = useCallback(() => {
+    const requests = takePending()
+
+    if (requests.length > 0) {
+      void run(requests)
+    }
+  }, [run, takePending])
+
+  return {
+    ...job,
+    isDialogOpen,
     onDialogOpenChange,
     onModelReady: handleModelReady,
   }

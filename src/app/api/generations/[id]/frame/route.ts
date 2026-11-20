@@ -10,7 +10,7 @@ import {
   jsonResponse,
   zodError,
 } from '@/server/http'
-import { extractBoundaryFrame } from '@/server/media/ffmpeg'
+import { extractBoundaryFrame } from '@/server/media/boundary-frame'
 import { downloadPaths, DOWNLOADS_DIR, tempSuffix } from '@/server/paths'
 import { getGeneration } from '@/server/repos/generations'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'

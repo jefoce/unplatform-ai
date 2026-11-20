@@ -10,9 +10,10 @@ import {
   TOOL_ACTIVE_STATUSES,
   TOOL_MODEL_MISSING_ERROR,
   type ToolAvailabilityEntry,
+  type ToolRole,
 } from '@/core/tools/tool-types'
 import { createTool, getTool } from '@/lib/api/tools'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 const POLL_MS = 750
 
@@ -45,25 +46,34 @@ export function requestRemoveBackground(outputId: string): void {
 }
 
 export interface MattingRunRequest {
-  item: ImageGridItem
+  item: HistoryItem
   source: ToolAvailabilityEntry
   edge: ToolEdgeMode
 }
 
-function recordSource(item: ImageGridItem): ToolRecordSource {
+function recordSource(item: HistoryItem): ToolRecordSource {
+  if (isVideoItem(item)) {
+    return { recordKind: 'video', recordId: item.recordId }
+  }
+
   return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
 }
 
 /**
- * Queues one background removal on a saved image output.
+ * Queues one background removal on a saved image or video output.
  */
 export async function startRemoveBackground(request: MattingRunRequest): Promise<ToolRecord> {
   const { item, source, edge } = request
   const origin = recordSource(item)
+  let role: ToolRole = 'remove_background'
+
+  if (isVideoItem(item)) {
+    role = 'remove_background_video'
+  }
 
   if (source.engine === 'custom') {
     return createTool({
-      role: 'remove_background',
+      role,
       engine: 'custom',
       source: origin,
       inputs: { edge },
@@ -77,7 +87,7 @@ export async function startRemoveBackground(request: MattingRunRequest): Promise
   }
 
   return createTool({
-    role: 'remove_background',
+    role,
     engine: 'builtin',
     source: origin,
     inputs: { edge },

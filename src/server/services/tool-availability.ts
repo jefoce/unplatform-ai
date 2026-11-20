@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
@@ -184,8 +186,20 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
   }
 }
 
+function videoToolRole(role: ToolRole): ToolRole | null {
+  if (role === 'upscale') {
+    return 'upscale_video'
+  }
+
+  if (role === 'remove_background') {
+    return 'remove_background_video'
+  }
+
+  return null
+}
+
 async function builtinTools(): Promise<BuiltinToolModel[]> {
-  return Promise.all(
+  const models = await Promise.all(
     listBuiltinModels().map(async (model) => {
       const isInstalled = await isModelInstalled(model)
 
@@ -193,11 +207,21 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
         role: model.toolRole,
         modelId: model.id,
         title: model.title,
-        kind: 'image',
+        kind: 'image' as const,
         pack: { installed: isInstalled, downloadable: !isInstalled && model.files.length > 0 },
       }
     }),
   )
+
+  return models.flatMap((model) => {
+    const videoRole = videoToolRole(model.role)
+
+    if (isNil(videoRole)) {
+      return [model]
+    }
+
+    return [model, { ...model, role: videoRole, kind: 'video' as const }]
+  })
 }
 
 async function customTools(): Promise<ToolAvailabilityEntry[]> {

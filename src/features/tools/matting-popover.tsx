@@ -2,17 +2,20 @@
 
 import { isNil } from 'lodash-es'
 
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { Button } from '@/ui/Button'
+import { ProgressBar } from '@/ui/ProgressBar'
 
 import { openMaskEditor } from './mask/mask-editor-store'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
 
 interface MattingPopoverProps {
-  item: ImageGridItem
+  kind: RecordKind
+  item: HistoryItem
   sources: ToolAvailabilityEntry[]
   source: ToolAvailabilityEntry | null
   edge: ToolEdgeMode
@@ -23,6 +26,7 @@ interface MattingPopoverProps {
   onSourceChange: (source: ToolAvailabilityEntry) => void
   onEdgeChange: (edge: ToolEdgeMode) => void
   onRun: () => void
+  onCancel: () => void
   onClose: () => void
 }
 
@@ -30,8 +34,9 @@ interface MattingPopoverProps {
  * Source, edge and result preview for one background removal.
  */
 export function MattingPopover(props: MattingPopoverProps) {
-  const { item, edge, isRunning, progress, versionId, stamp } = props
+  const { item, kind, edge, isRunning, progress, versionId, stamp } = props
   const isDone = !isNil(versionId)
+  const canRefine = isDone && kind === 'image'
   let closeLabel = 'Cancel'
   let progressLabel = 'Working…'
 
@@ -44,11 +49,19 @@ export function MattingPopover(props: MattingPopoverProps) {
   }
 
   const handleRefine = () => {
-    if (isNil(versionId)) {
+    if (!canRefine || isNil(versionId) || !isImageItem(item)) {
       return
     }
 
     openMaskEditor(item, versionId)
+    props.onClose()
+  }
+
+  const handleCancel = () => {
+    if (isRunning) {
+      props.onCancel()
+    }
+
     props.onClose()
   }
 
@@ -68,16 +81,21 @@ export function MattingPopover(props: MattingPopoverProps) {
       />
 
       {!isNil(versionId) && (
-        <MattingPreview recordId={item.recordId} versionId={versionId} stamp={stamp} />
+        <MattingPreview kind={kind} recordId={item.recordId} versionId={versionId} stamp={stamp} />
       )}
 
-      {isRunning && <p className="px-2 text-xxs text-fg-2">{progressLabel}</p>}
+      {isRunning && (
+        <>
+          <p className="px-2 text-xxs text-fg-2 tabular-nums">{progressLabel}</p>
+          <ProgressBar value={(progress ?? 0) / 100} label="Background removal progress" />
+        </>
+      )}
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button size="sm" variant="ghost" onClick={props.onClose}>
+        <Button size="sm" variant="ghost" data-tool-cancel onClick={handleCancel}>
           {closeLabel}
         </Button>
-        {isDone && (
+        {canRefine && (
           <Button size="sm" variant="secondary" onClick={handleRefine}>
             Refine
           </Button>

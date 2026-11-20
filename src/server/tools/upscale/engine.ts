@@ -8,7 +8,12 @@ import {
   type PixelBuffer,
   type WeightedTile,
 } from '@/core/tools/tiling/seam'
-import { planTiles, type TileRect, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import {
+  planTiles,
+  type TilePlan,
+  type TileRect,
+  type UpscaleScale,
+} from '@/core/tools/tiling/tile-plan'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
@@ -20,6 +25,7 @@ export interface UpscaleImageParams {
   source: string
   scale: UpscaleScale
   executor: TileExecutor
+  plan: TilePlan | null
 }
 
 export interface UpscaleImageResult {
@@ -133,7 +139,7 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
   const { source, scale, executor } = params
   const decoded = await decodeImage(source)
   const { buffer, hasAlpha } = decoded
-  const plan = planTiles({ width: buffer.width, height: buffer.height, scale })
+  const plan = params.plan ?? planTiles({ width: buffer.width, height: buffer.height, scale })
   const weighted: WeightedTile[] = []
 
   for (const tile of plan.tiles) {

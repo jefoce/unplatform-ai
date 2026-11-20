@@ -179,7 +179,7 @@ describe('upscaleImage', () => {
       .png()
       .toFile(source)
 
-    const result = await upscaleImage({ source, scale: 4, executor: mockExecutor })
+    const result = await upscaleImage({ source, scale: 4, executor: mockExecutor, plan: null })
     const metadata = await sharp(result.data).metadata()
 
     expect(metadata.width).toBe(480)
@@ -200,7 +200,7 @@ describe('upscaleImage', () => {
       .png()
       .toFile(source)
 
-    const result = await upscaleImage({ source, scale: 2, executor: mockExecutor })
+    const result = await upscaleImage({ source, scale: 2, executor: mockExecutor, plan: null })
 
     expect(result.width).toBe(240)
     expect(result.height).toBe(160)

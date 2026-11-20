@@ -107,6 +107,7 @@ export async function startServer(options = {}) {
     CUSTOM_ENDPOINT_MOCK: '1',
     UPSCALE_MOCK: '1',
     MATTING_MOCK: '1',
+    VIDEO_TOOL_MOCK: '1',
     SEGMENT_MOCK: '1',
     E2E: '1',
     NODE_ENV: 'production',
