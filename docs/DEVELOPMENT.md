@@ -79,6 +79,9 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `REMOTE_MOCK_MBPS` | Throttles mock uploads, default 20. |
 | `REMOTE_MOCK=fail` | Every mock upload fails. |
 | `[fail]` in the prompt | Mock job ends as failed. |
+| `UPSCALE_MOCK=1` | Upscaling resizes each tile with sharp cubic and needs no model pack. |
+| `MATTING_MOCK=1` | Background removal returns the same soft mask on every run, bright center and fading border. No model pack. |
+| `SEGMENT_MOCK=1` | Click segmentation returns a circle around the first positive point. The mask editor works without the pack. |
 
 Mock mode keeps the Test button enabled without stored keys.
 
@@ -148,6 +151,26 @@ Both are 404 unless `CUSTOM_ENDPOINT_MOCK=1` and only answer local requests.
 6. Update the image models table in the README. `tests/docs.test.ts` checks it against `IMAGE_PRESETS`.
 
 Image bounds: `IMAGE_COUNT_MAX` caps images in one request, `IMAGE_SUBMIT_PARALLEL` caps parallel submit calls, and image jobs use `IMAGE_MAX_ACTIVE`. Video jobs use `MAX_ACTIVE_JOBS`, so the two kinds never share a cap.
+
+### Built-in tool models
+
+The tools use pinned ONNX packs from Hugging Face. They are not in the installer. The first use downloads a pack to `$STORAGE_ROOT/models/<id>/<revision>/`, default `~/.unplatform-ai/models`. The manifest is `src/core/models/builtin-models.ts`.
+
+To run a tool with real weights:
+
+1. Start `pnpm dev`.
+2. Open an image and press the Tools pill on the stage.
+3. Pick Upscale, Remove background or Magic mask. The download dialog shows the size and the license link. Start it and wait for `installed`.
+4. Run the tool again.
+
+Without a pack, set `UPSCALE_MOCK=1`, `MATTING_MOCK=1` or `SEGMENT_MOCK=1` and the tool returns a local stand-in. The mask editor works with `SEGMENT_MOCK`.
+
+To record a model file:
+
+1. Download the file from the Hub URL that names the commit, for example `https://huggingface.co/<repo>/resolve/<revision>/<path>`.
+2. `shasum -a 256 <file>` and `wc -c <file>`.
+3. Add the file to `BUILTIN_MODELS` with `url`, `revision`, `sha256` and `bytes`. Put the source link and the date next to the values.
+4. Run `pnpm vitest run tests/models-store.test.ts tests/models-download.test.ts`.
 
 ## 6. Adding a video provider
 

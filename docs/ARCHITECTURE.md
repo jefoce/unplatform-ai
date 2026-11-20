@@ -125,6 +125,28 @@ An image record carries the same `source` and `presetSnapshot` fields as a video
 | `path` | Absolute folder path | folder route |
 | `addedAt` | Sort key | folder route |
 
+### ToolRecord (`tools/<uuid>.json`)
+
+| Field | Meaning | Writer |
+|---|---|---|
+| `id`, `createdAt`, `updatedAt` | Identity and clock | create route, queue |
+| `role`, `engine` | `upscale`, `remove_background`, `segment`, `mask_apply` or `inpaint`, and `builtin` or `custom` | create route |
+| `source` | Record output or upload the tool reads | create route |
+| `inputs`, `masks` | Role inputs and up to `MASK_LIMIT` mask refs | create route |
+| `status` | `queued`, `running`, `saving`, `completed`, `failed` or `cancelled` | queue and runners |
+| `progress`, `error` | Percent and the last plain failure | queue and runners |
+| `outputs` | Files with kind, role, width, height and duration | runner, then `completeSaving` |
+| `binding`, `cost` | Endpoint model and price | create route, custom runner |
+| `sessionId`, `savedAs` | Remote job id and the saved output name | custom runner, save route |
+
+### Built-in models (`models/<id>/<revision>/`)
+
+The manifest `src/core/models/builtin-models.ts` pins each file to a Hugging Face revision, a sha256 and a byte count. A download writes `<name>.part` and renames it after the hash matches. A model counts as installed when every file has its pinned size.
+
+### Edit stack (`edits/<record-id>/`)
+
+`stack.json` holds `recordId`, `coverId` and `versions`. Each version has `id`, `parentId`, `toolId`, `file`, `width`, `height`, `hasAlpha`, `masks`, `label`, `status`, `error` and `createdAt`. Version files and their masks sit beside the stack. The record carries only `edits`: `count`, `coverId` and `hasAlpha`. The feed reads that summary, so a card shows the cover and the version count without opening the stack. A stack change writes the summary under the record lock.
+
 ### Custom endpoints (`data/endpoints.json`)
 
 | Field | Meaning | Writer |
@@ -269,6 +291,8 @@ Adding a model:
 | `thumbQueue` | 2 active | Thumbnail renders |
 | `imageEncodeQueue` | 2 active | Image re-encode at upload |
 | `compatQueue` | 2 active | Webview-safe copies |
+| Tool runs | 1 built-in at a time | `TOOL_LOCAL_PARALLEL`, one runtime per worker |
+| Model downloads | 1 at a time | `modelDownload` limiter |
 
 The media caps use `createLimiter` (`src/server/sync/limiter.ts`). `globalState` keeps one singleton per process even when Next loads a module twice. `server.lock` prevents two servers from sharing one data folder. Health returns the boot nonce publicly, and a live owner with the same nonce makes the new process exit with code 75. A stale lock is replaced.
 
@@ -297,6 +321,10 @@ Desktop writes one 0600 JSON file with the session token, the parent secret and 
 | Updates | none | `update_info`, `update_check`, `update_install`, `update_set_auto`, `update_open_release` |
 
 Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Platform` interface.
+
+### Glass levels and the fallback probe
+
+Levels are `full`, `light` and `off`. The stored default is `light`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice.
 
 ## 11. Bounds
 
@@ -481,3 +509,25 @@ Job errors are stored on the record as `error`, never thrown to the UI after the
 `core/provider-errors/` turns the stored text into a plain title and hint at render time. Each preset file exports its family `errors` rules under `src/core/presets/{video,image}/<family>/errors.ts`. Those rules run first, then app errors, then the provider HTTP codes. First match wins, specific codes before parent codes, and a family table never matches the other family. Raw text stays on the record, the failed card and status overlay show the plain text, and Details exposes the raw text with Copy. Records written before a table change pick up the new text without migration.
 
 Custom adapter errors keep the raw `upai:<code>: <message>` line. `src/core/presets/custom/errors.ts` maps the code to a title and hint: unauthorized, forbidden, invalid_request, model_not_found, workflow_invalid, too_large, queue_full, job_failed, comfy_unavailable, config_invalid, timeout and endpoint_removed. The custom family never falls through to the OpenRouter rules.
+
+## 14. Local tools
+
+### Tool queue and runners
+
+`tool-queue.ts` keeps one runner per record. A start ignores a record that is not `queued`, `running` or `saving`, so a terminal record never restarts. Cancel aborts the controller and marks the record `cancelled`. Stop aborts every controller once. Boot calls `resumeTools`: a queued record starts, a saving record rechecks its files, a built-in running record restarts from zero because its worker died, and a custom running record resumes by `sessionId`. `completeSaving` fails a record whose output file is missing and completes it otherwise.
+
+The built-in runner holds `TOOL_LOCAL_PARALLEL` = 1 through the `toolLocal` limiter. It sets `running`, calls the role runner, then sets `saving`, stores `outputs` and completes. A rejected runner stores `failed` with the message. The custom runner submits one upai/1 job, polls every 2 s, downloads the result from the endpoint origin and saves it as a new edit version.
+
+### Model store and the download state machine
+
+The view is `absent`, `downloading`, `verifying`, `installed` or `failed`. `queueModelDownload` returns at once and runs one download at a time through the `modelDownload` limiter. Before the first byte the server requires twice the total model bytes free on the models disk. Each file checks its pinned size, resumes a `.part` with a range request, streams through sha256, then renames the file into place. Cancel aborts the request and removes the part file. A failure stores a `kind` (`no-space`, `network`, `checksum`, `host` or `file`) and a plain message.
+
+The download is skipped when every file already has its pinned size. Deleting a model removes its revision folder and returns the view to `absent`.
+
+### Mask set and cut-out
+
+The editor keeps at most `MASK_LIMIT` = 8 masks, one per chip color, and `MASK_SET_CACHE_LIMIT` = 4 version sets in memory. A mask set is a list of PNG refs on the edit version. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each slot as `<version>-mask-<n>.png`. The combined mask is the per-pixel maximum across slots. Undo keeps `MASK_UNDO_STEPS` = 50 steps.
+
+`mask_apply` and cut-out compose the mask into a new version. `keep` uses the mask as alpha. `cutout` inverts it, so the selected area becomes transparent. Both write the PNG and its mask beside the stack, make the new version the cover and refresh the record summary.
+
+Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `SEGMENT_SESSION_IDLE_MS` = 5 min.

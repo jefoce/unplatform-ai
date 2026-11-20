@@ -58,7 +58,21 @@ The private signing key lives only in the GitHub secrets `TAURI_SIGNING_PRIVATE_
 
 A lost or leaked key cannot be replaced for an installed app, because the embedded public key is fixed at build time. Every user must then reinstall by hand from the Releases page. Keep a backup of the key.
 
-## 6. Known limits
+## 6. Model downloads
+
+Built-in tools fetch their weights from Hugging Face on first use. The request runs in the server, never in the webview.
+
+- HTTPS only. A manifest URL must use `https:` on `huggingface.co` and end in `.onnx` or `.onnx_data`. A redirect may land only on `huggingface.co`, a subdomain of it, or `hf.co` and its subdomains. Any other host fails with kind `host`.
+- Pinned content. Each file carries a 40 hex revision and a 64 hex sha256 in `src/core/models/builtin-models.ts`. The URL resolves that revision, so the bytes cannot move under the pin.
+- Verified bytes. The body streams through sha256 and a byte count. A size mismatch fails with kind `network`. A hash mismatch deletes the part file and fails with kind `checksum`.
+- Resume. Bytes go to `<name>.part` and a new attempt asks for `Range: bytes=<size>-`. A response that is not 206 restarts the file from zero.
+- Free space. Before the first byte the server requires twice the total model bytes free on the models disk. A full disk fails early with kind `no-space`.
+- No credentials. The app sends no Hub token. A URL, a response header or a weight never reaches a log. A failure names the model id and the file path only.
+- Compromise. The weights are native ONNX graphs that onnxruntime loads into the app process. A malicious file that passes the pinned hash needs the Hub account or the pinned commit to change first. Treat a model change like a code change: read the diff, record the new revision and hash, and keep the license link.
+
+The download state is `absent`, `downloading`, `verifying`, `installed` or `failed`. Cancel aborts the request and removes the part file. Deleting a model removes its revision folder.
+
+## 7. Known limits
 
 - The app is ad hoc signed. macOS can show Keychain prompts again after a rebuild or update, and Gatekeeper needs the first-open bypass. A Developer ID signature is planned. See [DEVELOPMENT.md](DEVELOPMENT.md).
 - The session cookie is host-only (no `Domain`), `HttpOnly` and `SameSite=Strict`. `Secure` is omitted because the origin is plain http on `127.0.0.1`, so the cookie cannot leave the host. The token travels in the URL fragment, which browsers never send, then a page POSTs it to `/api/session` and replaces the URL with `/`.
@@ -70,6 +84,6 @@ A lost or leaked key cannot be replaced for an installed app, because the embedd
 - Custom endpoint tokens share the same keychain or file protection as provider keys.
 - 0.5.1 read a `secrets` keychain item longer than 2048 bytes as missing, so the next save replaced the other names with the one being written. Those values are gone and must be entered again. 0.5.2 reads an item of any size.
 
-## 7. Reporting
+## 8. Reporting
 
 Security problems: use GitHub private vulnerability reporting (Security tab, "Report a vulnerability"). Normal bugs: open an issue. Do not include keys, account ids, presigned URLs or private media in the report.

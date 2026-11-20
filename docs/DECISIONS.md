@@ -680,6 +680,48 @@ Rejected: fp16 BiRefNet weights and a Rust port of the same runtime as ways to l
 
 Consequence: the installer carries the runtime addon only. Each tool downloads its models on first use, so a new model or weight change does not need a new installer.
 
+## 2026-11-20 - Tools download their models into the app data folder
+
+Decision: the installer carries the ONNX runtime and no weights. The first use of a tool downloads its pinned files under `$STORAGE_ROOT/models/<id>/<revision>/`, default `~/.unplatform-ai/models`, and reuses them.
+
+Why: the three packs total 336,630,196 B measured from the pinned files. Real-ESRGAN is 4,866,417 B, RMBG-1.4 is 176,153,355 B and the SAM encoder plus decoder is 155,610,424 B. A model change then ships as a manifest change instead of a new installer.
+
+Rejected: bundling the packs in every installer. Every user pays the size and a weight update needs a new build.
+
+Peaks and per-target runtime sizes are in the 2026-11-19 entry. The manifest is `src/core/models/builtin-models.ts`.
+
+## 2026-11-20 - RMBG-1.4 is the matting model despite its license
+
+Decision: `briaai/RMBG-1.4` is the built-in matting model. The app is free and open source, so the non-commercial license fits. The download row shows the license id and links to the agreement before the download starts.
+
+Why: it runs at a 943 MB peak on CPU, measured 2026-11-19, and fits the 1536 MB floor. BiRefNet_lite was rejected by the 2026-11-19 peak measurement, not by its license.
+
+Rejected: a permissive matting model that needs more memory than the app allows.
+
+## 2026-11-20 - Glass defaults to Light and Full is opt-in
+
+Decision: `DEFAULT_GLASS_LEVEL` is `light`. `full` is offered on macOS and Windows only. Linux offers `light` and `off` and clamps a stored `full` to `light`.
+
+Why: Full is the most expensive surface on integrated GPUs, and Light keeps the layout readable. The probe drops a slow session to Light after `FALLBACK_PROBE_MS` = 2 s when the p95 is above `FALLBACK_P95_MS` = 25 ms, and keeps the stored choice for the next run. Linux skips Full in the picker instead of rendering a blur that is known to break.
+
+Rejected: Full by default with the probe as the only guard. The first seconds would stutter on a machine that never recovers.
+
+## 2026-11-20 - Version stacks live in `edits/` and the record keeps a summary
+
+Decision: each edited record has `edits/<record-id>/stack.json` and one file per version plus its masks. The record stores only `edits`: `count`, `coverId` and `hasAlpha`.
+
+Why: a long chain would grow every record read in the feed, and a cover change or a rename would rewrite the record on every step. The feed only needs the cover, the count and whether alpha exists. Writes run under the record lock and versions are immutable files.
+
+Rejected: keeping the whole tree on the record, which makes the feed parse every version and risks a torn write on two updates.
+
+## 2026-11-20 - The segment decoder stays off CoreML
+
+Decision: SAM 2.1 runs both sessions on CPU on macOS and Linux, and on DirectML on Windows.
+
+Why: CoreML rejects the decoder graph because `input_boxes` can hold zero elements in a point-only prompt, so the session cannot build and every click fails. The CPU encoder still meets the 2 s click budget at a 1024 px side. The matting model keeps CoreML because its fixed input has no empty tensor.
+
+Rejected: a CoreML decoder with a dummy box, which changes the prompt and the mask.
+
 ## Deferred on purpose
 
 | Item | Why not now | Bring it back when |
