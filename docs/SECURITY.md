@@ -62,7 +62,7 @@ A lost or leaked key cannot be replaced for an installed app, because the embedd
 
 Built-in tools fetch their weights from Hugging Face on first use. The request runs in the server, never in the webview.
 
-- HTTPS only. A manifest URL must use `https:` on `huggingface.co` and end in `.onnx` or `.onnx_data`. A redirect may land only on `huggingface.co`, a subdomain of it, or `hf.co` and its subdomains. Any other host fails with kind `host`.
+- HTTPS only. A download or redirect URL may use `https:` only on `huggingface.co`, `github.com`, `objects.githubusercontent.com`, a subdomain of `huggingface.co`, or `hf.co` and its subdomains. Built-in manifest URLs stay on `huggingface.co` and pin the revision and file path. Any other host fails with kind `host`.
 - Pinned content. Each file carries a 40 hex revision and a 64 hex sha256 in `src/core/models/builtin-models.ts`. The URL resolves that revision, so the bytes cannot move under the pin.
 - Verified bytes. The body streams through sha256 and a byte count. A size mismatch fails with kind `network`. A hash mismatch deletes the part file and fails with kind `checksum`.
 - Resume. Bytes go to `<name>.part` and a new attempt asks for `Range: bytes=<size>-`. A response that is not 206 restarts the file from zero.

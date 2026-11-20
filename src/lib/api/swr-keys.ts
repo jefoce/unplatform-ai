@@ -24,7 +24,7 @@ export type GenerationEstimateKey = readonly [string, string]
 export type ImageEstimateKey = readonly [string, string]
 
 export function modelPath(id: string): string {
-  return `${BUILTIN_MODELS_KEY}/${encodeURIComponent(id)}`
+  return `${MODELS_KEY}/${encodeURIComponent(id)}`
 }
 
 export function modelDownloadPath(id: string): string {

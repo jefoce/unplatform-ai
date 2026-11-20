@@ -1,4 +1,4 @@
-import { isUndefined } from 'lodash-es'
+import { isNil, isUndefined } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 
@@ -36,10 +36,37 @@ interface ErrorBody {
   details?: string[]
 }
 
-async function throwApiError(response: Response): Promise<never> {
+const MODEL_ROUTE_PATH = /^\/api\/models(?:\/|$)/
+const DOWNLOAD_UNAVAILABLE = 'Download service unavailable. Restart the app.'
+
+/**
+ * Request path, or the raw value when it does not parse as a URL.
+ */
+function pathOf(url: string): string {
+  try {
+    return new URL(url, 'http://localhost').pathname
+  } catch {
+    return url
+  }
+}
+
+async function throwApiError(response: Response, url: string): Promise<never> {
   const body = (await response.json().catch(() => {
     return null
   })) as ErrorBody | null
+
+  const path = pathOf(url)
+
+  // A missing route answers HTML, so a JSON parse failure means no API route matched.
+  if (isNil(body) && response.status === 404 && MODEL_ROUTE_PATH.test(path)) {
+    // eslint-disable-next-line no-console -- The only client record of a missing API route.
+    console.error(`[unplatform-ai] ${response.status} ${path}`)
+
+    throw new ApiError({
+      status: 404,
+      message: `${DOWNLOAD_UNAVAILABLE} (${path})`,
+    })
+  }
 
   const details = body?.details
   const message = body?.error ?? response.statusText ?? `Request failed (${response.status})`
@@ -73,7 +100,7 @@ export async function fetcher<T>(url: string): Promise<T> {
   const response = await fetch(url, { method: 'GET', credentials: 'same-origin' })
 
   if (!response.ok) {
-    return throwApiError(response)
+    return throwApiError(response, url)
   }
 
   return readJson<T>(response)
@@ -92,7 +119,7 @@ export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T>
   const response = await fetch(url, { credentials: 'same-origin', ...init, headers })
 
   if (!response.ok) {
-    return throwApiError(response)
+    return throwApiError(response, url)
   }
 
   return readJson<T>(response)

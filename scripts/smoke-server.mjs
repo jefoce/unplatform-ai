@@ -467,6 +467,32 @@ async function main() {
       )
     }
 
+    const builtin = await api('/api/models/builtin')
+    const builtinType = builtin.headers.get('content-type') ?? ''
+    const builtinBody = await builtin.json().catch(() => null)
+    if (builtin.status !== 200 || !builtinType.includes('application/json')) {
+      throw new Error(`Builtin models did not answer JSON (${builtin.status} ${builtinType})`)
+    }
+    if (!Array.isArray(builtinBody)) {
+      throw new Error(`Builtin models body is not a list: ${JSON.stringify(builtinBody)}`)
+    }
+
+    const missingModel = await api('/api/models/does-not-exist/download', { method: 'POST' })
+    const missingType = missingModel.headers.get('content-type') ?? ''
+    const missingBody = await missingModel.json().catch(() => null)
+    if (missingType.includes('text/html')) {
+      throw new Error(`Model download answered HTML (${missingModel.status} ${missingType})`)
+    }
+    if (
+      missingModel.status !== 404 ||
+      !missingType.includes('application/json') ||
+      missingBody?.error !== 'Model not found'
+    ) {
+      throw new Error(
+        `Unknown model download answered ${missingModel.status}: ${JSON.stringify(missingBody)}`,
+      )
+    }
+
     const link = await api('/api/uploads/link', {
       method: 'POST',
       body: JSON.stringify({ absPath: fixture }),
@@ -560,7 +586,7 @@ async function main() {
     console.log(`[smoke] source: ${appPath ?? path.relative(ROOT, serverRoot)}`)
     console.log(`[smoke] build id: ${buildId}`)
     console.log(
-      `[smoke] ${triple}: health, session, secrets, settings test, link, frames job, media, thumb, shutdown`,
+      `[smoke] ${triple}: health, session, secrets, settings test, models, link, frames job, media, thumb, shutdown`,
     )
   } catch (error) {
     if (lastRecord) console.error(`[smoke] last record: ${JSON.stringify(lastRecord)}`)

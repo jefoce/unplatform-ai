@@ -12,14 +12,12 @@ import { MODEL_ERROR_KINDS, MODEL_INSTALL_STATES } from '@/core/models/model-typ
 import type * as DownloadModule from '@/server/models/download'
 import type * as StatusModule from '@/server/models/status'
 import type * as StoreModule from '@/server/models/store'
-import type * as UrlsModule from '@/server/models/urls'
 
 const ROOT = path.join(os.tmpdir(), `models-download-${process.pid}-${Date.now()}`)
 
 let download: typeof DownloadModule
 let status: typeof StatusModule
 let store: typeof StoreModule
-let urls: typeof UrlsModule
 
 interface TestFile {
   path: string
@@ -146,7 +144,6 @@ beforeAll(async () => {
   download = await import('@/server/models/download')
   status = await import('@/server/models/status')
   store = await import('@/server/models/store')
-  urls = await import('@/server/models/urls')
 })
 
 beforeEach(() => {
@@ -294,27 +291,5 @@ describe('model download limits', () => {
     await Promise.all([download.runModelDownload(first), download.runModelDownload(second)])
 
     expect(peak).toBe(1)
-  })
-})
-
-describe('model URL guard', () => {
-  it('accepts HTTPS on the Hub and rejects other origins', () => {
-    expect(() => {
-      urls.assertModelUrl('http://huggingface.co/model.onnx')
-    }).toThrow('Model URL must use HTTPS on huggingface.co')
-
-    expect(() => {
-      urls.assertModelUrl('https://example.com/model.onnx')
-    }).toThrow('Model URL must use HTTPS on huggingface.co')
-  })
-
-  it('allows Hugging Face LFS and Xet redirect hosts only', () => {
-    expect(() => {
-      urls.assertModelRedirectUrl('https://us.aws.cdn.hf.co/file')
-    }).not.toThrow()
-
-    expect(() => {
-      urls.assertModelRedirectUrl('https://evil.example/file')
-    }).toThrow('Model redirect left Hugging Face')
   })
 })

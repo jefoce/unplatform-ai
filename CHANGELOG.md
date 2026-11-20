@@ -20,6 +20,10 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take about 321 MiB together once downloaded.
 - The docs cover the tools, the model downloads and the version stack.
 
+### Fixed
+
+- Installing a built-in model works again instead of failing with a bare `Not Found`. A missing download route now says to restart the app.
+
 ## 0.5.2 - 2026-11-19
 
 ### Fixed

@@ -2,32 +2,33 @@ import 'server-only'
 
 import { ModelError } from './errors'
 
-const MODEL_HOST = 'huggingface.co'
+const MODEL_HOSTS = ['huggingface.co', 'github.com', 'objects.githubusercontent.com'] as const
+const MODEL_HOST_SET = new Set<string>(MODEL_HOSTS)
 const HUGGING_FACE_SUFFIXES = ['.huggingface.co', '.hf.co'] as const
 
 /**
- * Manifest URLs stay on the Hub.
- * Redirects may land on an LFS or Xet host.
+ * Manifest and release URLs stay on an allowed download host.
+ * Redirects may land on an LFS, Xet or GitHub release host.
  */
 export function assertModelUrl(value: string): void {
   const url = parseUrl(value)
 
-  if (url.protocol !== 'https:' || url.hostname !== MODEL_HOST) {
-    throw new ModelError('host', `Model URL must use HTTPS on ${MODEL_HOST}`)
+  if (url.protocol !== 'https:' || !MODEL_HOST_SET.has(url.hostname)) {
+    throw new ModelError('host', 'Model URL must use HTTPS on an allowed download host')
   }
 }
 
 export function assertModelRedirectUrl(value: string): void {
   const url = parseUrl(value)
 
-  const isHubHost =
-    url.hostname === MODEL_HOST ||
+  const isAllowedHost =
+    MODEL_HOST_SET.has(url.hostname) ||
     HUGGING_FACE_SUFFIXES.some((suffix) => {
       return url.hostname.endsWith(suffix)
     })
 
-  if (url.protocol !== 'https:' || !isHubHost) {
-    throw new ModelError('host', 'Model redirect left Hugging Face')
+  if (url.protocol !== 'https:' || !isAllowedHost) {
+    throw new ModelError('host', 'Model redirect left an allowed download host')
   }
 }
 
