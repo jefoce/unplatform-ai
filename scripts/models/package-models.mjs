@@ -21,7 +21,7 @@ const BLOCK = 512
 const ZSTD_LEVEL = 22 // zstd's highest level, the archive hash must stay stable
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 const DISCOVERY_BASE_URL = 'https://huggingface.co/api/models'
-const DISCOVERY_LIMIT = 20
+const DISCOVERY_LIMIT = 50
 const DISCOVERY_TERMS = ['realesrgan', 'real-esrgan', 'anime6b', 'sam2.1']
 // Each search term points at the sources.json entry a maintainer fills next.
 const DISCOVERY_ENTRIES = {
@@ -43,6 +43,7 @@ export function parseArgs(params) {
     tag: env.UPAI_MODELS_TAG || DEFAULT_TAG,
     list: false,
     discover: null,
+    repoLookup: null,
     only: null,
     skipDownload: false,
     upload: true,
@@ -123,13 +124,24 @@ export function parseArgs(params) {
     }
 
     if (argument === '--repo') {
-      options.repo = valueAfter(argv, index, argument)
+      options.repoLookup = valueAfter(argv, index, argument)
       index += 1
       continue
     }
 
     if (argument.startsWith('--repo=')) {
-      options.repo = inlineValue(argument, '--repo')
+      options.repoLookup = inlineValue(argument, '--repo')
+      continue
+    }
+
+    if (argument === '--release-repo') {
+      options.repo = valueAfter(argv, index, argument)
+      index += 1
+      continue
+    }
+
+    if (argument.startsWith('--release-repo=')) {
+      options.repo = inlineValue(argument, '--release-repo')
       continue
     }
 
@@ -173,13 +185,14 @@ function printHelp() {
 
   --list              Show the source table and exit
   --discover [term...] Probe Hugging Face for ONNX candidates, no download
+  --repo <id>         Print one Hugging Face repo and every sibling
+  --release-repo <owner/repo> Release repo, default $UPAI_MODELS_REPO or ${DEFAULT_REPO}
   --only <id>         Package one model
   --skip-download     Package files already under the models dir
   --no-upload         Package but skip the GitHub release
   --upload            Upload into the draft release (default)
   --self-test         Check the deterministic packer on a fake model
   --dir <path>        Models dir, default $UPAI_MODELS_DIR or ${DEFAULT_MODELS_DIR}
-  --repo <owner/repo> Release repo, default $UPAI_MODELS_REPO or ${DEFAULT_REPO}
   --tag <tag>         Release tag, default $UPAI_MODELS_TAG or ${DEFAULT_TAG}
   --help              Show this text`)
 }
@@ -647,13 +660,15 @@ function listSources(sources) {
 function discoveryUrl(term) {
   const query = new URLSearchParams({
     search: term,
-    filter: 'onnx',
-    sort: 'downloads',
-    direction: '-1',
     limit: String(DISCOVERY_LIMIT),
+    full: 'true',
   })
 
   return `${DISCOVERY_BASE_URL}?${query.toString()}`
+}
+
+function repoUrl(repoId) {
+  return `${DISCOVERY_BASE_URL}/${repoId}?full=true`
 }
 
 /**
@@ -690,7 +705,20 @@ export function parseDiscovery(models) {
   return candidates
 }
 
-function onnxFiles(model) {
+function parseRepo(model) {
+  if (typeof model?.id !== 'string' || model.id === '') {
+    return null
+  }
+
+  return {
+    id: model.id,
+    license: licenseTag(model),
+    gated: Boolean(model.gated),
+    files: repoFiles(model),
+  }
+}
+
+function repoFiles(model) {
   if (!Array.isArray(model.siblings)) {
     return []
   }
@@ -700,7 +728,7 @@ function onnxFiles(model) {
   for (const sibling of model.siblings) {
     const name = sibling?.rfilename
 
-    if (typeof name !== 'string' || !name.toLowerCase().endsWith('.onnx')) {
+    if (typeof name !== 'string') {
       continue
     }
 
@@ -708,6 +736,12 @@ function onnxFiles(model) {
   }
 
   return files
+}
+
+function onnxFiles(model) {
+  return repoFiles(model).filter((file) => {
+    return file.path.toLowerCase().endsWith('.onnx')
+  })
 }
 
 function siblingSize(sibling) {
@@ -734,6 +768,10 @@ function licenseTag(model) {
   }
 
   return 'unknown'
+}
+
+function formatFile(file) {
+  return file.bytes === null ? `${file.path} size unknown` : `${file.path} ${file.bytes} bytes`
 }
 
 function formatCandidate(candidate) {
@@ -784,9 +822,18 @@ export async function discoverModels(params) {
       throw new Error(`Hugging Face returned ${response.status} for ${term}`)
     }
 
-    const candidates = parseDiscovery(await response.json())
+    const models = await response.json()
+    const reviewed = Array.isArray(models) ? models.length : 0
+    const candidates = parseDiscovery(models)
 
-    out(`[models] discover ${term}: ${candidates.length} candidate(s)`)
+    out(
+      `[models] discover ${term} http=${response.status} repos=${reviewed} candidates=${candidates.length}`,
+    )
+
+    if (candidates.length === 0) {
+      out(`no hits for ${term} (http ${response.status}, ${reviewed} repos reviewed)`)
+      continue
+    }
 
     for (const candidate of candidates) {
       out(formatCandidate(candidate))
@@ -800,16 +847,59 @@ export async function discoverModels(params) {
   }
 }
 
-async function runDiscovery(params) {
-  const { terms, sources } = params
+/**
+ * Prints one Hugging Face repo and every sibling as the discovery sanity check.
+ * Search is bypassed on purpose so a known ONNX repo always shows its files.
+ */
+export async function discoverRepo(params) {
+  const { repoId, fetcher = fetch, out = console.log } = params
+  const response = await fetcher(repoUrl(repoId))
 
+  if (!response.ok) {
+    throw new Error(`Hugging Face returned ${response.status} for ${repoId}`)
+  }
+
+  const repo = parseRepo(await response.json())
+
+  if (repo === null) {
+    throw new Error(`Hugging Face returned no model for ${repoId}`)
+  }
+
+  out(
+    `[models] repo ${repo.id} license=${repo.license} gated=${repo.gated ? 'yes' : 'no'} files=${repo.files.length} http=${response.status}`,
+  )
+
+  for (const file of repo.files) {
+    out(`[models]   ${formatFile(file)}`)
+  }
+
+  return repo
+}
+
+async function unavailable(action) {
   try {
-    await discoverModels({ terms, sources })
+    await action()
   } catch (error) {
     const message = error instanceof Error ? error.message : error
 
     console.log(`discovery unavailable: ${message}`)
   }
+}
+
+async function runDiscovery(params) {
+  const { terms, sources } = params
+
+  await unavailable(() => {
+    return discoverModels({ terms, sources })
+  })
+}
+
+async function runRepoLookup(params) {
+  const { repoId } = params
+
+  await unavailable(() => {
+    return discoverRepo({ repoId })
+  })
 }
 
 async function downloadSource(params) {
@@ -885,6 +975,11 @@ async function main(params = {}) {
 
   if (options.selfTest) {
     await selfTest()
+    return
+  }
+
+  if (options.repoLookup !== null) {
+    await runRepoLookup({ repoId: options.repoLookup })
     return
   }
 

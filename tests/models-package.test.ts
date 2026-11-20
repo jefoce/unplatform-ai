@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   buildTar,
-  discoverModels,
   downloadFile,
   packageModel,
   parseArgs,
@@ -231,38 +230,6 @@ describe('downloadFile', () => {
   })
 })
 
-describe('discoverModels', () => {
-  it('keeps ONNX repos and suggests the source entry', async () => {
-    const lines: string[] = []
-
-    const body = [
-      { id: 'a/b', tags: ['license:mit'], siblings: [{ rfilename: 'm.onnx', size: 5 }] },
-      { id: 'a/c', siblings: [] },
-    ]
-
-    await discoverModels({
-      terms: ['realesrgan'],
-      sources: [{ id: 'realesr-x4plus', resolved: false }],
-      fetcher: async (input: string | URL | Request) => {
-        expect(String(input)).toBe(
-          'https://huggingface.co/api/models?search=realesrgan&filter=onnx&sort=downloads&direction=-1&limit=20',
-        )
-
-        return new Response(JSON.stringify(body), { status: 200 })
-      },
-      out: (line: string) => {
-        lines.push(line)
-      },
-    })
-
-    expect(lines).toHaveLength(3)
-
-    expect(lines).toContain('[models] a/b downloads=0 license=mit gated=no onnx=m.onnx(5 bytes)')
-
-    expect(lines).toContain('[models] suggest sources.json realesr-x4plus: repo a/b, files m.onnx')
-  })
-})
-
 describe('parseArgs', () => {
   it('reads the defaults', () => {
     expect(parseArgs({ argv: [], env: {} })).toMatchObject({
@@ -278,7 +245,7 @@ describe('parseArgs', () => {
       argv: [
         '--dir',
         '/tmp/models',
-        '--repo',
+        '--release-repo',
         'me/repo',
         '--tag',
         'models-v2',
@@ -297,6 +264,12 @@ describe('parseArgs', () => {
       only: 'u2net',
       skipDownload: true,
       upload: false,
+    })
+  })
+
+  it('reads the Hugging Face repo check', () => {
+    expect(parseArgs({ argv: ['--repo', 'owner/name'], env: {} })).toMatchObject({
+      repoLookup: 'owner/name',
     })
   })
 })
