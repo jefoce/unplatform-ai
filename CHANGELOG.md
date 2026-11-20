@@ -2,6 +2,24 @@
 
 ## 0.6.0 - unreleased
 
+Built-in image tools, a version stack for every edit, and a glass setting.
+
+### Added
+
+- Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.
+- Remove the background with RMBG-1.4 and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
+- A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 masks and 50 undo steps, cut out, or export the mask as PNG.
+- Send a mask to a ComfyUI workflow that includes UPAI Mask. Run with picks the model and takes an optional prompt, and the mask uploads with the job.
+- Every tool result joins one version stack on the card. Choose the cover, branch three levels deep, hold `\` to compare with the parent or `Shift+\` with the original, export every version, or save one as a new card.
+- Built-in models install on first use into the app data folder. The dialog shows progress and resumes a failed download from the bytes on disk. Settings > Storage lists each model with its size, state and a Delete button.
+- A Glass setting with Full, Light and Off. Light is the default.
+
+### Changed
+
+- Full glass drops to Light when frames run slow, and Linux offers Light and Off only.
+- The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take about 321 MiB together once downloaded.
+- The docs cover the tools, the model downloads and the version stack.
+
 ## 0.5.2 - 2026-11-19
 
 ### Fixed
