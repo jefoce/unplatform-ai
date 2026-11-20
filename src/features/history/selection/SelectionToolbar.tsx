@@ -1,17 +1,13 @@
 'use client'
 
-import { Download, Sparkles, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 
-import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
-import { Tooltip } from '@/ui/Tooltip'
 
 import { SelectionStack } from './SelectionStack'
-
-const ACTION_BUTTON_CLASSES =
-  'inline-flex h-10 items-center justify-center rounded-xl bg-white/5 text-sm font-medium text-fg transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40'
+import { ACTION_BUTTON_CLASSES, SelectionToolbarActions } from './SelectionToolbarActions'
 
 const NOUN = {
   image: 'images',
@@ -28,27 +24,21 @@ interface SelectionToolbarProps {
   isBusy: boolean
   canUpscale: boolean
   isUpscaling: boolean
+  canRemoveBackground: boolean
+  isRemovingBackground: boolean
   onUpscale: () => void
+  onRemoveBackground: () => void
   onDownload: () => void
   onDelete: () => void
   onClear: () => void
 }
 
-/** Floating batch actions for the current selection. */
+/**
+ * Floating batch actions for the current selection.
+ */
 export function SelectionToolbar(props: SelectionToolbarProps) {
-  const { isActive, count, kind, stack, byId, completedCount, isBusy, canUpscale, isUpscaling } =
-    props
-
+  const { isActive, count, kind, stack, byId, isBusy } = props
   const noun = NOUN[kind]
-  const canDownload = completedCount > 0
-
-  const downloadTitle = canDownload
-    ? `Download ${completedCount} selected ${noun}`
-    : 'Nothing finished to download'
-
-  const upscaleTitle = canUpscale
-    ? `Upscale ${count} selected images`
-    : `Select up to ${HISTORY_BATCH_MAX} images`
 
   return (
     <div
@@ -72,33 +62,19 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
         {count} selected
       </span>
 
-      <Tooltip content={upscaleTitle}>
-        <span className="inline-flex">
-          <button
-            type="button"
-            className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
-            disabled={!canUpscale || isBusy || isUpscaling}
-            onClick={props.onUpscale}
-          >
-            <Sparkles size={15} aria-hidden />
-            Upscale
-          </button>
-        </span>
-      </Tooltip>
-
-      <Tooltip content={downloadTitle}>
-        <span className="inline-flex">
-          <button
-            type="button"
-            className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
-            disabled={!canDownload || isBusy}
-            onClick={props.onDownload}
-          >
-            <Download size={15} aria-hidden />
-            Download {completedCount}
-          </button>
-        </span>
-      </Tooltip>
+      <SelectionToolbarActions
+        count={count}
+        noun={noun}
+        completedCount={props.completedCount}
+        isBusy={isBusy}
+        canUpscale={props.canUpscale}
+        isUpscaling={props.isUpscaling}
+        canRemoveBackground={props.canRemoveBackground}
+        isRemovingBackground={props.isRemovingBackground}
+        onUpscale={props.onUpscale}
+        onRemoveBackground={props.onRemoveBackground}
+        onDownload={props.onDownload}
+      />
 
       <button
         type="button"

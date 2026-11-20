@@ -148,7 +148,7 @@ export function MoreMenu(props: MoreMenuProps) {
     openImageTool({ image, request: requestRemoveBackground })
   }
 
-  const handleEditMask = () => {
+  const handleMask = () => {
     openMaskEditorForImage(image)
   }
 
@@ -159,7 +159,7 @@ export function MoreMenu(props: MoreMenuProps) {
     onRemove: handleRemove,
     onUpscale: handleUpscale,
     onRemoveBackground: handleRemoveBackground,
-    onEditMask: handleEditMask,
+    onMask: handleMask,
   })
 
   const entries = menuEntries({

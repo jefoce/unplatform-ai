@@ -8,8 +8,8 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Button } from '@/ui/Button'
 
+import { pickToolSource, toolSourceKey, ToolSources } from './tool-sources'
 import { type UpscaleRunSize, upscaleSourceSize } from './upscale-action'
-import { pickUpscaleSource, upscaleSourceKey, UpscaleSources } from './upscale-sources'
 import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
 
@@ -91,18 +91,18 @@ function resultSizeFor(params: ResultSizeParams): UpscaleRunSize | null {
 }
 
 /**
- * Target scale and source picker body, shared by the stage popover and Tools menu.
+ * Target scale and source picker body in the stage Tools panel.
  */
 export function UpscalePanel(props: UpscalePanelProps) {
   const { item, sources, isRunning, progress } = props
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [scale, setScale] = useState<UpscaleScale>(2)
 
-  const selectedSource = pickUpscaleSource(sources, sourceId)
+  const selectedSource = pickToolSource(sources, sourceId)
   let selectedKey: string | null = null
 
   if (!isNil(selectedSource)) {
-    selectedKey = upscaleSourceKey(selectedSource)
+    selectedKey = toolSourceKey(selectedSource)
   }
 
   const resultSize = resultSizeFor({ item, source: selectedSource, scale })
@@ -138,7 +138,13 @@ export function UpscalePanel(props: UpscalePanelProps) {
       onKeyDown={handleKeyDown}
     >
       <p className="px-2 pt-1 text-xs font-medium text-fg-2">Source</p>
-      <UpscaleSources sources={sources} selectedKey={selectedKey} onSelect={setSourceId} />
+      <ToolSources
+        sources={sources}
+        selectedKey={selectedKey}
+        label="Upscale source"
+        emptyText="No upscaler is available."
+        onSelect={setSourceId}
+      />
 
       {selectedSource?.engine === 'builtin' && (
         <>

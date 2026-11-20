@@ -23,6 +23,29 @@ interface ApplyMattingEdgeParams {
   edge: ToolEdgeMode
 }
 
+type RefreshRecord = (recordId: string) => Promise<string | null>
+
+async function refreshRecords(
+  requests: MattingRunRequest[],
+  refresh: RefreshRecord,
+): Promise<(string | null)[]> {
+  const recordIds = [
+    ...new Set(
+      requests.map((request) => {
+        return request.item.recordId
+      }),
+    ),
+  ]
+
+  const covers = await Promise.all(
+    recordIds.map((recordId) => {
+      return refresh(recordId)
+    }),
+  )
+
+  return covers
+}
+
 export interface MattingRunController {
   isRunning: boolean
   progress: number | null
@@ -31,7 +54,7 @@ export interface MattingRunController {
   stamp: number
   isDialogOpen: boolean
   setEdge: (edge: ToolEdgeMode) => void
-  run: (request: MattingRunRequest) => Promise<void>
+  run: (requests: MattingRunRequest[]) => Promise<void>
   applyEdge: (params: ApplyMattingEdgeParams) => Promise<void>
   reset: () => void
   onDialogOpenChange: (isOpen: boolean) => void
@@ -39,7 +62,7 @@ export interface MattingRunController {
 }
 
 /**
- * Starts one background removal, then refreshes the feed and version stack.
+ * Starts background removals, then refreshes the feed and version stack.
  */
 export function useMattingRun(): MattingRunController {
   const [isRunning, setIsRunning] = useState(false)
@@ -56,38 +79,54 @@ export function useMattingRun(): MattingRunController {
   }, [resetEdge, setEdge])
 
   const execute = useCallback(
-    async (request: MattingRunRequest) => {
+    async (requests: MattingRunRequest[]) => {
+      const first = requests[0]
+
+      if (isNil(first)) {
+        return
+      }
+
       const signal = new AbortController().signal
 
       reset()
-      setEdge(request.edge)
+      setEdge(first.edge)
       setIsRunning(true)
       setProgress(0)
 
       try {
-        const started = await startRemoveBackground(request)
+        const started = await Promise.all(
+          requests.map((request) => {
+            return startRemoveBackground(request)
+          }),
+        )
 
-        const record = await waitForRemoveBackground({
-          id: started.id,
-          signal,
-          onProgress: setProgress,
+        const records = await Promise.all(
+          started.map((record) => {
+            return waitForRemoveBackground({ id: record.id, signal, onProgress: setProgress })
+          }),
+        )
+
+        if (records.some(isMattingModelMissing)) {
+          openDialog(requests)
+
+          return
+        }
+
+        const failed = records.find((record) => {
+          return !isMattingDone(record)
         })
 
-        if (isMattingModelMissing(record)) {
-          openDialog(request)
+        if (!isNil(failed)) {
+          toastError(failed.error ?? 'Background removal failed')
 
           return
         }
 
-        if (!isMattingDone(record)) {
-          toastError(record.error ?? 'Background removal failed')
+        const covers = await refreshRecords(requests, refreshRecord)
 
-          return
+        if (requests.length === 1) {
+          setVersionId(covers[0] ?? null)
         }
-
-        const coverId = await refreshRecord(request.item.recordId)
-
-        setVersionId(coverId)
       } catch (error) {
         toastError(messageOf(error, 'Background removal failed'))
       } finally {
@@ -99,10 +138,10 @@ export function useMattingRun(): MattingRunController {
   )
 
   const handleModelReady = useCallback(() => {
-    const request = takePending()
+    const requests = takePending()
 
-    if (!isNil(request)) {
-      void execute(request)
+    if (requests.length > 0) {
+      void execute(requests)
     }
   }, [execute, takePending])
 

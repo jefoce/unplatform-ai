@@ -8,9 +8,8 @@ import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
-import { MattingDownloadDialog } from './matting-download-dialog'
+import { ToolDownloadDialogs } from './tool-download-dialogs'
 import { ToolsPillPanel } from './tools-pill-panel'
-import { UpscaleDownloadDialog } from './upscale-download-dialog'
 import type { UpscaleRunChoice } from './upscale-panel'
 import { useMattingRun } from './use-matting-run'
 import { useToolMode } from './use-tool-mode'
@@ -31,7 +30,12 @@ export function ToolsPill(props: ToolsPillProps) {
 
   const { upscaleSources, mattingSources } = useToolSources()
   const firstMatting = mattingSources[0] ?? null
-  const toolMode = useToolMode({ itemId: item.id, firstMatting, onReset: matting.reset })
+
+  const toolMode = useToolMode({
+    item,
+    firstMatting,
+    onReset: matting.reset,
+  })
 
   const handleUpscaleRun = (choice: UpscaleRunChoice) => {
     void upscale.run([{ item, scale: choice.scale }])
@@ -42,7 +46,7 @@ export function ToolsPill(props: ToolsPillProps) {
       return
     }
 
-    void matting.run({ item, source: toolMode.selectedSource, edge: matting.edge })
+    void matting.run([{ item, source: toolMode.selectedSource, edge: matting.edge }])
   }
 
   const handleEdgeChange = (edge: ToolEdgeMode) => {
@@ -59,7 +63,12 @@ export function ToolsPill(props: ToolsPillProps) {
     <>
       <Popover open={toolMode.isOpen} onOpenChange={toolMode.onOpenChange}>
         <PopoverTrigger asChild>
-          <button type="button" aria-label="Tools" className={STAGE_PILL_CLASSES}>
+          <button
+            type="button"
+            aria-label="Tools"
+            data-tool-open={toolMode.isOpen}
+            className={STAGE_PILL_CLASSES}
+          >
             <Sparkles size={16} aria-hidden />
             Tools
           </button>
@@ -80,6 +89,8 @@ export function ToolsPill(props: ToolsPillProps) {
             mattingStamp={matting.stamp}
             onSelectUpscale={toolMode.onSelectUpscale}
             onSelectMatting={toolMode.onSelectMatting}
+            onSelectMattingSource={toolMode.onSelectMattingSource}
+            onSelectMask={toolMode.onSelectMask}
             onRunUpscale={handleUpscaleRun}
             onRunMatting={handleMattingRun}
             onEdgeChange={handleEdgeChange}
@@ -88,18 +99,14 @@ export function ToolsPill(props: ToolsPillProps) {
         </PopoverContent>
       </Popover>
 
-      {upscale.isDialogOpen && (
-        <UpscaleDownloadDialog
-          onOpenChange={upscale.onDialogOpenChange}
-          onReady={upscale.onModelReady}
-        />
-      )}
-      {matting.isDialogOpen && (
-        <MattingDownloadDialog
-          onOpenChange={matting.onDialogOpenChange}
-          onReady={matting.onModelReady}
-        />
-      )}
+      <ToolDownloadDialogs
+        isUpscaleOpen={upscale.isDialogOpen}
+        isMattingOpen={matting.isDialogOpen}
+        onUpscaleOpenChange={upscale.onDialogOpenChange}
+        onUpscaleReady={upscale.onModelReady}
+        onMattingOpenChange={matting.onDialogOpenChange}
+        onMattingReady={matting.onModelReady}
+      />
     </>
   )
 }

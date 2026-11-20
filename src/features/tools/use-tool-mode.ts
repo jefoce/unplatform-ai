@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ImageGridItem } from '@/lib/feed/output-items'
 
+import { openMaskEditor } from './mask/mask-editor-store'
 import { useMattingRequestStore } from './matting-action'
 import { TOOLS_MATTING, TOOLS_MENU, TOOLS_UPSCALE, type ToolsMode } from './tools-pill-panel'
 import { useUpscaleRequestStore } from './upscale-request'
@@ -29,7 +31,7 @@ function requestedMode(params: RequestedModeParams): ToolsMode | null {
 }
 
 interface UseToolModeParams {
-  itemId: string
+  item: ImageGridItem
   firstMatting: ToolAvailabilityEntry | null
   onReset: () => void
 }
@@ -41,14 +43,17 @@ export interface ToolModeState {
   onOpenChange: (isOpen: boolean) => void
   onClose: () => void
   onSelectUpscale: () => void
-  onSelectMatting: (source: ToolAvailabilityEntry) => void
+  onSelectMatting: () => void
+  onSelectMattingSource: (source: ToolAvailabilityEntry) => void
+  onSelectMask: () => void
 }
 
 /**
  * Popover state that also follows one-shot requests from card menus.
  */
 export function useToolMode(params: UseToolModeParams): ToolModeState {
-  const { itemId, firstMatting, onReset } = params
+  const { item, firstMatting, onReset } = params
+  const itemId = item.id
   const [isUserOpen, setIsUserOpen] = useState(false)
   const [userMode, setUserMode] = useState<ToolsMode>(TOOLS_MENU)
   const [mattingSource, setMattingSource] = useState<ToolAvailabilityEntry | null>(null)
@@ -98,10 +103,18 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     setUserMode(TOOLS_UPSCALE)
   }
 
-  const handleSelectMatting = (source: ToolAvailabilityEntry) => {
-    setMattingSource(source)
+  const handleSelectMatting = () => {
     setUserMode(TOOLS_MATTING)
     onReset()
+  }
+
+  const handleSelectMattingSource = (source: ToolAvailabilityEntry) => {
+    setMattingSource(source)
+  }
+
+  const handleSelectMask = () => {
+    handleClose()
+    openMaskEditor(item)
   }
 
   return {
@@ -112,5 +125,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     onClose: handleClose,
     onSelectUpscale: handleSelectUpscale,
     onSelectMatting: handleSelectMatting,
+    onSelectMattingSource: handleSelectMattingSource,
+    onSelectMask: handleSelectMask,
   }
 }

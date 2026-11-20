@@ -131,21 +131,21 @@ async function openMaskMenu(driver) {
   await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
 
   const tagged = await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Edit')
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Tools')
     if (item === undefined) return false
-    item.dataset.e2eSubmenu = 'edit'
+    item.dataset.e2eSubmenu = 'tools'
     return true
   })()`)
 
   if (!tagged) {
-    throw new Error('The more menu has no Edit submenu')
+    throw new Error('The more menu has no Tools submenu')
   }
 
-  await driver.hover('[data-e2e-submenu="edit"]')
+  await driver.hover('[data-e2e-submenu="tools"]')
   await driver.waitFor(
     `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask…')`,
     WAIT_MS,
-    'the Edit submenu mask item',
+    'the Tools submenu mask item',
   )
 
   const taggedMask = await driver.evaluate(`(() => {
@@ -156,7 +156,7 @@ async function openMaskMenu(driver) {
   })()`)
 
   if (!taggedMask) {
-    throw new Error('The Edit submenu has no mask item')
+    throw new Error('The Tools submenu has no mask item')
   }
 
   await driver.mouseClick('[data-e2e-mask-item="true"]')

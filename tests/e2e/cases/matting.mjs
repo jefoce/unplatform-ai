@@ -109,7 +109,12 @@ async function mattingCase(context) {
     await driver.clickLabel('Tools')
     await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
 
-    await driver.click('[data-tools-menu] [data-matting-source="builtin"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tools-menu] [data-tools-entry="matting"]:not([disabled])')`,
+      WAIT_MS,
+      'the background remover entry',
+    )
+    await driver.click('[data-tools-menu] [data-tools-entry="matting"]')
     await driver.waitFor(
       `window.__e2e.exists('[data-matting-popover]')`,
       WAIT_MS,

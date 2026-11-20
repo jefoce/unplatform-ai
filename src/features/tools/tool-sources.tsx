@@ -8,19 +8,19 @@ import { CheckItem } from '@/ui/CheckItem'
 /**
  * Stable radio value for one availability entry.
  */
-export function upscaleSourceKey(source: ToolAvailabilityEntry): string {
+export function toolSourceKey(source: ToolAvailabilityEntry): string {
   return `${source.engine}:${source.endpointId ?? ''}:${source.modelId}`
 }
 
 /**
  * First matching source, falling back to the first available one.
  */
-export function pickUpscaleSource(
+export function pickToolSource(
   sources: ToolAvailabilityEntry[],
-  sourceId: string | null,
+  sourceKey: string | null,
 ): ToolAvailabilityEntry | null {
   const selected = sources.find((source) => {
-    return upscaleSourceKey(source) === sourceId
+    return toolSourceKey(source) === sourceKey
   })
 
   if (!isNil(selected)) {
@@ -38,32 +38,34 @@ function sourceLabel(source: ToolAvailabilityEntry): string {
   return 'Custom'
 }
 
-interface UpscaleSourcesProps {
+interface ToolSourcesProps {
   sources: ToolAvailabilityEntry[]
   selectedKey: string | null
+  label: string
+  emptyText: string
   onSelect: (value: string) => void
 }
 
 /**
- * Source radios for built-in and custom upscalers.
+ * Source radios for the built-in and custom tools of one role.
  */
-export function UpscaleSources(props: UpscaleSourcesProps) {
-  const { sources, selectedKey } = props
+export function ToolSources(props: ToolSourcesProps) {
+  const { sources, selectedKey, label, emptyText } = props
 
   if (sources.length === 0) {
-    return <p className="px-2 pb-1 text-xxs text-fg-3">No upscaler is available.</p>
+    return <p className="px-2 pb-1 text-xxs text-fg-3">{emptyText}</p>
   }
 
   return (
-    <div role="radiogroup" aria-label="Upscale source" className="space-y-1">
+    <div role="radiogroup" aria-label={label} className="space-y-1">
       {sources.map((source) => {
         return (
           <CheckItem
-            key={upscaleSourceKey(source)}
-            value={upscaleSourceKey(source)}
+            key={toolSourceKey(source)}
+            value={toolSourceKey(source)}
             label={sourceLabel(source)}
             detail={source.title}
-            isChecked={upscaleSourceKey(source) === selectedKey}
+            isChecked={toolSourceKey(source) === selectedKey}
             onSelect={props.onSelect}
           />
         )

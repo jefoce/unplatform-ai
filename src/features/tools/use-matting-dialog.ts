@@ -6,37 +6,37 @@ import type { MattingRunRequest } from './matting-action'
 
 export interface MattingDialogState {
   isDialogOpen: boolean
-  openDialog: (request: MattingRunRequest) => void
+  openDialog: (requests: MattingRunRequest[]) => void
   onDialogOpenChange: (isOpen: boolean) => void
-  takePending: () => MattingRunRequest | null
+  takePending: () => MattingRunRequest[]
 }
 
 /**
- * Pending request held while the RMBG pack downloads.
+ * Pending requests held while the RMBG pack downloads.
  */
 export function useMattingDialog(): MattingDialogState {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const pending = useRef<MattingRunRequest | null>(null)
+  const pending = useRef<MattingRunRequest[]>([])
 
-  const openDialog = useCallback((request: MattingRunRequest) => {
-    pending.current = request
+  const openDialog = useCallback((requests: MattingRunRequest[]) => {
+    pending.current = requests
     setIsDialogOpen(true)
   }, [])
 
-  const takePending = useCallback((): MattingRunRequest | null => {
-    const request = pending.current
+  const takePending = useCallback((): MattingRunRequest[] => {
+    const requests = pending.current
 
-    pending.current = null
+    pending.current = []
     setIsDialogOpen(false)
 
-    return request
+    return requests
   }, [])
 
   const handleDialogOpenChange = useCallback((isOpen: boolean) => {
     setIsDialogOpen(isOpen)
 
     if (!isOpen) {
-      pending.current = null
+      pending.current = []
     }
   }, [])
 

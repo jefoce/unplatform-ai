@@ -28,7 +28,9 @@ interface ToolsPillPanelProps {
   mattingEdge: ToolEdgeMode
   mattingStamp: number
   onSelectUpscale: () => void
-  onSelectMatting: (source: ToolAvailabilityEntry) => void
+  onSelectMatting: () => void
+  onSelectMattingSource: (source: ToolAvailabilityEntry) => void
+  onSelectMask: () => void
   onRunUpscale: (choice: UpscaleRunChoice) => void
   onRunMatting: () => void
   onEdgeChange: (edge: ToolEdgeMode) => void
@@ -43,9 +45,10 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
     return (
       <ToolsMenu
         hasUpscale={props.upscaleSources.length > 0}
-        mattingSources={props.mattingSources}
+        hasMatting={props.mattingSources.length > 0}
         onSelectUpscale={props.onSelectUpscale}
         onSelectMatting={props.onSelectMatting}
+        onSelectMask={props.onSelectMask}
       />
     )
   }
@@ -66,8 +69,10 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
   return (
     <MattingPopover
       item={props.item}
+      sources={props.mattingSources}
       source={props.selectedSource}
       edge={props.mattingEdge}
+      onSourceChange={props.onSelectMattingSource}
       isRunning={props.isMattingRunning}
       progress={props.mattingProgress}
       versionId={props.mattingVersionId}

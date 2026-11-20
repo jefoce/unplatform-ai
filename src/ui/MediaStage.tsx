@@ -71,7 +71,7 @@ export function MediaStage(props: MediaStageProps) {
       {Boolean(toolbar) && (
         <div
           data-slot="toolbar"
-          className="pointer-events-none absolute top-4 right-4 z-10 flex gap-2 opacity-0 transition-opacity group-hover/stage:pointer-events-auto group-hover/stage:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 max-compact:right-16 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100"
+          className="pointer-events-none absolute top-4 right-4 z-10 flex gap-2 opacity-0 transition-opacity group-hover/stage:pointer-events-auto group-hover/stage:opacity-100 has-focus-visible:pointer-events-auto has-focus-visible:opacity-100 has-data-[tool-open=true]:pointer-events-auto has-data-[tool-open=true]:opacity-100 max-compact:right-16 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100"
         >
           {toolbar}
         </div>

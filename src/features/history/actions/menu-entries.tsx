@@ -8,7 +8,6 @@ import {
   Hash,
   Layers2,
   Paintbrush,
-  Pencil,
   RefreshCw,
   RotateCcw,
   Scissors,
@@ -33,7 +32,7 @@ export interface MenuActions {
   onExportVersions: () => void
   onUpscale: () => void
   onRemoveBackground: () => void
-  onEditMask: () => void
+  onMask: () => void
 }
 
 interface MenuEntriesParams {
@@ -105,16 +104,16 @@ function stopEntries(stop: () => void): MenuEntry[] {
   ]
 }
 
-function editEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
+function toolEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
   if (!isImage) {
     return []
   }
 
   return [
     {
-      key: 'edit',
-      label: 'Edit',
-      icon: <Pencil size={14} aria-hidden />,
+      key: 'tools',
+      label: 'Tools',
+      icon: <Paintbrush size={14} aria-hidden />,
       entries: [
         {
           key: 'upscale',
@@ -129,23 +128,10 @@ function editEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
           onSelect: actions.onRemoveBackground,
         },
         {
-          key: 'edit-mask',
+          key: 'mask',
           label: 'Mask…',
           icon: <Paintbrush size={14} aria-hidden />,
-          onSelect: actions.onEditMask,
-        },
-      ],
-    },
-    {
-      key: 'tools',
-      label: 'Tools',
-      icon: <Paintbrush size={14} aria-hidden />,
-      entries: [
-        {
-          key: 'tools-mask',
-          label: 'Mask',
-          icon: <Paintbrush size={14} aria-hidden />,
-          onSelect: actions.onEditMask,
+          onSelect: actions.onMask,
         },
       ],
     },
@@ -191,7 +177,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...exportVersionEntries(versionCount, actions))
 
-    entries.push(...editEntries(isImage, actions))
+    entries.push(...toolEntries(isImage, actions))
   }
 
   entries.push({

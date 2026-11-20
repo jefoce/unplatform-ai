@@ -1,0 +1,115 @@
+'use client'
+
+import { isEmpty, isNil } from 'lodash-es'
+
+import { HISTORY_BATCH_MAX } from '@/core/constants'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { type MattingRunRequest } from '@/features/tools/matting-action'
+import { type UpscaleRunRequest } from '@/features/tools/upscale-action'
+import { useMattingRun } from '@/features/tools/use-matting-run'
+import { useToolSources } from '@/features/tools/use-tool-sources'
+import { useUpscaleRun } from '@/features/tools/use-upscale-run'
+import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
+
+import { useSelectionStore } from './selection-store'
+
+interface BatchToolDialog {
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
+  onReady: () => void
+}
+
+export interface BatchToolsState {
+  canUpscale: boolean
+  isUpscaling: boolean
+  canRemoveBackground: boolean
+  isRemovingBackground: boolean
+  isRunning: boolean
+  upscaleDialog: BatchToolDialog
+  mattingDialog: BatchToolDialog
+  onUpscale: () => void
+  onRemoveBackground: () => void
+}
+
+function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
+  if (isEmpty(items) || items.length > HISTORY_BATCH_MAX) {
+    return []
+  }
+
+  const images = items.filter(isImageItem)
+
+  if (images.length !== items.length) {
+    return []
+  }
+
+  return images
+}
+
+function toUpscaleRequest(item: ImageGridItem): UpscaleRunRequest {
+  return { item, scale: 4 }
+}
+
+function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): MattingRunRequest {
+  return { item, source, edge: 'soft' }
+}
+
+/**
+ * Batch upscale and background removal for the current image selection.
+ */
+export function useBatchTools(items: HistoryItem[]): BatchToolsState {
+  const upscale = useUpscaleRun()
+  const matting = useMattingRun()
+  const { mattingSources } = useToolSources()
+  const mattingSource = mattingSources[0] ?? null
+
+  const clearSelection = useSelectionStore((state) => {
+    return state.clear
+  })
+
+  const targets = upscaleTargets(items)
+  const canUpscale = targets.length > 0
+  const canRemoveBackground = canUpscale && !isNil(mattingSource)
+
+  const handleUpscale = () => {
+    if (targets.length === 0) {
+      return
+    }
+
+    void upscale.run(targets.map(toUpscaleRequest))
+    clearSelection()
+  }
+
+  const handleRemoveBackground = () => {
+    if (targets.length === 0 || isNil(mattingSource)) {
+      return
+    }
+
+    void matting.run(
+      targets.map((item) => {
+        return toMattingRequest(item, mattingSource)
+      }),
+    )
+
+    clearSelection()
+  }
+
+  return {
+    canUpscale,
+    isUpscaling: upscale.isRunning,
+    canRemoveBackground,
+    isRemovingBackground: matting.isRunning,
+    isRunning: upscale.isRunning || matting.isRunning,
+    upscaleDialog: {
+      isOpen: upscale.isDialogOpen,
+      onOpenChange: upscale.onDialogOpenChange,
+      onReady: upscale.onModelReady,
+    },
+    mattingDialog: {
+      isOpen: matting.isDialogOpen,
+      onOpenChange: matting.onDialogOpenChange,
+      onReady: matting.onModelReady,
+    },
+    onUpscale: handleUpscale,
+    onRemoveBackground: handleRemoveBackground,
+  }
+}

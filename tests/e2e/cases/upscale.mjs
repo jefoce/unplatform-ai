@@ -21,6 +21,33 @@ async function chooseUpscale(driver) {
   }
 }
 
+async function assertToolbarStaysVisible(driver) {
+  const point = await driver.evaluate(`(() => {
+    const panel = document.querySelector('[data-upscale-popover]')
+    if (panel === null) return null
+    const rect = panel.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })()`)
+
+  if (point === null) {
+    throw new Error('The upscale panel has no box')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+  await driver.waitFor(
+    `(() => {
+      const toolbar = document.querySelector('[data-slot="toolbar"]')
+      if (toolbar === null) return false
+      const hasTools = toolbar.querySelector('[aria-label="Tools"]') !== null
+      const hasReference = [...toolbar.querySelectorAll('button')].some((button) => button.innerText.trim() === 'Reference')
+      const style = getComputedStyle(toolbar)
+      return hasTools && hasReference && style.opacity === '1' && style.pointerEvents === 'auto'
+    })()`,
+    WAIT_MS,
+    'the stage toolbar to stay visible over the tool panel',
+  )
+}
+
 function pickTargetScript(target) {
   return `(() => {
     const node = [...document.querySelectorAll('[data-upscale-popover] [role="radio"]')].find((entry) => entry.innerText.trim().startsWith(${JSON.stringify(target)}))
@@ -66,6 +93,8 @@ async function upscaleCase(context) {
       WAIT_MS,
       'the upscale popover',
     )
+
+    await assertToolbarStaysVisible(driver)
 
     await driver.pressKey('Escape')
     await driver.waitFor(

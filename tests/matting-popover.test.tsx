@@ -19,10 +19,23 @@ const BUILTIN: ToolAvailabilityEntry = {
   maskMax: 0,
 }
 
+const CUSTOM: ToolAvailabilityEntry = {
+  role: 'remove_background',
+  engine: 'custom',
+  provider: 'custom',
+  endpointId: 'endpoint-one',
+  modelId: 'custom-remover',
+  title: 'Custom remover',
+  kind: 'image',
+  maskMax: 0,
+}
+
 interface HarnessProps {
   source?: ToolAvailabilityEntry | null
+  sources?: ToolAvailabilityEntry[]
   versionId?: string | null
   isRunning?: boolean
+  onSourceChange?: (source: ToolAvailabilityEntry) => void
   onEdgeChange?: (edge: 'soft' | 'hard') => void
   onRun?: () => void
 }
@@ -31,12 +44,14 @@ function Harness(props: HarnessProps) {
   return (
     <MattingPopover
       item={imageItem()}
+      sources={props.sources ?? [BUILTIN]}
       source={props.source === undefined ? BUILTIN : props.source}
       edge="soft"
       isRunning={props.isRunning ?? false}
       progress={null}
       versionId={props.versionId ?? null}
       stamp={1}
+      onSourceChange={props.onSourceChange ?? vi.fn()}
       onEdgeChange={props.onEdgeChange ?? vi.fn()}
       onRun={props.onRun ?? vi.fn()}
       onClose={vi.fn()}
@@ -84,10 +99,19 @@ describe('MattingPopover', () => {
     expect(useMaskEditorStore.getState().request?.versionId).toBe('version-one')
   })
 
-  it('disables the run without an engine', () => {
-    render(<Harness source={null} />)
+  it('reports a source pick inside the panel', () => {
+    const onSourceChange = vi.fn<(source: ToolAvailabilityEntry) => void>()
 
-    expect(screen.getByText('No engine available')).toBeTruthy()
+    render(<Harness sources={[BUILTIN, CUSTOM]} onSourceChange={onSourceChange} />)
+    fireEvent.click(screen.getByRole('radio', { name: /Custom/ }))
+
+    expect(onSourceChange).toHaveBeenCalledWith(CUSTOM)
+  })
+
+  it('disables the run without an engine', () => {
+    render(<Harness sources={[]} source={null} />)
+
+    expect(screen.getByText('No background remover is available.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', true)
   })
 })
