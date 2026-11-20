@@ -123,6 +123,33 @@ async function editStack(context) {
       'the version strip',
     )
 
+    // Park the pointer away from the strip so the check proves rest state visibility.
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+
+    const thumbs = await driver.evaluate(`(() => {
+      return window.__e2e.all('[role="dialog"] [data-version-thumb]').map((node) => {
+        const style = getComputedStyle(node)
+        const rect = node.getBoundingClientRect()
+        return {
+          opacity: Number(style.opacity),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      })
+    })()`)
+
+    if (thumbs.length !== 3) {
+      throw new Error(`Expected 3 version thumbs, found ${String(thumbs.length)}`)
+    }
+
+    const hiddenThumbs = thumbs.filter((thumb) => {
+      return thumb.opacity < 1 || thumb.width === 0 || thumb.height === 0
+    })
+
+    if (hiddenThumbs.length > 0) {
+      throw new Error(`Version thumbs hidden without hover: ${JSON.stringify(hiddenThumbs)}`)
+    }
+
     await driver.click(`[role="dialog"] [aria-label="Set V1 · Original as cover"]`)
     await driver.waitFor(
       `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.rootId}"][data-edit-cover="true"]')`,

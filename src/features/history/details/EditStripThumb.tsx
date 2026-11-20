@@ -11,7 +11,7 @@ interface EditStripThumbProps {
 }
 
 /**
- * Hover thumb for one completed version, backed by a checkerboard when it has alpha.
+ * Thumb for one completed version, backed by a checkerboard when it has alpha.
  */
 export function EditStripThumb(props: EditStripThumbProps) {
   const { version } = props
@@ -31,10 +31,7 @@ export function EditStripThumb(props: EditStripThumbProps) {
   }
 
   return (
-    <div
-      data-version-thumb
-      className="size-7 shrink-0 overflow-hidden rounded-md opacity-0 transition-opacity group-hover/row:opacity-100"
-    >
+    <div data-version-thumb className="size-7 shrink-0 overflow-hidden rounded-md">
       {content}
     </div>
   )
