@@ -1,0 +1,125 @@
+{
+  "models": [
+    {
+      "id": "realesr-x4v3",
+      "role": "upscale",
+      "tier": "fast",
+      "resolved": true,
+      "repo": "CoderViking/realesr-general-x4v3-onnx",
+      "commit": "c6a971706797c7502945a2b4c4274fce4900d4ab",
+      "revision": "c6a9717",
+      "files": [
+        {
+          "path": "realesr-general-x4v3.onnx",
+          "url": "https://huggingface.co/CoderViking/realesr-general-x4v3-onnx/resolve/c6a971706797c7502945a2b4c4274fce4900d4ab/realesr-general-x4v3.onnx",
+          "bytes": 4866417,
+          "sha256": "1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112"
+        }
+      ],
+      "license": {
+        "id": "BSD-3-Clause",
+        "url": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN/master/LICENSE"
+      }
+    },
+    {
+      "id": "sam2-tiny",
+      "role": "segment",
+      "tier": "fast",
+      "resolved": true,
+      "repo": "onnx-community/sam2.1-hiera-tiny-ONNX",
+      "commit": "814a066640debee5a91e70aa401fb8e17e030503",
+      "revision": "814a066",
+      "files": [
+        {
+          "path": "onnx/vision_encoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/vision_encoder.onnx",
+          "bytes": 354238,
+          "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"
+        },
+        {
+          "path": "onnx/vision_encoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/vision_encoder.onnx_data",
+          "bytes": 134084864,
+          "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/prompt_encoder_mask_decoder.onnx",
+          "bytes": 213114,
+          "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/prompt_encoder_mask_decoder.onnx_data",
+          "bytes": 20958208,
+          "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/facebookresearch/sam2/main/LICENSE"
+      }
+    },
+    {
+      "id": "u2net",
+      "role": "matting",
+      "tier": "fast",
+      "resolved": true,
+      "repo": "danielgatis/rembg",
+      "commit": "v0.0.0",
+      "revision": "v0.0.0",
+      "files": [
+        {
+          "path": "u2net.onnx",
+          "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx",
+          "bytes": 175997641
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE"
+      }
+    },
+    {
+      "id": "isnet-general-use",
+      "role": "matting",
+      "tier": "balanced",
+      "resolved": true,
+      "repo": "danielgatis/rembg",
+      "commit": "v0.0.0",
+      "revision": "v0.0.0",
+      "files": [
+        {
+          "path": "isnet-general-use.onnx",
+          "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx",
+          "bytes": 178648008
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/xuebinqin/DIS/master/LICENSE"
+      }
+    },
+    {
+      "id": "realesr-x4plus",
+      "role": "upscale",
+      "tier": "balanced",
+      "resolved": false,
+      "note": "Repo, commit, files and license come from the --discover probe output."
+    },
+    {
+      "id": "realesr-anime6b",
+      "role": "upscale",
+      "tier": "balanced",
+      "resolved": false,
+      "note": "Repo, commit, files and license come from the --discover probe output."
+    },
+    {
+      "id": "sam2-base",
+      "role": "segment",
+      "tier": "balanced",
+      "resolved": false,
+      "note": "Repo, commit, files and license come from the --discover probe output."
+    }
+  ]
+}
