@@ -196,6 +196,7 @@ Image bounds: `IMAGE_COUNT_MAX` caps images in one request, `IMAGE_SUBMIT_PARALL
 | `REMOTE_MOCK_MBPS` | Mock upload speed |
 | `UPSCALE_MOCK` | `1` runs the upscaler with a sharp resize instead of the model pack |
 | `MATTING_MOCK` | `1` runs background removal with a deterministic mask instead of the model pack |
+| `SEGMENT_MOCK` | `1` runs click segmentation with a deterministic circle instead of the model pack |
 | `APP_TOKEN` | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL. |
 | `APP_TOKEN_FILE` | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it. |
 | `UPAI_DESKTOP` | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |

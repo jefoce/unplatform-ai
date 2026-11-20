@@ -51,6 +51,7 @@ describe('tool availability by kind', () => {
         modelId: VIDEO_UPSCALER.id,
         title: VIDEO_UPSCALER.name,
         kind: 'video',
+        maskMax: 0,
       },
     ])
   })

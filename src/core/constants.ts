@@ -21,6 +21,21 @@ export const TOOL_LOCAL_PARALLEL = 1
 export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 
 /**
+ * SAM 2.1 tiny takes a square 1024 px tensor.
+ */
+export const SEGMENT_MODEL_SIDE_PX = 1024
+
+/**
+ * Image embeddings kept for repeated clicks on the same file.
+ */
+export const SEGMENT_EMBEDDING_CACHE_SIZE = 3
+
+/**
+ * Idle time after which both SAM sessions unload.
+ */
+export const SEGMENT_SESSION_IDLE_MS = 5 * 60_000
+
+/**
  * Brush radius bounds in pixels.
  */
 export const MASK_BRUSH_MIN_RADIUS_PX = 1
@@ -30,6 +45,18 @@ export const MASK_BRUSH_MAX_RADIUS_PX = 128
  * Largest grow or shrink radius in pixels.
  */
 export const MASK_GROW_MAX_PX = 32
+
+/** Delay before the mask set is written back to its version. */
+export const MASK_SAVE_DEBOUNCE_MS = 600
+
+/** Version mask sets kept in memory while the editor switches versions. */
+export const MASK_SET_CACHE_LIMIT = 4
+
+/** Poll interval while a mask run waits for its result. */
+export const MASK_RUN_POLL_MS = 800
+
+/** Smallest pointer drag that becomes a segment box. */
+export const MASK_SEGMENT_DRAG_PX = 4
 
 /**
  * Largest feather radius in pixels.

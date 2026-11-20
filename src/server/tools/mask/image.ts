@@ -12,7 +12,7 @@ export interface RawImage {
 
 interface ComposeParams {
   source: RawImage
-  mask: Uint8Array
+  alpha: Uint8Array
 }
 
 interface ApplyMaskOpsParams {
@@ -101,10 +101,10 @@ export function applyMaskOps(params: ApplyMaskOpsParams): Uint8Array {
 }
 
 export function composeRgba(params: ComposeParams): Buffer {
-  const { source, mask } = params
+  const { source, alpha } = params
   const output = Buffer.alloc(source.width * source.height * 4)
 
-  for (const [pixel, element] of mask.entries()) {
+  for (const [pixel, element] of alpha.entries()) {
     const sourceIndex = pixel * 3
     const targetIndex = pixel * 4
 
@@ -131,17 +131,13 @@ export function encodePng(params: EncodePngParams): Promise<Buffer> {
 
 export function encodeMaskPng(params: EncodeMaskParams): Promise<Buffer> {
   const { mask, width, height } = params
-  const rgba = Buffer.alloc(mask.length * 4)
 
-  for (const [pixel, element] of mask.entries()) {
-    const value = element ?? 0
-    const index = pixel * 4
-
-    rgba[index] = value
-    rgba[index + 1] = value
-    rgba[index + 2] = value
-    rgba[index + 3] = 255
-  }
-
-  return encodePng({ data: rgba, width, height })
+  return sharpQueue.run(() => {
+    return sharp(Buffer.from(mask), {
+      raw: { width, height, channels: 1 },
+    })
+      .toColourspace('b-w')
+      .png({ compressionLevel: 9 })
+      .toBuffer()
+  })
 }

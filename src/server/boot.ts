@@ -38,6 +38,7 @@ import { registerModelCatalogSecretsListener } from './services/model-catalog'
 import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
+import { registerSegmentTool } from './tools/segment/segmenter'
 
 async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
   const record = await loadTool(id)
@@ -102,6 +103,7 @@ export async function bootServer(): Promise<void> {
   configureImageSubmitQueue({ run: runImageSubmit })
   configureSubmitQueue({ run: runSubmit })
   configureToolQueue(runTool)
+  registerSegmentTool()
   onJobSent(startPoller)
 
   await sweepInterruptedTemps()

@@ -58,15 +58,14 @@ describe('mask editor lists', () => {
 })
 
 describe('mask editor', () => {
-  it('opens on the brush with segment disabled and a visible reason', () => {
+  it('opens on the brush with the segment tool enabled', () => {
     openEditor('version-one')
     render(<MaskEditMode />)
 
     const segment = screen.getByRole('button', { name: /Segment/ })
 
     expect(screen.getByRole('dialog', { name: 'Mask editor' })).toBeTruthy()
-    expect(segment).toHaveProperty('disabled', true)
-    expect(segment.getAttribute('title')).toContain('point prompts')
+    expect(segment).toHaveProperty('disabled', false)
     expect(screen.getByRole('button', { name: 'Brush' }).getAttribute('aria-pressed')).toBe('true')
   })
 

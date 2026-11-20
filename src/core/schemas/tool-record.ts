@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { RECORD_KINDS } from '../feed/grid-item'
 import { MEDIA_KINDS } from '../media/media-types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { MASK_LIMIT } from '../tools/mask/masks'
 import { ToolInputsSchema } from '../tools/tool-inputs'
 import { TOOL_ENGINES, TOOL_OUTPUT_ROLES, TOOL_ROLES, TOOL_STATUSES } from '../tools/tool-types'
 import { CustomEndpointPricingSchema } from './custom-endpoint'
@@ -75,6 +76,7 @@ export const ToolRecordSchema = z
     engine: z.enum(TOOL_ENGINES),
     source: ToolSourceSchema,
     inputs: ToolInputsSchema,
+    masks: z.array(z.string().min(1)).max(MASK_LIMIT).optional(),
     binding: ToolBindingSchema.optional(),
     status: z.enum(TOOL_STATUSES),
     progress: z.number().min(0).max(100).optional(),

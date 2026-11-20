@@ -9,11 +9,11 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
 import type { ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
 
-import { HttpError } from '../../errors'
-import { resolveMediaRef } from '../../fs/media-ref'
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { readEditStack } from '../../repos/edit-stacks'
-import { imageOutputFile, loadImage } from '../../repos/images'
+import { HttpError } from '../errors'
+import { resolveMediaRef } from '../fs/media-ref'
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
+import { readEditStack } from '../repos/edit-stacks'
+import { imageOutputFile, loadImage } from '../repos/images'
 
 export interface SourceImage {
   recordId: string
@@ -73,14 +73,18 @@ function resolveVersion(
 
 /**
  * Resolves the saved output, or an edit version when its id is selected.
+ * The action names the tool in rejection messages.
  */
-export async function resolveSource(source: ToolSource): Promise<SourceImage> {
+export async function resolveSource(
+  source: ToolSource,
+  action = 'Remove background',
+): Promise<SourceImage> {
   if (!isRecordSource(source)) {
-    throw new HttpError(400, 'Remove background works on history images only')
+    throw new HttpError(400, `${action} works on history images only`)
   }
 
   if (source.recordKind !== 'image') {
-    throw new HttpError(400, 'Remove background works on images only')
+    throw new HttpError(400, `${action} works on images only`)
   }
 
   const record = await loadImage(source.recordId)

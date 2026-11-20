@@ -30,10 +30,7 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
     <div className="flex items-center gap-1">
       {TOOL_BUTTONS.map((entry) => {
         const Icon = entry.icon
-        const isSegment = entry.tool === 'segment'
         const variant = entry.tool === tool ? 'primary' : 'ghost'
-        const title = isSegment ? 'Segment needs point prompts from the next update' : undefined
-        const label = isSegment ? 'Segment (soon)' : entry.label
 
         const handleSelect = () => {
           props.onToolChange(entry.tool)
@@ -45,12 +42,10 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
             size="sm"
             variant={variant}
             aria-pressed={entry.tool === tool}
-            disabled={isSegment}
-            title={title}
             onClick={handleSelect}
           >
             <Icon size={14} aria-hidden />
-            {label}
+            {entry.label}
           </Button>
         )
       })}

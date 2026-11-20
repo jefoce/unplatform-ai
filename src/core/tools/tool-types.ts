@@ -1,7 +1,13 @@
 import type { MediaKind } from '../media/media-types'
 import type { ProviderKindId } from '../providers/types'
 
-export const TOOL_ROLES = ['upscale', 'remove_background', 'segment', 'mask_apply'] as const
+export const TOOL_ROLES = [
+  'upscale',
+  'remove_background',
+  'segment',
+  'mask_apply',
+  'inpaint',
+] as const
 
 export type ToolRole = (typeof TOOL_ROLES)[number]
 
@@ -50,4 +56,5 @@ export interface ToolAvailabilityEntry {
   modelId: string
   title: string
   kind: MediaKind
+  maskMax: number
 }

@@ -5,6 +5,8 @@ import { clamp, isNil } from 'lodash-es'
 
 import { MASK_BRUSH_MAX_RADIUS_PX, MASK_BRUSH_MIN_RADIUS_PX } from '@/core/constants'
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
+import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
 import {
   MASK_FEATHER_STEP_PX,
@@ -13,15 +15,18 @@ import {
 } from './mask-editor-operations'
 import { type MaskEditorRequest, useMaskEditorStore } from './mask-editor-store'
 import { type MaskEditTool } from './mask-editor-types'
-import { useMaskHistory } from './use-mask-history'
+import { type MaskCutoutState, useMaskCutout } from './use-mask-cutout'
+import { type MaskExportState, useMaskExport } from './use-mask-export'
+import { type MaskHistoryState, useMaskHistory } from './use-mask-history'
 import { useMaskKeys } from './use-mask-keys'
-import { useMaskOperations } from './use-mask-operations'
-import { useMaskSave } from './use-mask-save'
+import { type MaskOperationsState, useMaskOperations } from './use-mask-operations'
+import { type MaskSegmentState, useMaskSegment } from './use-mask-segment'
+import { type MaskSetState, useMaskSet } from './use-mask-set'
 import { type MaskEditorTarget, useMaskTarget } from './use-mask-target'
+import { type RunWithState, useRunWith } from './use-run-with'
 
 export interface MaskEditorState {
   src: string
-  maskSrc: string | null
   width: number
   height: number
   mask: Uint8Array | null
@@ -32,11 +37,19 @@ export interface MaskEditorState {
   featherStep: number
   canUndo: boolean
   canRedo: boolean
-  isSaving: boolean
+  isCutting: boolean
+  canCutout: boolean
+  canExport: boolean
   isLoading: boolean
   versions: EditVersion[]
   versionId: string | null
   versionLabel: string
+  maskSlots: MaskSlot[]
+  activeMaskId: MaskColor | null
+  canAddMask: boolean
+  canDeleteMask: boolean
+  isSegmenting: boolean
+  isSegmentDialogOpen: boolean
   onToolChange: (tool: MaskEditTool) => void
   onRadiusChange: (radius: number) => void
   onHardnessChange: (hardness: number) => void
@@ -48,15 +61,22 @@ export interface MaskEditorState {
   onClear: () => void
   onUndo: () => void
   onRedo: () => void
-  onMaskLoaded: (mask: Uint8Array) => void
   onCommit: (mask: Uint8Array) => void
   onSelectVersion: (versionId: string) => void
-  onSave: () => Promise<void>
+  onAddMask: () => void
+  onSelectMask: (id: MaskColor) => void
+  onDeleteMask: () => void
+  onSegmentPoint: (point: ToolPoint) => void
+  onSegmentBox: (box: ToolBox) => void
+  onCutout: () => void
+  onExport: () => void
+  onSegmentDialogOpenChange: (isOpen: boolean) => void
+  onSegmentModelReady: () => void
+  runWith: RunWithState
 }
 
 interface MaskView {
   src: string
-  maskSrc: string | null
   width: number
   height: number
   versionId: string | null
@@ -70,7 +90,6 @@ function maskViewOf(target: MaskEditorTarget | null): MaskView {
   if (isNil(target)) {
     return {
       src: '',
-      maskSrc: null,
       width: 0,
       height: 0,
       versionId: null,
@@ -80,7 +99,6 @@ function maskViewOf(target: MaskEditorTarget | null): MaskView {
 
   return {
     src: target.src,
-    maskSrc: target.maskSrc,
     width: target.width,
     height: target.height,
     versionId: target.versionId,
@@ -88,14 +106,106 @@ function maskViewOf(target: MaskEditorTarget | null): MaskView {
   }
 }
 
+interface EditorStateParams {
+  view: MaskView
+  history: MaskHistoryState
+  maskSet: MaskSetState
+  segment: MaskSegmentState
+  cutout: MaskCutoutState
+  maskExport: MaskExportState
+  runWith: RunWithState
+  operations: MaskOperationsState
+  tool: MaskEditTool
+  radius: number
+  hardness: number
+  isLoading: boolean
+  versions: EditVersion[]
+  onToolChange: (tool: MaskEditTool) => void
+  onRadiusChange: (radius: number) => void
+  onHardnessChange: (hardness: number) => void
+  onSelectVersion: (versionId: string) => void
+  onCutout: () => void
+}
+
+function editorStateOf(params: EditorStateParams): MaskEditorState {
+  const { view, history, maskSet, segment, cutout, maskExport, runWith, operations } = params
+  const { tool, radius, hardness, isLoading, versions } = params
+
+  return {
+    ...view,
+    mask: history.mask,
+    tool,
+    radius,
+    hardness,
+    growStep: MASK_GROW_STEP_PX,
+    featherStep: MASK_FEATHER_STEP_PX,
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    isCutting: cutout.isCutting,
+    canCutout: cutout.canCutout,
+    canExport: maskExport.canExport,
+    isLoading,
+    versions,
+    maskSlots: maskSet.slots,
+    activeMaskId: maskSet.activeId,
+    canAddMask: maskSet.canAdd,
+    canDeleteMask: maskSet.canDelete,
+    isSegmenting: segment.isSegmenting,
+    isSegmentDialogOpen: segment.isDialogOpen,
+    onToolChange: params.onToolChange,
+    onRadiusChange: params.onRadiusChange,
+    onHardnessChange: params.onHardnessChange,
+    ...operations,
+    onUndo: history.undo,
+    onRedo: history.redo,
+    onCommit: history.commit,
+    onSelectVersion: params.onSelectVersion,
+    onAddMask: maskSet.onAdd,
+    onSelectMask: maskSet.onSelect,
+    onDeleteMask: maskSet.onDelete,
+    onSegmentPoint: segment.onPoint,
+    onSegmentBox: segment.onBox,
+    onCutout: params.onCutout,
+    onExport: maskExport.onExport,
+    onSegmentDialogOpenChange: segment.onDialogOpenChange,
+    onSegmentModelReady: segment.onModelReady,
+    runWith,
+  }
+}
+
 /**
- * Full-resolution mask state, undo, keys and the save request.
+ * Full-resolution mask state, undo, keys, segment prompts and the cut-out request.
  */
 export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorState {
   const { target, size, versions, isLoading, mutate } = useMaskTarget(request)
   const history = useMaskHistory(size)
+  const maskSet = useMaskSet({ target, size, history })
+
+  const segment = useMaskSegment({
+    target,
+    width: target?.width ?? 0,
+    height: target?.height ?? 0,
+    activeId: maskSet.activeId,
+    onMask: history.commit,
+  })
+
+  const cutout = useMaskCutout({
+    target,
+    masks: maskSet.masks,
+    hasContent: maskSet.hasContent,
+    save: maskSet.save,
+    mutate,
+  })
+
+  const runWith = useRunWith({ target, hasMasks: maskSet.hasContent })
+
+  const maskExport = useMaskExport({
+    target,
+    mask: history.mask,
+    hasContent: maskSet.hasContent,
+  })
+
   const operations = useMaskOperations({ history, target })
-  const save = useMaskSave({ target, mask: history.mask, mutate })
   const [tool, setTool] = useState<MaskEditTool>('brush')
   const [radius, setRadius] = useState(DEFAULT_RADIUS_PX)
   const [hardness, setHardness] = useState(DEFAULT_HARDNESS)
@@ -115,6 +225,10 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     }
   }
 
+  const onCutout = () => {
+    void cutout.onCutout()
+  }
+
   useMaskKeys({
     isOpen: !isNil(request),
     radius,
@@ -125,28 +239,24 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     onRedo: history.redo,
   })
 
-  return {
-    ...view,
-    mask: history.mask,
+  return editorStateOf({
+    view,
+    history,
+    maskSet,
+    segment,
+    cutout,
+    maskExport,
+    runWith,
+    operations,
     tool,
     radius,
     hardness,
-    growStep: MASK_GROW_STEP_PX,
-    featherStep: MASK_FEATHER_STEP_PX,
-    canUndo: history.canUndo,
-    canRedo: history.canRedo,
-    isSaving: save.isSaving,
     isLoading,
     versions,
     onToolChange: setTool,
     onRadiusChange,
     onHardnessChange,
-    ...operations,
-    onUndo: history.undo,
-    onRedo: history.redo,
-    onMaskLoaded: history.load,
-    onCommit: history.commit,
     onSelectVersion,
-    onSave: save.onSave,
-  }
+    onCutout,
+  })
 }

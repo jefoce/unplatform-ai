@@ -3,21 +3,28 @@ import { z } from 'zod'
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
 
 const TOOL_EDGE_MODES = ['soft', 'hard'] as const
+const TOOL_POINT_LABELS = [0, 1] as const
+
+export type ToolPointLabel = (typeof TOOL_POINT_LABELS)[number]
 
 export type ToolEdgeMode = (typeof TOOL_EDGE_MODES)[number]
 
 const ToolPointSchema = z.object({
   x: z.number().min(0),
   y: z.number().min(0),
-  label: z.union([z.literal(0), z.literal(1)]),
+  label: z.union([z.literal(TOOL_POINT_LABELS[0]), z.literal(TOOL_POINT_LABELS[1])]),
 })
 
+export type ToolPoint = z.infer<typeof ToolPointSchema>
+
 const ToolBoxSchema = z.object({
-  x0: z.number().min(0),
-  y0: z.number().min(0),
   x1: z.number().min(0),
   y1: z.number().min(0),
+  x2: z.number().min(0),
+  y2: z.number().min(0),
 })
+
+export type ToolBox = z.infer<typeof ToolBoxSchema>
 
 export const UpscaleToolInputSchema = z.object({
   scale: z.union([z.literal(2), z.literal(4)]),
@@ -32,11 +39,15 @@ export const RemoveBackgroundToolInputSchema = z.object({
 export type RemoveBackgroundToolInput = z.infer<typeof RemoveBackgroundToolInputSchema>
 
 export const SegmentToolInputSchema = z.object({
-  points: z.array(ToolPointSchema),
-  boxes: z.array(ToolBoxSchema),
+  points: z.array(ToolPointSchema).min(1),
+  box: ToolBoxSchema.optional(),
 })
 
 export type SegmentToolInput = z.infer<typeof SegmentToolInputSchema>
+
+const InpaintToolInputSchema = z.object({
+  prompt: z.string().max(2000),
+})
 
 export const MaskApplyToolInputSchema = z.object({
   maskIds: z.array(z.string()).min(1),
@@ -52,6 +63,7 @@ export const ToolInputsSchema = z.union([
   RemoveBackgroundToolInputSchema,
   SegmentToolInputSchema,
   MaskApplyToolInputSchema,
+  InpaintToolInputSchema,
 ])
 
 export type ToolInputs = z.infer<typeof ToolInputsSchema>

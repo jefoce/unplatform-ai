@@ -38,7 +38,7 @@ export function useMaskHistory(size: MaskHistorySize | null): MaskHistoryState {
       return null
     }
 
-    return new Uint8Array(width * height).fill(255)
+    return new Uint8Array(width * height)
   }, [width, height])
 
   const [loaded, setLoaded] = useState<LoadedMask | null>(null)

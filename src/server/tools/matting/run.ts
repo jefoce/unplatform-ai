@@ -26,10 +26,10 @@ import { isModelInstalled, modelFilePath } from '../../models/store'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
 import { withLock } from '../../sync/lock'
+import { resolveSource, rootVersion } from '../source'
 import { type MattingExecutor, removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
 import { createRmbgExecutor, ModelMissingError } from './rmbg'
-import { resolveSource, rootVersion } from './source'
 
 export interface RunRemoveBackgroundParams {
   id: string

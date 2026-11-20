@@ -381,6 +381,10 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 | `MASK_BRUSH_MIN_RADIUS_PX` | 1 | Smallest mask brush radius |
 | `MASK_FEATHER_MAX_PX` | 32 | Largest feather radius |
 | `MASK_GROW_MAX_PX` | 32 | Largest grow or shrink radius |
+| `MASK_RUN_POLL_MS` | 800 | Poll interval while a mask run waits |
+| `MASK_SAVE_DEBOUNCE_MS` | 600 | Delay before the mask set is written back |
+| `MASK_SET_CACHE_LIMIT` | 4 | Version mask sets kept in memory |
+| `MASK_SEGMENT_DRAG_PX` | 4 | Smallest drag that becomes a segment box |
 | `MASK_UNDO_STEPS` | 50 | Mask snapshots kept for undo |
 | `MATTING_ALPHA_THRESHOLD` | 0.5 | Alpha cut point for the hard edge mode |
 | `MATTING_MODEL_SIDE_PX` | 1024 | Matting model input side |
@@ -410,6 +414,9 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 | `REQUEST_RESERVE_MB` | 1 | Space kept for the JSON body and prompt |
 | `ROW_MIN_HEIGHT` | 280 | Minimum list row height |
 | `SEED_MAX` | 2147483647 | Maximum seed value |
+| `SEGMENT_EMBEDDING_CACHE_SIZE` | 3 | Image embeddings kept for repeated clicks |
+| `SEGMENT_MODEL_SIDE_PX` | 1024 | SAM 2.1 tiny input side |
+| `SEGMENT_SESSION_IDLE_MS` | 300000 | Idle time before both SAM sessions unload |
 | `SHUTDOWN_DOWNLOAD_WAIT_MS` | 630000 | Shutdown wait for a download |
 | `SHUTDOWN_EXIT_DELAY_MS` | 100 | Delay between shutdown steps |
 | `SHUTDOWN_IMAGE_WAIT_MS` | 1220000 | Shutdown wait for every queued image record's waves |

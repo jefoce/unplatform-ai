@@ -1,15 +1,16 @@
 'use client'
 
-import { isNil } from 'lodash-es'
-
 import { MediaStage } from '@/ui/MediaStage'
 
 import { EditStage } from './edit-stage'
 import { MaskCanvas } from './mask-canvas'
+import { MaskChips } from './mask-chips'
 import { MaskEditActions } from './mask-edit-actions'
 import { closeMaskEditor } from './mask-editor-store'
 import { MaskToolbar } from './mask-toolbar'
 import { MaskVersionStrip } from './mask-version-strip'
+import { RunWith } from './run-with'
+import { SegmentDownloadDialog } from './segment-download-dialog'
 import type { MaskEditorState } from './use-mask-editor'
 
 interface MaskEditBodyProps {
@@ -19,24 +20,21 @@ interface MaskEditBodyProps {
 export function MaskEditBody(props: MaskEditBodyProps) {
   const { editor } = props
 
-  const canSave =
-    !isNil(editor.mask) && !isNil(editor.versionId) && editor.width > 0 && editor.height > 0
-
   return (
     <div data-mask-editor className="relative size-full min-h-0">
       <MediaStage backdrop={{ kind: 'image', src: editor.src }}>
         <EditStage resetKey={editor.src}>
           <MaskCanvas
             src={editor.src}
-            maskSrc={editor.maskSrc}
             width={editor.width}
             height={editor.height}
             mask={editor.mask}
             tool={editor.tool}
             radius={editor.radius}
             hardness={editor.hardness}
-            onMaskLoaded={editor.onMaskLoaded}
             onCommit={editor.onCommit}
+            onSegmentPoint={editor.onSegmentPoint}
+            onSegmentBox={editor.onSegmentBox}
           />
         </EditStage>
       </MediaStage>
@@ -48,11 +46,14 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           onSelect={editor.onSelectVersion}
         />
 
-        {editor.tool === 'segment' && (
-          <p className="rounded-lg border border-line bg-page-2 px-3 py-1.5 text-xs text-fg-2">
-            Segment needs point prompts. Use brush or erase until the segment model lands.
-          </p>
-        )}
+        <MaskChips
+          slots={editor.maskSlots}
+          canAdd={editor.canAddMask}
+          canDelete={editor.canDeleteMask}
+          onAdd={editor.onAddMask}
+          onSelect={editor.onSelectMask}
+          onDelete={editor.onDeleteMask}
+        />
 
         <MaskToolbar
           tool={editor.tool}
@@ -74,16 +75,27 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           onRedo={editor.onRedo}
         />
 
+        <RunWith {...editor.runWith} />
+
         <MaskEditActions
           width={editor.width}
           height={editor.height}
           label={editor.versionLabel}
-          isSaving={editor.isSaving}
-          canSave={canSave}
+          isCutting={editor.isCutting}
+          canCutout={editor.canCutout}
+          canExport={editor.canExport}
           onCancel={closeMaskEditor}
-          onSave={editor.onSave}
+          onCutout={editor.onCutout}
+          onExport={editor.onExport}
         />
       </div>
+
+      {editor.isSegmentDialogOpen && (
+        <SegmentDownloadDialog
+          onOpenChange={editor.onSegmentDialogOpenChange}
+          onReady={editor.onSegmentModelReady}
+        />
+      )}
     </div>
   )
 }

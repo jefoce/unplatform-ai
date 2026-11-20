@@ -16,8 +16,6 @@ import {
   UPAI_WAITING_ON,
   type UpaiCapabilities,
   UpaiCapabilitiesSchema,
-  type UpaiCount,
-  UpaiCountSchema,
   type UpaiCreatedJob,
   UpaiCreatedJobSchema,
   type UpaiDuration,
@@ -72,6 +70,7 @@ import {
   type UpaiWorkflow,
   UpaiWorkflowSchema,
 } from '../src/core/protocol/upai'
+import { type UpaiCount, UpaiCountSchema } from '../src/core/protocol/upai-count'
 
 type ProtocolTypes = readonly [
   UpaiCapabilities,

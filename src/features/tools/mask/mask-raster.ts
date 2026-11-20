@@ -15,8 +15,6 @@ export function resizeMask(params: ResizeMaskParams): Uint8Array {
   const next = new Uint8Array(width * height)
 
   if (isNil(mask)) {
-    next.fill(255)
-
     return next
   }
 

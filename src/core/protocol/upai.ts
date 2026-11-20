@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 import { isOneOf } from '../guards'
-
-/** upai/1 wire schemas. Source revision lives in docs/protocol/upai-1/SOURCE. */
+import { UpaiCountSchema } from './upai-count'
+import { UpaiMasksSchema } from './upai-masks'
 
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -35,7 +35,6 @@ export const UPAI_ERROR_CODES = [
 
 export type UpaiErrorCode = (typeof UPAI_ERROR_CODES)[number]
 
-/** Narrows a wire code to one this client knows. */
 export function isUpaiErrorCode(code: string): code is UpaiErrorCode {
   return isOneOf(UPAI_ERROR_CODES, code)
 }
@@ -143,10 +142,6 @@ export const UpaiSizeMapSchema = z.record(z.string(), z.record(z.string(), z.str
 
 export type UpaiSizeMap = z.infer<typeof UpaiSizeMapSchema>
 
-export const UpaiCountSchema = z.object({ max: z.number().int().min(0) }).loose()
-
-export type UpaiCount = z.infer<typeof UpaiCountSchema>
-
 export const UpaiCapabilitiesSchema = z
   .object({
     prompt: UpaiPromptSchema,
@@ -166,6 +161,7 @@ export const UpaiCapabilitiesSchema = z
     frame_rule: UpaiFrameRuleSchema.optional(),
     audio_output: z.boolean().optional(),
     count: UpaiCountSchema.optional(),
+    masks: UpaiMasksSchema.optional(),
   })
   .loose()
 
@@ -250,7 +246,6 @@ export type UpaiJobUsage = z.infer<typeof UpaiJobUsageSchema>
 export const UpaiJobSchema = z
   .object({
     id: z.string().regex(UUID_V4_PATTERN),
-    // A future kind is ignored, no code branches on it.
     kind: z.string(),
     model: z.string(),
     // A future status stays pending, so a new value cannot fail or finish a job.
@@ -273,7 +268,6 @@ export const UpaiErrorDetailsSchema = z.record(z.string(), z.unknown())
 
 export type UpaiErrorDetails = z.infer<typeof UpaiErrorDetailsSchema>
 
-/** A future code still parses, so the raw text stays in the record. */
 export const UpaiErrorSchema = z
   .object({
     code: z.string(),

@@ -1,0 +1,158 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { useMaskSegment } from '@/features/tools/mask/use-mask-segment'
+import type { MaskEditorTarget } from '@/features/tools/mask/use-mask-target'
+import { segmentTool } from '@/lib/api/tools'
+
+vi.mock('@/lib/api/tools', () => {
+  return { segmentTool: vi.fn() }
+})
+
+vi.mock('@/features/tools/mask/mask-raster', () => {
+  return { loadMaskBytes: vi.fn() }
+})
+
+const target: MaskEditorTarget = {
+  recordId: 'record-one',
+  versionId: 'version-one',
+  src: '/api/media/images/source.png',
+  width: 8,
+  height: 4,
+  maskRefs: [],
+  label: 'saved output',
+}
+
+const mask = new Uint8Array(32).fill(7)
+
+async function loadMaskMock(): Promise<void> {
+  const raster = await import('@/features/tools/mask/mask-raster')
+
+  vi.mocked(raster.loadMaskBytes).mockResolvedValue(mask)
+}
+
+afterEach(() => {
+  vi.clearAllMocks()
+})
+
+describe('mask segment', () => {
+  it('sends positive and negative points and applies the returned mask', async () => {
+    await loadMaskMock()
+
+    vi.mocked(segmentTool).mockResolvedValue({
+      mask: 'data:image/png;base64,AA==',
+      score: 0.8,
+    })
+
+    const onMask = vi.fn()
+
+    const { result } = renderHook(() => {
+      return useMaskSegment({
+        target,
+        width: target.width,
+        height: target.height,
+        activeId: 'accent',
+        onMask,
+      })
+    })
+
+    await act(async () => {
+      result.current.onPoint({ x: 1, y: 2, label: 1 })
+    })
+
+    expect(segmentTool).toHaveBeenLastCalledWith({
+      source: { recordKind: 'image', recordId: 'record-one', outputId: 'version-one' },
+      inputs: { points: [{ x: 1, y: 2, label: 1 }] },
+    })
+
+    expect(onMask).toHaveBeenLastCalledWith(mask)
+
+    await act(async () => {
+      result.current.onPoint({ x: 3, y: 4, label: 0 })
+    })
+
+    expect(segmentTool).toHaveBeenLastCalledWith({
+      source: { recordKind: 'image', recordId: 'record-one', outputId: 'version-one' },
+      inputs: {
+        points: [
+          { x: 1, y: 2, label: 1 },
+          { x: 3, y: 4, label: 0 },
+        ],
+      },
+    })
+  })
+
+  it('sends a drag box with the current points', async () => {
+    await loadMaskMock()
+
+    vi.mocked(segmentTool).mockResolvedValue({
+      mask: 'data:image/png;base64,AA==',
+      score: 0.8,
+    })
+
+    const { result } = renderHook(() => {
+      return useMaskSegment({
+        target,
+        width: target.width,
+        height: target.height,
+        activeId: 'accent',
+        onMask: vi.fn(),
+      })
+    })
+
+    await act(async () => {
+      result.current.onPoint({ x: 1, y: 2, label: 1 })
+    })
+
+    await act(async () => {
+      result.current.onBox({ x1: 1, y1: 2, x2: 3, y2: 4 })
+    })
+
+    expect(segmentTool).toHaveBeenLastCalledWith({
+      source: { recordKind: 'image', recordId: 'record-one', outputId: 'version-one' },
+      inputs: {
+        points: [{ x: 1, y: 2, label: 1 }],
+        box: { x1: 1, y1: 2, x2: 3, y2: 4 },
+      },
+    })
+  })
+})
+
+describe('mask segment model missing', () => {
+  it('opens the model dialog and retries after the pack arrives', async () => {
+    await loadMaskMock()
+    vi.mocked(segmentTool).mockRejectedValueOnce(new Error(TOOL_MODEL_MISSING_ERROR))
+
+    vi.mocked(segmentTool).mockResolvedValue({
+      mask: 'data:image/png;base64,AA==',
+      score: 0.8,
+    })
+
+    const onMask = vi.fn()
+
+    const { result } = renderHook(() => {
+      return useMaskSegment({
+        target,
+        width: target.width,
+        height: target.height,
+        activeId: 'accent',
+        onMask,
+      })
+    })
+
+    await act(async () => {
+      result.current.onPoint({ x: 1, y: 2, label: 1 })
+    })
+
+    expect(result.current.isDialogOpen).toBe(true)
+    expect(onMask).not.toHaveBeenCalled()
+
+    await act(async () => {
+      result.current.onModelReady()
+    })
+
+    expect(onMask).toHaveBeenCalledWith(mask)
+  })
+})

@@ -204,7 +204,7 @@ describe('tool segment route', () => {
     const missing = await segmentRoute.POST(
       request('POST', 'http://127.0.0.1:3000/api/tools/segment', {
         source: { uploadId: 'upload-1' },
-        inputs: { points: [{ x: 1, y: 2, label: 1 }], boxes: [] },
+        inputs: { points: [{ x: 1, y: 2, label: 1 }] },
       }),
     )
 
@@ -215,7 +215,7 @@ describe('tool segment route', () => {
     const slow = await segmentRoute.POST(
       request('POST', 'http://127.0.0.1:3000/api/tools/segment', {
         source: { uploadId: 'upload-1' },
-        inputs: { points: [{ x: 1, y: 2, label: 1 }], boxes: [] },
+        inputs: { points: [{ x: 1, y: 2, label: 1 }] },
       }),
     )
 
@@ -265,7 +265,7 @@ describe('tool client', () => {
 
     await client.segmentTool({
       source: { uploadId: 'upload-1' },
-      inputs: { points: [{ x: 1, y: 2, label: 1 }], boxes: [] },
+      inputs: { points: [{ x: 1, y: 2, label: 1 }] },
     })
 
     expect(

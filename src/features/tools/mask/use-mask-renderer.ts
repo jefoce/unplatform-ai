@@ -1,7 +1,6 @@
 import { type RefObject, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { loadMaskBytes } from './mask-raster'
 import { createRenderer, type Renderer } from './mask-renderer'
 
 const CANVAS_SCALE = 2
@@ -10,11 +9,9 @@ interface UseMaskRendererParams {
   containerRef: RefObject<HTMLDivElement | null>
   canvasRef: RefObject<HTMLCanvasElement | null>
   src: string
-  maskSrc: string | null
   mask: Uint8Array | null
   width: number
   height: number
-  onMaskLoaded: (mask: Uint8Array) => void
 }
 
 function displaySize(container: HTMLDivElement) {
@@ -27,7 +24,7 @@ function displaySize(container: HTMLDivElement) {
 }
 
 export function useMaskRenderer(params: UseMaskRendererParams): RefObject<Renderer | null> {
-  const { containerRef, canvasRef, src, maskSrc, mask, width, height, onMaskLoaded } = params
+  const { containerRef, canvasRef, src, mask, width, height } = params
   const rendererRef = useRef<Renderer | null>(null)
 
   useEffect(() => {
@@ -60,28 +57,6 @@ export function useMaskRenderer(params: UseMaskRendererParams): RefObject<Render
       rendererRef.current?.setMask({ mask, width, height })
     }
   }, [height, mask, width])
-
-  useEffect(() => {
-    if (isNil(maskSrc) || width <= 0 || height <= 0) {
-      return
-    }
-
-    let isActive = true
-
-    loadMaskBytes({ src: maskSrc, width, height })
-      .then((loaded) => {
-        if (isActive) {
-          onMaskLoaded(loaded)
-        }
-      })
-      .catch(() => {
-        return null
-      })
-
-    return () => {
-      isActive = false
-    }
-  }, [height, maskSrc, onMaskLoaded, width])
 
   return rendererRef
 }

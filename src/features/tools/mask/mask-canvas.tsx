@@ -3,7 +3,7 @@
 import { useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { cn } from '@/lib/cn'
+import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
 import type { MaskEditTool } from './mask-editor-types'
 import { useMaskPointer } from './use-mask-pointer'
@@ -26,15 +26,15 @@ function maskSignature(mask: Uint8Array | null): string {
 
 interface MaskCanvasProps {
   src: string
-  maskSrc: string | null
   width: number
   height: number
   mask: Uint8Array | null
   radius: number
   hardness: number
   tool: MaskEditTool
-  onMaskLoaded: (mask: Uint8Array) => void
   onCommit: (mask: Uint8Array) => void
+  onSegmentPoint: (point: ToolPoint) => void
+  onSegmentBox: (box: ToolBox) => void
 }
 
 /**
@@ -48,11 +48,9 @@ export function MaskCanvas(props: MaskCanvasProps) {
     containerRef,
     canvasRef,
     src: props.src,
-    maskSrc: props.maskSrc,
     mask: props.mask,
     width: props.width,
     height: props.height,
-    onMaskLoaded: props.onMaskLoaded,
   })
 
   const handlers = useMaskPointer({
@@ -65,9 +63,9 @@ export function MaskCanvas(props: MaskCanvasProps) {
     hardness: props.hardness,
     tool: props.tool,
     onCommit: props.onCommit,
+    onSegmentPoint: props.onSegmentPoint,
+    onSegmentBox: props.onSegmentBox,
   })
-
-  const cursorClass = props.tool === 'segment' ? 'cursor-not-allowed' : 'cursor-crosshair'
 
   return (
     <div ref={containerRef} className="absolute inset-0 size-full">
@@ -79,7 +77,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
         onPointerCancel={handlers.onPointerUp}
         data-mask-canvas
         data-mask-signature={maskSignature(props.mask)}
-        className={cn('absolute inset-0 size-full touch-none', cursorClass)}
+        className="absolute inset-0 size-full cursor-crosshair touch-none"
         aria-label="Mask canvas"
       />
     </div>

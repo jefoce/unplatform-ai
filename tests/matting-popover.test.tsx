@@ -16,6 +16,7 @@ const BUILTIN: ToolAvailabilityEntry = {
   modelId: 'rmbg-1.4',
   title: 'RMBG-1.4',
   kind: 'image',
+  maskMax: 0,
 }
 
 interface HarnessProps {

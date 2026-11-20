@@ -17,6 +17,7 @@ const BUILTIN: ToolAvailabilityEntry = {
   modelId: 'realesr-general-x4v3',
   title: 'Real-ESRGAN x4 (general)',
   kind: 'image',
+  maskMax: 0,
 }
 
 const CUSTOM: ToolAvailabilityEntry = {
@@ -27,6 +28,7 @@ const CUSTOM: ToolAvailabilityEntry = {
   modelId: 'custom-upscale',
   title: 'Custom upscaler',
   kind: 'image',
+  maskMax: 0,
 }
 
 interface HarnessProps {

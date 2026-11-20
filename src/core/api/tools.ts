@@ -34,6 +34,18 @@ export const ToolSegmentSchema = z
 
 export type ToolSegmentBody = z.infer<typeof ToolSegmentSchema>
 
-export const ToolSegmentResultSchema = z.object({ mask: z.string() })
+export const ToolSegmentResultSchema = z.object({ mask: z.string(), score: z.number() })
 
 export type ToolSegmentResult = z.infer<typeof ToolSegmentResultSchema>
+
+export const MaskRunSchema = z
+  .object({
+    recordId: z.uuid(),
+    versionId: z.uuid().nullable(),
+    endpointId: z.string().min(1),
+    modelId: z.string().min(1),
+    prompt: z.string().max(2000),
+  })
+  .strict()
+
+export type MaskRunBody = z.infer<typeof MaskRunSchema>

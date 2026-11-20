@@ -36,7 +36,7 @@ describe('tool schemas', () => {
 
     const segment: SegmentToolInput = {
       points: [{ x: 1, y: 2, label: 1 }],
-      boxes: [],
+      box: { x1: 1, y1: 2, x2: 3, y2: 4 },
     }
 
     const maskApply: MaskApplyToolInput = {

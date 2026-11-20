@@ -180,7 +180,12 @@ describe('runLocalTool', () => {
     const toolId = randomUUID()
 
     await tools.saveTool(
-      toolRecord({ toolId, role: 'segment', ...card, inputs: { points: [], boxes: [] } }),
+      toolRecord({
+        toolId,
+        role: 'segment',
+        ...card,
+        inputs: { points: [{ x: 0, y: 0, label: 1 }] },
+      }),
     )
 
     await runLocalTool(toolId, new AbortController().signal)

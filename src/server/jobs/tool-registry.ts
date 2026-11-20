@@ -29,4 +29,5 @@ export const LOCAL_TOOL_RUNNERS = {
   remove_background: runRemoveBackgroundTool,
   segment: unsupportedRunner('segment'),
   mask_apply: runMaskApplyTool,
+  inpaint: unsupportedRunner('inpaint'),
 } satisfies Record<ToolRole, LocalToolRunner>

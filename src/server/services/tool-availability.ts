@@ -36,6 +36,14 @@ export interface BuiltinToolModel {
   pack: ToolPackState
 }
 
+interface CustomToolMasks {
+  max?: number
+}
+
+interface CustomToolCapabilities {
+  masks?: CustomToolMasks
+}
+
 interface CustomToolModel {
   id: string
   name: string
@@ -43,6 +51,7 @@ interface CustomToolModel {
   status: string
   role?: string
   input_kind?: string
+  capabilities?: CustomToolCapabilities
 }
 
 export interface CustomToolParams {
@@ -70,6 +79,7 @@ export function availableBuiltinTools(
         modelId: model.modelId,
         title: model.title,
         kind: model.kind,
+        maskMax: 0,
       }
     })
 }
@@ -78,6 +88,34 @@ export function availableBuiltinTools(
  * Picks the tool models of one endpoint.
  * An endpoint without the tools feature yields nothing.
  */
+interface CustomToolModelReady extends CustomToolModel {
+  role: ToolRole
+  kind: MediaKind
+}
+
+function isToolModel(
+  model: CustomToolModel,
+  features: readonly string[],
+): model is CustomToolModelReady {
+  if (model.status !== 'ready') {
+    return false
+  }
+
+  if (!isOneOf(TOOL_ROLES, model.role)) {
+    return false
+  }
+
+  if (!isOneOf(MEDIA_KINDS, model.kind)) {
+    return false
+  }
+
+  if (model.role !== 'upscale' || model.kind !== 'video') {
+    return true
+  }
+
+  return model.input_kind === 'video' && features.includes(TOOL_RANGE_FEATURE)
+}
+
 export function customToolEntries(params: CustomToolParams): ToolAvailabilityEntry[] {
   const { endpointId, features, models } = params
 
@@ -86,23 +124,7 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
   }
 
   return models.flatMap((model) => {
-    if (model.status !== 'ready') {
-      return []
-    }
-
-    if (!isOneOf(TOOL_ROLES, model.role)) {
-      return []
-    }
-
-    if (!isOneOf(MEDIA_KINDS, model.kind)) {
-      return []
-    }
-
-    if (
-      model.role === 'upscale' &&
-      model.kind === 'video' &&
-      (model.input_kind !== 'video' || !features.includes(TOOL_RANGE_FEATURE))
-    ) {
+    if (!isToolModel(model, features)) {
       return []
     }
 
@@ -115,6 +137,7 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
         modelId: model.id,
         title: model.name,
         kind: model.kind,
+        maskMax: model.capabilities?.masks?.max ?? 0,
       },
     ]
   })
@@ -179,7 +202,18 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
 
 async function customTools(): Promise<ToolAvailabilityEntry[]> {
   if (isCustomEndpointMockMode()) {
-    return []
+    return [
+      {
+        role: 'inpaint',
+        engine: 'custom',
+        provider: 'custom',
+        endpointId: 'mock-ready',
+        modelId: 'mock-inpaint',
+        title: 'Mock Inpaint',
+        kind: 'image',
+        maskMax: 1,
+      },
+    ]
   }
 
   const endpoints = getEndpointsSync().filter((endpoint) => {

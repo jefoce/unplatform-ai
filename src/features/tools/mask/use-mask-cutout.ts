@@ -1,8 +1,11 @@
+'use client'
+
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { EditStack } from '@/core/schemas/edit-stack'
+import { combineMasks } from '@/core/tools/mask/masks'
 import { applyEditMask } from '@/lib/api/tools'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
@@ -12,29 +15,37 @@ import { closeMaskEditor } from './mask-editor-store'
 import { encodeMask } from './mask-encode'
 import type { MaskEditorTarget } from './use-mask-target'
 
-interface UseMaskSaveParams {
+interface UseMaskCutoutParams {
   target: MaskEditorTarget | null
-  mask: Uint8Array | null
+  masks: Uint8Array[]
+  hasContent: boolean
+  save: () => Promise<void>
   mutate: () => Promise<EditStack | undefined>
 }
 
-export interface MaskSaveState {
-  isSaving: boolean
-  onSave: () => Promise<void>
+export interface MaskCutoutState {
+  isCutting: boolean
+  canCutout: boolean
+  onCutout: () => Promise<void>
 }
 
-export function useMaskSave(params: UseMaskSaveParams): MaskSaveState {
-  const { target, mask, mutate } = params
-  const [isSaving, setIsSaving] = useState(false)
+export function useMaskCutout(params: UseMaskCutoutParams): MaskCutoutState {
+  const { target, masks, hasContent, save, mutate } = params
+  const [isCutting, setIsCutting] = useState(false)
+  const canCutout = !isNil(target) && hasContent
 
-  const onSave = async () => {
-    if (isNil(target) || isNil(target.versionId) || isNil(mask) || isSaving) {
+  const onCutout = async () => {
+    if (isNil(target) || !hasContent || isCutting) {
       return
     }
 
-    setIsSaving(true)
+    setIsCutting(true)
 
     try {
+      await save()
+
+      const mask = combineMasks(masks, target.width * target.height)
+
       const dataUrl = await encodeMask({
         mask,
         width: target.width,
@@ -45,18 +56,19 @@ export function useMaskSave(params: UseMaskSaveParams): MaskSaveState {
         recordId: target.recordId,
         versionId: target.versionId,
         mask: dataUrl,
+        mode: 'cutout',
       })
 
       await mutate()
       await Promise.all([refreshHistoryFeeds(), refreshImages()])
-      toast.success('Mask saved as a new version')
+      toast.success('Cut out saved as a new version')
       closeMaskEditor()
     } catch (error) {
       toastError(error)
     } finally {
-      setIsSaving(false)
+      setIsCutting(false)
     }
   }
 
-  return { isSaving, onSave }
+  return { isCutting, canCutout, onCutout }
 }

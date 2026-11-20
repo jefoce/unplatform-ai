@@ -13,12 +13,14 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolStatus } from '@/core/tools/tool-types'
 
+import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { ProviderError } from '../providers/provider-error'
 import { loadTool, updateTool } from '../repos/tools'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
+import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 
@@ -29,6 +31,20 @@ const TOOL_POLL_INTERVAL_MS = 2_000
 const FINAL_JOB_STATUSES = ['completed', 'failed', 'cancelled', 'expired'] as const
 
 const RETRY_KINDS = ['timeout', 'rate_limit', 'server'] as const
+
+function isMockMaskRun(record: ToolRecord): boolean {
+  return isCustomEndpointMockMode() && record.role === 'inpaint'
+}
+
+async function toolEndpoint(record: ToolRecord): Promise<CustomEndpoint | null> {
+  const endpointId = record.binding?.endpointId
+
+  if (isNil(endpointId)) {
+    return null
+  }
+
+  return getEndpoint(endpointId)
+}
 
 interface ToolJobParams {
   record: ToolRecord
@@ -58,6 +74,8 @@ async function submitJob(params: ToolJobParams): Promise<string> {
     throw protocolError('Tool has no binding')
   }
 
+  const masks = await maskWireFor({ record, endpoint, signal })
+
   const payload = await requestJson({
     endpoint,
     path: TOOL_JOBS_PATH,
@@ -68,6 +86,7 @@ async function submitJob(params: ToolJobParams): Promise<string> {
         model: binding.modelId,
         inputs: record.inputs,
         source: record.source,
+        masks,
       }),
       signal,
     },
@@ -193,6 +212,16 @@ async function runJob(params: ToolJobParams): Promise<void> {
     throw jobFailureError(job)
   }
 
+  if (record.role === 'inpaint') {
+    const url = job.urls?.[0]
+
+    if (isNil(url)) {
+      throw protocolError('Tool job returned no image')
+    }
+
+    await saveMaskRunResult({ record, endpoint, url, signal })
+  }
+
   const saving = await updateTool(record.id, (current) => {
     return {
       ...current,
@@ -206,6 +235,16 @@ async function runJob(params: ToolJobParams): Promise<void> {
   if (!isNil(saving)) {
     await completeSaving(record.id)
   }
+}
+
+async function completeMockMaskRun(record: ToolRecord): Promise<void> {
+  const outputs = await mockMaskRunOutputs(record)
+
+  await updateTool(record.id, (current) => {
+    return { ...current, status: 'saving', progress: 100, outputs }
+  })
+
+  await completeSaving(record.id)
 }
 
 /**
@@ -224,15 +263,13 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
     return 'done'
   }
 
-  const endpointId = record.binding?.endpointId
-
-  if (isNil(endpointId)) {
-    await setStatus({ id, status: 'failed', error: 'Tool endpoint is not available' })
+  if (isMockMaskRun(record)) {
+    await completeMockMaskRun(record)
 
     return 'done'
   }
 
-  const endpoint = await getEndpoint(endpointId)
+  const endpoint = await toolEndpoint(record)
 
   if (isNil(endpoint)) {
     await setStatus({ id, status: 'failed', error: 'Tool endpoint is not available' })

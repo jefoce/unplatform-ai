@@ -21,7 +21,7 @@ export interface MaskEditorTarget {
   src: string
   width: number
   height: number
-  maskSrc: string | null
+  maskRefs: string[]
   label: string
 }
 
@@ -60,17 +60,14 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
       src: request.src,
       width: request.width,
       height: request.height,
-      maskSrc: null,
+      maskRefs: [],
       label: 'saved output',
     }
   }
 
-  const maskRef = version.masks?.at(0)
-  let maskSrc: string | null = null
-
-  if (!isNil(maskRef)) {
-    maskSrc = mediaUrl(maskRef)
-  }
+  const maskRefs = (version.masks ?? []).map((maskRef) => {
+    return mediaUrl(maskRef)
+  })
 
   let label = version.label
 
@@ -84,7 +81,7 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
     src: mediaUrl(editCoverRef({ recordId: request.recordId, versionId: version.id })),
     width: version.width,
     height: version.height,
-    maskSrc,
+    maskRefs,
     label,
   }
 }

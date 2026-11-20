@@ -20,7 +20,7 @@ function createLocalRenderer(canvas: HTMLCanvasElement, size: MaskSize): Rendere
   let image: HTMLImageElement | null = null
   let fullMask: Uint8Array | null = null
   let fullSize: MaskSize = { width: 1, height: 1 }
-  let displayMask: Uint8Array = new Uint8Array(canvas.width * canvas.height).fill(255)
+  let displayMask: Uint8Array = new Uint8Array(canvas.width * canvas.height)
 
   const draw = () => {
     if (isNil(context)) {

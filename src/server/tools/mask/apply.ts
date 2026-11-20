@@ -8,6 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
+import { combineMasks, type MaskApplyMode } from '@/core/tools/mask/masks'
 import { type MaskApplyToolInput, MaskApplyToolInputSchema } from '@/core/tools/tool-inputs'
 
 import {
@@ -23,7 +24,7 @@ import { resolveMediaRef } from '../../fs/media-ref'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
 import { withLock } from '../../sync/lock'
-import { resolveSource, rootVersion, type SourceImage } from '../matting/source'
+import { resolveSource, rootVersion, type SourceImage } from '../source'
 import {
   applyMaskOps,
   composeRgba,
@@ -38,6 +39,7 @@ export interface ApplyMaskToVersionParams {
   recordId: string
   versionId: string | null
   mask: Buffer
+  mode?: MaskApplyMode
 }
 
 export interface ApplyMaskVersionResult {
@@ -57,8 +59,10 @@ interface AppendVersionParams {
 interface WriteVersionParams {
   source: SourceImage
   mask: Uint8Array
+  alpha: Uint8Array
   width: number
   height: number
+  label: string
 }
 
 interface MaskSize {
@@ -91,7 +95,7 @@ function appendVersion(params: AppendVersionParams): Promise<void> {
 }
 
 async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersionResult> {
-  const { source, mask, width, height } = params
+  const { source, mask, alpha, width, height, label } = params
   const original = await readRgb(source.file)
 
   if (original.width !== width || original.height !== height) {
@@ -111,7 +115,7 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
   const dir = editRecordDir(source.recordId)
 
   const data = await encodePng({
-    data: composeRgba({ source: original, mask }),
+    data: composeRgba({ source: original, alpha }),
     width,
     height,
   })
@@ -135,7 +139,7 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
       height,
       hasAlpha: true,
       masks: [editVersionRef({ recordId: source.recordId, name: maskName })],
-      label: 'Mask edit',
+      label,
       createdAt: new Date().toISOString(),
       status: 'completed',
     },
@@ -157,7 +161,7 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
 export async function applyMaskToVersion(
   params: ApplyMaskToVersionParams,
 ): Promise<ApplyMaskVersionResult> {
-  const { recordId, versionId, mask } = params
+  const { recordId, versionId, mask, mode = 'keep' } = params
 
   const source = await resolveSource({
     recordKind: 'image',
@@ -171,11 +175,28 @@ export async function applyMaskToVersion(
     throw new HttpError(400, 'Mask size does not match the image')
   }
 
+  const selected = new Uint8Array(decoded.data)
+  let alpha: Uint8Array = selected
+  let label = 'Mask edit'
+
+  if (mode === 'cutout') {
+    alpha = invertAlpha(selected)
+    label = 'Cut out'
+  }
+
   return writeVersion({
     source,
-    mask: new Uint8Array(decoded.data),
+    mask: selected,
+    alpha,
     width: decoded.width,
     height: decoded.height,
+    label,
+  })
+}
+
+function invertAlpha(mask: Uint8Array): Uint8Array {
+  return Uint8Array.from(mask, (value) => {
+    return 255 - value
   })
 }
 
@@ -216,18 +237,6 @@ async function loadMask(params: LoadMaskParams): Promise<Uint8Array> {
   })
 }
 
-function combineMasks(masks: Uint8Array[], length: number): Uint8Array {
-  const combined = new Uint8Array(length)
-
-  for (const mask of masks) {
-    for (const [index, value] of mask.entries()) {
-      combined[index] = Math.max(combined[index] ?? 0, value)
-    }
-  }
-
-  return combined
-}
-
 /**
  * Applies stored mask PNGs to the source image.
  * Mask ids are media refs, and several masks combine by their highest alpha.
@@ -259,9 +268,13 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
     }),
   )
 
+  const mask = combineMasks(masks, source.width * source.height)
+
   const result = await writeVersion({
     source,
-    mask: combineMasks(masks, source.width * source.height),
+    mask,
+    alpha: mask,
+    label: 'Mask edit',
     ...size,
   })
 

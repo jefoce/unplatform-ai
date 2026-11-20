@@ -143,6 +143,35 @@ async function paintStroke(driver) {
   })
 }
 
+async function segmentClick(driver) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null) {
+    throw new Error('The mask canvas has no rect')
+  }
+
+  const x = rect.x + rect.width * 0.55
+  const y = rect.y + rect.height * 0.45
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
 async function waitSignature(driver, expected, message) {
   await driver.waitFor(`${signatureOf()} === ${JSON.stringify(expected)}`, WAIT_MS, message)
 }
@@ -197,16 +226,31 @@ async function maskCase(context) {
       `document.querySelector('[data-mask-actions]')?.innerText ?? ''`,
     )
 
-    if (!actions.includes('Cancel') || !actions.includes('Save as new version')) {
+    if (
+      !actions.includes('Cancel') ||
+      !actions.includes('Cut out') ||
+      !actions.includes('Export mask')
+    ) {
       throw new Error(`The mask action bar is ${JSON.stringify(actions)}`)
     }
 
     const initial = await driver.evaluate(signatureOf())
     const initialSize = await driver.evaluate(sizeOf())
 
-    await paintStroke(driver)
+    await driver.clickText('Segment')
+    await segmentClick(driver)
     await driver.waitFor(
       `${signatureOf()} !== ${JSON.stringify(initial)}`,
+      WAIT_MS,
+      'the mock segment result',
+    )
+
+    const segmented = await driver.evaluate(signatureOf())
+
+    await driver.clickText('Brush')
+    await paintStroke(driver)
+    await driver.waitFor(
+      `${signatureOf()} !== ${JSON.stringify(segmented)}`,
       WAIT_MS,
       'the painted mask overlay',
     )
@@ -240,7 +284,7 @@ async function maskCase(context) {
 
     const grownSize = await driver.evaluate(sizeOf())
 
-    await driver.clickText('Save as new version')
+    await driver.clickText('Cut out')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
@@ -258,7 +302,7 @@ async function maskCase(context) {
       return entry.id === stack.coverId
     })
 
-    if (cover === undefined || !cover.hasAlpha || cover.label !== 'Mask edit') {
+    if (cover === undefined || !cover.hasAlpha || cover.label !== 'Cut out') {
       throw new Error(`The mask cover is ${JSON.stringify(cover)}`)
     }
 
@@ -274,7 +318,51 @@ async function maskCase(context) {
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
     await openMaskMenu(driver)
 
-    const versionsBefore = stack.versions.length
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Run with: Mock Inpaint"]')`,
+      WAIT_MS,
+      'the mock mask model',
+    )
+
+    await driver.typeInto('[aria-label="Mask run prompt"]', 'blue scarf')
+    await driver.clickText('Run')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after Run with',
+    )
+    await driver.waitFor(
+      `(document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})?.innerText.trim() ?? '') === '3'`,
+      WAIT_MS,
+      'the three-version badge',
+    )
+
+    const runStack = await server.api(`/api/edits/${record.id}`)
+    const runCover = runStack.versions.find((entry) => {
+      return entry.id === runStack.coverId
+    })
+
+    if (runCover === undefined || runCover.label !== 'Run with') {
+      throw new Error(`The run cover is ${JSON.stringify(runCover)}`)
+    }
+
+    const runImages = await server.api(`/api/images/${record.id}`)
+
+    if (runImages.edits?.count !== 3) {
+      throw new Error(`The run summary is ${JSON.stringify(runImages.edits)}`)
+    }
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"]')`,
+      WAIT_MS,
+      'the viewer to close after run',
+    )
+
+    await driver.mouseClick(`${tile} [aria-label="More actions"]`)
+    await openMaskMenu(driver)
+
+    const versionsBefore = runStack.versions.length
 
     await driver.pressKey('Escape')
     await driver.waitFor(
@@ -291,7 +379,7 @@ async function maskCase(context) {
 
     console.log(
       `mask ${String(width)}: renderer ${String(renderer)}, stage ${String(sameSize.mask.width)}x${String(sameSize.mask.height)}, ` +
-        `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, badge 2, alpha cover`,
+        `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, badge 3, cut out alpha cover, mock run cover`,
     )
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
