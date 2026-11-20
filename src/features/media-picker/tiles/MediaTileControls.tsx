@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 
 interface MediaTileControlsProps {
   label: string
+  selectLabel?: string
   isPreviewable: boolean
   isBlocked: boolean
   isSelected: boolean
@@ -24,7 +25,7 @@ function handleDeleteMouseDown(event: MouseEvent<HTMLButtonElement>): void {
 
 /** Selection, preview and delete controls for a media tile. */
 export function MediaTileControls(props: MediaTileControlsProps) {
-  const { label, isPreviewable, isBlocked, isSelected, isMissing } = props
+  const { label, selectLabel, isPreviewable, isBlocked, isSelected, isMissing } = props
 
   const handlePreviewClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
@@ -42,7 +43,7 @@ export function MediaTileControls(props: MediaTileControlsProps) {
         type="button"
         onClick={props.onSelect}
         disabled={isBlocked}
-        aria-label={label}
+        aria-label={selectLabel ?? label}
         aria-pressed={isSelected}
         aria-describedby={props.describedById}
         className={cn(

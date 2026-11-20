@@ -10,6 +10,7 @@ import { detailsCases } from './cases/details.mjs'
 import { editStackCases } from './cases/edit-stack.mjs'
 import { failureCases } from './cases/failure.mjs'
 import { feedCases } from './cases/feed.mjs'
+import { folderTileCases } from './cases/folder-tile.mjs'
 import { glassCases } from './cases/glass.mjs'
 import { imageFirstCases } from './cases/image-first.mjs'
 import { landmarkCases } from './cases/landmarks.mjs'
@@ -57,6 +58,7 @@ const CASES = [
   ...detailsCases,
   ...editStackCases,
   ...feedCases,
+  ...folderTileCases,
   ...likeCases,
   ...mattingCases,
   ...maskCases,

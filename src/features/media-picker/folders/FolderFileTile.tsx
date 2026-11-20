@@ -1,7 +1,7 @@
 'use client'
 
-import { Film, Image as ImageIcon, Maximize2, Play } from 'lucide-react'
-import type { MouseEvent, ReactNode } from 'react'
+import { Film, Image as ImageIcon, Play } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import type { FolderFile } from '@/core/api/folders'
 import { cn } from '@/lib/cn'
@@ -11,7 +11,8 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import { AudioTileBody } from '../tiles/AudioTileBody'
 import { MediaTileBadges } from '../tiles/MediaTileBadges'
-import { SELECTED_TILE_CLASSES } from '../tiles/tile-classes'
+import { MediaTileControls } from '../tiles/MediaTileControls'
+import { PICKER_TILE_CLASSES, SELECTED_TILE_CLASSES } from '../tiles/tile-classes'
 
 interface FolderFileTileProps {
   file: FolderFile
@@ -99,13 +100,13 @@ export function FolderFileTile(props: FolderFileTileProps) {
   } = props
 
   const isBlocked = isDisabled || isBusy
+  const isPreviewable = file.kind === 'image' || file.kind === 'video'
 
   const handleSelect = () => {
     props.onSelect(file.rel)
   }
 
-  const handleExpandClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation()
+  const handlePreview = () => {
     props.onExpand(file)
   }
 
@@ -114,24 +115,24 @@ export function FolderFileTile(props: FolderFileTileProps) {
       <div
         title={file.name}
         className={cn(
-          'group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface text-left transition-opacity hover:opacity-90',
+          PICKER_TILE_CLASSES,
+          'text-left',
           isSelected && SELECTED_TILE_CLASSES,
           isDisabled && 'opacity-40',
         )}
       >
-        <button
-          type="button"
-          onClick={handleSelect}
-          disabled={isBlocked}
-          aria-pressed={isSelected}
-          aria-label={`Select ${file.name}`}
-          className={cn(
-            'absolute inset-0 z-0 size-full cursor-pointer',
-            isBlocked && 'cursor-not-allowed',
-          )}
-        />
-
         {folderFileBody({ file, src, audioSrc, isBroken })}
+
+        <MediaTileControls
+          label={file.name}
+          selectLabel={`Select ${file.name}`}
+          isPreviewable={isPreviewable}
+          isBlocked={isBlocked}
+          isSelected={isSelected}
+          isMissing={false}
+          onSelect={handleSelect}
+          onPreview={handlePreview}
+        />
 
         <MediaTileBadges isMissing={false} isLink isSelected={isSelected} slotNumber={slotNumber} />
 
@@ -140,15 +141,6 @@ export function FolderFileTile(props: FolderFileTileProps) {
             <Spinner />
           </span>
         )}
-
-        <button
-          type="button"
-          onClick={handleExpandClick}
-          aria-label={`Preview ${file.name}`}
-          className="absolute top-1/2 left-1/2 z-20 flex size-10 -translate-1/2 items-center justify-center rounded-full bg-solid-overlay text-fg opacity-0 transition group-hover:opacity-100 hover:bg-black focus-visible:opacity-100 pointer-coarse:opacity-100"
-        >
-          <Maximize2 size={16} aria-hidden />
-        </button>
       </div>
     </Tooltip>
   )
