@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
 export const ACTION_BUTTON_CLASSES =
-  'inline-flex h-10 items-center justify-center rounded-xl bg-white/5 text-sm font-medium text-fg transition-colors hover:bg-white/10 disabled:pointer-events-none disabled:opacity-40'
+  'inline-flex h-10 items-center justify-center rounded-xl glass-control text-sm font-medium text-fg transition-colors hover:bg-hover-strong disabled:pointer-events-none disabled:opacity-40'
 
 function upscaleTitle(canUpscale: boolean, count: number): string {
   if (canUpscale) {

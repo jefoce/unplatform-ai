@@ -148,11 +148,11 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel bg-surface p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]"
+          className="rounded-panel glass p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]"
           data-landmark="prompt-bar-surface"
         >
           <div
-            className="flex flex-col gap-3 rounded-2xl bg-surface-2 p-3"
+            className="flex flex-col gap-3 rounded-2xl glass-control p-3"
             data-landmark="prompt-bar-body"
           >
             <ImageReferences isUploadsLoading={isUploadsLoading} />

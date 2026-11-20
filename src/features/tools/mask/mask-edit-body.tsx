@@ -38,7 +38,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
         </EditStage>
       </MediaStage>
 
-      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-2xl bg-page-2/95 p-2 shadow-[0_0_0_1px_var(--color-line)]">
+      <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 rounded-2xl glass-control p-2">
         <MaskVersionStrip
           versions={editor.versions}
           selectedId={editor.versionId}

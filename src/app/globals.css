@@ -32,7 +32,8 @@
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
-  --color-glass: #23262abf;
+  --color-glass: #23262abf; /* Full tint */
+  --color-glass-light: #23262a80; /* Light tint, subtler than Full */
   --color-solid-overlay: #23262a; /* opaque control on Linux */
   --color-solid-pill: #131517; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
@@ -73,6 +74,8 @@
   --glass-rim: inset 0 0 0 1px var(--color-line-strong);
   --glass-filter: none;
   --glass-filter-full: blur(var(--glass-blur));
+  --glass-control-tint: var(--color-hover);
+  --glass-control-rim: inset 0 0 0 1px var(--color-line-strong);
 }
 
 :root[data-glass='full'] {
@@ -80,9 +83,15 @@
   --glass-filter: var(--glass-filter-full);
 }
 
+:root[data-glass='light'] {
+  --glass-tint: var(--color-glass-light);
+}
+
 :root[data-glass='off'] {
   --glass-tint: var(--color-solid-overlay);
   --glass-rim: 0 0 #0000;
+  --glass-control-tint: var(--color-surface-2);
+  --glass-control-rim: inset 0 0 0 1px var(--color-line);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -91,6 +100,7 @@
     --glass-tint: var(--color-solid-overlay);
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
+    --glass-control-tint: var(--color-surface-2);
   }
 }
 
@@ -121,6 +131,16 @@
   backdrop-filter: var(--glass-filter);
 }
 
+/* Control tier: tint and rim over the surface, never a backdrop filter. */
+@utility glass-control {
+  --tw-inset-shadow: var(--glass-control-rim);
+  background-color: var(--glass-control-tint);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
+}
+
 /* Lexical typeahead portal sits under body, above the fixed prompt bar. */
 #typeahead-menu {
   z-index: 45;
@@ -133,6 +153,7 @@
   --color-glass: #23262a;
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
+  --glass-control-tint: var(--color-surface-2);
 }
 
 :root[data-os='linux'] [class*='backdrop-blur'] {

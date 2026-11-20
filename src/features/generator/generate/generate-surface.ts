@@ -1,8 +1,14 @@
-/** Accent surface shared by the video and image Generate buttons. */
+/**
+ * Accent surface shared by the video
+ * and image Generate buttons.
+ */
 const GENERATE_ACTIVE_CLASSES =
-  'bg-[radial-gradient(circle,var(--color-accent-hi)_40%,var(--color-accent))] text-on-accent shadow-button hover:opacity-80 active:scale-[0.97] active:opacity-60'
+  'glass bg-[radial-gradient(circle,var(--color-accent-hi)_40%,var(--color-accent))] text-on-accent shadow-button hover:opacity-80 active:scale-[0.97] active:opacity-60'
 
-/** One disabled surface for both Generate buttons. */
+/**
+ * One disabled surface for
+ * both Generate buttons.
+ */
 export const GENERATE_DISABLED_CLASSES =
   'bg-disabled-surface text-disabled opacity-40 cursor-not-allowed'
 

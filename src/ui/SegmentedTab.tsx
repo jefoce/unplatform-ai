@@ -41,7 +41,10 @@ export function SegmentedTab(props: SegmentedTabProps) {
       )}
     >
       {isActive && (
-        <span className="absolute inset-0.5 rounded-control bg-hover-strong" aria-hidden />
+        <span
+          className="absolute inset-0.5 rounded-control bg-hover-strong shadow-pill"
+          aria-hidden
+        />
       )}
       <span className="relative">{option.label}</span>
     </button>

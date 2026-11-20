@@ -2,7 +2,6 @@
 
 import { useId } from 'react'
 import { isNil } from 'lodash-es'
-import { Sparkles } from 'lucide-react'
 
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { cn } from '@/lib/cn'
@@ -95,7 +94,6 @@ function panelContent(params: PanelContentParams) {
     <>
       Generate
       {isWorking && <Spinner size={16} tone={tone} />}
-      {!isWorking && <Sparkles size={20} />}
       {isPriceShown && (
         <Price
           current={price}

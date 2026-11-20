@@ -20,7 +20,7 @@ export function SegmentedTabs(props: SegmentedTabsProps) {
   return (
     <div
       role="tablist"
-      className={cn('grid gap-0 rounded-xl bg-surface', className)}
+      className={cn('grid gap-0 rounded-xl glass-control', className)}
       style={{ gridTemplateColumns: `repeat(${Math.max(options.length, 1)}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {

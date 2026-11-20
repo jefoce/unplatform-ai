@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { FALLBACK_P95_MS, FALLBACK_PROBE_MS } from '@/core/constants'
 import { GLASS_LEVELS, levelsForOs } from '@/core/glass'
-import { DEFAULT_GLASS_LEVEL, useGlassStore } from '@/lib/glass-store'
+import { DEFAULT_GLASS_LEVEL, selectGlassLevel, useGlassStore } from '@/lib/glass-store'
 
 describe('glass levels', () => {
   it('lists every level from strongest to weakest', () => {
@@ -29,9 +29,9 @@ describe('glass store', () => {
     useGlassStore.setState({ level: DEFAULT_GLASS_LEVEL, isFallback: false })
   })
 
-  it('defaults to Light', () => {
-    expect(DEFAULT_GLASS_LEVEL).toBe('light')
-    expect(useGlassStore.getState().level).toBe('light')
+  it('defaults to Full', () => {
+    expect(DEFAULT_GLASS_LEVEL).toBe('full')
+    expect(useGlassStore.getState().level).toBe('full')
   })
 
   it('drops Full to Light on Linux', () => {
@@ -53,6 +53,7 @@ describe('glass store', () => {
     useGlassStore.getState().applyFallback()
 
     expect(useGlassStore.getState().isFallback).toBe(true)
+    expect(selectGlassLevel(useGlassStore.getState())).toBe('light')
 
     useGlassStore.getState().setLevel('full')
 

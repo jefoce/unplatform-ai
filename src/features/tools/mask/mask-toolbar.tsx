@@ -31,7 +31,7 @@ interface MaskToolbarProps {
  */
 export function MaskToolbar(props: MaskToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-page-2/95 p-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl glass-control p-2">
       <MaskToolButtons tool={props.tool} onToolChange={props.onToolChange} />
       <MaskBrushControls
         radius={props.radius}

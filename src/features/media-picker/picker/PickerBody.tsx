@@ -66,7 +66,7 @@ export function PickerBody(props: PickerBodyProps) {
         />
 
         <div
-          className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface/60"
+          className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl glass-control"
           data-landmark="picker-content"
         >
           <PickerContent

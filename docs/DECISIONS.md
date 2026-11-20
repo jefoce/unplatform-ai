@@ -698,13 +698,13 @@ Why: it runs at a 943 MB peak on CPU, measured 2026-11-19, and fits the 1536 MB 
 
 Rejected: a permissive matting model that needs more memory than the app allows.
 
-## 2026-11-20 - Glass defaults to Light and Full is opt-in
+## 2026-11-20 - Glass defaults to Full with the probe as the guard
 
-Decision: `DEFAULT_GLASS_LEVEL` is `light`. `full` is offered on macOS and Windows only. Linux offers `light` and `off` and clamps a stored `full` to `light`.
+Decision: `DEFAULT_GLASS_LEVEL` is `full`. `full` is offered on macOS and Windows only. Linux offers `light` and `off` and clamps a stored `full` to `light`.
 
-Why: Full is the most expensive surface on integrated GPUs, and Light keeps the layout readable. The probe drops a slow session to Light after `FALLBACK_PROBE_MS` = 2 s when the p95 is above `FALLBACK_P95_MS` = 25 ms, and keeps the stored choice for the next run. Linux skips Full in the picker instead of rendering a blur that is known to break.
+Why: Full is the intended look and the measured frame cost stays inside the budget. Light keeps a subtler tint with no blur. The probe drops a slow session to Light after `FALLBACK_PROBE_MS` = 2 s when the p95 is above `FALLBACK_P95_MS` = 25 ms, and keeps the stored choice for the next run. Linux skips Full in the picker instead of rendering a blur that is known to break.
 
-Rejected: Full by default with the probe as the only guard. The first seconds would stutter on a machine that never recovers.
+Rejected: Light by default. It hides the glass system and made Full a setting nobody found.
 
 ## 2026-11-20 - Version stacks live in `edits/` and the record keeps a summary
 

@@ -24,7 +24,7 @@ export function ZoomSlider(props: ZoomSliderProps) {
         type="button"
         aria-label="Reset zoom"
         onClick={handleReset}
-        className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 transition hover:bg-hover hover:text-fg"
+        className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 shadow-pill transition hover:bg-hover hover:text-fg"
       >
         <Minimize2 size={14} aria-hidden />
       </button>

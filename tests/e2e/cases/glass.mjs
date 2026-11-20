@@ -107,12 +107,45 @@ async function openImageGrid(context) {
   )
 }
 
-async function defaultLight(context) {
+function alphaOf(color) {
+  const match = /rgba?\(([^)]+)\)/.exec(color)
+  if (match === null) {
+    return 1
+  }
+
+  const parts = match[1].split(',').map((part) => {
+    return part.trim()
+  })
+
+  return parts.length === 4 ? Number(parts[3]) : 1
+}
+
+async function defaultFull(context) {
   const { driver } = context
   await context.fixture('savedImage')
   await driver.send('Emulation.setEmulatedMedia', { features: [] })
   await openApp(context)
   await resetLocal(driver, [GLASS_STORE])
+  await openImageGrid(context)
+  await waitGlassLevel(driver, 'full')
+
+  const frame = await readGlassFrame(driver)
+  logFrame('full', frame)
+  assert(frame.total > 0, 'Full shows no backdrop-filter surfaces')
+  assert(frame.inGrid === 0, `Full has ${String(frame.inGrid)} blurred grid elements`)
+
+  const island = await driver.evaluate(islandStyleExpression())
+  assert(island !== null, 'No workspace island')
+  assert(island.hasGlass === true, 'The island does not use the glass utility')
+  assert(island.filter.includes('blur'), `Full island filter is ${island.filter}`)
+}
+
+async function lightTint(context) {
+  const { driver } = context
+  await context.fixture('savedImage')
+  await driver.send('Emulation.setEmulatedMedia', { features: [] })
+  await openApp(context)
+  await setStoredGlass(driver, 'light')
   await openImageGrid(context)
   await waitGlassLevel(driver, 'light')
 
@@ -123,11 +156,13 @@ async function defaultLight(context) {
 
   const island = await driver.evaluate(islandStyleExpression())
   assert(island !== null, 'No workspace island')
-  assert(island.hasGlass === true, 'The island does not use the glass utility')
   assert(
     island.filter === 'none' || island.filter === '',
     `Light island filter is ${island.filter}`,
   )
+
+  const alpha = alphaOf(island.background)
+  assert(alpha > 0 && alpha < 0.75, `Light island alpha is ${String(alpha)}`)
 }
 
 async function fullBlurBudget(context) {
@@ -284,7 +319,8 @@ async function linuxClamp(context) {
 }
 
 export const glassCases = [
-  { name: 'glass/default-light', run: defaultLight },
+  { name: 'glass/default-full', run: defaultFull },
+  { name: 'glass/light-tint', run: lightTint },
   { name: 'glass/full-blur-budget', run: fullBlurBudget },
   { name: 'glass/off-solid', run: offSolid },
   { name: 'glass/reduced-transparency', run: reducedTransparency },

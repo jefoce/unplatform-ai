@@ -7,7 +7,13 @@ import { persist } from 'zustand/middleware'
 
 import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
 
-export const DEFAULT_GLASS_LEVEL: GlassLevel = 'light'
+export const DEFAULT_GLASS_LEVEL: GlassLevel = 'full'
+
+/**
+ * Level used when Full is not allowed
+ * or the probe reports slow frames.
+ */
+const SAFE_GLASS_LEVEL: GlassLevel = 'light'
 
 const STORAGE_KEY = 'glass-level'
 
@@ -37,7 +43,7 @@ function allowedLevel(level: GlassLevel): GlassLevel {
     return level
   }
 
-  return DEFAULT_GLASS_LEVEL
+  return SAFE_GLASS_LEVEL
 }
 
 function rehydrateGlass(state: GlassState | undefined): void {
@@ -58,7 +64,7 @@ function onRehydrate(): (state?: GlassState) => void {
  */
 export function selectGlassLevel(state: GlassState): GlassLevel {
   if (state.isFallback && state.level === 'full') {
-    return DEFAULT_GLASS_LEVEL
+    return SAFE_GLASS_LEVEL
   }
 
   return state.level

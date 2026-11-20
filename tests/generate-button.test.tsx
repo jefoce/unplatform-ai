@@ -209,6 +209,23 @@ describe('panel GenerateButton', () => {
     expect(screen.queryByText('25% off')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('renders without the sparkle icon', () => {
+    const { container } = render(
+      <GenerateButton
+        variant="panel"
+        onGenerate={handleNoop}
+        isGenerating={false}
+        isPriceLoading={false}
+        disabled={false}
+        price={1.5}
+        listPrice={2}
+        discount={0.25}
+      />,
+    )
+
+    expect(container.querySelector('.lucide-sparkles')).toBeNull()
+  })
 })
 
 describe('compact GenerateButton', () => {

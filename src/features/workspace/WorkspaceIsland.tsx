@@ -105,7 +105,7 @@ export function WorkspaceIsland() {
             aria-label={settingsLabel}
             data-landmark="island-settings"
             onClick={handleOpenSettings}
-            className="relative inline-flex size-7 items-center justify-center rounded-lg border border-line-strong bg-veil text-fg-2 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg"
+            className="relative inline-flex size-7 items-center justify-center rounded-lg glass-control text-fg-2 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg"
           >
             <Settings size={14} aria-hidden />
             {provider.isKeyMissing && (
