@@ -8,6 +8,7 @@ import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Button } from '@/ui/Button'
 import { CheckItem } from '@/ui/CheckItem'
 
+import { openMaskEditor } from './mask/mask-editor-store'
 import { MattingPreview } from './matting-preview'
 
 const EDGE_OPTIONS = [
@@ -58,6 +59,15 @@ export function MattingPopover(props: MattingPopoverProps) {
     progressLabel = `Working ${String(progress)}%`
   }
 
+  const handleRefine = () => {
+    if (isNil(versionId)) {
+      return
+    }
+
+    openMaskEditor(item, versionId)
+    props.onClose()
+  }
+
   const handleSelectEdge = (value: string) => {
     const nextEdge = edgeOf(value)
 
@@ -103,6 +113,11 @@ export function MattingPopover(props: MattingPopoverProps) {
         <Button size="sm" variant="ghost" onClick={props.onClose}>
           {closeLabel}
         </Button>
+        {isDone && (
+          <Button size="sm" variant="secondary" onClick={handleRefine}>
+            Refine
+          </Button>
+        )}
         {!isDone && (
           <Button
             size="sm"

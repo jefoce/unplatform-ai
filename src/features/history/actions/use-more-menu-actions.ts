@@ -38,13 +38,14 @@ interface MoreMenuActionsParams extends MenuItem {
   onRemove: () => void
   onUpscale: () => void
   onRemoveBackground: () => void
+  onEditMask: () => void
 }
 
 /**
  * Handlers shared by the image and video menu entries.
  */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove, onUpscale, onRemoveBackground } = params
+  const { video, image, onRegenerate, onRemove, onUpscale, onRemoveBackground, onEditMask } = params
 
   const handleReveal = () => {
     if (video) {
@@ -130,5 +131,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onExportVersions: handleExportVersions,
     onUpscale,
     onRemoveBackground,
+    onEditMask,
   }
 }

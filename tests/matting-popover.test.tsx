@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MattingPopover } from '@/features/tools/matting-popover'
 
 import { imageItem } from './helpers/image-details-fixture'
@@ -44,6 +45,7 @@ function Harness(props: HarnessProps) {
 
 afterEach(() => {
   cleanup()
+  useMaskEditorStore.getState().close()
 })
 
 describe('MattingPopover', () => {
@@ -75,6 +77,10 @@ describe('MattingPopover', () => {
     expect(screen.getByRole('dialog', { name: 'Remove background' })).toBeTruthy()
     expect(document.querySelector('[data-matting-preview] [data-alpha-checker]')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refine' }))
+
+    expect(useMaskEditorStore.getState().request?.versionId).toBe('version-one')
   })
 
   it('disables the run without an engine', () => {

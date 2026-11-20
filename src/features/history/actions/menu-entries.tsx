@@ -7,6 +7,7 @@ import {
   Frame,
   Hash,
   Layers2,
+  Paintbrush,
   Pencil,
   RefreshCw,
   RotateCcw,
@@ -32,6 +33,7 @@ export interface MenuActions {
   onExportVersions: () => void
   onUpscale: () => void
   onRemoveBackground: () => void
+  onEditMask: () => void
 }
 
 interface MenuEntriesParams {
@@ -125,6 +127,25 @@ function editEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
           label: 'Remove background',
           icon: <Scissors size={14} aria-hidden />,
           onSelect: actions.onRemoveBackground,
+        },
+        {
+          key: 'edit-mask',
+          label: 'Mask…',
+          icon: <Paintbrush size={14} aria-hidden />,
+          onSelect: actions.onEditMask,
+        },
+      ],
+    },
+    {
+      key: 'tools',
+      label: 'Tools',
+      icon: <Paintbrush size={14} aria-hidden />,
+      entries: [
+        {
+          key: 'tools-mask',
+          label: 'Mask',
+          icon: <Paintbrush size={14} aria-hidden />,
+          onSelect: actions.onEditMask,
         },
       ],
     },

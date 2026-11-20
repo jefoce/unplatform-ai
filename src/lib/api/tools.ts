@@ -37,3 +37,23 @@ export function availableTools(query: ToolAvailableQuery = {}): Promise<ToolAvai
 export function segmentTool(body: ToolSegmentBody): Promise<ToolSegmentResult> {
   return apiPost<ToolSegmentResult>('/api/tools/segment', body)
 }
+
+export interface ApplyEditMaskParams {
+  recordId: string
+  versionId: string | null
+  mask: string
+}
+
+export interface ApplyEditMaskResult {
+  versionId: string
+  file: string
+  width: number
+  height: number
+}
+
+/**
+ * Composes a mask PNG into a new edit version.
+ */
+export function applyEditMask(params: ApplyEditMaskParams): Promise<ApplyEditMaskResult> {
+  return apiPost<ApplyEditMaskResult>('/api/tools/mask', params)
+}

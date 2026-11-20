@@ -1,0 +1,41 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import { Modal } from '@/ui/Modal'
+
+import { MaskEditBody } from './mask-edit-body'
+import { closeMaskEditor, useMaskEditorStore } from './mask-editor-store'
+import { useMaskEditor } from './use-mask-editor'
+
+const MODAL_CLASSES =
+  'h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden bg-page-2 p-3'
+
+function handleOpenChange(isOpen: boolean): void {
+  if (!isOpen) {
+    closeMaskEditor()
+  }
+}
+
+/**
+ * Full mask editor opened from a record or an alpha version.
+ */
+export function MaskEditMode() {
+  const request = useMaskEditorStore((state) => {
+    return state.request
+  })
+
+  const editor = useMaskEditor(request)
+
+  return (
+    <Modal
+      open={!isNil(request)}
+      onOpenChange={handleOpenChange}
+      label="Mask editor"
+      showClose
+      className={MODAL_CLASSES}
+    >
+      <MaskEditBody editor={editor} />
+    </Modal>
+  )
+}

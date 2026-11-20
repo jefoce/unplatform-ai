@@ -377,6 +377,11 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 | `MAX_REQUEST_MB` | 64 | Total encoded request cap |
 | `MAX_UPLOAD_BYTES` | 67108864 | Multipart request cap |
 | `MAX_UPLOAD_FILES` | 20 | Files accepted in one multipart upload |
+| `MASK_BRUSH_MAX_RADIUS_PX` | 128 | Largest mask brush radius |
+| `MASK_BRUSH_MIN_RADIUS_PX` | 1 | Smallest mask brush radius |
+| `MASK_FEATHER_MAX_PX` | 32 | Largest feather radius |
+| `MASK_GROW_MAX_PX` | 32 | Largest grow or shrink radius |
+| `MASK_UNDO_STEPS` | 50 | Mask snapshots kept for undo |
 | `MATTING_ALPHA_THRESHOLD` | 0.5 | Alpha cut point for the hard edge mode |
 | `MATTING_MODEL_SIDE_PX` | 1024 | Matting model input side |
 | `MATTING_SESSION_IDLE_MS` | 300000 | Idle time before the matting session unloads |

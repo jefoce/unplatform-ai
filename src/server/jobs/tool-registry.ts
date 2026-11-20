@@ -3,6 +3,7 @@ import 'server-only'
 import type { ToolOutput } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 
+import { runMaskApplyTool } from '../tools/mask/apply'
 import { runRemoveBackgroundTool } from '../tools/matting/run'
 import { runUpscaleTool } from '../tools/upscale/run'
 
@@ -27,5 +28,5 @@ export const LOCAL_TOOL_RUNNERS = {
   upscale: runUpscaleTool,
   remove_background: runRemoveBackgroundTool,
   segment: unsupportedRunner('segment'),
-  mask_apply: unsupportedRunner('mask_apply'),
+  mask_apply: runMaskApplyTool,
 } satisfies Record<ToolRole, LocalToolRunner>

@@ -1,0 +1,113 @@
+import { type PointerEvent, type RefObject, useState, type WheelEvent } from 'react'
+import { clamp } from 'lodash-es'
+
+import {
+  clampOffset,
+  FIT_STATE,
+  MAX_SCALE,
+  MIN_SCALE,
+  type StageState,
+  ZOOM_STEP,
+} from './mask-stage-math'
+import { useEditPan } from './use-edit-pan'
+
+export interface EditZoomState {
+  state: StageState
+  isPanning: boolean
+  transform: string
+  handleWheel: (event: WheelEvent<HTMLDivElement>) => void
+  handlePointerDown: (event: PointerEvent<HTMLDivElement>) => void
+  handlePointerMove: (event: PointerEvent<HTMLDivElement>) => void
+  handlePointerUp: (event: PointerEvent<HTMLDivElement>) => void
+  handleZoomIn: () => void
+  handleZoomOut: () => void
+  handleFit: () => void
+}
+
+export function useEditZoom(
+  containerRef: RefObject<HTMLDivElement | null>,
+  resetKey: string,
+): EditZoomState {
+  const [state, setState] = useState<StageState>(FIT_STATE)
+  const [isPanning, setIsPanning] = useState(false)
+  const [lastResetKey, setLastResetKey] = useState(resetKey)
+
+  if (lastResetKey !== resetKey) {
+    setLastResetKey(resetKey)
+    setState(FIT_STATE)
+  }
+
+  const pan = useEditPan({ state, setState, setIsPanning })
+
+  interface ZoomAtParams {
+    nextScale: number
+    clientX: number
+    clientY: number
+  }
+
+  const zoomAt = (params: ZoomAtParams) => {
+    const { nextScale, clientX, clientY } = params
+
+    const rect = containerRef.current?.getBoundingClientRect()
+
+    if (!rect) {
+      return
+    }
+
+    setState((current) => {
+      const scale = clamp(nextScale, MIN_SCALE, MAX_SCALE)
+      const ratio = scale / current.scale
+      const pointX = clientX - rect.left - rect.width / 2
+      const pointY = clientY - rect.top - rect.height / 2
+
+      return clampOffset({
+        scale,
+        x: pointX - (pointX - current.x) * ratio,
+        y: pointY - (pointY - current.y) * ratio,
+      })
+    })
+  }
+
+  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
+    event.preventDefault()
+
+    const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP
+
+    zoomAt({ nextScale: state.scale * factor, clientX: event.clientX, clientY: event.clientY })
+  }
+
+  const handleZoomIn = () => {
+    setState((current) => {
+      return clampOffset({
+        ...current,
+        scale: clamp(current.scale * ZOOM_STEP, MIN_SCALE, MAX_SCALE),
+      })
+    })
+  }
+
+  const handleZoomOut = () => {
+    setState((current) => {
+      return clampOffset({
+        ...current,
+        scale: clamp(current.scale / ZOOM_STEP, MIN_SCALE, MAX_SCALE),
+      })
+    })
+  }
+
+  const handleFit = () => {
+    setState(FIT_STATE)
+  }
+
+  return {
+    state,
+    isPanning,
+    transform: `translate3d(${state.x}px, ${state.y}px, 0) scale(${state.scale})`,
+    handleWheel,
+    handlePointerDown: pan.handlePointerDown,
+    handlePointerMove: pan.handlePointerMove,
+    handlePointerUp: pan.handlePointerUp,
+    handleZoomIn,
+    handleZoomOut,
+    handleFit,
+  }
+}

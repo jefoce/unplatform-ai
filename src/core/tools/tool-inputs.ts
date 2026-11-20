@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
+
 const TOOL_EDGE_MODES = ['soft', 'hard'] as const
 
 export type ToolEdgeMode = (typeof TOOL_EDGE_MODES)[number]
@@ -39,8 +41,8 @@ export type SegmentToolInput = z.infer<typeof SegmentToolInputSchema>
 export const MaskApplyToolInputSchema = z.object({
   maskIds: z.array(z.string()).min(1),
   invert: z.boolean(),
-  grow: z.number(),
-  feather: z.number(),
+  grow: z.number().min(-MASK_GROW_MAX_PX).max(MASK_GROW_MAX_PX),
+  feather: z.number().min(0).max(MASK_FEATHER_MAX_PX),
 })
 
 export type MaskApplyToolInput = z.infer<typeof MaskApplyToolInputSchema>

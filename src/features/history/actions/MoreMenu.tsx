@@ -5,6 +5,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { getPreset } from '@/core/presets'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { openMaskEditor } from '@/features/tools/mask/mask-editor-store'
 import { requestRemoveBackground } from '@/features/tools/matting-action'
 import { requestUpscale } from '@/features/tools/upscale-request'
 import { cn } from '@/lib/cn'
@@ -97,6 +98,25 @@ function openImageTool(params: OpenImageToolParams): void {
   useHistoryViewerStore.getState().open(image.id)
 }
 
+function stopOf(video: VideoGridItem | null): (() => void) | null {
+  if (isNil(video) || !isCustomActiveRecord(video.source)) {
+    return null
+  }
+
+  return () => {
+    void stopInComfyUI(video.source)
+  }
+}
+
+function openMaskEditorForImage(image: ImageGridItem | null): void {
+  if (isNil(image)) {
+    return
+  }
+
+  useHistoryViewerStore.getState().open(image.id)
+  openMaskEditor(image)
+}
+
 /**
  * Record actions: frame capture, reference copy, clipboard, reveal, delete.
  */
@@ -110,13 +130,7 @@ export function MoreMenu(props: MoreMenuProps) {
   const image = isVideo ? null : item
   const isCompleted = video ? video.status === 'completed' : image?.output?.status === 'saved'
   const hasFullVideoRefs = !isNil(video) && getPreset(video.source.preset.id).references.video === 0
-  let stop: (() => void) | null = null
-
-  if (!isNil(video) && isCustomActiveRecord(video.source)) {
-    stop = () => {
-      void stopInComfyUI(video.source)
-    }
-  }
+  const stop = stopOf(video)
 
   const handleRemove = () => {
     if (video && cancelInGrace(video.source)) {
@@ -134,6 +148,10 @@ export function MoreMenu(props: MoreMenuProps) {
     openImageTool({ image, request: requestRemoveBackground })
   }
 
+  const handleEditMask = () => {
+    openMaskEditorForImage(image)
+  }
+
   const actions = useMoreMenuActions({
     video,
     image,
@@ -141,6 +159,7 @@ export function MoreMenu(props: MoreMenuProps) {
     onRemove: handleRemove,
     onUpscale: handleUpscale,
     onRemoveBackground: handleRemoveBackground,
+    onEditMask: handleEditMask,
   })
 
   const entries = menuEntries({

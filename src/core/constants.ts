@@ -21,6 +21,27 @@ export const TOOL_LOCAL_PARALLEL = 1
 export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 
 /**
+ * Brush radius bounds in pixels.
+ */
+export const MASK_BRUSH_MIN_RADIUS_PX = 1
+export const MASK_BRUSH_MAX_RADIUS_PX = 128
+
+/**
+ * Largest grow or shrink radius in pixels.
+ */
+export const MASK_GROW_MAX_PX = 32
+
+/**
+ * Largest feather radius in pixels.
+ */
+export const MASK_FEATHER_MAX_PX = 32
+
+/**
+ * Mask snapshots kept for undo.
+ */
+export const MASK_UNDO_STEPS = 50
+
+/**
  * Upscale input tile side in pixels.
  */
 export const UPSCALE_TILE_PX = 512
