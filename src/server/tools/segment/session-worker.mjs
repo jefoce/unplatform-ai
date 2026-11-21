@@ -2,6 +2,8 @@ import { parentPort } from 'node:worker_threads'
 
 import * as ort from 'onnxruntime-node'
 
+import { createSession, cpuOptions, runWithFallback } from '../onnx/session.mjs'
+
 const DEFAULT_IDLE_MS = 300_000
 const MODEL_SIDE = 1024
 const EMBEDDING_INPUTS = 3
@@ -10,6 +12,7 @@ let encoderSession = null
 let decoderSession = null
 let encoderPath = null
 let decoderPath = null
+let encoderEp = null
 let idleTimer = null
 
 /**
@@ -21,7 +24,7 @@ function sessionOptions() {
     return { executionProviders: ['dml'] }
   }
 
-  return { executionProviders: ['cpu'], enableCpuMemArena: false, enableMemPattern: false }
+  return cpuOptions()
 }
 
 function clearIdleTimer() {
@@ -41,6 +44,7 @@ async function releaseSessions() {
   decoderSession = null
   encoderPath = null
   decoderPath = null
+  encoderEp = null
 
   if (encoder !== null) {
     await encoder.release()
@@ -62,24 +66,40 @@ function armIdleTimer(idleMs) {
   }
 }
 
-async function ensureSessions(message) {
+async function ensureSessions(message, forceCpu) {
   if (
     encoderSession !== null &&
     decoderSession !== null &&
     encoderPath === message.encoderPath &&
-    decoderPath === message.decoderPath
+    decoderPath === message.decoderPath &&
+    !forceCpu
   ) {
-    return { encoder: encoderSession, decoder: decoderSession }
+    return { encoder: encoderSession, decoder: decoderSession, epUsed: encoderEp }
   }
 
   await releaseSessions()
 
-  encoderSession = await ort.InferenceSession.create(message.encoderPath, sessionOptions())
-  decoderSession = await ort.InferenceSession.create(message.decoderPath, sessionOptions())
+  const options = forceCpu ? cpuOptions() : sessionOptions()
+  const encoder = await createSession({
+    ort,
+    modelPath: message.encoderPath,
+    options,
+    tool: 'segment',
+  })
+  const decoder = await createSession({
+    ort,
+    modelPath: message.decoderPath,
+    options,
+    tool: 'segment',
+  })
+
+  encoderSession = encoder.session
+  decoderSession = decoder.session
   encoderPath = message.encoderPath
   decoderPath = message.decoderPath
+  encoderEp = encoder.epUsed
 
-  return { encoder: encoderSession, decoder: decoderSession }
+  return { encoder: encoderSession, decoder: decoderSession, epUsed: encoderEp }
 }
 
 function messageOf(error) {
@@ -94,8 +114,7 @@ function embeddingNames(session) {
     .sort()
 }
 
-async function runEncode(message) {
-  const sessions = await ensureSessions(message)
+async function inferEncode(message, sessions) {
   const inputName = sessions.encoder.inputNames[0]
 
   if (inputName === undefined) {
@@ -118,7 +137,7 @@ async function runEncode(message) {
     throw new Error('The segmentation encoder did not return three embeddings')
   }
 
-  const maps = names.map((name) => {
+  return names.map((name) => {
     const tensor = outputs[name]
 
     if (tensor === undefined) {
@@ -129,10 +148,24 @@ async function runEncode(message) {
 
     return { dims: Array.from(tensor.dims), data: copy.buffer }
   })
+}
+
+async function runEncode(message) {
+  const { value } = await runWithFallback({
+    tool: 'segment',
+    modelPath: message.encoderPath,
+    open: (forceCpu) => {
+      return ensureSessions(message, forceCpu)
+    },
+    run: (sessions) => {
+      return inferEncode(message, sessions)
+    },
+    close: releaseSessions,
+  })
 
   armIdleTimer(message.idleMs ?? DEFAULT_IDLE_MS)
 
-  return { type: 'encoded', id: message.id, maps }
+  return { type: 'encoded', id: message.id, maps: value }
 }
 
 function promptFeed(message, decoder, embeddings) {

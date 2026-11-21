@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { MATTING_MODEL_SIDE_PX } from '@/core/constants'
+import type { PixelSize } from '@/core/media/geometry'
 import { edgeAlpha } from '@/core/tools/matting/edges'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
@@ -13,7 +13,12 @@ export interface MattingMask {
   data: Float32Array
 }
 
+export interface MattingModelInfo extends PixelSize {
+  epUsed: string
+}
+
 export interface MattingExecutor {
+  modelInfo(): Promise<MattingModelInfo>
   runMask(input: PixelBuffer): Promise<MattingMask>
 }
 
@@ -43,9 +48,16 @@ interface ContentRect {
   top: number
 }
 
+interface ContentRectParams {
+  width: number
+  height: number
+  model: PixelSize
+}
+
 interface ModelInputParams {
   buffer: PixelBuffer
   content: ContentRect
+  model: PixelSize
 }
 
 interface MaskResizeParams {
@@ -79,21 +91,22 @@ async function decodeImage(source: string): Promise<PixelBuffer> {
   })
 }
 
-function contentRect(width: number, height: number): ContentRect {
-  const scale = MATTING_MODEL_SIDE_PX / Math.max(width, height)
+function contentRect(params: ContentRectParams): ContentRect {
+  const { width, height, model } = params
+  const scale = Math.min(model.width / width, model.height / height)
   const contentWidth = Math.max(1, Math.round(width * scale))
   const contentHeight = Math.max(1, Math.round(height * scale))
 
   return {
     width: contentWidth,
     height: contentHeight,
-    left: Math.floor((MATTING_MODEL_SIDE_PX - contentWidth) / 2),
-    top: Math.floor((MATTING_MODEL_SIDE_PX - contentHeight) / 2),
+    left: Math.floor((model.width - contentWidth) / 2),
+    top: Math.floor((model.height - contentHeight) / 2),
   }
 }
 
 async function resizeForModel(params: ModelInputParams): Promise<PixelBuffer> {
-  const { buffer, content } = params
+  const { buffer, content, model } = params
 
   return sharpQueue.run(async () => {
     const decoded = await sharp(Buffer.from(buffer.data), {
@@ -103,8 +116,8 @@ async function resizeForModel(params: ModelInputParams): Promise<PixelBuffer> {
       .extend({
         top: content.top,
         left: content.left,
-        right: MATTING_MODEL_SIDE_PX - content.width - content.left,
-        bottom: MATTING_MODEL_SIDE_PX - content.height - content.top,
+        right: model.width - content.width - content.left,
+        bottom: model.height - content.height - content.top,
         background: { r: 0, g: 0, b: 0 },
       })
       .raw()
@@ -119,14 +132,10 @@ async function resizeForModel(params: ModelInputParams): Promise<PixelBuffer> {
   })
 }
 
-function assertMaskSize(mask: MattingMask): void {
-  const expected = MATTING_MODEL_SIDE_PX * MATTING_MODEL_SIDE_PX
+function assertMaskSize(mask: MattingMask, model: PixelSize): void {
+  const expected = model.width * model.height
 
-  if (
-    mask.width !== MATTING_MODEL_SIDE_PX ||
-    mask.height !== MATTING_MODEL_SIDE_PX ||
-    mask.data.length !== expected
-  ) {
+  if (mask.width !== model.width || mask.height !== model.height || mask.data.length !== expected) {
     throw new Error(`The matting model returned a ${mask.width}x${mask.height} mask`)
   }
 }
@@ -231,8 +240,8 @@ async function readStoredMask(params: ApplyStoredMaskParams): Promise<Float32Arr
 }
 
 /**
- * Decodes, runs the matting executor on a padded 1024 square and rebuilds
- * an RGBA PNG at the original size. Original RGB values are never changed.
+ * Decodes, letterboxes to the session input size and rebuilds an RGBA PNG at
+ * the original size. Original RGB values are never changed.
  */
 export async function removeBackgroundImage(
   params: RemoveBackgroundImageParams,
@@ -240,11 +249,12 @@ export async function removeBackgroundImage(
   const { source, edge, executor } = params
 
   const original = await decodeImage(source)
-  const content = contentRect(original.width, original.height)
-  const modelInput = await resizeForModel({ buffer: original, content })
+  const model = await executor.modelInfo()
+  const content = contentRect({ width: original.width, height: original.height, model })
+  const modelInput = await resizeForModel({ buffer: original, content, model })
   const mask = await executor.runMask(modelInput)
 
-  assertMaskSize(mask)
+  assertMaskSize(mask, model)
 
   const cropped = cropMask(mask, content)
 

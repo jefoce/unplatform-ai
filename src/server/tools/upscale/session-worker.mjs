@@ -3,10 +3,12 @@ import { parentPort } from 'node:worker_threads'
 import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
 
+import { createSession, cpuOptions, runWithFallback } from '../onnx/session.mjs'
+
 const DEFAULT_IDLE_MS = 300_000
 const MODEL_SCALE = 4
 
-let session = null
+let active = null
 let sessionPath = null
 let idleTimer = null
 
@@ -15,7 +17,7 @@ function sessionOptions() {
     return { executionProviders: ['dml'] }
   }
 
-  return { executionProviders: ['cpu'], enableCpuMemArena: false, enableMemPattern: false }
+  return cpuOptions()
 }
 
 /**
@@ -23,14 +25,14 @@ function sessionOptions() {
  * The worker process stays alive, so the next tile loads again.
  */
 async function releaseSession() {
-  const current = session
+  const current = active
 
-  session = null
+  active = null
   sessionPath = null
 
   if (!current) return
 
-  await current.release()
+  await current.session.release()
 }
 
 function clearIdleTimer() {
@@ -52,15 +54,22 @@ function armIdleTimer(idleMs) {
   idleTimer.unref()
 }
 
-async function openSession(modelPath) {
-  if (session && sessionPath === modelPath) return session
+async function openSession(modelPath, forceCpu) {
+  if (active && sessionPath === modelPath && (!forceCpu || active.epUsed === 'cpu')) {
+    return active
+  }
 
   await releaseSession()
 
-  session = await ort.InferenceSession.create(modelPath, sessionOptions())
+  active = await createSession({
+    ort,
+    modelPath,
+    options: forceCpu ? cpuOptions() : sessionOptions(),
+    tool: 'upscale',
+  })
   sessionPath = modelPath
 
-  return session
+  return active
 }
 
 function toTensor(input) {
@@ -144,18 +153,15 @@ async function resizeBuffer(input, width, height) {
   }
 }
 
-async function runTile(input, scale, modelPath, idleMs) {
-  clearIdleTimer()
-
-  const active = await openSession(modelPath)
-  const inputName = active.inputNames[0]
-  const outputName = active.outputNames[0]
+async function inferTile(input, modelState) {
+  const inputName = modelState.session.inputNames[0]
+  const outputName = modelState.session.outputNames[0]
 
   if (!inputName || !outputName) {
     throw new Error('Upscale model has no input or output name')
   }
 
-  const outputs = await active.run({ [inputName]: toTensor(input) })
+  const outputs = await modelState.session.run({ [inputName]: toTensor(input) })
   const output = outputs[outputName]
 
   if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
@@ -169,13 +175,32 @@ async function runTile(input, scale, modelPath, idleMs) {
   }
 
   const alpha = input.channels === 4 ? await resizeAlpha(input, shape.width, shape.height) : null
-  const composed = composeBuffer(output.data, shape, input.channels, alpha)
 
-  armIdleTimer(idleMs)
+  return composeBuffer(output.data, shape, input.channels, alpha)
+}
 
-  if (scale === MODEL_SCALE) return composed
+async function runTile(input, scale, modelPath, idleMs) {
+  clearIdleTimer()
 
-  return resizeBuffer(composed, input.width * scale, input.height * scale)
+  try {
+    const { value } = await runWithFallback({
+      tool: 'upscale',
+      modelPath,
+      open: (forceCpu) => {
+        return openSession(modelPath, forceCpu)
+      },
+      run: (modelState) => {
+        return inferTile(input, modelState)
+      },
+      close: releaseSession,
+    })
+
+    if (scale === MODEL_SCALE) return value
+
+    return resizeBuffer(value, input.width * scale, input.height * scale)
+  } finally {
+    armIdleTimer(idleMs)
+  }
 }
 
 function post(message, transfer) {

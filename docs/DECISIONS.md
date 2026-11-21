@@ -722,6 +722,14 @@ Why: CoreML rejects the decoder graph because `input_boxes` can hold zero elemen
 
 Rejected: a CoreML decoder with a dummy box, which changes the prompt and the mask.
 
+## 2026-11-21 - Matting reads its input size from the session
+
+Decision: the matting worker reads the input tensor shape from the ONNX session at load. A fixed height and width is letterboxed from the source. A symbolic height or width uses `MATTING_DYNAMIC_SIDE_PX` = 1024. The engine crops the padded area and resizes the mask back to the source size.
+
+Why: u2net takes a fixed `[1,3,320,320]` input and ISNet a fixed `[1,3,1024,1024]`. The old engine always padded to 1024, so u2net failed with a dimension mismatch.
+
+Also on 2026-11-21: CoreML cannot build the u2net graph (`model_builder.cc:1129 SaveModel Saving the CoreML model failed`). Every worker creates its session with the preferred provider list and falls back to CPU once, on a create failure or a first-run failure. The worker logs one line with the model id and the provider that failed, and reports the provider it actually used. Matting, upscale and the SAM encoder share that path.
+
 ## Deferred on purpose
 
 | Item | Why not now | Bring it back when |

@@ -2,9 +2,10 @@ import 'server-only'
 
 import { clamp } from 'lodash-es'
 
+import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
-import type { MattingExecutor, MattingMask } from './engine'
+import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
 
 /**
  * Tests and e2e run without the model pack, the runtime or the network.
@@ -44,7 +45,16 @@ export function mockMask(input: PixelBuffer): MattingMask {
   return { width, height, data: mask }
 }
 
+const mockModelInfo: MattingModelInfo = {
+  width: MATTING_DYNAMIC_SIDE_PX,
+  height: MATTING_DYNAMIC_SIDE_PX,
+  epUsed: 'mock',
+}
+
 export const mockMattingExecutor: MattingExecutor = {
+  async modelInfo(): Promise<MattingModelInfo> {
+    return mockModelInfo
+  },
   async runMask(input: PixelBuffer): Promise<MattingMask> {
     return mockMask(input)
   },

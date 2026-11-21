@@ -2,9 +2,11 @@ import { parentPort } from 'node:worker_threads'
 
 import * as ort from 'onnxruntime-node'
 
+import { createSession, cpuOptions, modelInputSize, runWithFallback } from '../onnx/session.mjs'
+
 const DEFAULT_IDLE_MS = 300_000
 
-let session = null
+let active = null
 let sessionPath = null
 let idleTimer = null
 
@@ -17,7 +19,7 @@ function sessionOptions() {
     return { executionProviders: ['dml'] }
   }
 
-  return { executionProviders: ['cpu'], enableCpuMemArena: false, enableMemPattern: false }
+  return cpuOptions()
 }
 
 /**
@@ -25,14 +27,14 @@ function sessionOptions() {
  * The worker process stays alive, so the next run loads again.
  */
 async function releaseSession() {
-  const current = session
+  const current = active
 
-  session = null
+  active = null
   sessionPath = null
 
   if (!current) return
 
-  await current.release()
+  await current.session.release()
 }
 
 function clearIdleTimer() {
@@ -54,19 +56,26 @@ function armIdleTimer(idleMs) {
   idleTimer.unref()
 }
 
-async function openSession(modelPath) {
-  if (session && sessionPath === modelPath) return session
+async function openSession(modelPath, forceCpu) {
+  if (active && sessionPath === modelPath && (!forceCpu || active.epUsed === 'cpu')) {
+    return active
+  }
 
   await releaseSession()
 
-  session = await ort.InferenceSession.create(modelPath, sessionOptions())
+  active = await createSession({
+    ort,
+    modelPath,
+    options: forceCpu ? cpuOptions() : sessionOptions(),
+    tool: 'matting',
+  })
   sessionPath = modelPath
 
-  return session
+  return active
 }
 
 /**
- * RMBG-1.4 expects RGB scaled by 255, mean 0.5 and unit deviation.
+ * Input tensor is NCHW float32 with RGB centered at 0.5.
  */
 function toTensor(input) {
   const plane = input.width * input.height
@@ -130,39 +139,88 @@ function maskShape(tensor) {
   return { width, height }
 }
 
+async function inferMask(message, modelState) {
+  const inputName = modelState.session.inputNames[0]
+
+  if (!inputName) {
+    throw new Error('The matting model has no input')
+  }
+
+  const outputs = await modelState.session.run({ [inputName]: toTensor(message) })
+  const output = Object.values(outputs)[0]
+
+  if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
+    throw new Error('The matting model returned no float mask')
+  }
+
+  const { width, height } = maskShape(output)
+
+  return { width, height, data: maskFromTensor(output).buffer }
+}
+
 async function runMask(message) {
   clearIdleTimer()
 
   try {
-    const active = await openSession(message.modelPath)
-    const inputName = active.inputNames[0]
+    const { value, epUsed } = await runWithFallback({
+      tool: 'matting',
+      modelPath: message.modelPath,
+      open: (forceCpu) => {
+        return openSession(message.modelPath, forceCpu)
+      },
+      run: (modelState) => {
+        return inferMask(message, modelState)
+      },
+      close: releaseSession,
+    })
 
-    if (!inputName) {
-      throw new Error('The matting model has no input')
-    }
-
-    const outputs = await active.run({ [inputName]: toTensor(message) })
-    const output = Object.values(outputs)[0]
-
-    if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
-      throw new Error('The matting model returned no float mask')
-    }
-
-    const { width, height } = maskShape(output)
-    const data = maskFromTensor(output).buffer
-
-    return { id: message.id, width, height, data }
+    return { type: 'result', id: message.id, ...value, epUsed }
   } finally {
     armIdleTimer(message.idleMs)
   }
 }
 
-parentPort?.on('message', (message) => {
-  if (message.type !== 'mask') return
+async function describeModel(message) {
+  clearIdleTimer()
 
-  runMask(message)
+  try {
+    const modelState = await openSession(message.modelPath, false)
+    const size = modelInputSize(modelState.session, message.fallbackSide)
+
+    return {
+      type: 'meta',
+      id: message.id,
+      width: size.width,
+      height: size.height,
+      epUsed: modelState.epUsed,
+    }
+  } finally {
+    armIdleTimer(message.idleMs)
+  }
+}
+
+function handle(message) {
+  if (message.type === 'describe') {
+    return describeModel(message)
+  }
+
+  if (message.type === 'mask') {
+    return runMask(message)
+  }
+
+  throw new Error(`Unknown matting request ${message.type}`)
+}
+
+parentPort?.on('message', (message) => {
+  handle(message)
     .then((result) => {
-      parentPort?.postMessage({ type: 'result', ...result }, [result.data])
+      if (result.type === 'meta') {
+        parentPort?.postMessage(result)
+
+        return
+      }
+
+      parentPort?.postMessage(result, [result.data])
     })
     .catch((error) => {
       parentPort?.postMessage({

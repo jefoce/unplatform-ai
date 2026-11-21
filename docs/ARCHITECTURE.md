@@ -420,7 +420,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_SEGMENT_DRAG_PX` | 4 | Smallest drag that becomes a segment box |
 | `MASK_UNDO_STEPS` | 50 | Mask snapshots kept for undo |
 | `MATTING_ALPHA_THRESHOLD` | 0.5 | Alpha cut point for the hard edge mode |
-| `MATTING_MODEL_SIDE_PX` | 1024 | Matting model input side |
+| `MATTING_DYNAMIC_SIDE_PX` | 1024 | Matting input side when the model shape is symbolic |
 | `MATTING_SESSION_IDLE_MS` | 300000 | Idle time before the matting session unloads |
 | `MEDIA_WIDTH_RETRY_FRAMES` | 30 | Frames the media width hook retries a zero measurement |
 | `MODEL_CATALOG_TTL_MS` | 60000 | Model catalog cache lifetime |
