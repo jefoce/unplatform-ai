@@ -817,7 +817,7 @@ function formatCandidate(candidate) {
 
 function onnxTotal(files) {
   const onnx = files.filter((file) => {
-    return isOnnxFile(file.path)
+    return isModelFile(file.path)
   })
   const sized = onnx.filter((file) => {
     return file.bytes !== null

@@ -95,7 +95,7 @@ describe('discoverRepo', () => {
       '[models] repo onnx-community/sam2.1-hiera-tiny-ONNX license=apache-2.0 gated=no files=2 http=200',
       '[models]   encoder.onnx 1.0 MB (1048576 bytes)',
       '[models]   encoder.onnx_data 2.0 MB (2097152 bytes)',
-      '[models]   onnx total 1.0 MB (1048576 bytes)',
+      '[models]   onnx total 3.0 MB (3145728 bytes)',
     ])
   })
 

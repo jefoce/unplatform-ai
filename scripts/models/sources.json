@@ -104,22 +104,77 @@
       "id": "realesr-x4plus",
       "role": "upscale",
       "tier": "quality",
-      "resolved": false,
-      "note": "Repo, commit, files and license come from the --discover probe output."
+      "resolved": true,
+      "note": "Vendor-provided export. It must pass the probe before release.",
+      "repo": "AXERA-TECH/Real-ESRGAN",
+      "commit": "45767e2bceb3e624477af4922d31418a7a044bc5",
+      "revision": "45767e2",
+      "files": [
+        {
+          "path": "onnx/realesrgan-x4.onnx",
+          "url": "https://huggingface.co/AXERA-TECH/Real-ESRGAN/resolve/45767e2bceb3e624477af4922d31418a7a044bc5/onnx/realesrgan-x4.onnx",
+          "bytes": 66991363
+        }
+      ],
+      "license": {
+        "id": "BSD-3-Clause-Clear",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause-Clear.txt"
+      }
     },
     {
       "id": "realesr-anime6b",
       "role": "upscale",
       "tier": "anime",
-      "resolved": false,
-      "note": "Repo, commit, files and license come from the --discover probe output."
+      "resolved": true,
+      "repo": "RekluzLabs/realesrgan_anime6b.onnx",
+      "commit": "d5377ec6204295bca15f0a7967579dc5e25e2ae6",
+      "revision": "d5377ec",
+      "files": [
+        {
+          "path": "realesrgan_anime6b.onnx",
+          "url": "https://huggingface.co/RekluzLabs/realesrgan_anime6b.onnx/resolve/d5377ec6204295bca15f0a7967579dc5e25e2ae6/realesrgan_anime6b.onnx",
+          "bytes": 18352469
+        }
+      ],
+      "license": {
+        "id": "BSD-3-Clause",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt"
+      }
     },
     {
       "id": "sam2-base",
       "role": "segment",
       "tier": "balanced",
-      "resolved": false,
-      "note": "Repo, commit, files and license come from the --discover probe output."
+      "resolved": true,
+      "repo": "onnx-community/sam2.1-hiera-base-plus-ONNX",
+      "commit": "bab18593f44e652f04cf18b60b3690f60e8996b0",
+      "revision": "bab1859",
+      "files": [
+        {
+          "path": "onnx/vision_encoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/vision_encoder.onnx",
+          "bytes": 702836
+        },
+        {
+          "path": "onnx/vision_encoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/vision_encoder.onnx_data",
+          "bytes": 305746496
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/prompt_encoder_mask_decoder.onnx",
+          "bytes": 213114
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/prompt_encoder_mask_decoder.onnx_data",
+          "bytes": 20958208
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/facebookresearch/sam2/main/LICENSE"
+      }
     }
   ]
 }
