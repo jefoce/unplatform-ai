@@ -14,8 +14,8 @@ import { constants as zlibConstants, zstdCompressSync, zstdDecompressSync } from
 
 const DEFAULT_MODELS_DIR = '/Volumes/ram/upai-models'
 const DEFAULT_REPO = 'jefoce/unplatform-ai'
-const DEFAULT_TAG = 'models-V1'
-const RELEASE_TITLE = 'Models v1'
+const DEFAULT_TAG = 'models-v1'
+const RELEASE_TITLE = 'Models V1'
 const ARCHIVE_SUFFIX = '.tar.zst'
 const BLOCK = 512
 const ZSTD_LEVEL = 22 // zstd's highest level, the archive hash must stay stable
@@ -238,7 +238,7 @@ function printHelp() {
   --skip-download     Package files already under the models dir
   --no-upload         Package but skip the GitHub release
   --upload            Upload into the draft release (default)
-  --update-notes      Rewrite the draft notes from the manifest and exit
+  --update-notes      Rewrite the draft notes and title from the manifest and exit
   --rebuild-manifest  Rebuild dist/manifest.json from the release assets and sources.json
   --delete-asset <name>  Delete one asset from the draft release
   --emit-app-manifest <path>  Write the compact app model manifest to <path>
@@ -839,7 +839,7 @@ function editNotes(params) {
   const { repo, tag, notesFile } = params
   const edited = spawnSync(
     'gh',
-    ['release', 'edit', tag, '--repo', repo, '--notes-file', notesFile],
+    ['release', 'edit', tag, '--repo', repo, '--notes-file', notesFile, '--title', RELEASE_TITLE],
     {
       stdio: 'inherit',
     },

@@ -47,13 +47,13 @@ describe('manifest merge', () => {
 
     await writeManifest({
       outDir,
-      tag: 'models-V1',
+      tag: 'models-v1',
       models: [makeManifest('realesr-x4v3', 'upscale', 'fast')],
     })
 
     const target = await writeManifest({
       outDir,
-      tag: 'models-V1',
+      tag: 'models-v1',
       models: [makeManifest('u2net', 'matting', 'fast')],
     })
 
@@ -121,7 +121,7 @@ describe('release notes', () => {
 
     const target = await writeReleaseNote({
       outDir,
-      tag: 'models-V1',
+      tag: 'models-v1',
       models: [
         makeManifest('realesr-x4v3', 'upscale', 'fast'),
         makeManifest('u2net', 'matting', 'fast'),
@@ -129,6 +129,9 @@ describe('release notes', () => {
     })
 
     const notes = fs.readFileSync(target, 'utf8')
+
+    expect(notes).toContain('# Models V1')
+    expect(notes).toContain('Model archives for the built-in tools, tag `models-v1`.')
 
     expect(notes).toContain(
       '| realesr-x4v3 | abc1234 | fast | upscale | realesr-x4v3-abc1234.tar.zst 2.0 MB (2097152 bytes) | MIT |',

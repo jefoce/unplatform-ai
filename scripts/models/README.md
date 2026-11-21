@@ -18,10 +18,10 @@ node scripts/models/package-models.mjs
 
 The run downloads each resolved model and license to `$UPAI_MODELS_DIR/downloads`,
 writes `<id>-<rev>.tar.zst` archives and `manifest.json` to `$UPAI_MODELS_DIR/dist`,
-then creates or fills the draft `models-V1` release. Use `--skip-download` to package
+then creates or fills the draft `models-v1` release. Use `--skip-download` to package
 what is already on disk and `--no-upload` to stop before GitHub. The release notes
 list every model in `manifest.json` and are rewritten before each upload.
-`--update-notes` repairs the current draft from that manifest without packaging.
+`--update-notes` repairs the current draft notes and title from that manifest without packaging.
 
 The release lookup runs `gh release view <tag> --repo <repo> --json tagName,isDraft,assets`.
 A nonzero exit counts as absent only when gh says `release not found`, and the run prints
@@ -41,4 +41,3 @@ a model without a floor, and it uses the rebuilt manifest when both flags run to
 
 `--dir`, `--release-repo` and `--tag` override `UPAI_MODELS_DIR`, `UPAI_MODELS_REPO` and
 `UPAI_MODELS_TAG`. Sources with `"resolved": false` are skipped.
-The tag casing is part of the download URL and must match the release exactly.
