@@ -10,7 +10,7 @@ import { seedImage } from '../lib/server.mjs'
 const WAIT_MS = 20_000
 
 function version(params) {
-  const { id, parentId, label, file, width, height } = params
+  const { id, parentId, label, file, width, height, hasAlpha = false } = params
 
   return {
     id,
@@ -19,7 +19,7 @@ function version(params) {
     file,
     width,
     height,
-    hasAlpha: false,
+    hasAlpha,
     label,
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
@@ -78,10 +78,11 @@ async function seedStack(server) {
       version({
         id: thirdId,
         parentId: secondId,
-        label: 'Remove background',
+        label: 'Cut out',
         file: `edits/${record.id}/${thirdFile}`,
         width: output.width,
         height: output.height,
+        hasAlpha: true,
       }),
     ],
   }
@@ -148,6 +149,25 @@ async function editStack(context) {
 
     if (hiddenThumbs.length > 0) {
       throw new Error(`Version thumbs hidden without hover: ${JSON.stringify(hiddenThumbs)}`)
+    }
+
+    const thumbSources = await driver.evaluate(`(() => {
+      const node = (id) => {
+        return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-version-thumb] img')
+      }
+
+      return {
+        cutout: node('${seeded.thirdId}')?.getAttribute('src') ?? '',
+        sharp: node('${seeded.secondId}')?.getAttribute('src') ?? '',
+      }
+    })()`)
+
+    if (!thumbSources.cutout.includes('blur=1')) {
+      throw new Error(`The Cut out thumb is not blurred: ${JSON.stringify(thumbSources)}`)
+    }
+
+    if (thumbSources.sharp.includes('blur=1')) {
+      throw new Error(`The Upscale thumb must stay sharp: ${JSON.stringify(thumbSources)}`)
     }
 
     const coverBeforeClick = (await server.api(`/api/edits/${seeded.record.id}`)).coverId
@@ -235,7 +255,9 @@ async function editStack(context) {
       'the detached card',
     )
 
-    console.log(`edit-stack ${String(width)}: badge, cover, export and detach passed`)
+    console.log(
+      `edit-stack ${String(width)}: badge, cover, export, detach and blurred thumbs passed`,
+    )
   } finally {
     await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
   }
