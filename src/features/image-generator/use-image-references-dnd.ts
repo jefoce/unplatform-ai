@@ -18,14 +18,22 @@ import { dragStartSize, moveOrder } from '@/features/generator/references/drag-o
 
 import { useImageGeneratorStore } from './store'
 
-/** Drag state and live reorder handler for the image reference chips. */
+/**
+ * Drag state and live reorder handler for the image reference chips.
+ */
 export function useImageReferencesDnd() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [activeSize, setActiveSize] = useState<PixelSize | null>(null)
   const [previewOrder, setPreviewOrder] = useState<string[] | null>(null)
 
+  const isMaskMode = useImageGeneratorStore((state) => {
+    return !isNil(state.maskPrimaryImageId)
+  })
+
   const references = useImageGeneratorStore((state) => {
-    return state.references
+    const list = isMaskMode ? state.maskRefIds : state.references
+
+    return list
   })
 
   const sensors = useSensors(
@@ -80,11 +88,19 @@ export function useImageReferencesDnd() {
 
       const final = moveOrder({ orderNow, activeId: String(active.id), overId: over?.id })
 
-      if (!isEqual(final, references)) {
-        useImageGeneratorStore.setState({ references: final })
+      if (isEqual(final, references)) {
+        return
       }
+
+      if (isMaskMode) {
+        useImageGeneratorStore.setState({ maskRefIds: final })
+
+        return
+      }
+
+      useImageGeneratorStore.setState({ references: final })
     },
-    [previewOrder, references],
+    [isMaskMode, previewOrder, references],
   )
 
   return {

@@ -1,25 +1,35 @@
 'use client'
 
-import { type MouseEvent } from 'react'
+import { type MouseEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
+import { isNonEmptyString } from '@/core/guards'
 import { currentSrc, pauseAudio } from '@/lib/audio-player'
 import { cn } from '@/lib/cn'
+import { Tooltip } from '@/ui/Tooltip'
 
 interface ReferenceRemoveButtonProps {
   label: string
   audioSrc: string
   isAudio: boolean
   overlayClass: string
+  isDisabled?: boolean
+  disabledHint?: string
   onRemove: () => void
 }
 
-/** Remove control for a reference tile, pausing its audio when playing. */
+/**
+ * Remove control for a reference tile, pausing its audio when playing.
+ */
 export function ReferenceRemoveButton(props: ReferenceRemoveButtonProps) {
-  const { label, audioSrc, isAudio, overlayClass } = props
+  const { label, audioSrc, isAudio, overlayClass, isDisabled, disabledHint } = props
 
   const handleRemoveClick = (event: MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation()
+
+    if (isDisabled === true) {
+      return
+    }
 
     if (isAudio && currentSrc() === audioSrc) {
       pauseAudio()
@@ -28,17 +38,27 @@ export function ReferenceRemoveButton(props: ReferenceRemoveButtonProps) {
     props.onRemove()
   }
 
-  return (
+  const button = (
     <button
       type="button"
       onClick={handleRemoveClick}
       aria-label={`Remove ${label}`}
+      aria-disabled={isDisabled}
       className={cn(
         'absolute -top-2 -right-2 z-20 size-4 items-center justify-center rounded-md border border-line bg-surface-2 text-fg',
         overlayClass,
+        isDisabled === true && 'cursor-not-allowed opacity-40',
       )}
     >
       <X size={8} />
     </button>
   )
+
+  let content: ReactNode = button
+
+  if (isDisabled === true && isNonEmptyString(disabledHint)) {
+    content = <Tooltip content={disabledHint}>{button}</Tooltip>
+  }
+
+  return content
 }

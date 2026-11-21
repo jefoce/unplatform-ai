@@ -21,6 +21,7 @@ import { useImageGeneratorStore } from './store'
 import { useImageEstimate } from './use-image-estimate'
 import { useImageSubmit } from './use-image-submit'
 import { useImageUploadsRefresh } from './use-image-uploads-refresh'
+import { useMaskPrimaryRequest } from './use-mask-primary-request'
 
 interface PromptErrorParams {
   providerReason: string | null
@@ -51,11 +52,15 @@ interface ImagePromptBarProps {
   activeCount: number
 }
 
-/** Floating bottom-center prompt bar for the image workspace. */
+/**
+ * Floating bottom-center prompt bar for the image workspace.
+ */
 /* eslint-disable-next-line max-lines-per-function -- one prompt bar owns its draft, estimate and gate */
 export function ImagePromptBar(props: ImagePromptBarProps) {
   const { activeCount } = props
   const barRef = useRef<HTMLDivElement>(null)
+
+  useMaskPrimaryRequest()
 
   useEffect(() => {
     const element = barRef.current
@@ -79,11 +84,19 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
         background: state.background,
         seed: state.seed,
         references: state.references,
+        maskPrimaryImageId: state.maskPrimaryImageId,
+        maskRefIds: state.maskRefIds,
       }
     }),
   )
 
-  const isUploadsLoading = useImageUploadsRefresh(draft.references)
+  const referenceIds = [...draft.references, ...draft.maskRefIds]
+
+  if (!isNil(draft.maskPrimaryImageId)) {
+    referenceIds.push(draft.maskPrimaryImageId)
+  }
+
+  const isUploadsLoading = useImageUploadsRefresh(referenceIds)
 
   const preset = currentImagePreset(draft.presetId)
   const input = { ...draft }

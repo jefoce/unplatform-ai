@@ -19,6 +19,8 @@ interface ReferenceThumbProps {
   note?: string
   compact?: boolean
   isUploadsLoading?: boolean
+  isRemoveDisabled?: boolean
+  removeHint?: string
   onOpenPreview?: () => void
   onRemove: () => void
 }
@@ -204,7 +206,9 @@ function thumbText(params: ThumbTextParams): ThumbText {
   }
 }
 
-/** One reference tile with preview and remove. Sorting lives in the wrapper. */
+/**
+ * One reference tile with preview and remove. Sorting lives in the wrapper.
+ */
 export function ReferenceThumb(props: ReferenceThumbProps) {
   const {
     upload,
@@ -274,6 +278,8 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
           audioSrc={audioSrc}
           isAudio={isAudio}
           overlayClass={overlayClass}
+          isDisabled={props.isRemoveDisabled}
+          disabledHint={props.removeHint}
           onRemove={props.onRemove}
         />
       </div>

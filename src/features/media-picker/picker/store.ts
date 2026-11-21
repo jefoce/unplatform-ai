@@ -14,7 +14,9 @@ export type PickerCandidate = Pick<UploadItem, 'id' | 'kind'>
 
 export type PickerGenerationMode = 'none' | 'image' | 'video' | 'both'
 
-/** One saved generation output a picker tab can offer. */
+/**
+ * One saved generation output a picker tab can offer.
+ */
 export interface PickerOutputCandidate {
   recordId: string
   outputId: string | null
@@ -22,7 +24,9 @@ export interface PickerOutputCandidate {
   favorite: boolean
 }
 
-/** Callbacks a caller supplies to make generation tabs selectable. */
+/**
+ * Callbacks a caller supplies to make generation tabs selectable.
+ */
 export interface PickerOutputMode {
   canAdd?: (item: PickerOutputCandidate) => string | null
   onToggle?: (item: PickerOutputCandidate) => void
@@ -47,6 +51,15 @@ export interface PickerPickMode {
 
 export type PickerMode = PickerToggleMode | PickerPickMode
 
+/**
+ * Active refs shown in the right-hand strip while a mask is composed.
+ */
+export interface PickerStrip {
+  label: string
+  useSelectedIds: () => string[]
+  useUploadsById: () => UploadsById
+}
+
 export interface PickerRequest {
   id: number
 
@@ -59,6 +72,7 @@ export interface PickerRequest {
   /** Which generation tabs to show. Derived from kinds when omitted. */
   generations?: PickerGenerationMode
   output?: PickerOutputMode
+  strip?: PickerStrip
 
   /** Region that keeps the picker open, not the clicked control. */
   anchor: HTMLElement | null
@@ -70,7 +84,9 @@ export interface PickerRequest {
   width?: 'anchor' | 'default'
 }
 
-/** Generation tabs to show, defaulting from the requested media kinds. */
+/**
+ * Generation tabs to show, defaulting from the requested media kinds.
+ */
 export function pickerGenerations(
   request: Pick<PickerRequest, 'generations' | 'kinds'>,
 ): PickerGenerationMode {
@@ -87,7 +103,9 @@ export function pickerGenerations(
   return 'image'
 }
 
-/** Picker extensions from preset reference formats, ignoring kinds without a list. */
+/**
+ * Picker extensions from preset reference formats, ignoring kinds without a list.
+ */
 export function extensionsFromLimits(
   limits: PresetReferenceLimits | undefined,
 ): KindExtensions | undefined {
@@ -120,7 +138,9 @@ interface MediaPickerState {
   setOutputUpload: (key: string, uploadId: string | null) => void
 }
 
-/** Stable key for one generation output across picker tabs. */
+/**
+ * Stable key for one generation output across picker tabs.
+ */
 export function outputKey(item: PickerOutputCandidate): string {
   return `${item.recordKind}:${item.recordId}:${item.outputId ?? ''}`
 }
@@ -159,12 +179,16 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
   }
 })
 
-/** Opens the shared picker, keeping the request when the same opener is already open. */
+/**
+ * Opens the shared picker, keeping the request when the same opener is already open.
+ */
 export function openMediaPicker(request: PickerInput): void {
   useMediaPickerStore.getState().open(request)
 }
 
-/** Closes the picker without picking. */
+/**
+ * Closes the picker without picking.
+ */
 export function closeMediaPicker(): void {
   useMediaPickerStore.getState().close()
 }

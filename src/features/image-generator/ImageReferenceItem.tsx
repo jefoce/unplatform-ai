@@ -12,18 +12,27 @@ function availablePreviewActions(): ActionKey[] {
   return ['remove', 'replace']
 }
 
+function noPreviewActions(): ActionKey[] {
+  return []
+}
+
 interface ImageReferenceItemProps {
   id: string
   upload?: UploadItem
   isUploadsLoading?: boolean
+  isMaskExtra?: boolean
 }
 
-/** One sortable image reference with preview, replace and remove. */
+/**
+ * One sortable image reference with preview, replace and remove.
+ */
 export function ImageReferenceItem(props: ImageReferenceItemProps) {
-  const { id, upload, isUploadsLoading } = props
+  const { id, upload, isUploadsLoading, isMaskExtra = false } = props
 
   const references = useImageGeneratorStore((state) => {
-    return state.references
+    const list = isMaskExtra ? state.maskRefIds : state.references
+
+    return list
   })
 
   const uploadsById = useImageGeneratorStore((state) => {
@@ -31,7 +40,9 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
   })
 
   const removeReference = useImageGeneratorStore((state) => {
-    return state.removeReference
+    const remove = isMaskExtra ? state.removeMaskRef : state.removeReference
+
+    return remove
   })
 
   const handleRemove = (): void => {
@@ -48,6 +59,9 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
     openImageReplacePicker(id)
   }
 
+  const available = isMaskExtra ? noPreviewActions : availablePreviewActions
+  const removeHint = isMaskExtra ? 'Remove in Mask' : undefined
+
   const handlePreview = (): void => {
     const items = referenceUploads(references, uploadsById)
 
@@ -62,7 +76,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       actions: {
         remove: handleRemoveAction,
         replace: handleReplace,
-        available: availablePreviewActions,
+        available,
       },
     })
   }
@@ -73,6 +87,8 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       upload={upload}
       className="size-16 shrink-0"
       isUploadsLoading={isUploadsLoading}
+      isRemoveDisabled={isMaskExtra}
+      removeHint={removeHint}
       onOpenPreview={handlePreview}
       onRemove={handleRemove}
     />

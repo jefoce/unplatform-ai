@@ -1,9 +1,19 @@
+import { isNil } from 'lodash-es'
+
 import type { ImageSubmitBody } from '@/core/api/image'
+import { findImagePreset } from '@/core/presets/image'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 
-/** Picks only the input fields, never the store's uploads or action functions. */
+import { isImageMaskCapable } from './preset'
+
+/**
+ * Picks only the input fields, never the store's uploads or action functions.
+ */
 export function imageInputFromState(state: ImageGenerationInput): ImageSubmitBody {
-  return {
+  const preset = findImagePreset(state.presetId)
+  const hasMask = !isNil(preset) && isImageMaskCapable(preset)
+
+  const body: ImageSubmitBody = {
     presetId: state.presetId,
     prompt: state.prompt,
     count: state.count,
@@ -14,4 +24,11 @@ export function imageInputFromState(state: ImageGenerationInput): ImageSubmitBod
     references: [...state.references],
     seed: state.seed,
   }
+
+  if (hasMask) {
+    body.maskPrimaryImageId = state.maskPrimaryImageId ?? null
+    body.maskRefIds = [...(state.maskRefIds ?? [])]
+  }
+
+  return body
 }

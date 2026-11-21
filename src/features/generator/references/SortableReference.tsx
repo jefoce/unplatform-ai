@@ -15,11 +15,15 @@ interface SortableReferenceProps {
   note?: string
   className?: string
   isUploadsLoading?: boolean
+  isRemoveDisabled?: boolean
+  removeHint?: string
   onOpenPreview?: () => void
   onRemove: () => void
 }
 
-/** Grid cell that owns the sort transform and pointer/keyboard listeners. */
+/**
+ * Grid cell that owns the sort transform and pointer/keyboard listeners.
+ */
 export function SortableReference(props: SortableReferenceProps) {
   const { id, upload, label, note } = props
 
@@ -51,6 +55,8 @@ export function SortableReference(props: SortableReferenceProps) {
         label={label}
         note={note}
         isUploadsLoading={props.isUploadsLoading}
+        isRemoveDisabled={props.isRemoveDisabled}
+        removeHint={props.removeHint}
         onOpenPreview={props.onOpenPreview}
         onRemove={props.onRemove}
       />

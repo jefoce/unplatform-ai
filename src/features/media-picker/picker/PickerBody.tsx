@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import { fetchFolders } from '@/lib/api/folders'
@@ -10,6 +11,7 @@ import { AddFolderDialog } from '../folders/AddFolderDialog'
 import { useFolderBrowse } from '../folders/use-folder-browse'
 import { pickerTabList } from './picker-tab-list'
 import { PickerContent } from './PickerContent'
+import { PickerSelectedStrip } from './PickerSelectedStrip'
 import { PickerTabs } from './PickerTabs'
 import { closeMediaPicker, type PickerRequest } from './store'
 import { usePauseAudioOnUnmount } from './use-pause-audio'
@@ -20,7 +22,9 @@ interface PickerBodyProps {
   request: PickerRequest
 }
 
-/** Picker contents, remounted per request so state starts fresh. */
+/**
+ * Picker contents, remounted per request so state starts fresh.
+ */
 export function PickerBody(props: PickerBodyProps) {
   const { request } = props
   const [activeTab, setActiveTab] = useState('uploads')
@@ -65,18 +69,22 @@ export function PickerBody(props: PickerBodyProps) {
           onDisconnectFolder={foldersState.handleDisconnect}
         />
 
-        <div
-          className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl glass-control"
-          data-landmark="picker-content"
-        >
-          <PickerContent
-            request={request}
-            activeTab={activeTab}
-            activeFolder={activeFolder}
-            upload={upload}
-            folderSub={folderSub}
-            onFolderNavigate={handleNavigate}
-          />
+        <div className="mt-2 flex min-h-0 flex-1 gap-2 overflow-hidden">
+          <div
+            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl glass-control"
+            data-landmark="picker-content"
+          >
+            <PickerContent
+              request={request}
+              activeTab={activeTab}
+              activeFolder={activeFolder}
+              upload={upload}
+              folderSub={folderSub}
+              onFolderNavigate={handleNavigate}
+            />
+          </div>
+
+          {!isNil(request.strip) && <PickerSelectedStrip strip={request.strip} />}
         </div>
       </div>
 

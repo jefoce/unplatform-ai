@@ -10,7 +10,7 @@ import type {
 } from '@/core/presets/image/types'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 
-import { imageReferenceMax } from './preset'
+import { imageMaskRefMax, imageReferenceMax, isImageMaskCapable } from './preset'
 
 export interface ImageDefaults {
   count: number
@@ -27,7 +27,9 @@ interface KeepOptionParams<T extends string> {
   fallback: T | null
 }
 
-/** Keeps a listed value, resets the rest, and hides the control when absent. */
+/**
+ * Keeps a listed value, resets the rest, and hides the control when absent.
+ */
 function keepOption<T extends string>(params: KeepOptionParams<T>): T | null {
   const { options, value, fallback } = params
 
@@ -46,7 +48,9 @@ function keepOption<T extends string>(params: KeepOptionParams<T>): T | null {
   return value
 }
 
-/** Control defaults from the preset, with count independent of the native n. */
+/**
+ * Control defaults from the preset, with count independent of the native n.
+ */
 export function imageDefaults(preset: ImagePreset): ImageDefaults {
   return {
     count: 1,
@@ -58,15 +62,24 @@ export function imageDefaults(preset: ImagePreset): ImageDefaults {
   }
 }
 
-/** Keeps the draft values the next preset supports and keeps references in its cap. */
+/**
+ * Keeps the draft values the next preset supports and keeps references in its cap.
+ */
 export function imageDraftForPreset(
   draft: ImageGenerationInput,
   preset: ImagePreset,
 ): ImageGenerationInput {
   const hasAspectRatio = preset.aspectRatios.includes(draft.aspectRatio)
   const aspectRatio = hasAspectRatio ? draft.aspectRatio : preset.defaultAspectRatio
+  const isMaskCapable = isImageMaskCapable(preset)
 
   const seed = preset.seed ? draft.seed : null
+
+  let maskPrimaryImageId: string | null = null
+
+  if (isMaskCapable) {
+    maskPrimaryImageId = draft.maskPrimaryImageId ?? null
+  }
 
   return {
     presetId: preset.id,
@@ -89,11 +102,15 @@ export function imageDraftForPreset(
       fallback: preset.defaultBackground,
     }),
     references: draft.references.slice(0, imageReferenceMax(preset)),
+    maskPrimaryImageId,
+    maskRefIds: (draft.maskRefIds ?? []).slice(0, imageMaskRefMax(preset)),
     seed,
   }
 }
 
-/** Keeps the stepper inside the contract bounds. */
+/**
+ * Keeps the stepper inside the contract bounds.
+ */
 export function clampImageCount(count: number): number {
   if (!Number.isFinite(count)) {
     return 1

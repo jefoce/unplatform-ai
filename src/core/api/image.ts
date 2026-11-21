@@ -54,18 +54,30 @@ export type ImageBatchBody = z.infer<typeof ImageBatchSchema>
 export const ImageSubmitSchema = ImageInputSchema.extend({
   prompt: z.string(),
   references: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX),
+  maskPrimaryImageId: z.uuid().nullable().optional(),
+  maskRefIds: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX).optional(),
 }).strict()
 
 export type ImageSubmitBody = z.infer<typeof ImageSubmitSchema>
 
-export const ImageEstimateSchema = ImageSubmitSchema.omit({ prompt: true, seed: true })
+export const ImageEstimateSchema = ImageSubmitSchema.omit({
+  prompt: true,
+  seed: true,
+  maskPrimaryImageId: true,
+  maskRefIds: true,
+})
   .extend({ promptChars: z.number().int().min(0) })
   // The estimate stays tolerant: only the submit boundary rejects extra fields.
   .strip()
 
 export type ImageEstimateBody = z.infer<typeof ImageEstimateSchema>
 
-/** Estimate request body: every billed input field, the prompt as a length. */
+/**
+ * Estimate request body: every billed input field, the prompt as a length.
+ */
 export function imageEstimateBody(input: ImageGenerationInput): ImageEstimateBody {
-  return { ...omit(input, ['prompt', 'seed']), promptChars: input.prompt.length }
+  return {
+    ...omit(input, ['prompt', 'seed', 'maskPrimaryImageId', 'maskRefIds']),
+    promptChars: input.prompt.length,
+  }
 }

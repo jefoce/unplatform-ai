@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { ImagePlus } from 'lucide-react'
 
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
@@ -9,11 +8,10 @@ import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
 import { PromptField } from '@/features/generator/prompt/PromptField'
 import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
-import { BAR_ICON_CLASSES } from '@/ui/Chip'
 
-import { openReferencePicker } from './image-picker'
 import { imagePickerModels } from './image-picker-models'
 import { ImageCountStepper } from './ImageCountStepper'
+import { ImagePromptAddButtons } from './ImagePromptAddButtons'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
 import { useImageGeneratorStore } from './store'
 import { useClearImageDraft } from './use-clear-image-draft'
@@ -26,7 +24,9 @@ interface ImagePromptControlsProps {
 
 const CONTROLS_CLASSES = 'flex min-w-0 items-center gap-1 overflow-x-auto'
 
-/** Prompt field and scrolling settings row beside the generate button. */
+/**
+ * Prompt field and scrolling settings row beside the generate button.
+ */
 export function ImagePromptControls(props: ImagePromptControlsProps) {
   const { preset } = props
 
@@ -93,16 +93,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
       </div>
 
       <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
-        <button
-          type="button"
-          data-add-reference
-          data-landmark="image-add-reference"
-          aria-label="Add references"
-          onClick={openReferencePicker}
-          className={BAR_ICON_CLASSES}
-        >
-          <ImagePlus size={14} aria-hidden />
-        </button>
+        <ImagePromptAddButtons preset={preset} />
 
         <ClearDraftButton variant="bar" isDisabled={clear.isDisabled} onClear={clear.clear} />
 

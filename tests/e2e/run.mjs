@@ -17,6 +17,7 @@ import { landmarkCases } from './cases/landmarks.mjs'
 import { layoutCases } from './cases/layout.mjs'
 import { likeCases } from './cases/like.mjs'
 import { maskCases } from './cases/mask.mjs'
+import { maskModeCases } from './cases/mask-mode.mjs'
 import { mattingCases } from './cases/matting.mjs'
 import { menuCases } from './cases/menu.mjs'
 import { modelsCases } from './cases/models.mjs'
@@ -65,6 +66,7 @@ const CASES = [
   ...likeCases,
   ...mattingCases,
   ...maskCases,
+  ...maskModeCases,
   ...failureCases,
   ...selectionCases,
   ...sessionCases,

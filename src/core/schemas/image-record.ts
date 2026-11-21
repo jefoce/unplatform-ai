@@ -78,6 +78,8 @@ export const ImageInputSchema = z.object({
   quality: z.enum(IMAGE_QUALITIES).nullable(),
   background: z.enum(IMAGE_BACKGROUNDS).nullable(),
   references: z.array(z.string()),
+  maskPrimaryImageId: z.string().nullable().optional(),
+  maskRefIds: z.array(z.string()).optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 

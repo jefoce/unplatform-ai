@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ImagePromptControls } from '@/features/image-generator/ImagePromptControls'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { Observer } from './helpers/history'
@@ -66,7 +67,11 @@ beforeEach(() => {
     resolution: '1K',
     quality: null,
     background: null,
+    maskPrimaryImageId: null,
+    maskRefIds: [],
   })
+
+  closeMediaPicker()
 })
 
 afterEach(() => {
@@ -86,8 +91,9 @@ describe('image bar controls', () => {
       return node.tagName !== 'SPAN'
     })
 
-    expect(controls.length).toBe(7)
-    expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[0])
+    expect(controls.length).toBe(8)
+    expect(screen.getByRole('button', { name: 'Mask' })).toBe(controls[0])
+    expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[1])
     expect(controls).toContain(screen.getByRole('button', { name: 'Random' }))
 
     for (const control of controls) {
@@ -96,5 +102,23 @@ describe('image bar controls', () => {
       expect(control.className).toContain('bg-hover')
       expect(control.className).toContain('text-sm')
     }
+  })
+
+  it('opens the single image picker from the mask button', () => {
+    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mask' }))
+
+    expect(useMediaPickerStore.getState().request?.mode.kind).toBe('pick')
+  })
+
+  it('marks the mask button active while a primary is chosen', () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
+    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+
+    expect(screen.getByRole('button', { name: 'Mask' }).getAttribute('data-mask-active')).toBe(
+      'true',
+    )
   })
 })
