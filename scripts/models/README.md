@@ -8,6 +8,8 @@ node scripts/models/package-models.mjs --list
 node scripts/models/package-models.mjs --discover [term...]
 node scripts/models/package-models.mjs --repo <owner/name>
 node scripts/models/package-models.mjs --rebuild-manifest
+node scripts/models/package-models.mjs --delete-asset <name>
+node scripts/models/package-models.mjs --emit-app-manifest <path>
 node scripts/models/package-models.mjs --update-notes
 node scripts/models/package-models.mjs
 ```
@@ -21,11 +23,21 @@ what is already on disk and `--no-upload` to stop before GitHub. The release not
 list every model in `manifest.json` and are rewritten before each upload.
 `--update-notes` repairs the current draft from that manifest without packaging.
 
-`--rebuild-manifest` reads `gh release view <tag> --repo <repo> --json assets` and rewrites
-`manifest.json` from the release archives plus `sources.json`. Each `<id>-<rev>.tar.zst`
-asset fills the archive name and size, and its GitHub `digest` fills the sha256 when present.
-An asset with no matching source is reported. `--update-notes` uses this rebuilt manifest when
-both flags run together, otherwise it reads `manifest.json`.
+The release lookup runs `gh release view <tag> --repo <repo> --json tagName,isDraft,assets`.
+A nonzero exit counts as absent only when gh says `release not found`, and the run prints
+`release: existing draft` or `release: created`. An existing release is never created twice.
+`--delete-asset <name>` removes one asset from the draft, for a stale archive without the web UI.
+
+`--rebuild-manifest` reads the release assets and rewrites `manifest.json` from them plus
+`sources.json`. Each `<id>-<rev>.tar.zst` asset fills the archive name and size, and its
+GitHub `digest` fills the sha256 when present. An asset with no matching source is reported.
+`--update-notes` uses this rebuilt manifest when both flags run together, otherwise it reads
+`manifest.json`.
+
+`--emit-app-manifest <path>` writes one compact JSON with every manifest model: `id`, `role`,
+`tier`, `archiveUrl` (`https://github.com/<repo>/releases/download/<tag>/<asset>`), `archiveBytes`,
+`archiveSha256`, `license` and `minFreeMemoryMb` from `sources.json`. It prints a warning for
+a model without a floor, and it uses the rebuilt manifest when both flags run together.
 
 `--dir`, `--release-repo` and `--tag` override `UPAI_MODELS_DIR`, `UPAI_MODELS_REPO` and
 `UPAI_MODELS_TAG`. Sources with `"resolved": false` are skipped.

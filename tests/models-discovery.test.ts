@@ -21,7 +21,7 @@ describe('discoverModels', () => {
 
     await discoverModels({
       terms: ['realesrgan'],
-      sources: [{ id: 'realesr-x4plus', resolved: false }],
+      sources: [{ id: 'realesr-x4v3', resolved: false }],
       fetcher: async (input: string | URL | Request) => {
         expect(String(input)).toBe(
           'https://huggingface.co/api/models?search=realesrgan&limit=50&full=true&blobs=true',
@@ -37,7 +37,7 @@ describe('discoverModels', () => {
     expect(lines).toEqual([
       '[models] discover realesrgan http=200 repos=2 candidates=1',
       '[models] a/b downloads=0 license=mit gated=no onnx=m.onnx 1.0 MB (1048576 bytes), m.onnx_data 2.0 MB (2097152 bytes)',
-      '[models] suggest sources.json realesr-x4plus: repo a/b, files m.onnx, m.onnx_data',
+      '[models] suggest sources.json realesr-x4v3: repo a/b, files m.onnx, m.onnx_data',
     ])
   })
 

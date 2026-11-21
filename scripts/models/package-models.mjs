@@ -27,11 +27,12 @@ const FP32_MARKERS = ['fp32', 'float32']
 const QUANTIZED_MARKERS = ['int8', 'uint8', 'quantized', 'q4', 'q8']
 // Each search term points at the sources.json entry a maintainer fills next.
 const DISCOVERY_ENTRIES = {
-  realesrgan: 'realesr-x4plus',
-  'real-esrgan': 'realesr-x4plus',
+  realesrgan: 'realesr-x4v3',
+  'real-esrgan': 'realesr-x4v3',
   anime6b: 'realesr-anime6b',
   'sam2.1': 'sam2-base',
 }
+const RELEASE_NOT_FOUND = 'release not found'
 
 /**
  * Parses flags and environment.
@@ -51,6 +52,8 @@ export function parseArgs(params) {
     upload: true,
     updateNotes: false,
     rebuildManifest: false,
+    deleteAsset: null,
+    emitAppManifest: null,
     selfTest: false,
     help: false,
   }
@@ -112,6 +115,28 @@ export function parseArgs(params) {
 
     if (argument === '--help' || argument === '-h') {
       options.help = true
+      continue
+    }
+
+    if (argument === '--delete-asset') {
+      options.deleteAsset = valueAfter(argv, index, argument)
+      index += 1
+      continue
+    }
+
+    if (argument.startsWith('--delete-asset=')) {
+      options.deleteAsset = inlineValue(argument, '--delete-asset')
+      continue
+    }
+
+    if (argument === '--emit-app-manifest') {
+      options.emitAppManifest = valueAfter(argv, index, argument)
+      index += 1
+      continue
+    }
+
+    if (argument.startsWith('--emit-app-manifest=')) {
+      options.emitAppManifest = inlineValue(argument, '--emit-app-manifest')
       continue
     }
 
@@ -177,6 +202,14 @@ export function parseArgs(params) {
     throw new Error('--only needs a model id')
   }
 
+  if (options.deleteAsset !== null && options.deleteAsset.trim() === '') {
+    throw new Error('--delete-asset needs an asset name')
+  }
+
+  if (options.emitAppManifest !== null && options.emitAppManifest.trim() === '') {
+    throw new Error('--emit-app-manifest needs a path')
+  }
+
   return options
 }
 
@@ -207,6 +240,8 @@ function printHelp() {
   --upload            Upload into the draft release (default)
   --update-notes      Rewrite the draft notes from the manifest and exit
   --rebuild-manifest  Rebuild dist/manifest.json from the release assets and sources.json
+  --delete-asset <name>  Delete one asset from the draft release
+  --emit-app-manifest <path>  Write the compact app model manifest to <path>
   --self-test         Check the deterministic packer on a fake model
   --dir <path>        Models dir, default $UPAI_MODELS_DIR or ${DEFAULT_MODELS_DIR}
   --tag <tag>         Release tag, default $UPAI_MODELS_TAG or ${DEFAULT_TAG}
@@ -248,6 +283,13 @@ function validateSources(sources) {
       if (typeof source[field] !== 'string' || source[field] === '') {
         throw new Error(`${source.id} needs ${field}`)
       }
+    }
+
+    if (
+      source.minFreeMemoryMb !== undefined &&
+      (!Number.isInteger(source.minFreeMemoryMb) || source.minFreeMemoryMb <= 0)
+    ) {
+      throw new Error(`${source.id} has a bad minFreeMemoryMb`)
     }
 
     if (!Array.isArray(source.files) || source.files.length === 0) {
@@ -693,18 +735,30 @@ export function manifestFromAssets(params) {
   return { models, unmatched }
 }
 
-function listReleaseAssets(params) {
+/**
+ * Reads one release with its assets.
+ * Null means absent, and only when gh reports "release not found".
+ */
+function viewRelease(params) {
   const { repo, tag } = params
-  const view = spawnSync('gh', ['release', 'view', tag, '--repo', repo, '--json', 'assets'], {
-    encoding: 'utf8',
-  })
+  const view = spawnSync(
+    'gh',
+    ['release', 'view', tag, '--repo', repo, '--json', 'tagName,isDraft,assets'],
+    { encoding: 'utf8' },
+  )
 
   if (view.error !== undefined) {
     throw new Error(`gh CLI is not available: ${view.error.message}`)
   }
 
   if (view.status !== 0) {
-    throw new Error(`gh release view failed for ${tag}: ${(view.stderr ?? '').trim()}`)
+    const stderr = (view.stderr ?? '').trim()
+
+    if (stderr.toLowerCase().includes(RELEASE_NOT_FOUND)) {
+      return null
+    }
+
+    throw new Error(`gh release view failed for ${tag}: ${stderr || `exit ${view.status}`}`)
   }
 
   const data = JSON.parse(view.stdout)
@@ -713,7 +767,17 @@ function listReleaseAssets(params) {
     throw new Error(`gh release view ${tag} returned no assets`)
   }
 
-  return data.assets
+  return { tagName: data.tagName, isDraft: Boolean(data.isDraft), assets: data.assets }
+}
+
+function listReleaseAssets(params) {
+  const release = viewRelease(params)
+
+  if (release === null) {
+    throw new Error(`release ${params.tag} not found`)
+  }
+
+  return release.assets
 }
 
 async function rebuildManifest(params) {
@@ -792,21 +856,9 @@ function editNotes(params) {
 
 async function uploadArchives(params) {
   const { repo, tag, archivePaths, notesFile, outDir } = params
-  const view = spawnSync(
-    'gh',
-    ['release', 'view', tag, '--repo', repo, '--json', 'isDraft', '--jq', '.isDraft'],
-    {
-      encoding: 'utf8',
-    },
-  )
+  const release = viewRelease({ repo, tag })
 
-  if (view.error !== undefined) {
-    throw new Error(`gh CLI is not available: ${view.error.message}`)
-  }
-
-  if (view.status !== 0) {
-    console.log(`[models] create draft release ${tag}`)
-
+  if (release === null) {
     const created = spawnSync(
       'gh',
       [
@@ -824,11 +876,19 @@ async function uploadArchives(params) {
       { stdio: 'inherit' },
     )
 
+    if (created.error !== undefined) {
+      throw new Error(`gh CLI is not available: ${created.error.message}`)
+    }
+
     if (created.status !== 0) {
       throw new Error(`gh release create failed for ${tag}`)
     }
-  } else if (view.stdout.trim() !== 'true') {
+
+    console.log('release: created')
+  } else if (!release.isDraft) {
     throw new Error(`release ${tag} is published, refusing to change it`)
+  } else {
+    console.log('release: existing draft')
   }
 
   for (const archivePath of archivePaths) {
@@ -849,6 +909,83 @@ async function uploadArchives(params) {
   }
 
   console.log(`gh release edit ${tag} --repo ${repo} --draft=false --prerelease`)
+}
+
+function deleteAsset(params) {
+  const { repo, tag, name } = params
+  const deleted = spawnSync('gh', ['release', 'delete-asset', tag, name, '--repo', repo, '--yes'], {
+    encoding: 'utf8',
+  })
+
+  if (deleted.error !== undefined) {
+    throw new Error(`gh CLI is not available: ${deleted.error.message}`)
+  }
+
+  if (deleted.status !== 0) {
+    throw new Error(`gh release delete-asset failed for ${name}: ${(deleted.stderr ?? '').trim()}`)
+  }
+
+  console.log(`[models] deleted asset ${name}`)
+}
+
+/**
+ * Rows for the app model manifest.
+ * A model without a memory floor keeps a null and is reported by the caller.
+ */
+export function buildAppManifest(params) {
+  const { models, sources, repo, tag } = params
+  const byId = new Map(
+    sources.map((source) => {
+      return [source.id, source]
+    }),
+  )
+  const rows = []
+  const missingFloor = []
+
+  for (const model of models) {
+    const source = byId.get(model.id)
+    const floor = source?.minFreeMemoryMb
+
+    if (!Number.isInteger(floor)) {
+      missingFloor.push(model.id)
+    }
+
+    rows.push({
+      id: model.id,
+      role: model.role,
+      tier: model.tier,
+      archiveUrl: `https://github.com/${repo}/releases/download/${tag}/${model.archive}`,
+      archiveBytes: model.bytes,
+      archiveSha256: model.sha256,
+      license: model.license,
+      minFreeMemoryMb: Number.isInteger(floor) ? floor : null,
+    })
+  }
+
+  return { rows, missingFloor }
+}
+
+async function emitAppManifest(params) {
+  const { options, sources, rebuilt } = params
+  const outDir = path.join(options.modelsDir, 'dist')
+  const manifest = rebuilt ?? (await readManifest(outDir))
+  const tag = manifest.tag ?? options.tag
+  const { rows, missingFloor } = buildAppManifest({
+    models: manifest.models,
+    sources,
+    repo: options.repo,
+    tag,
+  })
+  const target = path.resolve(options.emitAppManifest)
+
+  await fs.mkdir(path.dirname(target), { recursive: true })
+  await fs.writeFile(target, `${JSON.stringify({ models: rows })}\n`)
+
+  for (const id of missingFloor) {
+    console.log(`[models] warning: ${id} has no minFreeMemoryMb, skipped`)
+  }
+
+  console.log(`[models] app manifest ${target} models=${rows.length}`)
 }
 
 function listSources(sources) {
@@ -1256,6 +1393,11 @@ async function main(params = {}) {
     return
   }
 
+  if (options.deleteAsset !== null) {
+    deleteAsset({ repo: options.repo, tag: options.tag, name: options.deleteAsset })
+    return
+  }
+
   if (options.repoLookup !== null) {
     await runRepoLookup({ repoId: options.repoLookup })
     return
@@ -1277,6 +1419,11 @@ async function main(params = {}) {
 
   if (options.rebuildManifest) {
     rebuilt = await rebuildManifest({ sources, options })
+  }
+
+  if (options.emitAppManifest !== null) {
+    await emitAppManifest({ options, sources, rebuilt })
+    return
   }
 
   if (options.updateNotes) {

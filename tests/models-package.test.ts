@@ -284,4 +284,16 @@ describe('parseArgs', () => {
       rebuildManifest: true,
     })
   })
+
+  it('reads the asset delete and app manifest flags', () => {
+    const options = parseArgs({
+      argv: ['--delete-asset', 'stale.tar.zst', '--emit-app-manifest', 'out/models.json'],
+      env: {},
+    })
+
+    expect(options).toMatchObject({
+      deleteAsset: 'stale.tar.zst',
+      emitAppManifest: 'out/models.json',
+    })
+  })
 })

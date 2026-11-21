@@ -4,6 +4,7 @@
       "id": "realesr-x4v3",
       "role": "upscale",
       "tier": "fast",
+      "minFreeMemoryMb": 2048,
       "resolved": true,
       "repo": "CoderViking/realesr-general-x4v3-onnx",
       "commit": "c6a971706797c7502945a2b4c4274fce4900d4ab",
@@ -18,13 +19,14 @@
       ],
       "license": {
         "id": "BSD-3-Clause",
-        "url": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN/master/LICENSE"
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt"
       }
     },
     {
       "id": "sam2-tiny",
       "role": "segment",
       "tier": "fast",
+      "minFreeMemoryMb": 2560,
       "resolved": true,
       "repo": "onnx-community/sam2.1-hiera-tiny-ONNX",
       "commit": "814a066640debee5a91e70aa401fb8e17e030503",
@@ -57,13 +59,14 @@
       ],
       "license": {
         "id": "Apache-2.0",
-        "url": "https://raw.githubusercontent.com/facebookresearch/sam2/main/LICENSE"
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
     {
       "id": "u2net",
       "role": "matting",
       "tier": "fast",
+      "minFreeMemoryMb": 2048,
       "resolved": true,
       "repo": "danielgatis/rembg",
       "commit": "v0.0.0",
@@ -77,13 +80,14 @@
       ],
       "license": {
         "id": "Apache-2.0",
-        "url": "https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE"
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
     {
       "id": "isnet-general-use",
       "role": "matting",
       "tier": "balanced",
+      "minFreeMemoryMb": 2048,
       "resolved": true,
       "repo": "danielgatis/rembg",
       "commit": "v0.0.0",
@@ -97,34 +101,14 @@
       ],
       "license": {
         "id": "Apache-2.0",
-        "url": "https://raw.githubusercontent.com/xuebinqin/DIS/master/LICENSE"
-      }
-    },
-    {
-      "id": "realesr-x4plus",
-      "role": "upscale",
-      "tier": "quality",
-      "resolved": true,
-      "note": "Vendor-provided export. It must pass the probe before release.",
-      "repo": "AXERA-TECH/Real-ESRGAN",
-      "commit": "45767e2bceb3e624477af4922d31418a7a044bc5",
-      "revision": "45767e2",
-      "files": [
-        {
-          "path": "onnx/realesrgan-x4.onnx",
-          "url": "https://huggingface.co/AXERA-TECH/Real-ESRGAN/resolve/45767e2bceb3e624477af4922d31418a7a044bc5/onnx/realesrgan-x4.onnx",
-          "bytes": 66991363
-        }
-      ],
-      "license": {
-        "id": "BSD-3-Clause-Clear",
-        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause-Clear.txt"
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
     {
       "id": "realesr-anime6b",
       "role": "upscale",
       "tier": "anime",
+      "minFreeMemoryMb": 4096,
       "resolved": true,
       "repo": "RekluzLabs/realesrgan_anime6b.onnx",
       "commit": "d5377ec6204295bca15f0a7967579dc5e25e2ae6",
@@ -145,6 +129,7 @@
       "id": "sam2-base",
       "role": "segment",
       "tier": "balanced",
+      "minFreeMemoryMb": 4096,
       "resolved": true,
       "repo": "onnx-community/sam2.1-hiera-base-plus-ONNX",
       "commit": "bab18593f44e652f04cf18b60b3690f60e8996b0",
@@ -173,7 +158,7 @@
       ],
       "license": {
         "id": "Apache-2.0",
-        "url": "https://raw.githubusercontent.com/facebookresearch/sam2/main/LICENSE"
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     }
   ]
