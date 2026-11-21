@@ -21,7 +21,7 @@ describe('buildAppManifest', () => {
       models: [model],
       sources: [{ id: 'demo', minFreeMemoryMb: 2048 }],
       repo: 'me/repo',
-      tag: 'models-v1',
+      tag: 'models-V1',
     })
 
     expect(rows).toEqual([
@@ -29,7 +29,7 @@ describe('buildAppManifest', () => {
         id: 'demo',
         role: 'upscale',
         tier: 'fast',
-        archiveUrl: 'https://github.com/me/repo/releases/download/models-v1/demo-abc1234.tar.zst',
+        archiveUrl: 'https://github.com/me/repo/releases/download/models-V1/demo-abc1234.tar.zst',
         archiveBytes: 2048,
         archiveSha256: 'a'.repeat(64),
         license: 'MIT',
@@ -55,7 +55,7 @@ describe('buildAppManifest', () => {
       models: [model],
       sources: [{ id: 'demo' }],
       repo: 'me/repo',
-      tag: 'models-v1',
+      tag: 'models-V1',
     })
 
     expect(rows).toEqual([expect.objectContaining({ minFreeMemoryMb: null })])

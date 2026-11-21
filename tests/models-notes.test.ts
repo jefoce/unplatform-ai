@@ -47,13 +47,13 @@ describe('manifest merge', () => {
 
     await writeManifest({
       outDir,
-      tag: 'models-v1',
+      tag: 'models-V1',
       models: [makeManifest('realesr-x4v3', 'upscale', 'fast')],
     })
 
     const target = await writeManifest({
       outDir,
-      tag: 'models-v1',
+      tag: 'models-V1',
       models: [makeManifest('u2net', 'matting', 'fast')],
     })
 
@@ -121,7 +121,7 @@ describe('release notes', () => {
 
     const target = await writeReleaseNote({
       outDir,
-      tag: 'models-v1',
+      tag: 'models-V1',
       models: [
         makeManifest('realesr-x4v3', 'upscale', 'fast'),
         makeManifest('u2net', 'matting', 'fast'),

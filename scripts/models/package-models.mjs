@@ -14,7 +14,7 @@ import { constants as zlibConstants, zstdCompressSync, zstdDecompressSync } from
 
 const DEFAULT_MODELS_DIR = '/Volumes/ram/upai-models'
 const DEFAULT_REPO = 'jefoce/unplatform-ai'
-const DEFAULT_TAG = 'models-v1'
+const DEFAULT_TAG = 'models-V1'
 const RELEASE_TITLE = 'Models v1'
 const ARCHIVE_SUFFIX = '.tar.zst'
 const BLOCK = 512

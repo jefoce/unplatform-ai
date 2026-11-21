@@ -187,9 +187,9 @@ describe('manifest', () => {
       },
     ]
 
-    const target = await writeManifest({ outDir, tag: 'models-v1', models })
+    const target = await writeManifest({ outDir, tag: 'models-V1', models })
 
-    expect(JSON.parse(fs.readFileSync(target, 'utf8'))).toEqual({ tag: 'models-v1', models })
+    expect(JSON.parse(fs.readFileSync(target, 'utf8'))).toEqual({ tag: 'models-V1', models })
   })
 })
 
@@ -235,7 +235,7 @@ describe('parseArgs', () => {
     expect(parseArgs({ argv: [], env: {} })).toMatchObject({
       modelsDir: '/Volumes/ram/upai-models',
       repo: 'jefoce/unplatform-ai',
-      tag: 'models-v1',
+      tag: 'models-V1',
       upload: true,
     })
   })
