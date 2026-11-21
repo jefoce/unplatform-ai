@@ -12,7 +12,11 @@ import {
 const MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9.-]*$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
-export const MODEL_DOWNLOAD_HOSTS = ['github.com', 'objects.githubusercontent.com'] as const
+export const MODEL_DOWNLOAD_HOSTS = [
+  'github.com',
+  'release-assets.githubusercontent.com',
+  'objects.githubusercontent.com',
+] as const
 
 const MODEL_DOWNLOAD_HOST_SET = new Set<string>(MODEL_DOWNLOAD_HOSTS)
 
