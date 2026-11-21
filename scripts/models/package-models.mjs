@@ -811,8 +811,6 @@ async function updateNotes(params) {
 export async function writeReleaseNote(params) {
   const { outDir, tag, models } = params
   const lines = [
-    `# ${RELEASE_TITLE}`,
-    '',
     `Model archives for the built-in tools, tag \`${tag}\`.`,
     '',
     '| Model | Revision | Tier | Role | Archive | License |',

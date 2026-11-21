@@ -129,9 +129,15 @@ describe('release notes', () => {
     })
 
     const notes = fs.readFileSync(target, 'utf8')
+    const lines = notes.split('\n')
 
-    expect(notes).toContain('# Models V1')
-    expect(notes).toContain('Model archives for the built-in tools, tag `models-v1`.')
+    expect(lines[0]).toBe('Model archives for the built-in tools, tag `models-v1`.')
+
+    expect(
+      lines.some((line) => {
+        return line.startsWith('# ')
+      }),
+    ).toBe(false)
 
     expect(notes).toContain(
       '| realesr-x4v3 | abc1234 | fast | upscale | realesr-x4v3-abc1234.tar.zst 2.0 MB (2097152 bytes) | MIT |',
