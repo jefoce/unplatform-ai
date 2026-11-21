@@ -1,0 +1,121 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+import { isNil } from 'lodash-es'
+import { afterAll, describe, expect, it } from 'vitest'
+
+import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
+
+const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-append-version-'))
+
+process.env.STORAGE_ROOT = root
+
+const append = await import('../src/server/edits/append-version')
+const edits = await import('../src/server/repos/edit-stacks')
+
+afterAll(async () => {
+  await fs.rm(root, { recursive: true, force: true })
+})
+
+interface VersionParams {
+  id: string
+  parentId: string | null
+  label: string
+}
+
+function version(params: VersionParams): EditVersion {
+  const { id, parentId, label } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file: `edits/${randomUUID()}/${id}.png`,
+    width: 64,
+    height: 64,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
+async function stackWithRoot(): Promise<EditStack> {
+  const recordId = randomUUID()
+  const rootVersion = version({ id: randomUUID(), parentId: null, label: 'Original' })
+
+  const stack: EditStack = {
+    recordId,
+    coverId: rootVersion.id,
+    versions: [rootVersion],
+  }
+
+  await edits.saveEditStack(stack)
+
+  return stack
+}
+
+describe('append edit version', () => {
+  it('keeps both versions when two appends run at once', async () => {
+    const stack = await stackWithRoot()
+    const first = version({ id: randomUUID(), parentId: null, label: 'Upscale 2x' })
+    const second = version({ id: randomUUID(), parentId: null, label: 'Upscale 4x' })
+
+    await Promise.all([
+      append.appendEditVersion({ recordId: stack.recordId, root: null, version: first }),
+      append.appendEditVersion({ recordId: stack.recordId, root: null, version: second }),
+    ])
+
+    const stored = await edits.readEditStack(stack.recordId)
+
+    if (isNil(stored)) {
+      throw new Error('stack missing after appends')
+    }
+
+    const ids = stored.versions.map((entry) => {
+      return entry.id
+    })
+
+    expect(stored.versions).toHaveLength(3)
+    expect(ids).toContain(first.id)
+    expect(ids).toContain(second.id)
+    expect([first.id, second.id]).toContain(stored.coverId)
+  })
+
+  it('parents the version on the given id, otherwise on the cover', async () => {
+    const stack = await stackWithRoot()
+    const parentId = randomUUID()
+
+    await append.appendEditVersion({
+      recordId: stack.recordId,
+      root: null,
+      parentId,
+      version: version({ id: randomUUID(), parentId: null, label: 'Mask edit' }),
+    })
+
+    const stored = await edits.readEditStack(stack.recordId)
+    const appended = stored?.versions[1]
+
+    expect(appended?.parentId).toBe(parentId)
+  })
+
+  it('seeds the stack with the root version when it is missing', async () => {
+    const recordId = randomUUID()
+    const rootVersion = version({ id: randomUUID(), parentId: null, label: 'Original' })
+    const next = version({ id: randomUUID(), parentId: null, label: 'Upscale 4x' })
+
+    await append.appendEditVersion({ recordId, root: rootVersion, version: next })
+
+    const stored = await edits.readEditStack(recordId)
+
+    const ids = stored?.versions.map((entry) => {
+      return entry.id
+    })
+
+    expect(ids).toEqual([rootVersion.id, next.id])
+    expect(stored?.coverId).toBe(next.id)
+    expect(stored?.versions[1]?.parentId).toBe(rootVersion.id)
+  })
+})

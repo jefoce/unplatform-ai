@@ -13,17 +13,16 @@ import type { ToolOutput, ToolRecordSource, ToolSource } from '@/core/schemas/to
 import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
 import { modelMissingError } from '@/core/tools/tool-types'
 
+import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
-import { syncRecordEditSummary } from '../../edits/record-summary'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
-import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
+import { readEditStack } from '../../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../../repos/images'
 import { loadTool, updateTool } from '../../repos/tools'
-import { withLock } from '../../sync/lock'
 import { type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
 import { createRealEsrExecutor, ModelMissingError } from './realesr'
@@ -44,12 +43,6 @@ interface SourceImage {
 interface SavedOutputParams {
   outputs: ImageOutput[]
   outputId: string | undefined
-}
-
-interface AppendVersionParams {
-  recordId: string
-  version: EditVersion
-  root: EditVersion | null
 }
 
 function isRecordSource(source: ToolSource): source is ToolRecordSource {
@@ -129,30 +122,6 @@ function rootVersion(source: SourceImage): EditVersion {
     createdAt: new Date().toISOString(),
     status: 'completed',
   }
-}
-
-async function appendVersion(params: AppendVersionParams): Promise<void> {
-  const { recordId, version, root } = params
-
-  await withLock(recordId, async () => {
-    let base = await readEditStack(recordId)
-
-    if (isNil(base)) {
-      if (isNil(root)) {
-        throw new Error(`No edit stack for ${recordId}`)
-      }
-
-      base = { recordId, coverId: root.id, versions: [root] }
-    }
-
-    const next: EditVersion = { ...version, parentId: base.coverId }
-
-    await saveEditStack({
-      recordId,
-      coverId: next.id,
-      versions: [...base.versions, next],
-    })
-  })
 }
 
 async function createExecutor(modelId: string | undefined): Promise<TileExecutor> {
@@ -247,7 +216,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     await fs.mkdir(dir, { recursive: true })
     await writeFileAtomic(path.join(dir, name), result.data)
 
-    await appendVersion({
+    await appendEditVersion({
       recordId: source.recordId,
       root,
       version: {
@@ -263,8 +232,6 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
         status: 'completed',
       },
     })
-
-    await syncRecordEditSummary(source.recordId)
 
     const file = path.join(dir, name)
     const outputs = [primaryOutput({ file, width: result.width, height: result.height })]

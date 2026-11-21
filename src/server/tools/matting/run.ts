@@ -17,20 +17,19 @@ import type { ToolOutput } from '@/core/schemas/tool-record'
 import { RemoveBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 import { modelMissingError } from '@/core/tools/tool-types'
 
+import { appendEditVersion } from '../../edits/append-version'
 import {
   editMaskFileName,
   editRecordDir,
   editVersionFileName,
   editVersionRef,
 } from '../../edits/edit-files'
-import { syncRecordEditSummary } from '../../edits/record-summary'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
-import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
+import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
-import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion } from '../source'
 import { type MattingExecutor, removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
@@ -38,37 +37,6 @@ import { createRmbgExecutor, ModelMissingError } from './rmbg'
 
 export interface RunRemoveBackgroundParams {
   id: string
-}
-
-interface AppendVersionParams {
-  recordId: string
-  version: EditVersion
-  root: EditVersion | null
-  parentId: string | null
-}
-
-function appendVersion(params: AppendVersionParams): Promise<void> {
-  const { recordId, version, root, parentId } = params
-
-  return withLock(recordId, async () => {
-    let base = await readEditStack(recordId)
-
-    if (isNil(base)) {
-      if (isNil(root)) {
-        throw new Error(`No edit stack for ${recordId}`)
-      }
-
-      base = { recordId, coverId: root.id, versions: [root] }
-    }
-
-    const next: EditVersion = { ...version, parentId: parentId ?? base.coverId }
-
-    await saveEditStack({
-      recordId,
-      coverId: next.id,
-      versions: [...base.versions, next],
-    })
-  })
 }
 
 async function createExecutor(modelId: string | undefined): Promise<MattingExecutor> {
@@ -168,7 +136,7 @@ export async function runRemoveBackgroundTool(
     await writeFileAtomic(path.join(dir, name), result.data)
     await writeFileAtomic(path.join(dir, maskName), result.mask)
 
-    await appendVersion({
+    await appendEditVersion({
       recordId: source.recordId,
       root,
       parentId: source.parentVersionId,
@@ -186,8 +154,6 @@ export async function runRemoveBackgroundTool(
         status: 'completed',
       },
     })
-
-    await syncRecordEditSummary(source.recordId)
 
     const file = path.join(dir, name)
     const outputs = [primaryOutput({ file, width: result.width, height: result.height })]

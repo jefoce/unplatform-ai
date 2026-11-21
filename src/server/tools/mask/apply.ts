@@ -11,19 +11,18 @@ import type { ToolOutput } from '@/core/schemas/tool-record'
 import { combineMasks, type MaskApplyMode } from '@/core/tools/mask/masks'
 import { type MaskApplyToolInput, MaskApplyToolInputSchema } from '@/core/tools/tool-inputs'
 
+import { appendEditVersion } from '../../edits/append-version'
 import {
   editMaskFileName,
   editRecordDir,
   editVersionFileName,
   editVersionRef,
 } from '../../edits/edit-files'
-import { syncRecordEditSummary } from '../../edits/record-summary'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { resolveMediaRef } from '../../fs/media-ref'
-import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
+import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
-import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion, type SourceImage } from '../source'
 import {
   applyMaskOps,
@@ -49,13 +48,6 @@ export interface ApplyMaskVersionResult {
   height: number
 }
 
-interface AppendVersionParams {
-  recordId: string
-  version: EditVersion
-  root: EditVersion | null
-  parentId: string | null
-}
-
 interface WriteVersionParams {
   source: SourceImage
   mask: Uint8Array
@@ -68,30 +60,6 @@ interface WriteVersionParams {
 interface MaskSize {
   width: number
   height: number
-}
-
-function appendVersion(params: AppendVersionParams): Promise<void> {
-  const { recordId, version, root, parentId } = params
-
-  return withLock(recordId, async () => {
-    let base = await readEditStack(recordId)
-
-    if (isNil(base)) {
-      if (isNil(root)) {
-        throw new Error(`No edit stack for ${recordId}`)
-      }
-
-      base = { recordId, coverId: root.id, versions: [root] }
-    }
-
-    const next: EditVersion = { ...version, parentId: parentId ?? base.coverId }
-
-    await saveEditStack({
-      recordId,
-      coverId: next.id,
-      versions: [...base.versions, next],
-    })
-  })
 }
 
 async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersionResult> {
@@ -126,7 +94,7 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
   await writeFileAtomic(path.join(dir, name), data)
   await writeFileAtomic(path.join(dir, maskName), maskPng)
 
-  await appendVersion({
+  await appendEditVersion({
     recordId: source.recordId,
     root,
     parentId: source.parentVersionId,
@@ -144,8 +112,6 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
       status: 'completed',
     },
   })
-
-  await syncRecordEditSummary(source.recordId)
 
   return {
     versionId,
