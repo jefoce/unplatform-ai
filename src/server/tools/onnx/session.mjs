@@ -54,14 +54,26 @@ export async function createSession(params) {
 
 /**
  * Runs once on the open session and retries on cpu after a first-run failure.
- * open receives true when the retry needs cpu.
+ * open receives true when the retry needs cpu. isUsable rejects a flat result
+ * from an accelerator, which some providers return without an error.
  */
 export async function runWithFallback(params) {
-  const { open, run, close, tool, modelPath } = params
+  const { open, run, close, tool, modelPath, isUsable } = params
   const first = await open(false)
 
   try {
-    return { value: await run(first), epUsed: first.epUsed }
+    const value = await run(first)
+
+    if (isUsable === undefined || isUsable(value) || first.epUsed === 'cpu') {
+      return { value, epUsed: first.epUsed }
+    }
+
+    logFallback(tool, modelPath, first.epUsed, new Error('the result is unusable'))
+    await close()
+
+    const retried = await open(true)
+
+    return { value: await run(retried), epUsed: retried.epUsed }
   } catch (error) {
     if (first.epUsed === 'cpu') {
       throw error

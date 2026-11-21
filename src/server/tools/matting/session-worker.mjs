@@ -3,6 +3,7 @@ import { parentPort } from 'node:worker_threads'
 import * as ort from 'onnxruntime-node'
 
 import { createSession, cpuOptions, modelInputSize, runWithFallback } from '../onnx/session.mjs'
+import { inputTensorData } from './input-tensor.mjs'
 
 const DEFAULT_IDLE_MS = 300_000
 
@@ -74,32 +75,12 @@ async function openSession(modelPath, forceCpu) {
   return active
 }
 
-const IMAGENET_MEAN = [0.485, 0.456, 0.406]
-const IMAGENET_STD = [0.229, 0.224, 0.225]
-
 /**
- * NCHW float32 input.
+ * NCHW float32 input for the model.
  * u2net trains on ImageNet statistics, ISNet and RMBG on RGB centered at 0.5.
  */
 function toTensor(input) {
-  const plane = input.width * input.height
-  const data = new Float32Array(plane * 3)
-  const isImagenet = input.normalization === 'imagenet'
-
-  for (let index = 0; index < plane; index += 1) {
-    const base = index * input.channels
-
-    for (let channel = 0; channel < 3; channel += 1) {
-      const value = (input.data[base + channel] ?? 0) / 255
-      const normalized = isImagenet
-        ? (value - IMAGENET_MEAN[channel]) / IMAGENET_STD[channel]
-        : value - 0.5
-
-      data[plane * channel + index] = normalized
-    }
-  }
-
-  return new ort.Tensor('float32', data, [1, 3, input.height, input.width])
+  return new ort.Tensor('float32', inputTensorData(input), [1, 3, input.height, input.width])
 }
 
 function sigmoid(value) {
@@ -149,6 +130,28 @@ function maskShape(tensor) {
   return { width, height }
 }
 
+const MIN_MASK_MAX = 0.01
+
+/**
+ * A real subject reaches well above one percent.
+ * CoreML can return a flat mask without an error, so this triggers the cpu retry.
+ */
+function maskIsUsable(data) {
+  let max = Number.NEGATIVE_INFINITY
+
+  for (const value of data) {
+    if (!Number.isFinite(value)) {
+      return false
+    }
+
+    if (value > max) {
+      max = value
+    }
+  }
+
+  return max >= MIN_MASK_MAX
+}
+
 async function inferMask(message, modelState) {
   const inputName = modelState.session.inputNames[0]
 
@@ -164,8 +167,9 @@ async function inferMask(message, modelState) {
   }
 
   const { width, height } = maskShape(output)
+  const data = maskFromTensor(output)
 
-  return { width, height, data: maskFromTensor(output).buffer }
+  return { width, height, data: data.buffer, isUsable: maskIsUsable(data) }
 }
 
 async function runMask(message) {
@@ -181,10 +185,20 @@ async function runMask(message) {
       run: (modelState) => {
         return inferMask(message, modelState)
       },
+      isUsable: (result) => {
+        return result.isUsable
+      },
       close: releaseSession,
     })
 
-    return { type: 'result', id: message.id, ...value, epUsed }
+    return {
+      type: 'result',
+      id: message.id,
+      width: value.width,
+      height: value.height,
+      data: value.data,
+      epUsed,
+    }
   } finally {
     armIdleTimer(message.idleMs)
   }

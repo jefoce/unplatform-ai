@@ -3,6 +3,7 @@ import 'server-only'
 import { clamp } from 'lodash-es'
 
 import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
+import { DEFAULT_MATTING_FIT, DEFAULT_MATTING_KERNEL } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
@@ -49,6 +50,8 @@ const mockModelInfo: MattingModelInfo = {
   width: MATTING_DYNAMIC_SIDE_PX,
   height: MATTING_DYNAMIC_SIDE_PX,
   epUsed: 'mock',
+  fit: DEFAULT_MATTING_FIT,
+  kernel: DEFAULT_MATTING_KERNEL,
 }
 
 export const mockMattingExecutor: MattingExecutor = {

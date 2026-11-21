@@ -38,12 +38,41 @@ function fixtureExecutor(params: { side: number; mask: MattingMask }): MattingEx
 
   return {
     async modelInfo() {
-      return { width: side, height: side, epUsed: 'cpu' }
+      return { width: side, height: side, epUsed: 'cpu', fit: 'stretch', kernel: 'lanczos3' }
     },
     async runMask() {
       return mask
     },
   }
+}
+
+interface AlphaBox {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+function alphaFraction(params: { data: Buffer; width: number; box: AlphaBox }): number {
+  const { data, width, box } = params
+  const left = Math.floor(box.x0 * width)
+  const right = Math.ceil(box.x1 * width)
+  const top = Math.floor(box.y0 * width)
+  const bottom = Math.ceil(box.y1 * width)
+  let opaque = 0
+  let total = 0
+
+  for (let y = top; y < bottom; y += 1) {
+    for (let x = left; x < right; x += 1) {
+      if (alphaAt({ data, width, x, y }) > 127) {
+        opaque += 1
+      }
+
+      total += 1
+    }
+  }
+
+  return opaque / total
 }
 
 function alphaAt(params: { data: Buffer; width: number; x: number; y: number }): number {
@@ -99,4 +128,38 @@ describe('matting composition', () => {
     expect(alphaAt({ data: decoded.data, width: IMAGE_SIDE, x: 0, y: 0 })).toBe(0)
     expect(alphaAt({ data: decoded.data, width: IMAGE_SIDE, x: IMAGE_SIDE - 1, y: 0 })).toBe(0)
   })
+
+  it.each(TIERS)(
+    'keeps the subject box above 50 percent with corners under 5 for %i px',
+    async (side) => {
+      const result = await removeBackgroundImage({
+        source,
+        edge: 'soft',
+        executor: fixtureExecutor({ side, mask: await storedMask(side) }),
+      })
+
+      const decoded = await sharp(result.data).raw().toBuffer({ resolveWithObject: true })
+
+      const subject = alphaFraction({
+        data: decoded.data,
+        width: IMAGE_SIDE,
+        box: { x0: 0.3, y0: 0.3, x1: 0.7, y1: 0.7 },
+      })
+
+      const corners = [
+        { x0: 0, y0: 0, x1: 0.15, y1: 0.15 },
+        { x0: 0.85, y0: 0, x1: 1, y1: 0.15 },
+        { x0: 0, y0: 0.85, x1: 0.15, y1: 1 },
+        { x0: 0.85, y0: 0.85, x1: 1, y1: 1 },
+      ].map((box) => {
+        return alphaFraction({ data: decoded.data, width: IMAGE_SIDE, box })
+      })
+
+      expect(subject).toBeGreaterThan(0.5)
+
+      for (const corner of corners) {
+        expect(corner).toBeLessThan(0.05)
+      }
+    },
+  )
 })

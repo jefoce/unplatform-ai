@@ -16,6 +16,10 @@ export const BUILTIN_MODELS = [
     license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
     mattingNormalization: 'half',
+    // rembg resizes the whole frame to the model square with Lanczos.
+    // https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
+    mattingFit: 'stretch',
+    mattingKernel: 'lanczos3',
   },
   {
     id: 'realesr-anime6b',
@@ -72,5 +76,9 @@ export const BUILTIN_MODELS = [
     license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
     mattingNormalization: 'imagenet',
+    // rembg resizes the whole frame to the 320 square with Lanczos.
+    // https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
+    mattingFit: 'stretch',
+    mattingKernel: 'lanczos3',
   },
 ] satisfies readonly BuiltinModel[]

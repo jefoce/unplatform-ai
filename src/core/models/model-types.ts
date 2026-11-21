@@ -16,6 +16,18 @@ export type MattingNormalization = (typeof MATTING_NORMALIZATIONS)[number]
 
 export const DEFAULT_MATTING_NORMALIZATION: MattingNormalization = 'half'
 
+export const MATTING_FITS = ['stretch', 'letterbox'] as const
+
+export type MattingFit = (typeof MATTING_FITS)[number]
+
+export const DEFAULT_MATTING_FIT: MattingFit = 'stretch'
+
+export const MATTING_KERNELS = ['cubic', 'lanczos3'] as const
+
+export type MattingKernel = (typeof MATTING_KERNELS)[number]
+
+export const DEFAULT_MATTING_KERNEL: MattingKernel = 'lanczos3'
+
 export interface ModelLicense {
   id: string
   url: string

@@ -80,6 +80,36 @@ describe('provider fallback', () => {
     expect(close).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('u2net failed on coreml'))
   })
+
+  it('retries cpu when an accelerator returns a flat mask', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const open = vi.fn(async (isCpuOnly: boolean): Promise<SessionStub> => {
+      return { epUsed: isCpuOnly ? 'cpu' : 'coreml' }
+    })
+
+    const run = vi.fn(async (session: SessionStub) => {
+      return { isUsable: session.epUsed === 'cpu' }
+    })
+
+    const close = vi.fn(async () => {})
+
+    const result = await runWithFallback({
+      open,
+      run,
+      close,
+      tool: 'matting',
+      modelPath: '/models/u2net/u2net.onnx',
+      isUsable: (value: { isUsable: boolean }) => {
+        return value.isUsable
+      },
+    })
+
+    expect(result).toEqual({ value: { isUsable: true }, epUsed: 'cpu' })
+    expect(open).toHaveBeenLastCalledWith(true)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('the result is unusable'))
+  })
 })
 
 describe('model input size', () => {

@@ -7,7 +7,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { MATTING_DYNAMIC_SIDE_PX, MATTING_SESSION_IDLE_MS } from '@/core/constants'
-import type { MattingNormalization } from '@/core/models/model-types'
+import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { modelMissingError } from '@/core/tools/tool-types'
 
@@ -73,6 +73,8 @@ interface SessionClient {
 export interface RmbgParams {
   modelPath: string
   normalization: MattingNormalization
+  fit: MattingFit
+  kernel: MattingKernel
   spawn?: () => Worker
 }
 
@@ -193,10 +195,12 @@ interface SessionClientParams {
   spawn: () => Worker
   modelPath: string
   normalization: MattingNormalization
+  fit: MattingFit
+  kernel: MattingKernel
 }
 
 function createSessionClient(params: SessionClientParams): SessionClient {
-  const { spawn, modelPath, normalization } = params
+  const { spawn, modelPath, normalization, fit, kernel } = params
   const state: SessionState = { width: null, height: null, epUsed: null }
 
   const channel = createWorkerChannel(spawn, (reply) => {
@@ -233,7 +237,7 @@ function createSessionClient(params: SessionClientParams): SessionClient {
       throw new Error('The matting worker returned no model info')
     }
 
-    return { width: state.width, height: state.height, epUsed: state.epUsed }
+    return { width: state.width, height: state.height, epUsed: state.epUsed, fit, kernel }
   }
 
   async function runMask(input: PixelBuffer): Promise<MattingMask> {
@@ -283,16 +287,23 @@ function executorFor(client: SessionClient): MattingExecutor {
 }
 
 export function createRmbgExecutor(params: RmbgParams): MattingExecutor {
-  const { modelPath, normalization, spawn } = params
+  const { modelPath, normalization, fit, kernel, spawn } = params
 
   if (!isNil(spawn)) {
-    return executorFor(createSessionClient({ spawn, modelPath, normalization }))
+    return executorFor(createSessionClient({ spawn, modelPath, normalization, fit, kernel }))
   }
 
   let client = modelClients.get(modelPath)
 
   if (isNil(client)) {
-    client = createSessionClient({ spawn: spawnSessionWorker, modelPath, normalization })
+    client = createSessionClient({
+      spawn: spawnSessionWorker,
+      modelPath,
+      normalization,
+      fit,
+      kernel,
+    })
+
     modelClients.set(modelPath, client)
   }
 

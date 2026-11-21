@@ -1,11 +1,15 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import type { PixelSize } from '@/core/media/geometry'
+import type { MattingFit, MattingKernel } from '@/core/models/model-types'
 import { edgeAlpha } from '@/core/tools/matting/edges'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { type ContentRect, contentRect } from './letterbox'
 
 export interface MattingMask {
   width: number
@@ -15,6 +19,8 @@ export interface MattingMask {
 
 export interface MattingModelInfo extends PixelSize {
   epUsed: string
+  fit: MattingFit
+  kernel: MattingKernel
 }
 
 export interface MattingExecutor {
@@ -41,23 +47,14 @@ export interface ApplyStoredMaskParams {
   edge: ToolEdgeMode
 }
 
-interface ContentRect {
-  width: number
-  height: number
-  left: number
-  top: number
-}
-
-interface ContentRectParams {
-  width: number
-  height: number
-  model: PixelSize
-}
-
 interface ModelInputParams {
   buffer: PixelBuffer
-  content: ContentRect
-  model: PixelSize
+  model: MattingModelInfo
+}
+
+interface ModelInput {
+  buffer: PixelBuffer
+  content: ContentRect | null
 }
 
 interface MaskResizeParams {
@@ -66,6 +63,7 @@ interface MaskResizeParams {
   height: number
   targetWidth: number
   targetHeight: number
+  kernel: MattingKernel
 }
 
 interface ComposeParams {
@@ -91,45 +89,53 @@ async function decodeImage(source: string): Promise<PixelBuffer> {
   })
 }
 
-function contentRect(params: ContentRectParams): ContentRect {
-  const { width, height, model } = params
-  const scale = Math.min(model.width / width, model.height / height)
-  const contentWidth = Math.max(1, Math.round(width * scale))
-  const contentHeight = Math.max(1, Math.round(height * scale))
+/**
+ * Builds the session input the model card expects.
+ * Stretch fills the square. Letterbox pads with black bars.
+ */
+async function prepareForModel(params: ModelInputParams): Promise<ModelInput> {
+  const { buffer, model } = params
+  let content: ContentRect | null = null
 
-  return {
-    width: contentWidth,
-    height: contentHeight,
-    left: Math.floor((model.width - contentWidth) / 2),
-    top: Math.floor((model.height - contentHeight) / 2),
+  if (model.fit === 'letterbox') {
+    content = contentRect({ width: buffer.width, height: buffer.height, model })
   }
-}
 
-async function resizeForModel(params: ModelInputParams): Promise<PixelBuffer> {
-  const { buffer, content, model } = params
+  let targetWidth = model.width
+  let targetHeight = model.height
 
-  return sharpQueue.run(async () => {
-    const decoded = await sharp(Buffer.from(buffer.data), {
+  if (!isNil(content)) {
+    targetWidth = content.width
+    targetHeight = content.height
+  }
+
+  const decoded = await sharpQueue.run(async () => {
+    let pipeline = sharp(Buffer.from(buffer.data), {
       raw: { width: buffer.width, height: buffer.height, channels: buffer.channels },
-    })
-      .resize(content.width, content.height, { fit: 'fill', kernel: 'cubic' })
-      .extend({
+    }).resize(targetWidth, targetHeight, { fit: 'fill', kernel: model.kernel })
+
+    if (!isNil(content)) {
+      pipeline = pipeline.extend({
         top: content.top,
         left: content.left,
         right: model.width - content.width - content.left,
         bottom: model.height - content.height - content.top,
         background: { r: 0, g: 0, b: 0 },
       })
-      .raw()
-      .toBuffer({ resolveWithObject: true })
+    }
 
-    return {
+    return pipeline.raw().toBuffer({ resolveWithObject: true })
+  })
+
+  return {
+    buffer: {
       width: decoded.info.width,
       height: decoded.info.height,
       channels: 3,
       data: new Uint8ClampedArray(decoded.data),
-    }
-  })
+    },
+    content,
+  }
 }
 
 function assertMaskSize(mask: MattingMask, model: PixelSize): void {
@@ -151,7 +157,7 @@ function cropMask(mask: MattingMask, content: ContentRect): Float32Array {
 }
 
 async function resizeMask(params: MaskResizeParams): Promise<Float32Array> {
-  const { mask, width, height, targetWidth, targetHeight } = params
+  const { mask, width, height, targetWidth, targetHeight, kernel } = params
 
   const bytes = Uint8ClampedArray.from(mask, (value) => {
     return Math.round(value * 255)
@@ -161,7 +167,7 @@ async function resizeMask(params: MaskResizeParams): Promise<Float32Array> {
     return sharp(Buffer.from(bytes), {
       raw: { width, height, channels: 1 },
     })
-      .resize(targetWidth, targetHeight, { fit: 'fill', kernel: 'cubic' })
+      .resize(targetWidth, targetHeight, { fit: 'fill', kernel })
       .toColourspace('b-w')
       .raw()
       .toBuffer({ resolveWithObject: true })
@@ -245,8 +251,8 @@ async function readStoredMask(params: ApplyStoredMaskParams): Promise<Float32Arr
 }
 
 /**
- * Decodes, letterboxes to the session input size and rebuilds an RGBA PNG at
- * the original size. Original RGB values are never changed.
+ * Decodes, sizes the frame the way the model card says and rebuilds an RGBA
+ * PNG at the original size. Original RGB values are never changed.
  */
 export async function removeBackgroundImage(
   params: RemoveBackgroundImageParams,
@@ -255,20 +261,28 @@ export async function removeBackgroundImage(
 
   const original = await decodeImage(source)
   const model = await executor.modelInfo()
-  const content = contentRect({ width: original.width, height: original.height, model })
-  const modelInput = await resizeForModel({ buffer: original, content, model })
-  const mask = await executor.runMask(modelInput)
+  const modelInput = await prepareForModel({ buffer: original, model })
+  const mask = await executor.runMask(modelInput.buffer)
 
   assertMaskSize(mask, model)
 
-  const cropped = cropMask(mask, content)
+  let cropped = mask.data
+  let cropWidth = mask.width
+  let cropHeight = mask.height
+
+  if (!isNil(modelInput.content)) {
+    cropped = cropMask(mask, modelInput.content)
+    cropWidth = modelInput.content.width
+    cropHeight = modelInput.content.height
+  }
 
   const resized = await resizeMask({
     mask: cropped,
-    width: content.width,
-    height: content.height,
+    width: cropWidth,
+    height: cropHeight,
     targetWidth: original.width,
     targetHeight: original.height,
+    kernel: model.kernel,
   })
 
   const alpha = edgeAlpha({ mask: resized, edge })

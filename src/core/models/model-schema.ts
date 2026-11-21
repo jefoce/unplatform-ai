@@ -2,6 +2,8 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import {
+  MATTING_FITS,
+  MATTING_KERNELS,
   MATTING_NORMALIZATIONS,
   MODEL_ROLES,
   MODEL_TIERS,
@@ -33,6 +35,8 @@ export const BuiltinModelSchema = z
     license: z.string().min(1),
     minFreeMemoryMb: z.number().int().positive(),
     mattingNormalization: z.enum(MATTING_NORMALIZATIONS).optional(),
+    mattingFit: z.enum(MATTING_FITS).optional(),
+    mattingKernel: z.enum(MATTING_KERNELS).optional(),
   })
   .superRefine((model, ctx) => {
     const archiveUrl = parseUrl(model.archiveUrl)
