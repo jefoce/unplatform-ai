@@ -121,4 +121,18 @@ describe('image bar controls', () => {
       'true',
     )
   })
+
+  it('disables the file picker while mask mode is active', () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
+    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+
+    const addButton = screen.getByRole('button', { name: 'Add references' })
+
+    expect(addButton.getAttribute('aria-disabled')).toBe('true')
+
+    fireEvent.click(addButton)
+
+    expect(useMediaPickerStore.getState().request).toBeNull()
+  })
 })

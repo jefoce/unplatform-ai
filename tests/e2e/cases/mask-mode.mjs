@@ -178,26 +178,13 @@ async function maskModeCase(context) {
       throw new Error(`The mask card width ratio is ${String(ratio)}`)
     }
 
-    await driver.clickLabel('Add references')
-    await waitPicker(driver)
-    await pickerTab(driver, 'Generations')
-    await driver.waitFor(
-      `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
-      15_000,
-      'a generation tile for a mask ref',
+    const addDisabled = await driver.evaluate(
+      `document.querySelector('[data-add-reference]')?.getAttribute('aria-disabled') ?? null`,
     )
-    await clickFirstGeneration(driver)
-    await driver.clickLabel('Close picker')
-    await driver.waitFor(
-      `!window.__e2e.exists('[aria-label="Close picker"]')`,
-      10_000,
-      'the picker to close',
-    )
-    await driver.waitFor(
-      `window.__e2e.all('[data-reference-id]').length >= 1`,
-      10_000,
-      'one extra ref in the mask panel',
-    )
+
+    if (addDisabled !== 'true') {
+      throw new Error(`The add reference button disabled state is ${JSON.stringify(addDisabled)}`)
+    }
 
     await driver.clickLabel('Open mask')
     await driver.waitFor(

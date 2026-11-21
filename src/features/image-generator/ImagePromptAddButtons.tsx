@@ -6,6 +6,7 @@ import { ImagePlus, Paintbrush } from 'lucide-react'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { cn } from '@/lib/cn'
 import { BAR_ICON_CLASSES } from '@/ui/Chip'
+import { Tooltip } from '@/ui/Tooltip'
 
 import { openReferencePicker } from './image-picker'
 import { openMaskPrimaryPicker } from './mask-picker'
@@ -30,6 +31,14 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
   const isMaskCapable = isImageMaskCapable(preset)
   const maskActiveAttr = isMaskActive ? 'true' : undefined
 
+  const handleAddReferences = (): void => {
+    if (isMaskActive) {
+      return
+    }
+
+    openReferencePicker()
+  }
+
   return (
     <>
       <button
@@ -49,16 +58,19 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
         <Paintbrush size={14} aria-hidden />
       </button>
 
-      <button
-        type="button"
-        data-add-reference
-        data-landmark="image-add-reference"
-        aria-label="Add references"
-        onClick={openReferencePicker}
-        className={BAR_ICON_CLASSES}
-      >
-        <ImagePlus size={14} aria-hidden />
-      </button>
+      <Tooltip content="Close the mask editor to add files" disabled={!isMaskActive}>
+        <button
+          type="button"
+          data-add-reference
+          data-landmark="image-add-reference"
+          aria-label="Add references"
+          aria-disabled={isMaskActive}
+          onClick={handleAddReferences}
+          className={cn(BAR_ICON_CLASSES, isMaskActive && 'cursor-not-allowed opacity-40')}
+        >
+          <ImagePlus size={14} aria-hidden />
+        </button>
+      </Tooltip>
     </>
   )
 }
