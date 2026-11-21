@@ -1,89 +1,138 @@
 import { describe, expect, it } from 'vitest'
 
-import { MASK_UNDO_STEPS } from '@/core/constants'
-import { createMaskUndoStack } from '@/core/tools/mask/undo-stack'
+import {
+  createMaskRecorder,
+  createMaskUndoStack,
+  diffMaskDelta,
+} from '@/core/tools/mask/undo-stack'
 
-function maskOf(value: number): Uint8Array {
-  return new Uint8Array(4).fill(value)
+function filledMask(length: number, value: number): Uint8Array {
+  return new Uint8Array(length).fill(value)
 }
 
-function read(mask: Uint8Array | null): number[] {
-  return mask ? Array.from(mask) : []
-}
+describe('mask region recorder', () => {
+  it('captures the pixels a stroke is about to change', () => {
+    const mask = new Uint8Array(16)
+    const recorder = createMaskRecorder({ mask, width: 4, height: 4 })
+
+    recorder.capture({ x: 1, y: 1, width: 2, height: 2 })
+    mask[5] = 9
+    mask[6] = 9
+    mask[9] = 9
+    mask[10] = 9
+
+    const delta = recorder.delta()
+
+    expect(delta?.rect).toEqual({ x: 1, y: 1, width: 2, height: 2 })
+    expect(Array.from(delta?.before ?? [])).toEqual([0, 0, 0, 0])
+  })
+
+  it('keeps pre-stroke bytes when the box grows', () => {
+    const mask = filledMask(36, 1)
+    const recorder = createMaskRecorder({ mask, width: 6, height: 6 })
+
+    recorder.capture({ x: 1, y: 1, width: 2, height: 2 })
+    mask[7] = 50
+    mask[8] = 50
+    mask[13] = 50
+    mask[14] = 50
+
+    recorder.capture({ x: 1, y: 1, width: 4, height: 2 })
+    mask[9] = 90
+    mask[10] = 90
+
+    const delta = recorder.delta()
+
+    expect(delta?.rect).toEqual({ x: 1, y: 1, width: 4, height: 2 })
+    expect(Array.from(delta?.before ?? [])).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
+  })
+
+  it('ignores a box outside the mask', () => {
+    const mask = new Uint8Array(16)
+    const recorder = createMaskRecorder({ mask, width: 4, height: 4 })
+
+    recorder.capture({ x: 10, y: 10, width: 2, height: 2 })
+
+    expect(recorder.delta()).toBeNull()
+  })
+})
 
 describe('mask undo stack', () => {
-  it('undoes and redoes pushed snapshots', () => {
+  it('restores a region and reapplies it', () => {
+    const mask = new Uint8Array(16)
+    const recorder = createMaskRecorder({ mask, width: 4, height: 4 })
+
+    recorder.capture({ x: 1, y: 1, width: 2, height: 2 })
+    mask[5] = 9
+    mask[6] = 9
+    mask[9] = 9
+    mask[10] = 9
+
     const stack = createMaskUndoStack()
+    const delta = recorder.delta()
 
+    if (delta) {
+      stack.push(delta)
+    }
+
+    expect(stack.undo(mask, 4)).toBe(true)
+    expect(Array.from(mask)).toEqual(new Array<number>(16).fill(0))
     expect(stack.canUndo()).toBe(false)
-    expect(stack.canRedo()).toBe(false)
-    expect(stack.undo()).toBeNull()
-
-    stack.push(maskOf(1))
-    expect(stack.canUndo()).toBe(false)
-
-    stack.push(maskOf(2))
-    expect(stack.canUndo()).toBe(true)
-    expect(read(stack.undo())).toEqual([1, 1, 1, 1])
     expect(stack.canRedo()).toBe(true)
-    expect(read(stack.redo())).toEqual([2, 2, 2, 2])
+
+    expect(stack.redo(mask, 4)).toBe(true)
+    expect(mask[5]).toBe(9)
+    expect(stack.redo(mask, 4)).toBe(false)
+  })
+
+  it('drops the redo branch after a new stroke', () => {
+    const mask = filledMask(16, 1)
+    const stack = createMaskUndoStack()
+
+    stack.push({ rect: { x: 0, y: 0, width: 4, height: 4 }, before: filledMask(16, 0) })
+    expect(stack.undo(mask, 4)).toBe(true)
+    expect(stack.canRedo()).toBe(true)
+
+    stack.push({ rect: { x: 0, y: 0, width: 1, height: 1 }, before: new Uint8Array(1) })
+
     expect(stack.canRedo()).toBe(false)
   })
 
-  it('keeps an initial snapshot as the first undo state', () => {
-    const stack = createMaskUndoStack(maskOf(5))
-
-    stack.push(maskOf(6))
-
-    expect(read(stack.undo())).toEqual([5, 5, 5, 5])
-    expect(read(stack.redo())).toEqual([6, 6, 6, 6])
-  })
-
-  it(`bounds the history at ${MASK_UNDO_STEPS} steps`, () => {
+  it('keeps fifty steps', () => {
+    const mask = new Uint8Array(16)
     const stack = createMaskUndoStack()
 
-    for (let value = 0; value < MASK_UNDO_STEPS + 10; value += 1) {
-      stack.push(maskOf(value % 255))
+    for (let index = 0; index < 60; index += 1) {
+      stack.push({ rect: { x: 0, y: 0, width: 1, height: 1 }, before: new Uint8Array([index]) })
     }
 
-    let undos = 0
+    let undone = 0
 
-    while (stack.canUndo()) {
-      stack.undo()
-      undos += 1
+    while (stack.undo(mask, 4)) {
+      undone += 1
     }
 
-    expect(undos).toBe(MASK_UNDO_STEPS)
+    expect(undone).toBe(50)
+  })
+})
+
+describe('mask diff', () => {
+  it('bounds the changed pixels', () => {
+    const before = new Uint8Array(25)
+    const mask = new Uint8Array(25)
+
+    mask[6] = 5
+    mask[18] = 7
+
+    const delta = diffMaskDelta({ before, mask, width: 5, height: 5 })
+
+    expect(delta?.rect).toEqual({ x: 1, y: 1, width: 3, height: 3 })
+    expect(Array.from(delta?.before ?? [])).toEqual(new Array<number>(9).fill(0))
   })
 
-  it('drops the redo branch after a new push', () => {
-    const stack = createMaskUndoStack()
+  it('returns null when nothing changed', () => {
+    const mask = filledMask(9, 3)
 
-    stack.push(maskOf(1))
-    stack.push(maskOf(2))
-    stack.undo()
-    stack.push(maskOf(3))
-
-    expect(stack.canRedo()).toBe(false)
-    expect(stack.redo()).toBeNull()
-    expect(read(stack.undo())).toEqual([1, 1, 1, 1])
-  })
-
-  it('stores and returns copies, never the caller array', () => {
-    const first = maskOf(1)
-    const stack = createMaskUndoStack()
-
-    stack.push(first)
-    first[0] = 99
-    stack.push(maskOf(2))
-
-    const undone = stack.undo()
-
-    if (undone) {
-      undone[0] = 77
-    }
-
-    expect(read(stack.redo())).toEqual([2, 2, 2, 2])
-    expect(read(stack.undo())).toEqual([1, 1, 1, 1])
+    expect(diffMaskDelta({ before: mask, mask, width: 3, height: 3 })).toBeNull()
   })
 })

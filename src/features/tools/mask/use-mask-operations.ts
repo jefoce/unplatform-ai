@@ -6,6 +6,7 @@ import {
   MASK_GROW_STEP_PX,
   type MaskOperation,
 } from './mask-editor-operations'
+import { isHeavyMaskOperation, runHeavyMaskOperation } from './mask-op-worker'
 import type { MaskHistoryState } from './use-mask-history'
 import type { MaskEditorTarget } from './use-mask-target'
 
@@ -31,16 +32,27 @@ export function useMaskOperations(params: UseMaskOperationsParams): MaskOperatio
       return
     }
 
-    history.commit(
-      applyMaskOperation({
-        operation,
-        mask: history.mask,
-        width: target.width,
-        height: target.height,
-        growPx: MASK_GROW_STEP_PX,
-        featherPx: MASK_FEATHER_STEP_PX,
-      }),
-    )
+    const mask = history.mask
+    const { width, height } = target
+    const px = operation === 'feather' ? MASK_FEATHER_STEP_PX : MASK_GROW_STEP_PX
+
+    if (!isHeavyMaskOperation(operation)) {
+      history.commit(
+        applyMaskOperation({ operation, mask, width, height, growPx: px, featherPx: px }),
+      )
+
+      return
+    }
+
+    void runHeavyMaskOperation({ operation, mask, width, height, px })
+      .then((next) => {
+        history.commit(next)
+      })
+      .catch(() => {
+        history.commit(
+          applyMaskOperation({ operation, mask, width, height, growPx: px, featherPx: px }),
+        )
+      })
   }
 
   const onInvert = () => {

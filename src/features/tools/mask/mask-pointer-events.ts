@@ -2,11 +2,18 @@ import { isNil } from 'lodash-es'
 import type { PointerEvent, RefObject } from 'react'
 
 import { MASK_SEGMENT_DRAG_PX } from '@/core/constants'
-import { hardnessFalloff } from '@/core/tools/mask/mask-ops'
-import { type MaskPoint, strokeMask } from '@/core/tools/mask/mask-stroke'
+import type { MaskRect } from '@/core/tools/mask/mask-region'
+import {
+  createMaskStrokeSession,
+  type MaskPoint,
+  type MaskStrokeSession,
+} from '@/core/tools/mask/mask-stroke'
+import type { MaskDelta } from '@/core/tools/mask/undo-stack'
 import type { ToolBox, ToolPoint, ToolPointLabel } from '@/core/tools/tool-inputs'
 
 import type { Renderer } from './mask-renderer'
+
+const PAINT_MEASURE = 'mask-paint'
 
 interface PointOfParams {
   event: PointerEvent<HTMLCanvasElement>
@@ -25,18 +32,6 @@ function pointOf(params: PointOfParams): MaskPoint | null {
     x: ((event.clientX - rect.left) / rect.width) * canvas.width,
     y: ((event.clientY - rect.top) / rect.height) * canvas.height,
   }
-}
-
-interface DisplayRadiusParams {
-  radius: number
-  width: number
-  canvasWidth: number
-}
-
-function displayRadius(params: DisplayRadiusParams): number {
-  const { radius, width, canvasWidth } = params
-
-  return Math.max(1, (radius / Math.max(1, width)) * canvasWidth)
 }
 
 interface ImagePointParams {
@@ -91,38 +86,18 @@ function segmentPrompt(params: SegmentPromptParams): void {
   onSegmentPoint({ x: from.x, y: from.y, label })
 }
 
-interface FinishBrushParams {
-  mask: Uint8Array
-  points: MaskPoint[]
-  canvas: HTMLCanvasElement
-  width: number
-  height: number
-  radius: number
-  hardness: number
-  isErase: boolean
-  onCommit: (mask: Uint8Array) => void
+function recordPaint(started: number): void {
+  if (typeof requestAnimationFrame === 'undefined') {
+    return
+  }
+
+  requestAnimationFrame(() => {
+    performance.measure(PAINT_MEASURE, { start: started, end: performance.now() })
+  })
 }
 
-function finishBrush(params: FinishBrushParams): void {
-  const { mask, points, canvas, width, height, radius, hardness, isErase, onCommit } = params
-  const scaleX = width / Math.max(1, canvas.width)
-  const scaleY = height / Math.max(1, canvas.height)
-
-  const mapped = points.map((point) => {
-    return { x: point.x * scaleX, y: point.y * scaleY }
-  })
-
-  onCommit(
-    strokeMask({
-      mask,
-      width,
-      height,
-      points: mapped,
-      radius,
-      hardness,
-      isErase,
-    }),
-  )
+function paintRegion(context: PointerContext, rect: MaskRect): void {
+  context.rendererRef.current?.paintRegion({ rect })
 }
 
 export interface PointerContext {
@@ -135,36 +110,13 @@ export interface PointerContext {
   hardness: number
   isErase: boolean
   isSegment: boolean
-  pointsRef: RefObject<MaskPoint[]>
+  sessionRef: RefObject<MaskStrokeSession | null>
   isDrawingRef: RefObject<boolean>
   segmentStartRef: RefObject<MaskPoint | null>
   segmentLastRef: RefObject<MaskPoint | null>
-  onCommit: (mask: Uint8Array) => void
+  onStroke: (delta: MaskDelta) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
-}
-
-interface PaintSegmentParams {
-  context: PointerContext
-  from: MaskPoint
-  to: MaskPoint
-}
-
-function paintSegment(params: PaintSegmentParams): void {
-  const { context, from, to } = params
-  const canvasWidth = context.canvasRef.current?.width ?? context.width
-
-  context.rendererRef.current?.paint({
-    from,
-    to,
-    radius: displayRadius({
-      radius: context.radius,
-      width: context.width,
-      canvasWidth,
-    }),
-    falloff: hardnessFalloff(context.hardness),
-    isErase: context.isErase,
-  })
 }
 
 export function beginPointer(
@@ -189,10 +141,28 @@ export function beginPointer(
     return
   }
 
+  const started = performance.now()
+
+  const session = createMaskStrokeSession({
+    mask: context.mask,
+    width: context.width,
+    height: context.height,
+    radius: context.radius,
+    hardness: context.hardness,
+    isErase: context.isErase,
+  })
+
+  const rect = session.dab(point)
+
   event.currentTarget.setPointerCapture(event.pointerId)
-  context.pointsRef.current = [point]
+  context.sessionRef.current = session
   context.isDrawingRef.current = true
-  paintSegment({ context, from: point, to: point })
+
+  if (!isNil(rect)) {
+    paintRegion(context, rect)
+  }
+
+  recordPaint(started)
 }
 
 export function movePointer(context: PointerContext, event: PointerEvent<HTMLCanvasElement>): void {
@@ -209,14 +179,20 @@ export function movePointer(context: PointerContext, event: PointerEvent<HTMLCan
   }
 
   const point = pointOf({ event, canvas: event.currentTarget })
-  const previous = context.pointsRef.current.at(-1)
+  const session = context.sessionRef.current
 
-  if (isNil(point) || isNil(previous)) {
+  if (isNil(point) || isNil(session)) {
     return
   }
 
-  context.pointsRef.current.push(point)
-  paintSegment({ context, from: previous, to: point })
+  const started = performance.now()
+  const rect = session.extend(point)
+
+  if (!isNil(rect)) {
+    paintRegion(context, rect)
+  }
+
+  recordPaint(started)
 }
 
 export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanvasElement>): void {
@@ -249,23 +225,22 @@ export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanv
     return
   }
 
-  if (!context.isDrawingRef.current || isNil(context.mask)) {
+  const session = context.sessionRef.current
+
+  if (!context.isDrawingRef.current || isNil(session)) {
     return
   }
 
+  const started = performance.now()
+  const delta = session.finish()
+
   context.isDrawingRef.current = false
+  context.sessionRef.current = null
 
-  finishBrush({
-    mask: context.mask,
-    points: context.pointsRef.current,
-    canvas,
-    width: context.width,
-    height: context.height,
-    radius: context.radius,
-    hardness: context.hardness,
-    isErase: context.isErase,
-    onCommit: context.onCommit,
-  })
+  if (!isNil(delta)) {
+    paintRegion(context, delta.rect)
+    context.onStroke(delta)
+  }
 
-  context.pointsRef.current = []
+  recordPaint(started)
 }

@@ -6,6 +6,7 @@ import { clamp, isNil } from 'lodash-es'
 import { MASK_BRUSH_MAX_RADIUS_PX, MASK_BRUSH_MIN_RADIUS_PX } from '@/core/constants'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
+import type { MaskDelta } from '@/core/tools/mask/undo-stack'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
@@ -38,6 +39,7 @@ export interface MaskEditorState {
   featherStep: number
   canUndo: boolean
   canRedo: boolean
+  redrawKey: number
   isCutting: boolean
   canCutout: boolean
   canExport: boolean
@@ -67,7 +69,7 @@ export interface MaskEditorState {
   onClear: () => void
   onUndo: () => void
   onRedo: () => void
-  onCommit: (mask: Uint8Array) => void
+  onStroke: (delta: MaskDelta) => void
   onSelectVersion: (versionId: string) => void
   onAddMask: () => void
   onSelectMask: (id: MaskColor) => void
@@ -147,6 +149,7 @@ function editorStateOf(params: EditorStateParams): MaskEditorState {
     featherStep: MASK_FEATHER_STEP_PX,
     canUndo: history.canUndo,
     canRedo: history.canRedo,
+    redrawKey: history.redrawKey,
     isCutting: cutout.isCutting,
     canCutout: cutout.canCutout,
     canExport: maskExport.canExport,
@@ -169,7 +172,7 @@ function editorStateOf(params: EditorStateParams): MaskEditorState {
     ...operations,
     onUndo: history.undo,
     onRedo: history.redo,
-    onCommit: history.commit,
+    onStroke: history.commitStroke,
     onSelectVersion: params.onSelectVersion,
     onAddMask: maskSet.onAdd,
     onSelectMask: maskSet.onSelect,
@@ -189,7 +192,7 @@ function editorStateOf(params: EditorStateParams): MaskEditorState {
  */
 export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorState {
   const { target, size, versions, isLoading, mutate } = useMaskTarget(request)
-  const history = useMaskHistory(size)
+  const history = useMaskHistory(size ?? { width: 0, height: 0 })
   const maskSet = useMaskSet({ target, size, history })
 
   const segment = useMaskSegment({

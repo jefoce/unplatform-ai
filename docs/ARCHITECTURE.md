@@ -410,15 +410,16 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MAX_REQUEST_MB` | 64 | Total encoded request cap |
 | `MAX_UPLOAD_BYTES` | 67108864 | Multipart request cap |
 | `MAX_UPLOAD_FILES` | 20 | Files accepted in one multipart upload |
-| `MASK_BRUSH_MAX_RADIUS_PX` | 128 | Largest mask brush radius |
+| `MASK_BRUSH_MAX_RADIUS_PX` | 300 | Largest mask brush radius |
 | `MASK_BRUSH_MIN_RADIUS_PX` | 1 | Smallest mask brush radius |
+| `MASK_STAMP_CACHE_LIMIT` | 24 | Brush stamps kept in the raster cache |
 | `MASK_FEATHER_MAX_PX` | 32 | Largest feather radius |
 | `MASK_GROW_MAX_PX` | 32 | Largest grow or shrink radius |
 | `MASK_RUN_POLL_MS` | 800 | Poll interval while a mask run waits |
 | `MASK_SAVE_DEBOUNCE_MS` | 600 | Delay before the mask set is written back |
 | `MASK_SET_CACHE_LIMIT` | 4 | Version mask sets kept in memory |
 | `MASK_SEGMENT_DRAG_PX` | 4 | Smallest drag that becomes a segment box |
-| `MASK_UNDO_STEPS` | 50 | Mask snapshots kept for undo |
+| `MASK_UNDO_STEPS` | 50 | Mask region deltas kept for undo |
 | `MATTING_ALPHA_THRESHOLD` | 0.5 | Alpha cut point for the hard edge mode |
 | `MATTING_DYNAMIC_SIDE_PX` | 1024 | Matting input side when the model shape is symbolic |
 | `MATTING_SESSION_IDLE_MS` | 300000 | Idle time before the matting session unloads |

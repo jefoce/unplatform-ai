@@ -36,10 +36,15 @@ export const SEGMENT_EMBEDDING_CACHE_SIZE = 3
 export const SEGMENT_SESSION_IDLE_MS = 5 * 60_000
 
 /**
- * Brush radius bounds in pixels.
+ * Brush radius bounds in image pixels.
  */
 export const MASK_BRUSH_MIN_RADIUS_PX = 1
-export const MASK_BRUSH_MAX_RADIUS_PX = 128
+export const MASK_BRUSH_MAX_RADIUS_PX = 300
+
+/**
+ * Brush stamps kept in the raster cache.
+ */
+export const MASK_STAMP_CACHE_LIMIT = 24
 
 /**
  * Largest grow or shrink radius in pixels.
@@ -64,7 +69,7 @@ export const MASK_SEGMENT_DRAG_PX = 4
 export const MASK_FEATHER_MAX_PX = 32
 
 /**
- * Mask snapshots kept for undo.
+ * Mask region deltas kept for undo.
  */
 export const MASK_UNDO_STEPS = 50
 

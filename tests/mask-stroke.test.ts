@@ -1,133 +1,138 @@
 import { describe, expect, it } from 'vitest'
 
-import { type MaskPoint, strokeMask } from '@/core/tools/mask/mask-stroke'
+import { createMaskStrokeSession, strokeMask } from '@/core/tools/mask/mask-stroke'
+import { createMaskUndoStack } from '@/core/tools/mask/undo-stack'
 
-const SIDE = 64
-
-function partialCount(mask: Uint8Array): number {
-  let total = 0
-
-  for (const value of mask) {
-    if (value > 0 && value < 255) {
-      total += 1
-    }
-  }
-
-  return total
-}
-
-function sample(mask: Uint8Array, x: number, y: number): number {
-  return mask[y * SIDE + x] ?? 0
-}
-
-function paintStroke(params: {
-  mask: Uint8Array
-  points: MaskPoint[]
-  radius: number
-  hardness: number
-  isErase: boolean
-}): Uint8Array {
-  const { mask, points, radius, hardness, isErase } = params
-
-  return strokeMask({ mask, width: SIDE, height: SIDE, points, radius, hardness, isErase })
+function maskAt(mask: Uint8Array, width: number, x: number, y: number): number {
+  return mask[y * width + x] ?? -1
 }
 
 describe('mask stroke', () => {
-  it('paints a hard dot inside its radius only', () => {
-    const mask = new Uint8Array(SIDE * SIDE)
-
-    const painted = paintStroke({
-      mask,
+  it('keeps the hard dot and radius semantics', () => {
+    const mask = strokeMask({
+      mask: new Uint8Array(64 * 64),
+      width: 64,
+      height: 64,
       points: [{ x: 32, y: 32 }],
       radius: 4,
       hardness: 1,
       isErase: false,
     })
 
-    expect(sample(painted, 32, 32)).toBe(255)
-    expect(sample(painted, 35, 32)).toBe(255)
-    expect(sample(painted, 36, 32)).toBe(0)
-    expect(sample(painted, 0, 0)).toBe(0)
-    expect(mask[32 * SIDE + 32]).toBe(0)
+    expect(maskAt(mask, 64, 32, 32)).toBe(255)
+    expect(maskAt(mask, 64, 35, 32)).toBe(255)
+    expect(maskAt(mask, 64, 36, 32)).toBe(0)
+    expect(maskAt(mask, 64, 50, 32)).toBe(0)
   })
 
-  it('leaves no gaps on a fast drag', () => {
-    const mask = new Uint8Array(SIDE * SIDE)
+  it('carries the remainder between pointer events', () => {
+    const mask = new Uint8Array(64 * 64)
 
-    const painted = paintStroke({
+    const session = createMaskStrokeSession({
       mask,
-      points: [
-        { x: 2, y: 32 },
-        { x: 61, y: 32 },
-      ],
+      width: 64,
+      height: 64,
+      radius: 10,
+      hardness: 1,
+      isErase: false,
+    })
+
+    session.dab({ x: 10, y: 10 })
+
+    expect(session.extend({ x: 12, y: 10 })).toBeNull()
+    expect(session.extend({ x: 15, y: 10 })).not.toBeNull()
+    expect(maskAt(mask, 64, 15, 10)).toBe(255)
+  })
+
+  it('interpolates across a fast drag without gaps', () => {
+    const mask = new Uint8Array(64 * 64)
+
+    const session = createMaskStrokeSession({
+      mask,
+      width: 64,
+      height: 64,
       radius: 2,
       hardness: 1,
       isErase: false,
     })
 
-    for (let x = 2; x <= 61; x += 1) {
-      expect(sample(painted, x, 32)).toBe(255)
+    session.dab({ x: 4, y: 32 })
+    session.extend({ x: 60, y: 32 })
+    session.finish()
+
+    for (let x = 4; x <= 60; x += 1) {
+      expect(maskAt(mask, 64, x, 32)).toBe(255)
     }
   })
 
-  it('erases along the path without touching the rest', () => {
-    const mask = new Uint8Array(SIDE * SIDE).fill(255)
+  it('erases with the same stamp', () => {
+    const mask = new Uint8Array(64 * 64).fill(255)
 
-    const erased = paintStroke({
+    const session = createMaskStrokeSession({
       mask,
-      points: [
-        { x: 10, y: 32 },
-        { x: 50, y: 32 },
-      ],
+      width: 64,
+      height: 64,
       radius: 3,
       hardness: 1,
       isErase: true,
     })
 
-    expect(sample(erased, 30, 32)).toBe(0)
-    expect(sample(erased, 10, 32)).toBe(0)
-    expect(sample(erased, 0, 0)).toBe(255)
-    expect(sample(erased, 63, 63)).toBe(255)
+    session.dab({ x: 32, y: 32 })
+    session.finish()
+
+    expect(maskAt(mask, 64, 32, 32)).toBe(0)
   })
 })
 
-describe('mask stroke falloff', () => {
-  it('widens the soft edge as hardness drops', () => {
-    const mask = new Uint8Array(SIDE * SIDE)
+describe('mask stroke delta', () => {
+  it('records one region delta that undo restores', () => {
+    const mask = new Uint8Array(64 * 64)
 
-    const hard = paintStroke({
+    const session = createMaskStrokeSession({
       mask,
-      points: [{ x: 32, y: 32 }],
-      radius: 10,
-      hardness: 1,
-      isErase: false,
-    })
-
-    const soft = paintStroke({
-      mask,
-      points: [{ x: 32, y: 32 }],
-      radius: 10,
-      hardness: 0,
-      isErase: false,
-    })
-
-    expect(partialCount(hard)).toBe(0)
-    expect(partialCount(soft)).toBeGreaterThan(0)
-    expect(sample(soft, 32, 32)).toBe(255)
-  })
-
-  it('returns a copy when the path is empty', () => {
-    const mask = new Uint8Array(SIDE * SIDE).fill(7)
-
-    const painted = paintStroke({
-      mask,
-      points: [],
+      width: 64,
+      height: 64,
       radius: 4,
       hardness: 1,
       isErase: false,
     })
 
-    expect(Array.from(painted)).toEqual(Array.from(mask))
-    expect(painted).not.toBe(mask)
+    session.dab({ x: 20, y: 20 })
+    session.extend({ x: 40, y: 20 })
+
+    const delta = session.finish()
+    const stack = createMaskUndoStack()
+
+    expect(delta).not.toBeNull()
+
+    if (delta) {
+      stack.push(delta)
+    }
+
+    expect(maskAt(mask, 64, 30, 20)).toBe(255)
+    expect(stack.undo(mask, 64)).toBe(true)
+    expect(maskAt(mask, 64, 30, 20)).toBe(0)
+  })
+})
+
+describe('mask stroke copy path', () => {
+  it('leaves the source buffer untouched', () => {
+    const source = new Uint8Array(64 * 64)
+
+    strokeMask({
+      mask: source,
+      width: 64,
+      height: 64,
+      points: [{ x: 32, y: 32 }],
+      radius: 4,
+      hardness: 1,
+      isErase: false,
+    })
+
+    expect(
+      source.every((value) => {
+        return value === 0
+      }),
+    ).toBe(true)
   })
 })

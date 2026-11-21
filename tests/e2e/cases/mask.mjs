@@ -196,6 +196,25 @@ async function openMaskEditor(context) {
   return { record, output, tile }
 }
 
+async function paintStatistics(driver) {
+  await sleep(100)
+
+  const samples = await driver.evaluate(
+    `performance.getEntriesByName('mask-paint').map((entry) => entry.duration)`,
+  )
+
+  if (!Array.isArray(samples) || samples.length === 0) {
+    throw new Error('The drag recorded no mask paint samples')
+  }
+
+  const sorted = samples.slice().sort((left, right) => {
+    return left - right
+  })
+  const p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]
+
+  return { p95, max: sorted[sorted.length - 1], count: sorted.length }
+}
+
 async function paintStroke(driver) {
   const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
 
@@ -203,9 +222,12 @@ async function paintStroke(driver) {
     throw new Error('The mask canvas has no rect')
   }
 
+  await driver.evaluate(`performance.clearMeasures('mask-paint')`)
+
   const startX = rect.x + rect.width * 0.3
   const startY = rect.y + rect.height * 0.3
   const endX = startX + rect.width * 0.25
+  const steps = 90
 
   await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
   await driver.send('Input.dispatchMouseEvent', {
@@ -217,14 +239,15 @@ async function paintStroke(driver) {
     clickCount: 1,
   })
 
-  for (let step = 1; step <= 12; step += 1) {
+  for (let step = 1; step <= steps; step += 1) {
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
-      x: startX + ((endX - startX) * step) / 12,
-      y: startY,
+      x: startX + ((endX - startX) * step) / steps,
+      y: startY + Math.sin((step / steps) * Math.PI * 2) * rect.height * 0.03,
       button: 'left',
       buttons: 1,
     })
+    await sleep(2000 / steps)
   }
 
   await driver.send('Input.dispatchMouseEvent', {
@@ -235,6 +258,8 @@ async function paintStroke(driver) {
     buttons: 0,
     clickCount: 1,
   })
+
+  return paintStatistics(driver)
 }
 
 async function segmentClick(driver) {
@@ -327,10 +352,8 @@ async function maskCase(context) {
       `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskRenderer ?? null`,
     )
 
-    if (renderer !== 'worker') {
-      throw new Error(
-        `The mask renderer is ${String(renderer)}, expected the OffscreenCanvas worker`,
-      )
+    if (renderer !== 'main') {
+      throw new Error(`The mask renderer is ${String(renderer)}, expected the main-thread painter`)
     }
 
     await driver.waitFor(
@@ -429,11 +452,15 @@ async function maskCase(context) {
     const segmented = await driver.evaluate(signatureOf())
 
     await driver.clickText('Brush')
-    await paintStroke(driver)
+    const drag = await paintStroke(driver)
     await driver.waitFor(
       `${signatureOf()} !== ${JSON.stringify(segmented)}`,
       WAIT_MS,
       'the painted mask overlay',
+    )
+
+    console.log(
+      `mask drag ${String(width)}: p95 ${drag.p95.toFixed(2)} ms, max ${drag.max.toFixed(2)} ms, ${String(drag.count)} samples`,
     )
 
     const painted = await driver.evaluate(signatureOf())
@@ -541,12 +568,30 @@ async function maskCase(context) {
     )
 
     await driver.typeInto('[aria-label="Mask run prompt"]', 'blue scarf')
-    await driver.clickText('Run')
     await driver.waitFor(
-      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      `(() => {
+        const button = [...document.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Run')
+        return button !== undefined && !button.disabled
+      })()`,
       WAIT_MS,
-      'the mask editor to close after Run with',
+      'the Run with button to enable',
     )
+
+    await driver.clickText('Run')
+
+    try {
+      await driver.waitFor(
+        `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+        WAIT_MS,
+        'the mask editor to close after Run with',
+      )
+    } catch (error) {
+      const toast = await driver.evaluate(
+        `document.querySelector('[data-sonner-toast]')?.innerText ?? ''`,
+      )
+
+      throw new Error(`Run with failed: ${String(toast)} (${String(error)})`)
+    }
     await driver.waitFor(
       `(document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})?.innerText.trim() ?? '') === '3'`,
       WAIT_MS,

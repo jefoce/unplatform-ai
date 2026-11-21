@@ -44,19 +44,22 @@ export function useMaskSet(params: UseMaskSetParams): MaskSetState {
     return state.activeId
   })
 
-  const hasActiveContent = useMemo(() => {
-    return maskHasContent(data.activeMask)
-  }, [data.activeMask])
+  const hasActiveContent = maskHasContent(data.activeMask)
 
-  const slots = useMemo(() => {
-    return data.state.slots.map((slot) => {
-      if (slot.id !== activeId || isNil(data.activeMask)) {
-        return slot
-      }
+  const slotState = useMemo(() => {
+    return {
+      revision: history.revision,
+      slots: data.state.slots.map((slot) => {
+        if (slot.id !== activeId || isNil(data.activeMask)) {
+          return slot
+        }
 
-      return { ...slot, mask: data.activeMask, hasContent: hasActiveContent }
-    })
-  }, [data.state.slots, data.activeMask, activeId, hasActiveContent])
+        return { ...slot, mask: data.activeMask, hasContent: hasActiveContent }
+      }),
+    }
+  }, [data.state.slots, data.activeMask, activeId, hasActiveContent, history.revision])
+
+  const slots = slotState.slots
 
   const save = useMaskSetAutoSave({ data, slots })
   const actions = useMaskSetActions({ data, history, hasContent: hasActiveContent })

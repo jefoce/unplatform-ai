@@ -1,84 +1,45 @@
 import { isNil } from 'lodash-es'
 
-import type { MaskSize } from './mask-paint'
+import type { MaskRect } from '@/core/tools/mask/mask-region'
 
 export const TINT = [255, 92, 92, 140] as const
 
-interface ResizeMaskParams extends MaskSize {
-  mask: Uint8Array | null
-  sourceWidth: number
-  sourceHeight: number
-}
-
-export function resizeMask(params: ResizeMaskParams): Uint8Array {
-  const { width, height, mask, sourceWidth, sourceHeight } = params
-  const next = new Uint8Array(width * height)
-
-  if (isNil(mask)) {
-    return next
-  }
-
-  for (let y = 0; y < height; y += 1) {
-    const sourceY = Math.min(sourceHeight - 1, Math.floor((y / height) * sourceHeight))
-
-    for (let x = 0; x < width; x += 1) {
-      const sourceX = Math.min(sourceWidth - 1, Math.floor((x / width) * sourceWidth))
-
-      next[y * width + x] = mask[sourceY * sourceWidth + sourceX] ?? 0
-    }
-  }
-
-  return next
-}
-
-interface TintPixelParams {
-  data: Uint8ClampedArray
-  index: number
-  red: number
-  green: number
-  blue: number
-  alpha: number
-}
-
-function tintPixel(params: TintPixelParams): void {
-  const { data, index, red, green, blue, alpha } = params
-
-  data[index] = red
-  data[index + 1] = green
-  data[index + 2] = blue
-  data[index + 3] = alpha
-}
-
-interface OverlayMaskParams extends MaskSize {
-  context: CanvasRenderingContext2D
-  displayMask: Uint8Array
+interface BuildTintParams {
+  mask: Uint8Array
+  maskWidth: number
+  rect: MaskRect
+  tint?: readonly [number, number, number, number]
 }
 
 /**
- * Draws only the painted mask as a translucent tint.
- * Empty mask pixels stay transparent, so the image layer shows through.
+ * Builds RGBA pixels for one mask rect. Empty mask pixels stay transparent.
  */
-export function overlayMask(params: OverlayMaskParams): void {
-  const { context, displayMask, width, height } = params
-  const frame = context.getImageData(0, 0, width, height)
-  const [red, green, blue, alpha] = TINT
+export function buildTintPixels(params: BuildTintParams): Uint8ClampedArray<ArrayBuffer> {
+  const { mask, maskWidth, rect } = params
+  const [red, green, blue, alpha] = params.tint ?? TINT
+  const pixels = new Uint8ClampedArray(rect.width * rect.height * 4)
 
-  for (const [pixel, value] of displayMask.entries()) {
-    if (value === 0) {
-      continue
+  for (let row = 0; row < rect.height; row += 1) {
+    const maskRow = (rect.y + row) * maskWidth + rect.x
+    const pixelRow = row * rect.width
+
+    for (let column = 0; column < rect.width; column += 1) {
+      const value = mask[maskRow + column] ?? 0
+
+      if (value === 0) {
+        continue
+      }
+
+      const offset = (pixelRow + column) * 4
+
+      pixels[offset] = red
+      pixels[offset + 1] = green
+      pixels[offset + 2] = blue
+      pixels[offset + 3] = Math.round((value / 255) * alpha)
     }
-
-    tintPixel({
-      data: frame.data,
-      index: pixel * 4,
-      red,
-      green,
-      blue,
-      alpha: Math.round((value / 255) * alpha),
-    })
   }
 
-  context.putImageData(frame, 0, 0)
+  return pixels
 }
 
 interface LoadMaskParams {
@@ -96,7 +57,7 @@ export function loadMaskBytes(params: LoadMaskParams): Promise<Uint8Array> {
     canvas.height = params.height
 
     image.onload = () => {
-      const context = canvas.getContext('2d', { willReadFrequently: true })
+      const context = canvas.getContext('2d')
 
       if (isNil(context)) {
         reject(new Error('Mask canvas is unavailable'))

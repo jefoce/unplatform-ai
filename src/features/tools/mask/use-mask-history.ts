@@ -1,7 +1,12 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { createMaskUndoStack } from '@/core/tools/mask/undo-stack'
+import {
+  createMaskUndoStack,
+  diffMaskDelta,
+  type MaskDelta,
+  type MaskUndoStack,
+} from '@/core/tools/mask/undo-stack'
 
 export interface MaskHistorySize {
   width: number
@@ -10,18 +15,29 @@ export interface MaskHistorySize {
 
 export interface MaskHistoryState {
   mask: Uint8Array | null
+  revision: number
+  redrawKey: number
   canUndo: boolean
   canRedo: boolean
   commit: (mask: Uint8Array) => void
+  commitStroke: (delta: MaskDelta) => void
   load: (mask: Uint8Array) => void
   undo: () => void
   redo: () => void
 }
 
-interface LoadedMask {
+interface LoadedMask extends MaskHistorySize {
+  mask: Uint8Array
+  revision: number
+  redrawKey: number
+}
+
+interface NextLoadedParams {
+  current: LoadedMask | null
   mask: Uint8Array
   width: number
   height: number
+  isRedraw: boolean
 }
 
 interface HistoryFlags {
@@ -29,98 +45,169 @@ interface HistoryFlags {
   canRedo: boolean
 }
 
-export function useMaskHistory(size: MaskHistorySize | null): MaskHistoryState {
-  const width = size?.width ?? 0
-  const height = size?.height ?? 0
+interface HistoryView {
+  mask: Uint8Array
+  revision: number
+  redrawKey: number
+  canUndo: boolean
+  canRedo: boolean
+}
 
-  const defaultMask = useMemo(() => {
-    if (width <= 0 || height <= 0) {
-      return null
-    }
+interface ViewParams {
+  loaded: LoadedMask | null
+  fallback: Uint8Array
+  flags: HistoryFlags
+  width: number
+  height: number
+}
 
-    return new Uint8Array(width * height)
-  }, [width, height])
+interface ActionParams extends MaskHistorySize {
+  mask: Uint8Array
+  stack: MaskUndoStack
+  setLoaded: (update: (current: LoadedMask | null) => LoadedMask) => void
+  syncFlags: () => void
+}
 
-  const [loaded, setLoaded] = useState<LoadedMask | null>(null)
-  const [flags, setFlags] = useState<HistoryFlags>({ canUndo: false, canRedo: false })
-  const stackRef = useRef(createMaskUndoStack())
-  const stackSizeRef = useRef({ width: 0, height: 0 })
+const DEFAULT_FLAGS: HistoryFlags = { canUndo: false, canRedo: false }
 
-  const isLoaded = !isNil(loaded) && loaded.width === width && loaded.height === height
-  const mask = isLoaded ? loaded.mask : defaultMask
+function nextLoaded(params: NextLoadedParams): LoadedMask {
+  const { current, mask, width, height, isRedraw } = params
+  const revision = (current?.revision ?? 0) + 1
+  const previousKey = current?.redrawKey ?? 0
 
-  const syncFlags = () => {
-    setFlags({ canUndo: stackRef.current.canUndo(), canRedo: stackRef.current.canRedo() })
+  if (isRedraw) {
+    return { mask, width, height, revision, redrawKey: previousKey + 1 }
   }
 
-  const ensureStack = (current: Uint8Array | null): boolean => {
-    if (isNil(current)) {
-      return false
-    }
+  return { mask, width, height, revision, redrawKey: previousKey }
+}
 
-    if (stackSizeRef.current.width !== width || stackSizeRef.current.height !== height) {
-      stackRef.current = createMaskUndoStack(current)
-      stackSizeRef.current = { width, height }
-    }
+function currentOf(params: ViewParams): LoadedMask | null {
+  const { loaded, width, height } = params
 
-    return true
+  if (isNil(loaded) || loaded.width !== width || loaded.height !== height) {
+    return null
+  }
+
+  return loaded
+}
+
+function viewOf(params: ViewParams): HistoryView {
+  const current = currentOf(params)
+  let canUndo = false
+  let canRedo = false
+
+  if (!isNil(current)) {
+    canUndo = params.flags.canUndo
+    canRedo = params.flags.canRedo
+  }
+
+  return {
+    mask: current?.mask ?? params.fallback,
+    revision: current?.revision ?? 0,
+    redrawKey: current?.redrawKey ?? 0,
+    canUndo,
+    canRedo,
+  }
+}
+
+function createActions(params: ActionParams) {
+  const { mask, width, height, stack, setLoaded, syncFlags } = params
+
+  const replace = (next: Uint8Array, isRedraw: boolean) => {
+    setLoaded((previous) => {
+      return nextLoaded({ current: previous, mask: next, width, height, isRedraw })
+    })
   }
 
   const commit = (next: Uint8Array) => {
-    if (!ensureStack(mask)) {
-      return
+    const delta = diffMaskDelta({ before: mask, mask: next, width, height })
+
+    if (!isNil(delta)) {
+      stack.push(delta)
     }
 
-    stackRef.current.push(next)
-    setLoaded({ mask: next, width, height })
+    replace(next, true)
     syncFlags()
   }
 
-  const load = useCallback(
-    (next: Uint8Array) => {
-      stackRef.current = createMaskUndoStack(next)
-      stackSizeRef.current = { width, height }
-      setLoaded({ mask: next, width, height })
-      setFlags({ canUndo: false, canRedo: false })
-    },
-    [height, width],
-  )
+  const commitStroke = (delta: MaskDelta) => {
+    stack.push(delta)
+    replace(mask, false)
+    syncFlags()
+  }
 
   const undo = () => {
-    if (!ensureStack(mask)) {
+    if (!stack.undo(mask, width)) {
       return
     }
 
-    const previous = stackRef.current.undo()
-
-    if (!isNil(previous)) {
-      setLoaded({ mask: previous, width, height })
-    }
-
+    replace(mask, true)
     syncFlags()
   }
 
   const redo = () => {
-    if (!ensureStack(mask)) {
+    if (!stack.redo(mask, width)) {
       return
     }
 
-    const next = stackRef.current.redo()
-
-    if (!isNil(next)) {
-      setLoaded({ mask: next, width, height })
-    }
-
+    replace(mask, true)
     syncFlags()
   }
 
+  return { commit, commitStroke, undo, redo }
+}
+
+/**
+ * Holds the active mask buffer and its region undo history.
+ * Strokes mutate the buffer in place and report one region delta each.
+ */
+export function useMaskHistory(size: MaskHistorySize): MaskHistoryState {
+  const [loaded, setLoaded] = useState<LoadedMask | null>(null)
+  const [flags, setFlags] = useState<HistoryFlags>(DEFAULT_FLAGS)
+
+  const [stack, setStack] = useState<MaskUndoStack>(() => {
+    return createMaskUndoStack()
+  })
+
+  const defaultMask = useMemo(() => {
+    return new Uint8Array(size.width * size.height)
+  }, [size.width, size.height])
+
+  const view = viewOf({ loaded, fallback: defaultMask, flags, ...size })
+
+  const syncFlags = useCallback(() => {
+    setFlags({ canUndo: stack.canUndo(), canRedo: stack.canRedo() })
+  }, [stack])
+
+  const actions = createActions({ mask: view.mask, ...size, stack, setLoaded, syncFlags })
+
+  const load = useCallback(
+    (next: Uint8Array) => {
+      setStack(createMaskUndoStack())
+
+      setLoaded((previous) => {
+        return nextLoaded({
+          current: previous,
+          mask: next,
+          width: size.width,
+          height: size.height,
+          isRedraw: true,
+        })
+      })
+
+      setFlags(DEFAULT_FLAGS)
+    },
+    [size.width, size.height],
+  )
+
   return {
-    mask,
-    canUndo: isLoaded && flags.canUndo,
-    canRedo: isLoaded && flags.canRedo,
-    commit,
+    mask: view.mask,
+    revision: view.revision,
+    redrawKey: view.redrawKey,
+    canUndo: view.canUndo,
+    canRedo: view.canRedo,
+    ...actions,
     load,
-    undo,
-    redo,
   }
 }

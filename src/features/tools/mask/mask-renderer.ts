@@ -1,167 +1,123 @@
 import { isNil } from 'lodash-es'
 
-import { type MaskSize, paintInto, type PaintParams } from './mask-paint'
-import { overlayMask, resizeMask, TINT } from './mask-raster'
+import type { PixelSize } from '@/core/media/geometry'
+import { clipMaskRect, type MaskRect } from '@/core/tools/mask/mask-region'
 
-interface SetMaskParams extends MaskSize {
+import { buildTintPixels } from './mask-raster'
+
+interface SetMaskParams extends PixelSize {
   mask: Uint8Array
+}
+
+interface PaintRegionParams {
+  rect: MaskRect
 }
 
 export interface Renderer {
   setMask: (params: SetMaskParams) => void
-  paint: (params: PaintParams) => void
-  resize: (params: MaskSize) => void
+  paintRegion: (params: PaintRegionParams) => void
+  resize: (size: PixelSize) => void
+  setViewScale: (scale: number) => void
   dispose: () => void
 }
 
-const RENDERERS = new WeakMap<HTMLCanvasElement, Renderer>()
-const TRANSFERRED = new WeakSet<HTMLCanvasElement>()
-
 type TimerId = ReturnType<typeof setTimeout>
 
+const RENDERERS = new WeakMap<HTMLCanvasElement, Renderer>()
 const PENDING_DISPOSE = new WeakMap<HTMLCanvasElement, TimerId>()
+const MAX_CANVAS_SCALE = 1
 
-function createNoopRenderer(): Renderer {
-  return {
-    setMask: () => {},
-    paint: () => {},
-    resize: () => {},
-    dispose: () => {},
-  }
+/**
+ * Canvas pixels stay crisp only when the stage zooms past 1:1.
+ */
+export function isPixelatedScale(scale: number): boolean {
+  return scale > MAX_CANVAS_SCALE
 }
 
-function createLocalRenderer(canvas: HTMLCanvasElement, size: MaskSize): Renderer {
-  const context = canvas.getContext('2d', { willReadFrequently: true })
-  let fullMask: Uint8Array | null = null
-  let fullSize: MaskSize = { width: 1, height: 1 }
-  let displayMask: Uint8Array = new Uint8Array(canvas.width * canvas.height)
+function createLocalRenderer(canvas: HTMLCanvasElement, size: PixelSize): Renderer {
+  const context = canvas.getContext('2d', { alpha: true, desynchronized: true })
+  let mask: Uint8Array | null = null
+  let maskSize: PixelSize = { width: size.width, height: size.height }
 
-  const draw = () => {
+  canvas.width = size.width
+  canvas.height = size.height
+  canvas.dataset.maskRenderer = 'main'
+
+  function drawAll(): void {
     if (isNil(context)) {
       return
     }
 
-    context.clearRect(0, 0, canvas.width, canvas.height)
-    overlayMask({ context, displayMask, width: canvas.width, height: canvas.height })
+    if (isNil(mask)) {
+      context.clearRect(0, 0, canvas.width, canvas.height)
+
+      return
+    }
+
+    const rect = { x: 0, y: 0, width: canvas.width, height: canvas.height }
+    const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect })
+
+    context.putImageData(new ImageData(pixels, rect.width, rect.height), 0, 0)
   }
-
-  const resize = (next: MaskSize) => {
-    canvas.width = next.width
-    canvas.height = next.height
-
-    displayMask = resizeMask({
-      ...next,
-      mask: fullMask,
-      sourceWidth: fullSize.width,
-      sourceHeight: fullSize.height,
-    })
-
-    draw()
-  }
-
-  canvas.width = size.width
-  canvas.height = size.height
 
   return {
     setMask: (params) => {
-      fullMask = params.mask
-      fullSize = { width: params.width, height: params.height }
+      mask = params.mask
+      maskSize = { width: params.width, height: params.height }
 
-      displayMask = resizeMask({
-        width: canvas.width,
-        height: canvas.height,
-        mask: fullMask,
-        sourceWidth: fullSize.width,
-        sourceHeight: fullSize.height,
-      })
+      drawAll()
+    },
+    paintRegion: ({ rect }) => {
+      if (isNil(context) || isNil(mask)) {
+        return
+      }
 
-      draw()
+      const clipped = clipMaskRect(rect, { width: canvas.width, height: canvas.height })
+
+      if (isNil(clipped)) {
+        return
+      }
+
+      const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect: clipped })
+
+      context.putImageData(
+        new ImageData(pixels, clipped.width, clipped.height),
+        clipped.x,
+        clipped.y,
+      )
     },
-    paint: (params) => {
-      paintInto({ ...params, target: displayMask, width: canvas.width, height: canvas.height })
-      draw()
+    resize: (next) => {
+      if (canvas.width === next.width && canvas.height === next.height) {
+        return
+      }
+
+      canvas.width = next.width
+      canvas.height = next.height
+      drawAll()
     },
-    resize,
+    setViewScale: (scale) => {
+      if (isNil(context)) {
+        return
+      }
+
+      const isPixelated = isPixelatedScale(scale)
+
+      if (isPixelated) {
+        canvas.style.imageRendering = 'pixelated'
+      } else {
+        canvas.style.imageRendering = ''
+      }
+
+      context.imageSmoothingEnabled = !isPixelated
+    },
     dispose: () => {},
   }
 }
 
 /**
- * Returns null when the canvas is still available for a local 2d context.
- * Once the control is transferred there is no fallback, only a no-op renderer.
+ * One renderer per canvas element. Painting stays on the main thread.
  */
-function createWorkerRenderer(canvas: HTMLCanvasElement, size: MaskSize): Renderer | null {
-  if (typeof Worker === 'undefined' || !('transferControlToOffscreen' in canvas)) {
-    return null
-  }
-
-  let worker: Worker
-
-  try {
-    worker = new Worker('/mask-worker.js')
-  } catch {
-    return null
-  }
-
-  let offscreen: OffscreenCanvas
-
-  try {
-    offscreen = canvas.transferControlToOffscreen()
-  } catch {
-    worker.terminate()
-
-    return null
-  }
-
-  TRANSFERRED.add(canvas)
-
-  const renderer: Renderer = {
-    setMask: (params) => {
-      worker.postMessage({
-        type: 'mask',
-        mask: params.mask,
-        width: params.width,
-        height: params.height,
-      })
-    },
-    paint: (params) => {
-      worker.postMessage({ type: 'paint', ...params })
-    },
-    resize: (params) => {
-      worker.postMessage({ type: 'resize', ...params })
-    },
-    dispose: () => {
-      worker.terminate()
-    },
-  }
-
-  try {
-    worker.postMessage(
-      {
-        type: 'init',
-        canvas: offscreen,
-        width: size.width,
-        height: size.height,
-        fullWidth: size.width,
-        fullHeight: size.height,
-        tint: TINT,
-      },
-      [offscreen],
-    )
-  } catch {
-    worker.terminate()
-
-    return createNoopRenderer()
-  }
-
-  return renderer
-}
-
-/**
- * One renderer per canvas element. A second call for the same canvas reuses it
- * instead of asking a transferred canvas for a 2d context.
- */
-export function createRenderer(canvas: HTMLCanvasElement, size: MaskSize): Renderer {
+export function createRenderer(canvas: HTMLCanvasElement, size: PixelSize): Renderer {
   const pending = PENDING_DISPOSE.get(canvas)
 
   if (!isNil(pending)) {
@@ -175,23 +131,9 @@ export function createRenderer(canvas: HTMLCanvasElement, size: MaskSize): Rende
     return existing
   }
 
-  if (TRANSFERRED.has(canvas)) {
-    const noop = createNoopRenderer()
-
-    RENDERERS.set(canvas, noop)
-
-    return noop
-  }
-
-  const worker = createWorkerRenderer(canvas, size)
-  const renderer = worker ?? createLocalRenderer(canvas, size)
+  const renderer = createLocalRenderer(canvas, size)
 
   RENDERERS.set(canvas, renderer)
-
-  const isTransferred = TRANSFERRED.has(canvas)
-  const mode = isTransferred ? 'worker' : 'fallback'
-
-  canvas.dataset.maskRenderer = mode
 
   return renderer
 }

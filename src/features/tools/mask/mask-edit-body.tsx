@@ -31,7 +31,8 @@ export function MaskEditBody(props: MaskEditBodyProps) {
             tool={editor.tool}
             radius={editor.radius}
             hardness={editor.hardness}
-            onCommit={editor.onCommit}
+            redrawKey={editor.redrawKey}
+            onStroke={editor.onStroke}
             onSegmentPoint={editor.onSegmentPoint}
             onSegmentBox={editor.onSegmentBox}
           />

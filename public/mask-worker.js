@@ -1,181 +1,138 @@
-let canvas = null
-let context = null
-let width = 1
-let height = 1
-let displayMask = new Uint8Array(1)
-let fullMask = null
-let fullWidth = 1
-let fullHeight = 1
-let tint = [255, 255, 255, 140]
+const MAX_GROW_PX = 32
+const MAX_FEATHER_PX = 32
 
-function coverage(params) {
-  const { distance, radius, falloff } = params
-
-  if (distance >= radius) {
+function radiusOf(px, max) {
+  if (!Number.isFinite(px) || px <= 0) {
     return 0
   }
 
-  const solid = radius * (1 - falloff)
-
-  if (distance <= solid) {
-    return 1
-  }
-
-  return (radius - distance) / (radius - solid)
+  return Math.min(Math.floor(px), max)
 }
 
-function paintDot(params) {
-  const { x, y, radius, falloff, isErase } = params
-  const minX = Math.max(0, Math.floor(x - radius))
-  const maxX = Math.min(width - 1, Math.ceil(x + radius))
-  const minY = Math.max(0, Math.floor(y - radius))
-  const maxY = Math.min(height - 1, Math.ceil(y + radius))
+function offsetsFor(radius) {
+  const offsets = []
+  const limit = radius * radius
 
-  for (let py = minY; py <= maxY; py += 1) {
-    for (let px = minX; px <= maxX; px += 1) {
-      const distance = Math.hypot(px - x, py - y)
-      const amount = coverage({ distance, radius, falloff })
-
-      if (amount <= 0) {
-        continue
+  for (let dy = -radius; dy <= radius; dy += 1) {
+    for (let dx = -radius; dx <= radius; dx += 1) {
+      if (dx * dx + dy * dy <= limit) {
+        offsets.push([dx, dy])
       }
-
-      const index = py * width + px
-      const current = displayMask[index]
-
-      if (isErase) {
-        displayMask[index] = Math.round(current * (1 - amount))
-
-        continue
-      }
-
-      displayMask[index] = Math.round(current + (255 - current) * amount)
     }
   }
+
+  return offsets
 }
 
-function paintSegment(params) {
-  const { from, to, radius, falloff, isErase } = params
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const distance = Math.hypot(dx, dy)
-  const step = Math.max(0.5, radius * 0.25)
-  const count = Math.max(1, Math.ceil(distance / step))
+function morph(params) {
+  const { mask, width, height, radius, isGrow } = params
+  const offsets = offsetsFor(radius)
+  const output = new Uint8Array(mask.length)
 
-  for (let index = 0; index <= count; index += 1) {
-    const ratio = index / count
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      let best = isGrow ? 0 : 255
 
-    paintDot({
-      x: from.x + dx * ratio,
-      y: from.y + dy * ratio,
+      for (const [dx, dy] of offsets) {
+        const sampleX = x + dx
+        const sampleY = y + dy
+
+        if (sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height) {
+          continue
+        }
+
+        const value = mask[sampleY * width + sampleX]
+
+        best = isGrow ? Math.max(best, value) : Math.min(best, value)
+      }
+
+      output[y * width + x] = best
+    }
+  }
+
+  return output
+}
+
+function blurLine(params) {
+  const { source, output, start, step, length, radius } = params
+  const window = radius * 2 + 1
+
+  for (let index = 0; index < length; index += 1) {
+    let sum = 0
+
+    for (let offset = -radius; offset <= radius; offset += 1) {
+      const sample = Math.min(Math.max(index + offset, 0), length - 1)
+
+      sum += source[start + sample * step]
+    }
+
+    output[start + index * step] = sum / window
+  }
+}
+
+function blurPass(params) {
+  const { source, width, height, radius, isHorizontal } = params
+  const output = new Float32Array(source.length)
+  const lineCount = isHorizontal ? height : width
+  const lineLength = isHorizontal ? width : height
+  const lineStep = isHorizontal ? width : 1
+  const sampleStep = isHorizontal ? 1 : width
+
+  for (let line = 0; line < lineCount; line += 1) {
+    blurLine({
+      source,
+      output,
+      start: line * lineStep,
+      step: sampleStep,
+      length: lineLength,
       radius,
-      falloff,
-      isErase,
     })
   }
+
+  return output
 }
 
-function render() {
-  if (context === null) {
-    return
+function feather(params) {
+  const { mask, width, height, radius } = params
+
+  if (radius === 0) {
+    return new Uint8Array(mask)
   }
 
-  context.clearRect(0, 0, width, height)
+  const source = Float32Array.from(mask)
+  const horizontal = blurPass({ source, width, height, radius, isHorizontal: true })
+  const vertical = blurPass({ source: horizontal, width, height, radius, isHorizontal: false })
 
-  const frame = context.getImageData(0, 0, width, height)
-  const data = frame.data
-  const [red, green, blue, alpha] = tint
-
-  for (let pixel = 0; pixel < displayMask.length; pixel += 1) {
-    const value = displayMask[pixel]
-
-    if (value === 0) {
-      continue
-    }
-
-    const index = pixel * 4
-    data[index] = red
-    data[index + 1] = green
-    data[index + 2] = blue
-    data[index + 3] = Math.round((value / 255) * alpha)
-  }
-
-  context.putImageData(frame, 0, 0)
+  return Uint8Array.from(vertical, (value) => {
+    return Math.round(Math.min(Math.max(value, 0), 255))
+  })
 }
 
-function resizeMask() {
-  const next = new Uint8Array(width * height)
+function run(data) {
+  const mask = new Uint8Array(data.mask)
+  const radius = radiusOf(data.px, data.operation === 'feather' ? MAX_FEATHER_PX : MAX_GROW_PX)
 
-  if (fullMask !== null) {
-    for (let y = 0; y < height; y += 1) {
-      const sourceY = Math.min(fullHeight - 1, Math.floor((y / height) * fullHeight))
-
-      for (let x = 0; x < width; x += 1) {
-        const sourceX = Math.min(fullWidth - 1, Math.floor((x / width) * fullWidth))
-
-        next[y * width + x] = fullMask[sourceY * fullWidth + sourceX]
-      }
-    }
+  if (data.operation === 'feather') {
+    return feather({ mask, width: data.width, height: data.height, radius })
   }
 
-  displayMask = next
+  return morph({
+    mask,
+    width: data.width,
+    height: data.height,
+    radius,
+    isGrow: data.operation === 'grow',
+  })
 }
 
 self.onmessage = (event) => {
-  const message = event.data
+  const data = event.data
 
-  if (message.type === 'init') {
-    canvas = message.canvas
-    context = canvas.getContext('2d', { willReadFrequently: true })
-    width = message.width
-    height = message.height
-    fullWidth = message.fullWidth
-    fullHeight = message.fullHeight
-    tint = message.tint
-    canvas.width = width
-    canvas.height = height
-    resizeMask()
-    render()
+  try {
+    const output = run(data)
 
-    return
-  }
-
-  if (message.type === 'resize') {
-    width = message.width
-    height = message.height
-    canvas.width = width
-    canvas.height = height
-    resizeMask()
-    render()
-
-    return
-  }
-
-  if (message.type === 'mask') {
-    fullMask = message.mask
-    fullWidth = message.width
-    fullHeight = message.height
-    resizeMask()
-    render()
-
-    return
-  }
-
-  if (message.type === 'paint') {
-    paintSegment({
-      from: message.from,
-      to: message.to,
-      radius: message.radius,
-      falloff: message.falloff,
-      isErase: message.isErase,
-    })
-    render()
-
-    return
-  }
-
-  if (message.type === 'clear') {
-    displayMask.fill(0)
-    render()
+    self.postMessage({ ok: true, id: data.id, mask: output.buffer }, [output.buffer])
+  } catch (error) {
+    self.postMessage({ ok: false, id: data.id, error: String(error) })
   }
 }

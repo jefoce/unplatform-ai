@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 import { ZoomControls } from '@/ui/ZoomControls'
 
+import { MaskZoomContext } from './mask-zoom'
 import { useEditZoom } from './use-edit-zoom'
 
 interface EditStageProps {
@@ -52,7 +53,9 @@ export function EditStage(props: EditStageProps) {
             className="size-full object-contain"
           />
         </div>
-        {props.children}
+        <MaskZoomContext.Provider value={zoom.state.scale}>
+          {props.children}
+        </MaskZoomContext.Provider>
       </div>
       <ZoomControls
         percent={`${Math.round(zoom.state.scale * 100)}%`}

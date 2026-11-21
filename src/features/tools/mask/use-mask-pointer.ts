@@ -1,6 +1,7 @@
 import { type PointerEvent, type RefObject, useRef } from 'react'
 
-import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
+import type { MaskPoint, MaskStrokeSession } from '@/core/tools/mask/mask-stroke'
+import type { MaskDelta } from '@/core/tools/mask/undo-stack'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
 import type { MaskEditTool } from './mask-editor-types'
@@ -16,7 +17,7 @@ interface UseMaskPointerParams {
   radius: number
   hardness: number
   tool: MaskEditTool
-  onCommit: (mask: Uint8Array) => void
+  onStroke: (delta: MaskDelta) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
 }
@@ -29,8 +30,8 @@ export interface MaskPointerHandlers {
 
 export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandlers {
   const { canvasRef, rendererRef, mask, width, height, radius, hardness, tool } = params
-  const { onCommit, onSegmentPoint, onSegmentBox } = params
-  const pointsRef = useRef<MaskPoint[]>([])
+  const { onStroke, onSegmentPoint, onSegmentBox } = params
+  const sessionRef = useRef<MaskStrokeSession | null>(null)
   const isDrawingRef = useRef(false)
   const segmentStartRef = useRef<MaskPoint | null>(null)
   const segmentLastRef = useRef<MaskPoint | null>(null)
@@ -45,11 +46,11 @@ export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandler
     hardness,
     isErase: tool === 'erase',
     isSegment: tool === 'segment',
-    pointsRef,
+    sessionRef,
     isDrawingRef,
     segmentStartRef,
     segmentLastRef,
-    onCommit,
+    onStroke,
     onSegmentPoint,
     onSegmentBox,
   }

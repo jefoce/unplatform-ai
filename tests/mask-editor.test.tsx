@@ -148,53 +148,16 @@ describe('mask editor', () => {
   })
 })
 
-class WorkerMock {
-  static instances: WorkerMock[] = []
-  messages: unknown[] = []
-  isTerminated = false
-
-  constructor() {
-    WorkerMock.instances.push(this)
-  }
-
-  postMessage(message: unknown): void {
-    this.messages.push(message)
-  }
-
-  terminate(): void {
-    this.isTerminated = true
-  }
-}
-
-function transferableCanvas(): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-
-  Object.defineProperty(canvas, 'transferControlToOffscreen', {
-    value: () => {
-      return {}
-    },
-  })
-
-  return canvas
-}
-
 describe('mask renderer', () => {
-  beforeEach(() => {
-    WorkerMock.instances = []
-    vi.stubGlobal('Worker', WorkerMock)
-  })
-
-  it('reuses one renderer per canvas and never falls back after a transfer', async () => {
-    const canvas = transferableCanvas()
+  it('reuses one main-thread renderer per canvas', async () => {
+    const canvas = document.createElement('canvas')
     const getContext = vi.spyOn(canvas, 'getContext')
-
     const first = createRenderer(canvas, { width: 16, height: 8 })
     const second = createRenderer(canvas, { width: 16, height: 8 })
 
     expect(second).toBe(first)
-    expect(WorkerMock.instances).toHaveLength(1)
-    expect(canvas.dataset.maskRenderer).toBe('worker')
-    expect(getContext).not.toHaveBeenCalled()
+    expect(canvas.dataset.maskRenderer).toBe('main')
+    expect(getContext).toHaveBeenCalledTimes(1)
 
     releaseRenderer(canvas)
 
@@ -204,33 +167,14 @@ describe('mask renderer', () => {
 
     const third = createRenderer(canvas, { width: 16, height: 8 })
 
-    expect(WorkerMock.instances[0]?.isTerminated).toBe(true)
-    expect(canvas.dataset.maskRenderer).toBe('worker')
-    expect(getContext).not.toHaveBeenCalled()
+    expect(third).not.toBe(first)
+    expect(canvas.dataset.maskRenderer).toBe('main')
 
     expect(() => {
       third.setMask({ mask: new Uint8Array(128), width: 16, height: 8 })
+      third.paintRegion({ rect: { x: 0, y: 0, width: 4, height: 4 } })
     }).not.toThrow()
-  })
 
-  it('stays offline when the worker fails after the transfer', () => {
-    class FailingWorker extends WorkerMock {
-      override postMessage(): void {
-        throw new Error('worker unavailable')
-      }
-    }
-
-    vi.stubGlobal('Worker', FailingWorker)
-
-    const canvas = transferableCanvas()
-    const getContext = vi.spyOn(canvas, 'getContext')
-    const renderer = createRenderer(canvas, { width: 8, height: 8 })
-
-    expect(canvas.dataset.maskRenderer).toBe('worker')
-    expect(getContext).not.toHaveBeenCalled()
-
-    expect(() => {
-      renderer.setMask({ mask: new Uint8Array(64), width: 8, height: 8 })
-    }).not.toThrow()
+    getContext.mockRestore()
   })
 })
