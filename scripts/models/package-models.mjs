@@ -49,6 +49,7 @@ export function parseArgs(params) {
     only: null,
     skipDownload: false,
     upload: true,
+    updateNotes: false,
     selfTest: false,
     help: false,
   }
@@ -95,6 +96,11 @@ export function parseArgs(params) {
 
     if (argument === '--self-test') {
       options.selfTest = true
+      continue
+    }
+
+    if (argument === '--update-notes') {
+      options.updateNotes = true
       continue
     }
 
@@ -193,6 +199,7 @@ function printHelp() {
   --skip-download     Package files already under the models dir
   --no-upload         Package but skip the GitHub release
   --upload            Upload into the draft release (default)
+  --update-notes      Rewrite the draft notes from dist/manifest.json and exit
   --self-test         Check the deterministic packer on a fake model
   --dir <path>        Models dir, default $UPAI_MODELS_DIR or ${DEFAULT_MODELS_DIR}
   --tag <tag>         Release tag, default $UPAI_MODELS_TAG or ${DEFAULT_TAG}
@@ -550,46 +557,106 @@ async function readBytes(file) {
 
 /**
  * Writes manifest.json next to the archives.
- * The model order is the source table order.
+ * Models from earlier runs stay, so an incremental run keeps the full table.
  */
 export async function writeManifest(params) {
   const { outDir, tag, models } = params
   const target = path.join(outDir, 'manifest.json')
   const temp = `${target}.tmp`
+  const merged = await mergeManifest({ target, models })
 
   await fs.mkdir(outDir, { recursive: true })
-  await fs.writeFile(temp, `${JSON.stringify({ tag, models }, null, 2)}\n`)
+  await fs.writeFile(temp, `${JSON.stringify({ tag, models: merged }, null, 2)}\n`)
   await fs.rename(temp, target)
 
   return target
 }
 
-async function writeReleaseNote(params) {
+async function mergeManifest(params) {
+  const { target, models } = params
+  let existing = []
+
+  try {
+    const data = JSON.parse(await fs.readFile(target, 'utf8'))
+    existing = Array.isArray(data.models) ? data.models : []
+  } catch (error) {
+    if (!(error instanceof Error) || error.code !== 'ENOENT') {
+      throw error
+    }
+  }
+
+  const byId = new Map(
+    existing.map((model) => {
+      return [model.id, model]
+    }),
+  )
+
+  for (const model of models) {
+    byId.set(model.id, model)
+  }
+
+  return [...byId.values()]
+}
+
+async function readManifest(outDir) {
+  const file = path.join(outDir, 'manifest.json')
+  const data = JSON.parse(await fs.readFile(file, 'utf8'))
+
+  if (!Array.isArray(data.models)) {
+    throw new Error('manifest.json needs a models array')
+  }
+
+  return { tag: typeof data.tag === 'string' ? data.tag : null, models: data.models }
+}
+
+export async function writeReleaseNote(params) {
   const { outDir, tag, models } = params
   const lines = [
     `# ${RELEASE_TITLE}`,
     '',
     `Model archives for the built-in tools, tag \`${tag}\`.`,
     '',
-    '| Model | Revision | License |',
-    '|---|---|---|',
+    '| Model | Revision | Tier | Role | Archive | License |',
+    '|---|---|---|---|---|---|',
   ]
 
   for (const model of models) {
-    lines.push(`| ${model.id} | ${model.revision} | ${model.license} |`)
+    lines.push(
+      `| ${model.id} | ${model.revision} | ${model.tier} | ${model.role} | ${model.archive} ${formatSize(model.bytes)} | ${model.license} |`,
+    )
   }
 
   lines.push('', 'Each archive holds the model files and its LICENSE at the root.', '')
 
   const target = path.join(outDir, 'RELEASE.md')
 
+  await fs.mkdir(outDir, { recursive: true })
   await fs.writeFile(target, lines.join('\n'))
 
   return target
 }
 
+function editNotes(params) {
+  const { repo, tag, notesFile } = params
+  const edited = spawnSync(
+    'gh',
+    ['release', 'edit', tag, '--repo', repo, '--notes-file', notesFile],
+    {
+      stdio: 'inherit',
+    },
+  )
+
+  if (edited.error !== undefined) {
+    throw new Error(`gh CLI is not available: ${edited.error.message}`)
+  }
+
+  if (edited.status !== 0) {
+    throw new Error(`gh release edit failed for ${tag}`)
+  }
+}
+
 async function uploadArchives(params) {
-  const { repo, tag, archivePaths, notesFile } = params
+  const { repo, tag, archivePaths, notesFile, outDir } = params
   const view = spawnSync(
     'gh',
     ['release', 'view', tag, '--repo', repo, '--json', 'isDraft', '--jq', '.isDraft'],
@@ -630,6 +697,11 @@ async function uploadArchives(params) {
   }
 
   for (const archivePath of archivePaths) {
+    const manifest = await readManifest(outDir)
+    const currentNotes = await writeReleaseNote({ outDir, tag, models: manifest.models })
+
+    editNotes({ repo, tag, notesFile: currentNotes })
+
     console.log(`[models] upload ${path.basename(archivePath)}`)
 
     const uploaded = spawnSync('gh', ['release', 'upload', tag, archivePath, '--repo', repo], {
@@ -1049,6 +1121,17 @@ async function main(params = {}) {
     return
   }
 
+  if (options.updateNotes) {
+    const outDir = path.join(options.modelsDir, 'dist')
+    const manifest = await readManifest(outDir)
+    const tag = manifest.tag ?? options.tag
+    const notesFile = await writeReleaseNote({ outDir, tag, models: manifest.models })
+
+    console.log(`[models] notes ${notesFile}`)
+    editNotes({ repo: options.repo, tag, notesFile })
+    return
+  }
+
   if (options.repoLookup !== null) {
     await runRepoLookup({ repoId: options.repoLookup })
     return
@@ -1075,7 +1158,8 @@ async function main(params = {}) {
 
   const models = packaged.map((entry) => entry.manifest)
   const manifestPath = await writeManifest({ outDir, tag: options.tag, models })
-  const notesFile = await writeReleaseNote({ outDir, tag: options.tag, models })
+  const manifest = await readManifest(outDir)
+  const notesFile = await writeReleaseNote({ outDir, tag: options.tag, models: manifest.models })
 
   console.log(`[models] manifest ${manifestPath}`)
 
@@ -1089,6 +1173,7 @@ async function main(params = {}) {
     tag: options.tag,
     archivePaths: packaged.map((entry) => entry.archivePath),
     notesFile,
+    outDir,
   })
 }
 

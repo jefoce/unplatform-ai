@@ -180,7 +180,7 @@ describe('manifest', () => {
         revision: 'abc1234',
         source: { repo: 'test/repo', commit: 'abc1234' },
         archive: 'demo-abc1234.tar.zst',
-        bytes: 10,
+        bytes: 2 * 1024 * 1024,
         sha256: 'a'.repeat(64),
         license: 'MIT',
         files: [{ name: 'model.onnx', bytes: 4, sha256: 'b'.repeat(64) }],
@@ -270,6 +270,12 @@ describe('parseArgs', () => {
   it('reads the Hugging Face repo check', () => {
     expect(parseArgs({ argv: ['--repo', 'owner/name'], env: {} })).toMatchObject({
       repoLookup: 'owner/name',
+    })
+  })
+
+  it('reads the notes repair flag', () => {
+    expect(parseArgs({ argv: ['--update-notes'], env: {} })).toMatchObject({
+      updateNotes: true,
     })
   })
 })
