@@ -123,7 +123,7 @@ function toolEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
         },
         {
           key: 'remove-background',
-          label: 'Remove background',
+          label: 'Remove BG',
           icon: <Scissors size={14} aria-hidden />,
           onSelect: actions.onRemoveBackground,
         },

@@ -72,10 +72,7 @@ describe('SelectionToolbar', () => {
 
     expect(screen.getByRole('button', { name: 'Upscale' })).toHaveProperty('disabled', true)
 
-    expect(screen.getByRole('button', { name: 'Remove background' })).toHaveProperty(
-      'disabled',
-      true,
-    )
+    expect(screen.getByRole('button', { name: 'Remove BG' })).toHaveProperty('disabled', true)
   })
 
   it('keeps the visible toolbar tabbable', () => {

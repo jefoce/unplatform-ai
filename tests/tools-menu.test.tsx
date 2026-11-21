@@ -114,5 +114,11 @@ describe('menuEntries', () => {
     }
 
     expect(tools.entries).toHaveLength(3)
+
+    expect(
+      tools.entries.map((entry) => {
+        return entry.label
+      }),
+    ).toEqual(['Upscale', 'Remove BG', 'Mask…'])
   })
 })

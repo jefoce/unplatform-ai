@@ -85,7 +85,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             onClick={props.onRemoveBackground}
           >
             <Scissors size={15} aria-hidden />
-            Remove background
+            Remove BG
           </button>
         </span>
       </Tooltip>
