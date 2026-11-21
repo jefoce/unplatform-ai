@@ -4,11 +4,14 @@ import { useId } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { GridItem } from '@/core/feed/grid-item'
+import { isNonEmptyString } from '@/core/guards'
+import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
 import {
   PICKER_TILE_CLASSES,
   SELECTED_TILE_CLASSES,
 } from '@/features/media-picker/tiles/tile-classes'
+import { openPreview, type PreviewItem } from '@/features/preview/preview-store'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -53,7 +56,29 @@ function blockedReason(item: GridItem, output?: PickerOutputMode): string | null
   return output.canAdd?.(candidateOf(item)) ?? null
 }
 
-/** One generation tile in the picker, image output or video record. */
+function previewItemOf(item: GridItem): PreviewItem {
+  const isVideo = item.recordKind === 'video'
+  const ext = isVideo ? '.mp4' : '.png'
+  const mime = isVideo ? 'video/mp4' : 'image/png'
+
+  return {
+    id: item.id,
+    source: 'file',
+    kind: item.recordKind,
+    mime,
+    ext,
+    originalName: `${item.modelTitle} generation`,
+    sizeBytes: 0,
+    createdAt: item.createdAt,
+    width: item.width ?? undefined,
+    height: item.height ?? undefined,
+    previewRef: item.previewRef,
+  }
+}
+
+/**
+ * One generation tile in the picker, image output or video record.
+ */
 export function GenerationTile(props: GenerationTileProps) {
   const { item, modeKind, output } = props
   const reason = blockedReason(item, output)
@@ -82,15 +107,16 @@ export function GenerationTile(props: GenerationTileProps) {
     closeMediaPicker()
   }
 
+  const handlePreview = (): void => {
+    openPreview({ items: [previewItemOf(item)], index: 0 })
+  }
+
+  const hasPreview = isNonEmptyString(item.previewRef)
+  const previewAction = hasPreview ? handlePreview : undefined
+
   return (
     <Tooltip content={reason}>
-      <button
-        type="button"
-        onClick={handleSelect}
-        disabled={isDisabled}
-        aria-label={`Use ${item.modelTitle} generation`}
-        aria-pressed={isSelected}
-        aria-describedby={describedById}
+      <div
         className={cn(
           PICKER_TILE_CLASSES,
           isDisabled && 'opacity-40',
@@ -98,12 +124,24 @@ export function GenerationTile(props: GenerationTileProps) {
         )}
       >
         <MediaTilePreview kind={item.recordKind} thumbSrc={item.thumbSrc} />
+
+        <MediaTileControls
+          label={`${item.modelTitle} generation`}
+          selectLabel={`Use ${item.modelTitle} generation`}
+          isBlocked={isDisabled}
+          isSelected={isSelected}
+          isMissing={false}
+          describedById={describedById}
+          onSelect={handleSelect}
+          onPreview={previewAction}
+        />
+
         {isDisabled && (
           <span id={reasonId} className="sr-only">
             {reason}
           </span>
         )}
-      </button>
+      </div>
     </Tooltip>
   )
 }

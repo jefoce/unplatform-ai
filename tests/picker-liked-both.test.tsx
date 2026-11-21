@@ -151,5 +151,9 @@ describe('LikedGenerations', () => {
     ).not.toBeNull()
 
     expect(screen.getByRole('button', { name: 'Use Video fixture generation' })).not.toBeNull()
+
+    expect(screen.getByRole('button', { name: 'Preview Image fixture generation' })).not.toBeNull()
+
+    expect(screen.getByRole('button', { name: 'Preview Video fixture generation' })).not.toBeNull()
   })
 })

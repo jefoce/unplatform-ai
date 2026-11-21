@@ -25,6 +25,7 @@ const ITEM: GridItem = {
   height: 1024,
   thumbSrc: '/api/thumbs/images/a.png',
   mediaSrc: '/api/media/images/a.png',
+  previewRef: 'images/a.png',
   cover: null,
   versionCount: 0,
   hasAlpha: false,
@@ -164,7 +165,7 @@ describe('GenerationTile', () => {
 
     const tile = screen.getByRole('button', { name: /Use Fixture generation/ })
 
-    expect(tile.className).toContain('ring-2')
+    expect(tile.parentElement?.className).toContain('ring-2')
     expect(tile.getAttribute('aria-pressed')).toBe('true')
   })
 

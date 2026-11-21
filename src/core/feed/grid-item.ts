@@ -24,6 +24,11 @@ export interface GridItem {
   mediaSrc: string
 
   /**
+   * Media ref behind the tile, empty when the item has no media yet.
+   */
+  previewRef: string
+
+  /**
    * Media ref of the version the card shows. Null when there are no edits.
    */
   cover: string | null

@@ -17,7 +17,7 @@ import type {
   ImageSavedOutput,
 } from '@/core/schemas/image-record'
 import { TERMINAL_STATUSES } from '@/core/types'
-import { downloadMediaUrl, mediaUrl, thumbUrl } from '@/lib/api/media-urls'
+import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 
 export interface VideoGridItem extends GridItem {
   recordKind: 'video'
@@ -86,16 +86,23 @@ function recordVersionCount(record: GenerationRecord | ImageRecord): number {
 }
 
 /**
- * Download URL for a stored video file, or its cover when an edit exists.
+ * Media ref for a stored video file, or its cover when an edit exists.
  */
-function videoSrc(record: GenerationRecord): string {
+function videoRef(record: GenerationRecord): string {
   const cover = recordCover(record)
 
   if (!isNil(cover)) {
-    return mediaUrl(cover)
+    return cover
   }
 
-  return downloadMediaUrl(record.output?.video ?? `${record.id}.mp4`)
+  return `downloads/${record.output?.video ?? `${record.id}.mp4`}`
+}
+
+/**
+ * Download URL for a stored video file, or its cover when an edit exists.
+ */
+function videoSrc(record: GenerationRecord): string {
+  return mediaUrl(videoRef(record))
 }
 
 /** Rounds up to the next poster bucket. */
@@ -117,11 +124,17 @@ export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): st
 
   const preview = record.output?.preview
 
-  if (isNil(preview) || preview === '') {
+  if (!isNil(preview) && preview !== '') {
+    return thumbSrc(`downloads/${preview}`, posterWidth(widthPx))
+  }
+
+  const video = record.output?.video
+
+  if (isNil(video) || video === '') {
     return undefined
   }
 
-  return thumbSrc(`downloads/${preview}`, posterWidth(widthPx))
+  return thumbSrc(`downloads/${video}`, posterWidth(widthPx))
 }
 
 /** Device-pixel thumb width rounded up to the next 80 px bucket. */
@@ -257,6 +270,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       height: size.height,
       thumbSrc: '',
       mediaSrc: '',
+      previewRef: '',
       cover: null,
       versionCount: recordVersionCount(record),
       hasAlpha: hasCoverAlpha(record),
@@ -272,6 +286,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       height: null,
       thumbSrc: '',
       mediaSrc: '',
+      previewRef: '',
       cover: null,
       versionCount: recordVersionCount(record),
       hasAlpha: hasCoverAlpha(record),
@@ -289,6 +304,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     height: output.height,
     thumbSrc: thumbSrc(ref),
     mediaSrc: imageMediaSrc(ref),
+    previewRef: ref,
     cover,
     versionCount: recordVersionCount(record),
     hasAlpha: itemHasAlpha({ record, cover, output }),
@@ -309,6 +325,7 @@ function placeholderItem(record: ImageRecord, index: number): ImageGridItem {
     height: size.height,
     thumbSrc: '',
     mediaSrc: '',
+    previewRef: '',
     cover: null,
     versionCount: recordVersionCount(record),
     hasAlpha: hasCoverAlpha(record),
@@ -334,6 +351,7 @@ export function videoItem(record: GenerationRecord): VideoGridItem {
     height: record.output?.height ?? null,
     thumbSrc: posterSrc(record) ?? '',
     mediaSrc: videoSrc(record),
+    previewRef: videoRef(record),
     cover: recordCover(record),
     versionCount: recordVersionCount(record),
     hasAlpha: itemHasAlpha({ record, cover: recordCover(record), output: record.output ?? null }),
