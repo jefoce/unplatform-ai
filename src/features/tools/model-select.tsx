@@ -92,7 +92,7 @@ export function ModelSelect(props: ModelSelectProps) {
               <ChevronDown size={12} aria-hidden />
             </Chip>
           </PopoverTrigger>
-          <PopoverContent align="end" className="w-64">
+          <PopoverContent align="end" className="w-72">
             <ModelOptionList
               label={props.label}
               sources={sorted}

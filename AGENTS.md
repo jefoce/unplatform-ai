@@ -260,6 +260,7 @@ const deletion = useAsyncAction(async () => {
 - Named groups (`group/card`, `group/player`) when a `group` sits inside another `group`.
 - Hidden overlays are not rendered, or are `pointer-events-none`. Nothing invisible may catch hover or clicks.
 - On Linux, `backdrop-blur` is disabled globally. A translucent surface that needs blur to read gets a `linux:` background.
+- Controls rendered inside a glass surface use `glass-control` for tint and rim, never an opaque fill. Check every new glass container with its nested controls.
 
 ## Server
 

@@ -36,7 +36,6 @@ interface ModelOptionProps {
 export function ModelOption(props: ModelOptionProps) {
   const { source, isSelected } = props
   const detail = optionDetail(source)
-  const rowClass = isSelected ? 'bg-hover' : 'hover:bg-hover'
   const canDownload = source.engine === 'builtin' && !source.installed
 
   const handleSelect = () => {
@@ -48,7 +47,7 @@ export function ModelOption(props: ModelOptionProps) {
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className={cn('flex items-center gap-1 rounded-lg pr-1', isSelected && 'glass-control')}>
       <button
         type="button"
         role="radio"
@@ -56,8 +55,8 @@ export function ModelOption(props: ModelOptionProps) {
         data-model-option
         data-selected={isSelected}
         className={cn(
-          'flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
-          rowClass,
+          'flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
+          !isSelected && 'hover:bg-hover',
         )}
         onClick={handleSelect}
       >
@@ -67,7 +66,7 @@ export function ModelOption(props: ModelOptionProps) {
           </span>
           <span className="block truncate text-xxs text-fg-3">{detail}</span>
         </span>
-        {isSelected && <Check size={14} aria-hidden />}
+        {isSelected && <Check size={14} aria-hidden className="shrink-0 text-accent opacity-70" />}
       </button>
       {canDownload && (
         <Button size="sm" variant="outline" data-model-download onClick={handleDownload}>

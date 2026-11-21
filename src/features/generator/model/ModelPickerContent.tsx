@@ -51,7 +51,7 @@ export function ModelPickerContent(props: ModelPickerContentProps) {
           onChange={handleQueryChange}
           placeholder="Search..."
           aria-label="Search models"
-          className="border-0 bg-page-2 pr-9"
+          className="pr-9"
         />
         <ModelRefreshButton isFetching={props.isFetching} onRefresh={props.onRefresh} />
       </div>

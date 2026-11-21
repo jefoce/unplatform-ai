@@ -43,7 +43,7 @@ export function Slider(props: SliderProps) {
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         aria-label={ariaLabel}
-        className="block size-3 cursor-grab rounded-full bg-white transition outline-none active:cursor-grabbing"
+        className="block size-3 cursor-grab rounded-full bg-white transition outline-none focus-visible:bg-accent active:cursor-grabbing"
       />
     </SliderPrimitive.Root>
   )

@@ -36,7 +36,7 @@ export function ZoomSlider(props: ZoomSliderProps) {
         value={zoom}
         onValueChange={props.onZoomChange}
         name="zoom"
-        className="h-3 w-32 [&>span:first-child]:h-0.75"
+        className="w-32"
       />
     </div>
   )
