@@ -2,11 +2,13 @@
 
 import { isNil } from 'lodash-es'
 
+import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { CheckItem } from '@/ui/CheckItem'
 
-import { pickToolSource, toolSourceKey, ToolSources } from './tool-sources'
+import { ModelSelect } from './model-select'
+import { pickToolSource, toolSourceKeyOrNull } from './tool-sources'
 
 const EDGE_OPTIONS = [
   { value: 'soft', label: 'Soft edge', detail: 'Feathered alpha from the mask' },
@@ -31,6 +33,7 @@ interface MattingOptionsProps {
   edge: ToolEdgeMode
   onSourceChange: (source: ToolAvailabilityEntry) => void
   onEdgeChange: (edge: ToolEdgeMode) => void
+  onDownload: (modelId: string) => void
 }
 
 /**
@@ -38,14 +41,11 @@ interface MattingOptionsProps {
  */
 export function MattingOptions(props: MattingOptionsProps) {
   const { sources, source, edge } = props
-  let selectedKey: string | null = null
-
-  if (!isNil(source)) {
-    selectedKey = toolSourceKey(source)
-  }
+  const role = sources[0]?.role ?? 'remove_background'
+  const defaultModelId = defaultModelIdForToolRole(role)
 
   const handleSelectSource = (value: string) => {
-    const nextSource = pickToolSource(sources, value)
+    const nextSource = pickToolSource({ sources, sourceKey: value, defaultModelId })
 
     if (!isNil(nextSource)) {
       props.onSourceChange(nextSource)
@@ -60,15 +60,18 @@ export function MattingOptions(props: MattingOptionsProps) {
     }
   }
 
+  const selectedSourceKey = toolSourceKeyOrNull(source)
+
   return (
     <>
-      <p className="px-2 pt-1 text-xs font-medium text-fg-2">Source</p>
-      <ToolSources
+      <ModelSelect
         sources={sources}
-        selectedKey={selectedKey}
-        label="Background remover"
+        selectedKey={selectedSourceKey}
+        defaultModelId={defaultModelId}
+        label="Background remover model"
         emptyText="No background remover is available."
         onSelect={handleSelectSource}
+        onDownload={props.onDownload}
       />
 
       <div role="radiogroup" aria-label="Edge" className="space-y-1">

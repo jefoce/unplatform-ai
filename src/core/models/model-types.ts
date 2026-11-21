@@ -1,5 +1,53 @@
+import { isNil } from 'lodash-es'
+
 import type { ToolRole } from '../tools/tool-types'
-import type { ModelLicense } from './model-schema'
+
+export const MODEL_ROLES = ['upscale', 'matting', 'segment'] as const
+
+export type ModelRole = (typeof MODEL_ROLES)[number]
+
+export const MODEL_TIERS = ['fast', 'balanced', 'anime'] as const
+
+export type ModelTier = (typeof MODEL_TIERS)[number]
+
+export interface ModelLicense {
+  id: string
+  url: string
+}
+
+export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole> = {
+  upscale: 'upscale',
+  matting: 'remove_background',
+  segment: 'segment',
+}
+
+export const DEFAULT_MODEL_ID_BY_ROLE: Record<ModelRole, string> = {
+  upscale: 'realesr-x4v3',
+  matting: 'u2net',
+  segment: 'sam2-tiny',
+}
+
+const MODEL_ROLE_BY_TOOL_ROLE: Partial<Record<ToolRole, ModelRole>> = {
+  upscale: 'upscale',
+  upscale_video: 'upscale',
+  remove_background: 'matting',
+  remove_background_video: 'matting',
+  segment: 'segment',
+}
+
+/**
+ * Default model id for a tool role.
+ * Null for roles without a built-in pack.
+ */
+export function defaultModelIdForToolRole(role: ToolRole): string | null {
+  const modelRole = MODEL_ROLE_BY_TOOL_ROLE[role]
+
+  if (isNil(modelRole)) {
+    return null
+  }
+
+  return DEFAULT_MODEL_ID_BY_ROLE[modelRole]
+}
 
 export const MODEL_INSTALL_STATES = [
   'absent',
@@ -19,6 +67,8 @@ export interface ModelInstallView {
   id: string
   toolRole: ToolRole
   title: string
+  tier: ModelTier
+  floor: number
   license: ModelLicense
   state: ModelInstallState
   bytesOnDisk: number

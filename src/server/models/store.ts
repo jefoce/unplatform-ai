@@ -4,128 +4,267 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
+import { z } from 'zod'
 
-import { type BuiltinModel, type ModelFile, modelFileName } from '@/core/models/model-schema'
+import type { BuiltinModel } from '@/core/models/model-schema'
 
+import { commitFile } from '../fs/atomic-file'
 import { MODELS_DIR } from '../paths'
+import { ModelError } from './errors'
 
-export function modelRevisionDir(model: BuiltinModel): string {
-  return path.join(MODELS_DIR, model.id, model.revision)
+const InstalledMarkerSchema = z.object({
+  archiveSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  bytes: z.number().int().positive(),
+  license: z.string().min(1),
+  installedAt: z.string().min(1),
+})
+
+export type InstalledMarker = z.infer<typeof InstalledMarkerSchema>
+
+export function modelDir(model: BuiltinModel): string {
+  return path.join(MODELS_DIR, model.id)
 }
 
-interface ModelFileParams {
-  model: BuiltinModel
-  file: ModelFile
+export function modelMarkerPath(model: BuiltinModel): string {
+  return path.join(modelDir(model), '.installed.json')
 }
 
-export function modelFilePath(params: ModelFileParams): string {
-  const { model, file } = params
-
-  return path.join(modelRevisionDir(model), modelFileName(file.path))
-}
-
-export function partFilePath(file: string): string {
-  return `${file}.part`
+export function modelPartPath(model: BuiltinModel): string {
+  return path.join(MODELS_DIR, `${model.id}.tar.zst.part`)
 }
 
 export function totalModelBytes(model: BuiltinModel): number {
-  return model.files.reduce((sum, file) => {
-    return sum + file.bytes
-  }, 0)
+  return model.archiveBytes
 }
 
-/**
- * Null when the path is missing.
- * Every other stat error stays loud.
- */
-export async function sizeOrNull(file: string): Promise<number | null> {
-  try {
-    const stats = await fs.stat(file)
+export async function ensureModelsDir(): Promise<void> {
+  await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o700 })
+}
 
-    return stats.size
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+export async function readInstalledMarker(model: BuiltinModel): Promise<InstalledMarker | null> {
+  const raw = await fs.readFile(modelMarkerPath(model), 'utf8').catch((error: unknown) => {
+    if (isMissing(error)) {
       return null
     }
 
     throw error
-  }
-}
+  })
 
-export async function unlinkIfPresent(file: string): Promise<void> {
+  if (isNil(raw)) {
+    return null
+  }
+
   try {
-    await fs.unlink(file)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-      throw error
+    const parsed = InstalledMarkerSchema.safeParse(JSON.parse(raw))
+
+    if (!parsed.success) {
+      return null
     }
+
+    return parsed.data
+  } catch {
+    return null
   }
 }
 
 export async function isModelInstalled(model: BuiltinModel): Promise<boolean> {
-  for (const file of model.files) {
-    const size = await sizeOrNull(modelFilePath({ model, file }))
+  const marker = await readInstalledMarker(model)
 
-    if (size !== file.bytes) {
-      return false
-    }
+  if (isNil(marker)) {
+    return false
   }
 
-  return true
+  return marker.archiveSha256 === model.archiveSha256 && marker.bytes === model.archiveBytes
 }
 
 export async function modelBytesOnDisk(model: BuiltinModel): Promise<number> {
+  const part = await sizeOrNull(modelPartPath(model))
+
+  if (!isNil(part)) {
+    return part
+  }
+
+  return directoryBytes(modelDir(model))
+}
+
+interface WriteInstalledMarkerParams {
+  model: BuiltinModel
+  dir: string
+  installedAt?: string
+}
+
+export async function writeInstalledMarker(params: WriteInstalledMarkerParams): Promise<void> {
+  const { model, dir } = params
+
+  const marker = {
+    archiveSha256: model.archiveSha256,
+    bytes: model.archiveBytes,
+    license: model.license,
+    installedAt: params.installedAt ?? new Date().toISOString(),
+  }
+
+  const target = path.join(dir, '.installed.json')
+  const temp = `${target}.tmp`
+
+  await fs.writeFile(temp, `${JSON.stringify(marker)}\n`, { mode: 0o600 })
+  await commitFile({ temp, target })
+}
+
+export async function deleteModelFiles(model: BuiltinModel): Promise<void> {
+  const dir = modelDir(model)
+
+  assertInsideModels(dir)
+  await removeTree(dir)
+  await unlinkIfPresent(modelPartPath(model))
+}
+
+export async function modelFileNames(model: BuiltinModel): Promise<string[]> {
+  const entries = await fs.readdir(modelDir(model), { withFileTypes: true }).catch(() => {
+    return []
+  })
+
+  return entries
+    .filter((entry) => {
+      return entry.isFile() && !entry.isSymbolicLink() && !entry.name.startsWith('.')
+    })
+    .map((entry) => {
+      return entry.name
+    })
+}
+
+interface FindModelFilePathParams {
+  model: BuiltinModel
+  prefix?: string
+  suffix?: string
+}
+
+/**
+ * Resolves one extracted model file by its name parts.
+ * The archive layout is not in the manifest, so the installed dir is scanned.
+ */
+export async function findModelFilePath(params: FindModelFilePathParams): Promise<string> {
+  const { model, prefix, suffix } = params
+  const names = await modelFileNames(model)
+
+  const name = names.find((candidate) => {
+    return (
+      (isNil(prefix) || candidate.startsWith(prefix)) &&
+      (isNil(suffix) || candidate.endsWith(suffix))
+    )
+  })
+
+  if (isNil(name)) {
+    throw new ModelError('file', `Model ${model.id} is missing an installed file`)
+  }
+
+  return modelFilePath({ model, name })
+}
+
+interface ModelFilePathParams {
+  model: BuiltinModel
+  name: string
+}
+
+export function modelFilePath(params: ModelFilePathParams): string {
+  const { model, name } = params
+
+  if (name !== path.basename(name)) {
+    throw new ModelError('file', `Model file name must stay flat: ${name}`)
+  }
+
+  return path.join(modelDir(model), name)
+}
+
+export async function sizeOrNull(file: string): Promise<number | null> {
+  const stats = await fs.stat(file).catch(() => {
+    return null
+  })
+
+  if (isNil(stats) || !stats.isFile()) {
+    return null
+  }
+
+  return stats.size
+}
+
+export async function unlinkIfPresent(file: string): Promise<void> {
+  await fs.unlink(file).catch((error: unknown) => {
+    if (!isMissing(error)) {
+      throw error
+    }
+  })
+}
+
+async function directoryBytes(dir: string): Promise<number> {
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
+    return []
+  })
+
   let bytes = 0
 
-  for (const file of model.files) {
-    const target = modelFilePath({ model, file })
-    const done = await sizeOrNull(target)
-
-    if (!isNil(done)) {
-      bytes += done
+  for (const entry of entries) {
+    if (entry.isSymbolicLink()) {
       continue
     }
 
-    bytes += (await sizeOrNull(partFilePath(target))) ?? 0
+    const full = path.join(dir, entry.name)
+
+    if (entry.isDirectory()) {
+      bytes += await directoryBytes(full)
+      continue
+    }
+
+    if (entry.isFile()) {
+      const stats = await fs.stat(full)
+
+      bytes += stats.size
+    }
   }
 
   return bytes
 }
 
-export async function ensureModelRevisionDir(model: BuiltinModel): Promise<string> {
-  const dir = modelRevisionDir(model)
-
-  await fs.mkdir(dir, { recursive: true, mode: 0o700 })
-
-  return dir
-}
-
 /**
- * Removes the pinned revision and the model folder when empty.
- * Never recurses, so a stray folder stays untouched.
+ * Removes a model tree without a recursive rm.
+ * Symlinks are unlinked, never followed.
  */
-export async function deleteModelFiles(model: BuiltinModel): Promise<void> {
-  const revisionDir = modelRevisionDir(model)
+export async function removeTree(dir: string): Promise<void> {
+  assertInsideModels(dir)
 
-  for (const file of model.files) {
-    const target = modelFilePath({ model, file })
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
+    return []
+  })
 
-    await unlinkIfPresent(target)
-    await unlinkIfPresent(partFilePath(target))
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name)
+
+    if (entry.isDirectory() && !entry.isSymbolicLink()) {
+      await removeTree(full)
+      continue
+    }
+
+    await fs.unlink(full).catch((error: unknown) => {
+      if (!isMissing(error)) {
+        throw error
+      }
+    })
   }
 
-  await removeEmptyDir(revisionDir)
-  await removeEmptyDir(path.dirname(revisionDir))
-}
-
-async function removeEmptyDir(dir: string): Promise<void> {
-  try {
-    await fs.rmdir(dir)
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code
-
-    if (code !== 'ENOENT' && code !== 'ENOTEMPTY') {
+  await fs.rmdir(dir).catch((error: unknown) => {
+    if (!isMissing(error)) {
       throw error
     }
+  })
+}
+
+function assertInsideModels(dir: string): void {
+  const relative = path.relative(MODELS_DIR, dir)
+
+  if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
+    throw new ModelError('file', 'Model path left the models folder')
   }
+}
+
+function isMissing(error: unknown): boolean {
+  return (error as NodeJS.ErrnoException).code === 'ENOENT'
 }

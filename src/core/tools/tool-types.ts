@@ -1,4 +1,5 @@
 import type { MediaKind } from '../media/media-types'
+import type { ModelTier } from '../models/model-types'
 import type { ProviderKindId } from '../providers/types'
 
 export const TOOL_ROLES = [
@@ -47,8 +48,33 @@ export const TOOL_FEATURE = 'tools.v1'
  */
 export const TOOL_RANGE_FEATURE = 'range.v1'
 
-/** Record error when the tool pack is not installed. */
+/**
+ * Record error when the tool pack is not installed.
+ */
 export const TOOL_MODEL_MISSING_ERROR = 'model_missing'
+
+/**
+ * Record error that names the model the tool needed.
+ */
+export function modelMissingError(modelId: string): string {
+  return `${TOOL_MODEL_MISSING_ERROR}:${modelId}`
+}
+
+export function missingModelId(error: string | null | undefined): string | null {
+  if (error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) !== true) {
+    return null
+  }
+
+  return error.slice(TOOL_MODEL_MISSING_ERROR.length + 1)
+}
+
+export function isModelMissingError(error: string | null | undefined): boolean {
+  if (error === TOOL_MODEL_MISSING_ERROR) {
+    return true
+  }
+
+  return error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) === true
+}
 
 export interface ToolAvailabilityEntry {
   role: ToolRole
@@ -59,4 +85,8 @@ export interface ToolAvailabilityEntry {
   title: string
   kind: MediaKind
   maskMax: number
+  tier: ModelTier | null
+  installed: boolean
+  minFreeMemoryMb: number | null
+  sizeBytes: number | null
 }

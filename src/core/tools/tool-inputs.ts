@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
+import { ModelIdSchema } from '../models/model-schema'
 
 const TOOL_EDGE_MODES = ['soft', 'hard'] as const
 const TOOL_POINT_LABELS = [0, 1] as const
@@ -28,12 +29,14 @@ export type ToolBox = z.infer<typeof ToolBoxSchema>
 
 export const UpscaleToolInputSchema = z.object({
   scale: z.union([z.literal(2), z.literal(4)]),
+  modelId: ModelIdSchema.optional(),
 })
 
 export type UpscaleToolInput = z.infer<typeof UpscaleToolInputSchema>
 
 export const RemoveBackgroundToolInputSchema = z.object({
   edge: z.enum(TOOL_EDGE_MODES),
+  modelId: ModelIdSchema.optional(),
 })
 
 export type RemoveBackgroundToolInput = z.infer<typeof RemoveBackgroundToolInputSchema>
@@ -41,6 +44,7 @@ export type RemoveBackgroundToolInput = z.infer<typeof RemoveBackgroundToolInput
 export const SegmentToolInputSchema = z.object({
   points: z.array(ToolPointSchema).min(1),
   box: ToolBoxSchema.optional(),
+  modelId: ModelIdSchema.optional(),
 })
 
 export type SegmentToolInput = z.infer<typeof SegmentToolInputSchema>

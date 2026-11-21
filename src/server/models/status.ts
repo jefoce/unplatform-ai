@@ -2,8 +2,13 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { BuiltinModel } from '@/core/models/model-schema'
-import type { ModelErrorKind, ModelInstallState, ModelInstallView } from '@/core/models/model-types'
+import { type BuiltinModel, modelLicense } from '@/core/models/model-schema'
+import {
+  type ModelErrorKind,
+  type ModelInstallState,
+  type ModelInstallView,
+  TOOL_ROLE_BY_MODEL_ROLE,
+} from '@/core/models/model-types'
 
 import { globalState } from '../global-state'
 import { isModelInstalled, modelBytesOnDisk, totalModelBytes } from './store'
@@ -45,9 +50,11 @@ export async function getModelView(model: BuiltinModel): Promise<ModelInstallVie
 
   return {
     id: model.id,
-    toolRole: model.toolRole,
-    title: model.title,
-    license: model.license,
+    toolRole: TOOL_ROLE_BY_MODEL_ROLE[model.role],
+    title: model.id,
+    tier: model.tier,
+    floor: model.minFreeMemoryMb,
+    license: modelLicense(model.license),
     state,
     bytesOnDisk,
     totalBytes: totalModelBytes(model),

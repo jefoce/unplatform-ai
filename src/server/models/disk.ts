@@ -7,7 +7,7 @@ import type { BuiltinModel } from '@/core/models/model-schema'
 import { ModelError } from './errors'
 import { totalModelBytes } from './store'
 
-const FREE_SPACE_FACTOR = 2
+const FREE_SPACE_FACTOR = 2.5
 
 export async function freeBytesOnDisk(dir: string): Promise<number> {
   const stats = await fs.statfs(dir)

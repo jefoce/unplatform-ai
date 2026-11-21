@@ -1,5 +1,9 @@
 'use client'
 
+import { defaultModelIdForToolRole } from '@/core/models/model-types'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { ModelSelect } from '@/features/tools/model-select'
+
 import { MaskBrushControls } from './mask-brush-controls'
 import type { MaskEditTool } from './mask-editor-types'
 import { MaskHistoryButtons } from './mask-history-buttons'
@@ -14,6 +18,10 @@ interface MaskToolbarProps {
   featherStep: number
   canUndo: boolean
   canRedo: boolean
+  segmentSources: ToolAvailabilityEntry[]
+  segmentSelectedKey: string | null
+  onSelectSegmentModel: (value: string) => void
+  onSegmentDownload: (modelId: string) => void
   onToolChange: (tool: MaskEditTool) => void
   onRadiusChange: (radius: number) => void
   onHardnessChange: (hardness: number) => void
@@ -33,6 +41,17 @@ export function MaskToolbar(props: MaskToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-2xl glass-control p-2">
       <MaskToolButtons tool={props.tool} onToolChange={props.onToolChange} />
+      {props.tool === 'segment' && (
+        <ModelSelect
+          sources={props.segmentSources}
+          selectedKey={props.segmentSelectedKey}
+          defaultModelId={defaultModelIdForToolRole('segment')}
+          label="Segment model"
+          emptyText="No segmenter is available."
+          onSelect={props.onSelectSegmentModel}
+          onDownload={props.onSegmentDownload}
+        />
+      )}
       <MaskBrushControls
         radius={props.radius}
         hardness={props.hardness}

@@ -7,6 +7,7 @@ import { MASK_BRUSH_MAX_RADIUS_PX, MASK_BRUSH_MIN_RADIUS_PX } from '@/core/const
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import {
   MASK_FEATHER_STEP_PX,
@@ -50,6 +51,11 @@ export interface MaskEditorState {
   canDeleteMask: boolean
   isSegmenting: boolean
   isSegmentDialogOpen: boolean
+  segmentDialogModelId: string | null
+  segmentSources: ToolAvailabilityEntry[]
+  segmentSelectedKey: string | null
+  onSelectSegmentModel: (value: string) => void
+  onSegmentDownload: (modelId: string) => void
   onToolChange: (tool: MaskEditTool) => void
   onRadiusChange: (radius: number) => void
   onHardnessChange: (hardness: number) => void
@@ -152,6 +158,11 @@ function editorStateOf(params: EditorStateParams): MaskEditorState {
     canDeleteMask: maskSet.canDelete,
     isSegmenting: segment.isSegmenting,
     isSegmentDialogOpen: segment.isDialogOpen,
+    segmentDialogModelId: segment.dialogModelId,
+    segmentSources: segment.sources,
+    segmentSelectedKey: segment.selectedKey,
+    onSelectSegmentModel: segment.onSelectModel,
+    onSegmentDownload: segment.onDownload,
     onToolChange: params.onToolChange,
     onRadiusChange: params.onRadiusChange,
     onHardnessChange: params.onHardnessChange,

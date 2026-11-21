@@ -20,6 +20,7 @@ export interface ToolPlan {
   isMatting: boolean
   scale: UpscaleScale
   edge: ToolEdgeMode
+  modelId: string | null
 }
 
 export interface FrameMode {

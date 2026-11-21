@@ -34,9 +34,11 @@ vi.mock('@/lib/api/models', async (importOriginal) => {
 
 function makeModel(overrides: Partial<ModelInstallView> = {}): ModelInstallView {
   return {
-    id: 'realesr-general-x4v3',
+    id: 'realesr-x4v3',
     toolRole: 'upscale',
-    title: 'Real-ESRGAN x4 (general)',
+    title: 'realesr-x4v3',
+    tier: 'fast',
+    floor: 2048,
     license: { id: 'BSD-3-Clause', url: 'https://example.com/license' },
     state: 'absent',
     bytesOnDisk: 0,
@@ -94,7 +96,10 @@ describe('download dialog', () => {
       />,
     )
 
-    expect(screen.getAllByRole('heading', { name: 'Download upscaler' }).length).toBeGreaterThan(0)
+    expect(
+      screen.getAllByRole('heading', { name: 'Download upscaler realesr-x4v3' }).length,
+    ).toBeGreaterThan(0)
+
     expect(screen.getByText('4.6 MB')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'BSD-3-Clause' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
@@ -118,7 +123,7 @@ describe('download dialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(mocks.cancel).toHaveBeenCalledWith('realesr-general-x4v3')
+    expect(mocks.cancel).toHaveBeenCalledWith('realesr-x4v3')
   })
 
   it('shows a plain no-space message with the free size', () => {
@@ -155,7 +160,7 @@ describe('storage models', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
-      expect(mocks.start).toHaveBeenCalledWith('realesr-general-x4v3')
+      expect(mocks.start).toHaveBeenCalledWith('realesr-x4v3')
     })
   })
 
@@ -164,9 +169,11 @@ describe('storage models', () => {
 
     renderStorage([
       makeModel({
-        id: 'rmbg-1.4',
-        title: 'RMBG-1.4',
+        id: 'u2net',
+        title: 'u2net',
         toolRole: 'remove_background',
+        tier: 'fast',
+        floor: 2048,
         state: 'installed',
         bytesOnDisk: 176_153_355,
         totalBytes: 176_153_355,
@@ -176,7 +183,7 @@ describe('storage models', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
 
     await waitFor(() => {
-      expect(mocks.remove).toHaveBeenCalledWith('rmbg-1.4')
+      expect(mocks.remove).toHaveBeenCalledWith('u2net')
     })
 
     await waitFor(() => {

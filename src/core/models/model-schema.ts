@@ -1,116 +1,56 @@
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { TOOL_ROLES } from '../tools/tool-types'
+import { MODEL_ROLES, MODEL_TIERS, type ModelLicense, type ModelTier } from './model-types'
 
 const MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9.-]*$/
-const REVISION_PATTERN = /^[0-9a-f]{40}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
-const MODEL_FILE_PATTERN = /\.onnx(?:_data)?$/
-const MODEL_HOST = 'huggingface.co'
+
+export const MODEL_DOWNLOAD_HOSTS = ['github.com', 'objects.githubusercontent.com'] as const
+
+const MODEL_DOWNLOAD_HOST_SET = new Set<string>(MODEL_DOWNLOAD_HOSTS)
 
 export const ModelIdSchema = z.string().regex(MODEL_ID_PATTERN)
-
-const ModelLicenseSchema = z.object({
-  id: z.string().min(1),
-  url: z.url(),
-})
-
-export type ModelLicense = z.infer<typeof ModelLicenseSchema>
-
-const ModelFileSchema = z.object({
-  path: z.string().min(1),
-  url: z.url(),
-  sha256: z.string().regex(SHA256_PATTERN),
-  bytes: z.number().int().positive(),
-})
-
-export type ModelFile = z.infer<typeof ModelFileSchema>
 
 export const BuiltinModelSchema = z
   .object({
     id: ModelIdSchema,
-    toolRole: z.enum(TOOL_ROLES),
-    title: z.string().min(1),
-    revision: z.string().regex(REVISION_PATTERN),
-    license: ModelLicenseSchema,
+    role: z.enum(MODEL_ROLES),
+    tier: z.enum(MODEL_TIERS) satisfies z.ZodType<ModelTier>,
+    archiveUrl: z.url(),
+    archiveBytes: z.number().int().positive(),
+    archiveSha256: z.string().regex(SHA256_PATTERN),
+    license: z.string().min(1),
     minFreeMemoryMb: z.number().int().positive(),
-    files: z.array(ModelFileSchema).min(1),
   })
   .superRefine((model, ctx) => {
-    const licenseUrl = parseUrl(model.license.url)
+    const archiveUrl = parseUrl(model.archiveUrl)
 
-    if (isNil(licenseUrl) || licenseUrl.protocol !== 'https:') {
+    if (
+      isNil(archiveUrl) ||
+      archiveUrl.protocol !== 'https:' ||
+      !MODEL_DOWNLOAD_HOST_SET.has(archiveUrl.hostname) ||
+      !archiveUrl.pathname.endsWith('.tar.zst')
+    ) {
       ctx.addIssue({
         code: 'custom',
-        path: ['license', 'url'],
-        message: 'URL must use HTTPS',
+        path: ['archiveUrl'],
+        message: 'Archive URL must be an HTTPS .tar.zst on an allowed download host',
       })
-    }
-
-    const names = new Set<string>()
-
-    for (const [index, file] of model.files.entries()) {
-      const name = modelFileName(file.path)
-
-      if (!MODEL_FILE_PATTERN.test(name)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['files', index, 'path'],
-          message: 'Only .onnx and .onnx_data files are allowed',
-        })
-      }
-
-      if (names.has(name)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['files', index, 'path'],
-          message: 'File names must be unique inside one revision',
-        })
-      }
-
-      names.add(name)
-
-      if (!isModelUrl({ value: file.url, revision: model.revision, filePath: file.path })) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['files', index, 'url'],
-          message: 'URL must be HTTPS on huggingface.co and pin the revision and file path',
-        })
-      }
     }
   })
 
 export type BuiltinModel = z.infer<typeof BuiltinModelSchema>
 
 /**
- * Last segment of a manifest path.
- * Files stay flat inside the revision folder.
+ * Display license for the install view.
+ * The archive keeps the full license text at the model root.
  */
-export function modelFileName(filePath: string): string {
-  return filePath.slice(filePath.lastIndexOf('/') + 1)
-}
-
-interface ModelUrlParams {
-  value: string
-  revision: string
-  filePath: string
-}
-
-function isModelUrl(params: ModelUrlParams): boolean {
-  const { value, revision, filePath } = params
-  const url = parseUrl(value)
-
-  if (isNil(url)) {
-    return false
+export function modelLicense(license: string): ModelLicense {
+  return {
+    id: license,
+    url: `https://spdx.org/licenses/${encodeURIComponent(license)}.html`,
   }
-
-  return (
-    url.protocol === 'https:' &&
-    url.hostname === MODEL_HOST &&
-    url.pathname.includes(`/${revision}/`) &&
-    url.pathname.endsWith(`/${filePath}`)
-  )
 }
 
 function parseUrl(value: string): URL | null {

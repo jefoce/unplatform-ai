@@ -7,8 +7,8 @@ import { isOneOf } from '@/core/guards'
 import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import {
+  isModelMissingError,
   TOOL_ACTIVE_STATUSES,
-  TOOL_MODEL_MISSING_ERROR,
   type ToolAvailabilityEntry,
   type ToolRole,
 } from '@/core/tools/tool-types'
@@ -90,7 +90,7 @@ export async function startRemoveBackground(request: MattingRunRequest): Promise
     role,
     engine: 'builtin',
     source: origin,
-    inputs: { edge },
+    inputs: { edge, modelId: source.modelId },
   })
 }
 
@@ -133,7 +133,7 @@ export async function waitForRemoveBackground(params: WaitParams): Promise<ToolR
  * True when the queue stopped because the pack is not installed.
  */
 export function isMattingModelMissing(record: ToolRecord): boolean {
-  return record.status === 'failed' && record.error === TOOL_MODEL_MISSING_ERROR
+  return record.status === 'failed' && isModelMissingError(record.error)
 }
 
 /**

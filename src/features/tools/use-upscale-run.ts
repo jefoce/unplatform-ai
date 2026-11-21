@@ -164,6 +164,8 @@ function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): Upsc
 
 export interface UpscaleRunController extends UpscaleJob {
   isDialogOpen: boolean
+  dialogModelId: string | null
+  openDownload: (modelId: string) => void
   onDialogOpenChange: (isOpen: boolean) => void
   onModelReady: () => void
 }
@@ -173,10 +175,18 @@ export interface UpscaleRunController extends UpscaleJob {
  */
 export function useUpscaleRun(): UpscaleRunController {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [dialogModelId, setDialogModelId] = useState<string | null>(null)
   const pending = useRef<UpscaleRunRequest[] | null>(null)
 
   const handleMissing = useCallback((requests: UpscaleRunRequest[]) => {
     pending.current = requests
+    setDialogModelId(requests[0]?.modelId ?? null)
+    setIsDialogOpen(true)
+  }, [])
+
+  const openDownload = useCallback((modelId: string) => {
+    pending.current = null
+    setDialogModelId(modelId)
     setIsDialogOpen(true)
   }, [])
 
@@ -187,6 +197,7 @@ export function useUpscaleRun(): UpscaleRunController {
 
     pending.current = null
     setIsDialogOpen(false)
+    setDialogModelId(null)
 
     if (!isNil(requests)) {
       void job.run(requests)
@@ -198,12 +209,15 @@ export function useUpscaleRun(): UpscaleRunController {
 
     if (!isOpen) {
       pending.current = null
+      setDialogModelId(null)
     }
   }, [])
 
   return {
     ...job,
     isDialogOpen,
+    dialogModelId,
+    openDownload,
     onDialogOpenChange: handleDialogOpenChange,
     onModelReady: handleModelReady,
   }

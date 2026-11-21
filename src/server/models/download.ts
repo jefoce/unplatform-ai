@@ -1,20 +1,17 @@
 import 'server-only'
 
-import fs from 'node:fs/promises'
-import path from 'node:path'
-
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
-import type { BuiltinModel, ModelFile } from '@/core/models/model-schema'
+import type { BuiltinModel } from '@/core/models/model-schema'
 import type { ModelErrorKind, ModelInstallView } from '@/core/models/model-types'
 
-import { commitFile } from '../fs/atomic-file'
 import { globalState } from '../global-state'
-import { hashFile } from '../storage/hash'
+import { MODELS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { assertFreeSpace, freeBytesOnDisk } from './disk'
 import { ModelError } from './errors'
+import { installModel } from './install'
 import {
   clearDownloadRecord,
   clearDownloadRecords,
@@ -23,10 +20,9 @@ import {
   setDownloadRecord,
 } from './status'
 import {
-  ensureModelRevisionDir,
+  ensureModelsDir,
   isModelInstalled,
-  modelFilePath,
-  partFilePath,
+  modelPartPath,
   sizeOrNull,
   unlinkIfPresent,
 } from './store'
@@ -185,96 +181,85 @@ async function downloadAll(params: DownloadAllParams): Promise<void> {
     return
   }
 
-  const revisionDir = await ensureModelRevisionDir(model)
-
-  await assertFreeSpace({ model, dir: revisionDir, freeBytes: deps.freeBytes })
+  await ensureModelsDir()
+  await assertFreeSpace({ model, dir: MODELS_DIR, freeBytes: deps.freeBytes })
   setDownloadRecord(model.id, { state: 'downloading', error: null, kind: null })
 
-  for (const file of model.files) {
-    await downloadOne({ model, file, signal })
+  const part = modelPartPath(model)
+  const existing = (await sizeOrNull(part)) ?? 0
+  let start = existing
+
+  if (existing > model.archiveBytes) {
+    await unlinkIfPresent(part)
+    start = 0
   }
 
-  clearDownloadRecord(model.id)
-}
+  if (start === model.archiveBytes) {
+    await verifyAndInstall({ model, part, signal })
 
-interface DownloadOneParams {
-  model: BuiltinModel
-  file: ModelFile
-  signal: AbortSignal
-}
-
-async function downloadOne(params: DownloadOneParams): Promise<void> {
-  const { model, file, signal } = params
-  const target = modelFilePath({ model, file })
-  const part = partFilePath(target)
-
-  if ((await sizeOrNull(target)) === file.bytes) {
     return
   }
 
-  await fs.mkdir(path.dirname(target), { recursive: true, mode: 0o700 })
+  await transferArchive({ model, part, start, signal })
 
-  const existing = (await sizeOrNull(part)) ?? 0
+  if (cancelled.has(model.id)) {
+    throw new Error('Download cancelled')
+  }
+
+  await verifyAndInstall({ model, part, signal })
+}
+
+interface TransferArchiveParams {
+  model: BuiltinModel
+  part: string
+  start: number
+  signal: AbortSignal
+}
+
+async function transferArchive(params: TransferArchiveParams): Promise<void> {
+  const { model, part, start, signal } = params
 
   const response = await openDownload({
-    url: file.url,
-    existing,
+    url: model.archiveUrl,
+    existing: start,
     signal,
     fetcher: deps.fetch,
   })
 
   if (response.status === 416) {
     await response.body?.cancel()
-    await verifyDownloaded({ model, file, part })
+    await unlinkIfPresent(part)
 
-    return
+    throw new ModelError('network', `Server rejected the resume for ${model.id}`)
   }
 
   if (!response.ok) {
     await response.body?.cancel()
 
-    throw new ModelError('network', `Download answered ${response.status} for ${file.path}`)
+    throw new ModelError('network', `Download answered ${response.status} for ${model.id}`)
   }
 
-  const start = response.status === 206 ? existing : 0
+  const writeStart = response.status === 206 ? start : 0
 
-  await writeBody({ response, part, start, file })
-  await verifyDownloaded({ model, file, part })
+  await writeBody({
+    response,
+    part,
+    start: writeStart,
+    bytes: model.archiveBytes,
+    label: `${model.id} archive`,
+  })
 }
 
-interface VerifyDownloadedParams {
+interface VerifyAndInstallParams {
   model: BuiltinModel
-  file: ModelFile
   part: string
+  signal: AbortSignal
 }
 
-async function verifyDownloaded(params: VerifyDownloadedParams): Promise<void> {
-  const { model, file, part } = params
-  const size = await sizeOrNull(part)
-
-  if (size !== file.bytes) {
-    throw new ModelError(
-      'network',
-      `Incomplete download for ${file.path} (${size ?? 0} of ${file.bytes} bytes)`,
-    )
-  }
+async function verifyAndInstall(params: VerifyAndInstallParams): Promise<void> {
+  const { model, part, signal } = params
 
   setDownloadRecord(model.id, { state: 'verifying', error: null, kind: null })
-
-  const digest = await hashFile(part)
-
-  if (digest.sha256Hex !== file.sha256) {
-    await unlinkIfPresent(part)
-
-    throw new ModelError('checksum', `Checksum mismatch for ${file.path}`)
-  }
-
-  if (cancelled.has(model.id)) {
-    throw new Error('Download cancelled')
-  }
-
-  const target = modelFilePath({ model, file })
-
-  await commitFile({ temp: part, target })
-  setDownloadRecord(model.id, { state: 'downloading', error: null, kind: null })
+  await installModel({ model, archivePath: part, signal })
+  clearDownloadRecord(model.id)
 }

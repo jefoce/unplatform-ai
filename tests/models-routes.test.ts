@@ -5,7 +5,7 @@ import { modelCancelPath, modelDownloadPath, modelPath } from '@/lib/api/swr-key
 import { ApiError } from '@/lib/fetcher'
 import * as urls from '@/server/models/urls'
 
-const MODEL_ID = 'realesr-general-x4v3'
+const MODEL_ID = 'realesr-x4v3'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -66,11 +66,15 @@ describe('model route errors', () => {
 describe('model URL guard', () => {
   it('accepts HTTPS on an allowed download host and rejects other origins', () => {
     expect(() => {
-      urls.assertModelUrl('http://huggingface.co/model.onnx')
+      urls.assertModelUrl('http://github.com/org/repo/releases/download/v1/model.tar.zst')
     }).toThrow('Model URL must use HTTPS on an allowed download host')
 
     expect(() => {
-      urls.assertModelUrl('https://github.com/org/repo/releases/download/v1/model.onnx')
+      urls.assertModelUrl('https://huggingface.co/model.onnx')
+    }).toThrow('Model URL must use HTTPS on an allowed download host')
+
+    expect(() => {
+      urls.assertModelUrl('https://github.com/org/repo/releases/download/v1/model.tar.zst')
     }).not.toThrow()
 
     expect(() => {
@@ -82,13 +86,13 @@ describe('model URL guard', () => {
     }).toThrow('Model URL must use HTTPS on an allowed download host')
   })
 
-  it('allows Hub, Hugging Face CDN and GitHub release redirect hosts only', () => {
+  it('allows GitHub release and object redirect hosts only', () => {
     expect(() => {
       urls.assertModelRedirectUrl('https://us.aws.cdn.hf.co/file')
-    }).not.toThrow()
+    }).toThrow('Model redirect left an allowed download host')
 
     expect(() => {
-      urls.assertModelRedirectUrl('https://github.com/org/repo/releases/download/v1/model.onnx')
+      urls.assertModelRedirectUrl('https://github.com/org/repo/releases/download/v1/model.tar.zst')
     }).not.toThrow()
 
     expect(() => {

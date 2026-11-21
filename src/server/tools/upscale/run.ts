@@ -6,20 +6,20 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { type BuiltinModel, type ModelFile, modelFileName } from '@/core/models/model-schema'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
 import type { ToolOutput, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
 import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
-import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { modelMissingError } from '@/core/tools/tool-types'
 
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { listBuiltinModels } from '../../models/manifest'
-import { isModelInstalled, modelFilePath } from '../../models/store'
+import { findBuiltinModelForRole } from '../../models/manifest'
+import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../../repos/images'
 import { loadTool, updateTool } from '../../repos/tools'
@@ -155,47 +155,34 @@ async function appendVersion(params: AppendVersionParams): Promise<void> {
   })
 }
 
-function onnxFile(model: BuiltinModel): ModelFile {
-  const file = model.files.find((item) => {
-    return modelFileName(item.path).endsWith('.onnx')
-  })
-
-  if (isNil(file)) {
-    throw new Error(`Upscale model ${model.id} has no ONNX file`)
-  }
-
-  return file
-}
-
-async function createExecutor(): Promise<TileExecutor> {
+async function createExecutor(modelId: string | undefined): Promise<TileExecutor> {
   if (isUpscaleMockMode()) {
     return mockExecutor
   }
 
-  const model = listBuiltinModels().find((item) => {
-    return item.toolRole === 'upscale'
-  })
+  const requestedId = modelId ?? DEFAULT_MODEL_ID_BY_ROLE.upscale
+  const model = findBuiltinModelForRole({ role: 'upscale', modelId })
 
   if (isNil(model)) {
-    throw new Error('No upscale model in the builtin manifest')
+    throw new ModelMissingError(requestedId)
   }
 
   if (!(await isModelInstalled(model))) {
-    throw new ModelMissingError()
+    throw new ModelMissingError(model.id)
   }
 
   return createRealEsrExecutor({
-    modelPath: modelFilePath({ model, file: onnxFile(model) }),
+    modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
   })
 }
 
-async function failModelMissing(id: string): Promise<void> {
+async function failModelMissing(id: string, modelId: string): Promise<void> {
   await updateTool(id, (current) => {
     if (current.status !== 'running') {
       return null
     }
 
-    return { ...current, status: 'failed', error: TOOL_MODEL_MISSING_ERROR }
+    return { ...current, status: 'failed', error: modelMissingError(modelId) }
   })
 }
 
@@ -243,7 +230,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       root = rootVersion(source)
     }
 
-    const executor = await createExecutor()
+    const executor = await createExecutor(inputs.data.modelId)
 
     const result = await upscaleImage({
       source: source.file,
@@ -289,7 +276,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     return outputs
   } catch (error) {
     if (error instanceof ModelMissingError) {
-      await failModelMissing(id)
+      await failModelMissing(id, error.modelId)
     }
 
     throw error

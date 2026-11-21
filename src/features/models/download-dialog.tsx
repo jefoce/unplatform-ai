@@ -35,33 +35,29 @@ interface DownloadDialogProps {
   onCancel: (id: string) => Promise<void>
 }
 
-export function DownloadDialog(props: DownloadDialogProps) {
-  const { model, isOpen } = props
+interface DownloadActionsParams {
+  model: ModelInstallView | null
+  onStart: (id: string) => Promise<void>
+  onCancel: (id: string) => Promise<void>
+  onOpenChange: (open: boolean) => void
+}
+
+function useDownloadActions(params: DownloadActionsParams) {
+  const { model, onStart, onCancel, onOpenChange } = params
   const [isStarting, setIsStarting] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  useModelReady({
-    state: model?.state ?? null,
-    isOpen,
-    onReady: props.onReady,
-    onClose: props.onOpenChange,
-  })
-
-  if (isNil(model)) {
-    return null
-  }
-
-  const title = DIALOG_TITLES[model.toolRole]
-  const isActive = model.state === 'downloading' || model.state === 'verifying'
-  const canDownload = model.state === 'absent' || model.state === 'failed'
-
   const handleDownload = async () => {
+    if (isNil(model)) {
+      return
+    }
+
     setActionError(null)
     setIsStarting(true)
 
     try {
-      await props.onStart(model.id)
+      await onStart(model.id)
     } catch (error) {
       setActionError(messageOf(error, 'Download failed'))
     } finally {
@@ -70,8 +66,16 @@ export function DownloadDialog(props: DownloadDialogProps) {
   }
 
   const handleCancel = async () => {
+    if (isNil(model)) {
+      onOpenChange(false)
+
+      return
+    }
+
+    const isActive = model.state === 'downloading' || model.state === 'verifying'
+
     if (!isActive) {
-      props.onOpenChange(false)
+      onOpenChange(false)
 
       return
     }
@@ -80,14 +84,42 @@ export function DownloadDialog(props: DownloadDialogProps) {
     setIsCancelling(true)
 
     try {
-      await props.onCancel(model.id)
-      props.onOpenChange(false)
+      await onCancel(model.id)
+      onOpenChange(false)
     } catch (error) {
       setActionError(messageOf(error, 'Cancel failed'))
     } finally {
       setIsCancelling(false)
     }
   }
+
+  return { isStarting, isCancelling, actionError, handleDownload, handleCancel }
+}
+
+export function DownloadDialog(props: DownloadDialogProps) {
+  const { model, isOpen } = props
+
+  useModelReady({
+    state: model?.state ?? null,
+    isOpen,
+    onReady: props.onReady,
+    onClose: props.onOpenChange,
+  })
+
+  const actions = useDownloadActions({
+    model,
+    onStart: props.onStart,
+    onCancel: props.onCancel,
+    onOpenChange: props.onOpenChange,
+  })
+
+  if (isNil(model)) {
+    return null
+  }
+
+  const title = `${DIALOG_TITLES[model.toolRole]} ${model.id}`
+  const floorBytes = model.floor * 1024 * 1024
+  const canDownload = model.state === 'absent' || model.state === 'failed'
 
   return (
     <Modal
@@ -99,20 +131,35 @@ export function DownloadDialog(props: DownloadDialogProps) {
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
-          <span>{model.title}</span>
+          <span>{model.id}</span>
           <span aria-hidden>·</span>
           <span>{formatBytes(model.totalBytes)}</span>
           <span aria-hidden>·</span>
           <ModelLicenseLink license={model.license} />
         </p>
+        {floorBytes > 0 && (
+          <p data-model-floor className="text-xxs text-fg-3">
+            Needs {formatBytes(floorBytes)} of free memory
+          </p>
+        )}
         <p className="text-xxs/relaxed text-fg-3">{SAVED_NOTE}</p>
-        <DownloadProgress model={model} actionError={actionError} />
+        <DownloadProgress model={model} actionError={actions.actionError} />
         <div className="flex justify-end gap-2 pt-1">
-          <Button size="sm" variant="ghost" loading={isCancelling} onClick={handleCancel}>
+          <Button
+            size="sm"
+            variant="ghost"
+            loading={actions.isCancelling}
+            onClick={actions.handleCancel}
+          >
             Cancel
           </Button>
           {canDownload && (
-            <Button size="sm" variant="primary" loading={isStarting} onClick={handleDownload}>
+            <Button
+              size="sm"
+              variant="primary"
+              loading={actions.isStarting}
+              onClick={actions.handleDownload}
+            >
               Download
             </Button>
           )}

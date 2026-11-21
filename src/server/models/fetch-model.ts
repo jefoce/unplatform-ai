@@ -66,6 +66,6 @@ async function request(params: FetchModelParams): Promise<Response> {
       signal: combined,
     })
   } catch {
-    throw new ModelError('network', 'Could not reach Hugging Face')
+    throw new ModelError('network', 'Could not reach the model host')
   }
 }

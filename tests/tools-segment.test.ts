@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolSource } from '@/core/schemas/tool-record'
-import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { modelMissingError } from '@/core/tools/tool-types'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as Sam2Module from '@/server/tools/segment/sam2'
 import type * as SegmenterModule from '@/server/tools/segment/segmenter'
@@ -214,7 +214,7 @@ describe('segment model', () => {
         inputs: { points: [{ x: 32, y: 24, label: 1 }] },
         signal: new AbortController().signal,
       }),
-    ).rejects.toMatchObject({ status: 409, message: TOOL_MODEL_MISSING_ERROR })
+    ).rejects.toMatchObject({ status: 409, message: modelMissingError('sam2-tiny') })
   })
 })
 

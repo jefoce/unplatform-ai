@@ -7,58 +7,48 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import type { BuiltinModel, ModelFile } from '@/core/models/model-schema'
+import type { BuiltinModel } from '@/core/models/model-schema'
 import { MODEL_ERROR_KINDS, MODEL_INSTALL_STATES } from '@/core/models/model-types'
 import type * as DownloadModule from '@/server/models/download'
 import type * as StatusModule from '@/server/models/status'
 import type * as StoreModule from '@/server/models/store'
 
+import { buildModelArchive } from './helpers/model-archive'
+
 const ROOT = path.join(os.tmpdir(), `models-download-${process.pid}-${Date.now()}`)
+
+const MODEL_FILE = 'model.onnx'
+const MODEL_BODY = 'weights'
+const LICENSE_BODY = 'MIT\n'
 
 let download: typeof DownloadModule
 let status: typeof StatusModule
 let store: typeof StoreModule
 
-interface TestFile {
-  path: string
-  body: Buffer
+interface TestModelParams {
+  id: string
+  archive: Buffer
   sha256?: string
 }
 
-interface TestModelParams {
-  id: string
-  files: TestFile[]
-}
-
 function makeModel(params: TestModelParams): BuiltinModel {
-  const revision = 'b'.repeat(40)
-
   return {
     id: params.id,
-    toolRole: 'upscale',
-    title: 'Test model',
-    revision,
-    license: { id: 'MIT', url: 'https://example.com/license' },
+    role: 'upscale',
+    tier: 'fast',
+    archiveUrl: `https://github.com/test/models/releases/download/models-v1/${params.id}.tar.zst`,
+    archiveBytes: params.archive.byteLength,
+    archiveSha256: params.sha256 ?? sha256Of(params.archive),
+    license: 'MIT',
     minFreeMemoryMb: 1,
-    files: params.files.map((file) => {
-      return {
-        path: file.path,
-        url: `https://huggingface.co/test/repo/resolve/${revision}/${file.path}`,
-        sha256: file.sha256 ?? sha256Of(file.body),
-        bytes: file.body.byteLength,
-      }
-    }),
   }
 }
 
-function firstFile(model: BuiltinModel): ModelFile {
-  const [file] = model.files
-
-  if (isNil(file)) {
-    throw new Error('Fixture needs one file')
-  }
-
-  return file
+function fixtureArchive(): Buffer {
+  return buildModelArchive([
+    { name: MODEL_FILE, body: MODEL_BODY },
+    { name: 'LICENSE', body: LICENSE_BODY },
+  ]).archive
 }
 
 function sha256Of(body: Buffer): string {
@@ -125,20 +115,6 @@ function fakeFetch(routes: Map<string, Buffer>): FakeFetch {
   return { fetcher, seen, ranges }
 }
 
-function routesFor(model: BuiltinModel, bodies: Buffer[]): Map<string, Buffer> {
-  const routes = new Map<string, Buffer>()
-
-  for (const [index, file] of model.files.entries()) {
-    const body = bodies[index]
-
-    if (!isNil(body)) {
-      routes.set(file.url, body)
-    }
-  }
-
-  return routes
-}
-
 beforeAll(async () => {
   process.env.STORAGE_ROOT = ROOT
   download = await import('@/server/models/download')
@@ -155,10 +131,10 @@ afterAll(async () => {
 })
 
 describe('model download', () => {
-  it('writes, verifies and renames every file', async () => {
-    const body = Buffer.from('hello world')
-    const model = makeModel({ id: 'download-ok', files: [{ path: 'model.onnx', body }] })
-    const fake = fakeFetch(routesFor(model, [body]))
+  it('downloads, verifies, extracts and deletes the archive', async () => {
+    const archive = fixtureArchive()
+    const model = makeModel({ id: 'download-ok', archive })
+    const fake = fakeFetch(new Map([[model.archiveUrl, archive]]))
 
     download.configureModelDownload({
       fetch: fake.fetcher,
@@ -169,28 +145,34 @@ describe('model download', () => {
 
     await download.runModelDownload(model)
 
-    const target = store.modelFilePath({ model, file: firstFile(model) })
+    expect(fake.seen).toEqual([model.archiveUrl])
 
-    expect(await fs.readFile(target)).toEqual(body)
-    expect(fake.seen).toEqual([firstFile(model).url])
-    await expect(fs.stat(store.partFilePath(target))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await fs.readFile(store.modelFilePath({ model, name: MODEL_FILE }), 'utf8')).toBe(
+      MODEL_BODY,
+    )
+
+    expect(await fs.readFile(store.modelFilePath({ model, name: 'LICENSE' }), 'utf8')).toBe(
+      LICENSE_BODY,
+    )
+
+    await expect(fs.stat(store.modelPartPath(model))).rejects.toMatchObject({ code: 'ENOENT' })
 
     const view = await status.getModelView(model)
 
     expect(MODEL_INSTALL_STATES).toContain(view.state)
     expect(view.state).toBe('installed')
-    expect(view.bytesOnDisk).toBe(body.byteLength)
-    expect(view.totalBytes).toBe(body.byteLength)
+    expect(view.tier).toBe('fast')
+    expect(view.floor).toBe(1)
+    expect(view.totalBytes).toBe(archive.byteLength)
   })
 
   it('resumes from the part file with a range request', async () => {
-    const body = Buffer.from('hello world')
-    const model = makeModel({ id: 'download-resume', files: [{ path: 'model.onnx', body }] })
-    const fake = fakeFetch(routesFor(model, [body]))
-    const target = store.modelFilePath({ model, file: firstFile(model) })
+    const archive = fixtureArchive()
+    const model = makeModel({ id: 'download-resume', archive })
+    const fake = fakeFetch(new Map([[model.archiveUrl, archive]]))
 
-    await fs.mkdir(path.dirname(target), { recursive: true })
-    await fs.writeFile(store.partFilePath(target), body.subarray(0, 5))
+    await store.ensureModelsDir()
+    await fs.writeFile(store.modelPartPath(model), archive.subarray(0, 5))
 
     download.configureModelDownload({
       fetch: fake.fetcher,
@@ -202,20 +184,44 @@ describe('model download', () => {
     await download.runModelDownload(model)
 
     expect(fake.ranges).toEqual(['bytes=5-'])
-    expect(await fs.readFile(target)).toEqual(body)
+
+    expect(await fs.readFile(store.modelFilePath({ model, name: MODEL_FILE }), 'utf8')).toBe(
+      MODEL_BODY,
+    )
+  })
+
+  it('re-downloads when the installed marker has another hash', async () => {
+    const archive = fixtureArchive()
+    const model = makeModel({ id: 'download-stale', archive })
+    const fake = fakeFetch(new Map([[model.archiveUrl, archive]]))
+    const dir = store.modelDir(model)
+
+    await fs.mkdir(dir, { recursive: true })
+
+    await store.writeInstalledMarker({
+      model: { ...model, archiveSha256: '1'.repeat(64) },
+      dir,
+    })
+
+    download.configureModelDownload({
+      fetch: fake.fetcher,
+      freeBytes: async () => {
+        return 1_000_000
+      },
+    })
+
+    await download.runModelDownload(model)
+
+    expect(fake.seen).toEqual([model.archiveUrl])
+    expect(await store.isModelInstalled(model)).toBe(true)
   })
 })
 
 describe('model download limits', () => {
-  it('drops a part file whose checksum does not match', async () => {
-    const body = Buffer.from('hello world')
-
-    const model = makeModel({
-      id: 'download-checksum',
-      files: [{ path: 'model.onnx', body, sha256: '0'.repeat(64) }],
-    })
-
-    const fake = fakeFetch(routesFor(model, [body]))
+  it('drops the part file whose checksum does not match', async () => {
+    const archive = fixtureArchive()
+    const model = makeModel({ id: 'download-checksum', archive, sha256: '0'.repeat(64) })
+    const fake = fakeFetch(new Map([[model.archiveUrl, archive]]))
 
     download.configureModelDownload({
       fetch: fake.fetcher,
@@ -226,10 +232,7 @@ describe('model download limits', () => {
 
     await expect(download.runModelDownload(model)).rejects.toMatchObject({ kind: 'checksum' })
     expect(MODEL_ERROR_KINDS).toContain('checksum')
-
-    const target = store.modelFilePath({ model, file: firstFile(model) })
-
-    await expect(fs.stat(store.partFilePath(target))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(fs.stat(store.modelPartPath(model))).rejects.toMatchObject({ code: 'ENOENT' })
 
     const view = await status.getModelView(model)
 
@@ -237,10 +240,10 @@ describe('model download limits', () => {
     expect(view.error).toContain('Checksum mismatch')
   })
 
-  it('refuses to start without twice the total size free', async () => {
-    const body = Buffer.from('hello world')
-    const model = makeModel({ id: 'download-space', files: [{ path: 'model.onnx', body }] })
-    const fake = fakeFetch(routesFor(model, [body]))
+  it('refuses to start without 2.5 times the archive free', async () => {
+    const archive = fixtureArchive()
+    const model = makeModel({ id: 'download-space', archive })
+    const fake = fakeFetch(new Map([[model.archiveUrl, archive]]))
 
     download.configureModelDownload({
       fetch: fake.fetcher,
@@ -255,10 +258,16 @@ describe('model download limits', () => {
   })
 
   it('runs one download at a time', async () => {
-    const body = Buffer.from('abcd')
-    const first = makeModel({ id: 'download-queue-a', files: [{ path: 'model.onnx', body }] })
-    const second = makeModel({ id: 'download-queue-b', files: [{ path: 'model.onnx', body }] })
-    const routes = new Map([...routesFor(first, [body]), ...routesFor(second, [body])])
+    const firstArchive = fixtureArchive()
+    const secondArchive = buildModelArchive([{ name: MODEL_FILE, body: 'other' }]).archive
+    const first = makeModel({ id: 'download-queue-a', archive: firstArchive })
+    const second = makeModel({ id: 'download-queue-b', archive: secondArchive })
+
+    const routes = new Map([
+      [first.archiveUrl, firstArchive],
+      [second.archiveUrl, secondArchive],
+    ])
+
     let active = 0
     let peak = 0
 
@@ -271,13 +280,13 @@ describe('model download limits', () => {
       await delay(10)
       active -= 1
 
-      if (route === undefined) {
+      if (isNil(route)) {
         return new Response('not found', { status: 404 })
       }
 
       return new Response(bytesOf(route), {
         status: 200,
-        headers: { 'content-length': String(route.length) },
+        headers: { 'content-length': String(route.byteLength) },
       })
     }
 

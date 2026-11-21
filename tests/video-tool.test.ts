@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EditStack } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolOutput, ToolRecord } from '../src/core/schemas/tool-record'
-import { TOOL_MODEL_MISSING_ERROR, type ToolRole } from '../src/core/tools/tool-types'
+import { modelMissingError, type ToolRole } from '../src/core/tools/tool-types'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
 import { captureStderr } from '../src/server/media/ffmpeg'
 import { downloadPaths, STORAGE_TMP_DIR } from '../src/server/paths'
@@ -268,7 +268,7 @@ describe('video tools', () => {
       const tool = await runTool(id, new AbortController().signal)
 
       expect(tool.status).toBe('failed')
-      expect(tool.error).toBe(TOOL_MODEL_MISSING_ERROR)
+      expect(tool.error).toBe(modelMissingError('realesr-x4v3'))
     } finally {
       if (previous === undefined) {
         delete process.env.VIDEO_TOOL_MOCK

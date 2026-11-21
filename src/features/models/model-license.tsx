@@ -1,6 +1,6 @@
 'use client'
 
-import type { ModelLicense } from '@/core/models/model-schema'
+import type { ModelLicense } from '@/core/models/model-types'
 import { cn } from '@/lib/cn'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'

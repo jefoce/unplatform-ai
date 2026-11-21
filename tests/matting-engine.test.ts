@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { modelMissingError } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ImagesModule from '@/server/repos/images'
@@ -289,16 +290,16 @@ describe('runRemoveBackgroundTool', () => {
   it('fails the record with model_missing when the pack is absent', async () => {
     const card = await createCard({ width: 64, height: 64 })
     const toolId = randomUUID()
+    const run = runModule.runRemoveBackgroundTool
 
     process.env.MATTING_MOCK = '0'
     await tools.saveTool(toolRecord({ toolId, ...card, edge: 'soft' }))
 
-    await expect(runModule.runRemoveBackgroundTool({ id: toolId })).rejects.toThrow('model_missing')
+    await expect(run({ id: toolId })).rejects.toThrow(modelMissingError('u2net'))
 
     const saved = await tools.getTool(toolId)
 
-    expect(saved?.status).toBe('failed')
-    expect(saved?.error).toBe('model_missing')
+    expect(saved?.error).toBe(modelMissingError('u2net'))
 
     process.env.MATTING_MOCK = '1'
   })

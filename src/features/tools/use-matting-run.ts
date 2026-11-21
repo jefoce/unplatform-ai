@@ -203,6 +203,8 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
 
 export interface MattingRunController extends MattingJob {
   isDialogOpen: boolean
+  dialogModelId: string | null
+  openDownload: (modelId: string) => void
   onDialogOpenChange: (isOpen: boolean) => void
   onModelReady: () => void
 }
@@ -211,7 +213,9 @@ export interface MattingRunController extends MattingJob {
  * Starts background removals, then refreshes the feed and version stack.
  */
 export function useMattingRun(): MattingRunController {
-  const { isDialogOpen, openDialog, onDialogOpenChange, takePending } = useMattingDialog()
+  const { isDialogOpen, dialogModelId, openDialog, openDownload, onDialogOpenChange, takePending } =
+    useMattingDialog()
+
   const job = useMattingJob(openDialog)
   const { run } = job
 
@@ -226,6 +230,8 @@ export function useMattingRun(): MattingRunController {
   return {
     ...job,
     isDialogOpen,
+    dialogModelId,
+    openDownload,
     onDialogOpenChange,
     onModelReady: handleModelReady,
   }

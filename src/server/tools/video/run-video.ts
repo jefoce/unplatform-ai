@@ -13,7 +13,7 @@ import {
   type ToolEdgeMode,
   UpscaleToolInputSchema,
 } from '@/core/tools/tool-inputs'
-import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { modelMissingError } from '@/core/tools/tool-types'
 
 import { HttpError } from '../../errors'
 import { STORAGE_TMP_DIR } from '../../paths'
@@ -46,13 +46,13 @@ function requireAbort(signal: AbortSignal): void {
   }
 }
 
-async function failModelMissing(id: string): Promise<void> {
+async function failModelMissing(id: string, modelId: string): Promise<void> {
   await updateTool(id, (current) => {
     if (current.status !== 'running') {
       return null
     }
 
-    return { ...current, status: 'failed', error: TOOL_MODEL_MISSING_ERROR }
+    return { ...current, status: 'failed', error: modelMissingError(modelId) }
   })
 }
 
@@ -66,42 +66,58 @@ async function setProgress(id: string, progress: number): Promise<void> {
   })
 }
 
-function parseUpscaleInput(record: ToolRecord): UpscaleScale {
+interface ParsedUpscaleInput {
+  scale: UpscaleScale
+  modelId: string | null
+}
+
+interface ParsedMattingInput {
+  edge: ToolEdgeMode
+  modelId: string | null
+}
+
+function parseUpscaleInput(record: ToolRecord): ParsedUpscaleInput {
   const inputs = UpscaleToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
     throw new HttpError(400, 'Invalid video upscale input')
   }
 
-  return inputs.data.scale
+  return { scale: inputs.data.scale, modelId: inputs.data.modelId ?? null }
 }
 
-function parseMattingInput(record: ToolRecord): ToolEdgeMode {
+function parseMattingInput(record: ToolRecord): ParsedMattingInput {
   const inputs = RemoveBackgroundToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
     throw new HttpError(400, 'Invalid video background removal input')
   }
 
-  return inputs.data.edge
+  return { edge: inputs.data.edge, modelId: inputs.data.modelId ?? null }
 }
 
 function readPlan(record: ToolRecord): ToolPlan {
   if (record.role === 'upscale_video') {
+    const input = parseUpscaleInput(record)
+
     return {
       isUpscale: true,
       isMatting: false,
-      scale: parseUpscaleInput(record),
+      scale: input.scale,
       edge: 'soft',
+      modelId: input.modelId,
     }
   }
 
   if (record.role === 'remove_background_video') {
+    const input = parseMattingInput(record)
+
     return {
       isUpscale: false,
       isMatting: true,
       scale: 2,
-      edge: parseMattingInput(record),
+      edge: input.edge,
+      modelId: input.modelId,
     }
   }
 
@@ -128,11 +144,11 @@ async function readMode(plan: ToolPlan, isMock: boolean): Promise<FrameMode> {
   }
 
   if (plan.isUpscale) {
-    mode.upscaleExecutor = await createUpscaleExecutor()
+    mode.upscaleExecutor = await createUpscaleExecutor(plan.modelId)
   }
 
   if (plan.isMatting) {
-    mode.mattingExecutor = await createMattingExecutor()
+    mode.mattingExecutor = await createMattingExecutor(plan.modelId)
   }
 
   return mode
@@ -230,7 +246,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     }
   } catch (error) {
     if (error instanceof UpscaleModelMissingError || error instanceof MattingModelMissingError) {
-      await failModelMissing(id)
+      await failModelMissing(id, error.modelId)
     }
 
     throw error

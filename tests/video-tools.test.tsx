@@ -16,17 +16,21 @@ const SOURCE: ToolAvailabilityEntry = {
   engine: 'builtin',
   provider: null,
   endpointId: null,
-  modelId: 'realesr-general-x4v3',
-  title: 'Upscaler',
+  modelId: 'realesr-x4v3',
+  title: 'realesr-x4v3',
   kind: 'video',
   maskMax: 0,
+  tier: 'fast',
+  installed: true,
+  minFreeMemoryMb: 2048,
+  sizeBytes: 4_535_150,
 }
 
 const MATTING: ToolAvailabilityEntry = {
   ...SOURCE,
   role: 'remove_background_video',
-  modelId: 'rmbg-1.4',
-  title: 'RMBG-1.4',
+  modelId: 'u2net',
+  title: 'u2net',
 }
 
 function videoCard() {
@@ -64,6 +68,7 @@ describe('video tools', () => {
         onCancelUpscale={vi.fn()}
         onCancelMatting={vi.fn()}
         onEdgeChange={vi.fn()}
+        onDownloadModel={vi.fn()}
         onClose={vi.fn()}
       />,
     )
@@ -89,6 +94,7 @@ describe('video tool panels', () => {
         onCancel={vi.fn()}
         onClose={vi.fn()}
         onRun={vi.fn()}
+        onDownload={vi.fn()}
       />,
     )
 
@@ -107,6 +113,7 @@ describe('video tool panels', () => {
         onCancel={onCancel}
         onClose={vi.fn()}
         onRun={vi.fn()}
+        onDownload={vi.fn()}
       />,
     )
 
@@ -129,6 +136,7 @@ describe('video tool panels', () => {
         stamp={1}
         onSourceChange={vi.fn()}
         onEdgeChange={vi.fn()}
+        onDownload={vi.fn()}
         onRun={vi.fn()}
         onCancel={vi.fn()}
         onClose={vi.fn()}

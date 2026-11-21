@@ -25,6 +25,7 @@ interface MattingPopoverProps {
   stamp: number
   onSourceChange: (source: ToolAvailabilityEntry) => void
   onEdgeChange: (edge: ToolEdgeMode) => void
+  onDownload: (modelId: string) => void
   onRun: () => void
   onCancel: () => void
   onClose: () => void
@@ -78,6 +79,7 @@ export function MattingPopover(props: MattingPopoverProps) {
         edge={edge}
         onSourceChange={props.onSourceChange}
         onEdgeChange={props.onEdgeChange}
+        onDownload={props.onDownload}
       />
 
       {!isNil(versionId) && (

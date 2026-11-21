@@ -16,6 +16,10 @@ function toolEntry(overrides: Partial<ToolAvailabilityEntry>): ToolAvailabilityE
     title: 'Mock Inpaint',
     kind: 'image',
     maskMax: 1,
+    tier: null,
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: null,
     ...overrides,
   }
 }

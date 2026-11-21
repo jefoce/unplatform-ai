@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { useState } from 'react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { ModelSelect } from '@/features/tools/model-select'
+
+const FAST: ToolAvailabilityEntry = {
+  role: 'upscale',
+  engine: 'builtin',
+  provider: null,
+  endpointId: null,
+  modelId: 'realesr-x4v3',
+  title: 'realesr-x4v3',
+  kind: 'image',
+  maskMax: 0,
+  tier: 'fast',
+  installed: true,
+  minFreeMemoryMb: 2048,
+  sizeBytes: 4_535_150,
+}
+
+const ANIME: ToolAvailabilityEntry = {
+  ...FAST,
+  modelId: 'realesr-anime6b',
+  title: 'realesr-anime6b',
+  tier: 'anime',
+  installed: false,
+  sizeBytes: 16_624_110,
+}
+
+const BALANCED: ToolAvailabilityEntry = {
+  ...FAST,
+  modelId: 'isnet-general-use',
+  title: 'isnet-general-use',
+  role: 'remove_background',
+  tier: 'balanced',
+  minFreeMemoryMb: 4096,
+  sizeBytes: 164_015_130,
+}
+
+const CUSTOM: ToolAvailabilityEntry = {
+  role: 'upscale',
+  engine: 'custom',
+  provider: 'custom',
+  endpointId: 'endpoint-one',
+  modelId: 'custom-upscale',
+  title: 'Custom upscaler',
+  kind: 'image',
+  maskMax: 0,
+  tier: null,
+  installed: true,
+  minFreeMemoryMb: null,
+  sizeBytes: null,
+}
+
+interface HarnessProps {
+  sources: ToolAvailabilityEntry[]
+  onDownload: (modelId: string) => void
+  defaultModelId?: string | null
+}
+
+function Harness(props: HarnessProps) {
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+
+  return (
+    <ModelSelect
+      label="Upscale model"
+      sources={props.sources}
+      selectedKey={selectedKey}
+      defaultModelId={props.defaultModelId ?? 'realesr-x4v3'}
+      emptyText="No upscaler is available."
+      onSelect={setSelectedKey}
+      onDownload={props.onDownload}
+    />
+  )
+}
+
+function openSelect() {
+  fireEvent.click(screen.getByRole('button', { name: 'Upscale model' }))
+}
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('ModelSelect', () => {
+  it('defaults to the fast tier and lists tiers plus ComfyUI', () => {
+    render(<Harness sources={[ANIME, FAST, CUSTOM]} onDownload={vi.fn()} />)
+
+    expect(screen.getByText('Fast')).toBeTruthy()
+
+    openSelect()
+
+    expect(screen.getByText('Built in')).toBeTruthy()
+    expect(screen.getByText('ComfyUI')).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Anime/ })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /Custom upscaler/ })).toBeTruthy()
+  })
+
+  it('shows Download inline and opens the dialog for that model id', () => {
+    const onDownload = vi.fn<(modelId: string) => void>()
+
+    render(<Harness sources={[ANIME, FAST]} onDownload={onDownload} />)
+    openSelect()
+
+    const download = screen.getAllByRole('button', { name: 'Download' })[0]
+
+    if (download === undefined) {
+      throw new Error('Download button is missing')
+    }
+
+    fireEvent.click(download)
+
+    expect(onDownload).toHaveBeenCalledWith('realesr-anime6b')
+    expect(screen.getByText('Anime')).toBeTruthy()
+  })
+
+  it('shows the memory floor only from 4 GB up', () => {
+    render(<Harness sources={[BALANCED]} defaultModelId="isnet-general-use" onDownload={vi.fn()} />)
+
+    expect(screen.getByText('needs ~4 GB')).toBeTruthy()
+  })
+
+  it('keeps the empty note when no source is available', () => {
+    render(<Harness sources={[]} onDownload={vi.fn()} />)
+
+    expect(screen.getByText('No upscaler is available.')).toBeTruthy()
+  })
+})

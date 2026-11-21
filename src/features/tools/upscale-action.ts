@@ -5,11 +5,7 @@ import { isNil } from 'lodash-es'
 import { isOneOf } from '@/core/guards'
 import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import {
-  TOOL_ACTIVE_STATUSES,
-  TOOL_MODEL_MISSING_ERROR,
-  type ToolRole,
-} from '@/core/tools/tool-types'
+import { isModelMissingError, TOOL_ACTIVE_STATUSES, type ToolRole } from '@/core/tools/tool-types'
 import { createTool, getTool } from '@/lib/api/tools'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
@@ -18,6 +14,7 @@ const POLL_MS = 750
 export interface UpscaleRunRequest {
   item: HistoryItem
   scale: UpscaleScale
+  modelId: string
 }
 
 export interface UpscaleRunSize {
@@ -75,7 +72,7 @@ function recordSource(item: HistoryItem): ToolRecordSource {
  * Queues one built-in upscale for a saved image or video output.
  */
 export async function startUpscale(request: UpscaleRunRequest): Promise<ToolRecord> {
-  const { item, scale } = request
+  const { item, scale, modelId } = request
   let role: ToolRole = 'upscale'
 
   if (isVideoItem(item)) {
@@ -86,7 +83,7 @@ export async function startUpscale(request: UpscaleRunRequest): Promise<ToolReco
     role,
     engine: 'builtin',
     source: recordSource(item),
-    inputs: { scale },
+    inputs: { scale, modelId },
   })
 }
 
@@ -129,5 +126,5 @@ export async function waitForUpscale(params: WaitParams): Promise<ToolRecord> {
  * True when the queue stopped because the pack is not installed.
  */
 export function isModelMissing(record: ToolRecord): boolean {
-  return record.status === 'failed' && record.error === TOOL_MODEL_MISSING_ERROR
+  return record.status === 'failed' && isModelMissingError(record.error)
 }

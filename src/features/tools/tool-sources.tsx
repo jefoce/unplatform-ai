@@ -2,8 +2,16 @@
 
 import { isNil } from 'lodash-es'
 
+import type { ModelTier } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { CheckItem } from '@/ui/CheckItem'
+
+const MODEL_TIER_LABELS: Record<ModelTier, string> = {
+  fast: 'Fast',
+  balanced: 'Balanced',
+  anime: 'Anime',
+}
+
+const TIER_RANK: Record<ModelTier, number> = { fast: 0, balanced: 1, anime: 2 }
 
 /**
  * Stable radio value for one availability entry.
@@ -12,13 +20,34 @@ export function toolSourceKey(source: ToolAvailabilityEntry): string {
   return `${source.engine}:${source.endpointId ?? ''}:${source.modelId}`
 }
 
+export function toolSourceKeyOrNull(source: ToolAvailabilityEntry | null): string | null {
+  if (isNil(source)) {
+    return null
+  }
+
+  return toolSourceKey(source)
+}
+
+export function modelOptionLabelOrNone(source: ToolAvailabilityEntry | null): string {
+  if (isNil(source)) {
+    return 'No model'
+  }
+
+  return modelOptionLabel(source)
+}
+
 /**
- * First matching source, falling back to the first available one.
+ * First matching source, then the role default, then the first available one.
  */
-export function pickToolSource(
-  sources: ToolAvailabilityEntry[],
-  sourceKey: string | null,
-): ToolAvailabilityEntry | null {
+interface PickToolSourceParams {
+  sources: ToolAvailabilityEntry[]
+  sourceKey: string | null
+  defaultModelId?: string | null
+}
+
+export function pickToolSource(params: PickToolSourceParams): ToolAvailabilityEntry | null {
+  const { sources, sourceKey, defaultModelId = null } = params
+
   const selected = sources.find((source) => {
     return toolSourceKey(source) === sourceKey
   })
@@ -27,49 +56,57 @@ export function pickToolSource(
     return selected
   }
 
+  if (!isNil(defaultModelId)) {
+    const preferred = sources.find((source) => {
+      return source.engine === 'builtin' && source.modelId === defaultModelId
+    })
+
+    if (!isNil(preferred)) {
+      return preferred
+    }
+  }
+
   return sources[0] ?? null
 }
 
-function sourceLabel(source: ToolAvailabilityEntry): string {
-  if (source.engine === 'builtin') {
-    return 'Built in'
-  }
-
-  return 'Custom'
-}
-
-interface ToolSourcesProps {
-  sources: ToolAvailabilityEntry[]
-  selectedKey: string | null
-  label: string
-  emptyText: string
-  onSelect: (value: string) => void
-}
-
 /**
- * Source radios for the built-in and custom tools of one role.
+ * Built-in tiers first, custom engines last.
  */
-export function ToolSources(props: ToolSourcesProps) {
-  const { sources, selectedKey, label, emptyText } = props
-
-  if (sources.length === 0) {
-    return <p className="px-2 pb-1 text-xxs text-fg-3">{emptyText}</p>
+export function sortToolSources(
+  sources: readonly ToolAvailabilityEntry[] | null | undefined,
+): ToolAvailabilityEntry[] {
+  if (!Array.isArray(sources)) {
+    return []
   }
 
-  return (
-    <div role="radiogroup" aria-label={label} className="space-y-1">
-      {sources.map((source) => {
-        return (
-          <CheckItem
-            key={toolSourceKey(source)}
-            value={toolSourceKey(source)}
-            label={sourceLabel(source)}
-            detail={source.title}
-            isChecked={toolSourceKey(source) === selectedKey}
-            onSelect={props.onSelect}
-          />
-        )
-      })}
-    </div>
-  )
+  return [...sources].sort((left, right) => {
+    const leftRank = tierRank(left)
+    const rightRank = tierRank(right)
+
+    if (leftRank !== rightRank) {
+      return leftRank - rightRank
+    }
+
+    return left.title.localeCompare(right.title)
+  })
+}
+
+function tierRank(source: ToolAvailabilityEntry): number {
+  if (isNil(source.tier)) {
+    return 99
+  }
+
+  return TIER_RANK[source.tier]
+}
+
+export function modelOptionLabel(source: ToolAvailabilityEntry): string {
+  if (source.engine === 'custom') {
+    return source.title
+  }
+
+  if (isNil(source.tier)) {
+    return source.title
+  }
+
+  return MODEL_TIER_LABELS[source.tier]
 }

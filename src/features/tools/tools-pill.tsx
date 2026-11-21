@@ -4,43 +4,38 @@ import { isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 
 import type { RecordKind } from '@/core/feed/grid-item'
+import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { ToolDownloadDialogs } from './tool-download-dialogs'
-import { ToolsPillPanel } from './tools-pill-panel'
+import { pickToolSource } from './tool-sources'
+import { TOOLS_UPSCALE, ToolsPillPanel } from './tools-pill-panel'
 import type { UpscaleRunChoice } from './upscale-panel'
-import { useMattingRun } from './use-matting-run'
-import { useToolMode } from './use-tool-mode'
+import { type MattingRunController, useMattingRun } from './use-matting-run'
+import { type ToolModeState, useToolMode } from './use-tool-mode'
 import { useToolSources } from './use-tool-sources'
-import { useUpscaleRun } from './use-upscale-run'
+import { type UpscaleRunController, useUpscaleRun } from './use-upscale-run'
 
 interface ToolsPillProps {
   item: HistoryItem
   kind: RecordKind
 }
 
-/**
- * Stage pill that opens the tool menu, then the chosen tool panel.
- */
-export function ToolsPill(props: ToolsPillProps) {
-  const { item, kind } = props
-  const upscale = useUpscaleRun()
-  const matting = useMattingRun()
+interface ToolHandlersParams {
+  item: HistoryItem
+  toolMode: ToolModeState
+  upscale: UpscaleRunController
+  matting: MattingRunController
+}
 
-  const { upscaleSources, mattingSources } = useToolSources(kind)
-  const firstMatting = mattingSources[0] ?? null
-
-  const toolMode = useToolMode({
-    item,
-    firstMatting,
-    onReset: matting.reset,
-  })
+function useToolHandlers(params: ToolHandlersParams) {
+  const { item, toolMode, upscale, matting } = params
 
   const handleUpscaleRun = (choice: UpscaleRunChoice) => {
-    void upscale.run([{ item, scale: choice.scale }])
+    void upscale.run([{ item, scale: choice.scale, modelId: choice.source.modelId }])
   }
 
   const handleMattingRun = () => {
@@ -49,6 +44,16 @@ export function ToolsPill(props: ToolsPillProps) {
     }
 
     void matting.run([{ item, source: toolMode.selectedSource, edge: matting.edge }])
+  }
+
+  const handleDownloadModel = (modelId: string) => {
+    if (toolMode.mode === TOOLS_UPSCALE) {
+      upscale.openDownload(modelId)
+
+      return
+    }
+
+    matting.openDownload(modelId)
   }
 
   const handleEdgeChange = (edge: ToolEdgeMode) => {
@@ -60,6 +65,35 @@ export function ToolsPill(props: ToolsPillProps) {
 
     matting.setEdge(edge)
   }
+
+  return { handleUpscaleRun, handleMattingRun, handleDownloadModel, handleEdgeChange }
+}
+
+/**
+ * Stage pill that opens the tool menu, then the chosen tool panel.
+ */
+export function ToolsPill(props: ToolsPillProps) {
+  const { item, kind } = props
+  const upscale = useUpscaleRun()
+  const matting = useMattingRun()
+
+  const { upscaleSources, mattingSources } = useToolSources(kind)
+  const mattingRole = kind === 'video' ? 'remove_background_video' : 'remove_background'
+
+  const firstMatting = pickToolSource({
+    sources: mattingSources,
+    sourceKey: null,
+    defaultModelId: defaultModelIdForToolRole(mattingRole),
+  })
+
+  const toolMode = useToolMode({
+    item,
+    firstMatting,
+    onReset: matting.reset,
+  })
+
+  const { handleUpscaleRun, handleMattingRun, handleDownloadModel, handleEdgeChange } =
+    useToolHandlers({ item, toolMode, upscale, matting })
 
   return (
     <>
@@ -99,6 +133,7 @@ export function ToolsPill(props: ToolsPillProps) {
             onCancelUpscale={upscale.cancel}
             onCancelMatting={matting.cancel}
             onEdgeChange={handleEdgeChange}
+            onDownloadModel={handleDownloadModel}
             onClose={toolMode.onClose}
           />
         </PopoverContent>
@@ -106,7 +141,9 @@ export function ToolsPill(props: ToolsPillProps) {
 
       <ToolDownloadDialogs
         isUpscaleOpen={upscale.isDialogOpen}
+        upscaleModelId={upscale.dialogModelId}
         isMattingOpen={matting.isDialogOpen}
+        mattingModelId={matting.dialogModelId}
         onUpscaleOpenChange={upscale.onDialogOpenChange}
         onUpscaleReady={upscale.onModelReady}
         onMattingOpenChange={matting.onDialogOpenChange}

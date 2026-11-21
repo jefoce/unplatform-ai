@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
+import { type ModelTier, TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-types'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import {
@@ -36,6 +37,10 @@ export interface BuiltinToolModel {
   title: string
   kind: MediaKind
   pack: ToolPackState
+  tier?: ModelTier
+  installed?: boolean
+  minFreeMemoryMb?: number
+  sizeBytes?: number
 }
 
 interface CustomToolMasks {
@@ -82,6 +87,10 @@ export function availableBuiltinTools(
         title: model.title,
         kind: model.kind,
         maskMax: 0,
+        tier: model.tier ?? null,
+        installed: model.installed ?? model.pack.installed,
+        minFreeMemoryMb: model.minFreeMemoryMb ?? null,
+        sizeBytes: model.sizeBytes ?? null,
       }
     })
 }
@@ -140,6 +149,10 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
         title: model.name,
         kind: model.kind,
         maskMax: model.capabilities?.masks?.max ?? 0,
+        tier: null,
+        installed: true,
+        minFreeMemoryMb: null,
+        sizeBytes: null,
       },
     ]
   })
@@ -204,11 +217,15 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
       const isInstalled = await isModelInstalled(model)
 
       return {
-        role: model.toolRole,
+        role: TOOL_ROLE_BY_MODEL_ROLE[model.role],
         modelId: model.id,
-        title: model.title,
+        title: model.id,
         kind: 'image' as const,
-        pack: { installed: isInstalled, downloadable: !isInstalled && model.files.length > 0 },
+        pack: { installed: isInstalled, downloadable: !isInstalled },
+        tier: model.tier,
+        installed: isInstalled,
+        minFreeMemoryMb: model.minFreeMemoryMb,
+        sizeBytes: model.archiveBytes,
       }
     }),
   )
@@ -236,6 +253,10 @@ async function customTools(): Promise<ToolAvailabilityEntry[]> {
         title: 'Mock Inpaint',
         kind: 'image',
         maskMax: 1,
+        tier: null,
+        installed: true,
+        minFreeMemoryMb: null,
+        sizeBytes: null,
       },
     ]
   }

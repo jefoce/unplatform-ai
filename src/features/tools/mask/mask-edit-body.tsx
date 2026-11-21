@@ -62,6 +62,10 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           featherStep={editor.featherStep}
           canUndo={editor.canUndo}
           canRedo={editor.canRedo}
+          segmentSources={editor.segmentSources}
+          segmentSelectedKey={editor.segmentSelectedKey}
+          onSelectSegmentModel={editor.onSelectSegmentModel}
+          onSegmentDownload={editor.onSegmentDownload}
           onToolChange={editor.onToolChange}
           onRadiusChange={editor.onRadiusChange}
           onHardnessChange={editor.onHardnessChange}
@@ -91,6 +95,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
 
       {editor.isSegmentDialogOpen && (
         <SegmentDownloadDialog
+          modelId={editor.segmentDialogModelId}
           onOpenChange={editor.onSegmentDialogOpenChange}
           onReady={editor.onSegmentModelReady}
         />

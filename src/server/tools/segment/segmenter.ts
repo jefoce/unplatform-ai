@@ -7,14 +7,14 @@ import { isNil } from 'lodash-es'
 
 import type { ToolSegmentResult } from '@/core/api/tools'
 import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
-import { type BuiltinModel, type ModelFile, modelFileName } from '@/core/models/model-schema'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
-import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { modelMissingError } from '@/core/tools/tool-types'
 
 import { HttpError } from '../../errors'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { listBuiltinModels } from '../../models/manifest'
-import { isModelInstalled, modelFilePath } from '../../models/store'
+import { findBuiltinModelForRole } from '../../models/manifest'
+import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { registerToolSegmenter, type ToolSegmentParams } from '../segmenter'
 import { resolveSource } from '../source'
 import { segmentEmbeddings } from './embeddings'
@@ -197,38 +197,28 @@ async function encodeMask(params: MaskEncodeParams): Promise<Buffer> {
   })
 }
 
-function findModelFile(model: BuiltinModel, prefix: string): ModelFile {
-  const file = model.files.find((item) => {
-    const name = modelFileName(item.path)
-
-    return name.startsWith(prefix) && name.endsWith('.onnx')
-  })
-
-  if (isNil(file)) {
-    throw new Error(`Segment model ${model.id} has no ${prefix} file`)
-  }
-
-  return file
-}
-
-async function modelPaths(): Promise<Sam2ClientParams> {
-  const model = listBuiltinModels().find((item) => {
-    return item.toolRole === 'segment'
-  })
+async function modelPaths(modelId: string | undefined): Promise<Sam2ClientParams> {
+  const requestedId = modelId ?? DEFAULT_MODEL_ID_BY_ROLE.segment
+  const model = findBuiltinModelForRole({ role: 'segment', modelId })
 
   if (isNil(model)) {
-    throw new Error('No segment model in the builtin manifest')
+    throw new HttpError(409, modelMissingError(requestedId))
   }
 
   if (!(await isModelInstalled(model))) {
-    throw new HttpError(409, TOOL_MODEL_MISSING_ERROR)
+    throw new HttpError(409, modelMissingError(model.id))
   }
 
   return {
-    encoderPath: modelFilePath({ model, file: findModelFile(model, 'vision_encoder') }),
-    decoderPath: modelFilePath({
+    encoderPath: await findModelFilePath({
       model,
-      file: findModelFile(model, 'prompt_encoder_mask_decoder'),
+      prefix: 'vision_encoder',
+      suffix: '.onnx',
+    }),
+    decoderPath: await findModelFilePath({
+      model,
+      prefix: 'prompt_encoder_mask_decoder',
+      suffix: '.onnx',
     }),
   }
 }
@@ -263,7 +253,7 @@ export async function segmentImage(params: ToolSegmentParams): Promise<ToolSegme
 
   signal.throwIfAborted()
 
-  const paths = await modelPaths()
+  const paths = await modelPaths(inputs.modelId)
   const image = await loadImage(resolved.file)
 
   signal.throwIfAborted()

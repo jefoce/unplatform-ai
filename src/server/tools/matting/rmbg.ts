@@ -8,7 +8,7 @@ import { z } from 'zod'
 
 import { MATTING_SESSION_IDLE_MS } from '@/core/constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
-import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { modelMissingError } from '@/core/tools/tool-types'
 
 import { globalState } from '../../global-state'
 import type { MattingExecutor, MattingMask } from './engine'
@@ -61,9 +61,12 @@ export interface RmbgParams {
 }
 
 export class ModelMissingError extends Error {
-  constructor() {
-    super(TOOL_MODEL_MISSING_ERROR)
+  readonly modelId: string
+
+  constructor(modelId: string) {
+    super(modelMissingError(modelId))
     this.name = 'ModelMissingError'
+    this.modelId = modelId
   }
 }
 

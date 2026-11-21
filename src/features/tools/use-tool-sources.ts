@@ -7,9 +7,12 @@ import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { toolsAvailableKey } from '@/lib/api/swr-keys'
 import { availableTools } from '@/lib/api/tools'
 
+import { sortToolSources } from './tool-sources'
+
 export interface ToolSources {
   upscaleSources: ToolAvailabilityEntry[]
   mattingSources: ToolAvailabilityEntry[]
+  segmentSources: ToolAvailabilityEntry[]
 }
 
 interface ToolRoles {
@@ -48,8 +51,16 @@ export function useToolSources(kind: RecordKind): ToolSources {
     return loadSources({ role: roles.matting, kind })
   })
 
+  const { data: segmentSources } = useSWR(
+    toolsAvailableKey({ role: 'segment', kind: 'image' }),
+    () => {
+      return loadSources({ role: 'segment', kind: 'image' })
+    },
+  )
+
   return {
-    upscaleSources: upscaleSources ?? [],
-    mattingSources: mattingSources ?? [],
+    upscaleSources: sortToolSources(upscaleSources ?? []),
+    mattingSources: sortToolSources(mattingSources ?? []),
+    segmentSources: sortToolSources(segmentSources ?? []),
   }
 }

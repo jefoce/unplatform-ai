@@ -3,11 +3,12 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { GREEN_SCREEN_ALPHA_MIN, GREEN_SCREEN_RGB } from '@/core/constants'
-import { type BuiltinModel, type ModelFile, modelFileName } from '@/core/models/model-schema'
+import type { BuiltinModel } from '@/core/models/model-schema'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { listBuiltinModels } from '../../models/manifest'
-import { isModelInstalled, modelFilePath } from '../../models/store'
+import { findBuiltinModelForRole } from '../../models/manifest'
+import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { type MattingExecutor } from '../matting/engine'
 import { isMattingMockMode, mockMattingExecutor } from '../matting/mock'
 import { createRmbgExecutor, ModelMissingError as MattingModelMissingError } from '../matting/rmbg'
@@ -18,45 +19,31 @@ import {
   ModelMissingError as UpscaleModelMissingError,
 } from '../upscale/realesr'
 
-function onnxFile(model: BuiltinModel): ModelFile {
-  const file = model.files.find((item) => {
-    return modelFileName(item.path).endsWith('.onnx')
-  })
-
-  if (isNil(file)) {
-    throw new Error(`Model ${model.id} has no ONNX file`)
-  }
-
-  return file
-}
-
-async function upscaleModel(): Promise<BuiltinModel> {
-  const model = listBuiltinModels().find((item) => {
-    return item.toolRole === 'upscale'
-  })
+async function upscaleModel(modelId: string | null): Promise<BuiltinModel> {
+  const requestedId = modelId ?? DEFAULT_MODEL_ID_BY_ROLE.upscale
+  const model = findBuiltinModelForRole({ role: 'upscale', modelId })
 
   if (isNil(model)) {
-    throw new Error(`No upscale model in the builtin manifest`)
+    throw new UpscaleModelMissingError(requestedId)
   }
 
   if (!(await isModelInstalled(model))) {
-    throw new UpscaleModelMissingError()
+    throw new UpscaleModelMissingError(model.id)
   }
 
   return model
 }
 
-async function mattingModel(): Promise<BuiltinModel> {
-  const model = listBuiltinModels().find((item) => {
-    return item.toolRole === 'remove_background'
-  })
+async function mattingModel(modelId: string | null): Promise<BuiltinModel> {
+  const requestedId = modelId ?? DEFAULT_MODEL_ID_BY_ROLE.matting
+  const model = findBuiltinModelForRole({ role: 'matting', modelId })
 
   if (isNil(model)) {
-    throw new Error('No remove_background model in the builtin manifest')
+    throw new MattingModelMissingError(requestedId)
   }
 
   if (!(await isModelInstalled(model))) {
-    throw new MattingModelMissingError()
+    throw new MattingModelMissingError(model.id)
   }
 
   return model
@@ -101,26 +88,26 @@ export async function compositeGreenScreen(data: Buffer): Promise<Buffer> {
   })
 }
 
-export async function createUpscaleExecutor(): Promise<TileExecutor> {
+export async function createUpscaleExecutor(modelId: string | null): Promise<TileExecutor> {
   if (isUpscaleMockMode()) {
     return mockExecutor
   }
 
-  const model = await upscaleModel()
+  const model = await upscaleModel(modelId)
 
   return createRealEsrExecutor({
-    modelPath: modelFilePath({ model, file: onnxFile(model) }),
+    modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
   })
 }
 
-export async function createMattingExecutor(): Promise<MattingExecutor> {
+export async function createMattingExecutor(modelId: string | null): Promise<MattingExecutor> {
   if (isMattingMockMode()) {
     return mockMattingExecutor
   }
 
-  const model = await mattingModel()
+  const model = await mattingModel(modelId)
 
   return createRmbgExecutor({
-    modelPath: modelFilePath({ model, file: onnxFile(model) }),
+    modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
   })
 }

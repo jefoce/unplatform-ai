@@ -115,12 +115,14 @@ export function SelectionBar(props: SelectionBarProps) {
       />
       {tools.upscaleDialog.isOpen && (
         <UpscaleDownloadDialog
+          modelId={tools.upscaleDialog.modelId}
           onOpenChange={tools.upscaleDialog.onOpenChange}
           onReady={tools.upscaleDialog.onReady}
         />
       )}
       {tools.mattingDialog.isOpen && (
         <MattingDownloadDialog
+          modelId={tools.mattingDialog.modelId}
           onOpenChange={tools.mattingDialog.onOpenChange}
           onReady={tools.mattingDialog.onReady}
         />

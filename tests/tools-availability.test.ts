@@ -133,9 +133,14 @@ describe('tool availability', () => {
         .sort(),
     ).toEqual([
       'remove_background',
+      'remove_background',
+      'remove_background_video',
       'remove_background_video',
       'segment',
+      'segment',
       'upscale',
+      'upscale',
+      'upscale_video',
       'upscale_video',
     ])
 

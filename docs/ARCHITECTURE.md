@@ -139,9 +139,9 @@ An image record carries the same `source` and `presetSnapshot` fields as a video
 | `binding`, `cost` | Endpoint model and price | create route, custom runner |
 | `sessionId`, `savedAs` | Remote job id and the saved output name | custom runner, save route |
 
-### Built-in models (`models/<id>/<revision>/`)
+### Built-in models (`models/<id>/`)
 
-The manifest `src/core/models/builtin-models.ts` pins each file to a Hugging Face revision, a sha256 and a byte count. A download writes `<name>.part` and renames it after the hash matches. A model counts as installed when every file has its pinned size.
+The manifest `src/core/models/builtin-models.ts` pins one `.tar.zst` archive per model to a GitHub release URL, a sha256, a byte count, a role, a tier and a memory floor. A download writes `<id>.tar.zst.part`, resumes with a Range request, verifies the hash, extracts the regular files at the archive root into a temp dir beside the target, then renames the dir into place. `.installed.json` records the archive hash, bytes, license and install time. A model counts as installed when that marker matches the manifest, and the archive is deleted after a successful install.
 
 ### Edit stack (`edits/<record-id>/`)
 

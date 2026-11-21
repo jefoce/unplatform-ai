@@ -52,6 +52,10 @@ describe('tool availability by kind', () => {
         title: VIDEO_UPSCALER.name,
         kind: 'video',
         maskMax: 0,
+        tier: null,
+        installed: true,
+        minFreeMemoryMb: null,
+        sizeBytes: null,
       },
     ])
   })

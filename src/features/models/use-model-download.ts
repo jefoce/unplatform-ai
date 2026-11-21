@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
+import { isString } from 'lodash-es'
 import useSWR, { useSWRConfig } from 'swr'
 
 import type { ModelInstallView } from '@/core/models/model-types'
@@ -10,7 +11,7 @@ import {
   listBuiltinModels,
   startModelDownload,
 } from '@/lib/api/models'
-import { BUILTIN_MODELS_KEY, STORAGE_KEY } from '@/lib/api/swr-keys'
+import { BUILTIN_MODELS_KEY, STORAGE_KEY, TOOLS_AVAILABLE_PREFIX } from '@/lib/api/swr-keys'
 
 const POLL_MS = 1000
 
@@ -49,7 +50,11 @@ export function useModelDownload(): ModelDownloadController {
   const { mutate: mutateGlobal } = useSWRConfig()
 
   const refresh = useCallback(async () => {
-    await Promise.all([mutate(), mutateGlobal(STORAGE_KEY)])
+    const isToolsKey = (key: unknown) => {
+      return isString(key) && key.startsWith(TOOLS_AVAILABLE_PREFIX)
+    }
+
+    await Promise.all([mutate(), mutateGlobal(STORAGE_KEY), mutateGlobal(isToolsKey)])
   }, [mutate, mutateGlobal])
 
   const start = useCallback(

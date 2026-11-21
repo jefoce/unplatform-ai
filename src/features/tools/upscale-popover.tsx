@@ -17,6 +17,7 @@ interface UpscalePopoverProps {
   progress: number | null
   onOpenChange: (isOpen: boolean) => void
   onRun: (choice: UpscaleRunChoice) => void
+  onDownload: (modelId: string) => void
   priceUsd?: number | null
 }
 
@@ -45,6 +46,7 @@ export function UpscalePopover(props: UpscalePopoverProps) {
           onCancel={handleClose}
           onClose={handleClose}
           onRun={props.onRun}
+          onDownload={props.onDownload}
           priceUsd={props.priceUsd}
         />
       </PopoverContent>

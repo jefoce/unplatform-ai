@@ -5,7 +5,9 @@ import { UpscaleDownloadDialog } from './upscale-download-dialog'
 
 interface ToolDownloadDialogsProps {
   isUpscaleOpen: boolean
+  upscaleModelId: string | null
   isMattingOpen: boolean
+  mattingModelId: string | null
   onUpscaleOpenChange: (isOpen: boolean) => void
   onUpscaleReady: () => void
   onMattingOpenChange: (isOpen: boolean) => void
@@ -22,12 +24,14 @@ export function ToolDownloadDialogs(props: ToolDownloadDialogsProps) {
     <>
       {isUpscaleOpen && (
         <UpscaleDownloadDialog
+          modelId={props.upscaleModelId}
           onOpenChange={props.onUpscaleOpenChange}
           onReady={props.onUpscaleReady}
         />
       )}
       {isMattingOpen && (
         <MattingDownloadDialog
+          modelId={props.mattingModelId}
           onOpenChange={props.onMattingOpenChange}
           onReady={props.onMattingReady}
         />

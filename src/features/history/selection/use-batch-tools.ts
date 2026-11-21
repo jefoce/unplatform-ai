@@ -3,8 +3,10 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
+import { DEFAULT_MODEL_ID_BY_ROLE, defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { type MattingRunRequest } from '@/features/tools/matting-action'
+import { pickToolSource } from '@/features/tools/tool-sources'
 import { type UpscaleRunRequest } from '@/features/tools/upscale-action'
 import { useMattingRun } from '@/features/tools/use-matting-run'
 import { useToolSources } from '@/features/tools/use-tool-sources'
@@ -15,6 +17,7 @@ import { useSelectionStore } from './selection-store'
 
 interface BatchToolDialog {
   isOpen: boolean
+  modelId: string | null
   onOpenChange: (isOpen: boolean) => void
   onReady: () => void
 }
@@ -46,7 +49,7 @@ function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
 }
 
 function toUpscaleRequest(item: ImageGridItem): UpscaleRunRequest {
-  return { item, scale: 4 }
+  return { item, scale: 4, modelId: DEFAULT_MODEL_ID_BY_ROLE.upscale }
 }
 
 function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): MattingRunRequest {
@@ -60,7 +63,12 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const upscale = useUpscaleRun()
   const matting = useMattingRun()
   const { mattingSources } = useToolSources('image')
-  const mattingSource = mattingSources[0] ?? null
+
+  const mattingSource = pickToolSource({
+    sources: mattingSources,
+    sourceKey: null,
+    defaultModelId: defaultModelIdForToolRole('remove_background'),
+  })
 
   const clearSelection = useSelectionStore((state) => {
     return state.clear
@@ -101,11 +109,13 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     isRunning: upscale.isRunning || matting.isRunning,
     upscaleDialog: {
       isOpen: upscale.isDialogOpen,
+      modelId: upscale.dialogModelId,
       onOpenChange: upscale.onDialogOpenChange,
       onReady: upscale.onModelReady,
     },
     mattingDialog: {
       isOpen: matting.isDialogOpen,
+      modelId: matting.dialogModelId,
       onOpenChange: matting.onDialogOpenChange,
       onReady: matting.onModelReady,
     },

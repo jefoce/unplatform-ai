@@ -114,7 +114,18 @@ export async function renameOrKeepExisting(temp: string, target: string): Promis
   await fs.unlink(temp).catch(() => {})
 }
 
-/** Writes a cache file through a temp name, then renames it over the target. */
+/**
+ * Renames a fully written directory into place.
+ */
+export async function renameDir(source: string, target: string): Promise<void> {
+  await retryOnWindowsLock(() => {
+    return fs.rename(source, target)
+  })
+}
+
+/**
+ * Writes a cache file through a temp name, then renames it over the target.
+ */
 export async function writeFileAtomic(filePath: string, data: Buffer | string): Promise<void> {
   const temp = `${filePath}.tmp-${randomUUID()}`
 

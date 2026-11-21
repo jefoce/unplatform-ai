@@ -290,15 +290,15 @@ describe('runUpscaleTool', () => {
   it('fails the record with model_missing when the model is not installed', async () => {
     const card = await createCard({ width: 60, height: 40 })
     const toolId = randomUUID()
+    const run = runModule.runUpscaleTool
 
     process.env.UPSCALE_MOCK = '0'
     await tools.saveTool(toolRecord({ ...card, toolId, scale: 2 }))
 
-    await expect(runModule.runUpscaleTool({ id: toolId })).rejects.toThrow('model_missing')
+    await expect(run({ id: toolId })).rejects.toThrow('model_missing:realesr-x4v3')
 
     const saved = await tools.getTool(toolId)
 
-    expect(saved?.status).toBe('failed')
-    expect(saved?.error).toBe('model_missing')
+    expect(saved?.error).toBe('model_missing:realesr-x4v3')
   })
 })

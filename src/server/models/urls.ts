@@ -1,14 +1,14 @@
 import 'server-only'
 
+import { MODEL_DOWNLOAD_HOSTS } from '@/core/models/model-schema'
+
 import { ModelError } from './errors'
 
-const MODEL_HOSTS = ['huggingface.co', 'github.com', 'objects.githubusercontent.com'] as const
-const MODEL_HOST_SET = new Set<string>(MODEL_HOSTS)
-const HUGGING_FACE_SUFFIXES = ['.huggingface.co', '.hf.co'] as const
+const MODEL_HOST_SET = new Set<string>(MODEL_DOWNLOAD_HOSTS)
 
 /**
  * Manifest and release URLs stay on an allowed download host.
- * Redirects may land on an LFS, Xet or GitHub release host.
+ * Redirects may land on the same hosts.
  */
 export function assertModelUrl(value: string): void {
   const url = parseUrl(value)
@@ -21,13 +21,7 @@ export function assertModelUrl(value: string): void {
 export function assertModelRedirectUrl(value: string): void {
   const url = parseUrl(value)
 
-  const isAllowedHost =
-    MODEL_HOST_SET.has(url.hostname) ||
-    HUGGING_FACE_SUFFIXES.some((suffix) => {
-      return url.hostname.endsWith(suffix)
-    })
-
-  if (url.protocol !== 'https:' || !isAllowedHost) {
+  if (url.protocol !== 'https:' || !MODEL_HOST_SET.has(url.hostname)) {
     throw new ModelError('host', 'Model redirect left an allowed download host')
   }
 }

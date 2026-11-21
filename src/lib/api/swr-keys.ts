@@ -13,8 +13,8 @@ export const HISTORY_FACETS_PATH = '/api/history/facets'
 export const IMAGES_KEY = '/api/images'
 export const ACTIVE_IMAGES_KEY = withQuery(IMAGES_KEY, { active: '1' })
 export const TOOLS_KEY = '/api/tools'
+export const TOOLS_AVAILABLE_PREFIX = '/api/tools/available'
 const EDITS_KEY = '/api/edits'
-const TOOLS_AVAILABLE_PATH = '/api/tools/available'
 
 const GENERATION_ESTIMATE_URL = '/api/generations/estimate'
 
@@ -51,7 +51,7 @@ export function editStackKey(recordId: string): string {
  * The query narrows by role and kind.
  */
 export function toolsAvailableKey(query: ToolAvailableQuery): string {
-  return withQuery(TOOLS_AVAILABLE_PATH, { role: query.role, kind: query.kind })
+  return withQuery(TOOLS_AVAILABLE_PREFIX, { role: query.role, kind: query.kind })
 }
 
 /** SWR key for one price-only estimate body. */

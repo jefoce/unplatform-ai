@@ -2,13 +2,18 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { TOOL_MODEL_MISSING_ERROR } from '@/core/tools/tool-types'
+import { modelMissingError } from '@/core/tools/tool-types'
 import { useMaskSegment } from '@/features/tools/mask/use-mask-segment'
 import type { MaskEditorTarget } from '@/features/tools/mask/use-mask-target'
 import { segmentTool } from '@/lib/api/tools'
 
 vi.mock('@/lib/api/tools', () => {
-  return { segmentTool: vi.fn() }
+  return {
+    segmentTool: vi.fn(),
+    availableTools: vi.fn(async () => {
+      return []
+    }),
+  }
 })
 
 vi.mock('@/features/tools/mask/mask-raster', () => {
@@ -123,7 +128,7 @@ describe('mask segment', () => {
 describe('mask segment model missing', () => {
   it('opens the model dialog and retries after the pack arrives', async () => {
     await loadMaskMock()
-    vi.mocked(segmentTool).mockRejectedValueOnce(new Error(TOOL_MODEL_MISSING_ERROR))
+    vi.mocked(segmentTool).mockRejectedValueOnce(new Error(modelMissingError('sam2-tiny')))
 
     vi.mocked(segmentTool).mockResolvedValue({
       mask: 'data:image/png;base64,AA==',

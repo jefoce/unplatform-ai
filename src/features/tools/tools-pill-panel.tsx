@@ -38,6 +38,7 @@ interface ToolsPillPanelProps {
   onCancelUpscale: () => void
   onCancelMatting: () => void
   onEdgeChange: (edge: ToolEdgeMode) => void
+  onDownloadModel: (modelId: string) => void
   onClose: () => void
 }
 
@@ -68,6 +69,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
         onCancel={props.onCancelUpscale}
         onClose={props.onClose}
         onRun={props.onRunUpscale}
+        onDownload={props.onDownloadModel}
       />
     )
   }
@@ -85,6 +87,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
       versionId={props.mattingVersionId}
       stamp={props.mattingStamp}
       onEdgeChange={props.onEdgeChange}
+      onDownload={props.onDownloadModel}
       onRun={props.onRunMatting}
       onCancel={props.onCancelMatting}
       onClose={props.onClose}

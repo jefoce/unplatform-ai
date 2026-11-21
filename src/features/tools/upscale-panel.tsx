@@ -3,12 +3,14 @@
 import { type KeyboardEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { Button } from '@/ui/Button'
 
-import { pickToolSource, toolSourceKey, ToolSources } from './tool-sources'
+import { ModelSelect } from './model-select'
+import { pickToolSource } from './tool-sources'
 import { type UpscaleRunSize, upscaleSourceSize } from './upscale-action'
 import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
@@ -26,6 +28,7 @@ export interface UpscalePanelProps {
   onCancel: () => void
   onClose: () => void
   onRun: (choice: UpscaleRunChoice) => void
+  onDownload: (modelId: string) => void
   priceUsd?: number | null
 }
 
@@ -98,14 +101,10 @@ export function UpscalePanel(props: UpscalePanelProps) {
   const { item, sources, isRunning, progress } = props
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [scale, setScale] = useState<UpscaleScale>(2)
-
-  const selectedSource = pickToolSource(sources, sourceId)
-  let selectedKey: string | null = null
-
-  if (!isNil(selectedSource)) {
-    selectedKey = toolSourceKey(selectedSource)
-  }
-
+  const isVideo = isVideoItem(item)
+  const role = isVideo ? 'upscale_video' : 'upscale'
+  const defaultModelId = defaultModelIdForToolRole(role)
+  const selectedSource = pickToolSource({ sources, sourceKey: sourceId, defaultModelId })
   const resultSize = resultSizeFor({ item, source: selectedSource, scale })
   const isDisabled = isNil(selectedSource) || isNil(resultSize) || isRunning
 
@@ -146,13 +145,14 @@ export function UpscalePanel(props: UpscalePanelProps) {
       className="w-72 space-y-2"
       onKeyDown={handleKeyDown}
     >
-      <p className="px-2 pt-1 text-xs font-medium text-fg-2">Source</p>
-      <ToolSources
+      <ModelSelect
         sources={sources}
-        selectedKey={selectedKey}
-        label="Upscale source"
+        selectedKey={sourceId}
+        defaultModelId={defaultModelId}
+        label="Upscale model"
         emptyText="No upscaler is available."
         onSelect={setSourceId}
+        onDownload={props.onDownload}
       />
 
       {selectedSource?.engine === 'builtin' && (

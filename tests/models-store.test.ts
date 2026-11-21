@@ -2,46 +2,29 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { BuiltinModel, ModelFile } from '@/core/models/model-schema'
+import { type BuiltinModel, MODEL_DOWNLOAD_HOSTS } from '@/core/models/model-schema'
 import { findBuiltinModel, listBuiltinModels } from '@/server/models/manifest'
 import type * as StoreModule from '@/server/models/store'
 
 const ROOT = path.join(os.tmpdir(), `models-store-${process.pid}-${Date.now()}`)
+const ARCHIVE_SHA = '0'.repeat(64)
 
 let store: typeof StoreModule
 
 function makeModel(id: string): BuiltinModel {
-  const revision = 'a'.repeat(40)
-
   return {
     id,
-    toolRole: 'upscale',
-    title: 'Test model',
-    revision,
-    license: { id: 'MIT', url: 'https://example.com/license' },
+    role: 'upscale',
+    tier: 'fast',
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/fixture.tar.zst',
+    archiveBytes: 4,
+    archiveSha256: ARCHIVE_SHA,
+    license: 'MIT',
     minFreeMemoryMb: 1,
-    files: [
-      {
-        path: 'model.onnx',
-        url: `https://huggingface.co/test/repo/resolve/${revision}/model.onnx`,
-        sha256: '0'.repeat(64),
-        bytes: 4,
-      },
-    ],
   }
-}
-
-function firstFile(model: BuiltinModel): ModelFile {
-  const [file] = model.files
-
-  if (isNil(file)) {
-    throw new Error('Fixture needs one file')
-  }
-
-  return file
 }
 
 beforeAll(async () => {
@@ -54,82 +37,98 @@ afterAll(async () => {
 })
 
 describe('built-in model manifest', () => {
-  it('lists the three measured models with pinned revisions', () => {
+  it('lists the six published archives', () => {
     const models = listBuiltinModels()
 
     expect(
       models.map((model) => {
         return model.id
       }),
-    ).toEqual(['realesr-general-x4v3', 'rmbg-1.4', 'sam2.1-hiera-tiny'])
+    ).toEqual([
+      'isnet-general-use',
+      'realesr-anime6b',
+      'realesr-x4v3',
+      'sam2-base',
+      'sam2-tiny',
+      'u2net',
+    ])
 
     expect(findBuiltinModel('missing-model')).toBeUndefined()
   })
 
-  it('pins every file to a revision, a URL and a checksum', () => {
+  it('pins every archive to an HTTPS release URL and a checksum', () => {
     for (const model of listBuiltinModels()) {
-      expect(model.revision).toMatch(/^[0-9a-f]{40}$/)
-      expect(model.files.length).toBeGreaterThan(0)
-
-      for (const file of model.files) {
-        expect(file.url.startsWith('https://huggingface.co/')).toBe(true)
-        expect(file.url).toContain(`/${model.revision}/`)
-        expect(file.url.endsWith(`/${file.path}`)).toBe(true)
-        expect(file.sha256).toMatch(/^[0-9a-f]{64}$/)
-        expect(file.bytes).toBeGreaterThan(0)
-      }
+      expect(model.archiveUrl.startsWith('https://')).toBe(true)
+      expect(MODEL_DOWNLOAD_HOSTS).toContain(new URL(model.archiveUrl).hostname)
+      expect(model.archiveUrl.endsWith('.tar.zst')).toBe(true)
+      expect(model.archiveSha256).toMatch(/^[0-9a-f]{64}$/u)
+      expect(model.archiveBytes).toBeGreaterThan(0)
+      expect(model.license).not.toBe('')
+      expect(model.minFreeMemoryMb).toBeGreaterThan(0)
+      expect(['upscale', 'matting', 'segment']).toContain(model.role)
+      expect(['fast', 'balanced', 'anime']).toContain(model.tier)
     }
   })
 
-  it('keeps file names unique inside a revision', () => {
-    for (const model of listBuiltinModels()) {
-      const names = model.files.map((file) => {
-        return path.basename(file.path)
-      })
+  it('keeps ids unique', () => {
+    const ids = listBuiltinModels().map((model) => {
+      return model.id
+    })
 
-      expect(new Set(names).size).toBe(names.length)
-    }
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })
 
 describe('model store', () => {
-  it('reports absent until every file has the pinned size', async () => {
+  it('reports installed only when the marker matches the manifest hash', async () => {
     const model = makeModel('test-store-installed')
-    const target = store.modelFilePath({ model, file: firstFile(model) })
+    const dir = store.modelDir(model)
 
     expect(await store.isModelInstalled(model)).toBe(false)
 
-    await fs.mkdir(path.dirname(target), { recursive: true })
-    await fs.writeFile(target, 'abcd')
+    await fs.mkdir(dir, { recursive: true })
+    await fs.writeFile(path.join(dir, 'model.onnx'), 'abcd')
+    await store.writeInstalledMarker({ model, dir, installedAt: '2026-01-01T00:00:00.000Z' })
 
     expect(await store.isModelInstalled(model)).toBe(true)
-    expect(await store.modelBytesOnDisk(model)).toBe(4)
     expect(store.totalModelBytes(model)).toBe(4)
   })
 
-  it('counts a part file as bytes on disk', async () => {
-    const model = makeModel('test-store-part')
-    const target = store.modelFilePath({ model, file: firstFile(model) })
+  it('re-downloads when the marker hash differs from the manifest', async () => {
+    const model = makeModel('test-store-stale')
+    const dir = store.modelDir(model)
 
-    await fs.mkdir(path.dirname(target), { recursive: true })
-    await fs.writeFile(store.partFilePath(target), 'ab')
+    await fs.mkdir(dir, { recursive: true })
+
+    await store.writeInstalledMarker({
+      model: { ...model, archiveSha256: '1'.repeat(64) },
+      dir,
+    })
+
+    expect(await store.isModelInstalled(model)).toBe(false)
+  })
+
+  it('counts the part file as bytes on disk', async () => {
+    const model = makeModel('test-store-part')
+
+    await store.ensureModelsDir()
+    await fs.writeFile(store.modelPartPath(model), 'ab')
 
     expect(await store.modelBytesOnDisk(model)).toBe(2)
     expect(await store.isModelInstalled(model)).toBe(false)
   })
 
-  it('removes the files, the part and the empty folders', async () => {
+  it('removes the model dir and the part file', async () => {
     const model = makeModel('test-store-delete')
-    const target = store.modelFilePath({ model, file: firstFile(model) })
+    const dir = store.modelDir(model)
 
-    await fs.mkdir(path.dirname(target), { recursive: true })
-    await fs.writeFile(target, 'abcd')
-    await fs.writeFile(store.partFilePath(target), 'ab')
+    await fs.mkdir(dir, { recursive: true })
+    await fs.writeFile(path.join(dir, 'model.onnx'), 'abcd')
+    await fs.writeFile(store.modelPartPath(model), 'ab')
 
     await store.deleteModelFiles(model)
 
-    await expect(fs.stat(target)).rejects.toMatchObject({ code: 'ENOENT' })
-    await expect(fs.stat(store.partFilePath(target))).rejects.toMatchObject({ code: 'ENOENT' })
-    await expect(fs.stat(store.modelRevisionDir(model))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(fs.stat(dir)).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(fs.stat(store.modelPartPath(model))).rejects.toMatchObject({ code: 'ENOENT' })
   })
 })

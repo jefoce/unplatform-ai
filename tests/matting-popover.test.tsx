@@ -13,10 +13,14 @@ const BUILTIN: ToolAvailabilityEntry = {
   engine: 'builtin',
   provider: null,
   endpointId: null,
-  modelId: 'rmbg-1.4',
-  title: 'RMBG-1.4',
+  modelId: 'u2net',
+  title: 'u2net',
   kind: 'image',
   maskMax: 0,
+  tier: 'fast',
+  installed: true,
+  minFreeMemoryMb: 2048,
+  sizeBytes: 165_687_840,
 }
 
 const CUSTOM: ToolAvailabilityEntry = {
@@ -28,6 +32,10 @@ const CUSTOM: ToolAvailabilityEntry = {
   title: 'Custom remover',
   kind: 'image',
   maskMax: 0,
+  tier: null,
+  installed: true,
+  minFreeMemoryMb: null,
+  sizeBytes: null,
 }
 
 interface HarnessProps {
@@ -54,6 +62,7 @@ function Harness(props: HarnessProps) {
       stamp={1}
       onSourceChange={props.onSourceChange ?? vi.fn()}
       onEdgeChange={props.onEdgeChange ?? vi.fn()}
+      onDownload={vi.fn()}
       onRun={props.onRun ?? vi.fn()}
       onCancel={vi.fn()}
       onClose={vi.fn()}
@@ -105,7 +114,8 @@ describe('MattingPopover', () => {
     const onSourceChange = vi.fn<(source: ToolAvailabilityEntry) => void>()
 
     render(<Harness sources={[BUILTIN, CUSTOM]} onSourceChange={onSourceChange} />)
-    fireEvent.click(screen.getByRole('radio', { name: /Custom/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Background remover model' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Custom remover/ }))
 
     expect(onSourceChange).toHaveBeenCalledWith(CUSTOM)
   })
