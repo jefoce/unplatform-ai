@@ -57,7 +57,6 @@ export function MediaTile(props: MediaTileProps) {
   const hasReason = isDisabled === true && !isNil(disabledReason)
   const describedById = hasReason ? reasonId : undefined
   const isAudio = item.kind === 'audio'
-  const isPreviewable = item.kind === 'image' || item.kind === 'video'
   const thumbSrc = thumbUrl({ ref: mediaRef })
   const mediaSrc = mediaUrl(mediaRef, item.mime)
 
@@ -79,7 +78,6 @@ export function MediaTile(props: MediaTileProps) {
 
         <MediaTileControls
           label={item.originalName}
-          isPreviewable={isPreviewable}
           isBlocked={isBlocked}
           isSelected={isSelected === true}
           isMissing={isMissing === true}

@@ -1,7 +1,26 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { gotoTab, openApp, openImagePicker, pickerTab, resetLocal } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, resetLocal } from '../lib/dom.mjs'
+
+function iconExpression(name) {
+  const selector = `[aria-label="Preview ${name}"] svg`
+
+  return `(() => {
+    const icon = document.querySelector(${JSON.stringify(selector)})
+    if (icon === null) return null
+    const rect = icon.getBoundingClientRect()
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+  })()`
+}
+
+function sameBox(before, after) {
+  const keys = ['x', 'y', 'width', 'height']
+
+  return keys.every((key) => {
+    return Math.abs(before[key] - after[key]) < 0.01
+  })
+}
 
 /**
  * Folder files keep the upload tile preview control and reference count.
@@ -15,6 +34,10 @@ async function folderTileCase(context) {
     new URL('../../fixtures/media/sample.png', import.meta.url),
     path.join(folderDir, 'sample.png'),
   )
+  await fs.copyFile(
+    new URL('../../fixtures/media/sample.mp3', import.meta.url),
+    path.join(folderDir, 'sample.mp3'),
+  )
 
   const folder = await server.api('/api/folders', {
     method: 'POST',
@@ -23,9 +46,32 @@ async function folderTileCase(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
-    await gotoTab(driver, 'Image')
-    await openImagePicker(driver)
+    await resetLocal(driver, ['unplatform-ai:draft'])
+    await gotoTab(driver, 'Video')
+    await driver.clickText('References')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-references-box]')`,
+      10_000,
+      'the video references box',
+    )
+    const opened = await driver.evaluate(`(() => {
+      const button = window.__e2e.all('button').find((node) => {
+        return node.getAttribute('aria-label') === 'Add references' || node.innerText.trim().startsWith('Add references')
+      })
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('No add references control')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Close picker"]')`,
+      15_000,
+      'the references picker',
+    )
     await driver.waitFor(
       `window.__e2e.all('button[aria-pressed]').some((node) => node.innerText.trim() === ${JSON.stringify(folder.name)})`,
       15_000,
@@ -37,14 +83,39 @@ async function folderTileCase(context) {
       15_000,
       'the folder preview control',
     )
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Preview sample.mp3"]')`,
+      15_000,
+      'the folder audio preview control',
+    )
+
+    await driver.hover('[aria-label="Select sample.png"]')
+    const before = await driver.evaluate(iconExpression('sample.png'))
+
+    if (before === null) {
+      throw new Error('No folder preview icon')
+    }
+
+    await driver.hover('[aria-label="Preview sample.png"]')
+    await new Promise((resolve) => {
+      setTimeout(resolve, 150)
+    })
+
+    const after = await driver.evaluate(iconExpression('sample.png'))
+
+    if (after === null || !sameBox(before, after)) {
+      throw new Error(`Folder icon moved ${JSON.stringify(before)} -> ${JSON.stringify(after)}`)
+    }
+
+    console.log(
+      `# folder icon ${String(width)} before ${JSON.stringify(before)} after ${JSON.stringify(after)}`,
+    )
+
     await driver.clickLabel('Select sample.png')
     await driver.waitFor(
-      `(() => {
-        const select = document.querySelector('[aria-label="Select sample.png"]')
-        return select?.parentElement?.innerText.includes('1') === true
-      })()`,
+      `document.querySelector('[aria-label="Select sample.png"]').getAttribute('aria-pressed') === 'true'`,
       15_000,
-      'the folder reference count',
+      'the folder selection',
     )
 
     await driver.hover('[aria-label="Select sample.png"]')

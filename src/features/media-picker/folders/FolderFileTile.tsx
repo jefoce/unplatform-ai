@@ -100,7 +100,6 @@ export function FolderFileTile(props: FolderFileTileProps) {
   } = props
 
   const isBlocked = isDisabled || isBusy
-  const isPreviewable = file.kind === 'image' || file.kind === 'video'
 
   const handleSelect = () => {
     props.onSelect(file.rel)
@@ -126,7 +125,6 @@ export function FolderFileTile(props: FolderFileTileProps) {
         <MediaTileControls
           label={file.name}
           selectLabel={`Select ${file.name}`}
-          isPreviewable={isPreviewable}
           isBlocked={isBlocked}
           isSelected={isSelected}
           isMissing={false}

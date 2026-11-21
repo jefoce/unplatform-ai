@@ -22,6 +22,7 @@ import { menuCases } from './cases/menu.mjs'
 import { modelsCases } from './cases/models.mjs'
 import { motionCases } from './cases/motion.mjs'
 import { persistenceCases } from './cases/persistence.mjs'
+import { pickerTileCases } from './cases/picker-tile.mjs'
 import { promptCases } from './cases/prompt.mjs'
 import { referenceCases } from './cases/references.mjs'
 import { selectionCases } from './cases/selection.mjs'
@@ -78,6 +79,7 @@ const CASES = [
   ...menuCases,
   ...modelsCases,
   ...motionCases,
+  ...pickerTileCases,
   ...glassCases,
 ]
 

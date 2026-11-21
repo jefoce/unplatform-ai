@@ -9,7 +9,6 @@ import { cn } from '@/lib/cn'
 interface MediaTileControlsProps {
   label: string
   selectLabel?: string
-  isPreviewable: boolean
   isBlocked: boolean
   isSelected: boolean
   isMissing: boolean
@@ -25,7 +24,7 @@ function handleDeleteMouseDown(event: MouseEvent<HTMLButtonElement>): void {
 
 /** Selection, preview and delete controls for a media tile. */
 export function MediaTileControls(props: MediaTileControlsProps) {
-  const { label, selectLabel, isPreviewable, isBlocked, isSelected, isMissing } = props
+  const { label, selectLabel, isBlocked, isSelected, isMissing } = props
 
   const handlePreviewClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
@@ -53,12 +52,12 @@ export function MediaTileControls(props: MediaTileControlsProps) {
         )}
       />
 
-      {!isNil(props.onPreview) && !isMissing && isPreviewable && (
+      {!isNil(props.onPreview) && !isMissing && (
         <button
           type="button"
           onClick={handlePreviewClick}
           aria-label={`Preview ${label}`}
-          className="absolute top-1/2 left-1/2 z-20 flex size-10 -translate-1/2 items-center justify-center rounded-full bg-solid-overlay text-fg opacity-0 shadow-pill transition group-hover:opacity-100 hover:bg-black focus-visible:opacity-100 pointer-coarse:opacity-100"
+          className="absolute top-1/2 left-1/2 z-20 flex size-10 -translate-1/2 items-center justify-center rounded-full glass-control text-fg opacity-0 transition group-hover:opacity-100 hover:bg-hover-strong focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <Maximize2 size={16} aria-hidden />
         </button>
@@ -70,7 +69,7 @@ export function MediaTileControls(props: MediaTileControlsProps) {
           onClick={handleDeleteClick}
           onMouseDown={handleDeleteMouseDown}
           aria-label="Delete upload"
-          className="absolute top-1 right-1 z-30 flex size-6 items-center justify-center rounded-full bg-solid-overlay text-fg opacity-0 shadow-pill transition group-hover:opacity-100 hover:bg-danger focus-visible:opacity-100 pointer-coarse:opacity-100"
+          className="absolute top-1 right-1 z-30 flex size-6 items-center justify-center rounded-full glass-control text-fg opacity-0 transition group-hover:opacity-100 hover:bg-hover-strong focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <Trash2 size={14} aria-hidden />
         </button>

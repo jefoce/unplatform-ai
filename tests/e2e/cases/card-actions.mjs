@@ -74,6 +74,23 @@ function visibleAction(buttons) {
   })
 }
 
+async function actionIconBox(driver, selector) {
+  return driver.evaluate(`(() => {
+    const icon = document.querySelector(${JSON.stringify(`${selector} svg`)})
+    if (icon === null) return null
+    const rect = icon.getBoundingClientRect()
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+  })()`)
+}
+
+function sameIconBox(before, after) {
+  const keys = ['x', 'y', 'width', 'height']
+
+  return keys.every((key) => {
+    return Math.abs(before[key] - after[key]) < 0.01
+  })
+}
+
 async function waitForActions(driver, selector) {
   await driver.waitFor(
     `(() => {
@@ -125,6 +142,30 @@ async function compactActions(context) {
 
   await driver.hover('[data-compact="true"]')
   await waitForActions(driver, '[data-compact="true"]')
+
+  const likeSelector = '[data-compact="true"] button[aria-label="Like"]'
+  const iconBefore = await actionIconBox(driver, likeSelector)
+
+  if (iconBefore === null) {
+    throw new Error('No compact like icon')
+  }
+
+  await driver.hover(likeSelector)
+  await new Promise((resolve) => {
+    setTimeout(resolve, 150)
+  })
+
+  const iconAfter = await actionIconBox(driver, likeSelector)
+
+  if (iconAfter === null || !sameIconBox(iconBefore, iconAfter)) {
+    throw new Error(
+      `Compact icon moved ${JSON.stringify(iconBefore)} -> ${JSON.stringify(iconAfter)}`,
+    )
+  }
+
+  console.log(
+    `# compact icon before ${JSON.stringify(iconBefore)} after ${JSON.stringify(iconAfter)}`,
+  )
 
   const compact = await measureActions(driver, '[data-compact="true"]')
 
