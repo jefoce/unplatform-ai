@@ -16,6 +16,8 @@ beforeEach(() => {
   useImageGeneratorStore.setState({
     references: [first.id, second.id],
     uploadsById: uploadsOf(first, second),
+    maskPrimaryImageId: null,
+    maskRefIds: [],
   })
 })
 
@@ -44,6 +46,26 @@ describe('image reference chip size', () => {
     const row = document.querySelector('[data-image-references]')
 
     expect(row?.className).toContain('h-16')
+  })
+})
+
+describe('mask reference panel', () => {
+  it('lists only the refs active in the mask', () => {
+    useImageGeneratorStore.setState({
+      maskPrimaryImageId: first.id,
+      maskRefIds: [second.id],
+    })
+
+    render(<ImageReferences />)
+
+    const row = document.querySelector('[data-image-references]')
+
+    expect(row?.querySelector('[data-mask-reference-card]')).toBeTruthy()
+    expect(row?.querySelectorAll('[data-reference-id]')).toHaveLength(1)
+
+    expect(row?.querySelector('[data-reference-id]')?.getAttribute('data-reference-id')).toBe(
+      second.id,
+    )
   })
 })
 

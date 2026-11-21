@@ -180,11 +180,6 @@ async function maskModeCase(context) {
 
     await driver.clickLabel('Add references')
     await waitPicker(driver)
-    await driver.waitFor(
-      `window.__e2e.exists('[data-picker-strip]')`,
-      10_000,
-      'the mask selected strip',
-    )
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
       `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
@@ -192,25 +187,17 @@ async function maskModeCase(context) {
       'a generation tile for a mask ref',
     )
     await clickFirstGeneration(driver)
-    await driver.waitFor(
-      `window.__e2e.all('[data-picker-strip] img').length >= 1`,
-      10_000,
-      'one image in the mask selected strip',
-    )
     await driver.clickLabel('Close picker')
     await driver.waitFor(
       `!window.__e2e.exists('[aria-label="Close picker"]')`,
       10_000,
       'the picker to close',
     )
-
-    const disabledRemoves = await driver.evaluate(
-      `window.__e2e.all('[aria-disabled="true"]').length`,
+    await driver.waitFor(
+      `window.__e2e.all('[data-reference-id]').length >= 1`,
+      10_000,
+      'one extra ref in the mask panel',
     )
-
-    if (disabledRemoves < 1) {
-      throw new Error('The mask extra remove control is not disabled')
-    }
 
     await driver.clickLabel('Open mask')
     await driver.waitFor(
