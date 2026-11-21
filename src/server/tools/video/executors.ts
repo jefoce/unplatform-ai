@@ -16,7 +16,10 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { type MattingExecutor } from '../matting/engine'
 import { isMattingMockMode, mockMattingExecutor } from '../matting/mock'
-import { createRmbgExecutor, ModelMissingError as MattingModelMissingError } from '../matting/rmbg'
+import {
+  createMattingSessionExecutor,
+  ModelMissingError as MattingModelMissingError,
+} from '../matting/session'
 import { type TileExecutor } from '../upscale/engine'
 import { isUpscaleMockMode, mockExecutor } from '../upscale/mock'
 import {
@@ -112,7 +115,7 @@ export async function createMattingExecutor(modelId: string | null): Promise<Mat
 
   const model = await mattingModel(modelId)
 
-  return createRmbgExecutor({
+  return createMattingSessionExecutor({
     modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
     normalization: model.mattingNormalization ?? DEFAULT_MATTING_NORMALIZATION,
     fit: model.mattingFit ?? DEFAULT_MATTING_FIT,

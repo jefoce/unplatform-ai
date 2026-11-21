@@ -77,7 +77,7 @@ async function openSession(modelPath, forceCpu) {
 
 /**
  * NCHW float32 input for the model.
- * u2net trains on ImageNet statistics, ISNet and RMBG on RGB centered at 0.5.
+ * u2net trains on ImageNet statistics and ISNet expects RGB centered at 0.5.
  */
 function toTensor(input) {
   return new ort.Tensor('float32', inputTensorData(input), [1, 3, input.height, input.width])

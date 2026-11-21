@@ -70,7 +70,7 @@ interface SessionClient {
   runMask: (input: PixelBuffer) => Promise<MattingMask>
 }
 
-export interface RmbgParams {
+export interface MattingSessionExecutorParams {
   modelPath: string
   normalization: MattingNormalization
   fit: MattingFit
@@ -286,7 +286,9 @@ function executorFor(client: SessionClient): MattingExecutor {
   }
 }
 
-export function createRmbgExecutor(params: RmbgParams): MattingExecutor {
+export function createMattingSessionExecutor(
+  params: MattingSessionExecutorParams,
+): MattingExecutor {
   const { modelPath, normalization, fit, kernel, spawn } = params
 
   if (!isNil(spawn)) {

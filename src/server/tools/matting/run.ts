@@ -33,7 +33,7 @@ import { loadTool, updateTool } from '../../repos/tools'
 import { resolveSource, rootVersion } from '../source'
 import { type MattingExecutor, removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
-import { createRmbgExecutor, ModelMissingError } from './rmbg'
+import { createMattingSessionExecutor, ModelMissingError } from './session'
 
 export interface RunRemoveBackgroundParams {
   id: string
@@ -55,7 +55,7 @@ async function createExecutor(modelId: string | undefined): Promise<MattingExecu
     throw new ModelMissingError(model.id)
   }
 
-  return createRmbgExecutor({
+  return createMattingSessionExecutor({
     modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
     normalization: model.mattingNormalization ?? DEFAULT_MATTING_NORMALIZATION,
     fit: model.mattingFit ?? DEFAULT_MATTING_FIT,

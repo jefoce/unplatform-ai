@@ -14,7 +14,7 @@ export interface MattingDialogState {
 }
 
 /**
- * Pending requests held while the RMBG pack downloads.
+ * Pending requests held while the matting pack downloads.
  */
 export function useMattingDialog(): MattingDialogState {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
