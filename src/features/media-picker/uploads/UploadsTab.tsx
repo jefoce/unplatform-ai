@@ -23,6 +23,7 @@ export interface UploadsTabProps {
   kinds: MediaKind[]
   extensions?: KindExtensions
   mode: PickerMode
+  isSingle?: boolean
   onUploaded: (items: UploadItem[]) => void
   onDeleted?: (id: string) => void
   uploading?: UploadProgressItem[]
@@ -66,6 +67,25 @@ function uploadDisabledReason(params: UploadActionParams): string | undefined {
   }
 
   return mode.canAdd(item) ?? undefined
+}
+
+interface UploadMaxParams {
+  mode: PickerMode
+  isSingle: boolean
+}
+
+/**
+ * Upload tiles only compare max with 1 to enable multiple files.
+ */
+function uploadMaxFor(params: UploadMaxParams): number {
+  const { mode, isSingle } = params
+  const canUploadMultiple = !isSingle && mode.kind === 'toggle'
+
+  if (canUploadMultiple) {
+    return 2
+  }
+
+  return 1
 }
 
 function uploadAvailableActions(params: UploadActionParams): ActionKey[] {
@@ -117,7 +137,7 @@ function fetchKindsUploads(key: [string, MediaKind[]]): Promise<UploadItem[]> {
 
 /** Uploads grid host with mode-driven selection and delete confirmation. */
 export function UploadsTab(props: UploadsTabProps) {
-  const { kinds, extensions, mode, uploading = [] } = props
+  const { kinds, extensions, mode, isSingle = false, uploading = [] } = props
 
   const { data, isLoading, mutate } = useSWR(['uploads', kinds], fetchKindsUploads, {
     keepPreviousData: true,
@@ -144,8 +164,7 @@ export function UploadsTab(props: UploadsTabProps) {
     slots = uploadSlots(selectedIds, uploadsById)
   }
 
-  // Upload tiles only compare max with 1 to enable multiple files.
-  const uploadMax = mode.kind === 'toggle' ? 2 : 1
+  const uploadMax = uploadMaxFor({ mode, isSingle })
 
   const handleIsSelected = (item: UploadItem): boolean => {
     return isUploadSelected(item, selectedIds)

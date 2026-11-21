@@ -51,28 +51,27 @@ export interface PickerPickMode {
 
 export type PickerMode = PickerToggleMode | PickerPickMode
 
-/**
- * Active refs shown in the right-hand strip while a mask is composed.
- */
-export interface PickerStrip {
-  label: string
-  useSelectedIds: () => string[]
-  useUploadsById: () => UploadsById
-}
-
 export interface PickerRequest {
   id: number
 
-  /** Control that opened the picker. A different opener replaces the request. */
+  /**
+   * Control that opened the picker. A different opener replaces the request.
+   */
   openerKey: string
   kinds: MediaKind[]
   extensions?: KindExtensions
   mode: PickerMode
 
-  /** Which generation tabs to show. Derived from kinds when omitted. */
+  /**
+   * True when only one file may be uploaded and picked.
+   */
+  single?: boolean
+
+  /**
+   * Which generation tabs to show. Derived from kinds when omitted.
+   */
   generations?: PickerGenerationMode
   output?: PickerOutputMode
-  strip?: PickerStrip
 
   /** Region that keeps the picker open, not the clicked control. */
   anchor: HTMLElement | null

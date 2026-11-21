@@ -16,7 +16,6 @@ import {
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
-import { openMaskRefPicker } from './mask-picker'
 import { currentImagePreset, imageReferenceMax } from './preset'
 import { useImageGeneratorStore } from './store'
 
@@ -170,17 +169,9 @@ export function openImageReplacePicker(id: string): void {
 }
 
 /**
- * Opens the media picker in image reference toggle mode, or mask refs in mask mode.
+ * Opens the media picker in image reference toggle mode.
  */
 export function openReferencePicker(): void {
-  const state = useImageGeneratorStore.getState()
-
-  if (!isNil(state.maskPrimaryImageId)) {
-    openMaskRefPicker()
-
-    return
-  }
-
   openMediaPicker({
     openerKey: 'image:references',
     kinds: ['image'],
