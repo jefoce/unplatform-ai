@@ -42,7 +42,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
       onDragEnd={grid.handleDragEnd}
       onDragCancel={grid.handleDragCancel}
     >
-      <div className="max-h-50 min-h-34.5 overflow-y-auto rounded-2xl border border-transparent bg-surface p-4">
+      <div className="h-full overflow-y-auto rounded-2xl glass-control p-4">
         <ReferenceCounters counts={grid.counts} preset={preset} plan={grid.plan} />
         <div className="grid grid-cols-4 justify-center gap-2">
           {max > 0 && <AddReferenceTile onPick={props.onPick} />}

@@ -21,6 +21,7 @@ import { mattingCases } from './cases/matting.mjs'
 import { menuCases } from './cases/menu.mjs'
 import { modelsCases } from './cases/models.mjs'
 import { motionCases } from './cases/motion.mjs'
+import { panelTabCases } from './cases/panel-tabs.mjs'
 import { persistenceCases } from './cases/persistence.mjs'
 import { pickerTileCases } from './cases/picker-tile.mjs'
 import { promptCases } from './cases/prompt.mjs'
@@ -79,6 +80,7 @@ const CASES = [
   ...menuCases,
   ...modelsCases,
   ...motionCases,
+  ...panelTabCases,
   ...pickerTileCases,
   ...glassCases,
 ]

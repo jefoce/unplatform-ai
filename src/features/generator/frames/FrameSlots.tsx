@@ -39,10 +39,7 @@ export function FrameSlots() {
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="rounded-panel border border-line p-1 shadow-[0_0_0_1px_rgba(255,255,255,0.02)]"
-    >
+    <div ref={containerRef} className="rounded-panel glass-control p-1">
       <div className="grid grid-cols-2 gap-1">
         <FrameSlot slot="start" />
         {preset.frames.end && (

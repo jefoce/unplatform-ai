@@ -144,7 +144,7 @@ export function GeneratorPanel() {
       >
         <PanelHeader isKeyMissing={draft.isKeyMissing} />
         <ModeTabs />
-        <div className="mb-4">
+        <div className="mb-4 h-36">
           {isFrames && <FrameSlots />}
           {!isFrames && <ReferencesBox isUploadsLoading={isUploadsLoading} />}
         </div>
