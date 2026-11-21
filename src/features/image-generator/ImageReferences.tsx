@@ -8,6 +8,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
 import { referenceCollisionDetection } from '@/features/generator/references/reference-collision'
 import { requestMaskEditor } from '@/features/shared/mask-editor-request'
+import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
 
 import { submitMaskGeneration } from './image-submit'
@@ -18,6 +19,28 @@ import { useImageReferencesDnd } from './use-image-references-dnd'
 
 interface ImageReferencesProps {
   isUploadsLoading?: boolean
+}
+
+interface OpenMaskTargetParams {
+  uploadId: string
+  upload: UploadItem
+  presetId: string
+  maskFiles: string[]
+}
+
+function openMaskTarget(params: OpenMaskTargetParams): void {
+  const { uploadId, upload, presetId, maskFiles } = params
+
+  requestMaskEditor({
+    uploadId,
+    src: mediaUrl(`uploads/${uploadId}`),
+    size: { width: upload.width ?? 1, height: upload.height ?? 1 },
+    generate: {
+      reason: imageMaskGenerateReason(currentImagePreset(presetId)),
+      onGenerate: submitMaskGeneration,
+    },
+    maskRefs: maskFiles.map(maskFileUrl),
+  })
 }
 
 /**
@@ -72,14 +95,11 @@ export function ImageReferences(props: ImageReferencesProps) {
       return
     }
 
-    requestMaskEditor({
+    openMaskTarget({
       uploadId: maskPrimaryImageId,
-      src: mediaUrl(`uploads/${maskPrimaryImageId}`),
-      size: { width: maskUpload.width ?? 1, height: maskUpload.height ?? 1 },
-      generate: {
-        reason: imageMaskGenerateReason(currentImagePreset(presetId)),
-        onGenerate: submitMaskGeneration,
-      },
+      upload: maskUpload,
+      presetId,
+      maskFiles: useImageGeneratorStore.getState().maskFiles,
     })
   }
 

@@ -21,6 +21,7 @@ import { useImageGeneratorStore } from './store'
 import { useImageEstimate } from './use-image-estimate'
 import { useImageSubmit } from './use-image-submit'
 import { useImageUploadsRefresh } from './use-image-uploads-refresh'
+import { useMaskDraft } from './use-mask-draft'
 import { useMaskPrimaryRequest } from './use-mask-primary-request'
 
 interface PromptErrorParams {
@@ -61,6 +62,7 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
   const barRef = useRef<HTMLDivElement>(null)
 
   useMaskPrimaryRequest()
+  useMaskDraft()
 
   useEffect(() => {
     const element = barRef.current

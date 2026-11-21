@@ -14,6 +14,7 @@ export interface MaskEditorOpenRequest {
   src: string
   size: PixelSize
   generate: MaskEditorGenerate
+  maskRefs?: string[]
 }
 
 interface MaskEditorRequestStore {

@@ -17,12 +17,18 @@ import { createDraftStore } from '@/lib/create-draft-store'
 
 import { clampImageCount, imageDefaults, imageDraftForPreset } from './image-draft'
 import { currentImagePreset, imageReferenceMax } from './preset'
-import { createMaskActions, type MaskActions } from './store-mask-actions'
+import {
+  createMaskActions,
+  discardMaskFiles,
+  EMPTY_MASK_FILES,
+  type MaskActions,
+} from './store-mask-actions'
 import { clampReferences } from './store-references'
 
 const ImageDraftSchema = ImageInputSchema.extend({
   maskPrimaryImageId: z.string().nullable().default(null),
   maskRefIds: z.array(z.string()).default([]),
+  maskFiles: z.array(z.string()).default([]),
   modelTitle: z.string().nullable().default(null),
   modelBadge: z.string().nullable().default(null),
   modelIcon: z.enum(PRESET_ICONS).default('sparkles'),
@@ -59,6 +65,7 @@ const INITIAL: ImageDraft = {
   references: [],
   maskPrimaryImageId: null,
   maskRefIds: [],
+  maskFiles: [],
   masks: [],
   modelTitle: null,
   modelBadge: null,
@@ -90,11 +97,18 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
 
         const previous = get()
         const draft = imageDraftForPreset(previous, preset)
+        const hasMask = !isNil(draft.maskPrimaryImageId)
+        const maskFiles = hasMask ? previous.maskFiles : EMPTY_MASK_FILES
+
+        if (!hasMask) {
+          discardMaskFiles(previous.maskFiles)
+        }
 
         set({
           ...draft,
           maskPrimaryImageId: draft.maskPrimaryImageId ?? null,
           maskRefIds: draft.maskRefIds ?? [],
+          maskFiles,
           masks: draft.masks ?? [],
         })
 
@@ -231,6 +245,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       references: state.references,
       maskPrimaryImageId: state.maskPrimaryImageId,
       maskRefIds: state.maskRefIds,
+      maskFiles: state.maskFiles,
       seed: state.seed,
       modelTitle: state.modelTitle,
       modelBadge: state.modelBadge,

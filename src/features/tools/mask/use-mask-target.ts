@@ -54,7 +54,7 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
       src: request.src,
       width: request.width,
       height: request.height,
-      maskRefs: [],
+      maskRefs: request.maskRefs ?? [],
       label: 'mask primary',
     }
   }

@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
@@ -13,12 +13,15 @@ import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
 import { createImage } from '@/lib/api/images'
+import { saveMaskFiles } from '@/lib/api/masks'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 
 import { imageDraftForPreset } from './image-draft'
 import { imageInputFromState } from './image-submit-input'
+import { masksForSubmit } from './mask-draft'
 import { useImageGeneratorStore } from './store'
+import { discardMaskFiles, EMPTY_MASK_FILES } from './store-mask-actions'
 
 /**
  * Notes for the image draft fields that a new preset changed.
@@ -68,6 +71,14 @@ async function readyPreset(id: string): Promise<ImagePreset | null> {
   return preset ?? null
 }
 
+function keptMaskFiles(masks: string[] | undefined, maskFiles: string[]): string[] {
+  if (isEmpty(masks)) {
+    return EMPTY_MASK_FILES
+  }
+
+  return maskFiles
+}
+
 /**
  * Validates the current image draft, then submits it through the image API.
  */
@@ -81,7 +92,10 @@ export async function submitImageDraft(): Promise<void> {
       return
     }
 
-    const before = imageInputFromState(state)
+    await masksForSubmit()
+
+    const current = useImageGeneratorStore.getState()
+    const before = imageInputFromState(current)
     const input = imageDraftForPreset(before, preset)
     const notes = draftNotes(before, input)
 
@@ -89,10 +103,13 @@ export async function submitImageDraft(): Promise<void> {
       toast(notes.join(' \u00b7 '))
     }
 
+    const maskFiles = keptMaskFiles(input.masks, current.maskFiles)
+
     useImageGeneratorStore.setState({
       ...input,
       maskPrimaryImageId: input.maskPrimaryImageId ?? null,
       maskRefIds: input.maskRefIds ?? [],
+      maskFiles,
       masks: [...(input.masks ?? [])],
     })
 
@@ -118,10 +135,23 @@ export async function submitImageDraft(): Promise<void> {
   }
 }
 
+async function persistMaskGeneration(masks: string[]): Promise<void> {
+  try {
+    const previous = useImageGeneratorStore.getState().maskFiles
+    const maskFiles = await saveMaskFiles(masks)
+
+    useImageGeneratorStore.setState({ maskFiles, masks: [...masks] })
+    discardMaskFiles(previous)
+
+    await submitImageDraft()
+  } catch (error) {
+    toastError(error)
+  }
+}
+
 /**
  * Stores the editor masks, then submits the draft as a normal generation.
  */
 export function submitMaskGeneration(masks: string[]): void {
-  useImageGeneratorStore.setState({ masks: [...masks] })
-  void submitImageDraft()
+  void persistMaskGeneration(masks)
 }

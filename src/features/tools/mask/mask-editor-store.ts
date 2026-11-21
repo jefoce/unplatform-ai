@@ -16,6 +16,7 @@ export interface MaskEditorRequest {
   width: number
   height: number
   generate: MaskEditorGenerate | null
+  maskRefs?: string[]
 }
 
 interface MaskEditorStore {
@@ -70,6 +71,7 @@ export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
     width: request.size.width,
     height: request.size.height,
     generate: request.generate,
+    maskRefs: request.maskRefs ?? [],
   })
 }
 
