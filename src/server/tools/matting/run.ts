@@ -139,7 +139,7 @@ export async function runRemoveBackgroundTool(
     await appendEditVersion({
       recordId: source.recordId,
       root,
-      parentId: source.parentVersionId,
+      parentId: record.fromVersionId,
       version: {
         id: versionId,
         parentId: null,

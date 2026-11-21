@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { startRemoveBackground } from '@/features/tools/matting-action'
 import { startUpscale } from '@/features/tools/upscale-action'
 import { createTool } from '@/lib/api/tools'
@@ -48,6 +49,7 @@ function mattingSource(): ToolAvailabilityEntry {
 
 beforeEach(() => {
   vi.mocked(createTool).mockResolvedValue(queuedRecord())
+  useHistoryVersionStore.setState({ viewed: null })
 })
 
 describe('tool run payloads', () => {
@@ -70,6 +72,17 @@ describe('tool run payloads', () => {
         inputs: { scale: 4, modelId: 'realesr-x4v3' },
       }),
     )
+  })
+
+  it('sends the viewed version as the parent', async () => {
+    const item = imageItem()
+    const versionId = '3f2504e0-4f89-41d3-9a0c-0305e82c3303'
+
+    useHistoryVersionStore.setState({ viewed: { recordId: item.recordId, versionId } })
+
+    await startUpscale({ item, scale: 2, modelId: 'realesr-anime6b' })
+
+    expect(createTool).toHaveBeenCalledWith(expect.objectContaining({ fromVersionId: versionId }))
   })
 
   it('sends the selected matting tier', async () => {

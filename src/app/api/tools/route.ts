@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       return zodError(body.error)
     }
 
-    const { role, engine, source, inputs, binding, sessionId } = body.data
+    const { role, engine, source, fromVersionId, inputs, binding, sessionId } = body.data
 
     if (engine === 'custom' && isNil(binding)) {
       throw new HttpError(400, 'A custom tool needs a binding')
@@ -46,6 +46,7 @@ export async function POST(request: Request) {
       role,
       engine,
       source,
+      fromVersionId,
       inputs,
       binding,
       status: 'queued',

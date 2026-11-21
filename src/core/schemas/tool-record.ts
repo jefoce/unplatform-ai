@@ -75,6 +75,7 @@ export const ToolRecordSchema = z
     role: z.enum(TOOL_ROLES),
     engine: z.enum(TOOL_ENGINES),
     source: ToolSourceSchema,
+    fromVersionId: z.uuid().nullable().optional(),
     inputs: ToolInputsSchema,
     masks: z.array(z.string().min(1)).max(MASK_LIMIT).optional(),
     binding: ToolBindingSchema.optional(),

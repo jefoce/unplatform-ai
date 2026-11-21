@@ -23,6 +23,7 @@ export interface PublishVersionParams {
   id: string
   source: SourceVideo
   root: EditVersion | null
+  parentId: string | null
   tempOut: string
   container: string
   width: number
@@ -51,8 +52,19 @@ function primaryOutput(params: PrimaryOutputParams): ToolOutput {
  * The cover and the record summary follow it.
  */
 export async function publishVersion(params: PublishVersionParams): Promise<ToolOutput[]> {
-  const { id, source, root, tempOut, container, width, height, durationSec, hasAlpha, label } =
-    params
+  const {
+    id,
+    source,
+    root,
+    parentId,
+    tempOut,
+    container,
+    width,
+    height,
+    durationSec,
+    hasAlpha,
+    label,
+  } = params
 
   const versionId = randomUUID()
   const name = editVersionFileName({ versionId, ext: container })
@@ -65,7 +77,7 @@ export async function publishVersion(params: PublishVersionParams): Promise<Tool
   await appendEditVersion({
     recordId: source.recordId,
     root,
-    parentId: source.parentVersionId,
+    parentId,
     version: {
       id: versionId,
       parentId: null,

@@ -23,7 +23,15 @@ interface AppendToStackParams {
 
 function appendToStack(params: AppendToStackParams): EditStack {
   const { stack, version, parentId } = params
-  const next: EditVersion = { ...version, parentId: parentId ?? stack.coverId }
+
+  const isKnownParent =
+    !isNil(parentId) &&
+    stack.versions.some((entry) => {
+      return entry.id === parentId
+    })
+
+  const parent = isKnownParent ? parentId : stack.coverId
+  const next: EditVersion = { ...version, parentId: parent }
 
   return { recordId: stack.recordId, coverId: next.id, versions: [...stack.versions, next] }
 }

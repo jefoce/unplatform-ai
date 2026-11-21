@@ -107,6 +107,7 @@ describe('tool routes', () => {
         role: 'upscale',
         engine: 'builtin',
         source: { uploadId: 'upload-1' },
+        fromVersionId: null,
         inputs: { scale: 2 },
       }),
     )
@@ -268,6 +269,7 @@ describe('tool client', () => {
       role: 'upscale',
       engine: 'builtin',
       source: { uploadId: 'upload-1' },
+      fromVersionId: null,
       inputs: { scale: 2 },
     })
 

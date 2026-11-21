@@ -84,21 +84,48 @@ describe('append edit version', () => {
     expect([first.id, second.id]).toContain(stored.coverId)
   })
 
-  it('parents the version on the given id, otherwise on the cover', async () => {
+  it('parents on the viewed version while the cover is newer', async () => {
     const stack = await stackWithRoot()
-    const parentId = randomUUID()
+    const rootVersion = stack.versions[0]
+
+    if (isNil(rootVersion)) {
+      throw new Error('root version missing')
+    }
+
+    const viewed = version({ id: randomUUID(), parentId: rootVersion.id, label: 'V2' })
+    const cover = version({ id: randomUUID(), parentId: rootVersion.id, label: 'V3' })
+
+    await edits.saveEditStack({
+      recordId: stack.recordId,
+      coverId: cover.id,
+      versions: [rootVersion, viewed, cover],
+    })
 
     await append.appendEditVersion({
       recordId: stack.recordId,
       root: null,
-      parentId,
+      parentId: viewed.id,
+      version: version({ id: randomUUID(), parentId: null, label: 'Upscale 4x' }),
+    })
+
+    const stored = await edits.readEditStack(stack.recordId)
+
+    expect(stored?.versions[3]?.parentId).toBe(viewed.id)
+  })
+
+  it('parents on the cover when the given version is unknown', async () => {
+    const stack = await stackWithRoot()
+
+    await append.appendEditVersion({
+      recordId: stack.recordId,
+      root: null,
+      parentId: randomUUID(),
       version: version({ id: randomUUID(), parentId: null, label: 'Mask edit' }),
     })
 
     const stored = await edits.readEditStack(stack.recordId)
-    const appended = stored?.versions[1]
 
-    expect(appended?.parentId).toBe(parentId)
+    expect(stored?.versions[1]?.parentId).toBe(stack.coverId)
   })
 
   it('seeds the stack with the root version when it is missing', async () => {

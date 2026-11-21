@@ -219,6 +219,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     await appendEditVersion({
       recordId: source.recordId,
       root,
+      parentId: record.fromVersionId,
       version: {
         id: versionId,
         parentId: null,

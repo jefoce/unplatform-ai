@@ -10,6 +10,7 @@ export const ToolCreateSchema = z
     role: z.enum(TOOL_ROLES),
     engine: z.enum(TOOL_ENGINES),
     source: ToolSourceSchema,
+    fromVersionId: z.uuid().nullable(),
     inputs: ToolInputsSchema,
     binding: ToolBindingSchema.optional(),
     sessionId: z.string().optional(),

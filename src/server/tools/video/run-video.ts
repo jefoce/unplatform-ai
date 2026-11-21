@@ -227,6 +227,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         id,
         source,
         root,
+        parentId: record.fromVersionId ?? null,
         tempOut,
         container,
         width: size.width,

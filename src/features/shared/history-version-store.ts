@@ -33,6 +33,17 @@ export const useHistoryVersionStore = create<HistoryVersionState>((set) => {
 })
 
 /**
+ * Version open in the stage for one record, null when another record is viewed.
+ */
+export function viewedVersionIdOf(recordId: string, viewed: ViewedVersion | null): string | null {
+  if (isNil(viewed) || viewed.recordId !== recordId) {
+    return null
+  }
+
+  return viewed.versionId
+}
+
+/**
  * The viewed version when it belongs to the stack and is complete.
  */
 export function viewedVersionOf(

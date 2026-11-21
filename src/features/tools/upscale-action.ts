@@ -6,6 +6,7 @@ import { isOneOf } from '@/core/guards'
 import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { isModelMissingError, TOOL_ACTIVE_STATUSES, type ToolRole } from '@/core/tools/tool-types'
+import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { createTool, getTool } from '@/lib/api/tools'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
@@ -73,6 +74,7 @@ function recordSource(item: HistoryItem): ToolRecordSource {
  */
 export async function startUpscale(request: UpscaleRunRequest): Promise<ToolRecord> {
   const { item, scale, modelId } = request
+  const fromVersionId = viewedVersionIdOf(item.recordId, useHistoryVersionStore.getState().viewed)
   let role: ToolRole = 'upscale'
 
   if (isVideoItem(item)) {
@@ -83,6 +85,7 @@ export async function startUpscale(request: UpscaleRunRequest): Promise<ToolReco
     role,
     engine: 'builtin',
     source: recordSource(item),
+    fromVersionId,
     inputs: { scale, modelId },
   })
 }
