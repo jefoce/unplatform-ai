@@ -1,0 +1,265 @@
+// @ts-check
+import * as ort from 'onnxruntime-node'
+
+import { modelInputSize } from '../onnx/session.mjs'
+import { inputTensorData } from './input-tensor.mjs'
+
+const MIN_MASK_MAX = 0.01
+
+/**
+ * @typedef {object} DescribeRequest
+ * @property {'describe'} type
+ * @property {number} id
+ * @property {string} modelPath
+ * @property {number} fallbackSide
+ * @property {number} [idleMs]
+ */
+
+/**
+ * @typedef {object} MaskRequest
+ * @property {'mask'} type
+ * @property {number} id
+ * @property {string} modelPath
+ * @property {number} width
+ * @property {number} height
+ * @property {number} channels
+ * @property {ArrayBuffer} data
+ * @property {'half' | 'imagenet'} normalization
+ * @property {number} [idleMs]
+ */
+
+/**
+ * @typedef {object} MaskResult
+ * @property {number} width
+ * @property {number} height
+ * @property {ArrayBuffer} data
+ * @property {boolean} isUsable
+ */
+
+/**
+ * @returns {string[]}
+ */
+export function executionProviders() {
+  if (process.platform === 'darwin') {
+    return ['coreml']
+  }
+
+  if (process.platform === 'win32') {
+    return ['dml']
+  }
+
+  return []
+}
+
+/**
+ * NCHW float32 input for the model.
+ * u2net trains on ImageNet statistics and ISNet expects RGB centered at 0.5.
+ * @param {MaskRequest} input
+ * @returns {import('onnxruntime-node').Tensor}
+ */
+function toTensor(input) {
+  return new ort.Tensor('float32', inputTensorData(input), [1, 3, input.height, input.width])
+}
+
+/**
+ * @param {number} value
+ * @returns {number}
+ */
+function sigmoid(value) {
+  return 1 / (1 + Math.exp(-value))
+}
+
+/**
+ * Some exports end in a sigmoid, others in logits.
+ * Values already inside 0..1 are clamped, the rest go through sigmoid.
+ * @param {Float32Array} source
+ * @returns {Float32Array}
+ */
+function maskFromTensor(source) {
+  const data = new Float32Array(source.length)
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+
+  for (const value of source) {
+    if (value < min) min = value
+    if (value > max) max = value
+  }
+
+  const isProbability = min >= 0 && max <= 1
+
+  for (let index = 0; index < source.length; index += 1) {
+    const value = source[index] ?? 0
+
+    data[index] = isProbability ? Math.min(1, Math.max(0, value)) : sigmoid(value)
+  }
+
+  return data
+}
+
+/**
+ * @param {import('onnxruntime-node').Tensor} tensor
+ * @param {Float32Array} data
+ * @returns {{ width: number, height: number }}
+ */
+function maskShape(tensor, data) {
+  const dims = Array.from(tensor.dims)
+
+  if (dims.length !== 4) {
+    throw new Error(`The matting model returned ${dims.length} dimensions`)
+  }
+
+  const height = dims[2] ?? 0
+  const width = dims[3] ?? 0
+
+  if (!(width > 0 && height > 0) || width * height !== data.length) {
+    throw new Error(`The matting model returned a ${width}x${height} mask`)
+  }
+
+  return { width, height }
+}
+
+/**
+ * A real subject reaches well above one percent.
+ * CoreML can return a flat mask without an error, so this triggers the cpu retry.
+ * @param {Float32Array} data
+ * @returns {boolean}
+ */
+function maskIsUsable(data) {
+  let max = Number.NEGATIVE_INFINITY
+
+  for (const value of data) {
+    if (!Number.isFinite(value)) {
+      return false
+    }
+
+    if (value > max) {
+      max = value
+    }
+  }
+
+  return max >= MIN_MASK_MAX
+}
+
+/**
+ * @param {MaskRequest} message
+ * @param {import('../onnx/worker-core.mjs').ModelSession} modelState
+ * @returns {Promise<MaskResult>}
+ */
+async function inferMask(message, modelState) {
+  const inputName = modelState.session.inputNames[0]
+
+  if (!inputName) {
+    throw new Error('The matting model has no input')
+  }
+
+  const outputs = await modelState.session.run({ [inputName]: toTensor(message) })
+  const output = Object.values(outputs)[0]
+
+  if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
+    throw new Error('The matting model returned no float mask')
+  }
+
+  const data = output.data
+  const { width, height } = maskShape(output, data)
+  const mask = maskFromTensor(data)
+
+  return {
+    width,
+    height,
+    data: /** @type {ArrayBuffer} */ (mask.buffer),
+    isUsable: maskIsUsable(mask),
+  }
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {MaskRequest} message
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+async function runMask(core, message) {
+  core.clearIdle()
+
+  try {
+    const { value, epUsed } = await core.run({
+      modelPath: message.modelPath,
+      models: [message.modelPath],
+      execute: (sessions) => {
+        const [model] = sessions
+
+        if (!model) {
+          throw new Error('Matting session is missing')
+        }
+
+        return inferMask(message, model)
+      },
+      isUsable: (result) => {
+        return /** @type {MaskResult} */ (result).isUsable
+      },
+    })
+    const mask = /** @type {MaskResult} */ (value)
+
+    return {
+      result: {
+        type: 'result',
+        id: message.id,
+        width: mask.width,
+        height: mask.height,
+        data: mask.data,
+        epUsed,
+      },
+      transfer: [mask.data],
+    }
+  } finally {
+    core.armIdle(message.idleMs)
+  }
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {DescribeRequest} message
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+async function describeModel(core, message) {
+  core.clearIdle()
+
+  try {
+    const [model] = await core.init([message.modelPath])
+
+    if (!model) {
+      throw new Error('Matting session is missing')
+    }
+
+    const size = modelInputSize(model.session, message.fallbackSide)
+
+    return {
+      result: {
+        type: 'meta',
+        id: message.id,
+        width: size.width,
+        height: size.height,
+        epUsed: model.epUsed,
+      },
+    }
+  } finally {
+    core.armIdle(message.idleMs)
+  }
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {unknown} message
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+export async function handle(core, message) {
+  const type = /** @type {{ type?: string }} */ (message).type
+
+  if (type === 'describe') {
+    return describeModel(core, /** @type {DescribeRequest} */ (message))
+  }
+
+  if (type === 'mask') {
+    return runMask(core, /** @type {MaskRequest} */ (message))
+  }
+
+  throw new Error(`Unknown matting request ${String(type)}`)
+}

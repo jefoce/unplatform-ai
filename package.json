@@ -15,7 +15,7 @@
     "e2e": "node tests/e2e/run.mjs",
     "test": "vitest run",
     "knip": "knip",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.workers.json",
     "desktop:prepare": "node scripts/notices.mjs && node scripts/build-lock.mjs next build && node scripts/prepare-desktop.mjs",
     "desktop:dev": "tauri dev",
     "desktop:build": "node scripts/build-lock.mjs tauri build && node scripts/compress-downloads.mjs && node scripts/size-report.mjs",
