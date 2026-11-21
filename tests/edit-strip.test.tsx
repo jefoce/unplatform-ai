@@ -10,6 +10,7 @@ import {
   setCover,
 } from '../src/features/history/actions/edit-version-actions'
 import { EditStrip } from '../src/features/history/details/EditStrip'
+import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 
 vi.mock('../src/lib/api/edits')
@@ -69,19 +70,20 @@ function renderStrip() {
   )
 }
 
+beforeEach(() => {
+  vi.mocked(getEditStack).mockResolvedValue(STACK)
+  vi.mocked(setCover).mockResolvedValue(true)
+  vi.mocked(deleteVersion).mockResolvedValue(true)
+  vi.mocked(detachVersion).mockResolvedValue('new-record')
+})
+
+afterEach(() => {
+  cleanup()
+  useHistoryVersionStore.getState().clear()
+  vi.clearAllMocks()
+})
+
 describe('edit version strip', () => {
-  beforeEach(() => {
-    vi.mocked(getEditStack).mockResolvedValue(STACK)
-    vi.mocked(setCover).mockResolvedValue(true)
-    vi.mocked(deleteVersion).mockResolvedValue(true)
-    vi.mocked(detachVersion).mockResolvedValue('new-record')
-  })
-
-  afterEach(() => {
-    cleanup()
-    vi.clearAllMocks()
-  })
-
   it('renders labels, the flatten note and the cover marker', async () => {
     renderStrip()
 
@@ -90,6 +92,46 @@ describe('edit version strip', () => {
     expect(screen.getAllByText('from V2').length).toBe(2)
     expect(screen.getByText('from V3')).toBeDefined()
     expect(screen.getByText('Cover')).toBeDefined()
+  })
+
+  it('opens a version on click without changing the cover', async () => {
+    renderStrip()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'View V2 · Upscale 4x' }))
+
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-1',
+      versionId: SECOND_ID,
+    })
+
+    expect(setCover).not.toHaveBeenCalled()
+
+    expect(
+      screen
+        .getByText('V2 · Upscale 4x')
+        .closest('[data-edit-version]')
+        ?.getAttribute('data-edit-current'),
+    ).toBe('true')
+
+    expect(
+      screen.getByText('Cover').closest('[data-edit-version]')?.getAttribute('data-edit-cover'),
+    ).toBe('true')
+  })
+
+  it('opens a version on Enter without changing the cover', async () => {
+    renderStrip()
+
+    const open = await screen.findByRole('button', { name: 'View V1 · Original' })
+
+    open.focus()
+    fireEvent.keyDown(open, { key: 'Enter' })
+
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-1',
+      versionId: ROOT_ID,
+    })
+
+    expect(setCover).not.toHaveBeenCalled()
   })
 
   it('marks a failed version with the red dot', async () => {

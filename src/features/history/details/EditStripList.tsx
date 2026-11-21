@@ -8,6 +8,8 @@ import { EditStripRow } from './EditStripRow'
 interface EditStripListProps {
   rows: EditTreeRow[]
   coverId: string
+  currentId: string
+  onOpen: (version: EditVersion) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
   onDetach: (version: EditVersion) => void
@@ -27,6 +29,8 @@ export function EditStripList(props: EditStripListProps) {
             key={row.version.id}
             row={row}
             isCover={row.version.id === coverId}
+            isCurrent={row.version.id === props.currentId}
+            onOpen={props.onOpen}
             onSetCover={props.onSetCover}
             onDelete={props.onDelete}
             onDetach={props.onDetach}

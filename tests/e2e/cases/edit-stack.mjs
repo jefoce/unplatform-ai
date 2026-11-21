@@ -150,6 +150,33 @@ async function editStack(context) {
       throw new Error(`Version thumbs hidden without hover: ${JSON.stringify(hiddenThumbs)}`)
     }
 
+    const coverBeforeClick = (await server.api(`/api/edits/${seeded.record.id}`)).coverId
+
+    await driver.click(`[role="dialog"] [data-edit-version="${seeded.rootId}"] [data-version-open]`)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-version-stage="${seeded.rootId}"]')`,
+      WAIT_MS,
+      'the clicked version on the stage',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.rootId}"][data-edit-current="true"]')`,
+      WAIT_MS,
+      'the clicked version highlight',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.secondId}"][data-edit-cover="true"]')`,
+      WAIT_MS,
+      'the cover marker after viewing a version',
+    )
+
+    const coverAfterClick = (await server.api(`/api/edits/${seeded.record.id}`)).coverId
+
+    if (coverAfterClick !== coverBeforeClick) {
+      throw new Error(
+        `Clicking a version changed the cover from ${String(coverBeforeClick)} to ${String(coverAfterClick)}`,
+      )
+    }
+
     await driver.click(`[role="dialog"] [aria-label="Set V1 · Original as cover"]`)
     await driver.waitFor(
       `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.rootId}"][data-edit-cover="true"]')`,

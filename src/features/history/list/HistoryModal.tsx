@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { blurThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isVideoItem, posterSrc } from '@/lib/feed/output-items'
@@ -62,6 +63,7 @@ function stageBackdrop(item: HistoryItem, poster: string | undefined) {
 function handleOpenChange(isNextOpen: boolean): void {
   if (!isNextOpen) {
     useHistoryViewerStore.getState().close()
+    useHistoryVersionStore.getState().clear()
   }
 }
 

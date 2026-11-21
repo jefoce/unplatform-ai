@@ -1,16 +1,15 @@
 'use client'
 
-import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { editDeleteRules, flattenVersionTree } from '@/core/edits/version-tree'
+import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
-import type { EditVersion } from '@/core/schemas/edit-stack'
+import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 
 import { DeleteConfirm } from '../actions/DeleteConfirm'
-import { deleteVersion, detachVersion, setCover } from '../actions/edit-version-actions'
 import { EditStripList } from './EditStripList'
 import { useEditStack } from './use-edit-stack'
+import { useEditStripActions } from './use-edit-strip-actions'
 
 interface EditStripProps {
   recordId: string
@@ -23,73 +22,20 @@ interface EditStripProps {
 export function EditStrip(props: EditStripProps) {
   const { recordId, recordKind } = props
   const { stack, mutate } = useEditStack(recordId)
-  const [pendingDelete, setPendingDelete] = useState<EditVersion | null>(null)
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
+  const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
 
   if (isNil(stack) || stack.versions.length < 2) {
     return null
   }
 
   const rows = flattenVersionTree(stack.versions)
-
-  const handleSetCover = async (version: EditVersion) => {
-    const didSet = await setCover({ recordId, versionId: version.id, recordKind })
-
-    if (didSet) {
-      await mutate()
-    }
-  }
-
-  const removeVersion = async (version: EditVersion, hasChildren: boolean) => {
-    const didDelete = await deleteVersion({
-      recordId,
-      versionId: version.id,
-      recordKind,
-      hasChildren,
-    })
-
-    if (didDelete) {
-      await mutate()
-    }
-  }
-
-  const handleDelete = (version: EditVersion) => {
-    const rules = editDeleteRules(stack, version.id)
-
-    if (!rules.canDelete) {
-      return
-    }
-
-    if (rules.requiresConfirm) {
-      setPendingDelete(version)
-
-      return
-    }
-
-    void removeVersion(version, false)
-  }
-
-  const handleDetach = async (version: EditVersion) => {
-    const newId = await detachVersion({ recordId, versionId: version.id, recordKind })
-
-    if (!isNil(newId)) {
-      await mutate()
-    }
-  }
-
-  const handleConfirmDelete = async () => {
-    if (isNil(pendingDelete)) {
-      return
-    }
-
-    await removeVersion(pendingDelete, true)
-    setPendingDelete(null)
-  }
-
-  const handleDeleteOpenChange = (isOpen: boolean) => {
-    if (!isOpen) {
-      setPendingDelete(null)
-    }
-  }
+  const viewedVersion = viewedVersionOf(stack, viewed)
+  const currentId = viewedVersion?.id ?? stack.coverId
 
   return (
     <div className="mt-3 border-t border-divider pt-2" data-edit-strip="">
@@ -97,18 +43,20 @@ export function EditStrip(props: EditStripProps) {
       <EditStripList
         rows={rows}
         coverId={stack.coverId}
-        onSetCover={handleSetCover}
-        onDelete={handleDelete}
-        onDetach={handleDetach}
+        currentId={currentId}
+        onOpen={actions.handleOpen}
+        onSetCover={actions.handleSetCover}
+        onDelete={actions.handleDelete}
+        onDetach={actions.handleDetach}
       />
       <DeleteConfirm
-        open={!isNil(pendingDelete)}
-        onOpenChange={handleDeleteOpenChange}
+        open={!isNil(actions.pendingDelete)}
+        onOpenChange={actions.handleDeleteOpenChange}
         label="Delete version"
         title="Delete version?"
         description="This version has branches. Deleting it moves them to its parent."
         successMessage={null}
-        onConfirm={handleConfirmDelete}
+        onConfirm={actions.handleConfirmDelete}
       />
     </div>
   )
