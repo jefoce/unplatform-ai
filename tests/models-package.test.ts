@@ -278,4 +278,10 @@ describe('parseArgs', () => {
       updateNotes: true,
     })
   })
+
+  it('reads the manifest rebuild flag', () => {
+    expect(parseArgs({ argv: ['--rebuild-manifest'], env: {} })).toMatchObject({
+      rebuildManifest: true,
+    })
+  })
 })

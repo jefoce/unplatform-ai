@@ -50,6 +50,7 @@ export function parseArgs(params) {
     skipDownload: false,
     upload: true,
     updateNotes: false,
+    rebuildManifest: false,
     selfTest: false,
     help: false,
   }
@@ -101,6 +102,11 @@ export function parseArgs(params) {
 
     if (argument === '--update-notes') {
       options.updateNotes = true
+      continue
+    }
+
+    if (argument === '--rebuild-manifest') {
+      options.rebuildManifest = true
       continue
     }
 
@@ -199,7 +205,8 @@ function printHelp() {
   --skip-download     Package files already under the models dir
   --no-upload         Package but skip the GitHub release
   --upload            Upload into the draft release (default)
-  --update-notes      Rewrite the draft notes from dist/manifest.json and exit
+  --update-notes      Rewrite the draft notes from the manifest and exit
+  --rebuild-manifest  Rebuild dist/manifest.json from the release assets and sources.json
   --self-test         Check the deterministic packer on a fake model
   --dir <path>        Models dir, default $UPAI_MODELS_DIR or ${DEFAULT_MODELS_DIR}
   --tag <tag>         Release tag, default $UPAI_MODELS_TAG or ${DEFAULT_TAG}
@@ -560,10 +567,10 @@ async function readBytes(file) {
  * Models from earlier runs stay, so an incremental run keeps the full table.
  */
 export async function writeManifest(params) {
-  const { outDir, tag, models } = params
+  const { outDir, tag, models, replace = false } = params
   const target = path.join(outDir, 'manifest.json')
   const temp = `${target}.tmp`
-  const merged = await mergeManifest({ target, models })
+  const merged = replace ? models : await mergeManifest({ target, models })
 
   await fs.mkdir(outDir, { recursive: true })
   await fs.writeFile(temp, `${JSON.stringify({ tag, models: merged }, null, 2)}\n`)
@@ -607,6 +614,134 @@ async function readManifest(outDir) {
   }
 
   return { tag: typeof data.tag === 'string' ? data.tag : null, models: data.models }
+}
+
+function digestSha256(digest) {
+  if (typeof digest !== 'string' || digest === '') {
+    return null
+  }
+
+  const value = digest.startsWith('sha256:') ? digest.slice('sha256:'.length) : digest
+
+  return SHA256_PATTERN.test(value) ? value : null
+}
+
+/**
+ * Builds one manifest row from a release asset and its source entry.
+ * The asset digest fills the archive sha256 when GitHub reports it.
+ */
+function manifestFromAsset(params) {
+  const { asset, source } = params
+  const files = source.files.map((file) => {
+    const entry = { name: path.basename(file.path), bytes: file.bytes }
+
+    if (typeof file.sha256 === 'string') {
+      entry.sha256 = file.sha256
+    }
+
+    return entry
+  })
+
+  return {
+    id: source.id,
+    role: source.role,
+    tier: source.tier,
+    revision: source.revision,
+    source: { repo: source.repo, commit: source.commit },
+    archive: asset.name,
+    bytes: Number.isInteger(asset.size) && asset.size > 0 ? asset.size : null,
+    sha256: digestSha256(asset.digest),
+    license: source.license.id,
+    files,
+  }
+}
+
+/**
+ * Rebuilds the manifest rows from release asset names and sources.json.
+ * Assets without a source are reported instead of guessed.
+ */
+export function manifestFromAssets(params) {
+  const { assets, sources } = params
+  const byArchive = new Map()
+
+  for (const source of sources) {
+    if (!source.resolved) {
+      continue
+    }
+
+    byArchive.set(`${source.id}-${source.revision}${ARCHIVE_SUFFIX}`, source)
+  }
+
+  const models = []
+  const unmatched = []
+
+  for (const asset of assets) {
+    if (typeof asset?.name !== 'string' || !asset.name.endsWith(ARCHIVE_SUFFIX)) {
+      continue
+    }
+
+    const source = byArchive.get(asset.name)
+
+    if (source === undefined) {
+      unmatched.push(asset.name)
+      continue
+    }
+
+    models.push(manifestFromAsset({ asset, source }))
+  }
+
+  return { models, unmatched }
+}
+
+function listReleaseAssets(params) {
+  const { repo, tag } = params
+  const view = spawnSync('gh', ['release', 'view', tag, '--repo', repo, '--json', 'assets'], {
+    encoding: 'utf8',
+  })
+
+  if (view.error !== undefined) {
+    throw new Error(`gh CLI is not available: ${view.error.message}`)
+  }
+
+  if (view.status !== 0) {
+    throw new Error(`gh release view failed for ${tag}: ${(view.stderr ?? '').trim()}`)
+  }
+
+  const data = JSON.parse(view.stdout)
+
+  if (!Array.isArray(data.assets)) {
+    throw new Error(`gh release view ${tag} returned no assets`)
+  }
+
+  return data.assets
+}
+
+async function rebuildManifest(params) {
+  const { sources, options } = params
+  const outDir = path.join(options.modelsDir, 'dist')
+  const assets = listReleaseAssets({ repo: options.repo, tag: options.tag })
+  const { models, unmatched } = manifestFromAssets({ assets, sources })
+
+  for (const name of unmatched) {
+    console.log(`[models] no source for asset ${name}`)
+  }
+
+  const target = await writeManifest({ outDir, tag: options.tag, models, replace: true })
+
+  console.log(`[models] manifest ${target} models=${models.length}`)
+
+  return { outDir, tag: options.tag, models }
+}
+
+async function updateNotes(params) {
+  const { options, rebuilt } = params
+  const outDir = path.join(options.modelsDir, 'dist')
+  const manifest = rebuilt ?? (await readManifest(outDir))
+  const tag = manifest.tag ?? options.tag
+  const notesFile = await writeReleaseNote({ outDir, tag, models: manifest.models })
+
+  console.log(`[models] notes ${notesFile}`)
+  editNotes({ repo: options.repo, tag, notesFile })
 }
 
 export async function writeReleaseNote(params) {
@@ -1121,17 +1256,6 @@ async function main(params = {}) {
     return
   }
 
-  if (options.updateNotes) {
-    const outDir = path.join(options.modelsDir, 'dist')
-    const manifest = await readManifest(outDir)
-    const tag = manifest.tag ?? options.tag
-    const notesFile = await writeReleaseNote({ outDir, tag, models: manifest.models })
-
-    console.log(`[models] notes ${notesFile}`)
-    editNotes({ repo: options.repo, tag, notesFile })
-    return
-  }
-
   if (options.repoLookup !== null) {
     await runRepoLookup({ repoId: options.repoLookup })
     return
@@ -1146,6 +1270,21 @@ async function main(params = {}) {
 
   if (options.list) {
     listSources(sources)
+    return
+  }
+
+  let rebuilt = null
+
+  if (options.rebuildManifest) {
+    rebuilt = await rebuildManifest({ sources, options })
+  }
+
+  if (options.updateNotes) {
+    await updateNotes({ options, rebuilt })
+    return
+  }
+
+  if (rebuilt !== null) {
     return
   }
 

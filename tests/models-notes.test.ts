@@ -4,7 +4,11 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { writeManifest, writeReleaseNote } from '../scripts/models/package-models.mjs'
+import {
+  manifestFromAssets,
+  writeManifest,
+  writeReleaseNote,
+} from '../scripts/models/package-models.mjs'
 
 const roots: string[] = []
 
@@ -60,6 +64,54 @@ describe('manifest merge', () => {
     })
 
     expect(ids).toEqual(['realesr-x4v3', 'u2net'])
+  })
+})
+
+describe('manifest rebuild', () => {
+  it('fills every matching asset and reports orphans', () => {
+    const source = {
+      id: 'demo',
+      role: 'upscale',
+      tier: 'fast',
+      resolved: true,
+      revision: 'abc1234',
+      repo: 'test/repo',
+      commit: 'abc1234',
+      files: [
+        {
+          path: 'onnx/model.onnx',
+          url: 'https://example.com/model.onnx',
+          bytes: 42,
+          sha256: 'b'.repeat(64),
+        },
+      ],
+      license: { id: 'MIT', url: 'https://example.com/LICENSE' },
+    }
+
+    const { models, unmatched } = manifestFromAssets({
+      assets: [
+        { name: 'demo-abc1234.tar.zst', size: 2048, digest: `sha256:${'a'.repeat(64)}` },
+        { name: 'orphan-abc1234.tar.zst', size: 9, digest: null },
+      ],
+      sources: [source],
+    })
+
+    expect(models).toEqual([
+      {
+        id: 'demo',
+        role: 'upscale',
+        tier: 'fast',
+        revision: 'abc1234',
+        source: { repo: 'test/repo', commit: 'abc1234' },
+        archive: 'demo-abc1234.tar.zst',
+        bytes: 2048,
+        sha256: 'a'.repeat(64),
+        license: 'MIT',
+        files: [{ name: 'model.onnx', bytes: 42, sha256: 'b'.repeat(64) }],
+      },
+    ])
+
+    expect(unmatched).toEqual(['orphan-abc1234.tar.zst'])
   })
 })
 
