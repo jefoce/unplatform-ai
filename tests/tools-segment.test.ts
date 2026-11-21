@@ -253,6 +253,14 @@ describe('sam2 client protocol', () => {
       })
 
       expect(boxed.score).toBe(0.75)
+
+      const boxOnly = await client.decode({
+        embeddings,
+        points: [],
+        box: { x1: 1, y1: 2, x2: 30, y2: 40 },
+      })
+
+      expect(boxOnly.score).toBe(0.75)
     } finally {
       await worker.terminate()
     }

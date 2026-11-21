@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
@@ -41,11 +42,18 @@ export const RemoveBackgroundToolInputSchema = z.object({
 
 export type RemoveBackgroundToolInput = z.infer<typeof RemoveBackgroundToolInputSchema>
 
-export const SegmentToolInputSchema = z.object({
-  points: z.array(ToolPointSchema).min(1),
-  box: ToolBoxSchema.optional(),
-  modelId: ModelIdSchema.optional(),
-})
+export const SegmentToolInputSchema = z
+  .object({
+    points: z.array(ToolPointSchema),
+    box: ToolBoxSchema.optional(),
+    modelId: ModelIdSchema.optional(),
+  })
+  .refine(
+    (inputs) => {
+      return inputs.points.length > 0 || !isNil(inputs.box)
+    },
+    { message: 'Add a point or a box', path: ['points'] },
+  )
 
 export type SegmentToolInput = z.infer<typeof SegmentToolInputSchema>
 

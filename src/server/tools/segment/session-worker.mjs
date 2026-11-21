@@ -174,12 +174,16 @@ function promptFeed(message, decoder, embeddings) {
   const labels = new Int32Array(message.labels)
   const box = new Float32Array(message.box)
 
-  if (pointCount <= 0 || points.length !== pointCount * 2 || labels.length !== pointCount) {
+  if (pointCount < 0 || points.length !== pointCount * 2 || labels.length !== pointCount) {
     throw new Error('The segmentation prompt does not match its points')
   }
 
   if (box.length !== 0 && box.length !== 4) {
     throw new Error('The segmentation prompt box needs zero or four values')
+  }
+
+  if (pointCount === 0 && box.length !== 4) {
+    throw new Error('The segmentation prompt needs a point or a box')
   }
 
   const feed = {

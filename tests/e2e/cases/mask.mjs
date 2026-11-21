@@ -266,6 +266,48 @@ async function segmentClick(driver) {
   })
 }
 
+async function segmentBoxDrag(driver) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null) {
+    throw new Error('The mask canvas has no rect')
+  }
+
+  const startX = rect.x + rect.width * 0.25
+  const startY = rect.y + rect.height * 0.25
+  const endX = rect.x + rect.width * 0.7
+  const endY = rect.y + rect.height * 0.7
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: startX,
+    y: startY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 8; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: startX + ((endX - startX) * step) / 8,
+      y: startY + ((endY - startY) * step) / 8,
+      button: 'left',
+      buttons: 1,
+    })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: endX,
+    y: endY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
 async function waitSignature(driver, expected, message) {
   await driver.waitFor(`${signatureOf()} === ${JSON.stringify(expected)}`, WAIT_MS, message)
 }
@@ -368,9 +410,18 @@ async function maskCase(context) {
     const initialSize = await driver.evaluate(sizeOf())
 
     await driver.clickText('Segment')
-    await segmentClick(driver)
+    await segmentBoxDrag(driver)
     await driver.waitFor(
       `${signatureOf()} !== ${JSON.stringify(initial)}`,
+      WAIT_MS,
+      'the box-only segment result',
+    )
+
+    const boxed = await driver.evaluate(signatureOf())
+
+    await segmentClick(driver)
+    await driver.waitFor(
+      `${signatureOf()} !== ${JSON.stringify(boxed)}`,
       WAIT_MS,
       'the mock segment result',
     )
