@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { GREEN_SCREEN_ALPHA_MIN, GREEN_SCREEN_RGB } from '@/core/constants'
 import type { BuiltinModel } from '@/core/models/model-schema'
-import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
+import { DEFAULT_MATTING_NORMALIZATION, DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { findBuiltinModelForRole } from '../../models/manifest'
@@ -109,5 +109,6 @@ export async function createMattingExecutor(modelId: string | null): Promise<Mat
 
   return createRmbgExecutor({
     modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
+    normalization: model.mattingNormalization ?? DEFAULT_MATTING_NORMALIZATION,
   })
 }

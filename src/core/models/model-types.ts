@@ -10,6 +10,12 @@ export const MODEL_TIERS = ['fast', 'balanced', 'anime'] as const
 
 export type ModelTier = (typeof MODEL_TIERS)[number]
 
+export const MATTING_NORMALIZATIONS = ['half', 'imagenet'] as const
+
+export type MattingNormalization = (typeof MATTING_NORMALIZATIONS)[number]
+
+export const DEFAULT_MATTING_NORMALIZATION: MattingNormalization = 'half'
+
 export interface ModelLicense {
   id: string
   url: string

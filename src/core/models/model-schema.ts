@@ -1,7 +1,13 @@
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { MODEL_ROLES, MODEL_TIERS, type ModelLicense, type ModelTier } from './model-types'
+import {
+  MATTING_NORMALIZATIONS,
+  MODEL_ROLES,
+  MODEL_TIERS,
+  type ModelLicense,
+  type ModelTier,
+} from './model-types'
 
 const MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9.-]*$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
@@ -22,6 +28,7 @@ export const BuiltinModelSchema = z
     archiveSha256: z.string().regex(SHA256_PATTERN),
     license: z.string().min(1),
     minFreeMemoryMb: z.number().int().positive(),
+    mattingNormalization: z.enum(MATTING_NORMALIZATIONS).optional(),
   })
   .superRefine((model, ctx) => {
     const archiveUrl = parseUrl(model.archiveUrl)

@@ -74,19 +74,29 @@ async function openSession(modelPath, forceCpu) {
   return active
 }
 
+const IMAGENET_MEAN = [0.485, 0.456, 0.406]
+const IMAGENET_STD = [0.229, 0.224, 0.225]
+
 /**
- * Input tensor is NCHW float32 with RGB centered at 0.5.
+ * NCHW float32 input.
+ * u2net trains on ImageNet statistics, ISNet and RMBG on RGB centered at 0.5.
  */
 function toTensor(input) {
   const plane = input.width * input.height
   const data = new Float32Array(plane * 3)
+  const isImagenet = input.normalization === 'imagenet'
 
   for (let index = 0; index < plane; index += 1) {
     const base = index * input.channels
 
-    data[index] = (input.data[base] ?? 0) / 255 - 0.5
-    data[plane + index] = (input.data[base + 1] ?? 0) / 255 - 0.5
-    data[plane * 2 + index] = (input.data[base + 2] ?? 0) / 255 - 0.5
+    for (let channel = 0; channel < 3; channel += 1) {
+      const value = (input.data[base + channel] ?? 0) / 255
+      const normalized = isImagenet
+        ? (value - IMAGENET_MEAN[channel]) / IMAGENET_STD[channel]
+        : value - 0.5
+
+      data[plane * channel + index] = normalized
+    }
   }
 
   return new ort.Tensor('float32', data, [1, 3, input.height, input.width])

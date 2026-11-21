@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
+import { DEFAULT_MATTING_NORMALIZATION, DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
 import { RemoveBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
@@ -84,6 +84,7 @@ async function createExecutor(modelId: string | undefined): Promise<MattingExecu
 
   return createRmbgExecutor({
     modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
+    normalization: model.mattingNormalization ?? DEFAULT_MATTING_NORMALIZATION,
   })
 }
 

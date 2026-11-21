@@ -7,6 +7,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { MATTING_DYNAMIC_SIDE_PX, MATTING_SESSION_IDLE_MS } from '@/core/constants'
+import type { MattingNormalization } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { modelMissingError } from '@/core/tools/tool-types'
 
@@ -71,6 +72,7 @@ interface SessionClient {
 
 export interface RmbgParams {
   modelPath: string
+  normalization: MattingNormalization
   spawn?: () => Worker
 }
 
@@ -187,7 +189,14 @@ function createWorkerChannel(
   return { send }
 }
 
-function createSessionClient(spawn: () => Worker, modelPath: string): SessionClient {
+interface SessionClientParams {
+  spawn: () => Worker
+  modelPath: string
+  normalization: MattingNormalization
+}
+
+function createSessionClient(params: SessionClientParams): SessionClient {
+  const { spawn, modelPath, normalization } = params
   const state: SessionState = { width: null, height: null, epUsed: null }
 
   const channel = createWorkerChannel(spawn, (reply) => {
@@ -234,6 +243,7 @@ function createSessionClient(spawn: () => Worker, modelPath: string): SessionCli
       {
         type: 'mask',
         modelPath,
+        normalization,
         idleMs: MATTING_SESSION_IDLE_MS,
         width: input.width,
         height: input.height,
@@ -273,16 +283,16 @@ function executorFor(client: SessionClient): MattingExecutor {
 }
 
 export function createRmbgExecutor(params: RmbgParams): MattingExecutor {
-  const { modelPath, spawn } = params
+  const { modelPath, normalization, spawn } = params
 
   if (!isNil(spawn)) {
-    return executorFor(createSessionClient(spawn, modelPath))
+    return executorFor(createSessionClient({ spawn, modelPath, normalization }))
   }
 
   let client = modelClients.get(modelPath)
 
   if (isNil(client)) {
-    client = createSessionClient(spawnSessionWorker, modelPath)
+    client = createSessionClient({ spawn: spawnSessionWorker, modelPath, normalization })
     modelClients.set(modelPath, client)
   }
 

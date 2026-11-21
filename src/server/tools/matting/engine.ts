@@ -162,6 +162,7 @@ async function resizeMask(params: MaskResizeParams): Promise<Float32Array> {
       raw: { width, height, channels: 1 },
     })
       .resize(targetWidth, targetHeight, { fit: 'fill', kernel: 'cubic' })
+      .toColourspace('b-w')
       .raw()
       .toBuffer({ resolveWithObject: true })
   })
@@ -176,6 +177,10 @@ function composeRgba(params: ComposeParams): PixelBuffer {
 
   if (rgb.channels !== 3) {
     throw new Error('Matting needs three color channels')
+  }
+
+  if (alpha.length !== rgb.width * rgb.height) {
+    throw new Error('The matting mask does not match the image size')
   }
 
   const data = new Uint8ClampedArray(rgb.width * rgb.height * 4)

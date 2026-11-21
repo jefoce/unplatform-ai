@@ -15,6 +15,7 @@ export const BUILTIN_MODELS = [
     archiveSha256: 'c401faa21e840e8d863178415792c06c4506142deac04d1c96f0e672000ee462',
     license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
+    mattingNormalization: 'half',
   },
   {
     id: 'realesr-anime6b',
@@ -70,5 +71,6 @@ export const BUILTIN_MODELS = [
     archiveSha256: 'a87d8ef07471599f71eaf4c7b7c062cdaa3929ad7562378dbfd7e2fdfc092981',
     license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
+    mattingNormalization: 'imagenet',
   },
 ] satisfies readonly BuiltinModel[]
