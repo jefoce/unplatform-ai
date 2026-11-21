@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useImageSubmit } from '@/features/image-generator/use-image-submit'
 
+import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
+
 const noopResolve = () => {}
 
 const mocks = vi.hoisted(() => {
@@ -93,6 +95,33 @@ describe('useImageSubmit', () => {
     })
 
     expect(useImageGeneratorStore.getState().prompt).toBe('a cat')
+  })
+
+  it('sends the mask set when mask mode is on', async () => {
+    useImageGeneratorStore.setState({
+      presetId: SEEDREAM_5_FLASH.id,
+      prompt: 'a cat',
+      references: [],
+      maskPrimaryImageId: 'primary',
+      maskRefIds: ['extra'],
+      masks: ['data:image/png;base64,AAAA'],
+    })
+
+    const { result } = renderHook(() => {
+      return useImageSubmit({ canSubmit: true })
+    })
+
+    await act(async () => {
+      await result.current.submit()
+    })
+
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        maskPrimaryImageId: 'primary',
+        maskRefIds: ['extra'],
+        masks: ['data:image/png;base64,AAAA'],
+      }),
+    )
   })
 
   it('refreshes every image key after a successful submit', async () => {

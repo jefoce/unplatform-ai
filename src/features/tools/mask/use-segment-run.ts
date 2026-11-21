@@ -36,7 +36,15 @@ export interface SegmentRunState {
   onModelReady: () => void
 }
 
-function promptSource(target: MaskEditorTarget): ToolSource {
+function promptSource(target: MaskEditorTarget): ToolSource | null {
+  if (isNil(target.recordId)) {
+    if (isNil(target.uploadId)) {
+      return null
+    }
+
+    return { uploadId: target.uploadId }
+  }
+
   return {
     recordKind: 'image',
     recordId: target.recordId,
@@ -78,7 +86,13 @@ export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
         inputs = { ...next, modelId: selected.modelId }
       }
 
-      const result = await segmentTool({ source: promptSource(target), inputs })
+      const source = promptSource(target)
+
+      if (isNil(source)) {
+        return
+      }
+
+      const result = await segmentTool({ source, inputs })
       const mask = await loadMaskBytes({ src: result.mask, width, height })
 
       onMask(mask)

@@ -10,6 +10,7 @@ import {
   IMAGE_OUTPUT_MAX_BYTES,
 } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
+import type { PixelSize } from '@/core/media/geometry'
 import {
   UpaiCreatedJobSchema,
   type UpaiJob,
@@ -22,6 +23,8 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
+import { maskWireFromPngs } from '../../tools/mask/upload'
+import { resolveUploadSource, type UploadSourceImage } from '../../tools/source'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -212,13 +215,34 @@ async function generate(
   endpoint: CustomEndpoint,
   params: ImageGenerateParams,
 ): Promise<ImageResult> {
+  const maskPrimaryId = params.input.maskPrimaryImageId ?? null
+  const maskDataUrls = params.masks ?? []
+  let maskSource: UploadSourceImage | null = null
+
+  if (maskDataUrls.length > 0 && !isNil(maskPrimaryId)) {
+    maskSource = await resolveUploadSource(maskPrimaryId)
+  }
+
+  let maskSize: PixelSize | null = null
+
+  if (!isNil(maskSource)) {
+    maskSize = { width: maskSource.width, height: maskSource.height }
+  }
+
+  const masks = await maskWireFromPngs({
+    endpoint,
+    dataUrls: maskDataUrls,
+    size: maskSize,
+    signal: new AbortController().signal,
+  })
+
   const payload = await requestJson({
     endpoint,
     path: '/api/v1/images/jobs',
     init: {
       method: 'POST',
       headers: requestHeaders(true),
-      body: JSON.stringify(buildImageBody(params)),
+      body: JSON.stringify(buildImageBody(params, masks)),
     },
     timeoutMs: FETCH_TIMEOUTS.submit,
   })

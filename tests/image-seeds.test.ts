@@ -85,7 +85,7 @@ describe('image seeds', () => {
   it('sends one distinct sequential seed per Seedream image', async () => {
     const preset = imagePreset('seedream-5-0-flash')
     const source = record({ presetId: preset.id, seedUsed: 1000 })
-    const prepared = { record: source, preset, references: [] }
+    const prepared = { record: source, preset, references: [], masks: [] }
 
     generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
 
@@ -118,7 +118,7 @@ describe('image seeds', () => {
   it('sends no seed for a preset without seed support', async () => {
     const preset = imagePreset('flux-3-image-klein')
     const source = record({ presetId: preset.id, seedUsed: 5, seed: 99 })
-    const prepared = { record: source, preset, references: [] }
+    const prepared = { record: source, preset, references: [], masks: [] }
 
     generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
 

@@ -1,11 +1,16 @@
 'use client'
 
+import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
+import {
+  clearMaskEditorRequest,
+  useMaskEditorRequestStore,
+} from '@/features/shared/mask-editor-request'
 import { Modal } from '@/ui/Modal'
 
 import { MaskEditBody } from './mask-edit-body'
-import { closeMaskEditor, useMaskEditorStore } from './mask-editor-store'
+import { closeMaskEditor, openUploadMaskEditor, useMaskEditorStore } from './mask-editor-store'
 import { useMaskEditor } from './use-mask-editor'
 
 const MODAL_CLASSES =
@@ -26,6 +31,19 @@ export function MaskEditMode() {
   })
 
   const editor = useMaskEditor(request)
+
+  const pending = useMaskEditorRequestStore((state) => {
+    return state.request
+  })
+
+  useEffect(() => {
+    if (isNil(pending)) {
+      return
+    }
+
+    openUploadMaskEditor(pending)
+    clearMaskEditorRequest()
+  }, [pending])
 
   return (
     <Modal

@@ -7,10 +7,12 @@ import { isNil } from 'lodash-es'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
 import { referenceCollisionDetection } from '@/features/generator/references/reference-collision'
-import { referenceUploads } from '@/features/generator/references/reference-notes'
-import { openPreview } from '@/features/preview/preview-store'
+import { requestMaskEditor } from '@/features/shared/mask-editor-request'
+import { mediaUrl } from '@/lib/api/media-urls'
 
+import { submitMaskGeneration } from './image-submit'
 import { ImageReferenceItem } from './ImageReferenceItem'
+import { currentImagePreset, imageMaskGenerateReason } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 
@@ -33,6 +35,10 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   const references = useImageGeneratorStore((state) => {
     return state.references
+  })
+
+  const presetId = useImageGeneratorStore((state) => {
+    return state.presetId
   })
 
   const maskPrimaryImageId = useImageGeneratorStore((state) => {
@@ -62,14 +68,18 @@ export function ImageReferences(props: ImageReferencesProps) {
   }
 
   const handleOpenMask = (): void => {
-    if (isNil(maskPrimaryImageId)) {
+    if (isNil(maskPrimaryImageId) || isNil(maskUpload)) {
       return
     }
 
-    openPreview({
-      items: referenceUploads([maskPrimaryImageId], uploadsById),
-      index: 0,
-      allowUse: false,
+    requestMaskEditor({
+      uploadId: maskPrimaryImageId,
+      src: mediaUrl(`uploads/${maskPrimaryImageId}`),
+      size: { width: maskUpload.width ?? 1, height: maskUpload.height ?? 1 },
+      generate: {
+        reason: imageMaskGenerateReason(currentImagePreset(presetId)),
+        onGenerate: submitMaskGeneration,
+      },
     })
   }
 

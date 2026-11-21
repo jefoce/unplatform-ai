@@ -22,6 +22,7 @@ vi.mock('@/features/tools/mask/mask-raster', () => {
 
 const target: MaskEditorTarget = {
   recordId: 'record-one',
+  uploadId: null,
   versionId: 'version-one',
   src: '/api/media/images/source.png',
   width: 8,

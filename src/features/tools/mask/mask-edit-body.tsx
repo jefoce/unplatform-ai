@@ -5,13 +5,12 @@ import { MediaStage } from '@/ui/MediaStage'
 import { EditStage } from './edit-stage'
 import { MaskCanvas } from './mask-canvas'
 import { MaskChips } from './mask-chips'
-import { MaskEditActions } from './mask-edit-actions'
-import { closeMaskEditor } from './mask-editor-store'
+import { MaskEditFooter } from './mask-edit-footer'
+import type { MaskEditorState } from './mask-editor-state'
 import { MaskToolbar } from './mask-toolbar'
 import { MaskVersionStrip } from './mask-version-strip'
 import { RunWith } from './run-with'
 import { SegmentDownloadDialog } from './segment-download-dialog'
-import type { MaskEditorState } from './use-mask-editor'
 
 interface MaskEditBodyProps {
   editor: MaskEditorState
@@ -79,19 +78,9 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           onRedo={editor.onRedo}
         />
 
-        <RunWith {...editor.runWith} />
+        {!editor.isGeneratorMode && <RunWith {...editor.runWith} />}
 
-        <MaskEditActions
-          width={editor.width}
-          height={editor.height}
-          label={editor.versionLabel}
-          isCutting={editor.isCutting}
-          canCutout={editor.canCutout}
-          canExport={editor.canExport}
-          onCancel={closeMaskEditor}
-          onCutout={editor.onCutout}
-          onExport={editor.onExport}
-        />
+        <MaskEditFooter editor={editor} />
       </div>
 
       {editor.isSegmentDialogOpen && (

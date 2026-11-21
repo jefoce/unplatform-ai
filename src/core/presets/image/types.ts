@@ -36,7 +36,9 @@ export const IMAGE_ASPECT_RATIOS = [
 
 export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number]
 
-/** Any aspect string a custom endpoint offers, plus the static list. */
+/**
+ * Any aspect string a custom endpoint offers, plus the static list.
+ */
 export type ImageAspectChoice = string
 
 export const IMAGE_QUALITIES = ['auto', 'low', 'medium', 'high', 'xhigh', 'max'] as const
@@ -60,7 +62,9 @@ export const IMAGE_PARAMS = [
 
 export type ImageParam = (typeof IMAGE_PARAMS)[number]
 
-/** One control option. `value` is sent to the API, `label` is shown. */
+/**
+ * One control option. `value` is sent to the API, `label` is shown.
+ */
 export interface ImageOption<T extends string> {
   value: T
   label: string
@@ -73,38 +77,57 @@ export interface ImagePreset {
   description: string
   workflowName?: string | null
 
-  /** Picker icon, from the existing preset icon set. */
+  /**
+   * Picker icon, from the existing preset icon set.
+   */
   icon: PresetIcon
 
-  /** null hides the control. */
+  /**
+   * null hides the control.
+   */
   resolutions: readonly ImageOption<string>[] | null
   defaultResolution: string | null
   aspectRatios: readonly string[]
   defaultAspectRatio: string
   outputSizes?: OutputSizes
 
-  /** Real output when the provider default is `auto`. Square for GPT Image. */
+  /**
+   * Real output when the provider default is `auto`. Square for GPT Image.
+   */
   autoAspectRatio?: ImageAspectRatio
   qualities: readonly ImageOption<ImageQuality>[] | null
   defaultQuality: ImageQuality | null
   backgrounds: readonly ImageOption<ImageBackground>[] | null
   defaultBackground: ImageBackground | null
 
-  /** Request fields this model accepts. Others are never sent. */
+  /**
+   * Request fields this model accepts. Others are never sent.
+   */
   params: readonly ImageParam[]
 
-  /** Native n the provider accepts in one call. */
+  /**
+   * Native n the provider accepts in one call.
+   */
   maxN: number
   referenceMax: number
   referenceLimits?: PresetReferenceLimits
   referencesRequired?: MediaKindCounts
+
+  /**
+   * Custom models that accept masks. Zero or absent means no mask generation.
+   */
+  maskMax?: number
   seed: boolean
   promptMaxChars: number
 
-  /** False until a real run proves the model accepts an empty prompt. */
+  /**
+   * False until a real run proves the model accepts an empty prompt.
+   */
   promptOptional?: boolean
 
-  /** Model-facing label for a reference. `{n}` is the slot number. */
+  /**
+   * Model-facing label for a reference. `{n}` is the slot number.
+   */
   refLabel: string
   refLabels?: Partial<Record<MediaKind, string>>
   bindings: readonly [BindingBase, ...BindingBase[]]

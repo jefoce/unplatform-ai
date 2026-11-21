@@ -28,6 +28,7 @@ export function imageInputFromState(state: ImageGenerationInput): ImageSubmitBod
   if (hasMask) {
     body.maskPrimaryImageId = state.maskPrimaryImageId ?? null
     body.maskRefIds = [...(state.maskRefIds ?? [])]
+    body.masks = [...(state.masks ?? [])]
   }
 
   return body

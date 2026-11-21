@@ -104,6 +104,7 @@ export function imageDraftForPreset(
     references: draft.references.slice(0, imageReferenceMax(preset)),
     maskPrimaryImageId,
     maskRefIds: (draft.maskRefIds ?? []).slice(0, imageMaskRefMax(preset)),
+    masks: [...(draft.masks ?? [])],
     seed,
   }
 }

@@ -28,11 +28,9 @@ function runState(overrides: Partial<RunWithState>): RunWithState {
   return {
     models: [],
     selected: null,
-    prompt: '',
     isLoading: false,
     canRun: false,
     isRunning: false,
-    onPromptChange: vi.fn(),
     onSelectModel: vi.fn(),
     onRun: vi.fn(),
     ...overrides,
@@ -67,9 +65,8 @@ describe('run with models', () => {
 })
 
 describe('run with form', () => {
-  it('runs the selected model with the prompt field', () => {
+  it('runs the selected model without a prompt field', () => {
     const onRun = vi.fn()
-    const onPromptChange = vi.fn()
     const model = toolEntry({})
 
     render(
@@ -79,15 +76,13 @@ describe('run with form', () => {
           selected: model,
           canRun: true,
           onRun,
-          onPromptChange,
         })}
       />,
     )
 
-    fireEvent.change(screen.getByLabelText('Mask run prompt'), { target: { value: 'blue scarf' } })
     fireEvent.click(screen.getByRole('button', { name: 'Run' }))
 
-    expect(onPromptChange).toHaveBeenCalledWith('blue scarf')
+    expect(screen.queryByLabelText('Mask run prompt')).toBeNull()
     expect(onRun).toHaveBeenCalledOnce()
   })
 })

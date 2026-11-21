@@ -80,6 +80,7 @@ export const ImageInputSchema = z.object({
   references: z.array(z.string()),
   maskPrimaryImageId: z.string().nullable().optional(),
   maskRefIds: z.array(z.string()).optional(),
+  masks: z.array(z.string()).optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 

@@ -14,6 +14,7 @@ import { resolveMediaRef } from '../fs/media-ref'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { readEditStack } from '../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../repos/images'
+import { getUpload } from '../repos/uploads'
 
 export interface SourceImage {
   recordId: string
@@ -23,6 +24,15 @@ export interface SourceImage {
   height: number
   hasAlpha: boolean
   parentVersionId: string | null
+}
+
+export interface UploadSourceImage {
+  uploadId: string
+  file: string
+  ref: string
+  width: number
+  height: number
+  hasAlpha: boolean
 }
 
 interface SavedOutputParams {
@@ -80,7 +90,10 @@ export async function resolveSource(
   action = 'Remove background',
 ): Promise<SourceImage> {
   if (!isRecordSource(source)) {
-    throw new HttpError(400, `${action} works on history images only`)
+    const upload = await resolveUploadSource(source.uploadId, action)
+
+    // Upload sources are read only, so they carry no record id.
+    return { ...upload, recordId: '', parentVersionId: null }
   }
 
   if (source.recordKind !== 'image') {
@@ -129,6 +142,35 @@ export async function resolveSource(
     height: output.height,
     hasAlpha: metadata.hasAlpha ?? false,
     parentVersionId: null,
+  }
+}
+
+/**
+ * Resolves one stored upload as an image source for the mask editor.
+ */
+export async function resolveUploadSource(
+  uploadId: string,
+  action = 'Mask',
+): Promise<UploadSourceImage> {
+  const upload = await getUpload(uploadId)
+
+  if (isNil(upload) || upload.kind !== 'image') {
+    throw new HttpError(404, `${action} upload not found`)
+  }
+
+  const resolved = await resolveMediaRef(['uploads', upload.id])
+
+  const metadata = await sharpQueue.run(() => {
+    return sharp(resolved.absolutePath, SHARP_INPUT_OPTIONS).metadata()
+  })
+
+  return {
+    uploadId: upload.id,
+    file: resolved.absolutePath,
+    ref: resolved.ref,
+    width: metadata.width ?? upload.width ?? 1,
+    height: metadata.height ?? upload.height ?? 1,
+    hasAlpha: metadata.hasAlpha ?? false,
   }
 }
 

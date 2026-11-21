@@ -1,9 +1,9 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, uniq } from 'lodash-es'
 
 import { IMAGE_SUBMIT_PARALLEL, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
-import type { ImageRecord } from '@/core/schemas/image-record'
+import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import { graceDelayMs } from '@/core/submit-state'
 
 import { encodeImages } from '../media/image-data-url'
@@ -70,6 +70,22 @@ export async function runImageSubmit(id: string, signal?: AbortSignal): Promise<
   return 'done'
 }
 
+function referenceIdsOf(input: ImageGenerationInput): string[] {
+  if (isNil(input.maskPrimaryImageId)) {
+    return input.references
+  }
+
+  return uniq([input.maskPrimaryImageId, ...(input.maskRefIds ?? [])])
+}
+
+function maskPngsOf(input: ImageGenerationInput): string[] {
+  if (isNil(input.maskPrimaryImageId)) {
+    return []
+  }
+
+  return input.masks ?? []
+}
+
 async function beginSending(id: string): Promise<PreparedImage | null> {
   return withLock(id, async () => {
     const record = await getImage(id)
@@ -84,8 +100,11 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       throw missingPresetError(record)
     }
 
+    const referenceIds = referenceIdsOf(record.input)
+    const masks = maskPngsOf(record.input)
+
     const uploads = await Promise.all(
-      record.input.references.map((referenceId) => {
+      referenceIds.map((referenceId) => {
         return getUpload(referenceId)
       }),
     )
@@ -118,7 +137,8 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       return [{ id: image.id, dataUrl: encoded.url }]
     })
 
-    const hasReferences = record.input.references.length > 0
+    const hasReferences = referenceIds.length > 0
+
     let saved = record
 
     if (hasReferences) {
@@ -128,7 +148,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       })
     }
 
-    return { record: saved, preset, references }
+    return { record: saved, preset, references, masks }
   })
 }
 

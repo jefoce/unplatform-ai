@@ -23,6 +23,7 @@ interface MaskState extends MaskActions {
   references: string[]
   maskPrimaryImageId: string | null
   maskRefIds: string[]
+  masks: string[]
   uploadsById: UploadsById
 }
 
@@ -43,12 +44,13 @@ export function createMaskActions(set: MaskSetState, get: MaskGetState): MaskAct
       set((state) => {
         return {
           maskPrimaryImageId: item.id,
+          masks: [],
           uploadsById: { ...state.uploadsById, [item.id]: item },
         }
       })
     },
     clearMask: () => {
-      set({ maskPrimaryImageId: null, maskRefIds: [] })
+      set({ maskPrimaryImageId: null, maskRefIds: [], masks: [] })
     },
     addMaskRefs: (items) => {
       const state = get()
@@ -119,7 +121,7 @@ export function createMaskActions(set: MaskSetState, get: MaskGetState): MaskAct
       set({ references: kept, maskRefIds: keptMaskRefs })
 
       if (isPrimaryMissing) {
-        set({ maskPrimaryImageId: null })
+        set({ maskPrimaryImageId: null, masks: [] })
       }
 
       toast('Reference removed')

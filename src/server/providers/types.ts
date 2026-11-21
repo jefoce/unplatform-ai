@@ -151,6 +151,7 @@ export interface ImageGenerateParams {
   preset: ImagePreset
   input: ImageGenerationInput
   references: readonly ImageReferencePayload[]
+  masks?: readonly string[]
 }
 
 interface ImageResultData {

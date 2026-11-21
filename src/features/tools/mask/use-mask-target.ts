@@ -16,7 +16,8 @@ interface MaskSize {
 }
 
 export interface MaskEditorTarget {
-  recordId: string
+  recordId: string | null
+  uploadId: string | null
   versionId: string | null
   src: string
   width: number
@@ -45,6 +46,21 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
     return null
   }
 
+  if (isNil(request.recordId)) {
+    return {
+      recordId: null,
+      uploadId: request.uploadId,
+      versionId: null,
+      src: request.src,
+      width: request.width,
+      height: request.height,
+      maskRefs: [],
+      label: 'mask primary',
+    }
+  }
+
+  const recordId = request.recordId
+
   const version = stack?.versions.find((entry) => {
     return entry.id === request.versionId
   })
@@ -55,7 +71,8 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
 
   if (isNil(version)) {
     return {
-      recordId: request.recordId,
+      recordId,
+      uploadId: null,
       versionId: request.versionId,
       src: request.src,
       width: request.width,
@@ -76,9 +93,10 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
   }
 
   return {
-    recordId: request.recordId,
+    recordId,
+    uploadId: null,
     versionId: version.id,
-    src: mediaUrl(editCoverRef({ recordId: request.recordId, versionId: version.id })),
+    src: mediaUrl(editCoverRef({ recordId, versionId: version.id })),
     width: version.width,
     height: version.height,
     maskRefs,
@@ -90,11 +108,13 @@ export function useMaskTarget(request: MaskEditorRequest | null): MaskTargetStat
   let key: string | null = null
   let fetcher: (() => Promise<EditStack>) | null = null
 
-  if (!isNil(request)) {
-    key = editStackKey(request.recordId)
+  if (!isNil(request) && !isNil(request.recordId)) {
+    const recordId = request.recordId
+
+    key = editStackKey(recordId)
 
     fetcher = () => {
-      return getEditStack(request.recordId)
+      return getEditStack(recordId)
     }
   }
 

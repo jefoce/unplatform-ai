@@ -567,7 +567,6 @@ async function maskCase(context) {
       'the mock mask model',
     )
 
-    await driver.typeInto('[aria-label="Mask run prompt"]', 'blue scarf')
     await driver.waitFor(
       `(() => {
         const button = [...document.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Run')

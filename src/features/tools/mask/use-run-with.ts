@@ -22,11 +22,9 @@ interface UseRunWithParams {
 export interface RunWithState {
   models: ToolAvailabilityEntry[]
   selected: ToolAvailabilityEntry | null
-  prompt: string
   isLoading: boolean
   canRun: boolean
   isRunning: boolean
-  onPromptChange: (prompt: string) => void
   onSelectModel: (id: string) => void
   onRun: () => void
 }
@@ -52,7 +50,6 @@ export function useRunWith(params: UseRunWithParams): RunWithState {
 
   const models = maskRunModels(data ?? [])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [prompt, setPrompt] = useState('')
   const [isRunning, setIsRunning] = useState(false)
 
   const selected =
@@ -62,27 +59,25 @@ export function useRunWith(params: UseRunWithParams): RunWithState {
     models[0] ??
     null
 
-  const onPromptChange = (value: string) => {
-    setPrompt(value)
-  }
-
   const onSelectModel = (id: string) => {
     setSelectedId(id)
   }
 
   const onRun = () => {
-    if (isNil(target) || isNil(selected) || isRunning) {
+    if (isNil(target) || isNil(target.recordId) || isNil(selected) || isRunning) {
       return
     }
+
+    const recordId = target.recordId
 
     setIsRunning(true)
 
     void startMaskRun({
-      recordId: target.recordId,
+      recordId,
       versionId: target.versionId,
       endpointId: selected.endpointId ?? '',
       modelId: selected.modelId ?? '',
-      prompt,
+      prompt: '',
     })
       .then(async (started) => {
         const controller = new AbortController()
@@ -92,7 +87,7 @@ export function useRunWith(params: UseRunWithParams): RunWithState {
           throw new Error(record.error ?? 'Mask run failed')
         }
 
-        await mutate(editStackKey(target.recordId))
+        await mutate(editStackKey(recordId))
         await Promise.all([refreshHistoryFeeds(), refreshImages()])
         toast.success('Run with saved as a new version')
         closeMaskEditor()
@@ -108,11 +103,9 @@ export function useRunWith(params: UseRunWithParams): RunWithState {
   return {
     models,
     selected,
-    prompt,
     isLoading,
-    canRun: hasMasks && !isNil(target) && !isNil(selected) && !isRunning,
+    canRun: hasMasks && !isNil(target) && !isNil(target.recordId) && !isNil(selected) && !isRunning,
     isRunning,
-    onPromptChange,
     onSelectModel,
     onRun,
   }

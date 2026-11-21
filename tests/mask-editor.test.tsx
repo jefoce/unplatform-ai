@@ -37,6 +37,8 @@ function openEditor(versionId: string | null): void {
   useMaskEditorStore.getState().open({
     recordId: 'record-one',
     versionId,
+    uploadId: null,
+    generate: null,
     src: '/api/media/images/source.png',
     width: 8,
     height: 4,

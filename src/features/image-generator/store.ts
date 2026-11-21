@@ -31,6 +31,7 @@ const ImageDraftSchema = ImageInputSchema.extend({
 type ImageDraft = z.infer<typeof ImageDraftSchema>
 
 interface ImageGeneratorState extends ImageDraft, MaskActions {
+  masks: string[]
   uploadsById: UploadsById
   setPreset: (id: string) => void
   rememberModel: (params: RememberModelParams) => void
@@ -58,6 +59,7 @@ const INITIAL: ImageDraft = {
   references: [],
   maskPrimaryImageId: null,
   maskRefIds: [],
+  masks: [],
   modelTitle: null,
   modelBadge: null,
   modelIcon: 'sparkles',
@@ -72,6 +74,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
   create: (set, get) => {
     return {
       ...INITIAL,
+      masks: [],
       uploadsById: {},
       ...createMaskActions(set, get),
       setPreset: (id) => {
@@ -92,6 +95,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
           ...draft,
           maskPrimaryImageId: draft.maskPrimaryImageId ?? null,
           maskRefIds: draft.maskRefIds ?? [],
+          masks: draft.masks ?? [],
         })
 
         if (draft.references.length < previous.references.length) {

@@ -2,14 +2,20 @@
 
 import { create } from 'zustand'
 
+import type {
+  MaskEditorGenerate,
+  MaskEditorOpenRequest,
+} from '@/features/shared/mask-editor-request'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 export interface MaskEditorRequest {
-  recordId: string
+  recordId: string | null
   versionId: string | null
+  uploadId: string | null
   src: string
   width: number
   height: number
+  generate: MaskEditorGenerate | null
 }
 
 interface MaskEditorStore {
@@ -40,14 +46,31 @@ function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorReques
   return {
     recordId: item.recordId,
     versionId: versionId ?? coverId ?? outputId ?? null,
+    uploadId: null,
     src: item.mediaSrc,
     width: item.width ?? 1,
     height: item.height ?? 1,
+    generate: null,
   }
 }
 
 export function openMaskEditor(item: ImageGridItem, versionId?: string): void {
   useMaskEditorStore.getState().open(maskTargetOf(item, versionId))
+}
+
+/**
+ * Opens the editor on one upload, as the image generator mask primary.
+ */
+export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
+  useMaskEditorStore.getState().open({
+    recordId: null,
+    versionId: null,
+    uploadId: request.uploadId,
+    src: request.src,
+    width: request.size.width,
+    height: request.size.height,
+    generate: request.generate,
+  })
 }
 
 export function closeMaskEditor(): void {

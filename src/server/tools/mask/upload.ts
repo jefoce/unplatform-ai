@@ -1,13 +1,11 @@
 import 'server-only'
 
 import { createHash } from 'node:crypto'
-import { openAsBlob } from 'node:fs'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
+import type { PixelSize } from '@/core/media/geometry'
 import { UpaiUploadSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
@@ -24,7 +22,7 @@ export interface MaskWire {
 
 interface MaskUploadItem {
   index: number
-  file: string
+  bytes: Buffer
 }
 
 interface MaskUploadParams {
@@ -35,7 +33,7 @@ interface MaskUploadParams {
 
 interface PngRefParams {
   endpoint: CustomEndpoint
-  file: string
+  bytes: Buffer
   signal: AbortSignal
 }
 
@@ -45,7 +43,15 @@ interface MaskSizeParams {
   height: number
 }
 
+interface MaskPngParams {
+  endpoint: CustomEndpoint
+  dataUrls: readonly string[]
+  size: PixelSize | null
+  signal: AbortSignal
+}
+
 const IMAGE_INDEX = 1
+const PNG_DATA_URL_PREFIX = 'data:image/png;base64,'
 
 interface MaskWireRefParams {
   index: number
@@ -69,9 +75,16 @@ export async function assertMaskSize(params: MaskSizeParams): Promise<void> {
   }
 }
 
+export function decodeMaskDataUrl(dataUrl: string): Buffer {
+  if (!dataUrl.startsWith(PNG_DATA_URL_PREFIX)) {
+    throw new Error('Mask is not a PNG data URL')
+  }
+
+  return Buffer.from(dataUrl.slice(PNG_DATA_URL_PREFIX.length), 'base64')
+}
+
 async function ensurePngRef(params: PngRefParams): Promise<string> {
-  const { endpoint, file, signal } = params
-  const bytes = await fs.readFile(file)
+  const { endpoint, bytes, signal } = params
   const sha256 = createHash('sha256').update(bytes).digest('hex')
 
   const maxUploadBytes = endpoint.lastHealth?.maxUploadBytes ?? 0
@@ -97,7 +110,7 @@ async function ensurePngRef(params: PngRefParams): Promise<string> {
 
   const form = new FormData()
 
-  form.append('file', await openAsBlob(file, { type: 'image/png' }), path.basename(file))
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), `${sha256}.png`)
 
   const res = await customRequest({
     endpoint,
@@ -135,9 +148,33 @@ export async function uploadMaskRefs(params: MaskUploadParams): Promise<MaskWire
 
   return Promise.all(
     masks.map(async (mask) => {
-      const url = await ensurePngRef({ endpoint, file: mask.file, signal })
+      const url = await ensurePngRef({ endpoint, bytes: mask.bytes, signal })
 
       return { index: mask.index, image_index: IMAGE_INDEX, url }
     }),
   )
+}
+
+/**
+ * Decodes, size-checks and uploads mask PNG data URLs for one image.
+ */
+export async function maskWireFromPngs(params: MaskPngParams): Promise<MaskWire[]> {
+  const { endpoint, dataUrls, size, signal } = params
+  const buffers = dataUrls.map(decodeMaskDataUrl)
+
+  if (!isNil(size)) {
+    await Promise.all(
+      buffers.map((mask) => {
+        return assertMaskSize({ mask, width: size.width, height: size.height })
+      }),
+    )
+  }
+
+  return uploadMaskRefs({
+    endpoint,
+    masks: buffers.map((bytes, index) => {
+      return { index: index + 1, bytes }
+    }),
+    signal,
+  })
 }

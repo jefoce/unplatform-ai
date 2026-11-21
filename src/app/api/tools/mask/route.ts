@@ -1,18 +1,15 @@
 import { z } from 'zod'
 
-import { MAX_PROVIDER_B64_CHARS } from '@/core/constants'
+import { MaskPngDataUrlSchema } from '@/core/api/image'
 import { MASK_APPLY_MODES, MASK_LIMIT } from '@/core/tools/mask/masks'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { applyMaskToVersion } from '@/server/tools/mask/apply'
 import { attachMasksToVersion } from '@/server/tools/mask/attach'
+import { decodeMaskDataUrl } from '@/server/tools/mask/upload'
 
 export const dynamic = 'force-dynamic'
-
-const PNG_DATA_URL_PREFIX = 'data:image/png;base64,'
-
-const MaskDataUrlSchema = z.string().startsWith(PNG_DATA_URL_PREFIX).max(MAX_PROVIDER_B64_CHARS)
 
 const MaskBaseSchema = z.object({
   recordId: z.uuid(),
@@ -22,17 +19,16 @@ const MaskBaseSchema = z.object({
 const MaskApplyBodySchema = z.union([
   MaskBaseSchema.extend({
     mode: z.enum(MASK_APPLY_MODES).default('keep'),
-    mask: MaskDataUrlSchema,
+    mask: MaskPngDataUrlSchema,
   }),
   MaskBaseSchema.extend({
     mode: z.literal('attach'),
-    masks: z.array(MaskDataUrlSchema).max(MASK_LIMIT),
+    masks: z.array(MaskPngDataUrlSchema).max(MASK_LIMIT),
   }),
 ])
 
 function decodeMask(dataUrl: string): Buffer {
-  const encoded = dataUrl.slice(PNG_DATA_URL_PREFIX.length)
-  const mask = Buffer.from(encoded, 'base64')
+  const mask = decodeMaskDataUrl(dataUrl)
 
   if (mask.length === 0) {
     throw new HttpError(400, 'Mask image is empty')

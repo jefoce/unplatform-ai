@@ -33,6 +33,7 @@ export interface PreparedImage {
   record: ImageRecord
   preset: ImagePreset
   references: ImageReferencePayload[]
+  masks: string[]
 }
 
 interface SubmitCallParams {
@@ -102,7 +103,7 @@ function failedOutcome(call: PlannedCall, error: unknown): CallOutcome {
 
 export async function submitCall(params: SubmitCallParams): Promise<CallOutcome> {
   const { prepared, call } = params
-  const { record, preset, references } = prepared
+  const { record, preset, references, masks } = prepared
   const instanceId = instanceIdOf(record)
 
   if (record.provider === 'custom' && isNil(getEndpointSync(instanceId))) {
@@ -120,6 +121,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
       preset,
       input: { ...record.input, count: call.count, seed },
       references,
+      masks,
     })
 
     if (record.provider === 'custom') {

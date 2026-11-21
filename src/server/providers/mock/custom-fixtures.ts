@@ -68,7 +68,7 @@ function loadFixtures(): CustomMockFixtures {
   return {
     health: readFixture(UpaiHealthSchema, healthFixture),
     videoModels: readModels(videoModelsFixture),
-    imageModels: readModels(imageModelsFixture),
+    imageModels: readImageModels(imageModelsFixture),
     invalidModels: readModels(invalidModelsFixture),
     jobs: {
       pending: readJob(jobPendingFixture),
@@ -92,6 +92,27 @@ function readFixture<T>(schema: ZodType<T>, data: unknown): T {
 
 function readModels(data: unknown): readonly UpaiModel[] {
   return readFixture(UpaiModelListSchema, data).data
+}
+
+/** The demo image model carries masks so the generator mask mode has a model. */
+function readImageModels(data: unknown): readonly UpaiModel[] {
+  return readModels(data).map((model) => {
+    if (model.id !== 'sdxl-image') {
+      return model
+    }
+
+    return {
+      ...model,
+      capabilities: {
+        ...model.capabilities,
+        references: {
+          ...model.capabilities.references,
+          image: { ...model.capabilities.references.image, max: 3 },
+        },
+        masks: { max: 4, required: false, prompts: false, max_prompt_chars: 0 },
+      },
+    }
+  })
 }
 
 function readJob(data: unknown): UpaiJob {

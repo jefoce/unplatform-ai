@@ -32,12 +32,14 @@ export interface MaskCutoutState {
 export function useMaskCutout(params: UseMaskCutoutParams): MaskCutoutState {
   const { target, masks, hasContent, save, mutate } = params
   const [isCutting, setIsCutting] = useState(false)
-  const canCutout = !isNil(target) && hasContent
+  const canCutout = !isNil(target) && !isNil(target.recordId) && hasContent
 
   const onCutout = async () => {
-    if (isNil(target) || !hasContent || isCutting) {
+    if (isNil(target) || isNil(target.recordId) || !hasContent || isCutting) {
       return
     }
+
+    const recordId = target.recordId
 
     setIsCutting(true)
 
@@ -53,7 +55,7 @@ export function useMaskCutout(params: UseMaskCutoutParams): MaskCutoutState {
       })
 
       await applyEditMask({
-        recordId: target.recordId,
+        recordId,
         versionId: target.versionId,
         mask: dataUrl,
         mode: 'cutout',

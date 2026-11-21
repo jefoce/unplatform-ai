@@ -6,6 +6,7 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { Dict } from '@/core/utility-types'
 
+import type { MaskWire } from '../../tools/mask/upload'
 import type { ImageGenerateParams, ResolvedMedia, SubmitJobParams } from '../types'
 
 interface UpaiImageUrl {
@@ -54,6 +55,7 @@ export interface UpaiImageBody {
   aspect_ratio?: string
   seed?: number
   input_references?: UpaiImageReference[]
+  masks?: MaskWire[]
 }
 
 function mediaPayload(media: Readonly<Dict<ResolvedMedia>>, id: string): ResolvedMedia {
@@ -146,7 +148,7 @@ export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
 }
 
 /** Only fields the mapped preset declares, matching the image route rules. */
-export function buildImageBody(params: ImageGenerateParams): UpaiImageBody {
+export function buildImageBody(params: ImageGenerateParams, masks?: MaskWire[]): UpaiImageBody {
   const { preset, input, references } = params
 
   const body: UpaiImageBody = {
@@ -175,6 +177,10 @@ export function buildImageBody(params: ImageGenerateParams): UpaiImageBody {
     body.input_references = references.map((reference) => {
       return { type: 'image_url', image_url: { url: reference.dataUrl } }
     })
+  }
+
+  if (!isNil(masks) && masks.length > 0) {
+    body.masks = masks
   }
 
   return body

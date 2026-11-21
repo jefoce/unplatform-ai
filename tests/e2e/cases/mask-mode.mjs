@@ -1,5 +1,9 @@
-import { gotoTab, openApp, pickerTab, resetLocal, waitPicker } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, resetLocal, setPrompt, waitPicker } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
+
+const WAIT_MS = 30_000
+const MASK_EDITOR = '[data-mask-editor]'
+const CANVAS = '[data-mask-canvas]'
 
 async function deleteRecord(server, id) {
   const response = await fetch(`${server.baseUrl}/api/images/${id}`, {
@@ -27,6 +31,107 @@ async function clickFirstGeneration(driver) {
   }
 }
 
+async function selectCustomModel(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the image model picker',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.includes('CU1') && node.innerText.includes('SDXL Image (local)'))`,
+    WAIT_MS,
+    'the custom image model row',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('CU1') && node.innerText.includes('SDXL Image (local)'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No custom image model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+async function paintStroke(driver) {
+  await driver.clickText('Brush')
+
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null) {
+    throw new Error('The mask canvas has no rect')
+  }
+
+  const startX = rect.x + rect.width * 0.3
+  const startY = rect.y + rect.height * 0.3
+  const endX = startX + rect.width * 0.2
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: startX,
+    y: startY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 20; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: startX + ((endX - startX) * step) / 20,
+      y: startY,
+      button: 'left',
+      buttons: 1,
+    })
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20)
+    })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: endX,
+    y: startY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+
+  await driver.waitFor(
+    `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') !== 'empty'`,
+    WAIT_MS,
+    'the painted mask buffer',
+  )
+}
+
+async function waitForImages(server, count) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const result = await server.api('/api/images')
+
+    if (result.items.length >= count) {
+      return result.items
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500)
+    })
+  }
+
+  throw new Error(`Only ${String(count - 1)} images after the mask generation`)
+}
+
 async function maskModeCase(context) {
   const { driver, server, width } = context
   const record = await seedImage(server, `e2e mask mode ${String(width)}`)
@@ -35,6 +140,8 @@ async function maskModeCase(context) {
     await openApp(context)
     await resetLocal(driver, ['unplatform-ai:image-draft'])
     await gotoTab(driver, 'Image')
+    await selectCustomModel(driver)
+    await setPrompt(driver, 'paint the subject')
 
     await driver.clickLabel('Mask')
     await waitPicker(driver)
@@ -104,6 +211,50 @@ async function maskModeCase(context) {
     if (disabledRemoves < 1) {
       throw new Error('The mask extra remove control is not disabled')
     }
+
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor',
+    )
+
+    const actions = await driver.evaluate(
+      `document.querySelector('[data-mask-actions]')?.innerText ?? ''`,
+    )
+
+    if (
+      !actions.includes('Generate') ||
+      actions.includes('Cut out') ||
+      !actions.includes('Export mask')
+    ) {
+      throw new Error(`The generator mask action bar is ${JSON.stringify(actions)}`)
+    }
+
+    if (await driver.evaluate(`window.__e2e.exists('[data-mask-generate-reason]')`)) {
+      throw new Error('The generator mask model shows a disabled reason')
+    }
+
+    await paintStroke(driver)
+
+    const generated = await driver.evaluate(`(() => {
+      const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Generate')
+      if (button === undefined || button.disabled) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!generated) {
+      throw new Error('The Generate button is missing or disabled')
+    }
+
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after Generate',
+    )
+
+    await waitForImages(server, 2)
 
     await driver.clickLabel('Remove mask')
     await driver.waitFor(
