@@ -15,6 +15,7 @@ interface ReferenceRemoveButtonProps {
   overlayClass: string
   isDisabled?: boolean
   disabledHint?: string
+  hint?: string
   onRemove: () => void
 }
 
@@ -22,7 +23,7 @@ interface ReferenceRemoveButtonProps {
  * Remove control for a reference tile, pausing its audio when playing.
  */
 export function ReferenceRemoveButton(props: ReferenceRemoveButtonProps) {
-  const { label, audioSrc, isAudio, overlayClass, isDisabled, disabledHint } = props
+  const { label, audioSrc, isAudio, overlayClass, isDisabled, disabledHint, hint } = props
 
   const handleRemoveClick = (event: MouseEvent<HTMLButtonElement>): void => {
     event.stopPropagation()
@@ -54,10 +55,11 @@ export function ReferenceRemoveButton(props: ReferenceRemoveButtonProps) {
     </button>
   )
 
+  const tooltip = isDisabled === true ? disabledHint : hint
   let content: ReactNode = button
 
-  if (isDisabled === true && isNonEmptyString(disabledHint)) {
-    content = <Tooltip content={disabledHint}>{button}</Tooltip>
+  if (isNonEmptyString(tooltip)) {
+    content = <Tooltip content={tooltip}>{button}</Tooltip>
   }
 
   return content

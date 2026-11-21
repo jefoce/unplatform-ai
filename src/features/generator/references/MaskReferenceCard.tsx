@@ -48,8 +48,15 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
           )}
         </span>
 
-        <span className="relative flex w-1/2 flex-col justify-end overflow-hidden bg-linear-to-br from-accent/30 via-surface-2 to-accent/10 p-1.5 ring-1 ring-white/15 ring-inset">
-          <span className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/15 to-transparent" />
+        <span className="relative flex w-1/2 items-center justify-center overflow-hidden bg-accent/20 ring-1 ring-accent/30 backdrop-blur-sm ring-inset linux:bg-surface-2">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-linear-to-br from-accent/40 via-accent/15 to-accent/5"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/20 to-transparent"
+          />
           <span className="relative text-xs font-semibold tracking-wide text-accent">MASK</span>
         </span>
       </button>
@@ -59,6 +66,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
         audioSrc=""
         isAudio={false}
         overlayClass="flex"
+        hint="Remove mask and its refs"
         onRemove={props.onRemove}
       />
     </div>
