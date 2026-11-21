@@ -66,6 +66,7 @@ const restrictedImports = (patterns = []) => {
 // Fresh records and callers that already hold withLock may write their own record.
 const SAVE_WRITE_FILES = [
   'src/server/repos/**/*.ts',
+  'src/server/edits/detach.ts',
   'src/server/services/create-generation.ts',
   'src/server/services/image-create.ts',
   'src/server/services/image-actions.ts',
