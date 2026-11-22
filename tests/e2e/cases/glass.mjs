@@ -162,7 +162,10 @@ async function lightTint(context) {
   )
 
   const alpha = alphaOf(island.background)
-  assert(alpha > 0 && alpha < 0.75, `Light island alpha is ${String(alpha)}`)
+  assert(
+    alpha.toFixed(2) === '0.88',
+    `Light island alpha is ${String(alpha)}, expected 0.88 with no blur`,
+  )
 }
 
 async function fullBlurBudget(context) {

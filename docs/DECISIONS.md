@@ -702,7 +702,7 @@ Rejected: a permissive matting model that needs more memory than the app allows.
 
 Decision: `DEFAULT_GLASS_LEVEL` is `full`. `full` is offered on macOS and Windows only. Linux offers `light` and `off` and clamps a stored `full` to `light`.
 
-Why: Full is the intended look and the measured frame cost stays inside the budget. Light keeps a subtler tint with no blur. The probe drops a slow session to Light after `FALLBACK_PROBE_MS` = 2 s when the p95 is above `FALLBACK_P95_MS` = 25 ms, and keeps the stored choice for the next run. Linux skips Full in the picker instead of rendering a blur that is known to break.
+Why: Full is the intended look and the measured frame cost stays inside the budget. Light keeps a tint with no blur. The probe drops a slow session to Light after `FALLBACK_PROBE_MS` = 2 s when the p95 is above `FALLBACK_P95_MS` = 25 ms, and keeps the stored choice for the next run. Linux skips Full in the picker instead of rendering a blur that is known to break.
 
 Rejected: Light by default. It hides the glass system and made Full a setting nobody found.
 
@@ -754,13 +754,13 @@ Why: the version stack already holds every edit of a record. A copied card would
 
 Rejected: a copied card that points at the same file, and a stack version that hides the raw output for good.
 
-## 2026-11-22 - Glass tints stay at 72% Light and 80% Full
+## 2026-11-22 - Glass tints stay at 88% Light and 80% Full
 
-Decision: `--color-glass-light` is `#23262ab8` at 72% and `--color-glass` is `#23262acc` at 80%.
+Decision: `--color-glass-light` is `#23262ae0` at 88% and `--color-glass` is `#23262acc` at 80%. Light has no backdrop blur. Full adds blur.
 
-Why: over video the earlier tints were too thin and the type lost contrast. Full carries the blur and can stay at 80%. Light reads as the subtler level, so its tint stays below Full.
+Why: over video the earlier tints were too thin and the type lost contrast. Full carries the blur, Light keeps the tint and rim without one.
 
-Rejected: one tint for both levels, which made Light muddy and Full washed out. An 88% Light hid the grid under the card blur and broke the light-tint bound.
+Rejected: one tint for both levels, which made Light muddy and Full washed out.
 
 ## 2026-11-22 - Borders stay solid
 

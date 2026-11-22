@@ -33,7 +33,7 @@
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
   --color-glass: #23262acc; /* Full tint, 80% plus blur */
-  --color-glass-light: #23262ab8; /* Light tint, 72%, subtler than Full */
+  --color-glass-light: #23262ae0; /* Light tint, 88%, no blur */
   --color-toast: #23262af2; /* toast surface, readable over any content */
   --color-solid-overlay: #23262a; /* opaque control on Linux */
   --color-solid-pill: #131517; /* opaque pill on Linux */

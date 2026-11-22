@@ -326,7 +326,7 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 
 ### Glass levels and the fallback probe
 
-Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice. Light uses a lower tint alpha than Full. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill.
+Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice. Light uses an 88% tint and no blur, Full an 80% tint plus blur. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill.
 
 ## 11. Bounds
 
