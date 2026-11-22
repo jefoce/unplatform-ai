@@ -12,6 +12,7 @@ import tseslint from 'typescript-eslint'
 import callbackProps from './eslint-rules/callback-props.mjs'
 import inlineHookCallbacks from './eslint-rules/inline-hook-callbacks.mjs'
 import noCustomPresetLiteral from './eslint-rules/no-custom-preset-literal.mjs'
+import noDashedBorders from './eslint-rules/no-dashed-borders.mjs'
 import paddingAroundFunctions from './eslint-rules/padding-around-functions.mjs'
 import {
   INLINE_FUNCTION_SELECTORS,
@@ -31,6 +32,7 @@ const localPlugin = {
     'callback-props': callbackProps,
     'inline-hook-callbacks': inlineHookCallbacks,
     'no-custom-preset-literal': noCustomPresetLiteral,
+    'no-dashed-borders': noDashedBorders,
     'padding-around-functions': paddingAroundFunctions,
   },
 }
@@ -325,6 +327,14 @@ export default defineConfig([
     plugins: { local: localPlugin },
     rules: {
       'local/no-custom-preset-literal': 'error',
+    },
+  },
+  {
+    // Borders stay solid. Empty slots use the glass control fill.
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { local: localPlugin },
+    rules: {
+      'local/no-dashed-borders': 'error',
     },
   },
   {

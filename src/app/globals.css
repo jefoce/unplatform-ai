@@ -8,7 +8,7 @@
   --color-subtle: #23262a; /* legacy secondary surface alias */
   --color-line: #d9d9d90a; /* separator-card */
   --color-line-strong: #ffffff1a; /* panel outlines */
-  --color-divider: #ffffff14; /* dashed borders */
+  --color-divider: #ffffff14; /* legacy divider lines */
   --color-hover: #ffffff0d; /* overlay hover */
   --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */

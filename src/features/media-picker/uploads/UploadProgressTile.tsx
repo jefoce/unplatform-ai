@@ -21,7 +21,9 @@ export interface UploadProgressTileProps {
   onDismiss?: () => void
 }
 
-/** Dashed placeholder for a file being copied into app storage. */
+/**
+ * Placeholder for a file being copied into app storage.
+ */
 export function UploadProgressTile(props: UploadProgressTileProps) {
   const { item } = props
   const hasError = isNonEmptyString(item.error)
@@ -29,7 +31,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
   return (
     <div
       className={cn(
-        'flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-divider bg-white/2 p-2 text-center',
+        'flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border border-line glass-control p-2 text-center',
         hasError && 'border-danger/50 bg-danger/10',
       )}
     >

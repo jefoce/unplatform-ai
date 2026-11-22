@@ -42,7 +42,7 @@ export function SortableReference(props: SortableReferenceProps) {
         isAudio && 'col-span-2 aspect-[2.12/1]',
         !isAudio && 'aspect-square',
         props.className,
-        isDragging && 'rounded-xl opacity-30 outline-1 outline-accent/60 outline-dashed',
+        isDragging && 'rounded-xl opacity-30 outline-1 outline-accent/60',
       )}
       data-reference-id={id}
       data-reference-kind={upload?.kind}

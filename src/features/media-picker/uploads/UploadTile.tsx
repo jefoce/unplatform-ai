@@ -26,7 +26,9 @@ function uploadLabelFor(progress: number | null): string {
   return `Uploading ${progress}%`
 }
 
-/** Dashed upload tile backed by a hidden file input. */
+/**
+ * Upload tile backed by a hidden file input.
+ */
 export function UploadTile(props: UploadTileProps) {
   const { kinds, max, extensions } = props
   const fileInputId = useId()
@@ -66,7 +68,7 @@ export function UploadTile(props: UploadTileProps) {
   return (
     <div
       className={cn(
-        'relative aspect-square rounded-lg border border-dashed border-divider bg-white/2 transition',
+        'relative aspect-square rounded-lg border border-line glass-control transition',
         isOver && 'border-accent bg-accent/5',
       )}
     >

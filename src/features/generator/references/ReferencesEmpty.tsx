@@ -25,7 +25,7 @@ export function ReferencesEmpty(props: ReferencesEmptyProps) {
     <button
       type="button"
       onClick={props.onPick}
-      className="flex size-full flex-col items-center justify-center rounded-2xl border border-dashed border-divider glass-control p-4"
+      className="flex size-full flex-col items-center justify-center rounded-2xl border border-line glass-control p-4"
     >
       <span className="mb-3 flex">
         {REFERENCE_ICONS.map((Icon, index) => {
