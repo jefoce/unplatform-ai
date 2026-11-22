@@ -56,7 +56,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
     <PopoverTrigger asChild>
       <button
         type="button"
-        className="flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3 text-left hover:bg-white/6"
+        className="flex w-full items-center justify-between rounded-xl glass-control px-4 py-3 text-left hover:bg-hover-strong"
       >
         <span className="flex flex-col">
           <span className="flex items-center gap-2 text-xs text-fg-2">

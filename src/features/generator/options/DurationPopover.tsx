@@ -54,7 +54,7 @@ export function DurationPopover() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-10 flex-1 items-center gap-1 rounded-md bg-surface px-2 text-sm font-medium text-fg hover:bg-white/6"
+          className="flex h-10 flex-1 items-center gap-1 rounded-md glass-control px-2 text-sm font-medium text-fg hover:bg-hover-strong"
         >
           <Clock size={16} />
           {draft.duration}s
