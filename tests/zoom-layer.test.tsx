@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PreviewBody } from '@/features/preview/PreviewBody'
 import { useChainKeys } from '@/lib/use-chain-keys'
+import { clearViewerZooms } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import { upload } from './helpers/validation-fixtures'
@@ -40,6 +41,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  clearViewerZooms()
   document.body.replaceChildren()
   vi.unstubAllGlobals()
 })
@@ -409,6 +411,91 @@ describe('ZoomLayer reset and chain keys', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
 
     expect(onNext).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('ZoomLayer version state', () => {
+  it('keeps zoom and pan when the key changes at the same ratio', () => {
+    const { rerender } = render(
+      <div role="dialog">
+        <ZoomLayer resetKey="a" stateKey="record:same" aspect={4 / 3}>
+          <div data-testid="box" />
+        </ZoomLayer>
+      </div>,
+    )
+
+    const box = boxOf()
+
+    sizeLayer(box)
+    resize()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+
+    const root = rootOf(box)
+
+    stubPointerCapture(root)
+    fireEvent.pointerDown(root, { button: 0, pointerId: 1, clientX: 400, clientY: 300 })
+    fireEvent.pointerMove(root, { pointerId: 1, clientX: 450, clientY: 330 })
+    fireEvent.pointerUp(root, { pointerId: 1, clientX: 450, clientY: 330 })
+
+    const transform = wrapperOf(box).style.transform
+
+    rerender(
+      <div role="dialog">
+        <ZoomLayer resetKey="b" stateKey="record:same" aspect={4 / 3}>
+          <div data-testid="box" />
+        </ZoomLayer>
+      </div>,
+    )
+
+    resize()
+
+    expect(percent()).toBe('225%')
+    expect(wrapperOf(box).style.transform).toBe(transform)
+  })
+
+  it('keeps the scale but recenters when the ratio changes', () => {
+    const { rerender } = render(
+      <div role="dialog">
+        <ZoomLayer resetKey="a" stateKey="record:ratio" aspect={4 / 3}>
+          <div data-testid="box" />
+        </ZoomLayer>
+      </div>,
+    )
+
+    const box = boxOf()
+
+    sizeLayer(box)
+    resize()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+
+    const root = rootOf(box)
+
+    stubPointerCapture(root)
+    fireEvent.pointerDown(root, { button: 0, pointerId: 1, clientX: 400, clientY: 300 })
+    fireEvent.pointerMove(root, { pointerId: 1, clientX: 450, clientY: 330 })
+    fireEvent.pointerUp(root, { pointerId: 1, clientX: 450, clientY: 330 })
+
+    defineSize(box, 'offsetLeft', 250)
+    defineSize(box, 'offsetTop', 100)
+    defineSize(box, 'offsetWidth', 300)
+    defineSize(box, 'offsetHeight', 400)
+
+    rerender(
+      <div role="dialog">
+        <ZoomLayer resetKey="b" stateKey="record:ratio" aspect={3 / 4}>
+          <div data-testid="box" />
+        </ZoomLayer>
+      </div>,
+    )
+
+    resize()
+
+    expect(percent()).toBe('225%')
+    expect(wrapperOf(box).style.transform).toBe('translate3d(-187.5px, -210px, 0) scale(2.25)')
   })
 })
 

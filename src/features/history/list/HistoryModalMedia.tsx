@@ -3,10 +3,13 @@
 import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
+import { editCoverRef } from '@/core/edits/edit-stack-types'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import { thumbUrl } from '@/lib/api/media-urls'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
@@ -20,6 +23,22 @@ interface HistoryModalMediaProps {
   toolbar: ReactNode
   backdrop: StageBackdrop
   onCancel: () => void
+}
+
+/**
+ * Blurred thumb of the version on stage, undefined for the record cover.
+ */
+function versionBackdrop(
+  item: HistoryItem,
+  version: EditVersion | null,
+): StageBackdrop | undefined {
+  if (isNil(version)) {
+    return undefined
+  }
+
+  const ref = editCoverRef({ recordId: item.recordId, versionId: version.id })
+
+  return { kind: 'image', src: thumbUrl({ ref, w: 64, isBlurred: true }) }
 }
 
 /**
@@ -37,7 +56,11 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
   const version = viewedVersionOf(stack, viewed)
 
   return (
-    <MediaStage backdrop={backdrop} nav={props.nav} toolbar={props.toolbar}>
+    <MediaStage
+      backdrop={versionBackdrop(item, version) ?? backdrop}
+      nav={props.nav}
+      toolbar={props.toolbar}
+    >
       {isNil(version) && <HistoryModalContent item={item} onCancel={props.onCancel} />}
       {!isNil(version) && (
         <div data-version-stage={version.id} className="contents">

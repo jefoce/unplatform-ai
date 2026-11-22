@@ -8,6 +8,7 @@ import { LazyVideo } from '@/features/player/LazyVideo'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { MediaBox } from '@/ui/MediaBox'
 import { MediaImage } from '@/ui/MediaImage'
+import { recordZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import { AlphaChecker } from './AlphaChecker'
@@ -55,7 +56,11 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
   }
 
   return (
-    <ZoomLayer resetKey={version.id}>
+    <ZoomLayer
+      resetKey={version.id}
+      stateKey={recordZoomKey(recordId)}
+      aspect={versionAspect(version)}
+    >
       <MediaBox aspect={versionAspect(version)}>
         {version.hasAlpha && (
           <AlphaChecker className="absolute inset-0">

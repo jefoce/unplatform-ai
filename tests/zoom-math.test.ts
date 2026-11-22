@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  centerOf,
   clampOffset,
   clampScale,
   FIT_ZOOM,
+  isSameAspect,
+  restoreZoom,
   zoomAtPoint,
   type ZoomOffset,
   zoomTo,
@@ -70,6 +73,62 @@ describe('clampScale', () => {
     expect(clampScale(0.5, 8)).toBe(1)
     expect(clampScale(3, 8)).toBe(3)
     expect(clampScale(12, 8)).toBe(8)
+  })
+})
+
+describe('isSameAspect', () => {
+  it('treats unknown or close ratios as the same image shape', () => {
+    expect(isSameAspect(undefined, 4 / 3)).toBe(true)
+    expect(isSameAspect(1, 1.004)).toBe(true)
+    expect(isSameAspect(1, 1.02)).toBe(false)
+  })
+})
+
+describe('centerOf', () => {
+  it('reads the content point under the layer center', () => {
+    const center = centerOf({ scale: 2, offset: { x: -60, y: -150 } }, VIEW)
+
+    expect(center).toEqual({ x: 0.325, y: 0.5 })
+  })
+})
+
+describe('restoreZoom', () => {
+  it('keeps the pan when the ratio did not change', () => {
+    const saved = {
+      scale: 2,
+      offset: { x: -60, y: -150 },
+      aspect: 4 / 3,
+      view: VIEW,
+    }
+
+    expect(restoreZoom({ saved, view: VIEW, aspect: 4 / 3 })).toEqual({
+      scale: 2,
+      offset: { x: -60, y: -150 },
+      isAnimated: false,
+    })
+  })
+
+  it('keeps the same relative center when the ratio changed', () => {
+    const view = {
+      ...VIEW,
+      contentLeft: 250,
+      contentTop: 100,
+      contentWidth: 300,
+      contentHeight: 400,
+    }
+
+    const saved = {
+      scale: 2,
+      offset: { x: -60, y: -150 },
+      aspect: 4 / 3,
+      view: VIEW,
+    }
+
+    expect(restoreZoom({ saved, view, aspect: 3 / 4 })).toEqual({
+      scale: 2,
+      offset: { x: -150, y: -200 },
+      isAnimated: false,
+    })
   })
 })
 

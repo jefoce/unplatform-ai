@@ -1,4 +1,4 @@
-import { clamp } from 'lodash-es'
+import { clamp, isNil } from 'lodash-es'
 
 /** Translation of the content inside the zoom layer, in layer pixels. */
 export interface ZoomOffset {
@@ -27,6 +27,28 @@ export interface ZoomState {
   scale: number
   offset: ZoomOffset
   isAnimated: boolean
+}
+
+/**
+ * Zoom and pan kept while one record or preview item stays open.
+ */
+export interface ViewerZoom {
+  scale: number
+  offset: ZoomOffset
+  aspect?: number
+  view: ZoomView
+}
+
+interface RestoreZoomParams {
+  saved: ViewerZoom | undefined
+  view: ZoomView
+  aspect: number | undefined
+}
+
+interface OffsetForCenterParams {
+  view: ZoomView
+  scale: number
+  center: ZoomPoint
 }
 
 export const FIT_ZOOM: ZoomState = { scale: 1, offset: { x: 0, y: 0 }, isAnimated: true }
@@ -124,7 +146,9 @@ export function zoomTo(params: ZoomToParams): ZoomState {
   return { scale, offset, isAnimated }
 }
 
-/** Centers content smaller than the layer, keeps larger content inside it. */
+/**
+ * Centers content smaller than the layer, keeps larger content inside it.
+ */
 export function clampOffset(params: ClampOffsetParams): ZoomOffset {
   const { view, scale, offset } = params
 
@@ -143,5 +167,75 @@ export function clampOffset(params: ClampOffsetParams): ZoomOffset {
       scale,
       offset: offset.y,
     }),
+  }
+}
+
+/**
+ * True when two image ratios are close enough to keep the same pan.
+ */
+export function isSameAspect(left: number | undefined, right: number | undefined): boolean {
+  if (isNil(left) || isNil(right)) {
+    return true
+  }
+
+  return Math.abs(left - right) <= Math.max(left, right) * 0.005
+}
+
+/**
+ * Content point under the layer center, as a fraction of the content box.
+ */
+export function centerOf(zoom: Pick<ZoomState, 'scale' | 'offset'>, view: ZoomView): ZoomPoint {
+  const width = view.contentWidth * zoom.scale
+  const height = view.contentHeight * zoom.scale
+
+  if (width === 0 || height === 0) {
+    return { x: 0.5, y: 0.5 }
+  }
+
+  return {
+    x: (view.layerWidth / 2 - view.contentLeft - zoom.offset.x) / width,
+    y: (view.layerHeight / 2 - view.contentTop - zoom.offset.y) / height,
+  }
+}
+
+/**
+ * Offset that puts a content fraction back under the layer center.
+ */
+function offsetForCenter(params: OffsetForCenterParams): ZoomOffset {
+  const { view, scale, center } = params
+
+  return clampOffset({
+    view,
+    scale,
+    offset: {
+      x: view.layerWidth / 2 - view.contentLeft - center.x * view.contentWidth * scale,
+      y: view.layerHeight / 2 - view.contentTop - center.y * view.contentHeight * scale,
+    },
+  })
+}
+
+/**
+ * Keeps the pan when the ratio matches, otherwise recenters the same relative point.
+ */
+export function restoreZoom(params: RestoreZoomParams): ZoomState {
+  const { saved, view, aspect } = params
+
+  if (isNil(saved)) {
+    return FIT_ZOOM
+  }
+
+  const isAnimated = false
+  const hasShape = saved.view.contentWidth > 0 && saved.view.contentHeight > 0
+
+  if (isSameAspect(saved.aspect, aspect) || !hasShape) {
+    return { scale: saved.scale, offset: saved.offset, isAnimated }
+  }
+
+  const center = centerOf(saved, saved.view)
+
+  return {
+    scale: saved.scale,
+    offset: offsetForCenter({ view, scale: saved.scale, center }),
+    isAnimated,
   }
 }

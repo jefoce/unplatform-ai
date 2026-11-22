@@ -25,6 +25,9 @@ const inter = localFont({
   fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
 })
 
+const TOAST_CLASSES =
+  'flex w-full items-center gap-2.5 rounded-panel glass px-4 py-3 text-sm text-fg shadow-float linux:bg-page-2'
+
 const grotesk = localFont({
   src: './fonts/space-grotesk-latin-300-700.woff2',
   variable: '--font-space-grotesk',
@@ -79,7 +82,15 @@ export default async function RootLayout(props: RootLayoutProps) {
         </svg>
         {children}
         <div data-keep-panels>
-          <Toaster richColors theme="dark" />
+          <Toaster
+            theme="dark"
+            toastOptions={{
+              unstyled: true,
+              classNames: {
+                toast: TOAST_CLASSES,
+              },
+            }}
+          />
         </div>
       </body>
     </html>

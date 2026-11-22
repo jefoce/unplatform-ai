@@ -1,17 +1,27 @@
 'use client'
 
-import { type DragEvent, type ReactNode, useState } from 'react'
+import { type DragEvent, type ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { useViewerZoom } from './use-viewer-zoom'
 import { useZoomInput, useZoomRenderCount, useZoomView } from './use-zoom-layer'
 import { useZoomControls, useZoomPan } from './use-zoom-pan'
-import { FIT_ZOOM, type ZoomState } from './zoom-math'
 import { ZoomControls } from './ZoomControls'
 
 interface ZoomLayerProps {
   children: ReactNode
   resetKey: string
+
+  /**
+   * Shared slot for the zoom and pan, omitted for a throwaway layer.
+   */
+  stateKey?: string
+
+  /**
+   * Image width over height, used to decide when the pan resets.
+   */
+  aspect?: number
   maxScale?: number
 }
 
@@ -19,17 +29,13 @@ function handleDragStart(event: DragEvent<HTMLDivElement>) {
   event.preventDefault()
 }
 
-/** Optional zoom and pan for photo content, the rest of the stage stays put. */
+/**
+ * Optional zoom and pan for photo content, the rest of the stage stays put.
+ */
 export function ZoomLayer(props: ZoomLayerProps) {
-  const { children, resetKey, maxScale = 8 } = props
+  const { children, resetKey, stateKey, aspect, maxScale = 8 } = props
   const { layerRef, contentRef, view } = useZoomView(resetKey)
-  const [zoom, setZoom] = useState<ZoomState>(FIT_ZOOM)
-  const [lastResetKey, setLastResetKey] = useState(resetKey)
-
-  if (lastResetKey !== resetKey) {
-    setLastResetKey(resetKey)
-    setZoom(FIT_ZOOM)
-  }
+  const { zoom, setZoom } = useViewerZoom({ stateKey, resetKey, aspect, view })
 
   const pan = useZoomPan({ view, scale: zoom.scale, offset: zoom.offset, setZoom, contentRef })
 
@@ -59,6 +65,9 @@ export function ZoomLayer(props: ZoomLayerProps) {
     >
       <div
         ref={contentRef}
+        data-zoom-content=""
+        data-zoom-scale={zoom.scale}
+        data-zoom-offset={`${zoom.offset.x},${zoom.offset.y}`}
         style={{
           transform,
           transformOrigin: `${view.contentLeft}px ${view.contentTop}px`,

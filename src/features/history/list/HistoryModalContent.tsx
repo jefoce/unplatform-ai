@@ -12,6 +12,7 @@ import {
 } from '@/lib/feed/output-items'
 import { MediaBox } from '@/ui/MediaBox'
 import { MediaImage } from '@/ui/MediaImage'
+import { recordZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import { AlphaChecker } from './AlphaChecker'
@@ -87,7 +88,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
   }
 
   return (
-    <ZoomLayer resetKey={item.id}>
+    <ZoomLayer resetKey={item.id} stateKey={recordZoomKey(item.recordId)} aspect={aspectOf(item)}>
       <MediaBox aspect={aspectOf(item)}>
         {item.hasAlpha && (
           <AlphaChecker className="absolute inset-0">

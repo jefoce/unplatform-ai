@@ -104,4 +104,22 @@ describe('edit compare', () => {
     expect(screen.getByText('V1 · Original')).toBeDefined()
     expect(document.querySelectorAll('[data-compare-pane]').length).toBe(2)
   })
+
+  it('backs each pane with its own blurred version thumb', () => {
+    const selection = compareSelection(STACK, 'root')
+
+    if (selection === null) {
+      throw new Error('compare selection missing')
+    }
+
+    render(<CompareOverlay recordId="record-1" mode="root" selection={selection} />)
+
+    const sources = [...document.querySelectorAll('[data-compare-pane]')].map((pane) => {
+      return pane.querySelector('img[src*="blur=1"]')?.getAttribute('src') ?? ''
+    })
+
+    expect(sources).toHaveLength(2)
+    expect(sources[0]).toContain(THIRD_ID)
+    expect(sources[1]).toContain(ROOT_ID)
+  })
 })

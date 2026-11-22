@@ -143,12 +143,13 @@ export function HistoryModal(props: HistoryModalProps) {
       label="Item details"
       backdropClassName="bg-scrim"
       showClose
-      className="h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden bg-page-2 p-3"
+      className="h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden glass p-3 linux:bg-page-2"
     >
       {!isNil(item) && (
         <div ref={scopeRef} className="flex h-full min-h-0 flex-col gap-3 compact:flex-row">
           <div className="flex min-h-[50vh] min-w-0 flex-1 compact:min-h-0">
             <HistoryModalMedia
+              key={item.id}
               item={item}
               nav={nav}
               toolbar={recordToolbar({ item, render: props.toolbar, isSelecting })}

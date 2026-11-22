@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { clearViewerZooms } from '@/ui/zoom-store'
 
 /** Upload item plus a read-only ref for files not linked yet. */
 export interface PreviewItem extends UploadItem {
@@ -59,6 +60,7 @@ export const usePreviewStore = create<PreviewState>((set) => {
       })
     },
     close: () => {
+      clearViewerZooms()
       set({ request: null })
     },
     refresh: () => {

@@ -9,6 +9,7 @@ import type { SeekKeys } from '@/features/player/use-player-input'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { MediaBox } from '@/ui/MediaBox'
 import { MediaImage } from '@/ui/MediaImage'
+import { previewZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import type { PreviewItem } from './preview-store'
@@ -100,7 +101,7 @@ export function PreviewBody(props: PreviewBodyProps) {
   }
 
   return (
-    <ZoomLayer resetKey={item.id}>
+    <ZoomLayer resetKey={item.id} stateKey={previewZoomKey(item.id)} aspect={aspect}>
       <MediaBox aspect={aspect}>
         <MediaImage src={src} alt={item.originalName} fit="contain" onLoad={handleImageLoad} />
       </MediaBox>

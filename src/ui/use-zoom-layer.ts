@@ -167,7 +167,9 @@ export function useZoomView(resetKey: string) {
   return { layerRef, contentRef, view }
 }
 
-/** Wheel and keyboard zoom, with wheel painted per frame and committed once quiet. */
+/**
+ * Wheel and keyboard zoom, with wheel painted per frame and committed once quiet.
+ */
 export function useZoomInput(params: UseZoomInputParams): void {
   const { layerRef, contentRef, dragRef, view, zoom, maxScale, setZoom } = params
   const previewRef = useRef<ZoomState | undefined>(undefined)

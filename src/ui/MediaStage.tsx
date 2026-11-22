@@ -40,10 +40,11 @@ interface MediaStageProps {
  */
 export function MediaStage(props: MediaStageProps) {
   const { backdrop, children, nav, toolbar } = props
+  const backdropKey = backdrop.kind === 'image' ? backdrop.src : backdrop.seed
 
   return (
     <div className="group/stage relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl">
-      <div className="pointer-events-none absolute inset-0 -z-10">
+      <div data-stage-backdrop={backdropKey} className="pointer-events-none absolute inset-0 -z-10">
         {backdrop.kind === 'image' && (
           <RetryImage
             src={backdrop.src}
