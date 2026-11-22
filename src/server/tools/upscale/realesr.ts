@@ -1,6 +1,5 @@
 import 'server-only'
 
-import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
@@ -13,16 +12,6 @@ import { modelMissingError } from '@/core/tools/tool-types'
 
 import { globalState } from '../../global-state'
 import type { TileExecutor } from './engine'
-
-// The compiled route moves under .next, so resolve from the server root instead.
-const WORKER_FILE = path.join(
-  process.cwd(),
-  'src',
-  'server',
-  'tools',
-  'upscale',
-  'session-worker.mjs',
-)
 
 const SessionResultSchema = z.object({
   type: z.literal('result'),
@@ -94,7 +83,7 @@ function takePending(state: SessionState, id: number | null): PendingTile | unde
 }
 
 function spawnSessionWorker(): Worker {
-  return new Worker(WORKER_FILE)
+  return new Worker(new URL('./session-worker.mjs', import.meta.url))
 }
 
 function createSessionClient(spawn: () => Worker, modelPath: string): SessionClient {

@@ -1,6 +1,5 @@
 import 'server-only'
 
-import path from 'node:path'
 import { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
@@ -13,15 +12,6 @@ import { modelMissingError } from '@/core/tools/tool-types'
 
 import { globalState } from '../../global-state'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
-
-const WORKER_FILE = path.join(
-  process.cwd(),
-  'src',
-  'server',
-  'tools',
-  'matting',
-  'session-worker.mjs',
-)
 
 const SessionResultSchema = z.object({
   type: z.literal('result'),
@@ -97,7 +87,7 @@ function toError(value: unknown): Error {
 }
 
 function spawnSessionWorker(): Worker {
-  return new Worker(WORKER_FILE)
+  return new Worker(new URL('./session-worker.mjs', import.meta.url))
 }
 
 function createWorkerChannel(

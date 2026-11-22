@@ -1,6 +1,5 @@
 import 'server-only'
 
-import path from 'node:path'
 import { type Transferable, Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
@@ -9,15 +8,6 @@ import { z } from 'zod'
 import { SEGMENT_MODEL_SIDE_PX, SEGMENT_SESSION_IDLE_MS } from '@/core/constants'
 
 import { globalState } from '../../global-state'
-
-const WORKER_FILE = path.join(
-  process.cwd(),
-  'src',
-  'server',
-  'tools',
-  'segment',
-  'session-worker.mjs',
-)
 
 const EmbeddingReplySchema = z.object({
   dims: z.array(z.number().int().positive()).length(4),
@@ -223,7 +213,7 @@ function trackWorker(worker: Worker): SendRequest {
 
 export function createSam2Client(params: Sam2ClientParams): Sam2Client {
   const { encoderPath, decoderPath, spawn } = params
-  let worker = new Worker(WORKER_FILE)
+  let worker = new Worker(new URL('./session-worker.mjs', import.meta.url))
 
   if (!isNil(spawn)) {
     worker = spawn()
