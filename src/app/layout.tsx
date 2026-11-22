@@ -26,7 +26,7 @@ const inter = localFont({
 })
 
 const TOAST_CLASSES =
-  'flex w-full items-center gap-2.5 rounded-panel glass px-4 py-3 text-sm text-fg shadow-float linux:bg-page-2'
+  'flex w-full items-center gap-2.5 rounded-panel glass [--glass-tint:var(--color-toast)] px-4 py-3 text-sm text-fg shadow-float linux:bg-page-2'
 
 const grotesk = localFont({
   src: './fonts/space-grotesk-latin-300-700.woff2',

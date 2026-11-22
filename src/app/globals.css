@@ -32,8 +32,9 @@
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
-  --color-glass: #23262abf; /* Full tint */
-  --color-glass-light: #23262a80; /* Light tint, subtler than Full */
+  --color-glass: #23262acc; /* Full tint, 80% plus blur */
+  --color-glass-light: #23262ae0; /* Light tint, 88% */
+  --color-toast: #23262af2; /* toast surface, readable over any content */
   --color-solid-overlay: #23262a; /* opaque control on Linux */
   --color-solid-pill: #131517; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
