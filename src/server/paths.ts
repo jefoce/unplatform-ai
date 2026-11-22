@@ -25,26 +25,26 @@ function storageRoot(): string {
   return path.resolve(envRoot)
 }
 
-const LOGS_DIR = path.join(STORAGE_ROOT, 'logs')
+const LOGS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'logs')
 
-export const LOCK_FILE = path.join(STORAGE_ROOT, 'server.lock')
-export const DOWNLOADS_DIR = path.join(STORAGE_ROOT, 'downloads')
-export const IMAGES_DIR = path.join(STORAGE_ROOT, 'images')
-export const UPLOADS_DIR = path.join(STORAGE_ROOT, 'uploads')
+export const LOCK_FILE = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'server.lock')
+export const DOWNLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'downloads')
+export const IMAGES_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'images')
+export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'uploads')
 
 /**
  * Scratch files for uploads and probes.
  * Never served.
  */
-export const STORAGE_TMP_DIR = path.join(STORAGE_ROOT, 'tmp')
-export const DATA_DIR = path.join(STORAGE_ROOT, 'data')
-export const TOOLS_DIR = path.join(STORAGE_ROOT, 'tools')
-export const MODELS_DIR = path.join(STORAGE_ROOT, 'models')
-export const EDITS_DIR = path.join(STORAGE_ROOT, 'edits')
+export const STORAGE_TMP_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'tmp')
+export const DATA_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'data')
+export const TOOLS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'tools')
+export const MODELS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'models')
+export const EDITS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'edits')
 
-export const CACHE_DIR = path.join(STORAGE_ROOT, '.cache')
-export const THUMBS_DIR = path.join(STORAGE_ROOT, '.cache', 'thumbs')
-export const COMPAT_DIR = path.join(STORAGE_ROOT, '.cache', 'compat')
+export const CACHE_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache')
+export const THUMBS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache', 'thumbs')
+export const COMPAT_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache', 'compat')
 export const FOLDERS_FILE = path.join(DATA_DIR, 'folders.json')
 export const CLEANUP_QUEUE_FILE = path.join(DATA_DIR, 'cleanup-queue.json')
 
