@@ -238,7 +238,7 @@ To record a model file:
 | `E2E_SLOW_MEDIA_MS` | Holds `/api/media` responses for the thumb-first paint e2e check |
 | `E2E` | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs |
 | `WRITE_IMAGE_PRICE_FIXTURE` | `1` rewrites the image price fixture during the drift test |
-| `FFMPEG_PATH` | ffmpeg binary for the dev server and smoke runs |
+| `FFMPEG_PATH` | ffmpeg binary for the dev server, smoke runs and sandbox test runs |
 | `SMOKE_APP` | Built app the smoke test extracts, default the newest `src-tauri/target/{release,cargo/release}/bundle/macos` app |
 | `SMOKE_STAGED` | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app |
 | `APP_ORIGIN` | Origin used by mock remote links |
@@ -262,6 +262,10 @@ pnpm vitest
 ```
 
 `tests/docs.test.ts` checks the README status table, the architecture models and bounds tables, every guide image on disk, both guides linked from the README and from the app, the R2 guide numbers, the app strings quoted in the guides, the trademark disclaimer, and that relative doc links exist. `tests/docs-images.test.ts` keeps the R2 guide images in reading order. `tests/provider-links.test.ts` checks every provider link against the opener allowlist in `src-tauri/capabilities/default.json`.
+
+In the opencode sandbox the `ffmpeg-static` postinstall download is blocked, so media tests need a system binary: `FFMPEG_PATH=/opt/homebrew/bin/ffmpeg pnpm vitest run`. If the `prettier` bin cannot spawn, run it through node: `node node_modules/prettier/bin/prettier.cjs --check .`.
+
+`tests/e2e/cases/landmarks.mjs` pins the box of each `data-landmark` element. After an intentional toolbar change, record the fixture again at every width: `E2E_RECORD=1 E2E_CDP_PORT=9222 node tests/e2e/run.mjs --case=landmarks --width=1280,1728,2560`. Commit the updated `tests/fixtures/landmarks.json`.
 
 ## 10. Lint and dead code
 

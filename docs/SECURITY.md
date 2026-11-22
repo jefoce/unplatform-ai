@@ -13,6 +13,7 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | Custom endpoint tokens | Same keychain or `secrets.json` entry as keys, one compact JSON map `CUSTOM_ENDPOINT_TOKENS` |
 | Prompts and media | `~/.unplatform-ai` and requests to OpenRouter or R2 |
 | Generated videos | `~/.unplatform-ai/downloads` |
+| Mask PNGs | `~/.unplatform-ai/masks` for the prompt draft and `edits/<record-id>/` for version masks, app-owned files |
 
 ## 3. Threats and controls
 
@@ -36,6 +37,8 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | Remote media links leak | Presigned links are short lived and scoped to one object, 2 h by default |
 
 The webview never receives key material. In desktop mode the Node server asks the Rust shell for secrets over stdin/stdout, so keychain calls happen in the signed app process.
+
+The mask PNGs under `STORAGE_ROOT/masks` and `edits/<record-id>/` are local app-owned files, readable only through the local API. A guide image is rendered from the user's own source image and masks. Neither leaves the device except as part of a generation the user asked for, where the guide goes to the chosen provider as one reference and a native mask goes with the source.
 
 The app CSP is built once in `src/lib/csp.ts` (`buildAppCsp`). `src/proxy.ts` attaches it with a fresh nonce per document, and `tauri.conf.json` repeats the same policy for the splash page.
 

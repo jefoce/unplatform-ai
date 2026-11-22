@@ -10,14 +10,19 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Remove the background with RMBG-1.4 and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 masks and 50 undo steps, cut out, or export the mask as PNG.
+- Generate from a mask. Paint one or more numbered regions on an image, link reference pictures to each region, and the result blends back into the source. The raw model output stays one toggle away.
+- A mask draft survives a reload. If its file is gone, mask mode clears with a message.
 - Send a mask to a ComfyUI workflow that includes UPAI Mask. Run with picks the model and takes an optional prompt, and the mask uploads with the job.
 - Every tool result joins one version stack on the card. Choose the cover, branch three levels deep, hold `\` to compare with the parent or `Shift+\` with the original, export every version, or save one as a new card.
 - Built-in models install on first use into the app data folder. The dialog shows progress and resumes a failed download from the bytes on disk. Settings > Storage lists each model with its size, state and a Delete button.
 - Every tool offers Fast, Balanced and Anime model tiers where the role has them. Pick a tier in the tool panel, download it inline, and the run sends that model id. Custom ComfyUI engines stay in the same picker.
-- A Glass setting with Full, Light and Off. Light is the default.
+- A Glass setting with Full, Light and Off. Full is the default.
 
 ### Changed
 
+- Glass tints are stronger: Light at 88% and Full at 80%.
+- Every border is solid. Dashed and dotted empty states are gone.
+- The preview keeps its zoom and pan when you switch versions, and each compare pane shows its own backdrop.
 - Full glass drops to Light when frames run slow, and Linux offers Light and Off only.
 - The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take about 321 MiB together once downloaded.
 - The docs cover the tools, the model downloads and the version stack.
@@ -25,6 +30,12 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 ### Fixed
 
 - Installing a built-in model works again instead of failing with a bare `Not Found`. A missing download route now says to restart the app.
+- The reference picker is disabled while mask mode is on, with a hint to close the mask editor.
+- A mask draft reloads after a restart. A missing draft file clears mask mode instead of leaving an empty result.
+- Version thumbnails show the source image behind a mask edit.
+- Remove background reads the mask at the model's own input size, so the cutout covers the whole image.
+- Dragging a box selects that box for segmentation instead of a single point.
+- A model file hosted on a GitHub release asset downloads again.
 
 ## 0.5.2 - 2026-11-19
 

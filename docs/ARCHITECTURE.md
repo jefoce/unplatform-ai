@@ -147,6 +147,8 @@ The manifest `src/core/models/builtin-models.ts` pins one `.tar.zst` archive per
 
 `stack.json` holds `recordId`, `coverId` and `versions`. Each version has `id`, `parentId`, `toolId`, `file`, `width`, `height`, `hasAlpha`, `masks`, `label`, `status`, `error` and `createdAt`. Version files and their masks sit beside the stack. The record carries only `edits`: `count`, `coverId` and `hasAlpha`. The feed reads that summary, so a card shows the cover and the version count without opening the stack. A stack change writes the summary under the record lock.
 
+Every writer calls `appendEditVersion`, which reads, patches and saves one stack under `withLock(recordId)` and seeds a missing stack from the root version. A parent id that is not already a version falls back to the cover, so a stale `fromVersionId` never forks. `detach` copies one completed version into a new image record with a single `Original` version and leaves the source stack alone.
+
 ### Custom endpoints (`data/endpoints.json`)
 
 | Field | Meaning | Writer |
@@ -524,6 +526,10 @@ Custom adapter errors keep the raw `upai:<code>: <message>` line. `src/core/pres
 
 The built-in runner holds `TOOL_LOCAL_PARALLEL` = 1 through the `toolLocal` limiter. It sets `running`, calls the role runner, then sets `saving`, stores `outputs` and completes. A rejected runner stores `failed` with the message. The custom runner submits one upai/1 job, polls every 2 s, downloads the result from the endpoint origin and saves it as a new edit version.
 
+### ONNX workers
+
+Matting, segment and upscale share `src/server/tools/onnx/worker-core.mjs`. `startWorker` opens the role's sessions, reuses them while the model list is unchanged, posts each reply with its transferable buffer and releases every session after `DEFAULT_IDLE_MS` = 300000 ms idle. A create or first-run failure retries once on CPU. Each role owns only `preprocess.mjs`: the input tensor, the message types and the result decode. Matting handles `describe` and `mask`, segment `encode` and `decode`, and upscale `run`. `session-worker.mjs` is a one-line `startWorker` call, and `session.mjs` holds the shared session options and `modelInputSize`.
+
 ### Model store and the download state machine
 
 The view is `absent`, `downloading`, `verifying`, `installed` or `failed`. `queueModelDownload` returns at once and runs one download at a time through the `modelDownload` limiter. Before the first byte the server requires twice the total model bytes free on the models disk. Each file checks its pinned size, resumes a `.part` with a range request, streams through sha256, then renames the file into place. Cancel aborts the request and removes the part file. A failure stores a `kind` (`no-space`, `network`, `checksum`, `host` or `file`) and a plain message.
@@ -532,10 +538,18 @@ The download is skipped when every file already has its pinned size. Deleting a 
 
 ### Mask set
 
-The editor keeps at most `MASK_LIMIT` = 8 masks, one per chip color, and `MASK_SET_CACHE_LIMIT` = 4 version sets in memory. A mask set is a list of PNG refs on the edit version. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each slot as `<version>-mask-<n>.png`. The combined mask is the per-pixel maximum across slots. Undo keeps `MASK_UNDO_STEPS` = 50 steps.
+The editor keeps at most `MASK_LIMIT` = 8 masks, one per chip color, and `MASK_SET_CACHE_LIMIT` = 4 version sets in memory. A mask set is a list of PNG refs on the edit version. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each slot as `<version>-mask-<n>.png`. The combined mask is the per-pixel maximum across slots. Undo keeps `MASK_UNDO_STEPS` = 50 steps. A prompt box draft is written as app-owned PNGs under `STORAGE_ROOT/masks/<uuid>.png` and referenced by id, so a reload restores the pixels. A missing file clears mask mode with a message.
 
 `Apply` saves the set, hands it to the prompt box MASK ref and closes. `mask_apply` (Run with) composes the mask into a new version with the mask as alpha, writes the PNG and its mask beside the stack, makes the new version the cover and refreshes the record summary.
+
+The toolbar offers segment, brush, erase and hand. Hand pans the canvas without painting. Refine grows, shrinks or feathers every mask by `MASK_GROW_STEP_PX` = 2 and `MASK_FEATHER_STEP_PX` = 4 per click.
 
 The brush paints on a display-size canvas during the stroke, with dabs every quarter of the radius and the stamp capped at 512 screen px. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask before the canvas swaps and redraws.
 
 Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `SEGMENT_SESSION_IDLE_MS` = 5 min.
+
+### Mask-guided edits
+
+A mask-capable preset takes native masks or the guide. `maskTransportFor` picks native when the preset sends a mask field, otherwise guide. A native run sends the stored mask PNGs with the source. A guide run renders a guide image from the source and each mask, dims the area outside the masks to 30%, outlines each region in its chip color with a 2 px edge and numbers it, then sends it in one reference slot right after the source. The prompt lists each numbered region with the references linked to it. The result is composited back through the mask with `MASK_COMPOSITE_FEATHER_PX` = 3 at the edge. The source card gets the composited version plus a hidden full model output behind Show full model output, and the generated card shows the composited image.
+
+The primary image comes from the shared picker with `single: true`, which caps the upload tab at one file and turns off multi-select.

@@ -730,6 +730,54 @@ Why: u2net takes a fixed `[1,3,320,320]` input and ISNet a fixed `[1,3,1024,1024
 
 Also on 2026-11-21: CoreML cannot build the u2net graph (`model_builder.cc:1129 SaveModel Saving the CoreML model failed`). Every worker creates its session with the preferred provider list and falls back to CPU once, on a create failure or a first-run failure. The worker logs one line with the model id and the provider that failed, and reports the provider it actually used. Matting, upscale and the SAM encoder share that path.
 
+## 2026-11-22 - The brush paints at display size and commits once
+
+Decision: the live stroke draws dabs on a display-size canvas. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask once before the display canvas redraws.
+
+Why: a full-size raster on every pointer move drops frames on large images and misses dabs between frames. A display-size stroke keeps the pointer at frame rate, and the worker keeps the commit off the UI thread. Dabs land every quarter of the radius and the screen stamp caps at 512 px.
+
+Rejected: repainting the full mask on every move, which stutters and leaves the mask behind the pointer.
+
+## 2026-11-22 - Models without native masks get a guide image and a composite
+
+Decision: a preset that cannot take a mask field gets a guide image. The server dims the source outside the painted regions to 30%, outlines each region in its chip color with a 2 px edge and numbers it, then sends the guide as one reference. The model edits the numbered areas and the server composites the result back through the mask with `MASK_COMPOSITE_FEATHER_PX` = 3.
+
+Why: most chat-style image models have no mask input. The guide plus composite gives the same change-only-here control with one extra reference slot and keeps the source pixels outside the mask. Native models still receive the masks directly.
+
+Rejected: sending the bare mask, which the model ignores, and letting the model return the whole image redrawn.
+
+## 2026-11-22 - A mask-guided result lands on the stack, not on a copied card
+
+Decision: the composite is saved once. The generation card shows the composite output, and the source card gets the same composite as a stack version plus the unblended model output as a hidden version behind Show full model output. No extra card or file is made for the source.
+
+Why: the version stack already holds every edit of a record. A copied card would split the chain and show the same image twice. The hidden version keeps the raw output reachable without cluttering the strip.
+
+Rejected: a copied card that points at the same file, and a stack version that hides the raw output for good.
+
+## 2026-11-22 - Glass tints shift to 88% Light and 80% Full
+
+Decision: `--color-glass-light` is `#23262ae0` at 88% and `--color-glass` is `#23262acc` at 80%.
+
+Why: over video the earlier tints were too thin and the type lost contrast. Full carries the blur, so it needs slightly less tint than Light, which runs without blur on Linux and Off.
+
+Rejected: one tint for both levels, which made Light muddy and Full washed out.
+
+## 2026-11-22 - Borders stay solid
+
+Decision: no dashed or dotted borders anywhere. `local/no-dashed-borders` fails `className` text that contains `dashed` or `dotted`. Empty slots use a solid 1px border or the glass control fill.
+
+Why: dashed borders read as a placeholder bug next to the glass system, and a solid line keeps the control tiers consistent. A lint rule stops the next empty state from bringing them back.
+
+Rejected: a one-off cleanup that drifts back with the next empty state.
+
+## 2026-11-22 - Mask mode reuses the normal picker
+
+Decision: the mask primary image opens the same picker as the rest of the app, with `single: true`. The picker gets no mask branches. `single` caps the upload tab at one file and turns off multi-select.
+
+Why: the picker was forked into a mask copy and drifted from the 0.5.2 behavior. One option keeps both paths on the same tiles, tabs and actions, so a picker fix reaches mask mode for free.
+
+Rejected: a separate mask picker, which needed its own parity fixes every round.
+
 ## Deferred on purpose
 
 | Item | Why not now | Bring it back when |
