@@ -2,10 +2,7 @@
 
 import { create } from 'zustand'
 
-import type {
-  MaskEditorGenerate,
-  MaskEditorOpenRequest,
-} from '@/features/shared/mask-editor-request'
+import type { MaskEditorOpenRequest } from '@/features/shared/mask-editor-request'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 export interface MaskEditorRequest {
@@ -15,7 +12,6 @@ export interface MaskEditorRequest {
   src: string
   width: number
   height: number
-  generate: MaskEditorGenerate | null
   maskRefs?: string[]
 }
 
@@ -51,7 +47,6 @@ function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorReques
     src: item.mediaSrc,
     width: item.width ?? 1,
     height: item.height ?? 1,
-    generate: null,
   }
 }
 
@@ -70,7 +65,6 @@ export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
     src: request.src,
     width: request.size.width,
     height: request.size.height,
-    generate: request.generate,
     maskRefs: request.maskRefs ?? [],
   })
 }

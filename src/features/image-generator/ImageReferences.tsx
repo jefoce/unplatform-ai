@@ -11,9 +11,7 @@ import { requestMaskEditor } from '@/features/shared/mask-editor-request'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
 
-import { submitMaskGeneration } from './image-submit'
 import { ImageReferenceItem } from './ImageReferenceItem'
-import { currentImagePreset, imageMaskGenerateReason } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 
@@ -24,21 +22,16 @@ interface ImageReferencesProps {
 interface OpenMaskTargetParams {
   uploadId: string
   upload: UploadItem
-  presetId: string
   maskFiles: string[]
 }
 
 function openMaskTarget(params: OpenMaskTargetParams): void {
-  const { uploadId, upload, presetId, maskFiles } = params
+  const { uploadId, upload, maskFiles } = params
 
   requestMaskEditor({
     uploadId,
     src: mediaUrl(`uploads/${uploadId}`),
     size: { width: upload.width ?? 1, height: upload.height ?? 1 },
-    generate: {
-      reason: imageMaskGenerateReason(currentImagePreset(presetId)),
-      onGenerate: submitMaskGeneration,
-    },
     maskRefs: maskFiles.map(maskFileUrl),
   })
 }
@@ -58,10 +51,6 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   const references = useImageGeneratorStore((state) => {
     return state.references
-  })
-
-  const presetId = useImageGeneratorStore((state) => {
-    return state.presetId
   })
 
   const maskPrimaryImageId = useImageGeneratorStore((state) => {
@@ -98,7 +87,6 @@ export function ImageReferences(props: ImageReferencesProps) {
     openMaskTarget({
       uploadId: maskPrimaryImageId,
       upload: maskUpload,
-      presetId,
       maskFiles: useImageGeneratorStore.getState().maskFiles,
     })
   }

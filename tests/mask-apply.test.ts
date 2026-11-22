@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, mkdtemp, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -148,32 +148,18 @@ beforeAll(async () => {
   await saveImage(imageRecord({ recordId, outputId, file: sourceName, width, height }))
 })
 
-async function alphaOf(file: string): Promise<number[]> {
-  const raw = await sharp(await readFile(path.join(ROOT, 'edits', recordId, file)))
-    .ensureAlpha()
-    .raw()
-    .toBuffer()
-
-  const values: number[] = []
-
-  for (let index = 3; index < raw.length; index += 4) {
-    values.push(raw[index] ?? 0)
-  }
-
-  return values
-}
-
 describe('POST /api/tools/mask', () => {
-  it('creates a new alpha edit version', async () => {
+  it('attaches the mask set to the root version without adding a version', async () => {
     const mask = maskValues()
 
     const response = await POST(
-      request({ recordId, versionId: outputId, mask: await maskDataUrl(mask) }),
+      request({ recordId, versionId: null, masks: [await maskDataUrl(mask)] }),
     )
 
-    const body = (await response.json()) as { versionId: string }
+    const body = (await response.json()) as { maskRefs: string[] }
 
-    expect(response.status).toBe(201)
+    expect(response.status).toBe(200)
+    expect(body.maskRefs.length).toBe(1)
 
     const stack = await readEditStack(recordId)
 
@@ -181,17 +167,8 @@ describe('POST /api/tools/mask', () => {
       throw new Error('Edit stack was not created')
     }
 
-    const version = stack.versions.at(1)
-
-    if (isNil(version)) {
-      throw new Error('Mask version was not created')
-    }
-
-    expect(stack.versions.length).toBe(2)
-    expect(stack.coverId).toBe(body.versionId)
-    expect(version.hasAlpha).toBe(true)
-    expect(version.masks?.length).toBe(1)
-    expect(version.label).toBe('Mask edit')
+    expect(stack.versions.length).toBe(1)
+    expect(stack.versions[0]?.masks).toEqual(body.maskRefs)
 
     const record = await loadImage(recordId)
 
@@ -199,22 +176,7 @@ describe('POST /api/tools/mask', () => {
       throw new Error('Image record was not found')
     }
 
-    expect(record.edits?.count).toBe(2)
-    expect(record.edits?.hasAlpha).toBe(true)
-  })
-
-  it('writes the mask into the version alpha', async () => {
-    const mask = maskValues()
-
-    const response = await POST(
-      request({ recordId, versionId: outputId, mask: await maskDataUrl(mask) }),
-    )
-
-    const body = (await response.json()) as { versionId: string }
-    const alpha = await alphaOf(`${body.versionId}.png`)
-
-    expect(response.status).toBe(201)
-    expect(alpha).toEqual(Array.from(mask))
+    expect(record.edits?.count).toBe(1)
   })
 
   it('rejects a mask with the wrong size', async () => {
@@ -227,8 +189,8 @@ describe('POST /api/tools/mask', () => {
     const response = await POST(
       request({
         recordId,
-        versionId: outputId,
-        mask: `data:image/png;base64,${png.toString('base64')}`,
+        versionId: null,
+        masks: [`data:image/png;base64,${png.toString('base64')}`],
       }),
     )
 
@@ -239,8 +201,8 @@ describe('POST /api/tools/mask', () => {
     const response = await POST(
       request({
         recordId: randomUUID(),
-        versionId: randomUUID(),
-        mask: await maskDataUrl(maskValues()),
+        versionId: null,
+        masks: [await maskDataUrl(maskValues())],
       }),
     )
 

@@ -1,15 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
 import type { MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditTool } from './mask-editor-types'
-import { useMaskCutout } from './use-mask-cutout'
+import { useMaskApply } from './use-mask-apply'
 import { useMaskEditorSettings } from './use-mask-editor-settings'
 import { useMaskExport } from './use-mask-export'
-import { useMaskGenerate } from './use-mask-generate'
 import { useMaskHistory } from './use-mask-history'
 import { useMaskKeys } from './use-mask-keys'
 import { useMaskOperations } from './use-mask-operations'
@@ -18,11 +17,60 @@ import { useMaskSet } from './use-mask-set'
 import { useMaskTarget } from './use-mask-target'
 import { useRunWith } from './use-run-with'
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+
+  const tagName = target.tagName.toUpperCase()
+
+  return target.isContentEditable || tagName === 'INPUT' || tagName === 'TEXTAREA'
+}
+
 /**
- * Full-resolution mask state, undo, keys, segment prompts and the cut-out request.
+ * Tracks Space as a temporary hand tool while the editor is open.
+ */
+function useSpacePan(isOpen: boolean): boolean {
+  const [isSpaceDown, setIsSpaceDown] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    const handleDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || isTypingTarget(event.target)) {
+        return
+      }
+
+      event.preventDefault()
+      setIsSpaceDown(true)
+    }
+
+    const handleUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+        setIsSpaceDown(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleDown)
+    window.addEventListener('keyup', handleUp)
+
+    return () => {
+      window.removeEventListener('keydown', handleDown)
+      window.removeEventListener('keyup', handleUp)
+      setIsSpaceDown(false)
+    }
+  }, [isOpen])
+
+  return isSpaceDown
+}
+
+/**
+ * Full-resolution mask state, undo, keys, segment prompts and the apply request.
  */
 export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorState {
-  const { target, size, versions, isLoading, mutate } = useMaskTarget(request)
+  const { target, size, versions, isLoading } = useMaskTarget(request)
   const history = useMaskHistory(size ?? { width: 0, height: 0 })
   const maskSet = useMaskSet({ target, size, history })
 
@@ -32,14 +80,6 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     height: target?.height ?? 0,
     activeId: maskSet.activeId,
     onMask: history.commit,
-  })
-
-  const cutout = useMaskCutout({
-    target,
-    masks: maskSet.masks,
-    hasContent: maskSet.hasContent,
-    save: maskSet.save,
-    mutate,
   })
 
   const runWith = useRunWith({ target, hasMasks: maskSet.hasContent })
@@ -52,21 +92,17 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
 
   const operations = useMaskOperations({ history, target })
   const [tool, setTool] = useState<MaskEditTool>('brush')
+  const isSpaceDown = useSpacePan(!isNil(request))
   const view = maskViewOf(target)
 
   const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
     useMaskEditorSettings(request)
 
-  const generate = useMaskGenerate({
-    request,
+  const apply = useMaskApply({
     target,
     masks: maskSet.masks,
-    hasContent: maskSet.hasContent,
+    save: maskSet.save,
   })
-
-  const onCutout = () => {
-    void cutout.onCutout()
-  }
 
   useMaskKeys({
     isOpen: !isNil(request),
@@ -83,7 +119,6 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     history,
     maskSet,
     segment,
-    cutout,
     maskExport,
     runWith,
     operations,
@@ -92,15 +127,11 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     hardness,
     isLoading,
     versions,
-    isGeneratorMode: generate.isGeneratorMode,
-    generateReason: generate.generateReason,
-    canGenerate: generate.canGenerate,
-    isGenerating: generate.isGenerating,
-    onGenerate: generate.onGenerate,
+    isPanMode: tool === 'hand' || isSpaceDown,
+    apply,
     onToolChange: setTool,
     onRadiusChange,
     onHardnessChange,
     onSelectVersion,
-    onCutout,
   })
 }

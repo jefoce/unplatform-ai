@@ -44,7 +44,7 @@ interface AlphaAtParams {
   hardness: number
 }
 
-function alphaAt(params: AlphaAtParams): number {
+export function maskStampAlpha(params: AlphaAtParams): number {
   const { distance, radius, hardness } = params
 
   if (distance >= radius) {
@@ -67,7 +67,7 @@ function buildStamp(params: MaskStampParams): MaskStamp {
 
   for (let y = 0; y < side; y += 1) {
     for (let x = 0; x < side; x += 1) {
-      alpha[y * side + x] = alphaAt({
+      alpha[y * side + x] = maskStampAlpha({
         distance: Math.hypot(x - radius, y - radius),
         radius,
         hardness,

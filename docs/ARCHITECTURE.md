@@ -410,7 +410,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MAX_REQUEST_MB` | 64 | Total encoded request cap |
 | `MAX_UPLOAD_BYTES` | 67108864 | Multipart request cap |
 | `MAX_UPLOAD_FILES` | 20 | Files accepted in one multipart upload |
-| `MASK_BRUSH_MAX_RADIUS_PX` | 300 | Largest mask brush radius |
+| `MASK_BRUSH_MAX_RADIUS_PX` | 512 | Largest mask brush radius |
 | `MASK_BRUSH_MIN_RADIUS_PX` | 1 | Smallest mask brush radius |
 | `MASK_STAMP_CACHE_LIMIT` | 24 | Brush stamps kept in the raster cache |
 | `MASK_FEATHER_MAX_PX` | 32 | Largest feather radius |
@@ -529,10 +529,12 @@ The view is `absent`, `downloading`, `verifying`, `installed` or `failed`. `queu
 
 The download is skipped when every file already has its pinned size. Deleting a model removes its revision folder and returns the view to `absent`.
 
-### Mask set and cut-out
+### Mask set
 
 The editor keeps at most `MASK_LIMIT` = 8 masks, one per chip color, and `MASK_SET_CACHE_LIMIT` = 4 version sets in memory. A mask set is a list of PNG refs on the edit version. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each slot as `<version>-mask-<n>.png`. The combined mask is the per-pixel maximum across slots. Undo keeps `MASK_UNDO_STEPS` = 50 steps.
 
-`mask_apply` and cut-out compose the mask into a new version. `keep` uses the mask as alpha. `cutout` inverts it, so the selected area becomes transparent. Both write the PNG and its mask beside the stack, make the new version the cover and refresh the record summary.
+`Apply` saves the set, hands it to the prompt box MASK ref and closes. `mask_apply` (Run with) composes the mask into a new version with the mask as alpha, writes the PNG and its mask beside the stack, makes the new version the cover and refreshes the record summary.
+
+The brush paints on a display-size canvas during the stroke, with dabs every quarter of the radius and the stamp capped at 512 screen px. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask before the canvas swaps and redraws.
 
 Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `SEGMENT_SESSION_IDLE_MS` = 5 min.

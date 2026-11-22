@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { createMaskStrokeSession, strokeMask } from '@/core/tools/mask/mask-stroke'
+import { createMaskStrokeSession, strokeMask, strokeSpacing } from '@/core/tools/mask/mask-stroke'
 import { createMaskUndoStack } from '@/core/tools/mask/undo-stack'
 
 function maskAt(mask: Uint8Array, width: number, x: number, y: number): number {
@@ -8,6 +8,12 @@ function maskAt(mask: Uint8Array, width: number, x: number, y: number): number {
 }
 
 describe('mask stroke', () => {
+  it('spaces dabs by a quarter of the radius', () => {
+    expect(strokeSpacing(8)).toBe(2)
+    expect(strokeSpacing(2)).toBe(1)
+    expect(strokeSpacing(400)).toBe(100)
+  })
+
   it('keeps the hard dot and radius semantics', () => {
     const mask = strokeMask({
       mask: new Uint8Array(64 * 64),

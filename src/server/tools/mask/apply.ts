@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
-import { combineMasks, type MaskApplyMode } from '@/core/tools/mask/masks'
+import { combineMasks } from '@/core/tools/mask/masks'
 import { type MaskApplyToolInput, MaskApplyToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -24,24 +24,9 @@ import { resolveMediaRef } from '../../fs/media-ref'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
 import { resolveSource, rootVersion, type SourceImage } from '../source'
-import {
-  applyMaskOps,
-  composeRgba,
-  encodeMaskPng,
-  encodePng,
-  readMaskPng,
-  readRgb,
-  resizeMask,
-} from './image'
+import { applyMaskOps, composeRgba, encodeMaskPng, encodePng, readRgb, resizeMask } from './image'
 
-export interface ApplyMaskToVersionParams {
-  recordId: string
-  versionId: string | null
-  mask: Buffer
-  mode?: MaskApplyMode
-}
-
-export interface ApplyMaskVersionResult {
+interface ApplyMaskVersionResult {
   versionId: string
   file: string
   width: number
@@ -119,51 +104,6 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
     width,
     height,
   }
-}
-
-/**
- * Composes a full-resolution mask PNG into a new edit version.
- */
-export async function applyMaskToVersion(
-  params: ApplyMaskToVersionParams,
-): Promise<ApplyMaskVersionResult> {
-  const { recordId, versionId, mask, mode = 'keep' } = params
-
-  const source = await resolveSource({
-    recordKind: 'image',
-    recordId,
-    outputId: versionId ?? undefined,
-  })
-
-  const decoded = await readMaskPng(mask)
-
-  if (decoded.width !== source.width || decoded.height !== source.height) {
-    throw new HttpError(400, 'Mask size does not match the image')
-  }
-
-  const selected = new Uint8Array(decoded.data)
-  let alpha: Uint8Array = selected
-  let label = 'Mask edit'
-
-  if (mode === 'cutout') {
-    alpha = invertAlpha(selected)
-    label = 'Cut out'
-  }
-
-  return writeVersion({
-    source,
-    mask: selected,
-    alpha,
-    width: decoded.width,
-    height: decoded.height,
-    label,
-  })
-}
-
-function invertAlpha(mask: Uint8Array): Uint8Array {
-  return Uint8Array.from(mask, (value) => {
-    return 255 - value
-  })
 }
 
 export interface RunMaskApplyParams {

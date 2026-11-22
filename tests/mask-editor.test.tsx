@@ -38,7 +38,6 @@ function openEditor(versionId: string | null): void {
     recordId: 'record-one',
     versionId,
     uploadId: null,
-    generate: null,
     src: '/api/media/images/source.png',
     width: 8,
     height: 4,
@@ -87,6 +86,18 @@ describe('mask editor', () => {
 
     expect(erase.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('14px')).toBeTruthy()
+  })
+
+  it('selects the hand tool with H and offers only Apply to finish', () => {
+    openEditor('version-one')
+    render(<MaskEditMode />)
+
+    fireEvent.keyDown(window, { key: 'h' })
+
+    expect(screen.getByRole('button', { name: 'Hand' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Generate' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cut out' })).toBeNull()
   })
 
   it('ignores keys while typing in an input', () => {

@@ -34,6 +34,7 @@ describe('mask keys', () => {
       ['s', 'segment'],
       ['b', 'brush'],
       ['e', 'erase'],
+      ['h', 'hand'],
       ['i', 'invert'],
       ['[', 'size-down'],
       [']', 'size-up'],
@@ -58,9 +59,9 @@ describe('mask keys', () => {
   })
 
   it('ignores other command shortcuts', () => {
-    const directKeys: MaskKeyAction[] = ['segment', 'brush', 'erase', 'invert']
+    const directKeys: MaskKeyAction[] = ['segment', 'brush', 'erase', 'hand', 'invert']
 
-    expect(directKeys).toHaveLength(4)
+    expect(directKeys).toHaveLength(5)
 
     expect(resolveMaskKey(keyEvent({ key: 's', metaKey: true }))).toBeNull()
     expect(resolveMaskKey(keyEvent({ key: 'b', ctrlKey: true }))).toBeNull()

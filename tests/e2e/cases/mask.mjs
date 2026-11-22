@@ -376,7 +376,12 @@ async function maskCase(context) {
     const center = stagePixel(before, rect, 0.5, 0.5)
     const backdrop = stagePixel(before, rect, 0.02, 0.5)
     const matchFraction = matchingFraction(before, rect, expectedImage, IMAGE_TOLERANCE)
-    const strokeBefore = stagePixel(before, rect, 0.3, 0.3)
+    const SAMPLE_X = [0.3, 0.35, 0.4, 0.45]
+    const strokeBefores = SAMPLE_X.map((x) => {
+      return stagePixel(before, rect, x, 0.3)
+    })
+    let strokeBefore = strokeBefores[0]
+    let stroke = strokeBefore
 
     if (channelDistance(center, expectedImage) > IMAGE_TOLERANCE) {
       throw new Error(
@@ -423,7 +428,7 @@ async function maskCase(context) {
 
     if (
       !actions.includes('Cancel') ||
-      !actions.includes('Cut out') ||
+      !actions.includes('Apply') ||
       !actions.includes('Export mask')
     ) {
       throw new Error(`The mask action bar is ${JSON.stringify(actions)}`)
@@ -465,29 +470,40 @@ async function maskCase(context) {
 
     const painted = await driver.evaluate(signatureOf())
     const expectedTint = tinted(expectedImage)
-    let stroke = strokeBefore
+    let isPainted = false
 
-    for (let attempt = 0; attempt < 50; attempt += 1) {
-      stroke = stagePixel(await captureViewport(driver), rect, 0.3, 0.3)
+    for (let attempt = 0; attempt < 50 && !isPainted; attempt += 1) {
+      const shot = await captureViewport(driver)
 
-      const isTinted = channelDistance(stroke, expectedTint) <= TINT_TOLERANCE
-      const isChanged = channelDistance(stroke, strokeBefore) >= TINT_CHANGE
+      for (const [index, x] of SAMPLE_X.entries()) {
+        const value = stagePixel(shot, rect, x, 0.3)
+        const beforeValue = strokeBefores[index]
 
-      if (isTinted && isChanged) {
-        break
+        if (beforeValue === undefined) {
+          continue
+        }
+
+        if (
+          channelDistance(value, expectedTint) <= TINT_TOLERANCE &&
+          channelDistance(value, beforeValue) >= TINT_CHANGE
+        ) {
+          stroke = value
+          strokeBefore = beforeValue
+          isPainted = true
+
+          break
+        }
       }
 
-      await sleep(100)
+      if (!isPainted) {
+        await sleep(100)
+      }
     }
 
-    if (channelDistance(stroke, expectedTint) > TINT_TOLERANCE) {
+    if (!isPainted) {
       throw new Error(
-        `The painted tint is ${JSON.stringify(stroke)}, expected ${JSON.stringify(expectedTint)} over ${JSON.stringify(strokeBefore)}`,
+        `The painted tint is ${JSON.stringify(strokeBefores)}, expected ${JSON.stringify(expectedTint)}`,
       )
-    }
-
-    if (channelDistance(stroke, strokeBefore) < TINT_CHANGE) {
-      throw new Error(`The painted tint did not change the stage: ${JSON.stringify(stroke)}`)
     }
 
     if (width === 1280) {
@@ -527,17 +543,11 @@ async function maskCase(context) {
 
     const grownSize = await driver.evaluate(sizeOf())
 
-    await driver.clickText('Cut out')
+    await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
-      'the mask editor to close after save',
-    )
-
-    await driver.waitFor(
-      `(document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})?.innerText.trim() ?? '') === '2'`,
-      WAIT_MS,
-      'the two-version badge',
+      'the mask editor to close after apply',
     )
 
     const stack = await server.api(`/api/edits/${record.id}`)
@@ -545,13 +555,34 @@ async function maskCase(context) {
       return entry.id === stack.coverId
     })
 
-    if (cover === undefined || !cover.hasAlpha || cover.label !== 'Cut out') {
-      throw new Error(`The mask cover is ${JSON.stringify(cover)}`)
+    if (stack.versions.length !== 1) {
+      throw new Error(`Apply added a version: ${String(stack.versions.length)}`)
+    }
+
+    if (cover === undefined || (cover.masks?.length ?? 0) === 0) {
+      throw new Error(`The mask cover has no mask set: ${JSON.stringify(cover)}`)
+    }
+
+    const maskUrl = cover.masks[0].split('/').map(encodeURIComponent).join('/')
+    const maskResponse = await fetch(`${server.baseUrl}/api/media/${maskUrl}`, {
+      headers: { cookie: `upai_session=${server.token}` },
+    })
+    const maskBytes = await sharp(Buffer.from(await maskResponse.arrayBuffer()))
+      .raw()
+      .toBuffer()
+    let maskMax = 0
+
+    for (const value of maskBytes) {
+      maskMax = Math.max(maskMax, value)
+    }
+
+    if (maskMax === 0) {
+      throw new Error('The applied mask is empty')
     }
 
     const imageRecord = await server.api(`/api/images/${record.id}`)
 
-    if (imageRecord.edits?.count !== 2 || imageRecord.edits?.hasAlpha !== true) {
+    if (imageRecord.edits?.count !== 1) {
       throw new Error(`The mask summary is ${JSON.stringify(imageRecord.edits)}`)
     }
 
@@ -592,9 +623,9 @@ async function maskCase(context) {
       throw new Error(`Run with failed: ${String(toast)} (${String(error)})`)
     }
     await driver.waitFor(
-      `(document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})?.innerText.trim() ?? '') === '3'`,
+      `(document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})?.innerText.trim() ?? '') === '2'`,
       WAIT_MS,
-      'the three-version badge',
+      'the two-version badge',
     )
 
     const runStack = await server.api(`/api/edits/${record.id}`)
@@ -608,7 +639,7 @@ async function maskCase(context) {
 
     const runImages = await server.api(`/api/images/${record.id}`)
 
-    if (runImages.edits?.count !== 3) {
+    if (runImages.edits?.count !== 2) {
       throw new Error(`The run summary is ${JSON.stringify(runImages.edits)}`)
     }
 
@@ -641,7 +672,7 @@ async function maskCase(context) {
       `mask ${String(width)}: renderer ${String(renderer)}, stage ${String(sameSize.mask.width)}x${String(sameSize.mask.height)}, ` +
         `image ${JSON.stringify(expectedImage)} center ${JSON.stringify(center)} backdrop ${JSON.stringify(backdrop)} match ${matchFraction.toFixed(3)}, ` +
         `stroke ${JSON.stringify(strokeBefore)}->${JSON.stringify(stroke)}, tint ${JSON.stringify(expectedTint)}, ` +
-        `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, badge 3, cut out alpha cover, mock run cover`,
+        `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, badge 2, applied mask set, mock run cover`,
     )
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

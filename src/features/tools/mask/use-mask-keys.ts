@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import { type MaskKeyTarget, resolveMaskKey } from '@/core/tools/mask/mask-keys'
 
 import { type MaskOperation } from './mask-editor-operations'
@@ -47,7 +48,7 @@ export function useMaskKeys(params: UseMaskKeysParams): void {
 
       event.preventDefault()
 
-      if (action === 'segment' || action === 'brush' || action === 'erase') {
+      if (isOneOf(['segment', 'brush', 'erase', 'hand'] as const, action)) {
         onToolChange(action)
 
         return

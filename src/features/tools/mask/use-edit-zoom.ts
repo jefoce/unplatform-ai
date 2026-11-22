@@ -24,10 +24,14 @@ export interface EditZoomState {
   handleFit: () => void
 }
 
-export function useEditZoom(
-  containerRef: RefObject<HTMLDivElement | null>,
-  resetKey: string,
-): EditZoomState {
+interface UseEditZoomParams {
+  containerRef: RefObject<HTMLDivElement | null>
+  resetKey: string
+  isPanMode: boolean
+}
+
+export function useEditZoom(params: UseEditZoomParams): EditZoomState {
+  const { containerRef, resetKey, isPanMode } = params
   const [state, setState] = useState<StageState>(FIT_STATE)
   const [isPanning, setIsPanning] = useState(false)
   const [lastResetKey, setLastResetKey] = useState(resetKey)
@@ -37,7 +41,7 @@ export function useEditZoom(
     setState(FIT_STATE)
   }
 
-  const pan = useEditPan({ state, setState, setIsPanning })
+  const pan = useEditPan({ state, setState, setIsPanning, isPanMode })
 
   interface ZoomAtParams {
     nextScale: number

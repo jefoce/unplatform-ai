@@ -135,23 +135,22 @@ export async function submitImageDraft(): Promise<void> {
   }
 }
 
-async function persistMaskGeneration(masks: string[]): Promise<void> {
-  try {
-    const previous = useImageGeneratorStore.getState().maskFiles
-    const maskFiles = await saveMaskFiles(masks)
+async function persistMaskSet(masks: string[]): Promise<void> {
+  const previous = useImageGeneratorStore.getState().maskFiles
+  const maskFiles = await saveMaskFiles(masks)
 
-    useImageGeneratorStore.setState({ maskFiles, masks: [...masks] })
-    discardMaskFiles(previous)
-
-    await submitImageDraft()
-  } catch (error) {
-    toastError(error)
-  }
+  useImageGeneratorStore.setState({ maskFiles, masks: [...masks] })
+  discardMaskFiles(previous)
 }
 
 /**
- * Stores the editor masks, then submits the draft as a normal generation.
+ * Stores the applied editor masks as the prompt box MASK ref.
+ * The prompt box Generate button is the only run path.
  */
-export function submitMaskGeneration(masks: string[]): void {
-  void persistMaskGeneration(masks)
+export async function storeMaskGeneration(masks: string[]): Promise<void> {
+  try {
+    await persistMaskSet(masks)
+  } catch (error) {
+    toastError(error)
+  }
 }

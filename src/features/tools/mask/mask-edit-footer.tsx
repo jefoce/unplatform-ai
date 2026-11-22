@@ -9,7 +9,7 @@ interface MaskEditFooterProps {
 }
 
 /**
- * Footer actions for the record and generator mask modes.
+ * Footer actions for the record and prompt box mask modes.
  */
 export function MaskEditFooter(props: MaskEditFooterProps) {
   const { editor } = props
@@ -19,16 +19,11 @@ export function MaskEditFooter(props: MaskEditFooterProps) {
       width={editor.width}
       height={editor.height}
       label={editor.versionLabel}
-      isCutting={editor.isCutting}
-      canCutout={editor.canCutout}
+      isApplying={editor.isApplying}
+      canApply={editor.canApply}
       canExport={editor.canExport}
-      isGeneratorMode={editor.isGeneratorMode}
-      generateReason={editor.generateReason}
-      canGenerate={editor.canGenerate}
-      isGenerating={editor.isGenerating}
       onCancel={closeMaskEditor}
-      onCutout={editor.onCutout}
-      onGenerate={editor.onGenerate}
+      onApply={editor.onApply}
       onExport={editor.onExport}
     />
   )

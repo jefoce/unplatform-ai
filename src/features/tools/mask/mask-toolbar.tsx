@@ -1,13 +1,17 @@
 'use client'
 
+import { Trash2, Wand2 } from 'lucide-react'
+
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelSelect } from '@/features/tools/model-select'
+import { Button } from '@/ui/Button'
+import { Tooltip } from '@/ui/Tooltip'
 
 import { MaskBrushControls } from './mask-brush-controls'
 import type { MaskEditTool } from './mask-editor-types'
 import { MaskHistoryButtons } from './mask-history-buttons'
-import { MaskOperationButtons } from './mask-operation-buttons'
+import { MaskRefinePopover } from './mask-refine-popover'
 import { MaskToolButtons } from './mask-tool-buttons'
 
 interface MaskToolbarProps {
@@ -35,7 +39,7 @@ interface MaskToolbarProps {
 }
 
 /**
- * Mask tools, brush shape controls, mask operations and history.
+ * Mask tools, brush shape controls, refine operations and history.
  */
 export function MaskToolbar(props: MaskToolbarProps) {
   return (
@@ -58,15 +62,23 @@ export function MaskToolbar(props: MaskToolbarProps) {
         onRadiusChange={props.onRadiusChange}
         onHardnessChange={props.onHardnessChange}
       />
-      <MaskOperationButtons
+      <MaskRefinePopover
         growStep={props.growStep}
         featherStep={props.featherStep}
-        onInvert={props.onInvert}
         onGrow={props.onGrow}
         onShrink={props.onShrink}
         onFeather={props.onFeather}
-        onClear={props.onClear}
       />
+      <Tooltip content="Invert mask">
+        <Button size="sm" variant="ghost" aria-label="Invert mask" onClick={props.onInvert}>
+          <Wand2 size={14} aria-hidden />
+        </Button>
+      </Tooltip>
+      <Tooltip content="Clear mask">
+        <Button size="sm" variant="ghost" aria-label="Clear mask" onClick={props.onClear}>
+          <Trash2 size={14} aria-hidden />
+        </Button>
+      </Tooltip>
       <MaskHistoryButtons
         canUndo={props.canUndo}
         canRedo={props.canRedo}

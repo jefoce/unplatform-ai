@@ -39,7 +39,7 @@ export const SEGMENT_SESSION_IDLE_MS = 5 * 60_000
  * Brush radius bounds in image pixels.
  */
 export const MASK_BRUSH_MIN_RADIUS_PX = 1
-export const MASK_BRUSH_MAX_RADIUS_PX = 300
+export const MASK_BRUSH_MAX_RADIUS_PX = 512
 
 /**
  * Brush stamps kept in the raster cache.

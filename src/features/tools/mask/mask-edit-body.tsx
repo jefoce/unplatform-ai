@@ -22,7 +22,13 @@ export function MaskEditBody(props: MaskEditBodyProps) {
   return (
     <div data-mask-editor className="relative flex size-full min-h-0 flex-col">
       <MediaStage backdrop={{ kind: 'image', src: editor.src }}>
-        <EditStage imageSrc={editor.src} resetKey={editor.src}>
+        <EditStage
+          imageSrc={editor.src}
+          resetKey={editor.src}
+          width={editor.width}
+          height={editor.height}
+          isPanMode={editor.isPanMode || editor.tool === 'hand'}
+        >
           <MaskCanvas
             width={editor.width}
             height={editor.height}
@@ -30,8 +36,9 @@ export function MaskEditBody(props: MaskEditBodyProps) {
             tool={editor.tool}
             radius={editor.radius}
             hardness={editor.hardness}
+            isPanMode={editor.isPanMode}
             redrawKey={editor.redrawKey}
-            onStroke={editor.onStroke}
+            onStrokeMask={editor.onStrokeMask}
             onSegmentPoint={editor.onSegmentPoint}
             onSegmentBox={editor.onSegmentBox}
           />
@@ -78,7 +85,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           onRedo={editor.onRedo}
         />
 
-        {!editor.isGeneratorMode && <RunWith {...editor.runWith} />}
+        <RunWith {...editor.runWith} />
 
         <MaskEditFooter editor={editor} />
       </div>

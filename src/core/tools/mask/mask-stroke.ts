@@ -30,13 +30,18 @@ export interface MaskStrokeSession {
   finish(): MaskDelta | null
 }
 
+interface StrokeDabParams {
+  points: readonly MaskPoint[]
+  spacing: number
+}
+
 interface InterpolateParams {
   from: MaskPoint
   to: MaskPoint
   ratio: number
 }
 
-const STEP_DIVISOR = 2
+const STEP_DIVISOR = 4
 
 function brushRadius(radius: number): number {
   if (!Number.isFinite(radius)) {
@@ -65,8 +70,97 @@ function unionInto(current: MaskRect | null, next: MaskRect | null): MaskRect | 
 }
 
 /**
+ * Paints the first point, then one dab every spacing pixels.
+ * The remainder carries across pushes so slow moves stay evenly spaced.
+ */
+export interface StrokeSpacer {
+  reset(point: MaskPoint): MaskPoint[]
+  push(point: MaskPoint): MaskPoint[]
+}
+
+export function createStrokeSpacer(spacing: number): StrokeSpacer {
+  const step = Math.max(1, spacing)
+  let last: MaskPoint | null = null
+  let carried = 0
+
+  function reset(point: MaskPoint): MaskPoint[] {
+    last = point
+    carried = 0
+
+    return [point]
+  }
+
+  function push(point: MaskPoint): MaskPoint[] {
+    if (isNil(last)) {
+      return reset(point)
+    }
+
+    const from = last
+    const distance = Math.hypot(point.x - from.x, point.y - from.y)
+
+    if (distance === 0) {
+      return []
+    }
+
+    let travelled = step - carried
+    const points: MaskPoint[] = []
+
+    while (travelled <= distance) {
+      points.push(interpolate({ from, to: point, ratio: travelled / distance }))
+      travelled += step
+    }
+
+    carried = distance - (travelled - step)
+    last = point
+
+    return points
+  }
+
+  return { reset, push }
+}
+
+/**
+ * Dab positions for a whole stroke, including the final point.
+ * Shared by the display stroke and the worker raster so both agree.
+ */
+export function strokeDabs(params: StrokeDabParams): MaskPoint[] {
+  const { points, spacing } = params
+  const first = points[0]
+
+  if (isNil(first)) {
+    return []
+  }
+
+  const spacer = createStrokeSpacer(spacing)
+  const dabs = [...spacer.reset(first)]
+
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index]
+
+    if (!isNil(point)) {
+      dabs.push(...spacer.push(point))
+    }
+  }
+
+  const last = points.at(-1)
+
+  if (!isNil(last)) {
+    dabs.push(last)
+  }
+
+  return dabs
+}
+
+/**
+ * Spacing in image pixels at one brush radius.
+ */
+export function strokeSpacing(radius: number): number {
+  return Math.max(1, brushRadius(radius) / STEP_DIVISOR)
+}
+
+/**
  * Paints into the full-resolution mask buffer in place.
- * Dabs are spaced by half the radius, with the remainder carried across calls.
+ * Dabs are spaced by a quarter of the radius, with the remainder carried across calls.
  */
 export function createMaskStrokeSession(params: MaskStrokeSessionParams): MaskStrokeSession {
   assertMaskSize(params)
@@ -75,9 +169,8 @@ export function createMaskStrokeSession(params: MaskStrokeSessionParams): MaskSt
   const radius = brushRadius(params.radius)
   const stamp = getMaskStamp({ radius, hardness: params.hardness })
   const recorder = createMaskRecorder({ mask, width, height })
-  const step = Math.max(1, radius / STEP_DIVISOR)
+  const spacer = createStrokeSpacer(strokeSpacing(radius))
   let last: MaskPoint | null = null
-  let carried = 0
 
   function paintDab(point: MaskPoint): MaskRect | null {
     const left = Math.round(point.x - stamp.radius)
@@ -98,11 +191,20 @@ export function createMaskStrokeSession(params: MaskStrokeSessionParams): MaskSt
     return rect
   }
 
+  function paintAll(points: readonly MaskPoint[]): MaskRect | null {
+    let dirty: MaskRect | null = null
+
+    for (const point of points) {
+      dirty = unionInto(dirty, paintDab(point))
+    }
+
+    return dirty
+  }
+
   function dab(point: MaskPoint): MaskRect | null {
     last = point
-    carried = 0
 
-    return paintDab(point)
+    return paintAll(spacer.reset(point))
   }
 
   return {
@@ -112,26 +214,8 @@ export function createMaskStrokeSession(params: MaskStrokeSessionParams): MaskSt
         return dab(point)
       }
 
-      const from = last
-      const distance = Math.hypot(point.x - from.x, point.y - from.y)
+      const dirty = paintAll(spacer.push(point))
 
-      if (distance === 0) {
-        return null
-      }
-
-      let travelled = step - carried
-      let dirty: MaskRect | null = null
-
-      while (travelled <= distance) {
-        dirty = unionInto(
-          dirty,
-          paintDab(interpolate({ from, to: point, ratio: travelled / distance })),
-        )
-
-        travelled += step
-      }
-
-      carried = distance - (travelled - step)
       last = point
 
       return dirty
@@ -142,7 +226,6 @@ export function createMaskStrokeSession(params: MaskStrokeSessionParams): MaskSt
       }
 
       last = null
-      carried = 0
 
       return recorder.delta()
     },

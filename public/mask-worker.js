@@ -108,8 +108,61 @@ function feather(params) {
   })
 }
 
+function stamp(params) {
+  const { mask, width, height, alpha, side, radius, points, isErase } = params
+
+  for (const point of points) {
+    const left = Math.round(point[0] - radius)
+    const top = Math.round(point[1] - radius)
+    const startY = Math.max(0, top)
+    const endY = Math.min(height, top + side)
+    const startX = Math.max(0, left)
+    const endX = Math.min(width, left + side)
+
+    for (let y = startY; y < endY; y += 1) {
+      const stampRow = (y - top) * side - left
+      const maskRow = y * width
+
+      for (let x = startX; x < endX; x += 1) {
+        const value = alpha[stampRow + x]
+
+        if (value === 0) {
+          continue
+        }
+
+        const index = maskRow + x
+        const current = mask[index]
+
+        if (isErase) {
+          mask[index] = Math.round((current * (255 - value)) / 255)
+
+          continue
+        }
+
+        mask[index] = Math.round(current + ((255 - current) * value) / 255)
+      }
+    }
+  }
+
+  return mask
+}
+
 function run(data) {
   const mask = new Uint8Array(data.mask)
+
+  if (data.operation === 'stamp') {
+    return stamp({
+      mask,
+      width: data.width,
+      height: data.height,
+      alpha: new Uint8Array(data.alpha),
+      side: data.side,
+      radius: data.radius,
+      points: data.points,
+      isErase: data.isErase,
+    })
+  }
+
   const radius = radiusOf(data.px, data.operation === 'feather' ? MAX_FEATHER_PX : MAX_GROW_PX)
 
   if (data.operation === 'feather') {

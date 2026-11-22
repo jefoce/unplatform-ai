@@ -2,21 +2,22 @@ import { isNil } from 'lodash-es'
 import type { PointerEvent, RefObject } from 'react'
 
 import { MASK_SEGMENT_DRAG_PX } from '@/core/constants'
-import type { MaskRect } from '@/core/tools/mask/mask-region'
-import {
-  createMaskStrokeSession,
-  type MaskPoint,
-  type MaskStrokeSession,
-} from '@/core/tools/mask/mask-stroke'
-import type { MaskDelta } from '@/core/tools/mask/undo-stack'
+import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
 import type { ToolBox, ToolPoint, ToolPointLabel } from '@/core/tools/tool-inputs'
+import { toastError } from '@/lib/notify'
 
-import type { Renderer } from './mask-renderer'
+import { createLiveStroke, type LiveStrokeSession } from './mask-display-stroke'
+import { rasterizeMaskStroke } from './mask-op-worker'
 
 const PAINT_MEASURE = 'mask-paint'
 
+interface PointLike {
+  clientX: number
+  clientY: number
+}
+
 interface PointOfParams {
-  event: PointerEvent<HTMLCanvasElement>
+  event: PointLike
   canvas: HTMLCanvasElement
 }
 
@@ -96,41 +97,59 @@ function recordPaint(started: number): void {
   })
 }
 
-function paintRegion(context: PointerContext, rect: MaskRect): void {
-  context.rendererRef.current?.paintRegion({ rect })
-}
-
 export interface PointerContext {
   canvasRef: RefObject<HTMLCanvasElement | null>
-  rendererRef: RefObject<Renderer | null>
+  liveRef: RefObject<HTMLCanvasElement | null>
   mask: Uint8Array | null
   width: number
   height: number
   radius: number
   hardness: number
+  zoomScale: number
   isErase: boolean
   isSegment: boolean
-  sessionRef: RefObject<MaskStrokeSession | null>
+  isPanMode: boolean
+  liveRefState: RefObject<LiveStrokeSession | null>
   isDrawingRef: RefObject<boolean>
+  rawRef: RefObject<boolean>
   segmentStartRef: RefObject<MaskPoint | null>
   segmentLastRef: RefObject<MaskPoint | null>
-  onStroke: (delta: MaskDelta) => void
+  onStrokeMask: (mask: Uint8Array) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
+}
+
+function openLiveStroke(context: PointerContext): LiveStrokeSession | null {
+  const canvas = context.liveRef.current
+
+  if (isNil(canvas)) {
+    return null
+  }
+
+  return createLiveStroke({
+    canvas,
+    width: context.width,
+    height: context.height,
+    radius: context.radius,
+    hardness: context.hardness,
+    isErase: context.isErase,
+    zoomScale: context.zoomScale,
+  })
 }
 
 export function beginPointer(
   context: PointerContext,
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
-  const point = pointOf({ event, canvas: event.currentTarget })
+  const canvas = event.currentTarget
+  const point = pointOf({ event, canvas })
 
-  if (event.button !== 0 || isNil(point)) {
+  if (event.button !== 0 || isNil(point) || context.isPanMode) {
     return
   }
 
   if (context.isSegment) {
-    event.currentTarget.setPointerCapture(event.pointerId)
+    canvas.setPointerCapture(event.pointerId)
     context.segmentStartRef.current = point
     context.segmentLastRef.current = point
 
@@ -141,26 +160,51 @@ export function beginPointer(
     return
   }
 
+  // Convert before the live canvas resizes, or the ratio changes under the point.
+  const imagePosition = imagePoint({ point, canvas, width: context.width, height: context.height })
+  const live = openLiveStroke(context)
+
+  if (isNil(live)) {
+    return
+  }
+
   const started = performance.now()
 
-  const session = createMaskStrokeSession({
-    mask: context.mask,
-    width: context.width,
-    height: context.height,
-    radius: context.radius,
-    hardness: context.hardness,
-    isErase: context.isErase,
-  })
+  live.dab(imagePosition)
 
-  const rect = session.dab(point)
-
-  event.currentTarget.setPointerCapture(event.pointerId)
-  context.sessionRef.current = session
+  canvas.setPointerCapture(event.pointerId)
+  context.liveRefState.current = live
   context.isDrawingRef.current = true
 
-  if (!isNil(rect)) {
-    paintRegion(context, rect)
+  recordPaint(started)
+}
+
+/**
+ * Paints one already-coalesced pointer sample on the live canvas.
+ * Raw events call this per coalesced sample, pointermove once per event.
+ */
+function extendPointer(context: PointerContext, sample: PointLike): void {
+  const canvas = context.canvasRef.current
+
+  if (isNil(canvas) || !context.isDrawingRef.current) {
+    return
   }
+
+  const live = context.liveRefState.current
+
+  if (isNil(live)) {
+    return
+  }
+
+  const point = pointOf({ event: sample, canvas })
+
+  if (isNil(point)) {
+    return
+  }
+
+  const started = performance.now()
+
+  live.extend(imagePoint({ point, canvas, width: context.width, height: context.height }))
 
   recordPaint(started)
 }
@@ -174,25 +218,54 @@ export function movePointer(context: PointerContext, event: PointerEvent<HTMLCan
     return
   }
 
+  extendPointer(context, event.nativeEvent)
+}
+
+export function moveRawPointer(context: PointerContext, event: globalThis.PointerEvent): void {
   if (!context.isDrawingRef.current) {
     return
   }
 
-  const point = pointOf({ event, canvas: event.currentTarget })
-  const session = context.sessionRef.current
+  const samples = event.getCoalescedEvents()
 
-  if (isNil(point) || isNil(session)) {
+  if (samples.length === 0) {
+    extendPointer(context, event)
+
     return
   }
 
-  const started = performance.now()
-  const rect = session.extend(point)
+  for (const sample of samples) {
+    extendPointer(context, sample)
+  }
+}
 
-  if (!isNil(rect)) {
-    paintRegion(context, rect)
+function commitStroke(context: PointerContext, live: LiveStrokeSession): void {
+  const points = live.finish()
+  const mask = context.mask
+
+  if (isNil(mask) || points.length === 0) {
+    live.clear()
+
+    return
   }
 
-  recordPaint(started)
+  void rasterizeMaskStroke({
+    mask,
+    width: context.width,
+    height: context.height,
+    points,
+    radius: context.radius,
+    hardness: context.hardness,
+    isErase: context.isErase,
+  })
+    .then((next) => {
+      context.onStrokeMask(next)
+      live.clear()
+    })
+    .catch((error: unknown) => {
+      live.clear()
+      toastError(error)
+    })
 }
 
 export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanvasElement>): void {
@@ -225,22 +298,12 @@ export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanv
     return
   }
 
-  const session = context.sessionRef.current
-
-  if (!context.isDrawingRef.current || isNil(session)) {
-    return
-  }
-
-  const started = performance.now()
-  const delta = session.finish()
+  const live = context.liveRefState.current
 
   context.isDrawingRef.current = false
-  context.sessionRef.current = null
+  context.liveRefState.current = null
 
-  if (!isNil(delta)) {
-    paintRegion(context, delta.rect)
-    context.onStroke(delta)
+  if (!isNil(live)) {
+    commitStroke(context, live)
   }
-
-  recordPaint(started)
 }

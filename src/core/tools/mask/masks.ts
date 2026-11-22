@@ -17,10 +17,6 @@ export const MASK_COLORS = [
 
 export type MaskColor = (typeof MASK_COLORS)[number]
 
-export const MASK_APPLY_MODES = ['keep', 'cutout'] as const
-
-export type MaskApplyMode = (typeof MASK_APPLY_MODES)[number]
-
 export interface MaskSlot {
   id: MaskColor
   mask: Uint8Array | null

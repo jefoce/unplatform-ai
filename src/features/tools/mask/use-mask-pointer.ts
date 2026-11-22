@@ -1,23 +1,33 @@
-import { type PointerEvent, type RefObject, useRef } from 'react'
+import { type PointerEvent, type RefObject, useEffect, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
-import type { MaskPoint, MaskStrokeSession } from '@/core/tools/mask/mask-stroke'
-import type { MaskDelta } from '@/core/tools/mask/undo-stack'
+import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
+import type { LiveStrokeSession } from './mask-display-stroke'
 import type { MaskEditTool } from './mask-editor-types'
-import { beginPointer, endPointer, movePointer, type PointerContext } from './mask-pointer-events'
+import {
+  beginPointer,
+  endPointer,
+  movePointer,
+  moveRawPointer,
+  type PointerContext,
+} from './mask-pointer-events'
 import type { Renderer } from './mask-renderer'
 
 interface UseMaskPointerParams {
   canvasRef: RefObject<HTMLCanvasElement | null>
+  liveRef: RefObject<HTMLCanvasElement | null>
   rendererRef: RefObject<Renderer | null>
   mask: Uint8Array | null
   width: number
   height: number
   radius: number
   hardness: number
+  zoomScale: number
   tool: MaskEditTool
-  onStroke: (delta: MaskDelta) => void
+  isPanMode: boolean
+  onStrokeMask: (mask: Uint8Array) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
 }
@@ -29,31 +39,68 @@ export interface MaskPointerHandlers {
 }
 
 export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandlers {
-  const { canvasRef, rendererRef, mask, width, height, radius, hardness, tool } = params
-  const { onStroke, onSegmentPoint, onSegmentBox } = params
-  const sessionRef = useRef<MaskStrokeSession | null>(null)
+  const { canvasRef, liveRef, rendererRef, mask, width, height } = params
+  const { radius, hardness, zoomScale, tool, isPanMode } = params
+  const { onStrokeMask, onSegmentPoint, onSegmentBox } = params
+  const liveRefState = useRef<LiveStrokeSession | null>(null)
   const isDrawingRef = useRef(false)
+  const rawRef = useRef(false)
   const segmentStartRef = useRef<MaskPoint | null>(null)
   const segmentLastRef = useRef<MaskPoint | null>(null)
 
   const context: PointerContext = {
     canvasRef,
-    rendererRef,
+    liveRef,
     mask,
     width,
     height,
     radius,
     hardness,
+    zoomScale,
     isErase: tool === 'erase',
     isSegment: tool === 'segment',
-    sessionRef,
+    isPanMode,
+    liveRefState,
     isDrawingRef,
+    rawRef,
     segmentStartRef,
     segmentLastRef,
-    onStroke,
+    onStrokeMask,
     onSegmentPoint,
     onSegmentBox,
   }
+
+  const contextRef = useRef(context)
+
+  useEffect(() => {
+    contextRef.current = context
+  })
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+
+    if (isNil(canvas)) {
+      return
+    }
+
+    const isRawSupported = 'onpointerrawupdate' in canvas
+
+    rawRef.current = isRawSupported
+
+    if (!isRawSupported) {
+      return
+    }
+
+    const handleRaw: EventListener = (event) => {
+      moveRawPointer(contextRef.current, event as globalThis.PointerEvent)
+    }
+
+    canvas.addEventListener('pointerrawupdate', handleRaw)
+
+    return () => {
+      canvas.removeEventListener('pointerrawupdate', handleRaw)
+    }
+  }, [canvasRef, rendererRef])
 
   const handlePointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     beginPointer(context, event)

@@ -2,7 +2,6 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
-import type { MaskDelta } from '@/core/tools/mask/undo-stack'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
@@ -12,7 +11,7 @@ import {
   type MaskOperation,
 } from './mask-editor-operations'
 import { type MaskEditTool } from './mask-editor-types'
-import type { MaskCutoutState } from './use-mask-cutout'
+import type { MaskApplyState } from './use-mask-apply'
 import type { MaskExportState } from './use-mask-export'
 import type { MaskHistoryState } from './use-mask-history'
 import type { MaskOperationsState } from './use-mask-operations'
@@ -34,12 +33,9 @@ export interface MaskEditorState {
   canUndo: boolean
   canRedo: boolean
   redrawKey: number
-  isCutting: boolean
-  canCutout: boolean
-  isGeneratorMode: boolean
-  generateReason: string | null
-  canGenerate: boolean
-  isGenerating: boolean
+  isApplying: boolean
+  canApply: boolean
+  isPanMode: boolean
   canExport: boolean
   isLoading: boolean
   versions: EditVersion[]
@@ -67,15 +63,14 @@ export interface MaskEditorState {
   onClear: () => void
   onUndo: () => void
   onRedo: () => void
-  onStroke: (delta: MaskDelta) => void
+  onStrokeMask: (mask: Uint8Array) => void
   onSelectVersion: (versionId: string) => void
   onAddMask: () => void
   onSelectMask: (id: MaskColor) => void
   onDeleteMask: () => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
-  onCutout: () => void
-  onGenerate: () => void
+  onApply: () => void
   onExport: () => void
   onSegmentDialogOpenChange: (isOpen: boolean) => void
   onSegmentModelReady: () => void
@@ -118,7 +113,6 @@ interface EditorStateParams {
   history: MaskHistoryState
   maskSet: MaskSetState
   segment: MaskSegmentState
-  cutout: MaskCutoutState
   maskExport: MaskExportState
   runWith: RunWithState
   operations: MaskOperationsState
@@ -127,22 +121,17 @@ interface EditorStateParams {
   hardness: number
   isLoading: boolean
   versions: EditVersion[]
-  isGeneratorMode: boolean
-  generateReason: string | null
-  canGenerate: boolean
-  isGenerating: boolean
+  isPanMode: boolean
+  apply: MaskApplyState
   onToolChange: (tool: MaskEditTool) => void
   onRadiusChange: (radius: number) => void
   onHardnessChange: (hardness: number) => void
   onSelectVersion: (versionId: string) => void
-  onCutout: () => void
-  onGenerate: () => void
 }
 
 export function editorStateOf(params: EditorStateParams): MaskEditorState {
-  const { view, history, maskSet, segment, cutout, maskExport, runWith, operations } = params
-  const { tool, radius, hardness, isLoading, versions } = params
-  const { isGeneratorMode, generateReason, canGenerate, isGenerating } = params
+  const { view, history, maskSet, segment, maskExport, runWith, operations } = params
+  const { tool, radius, hardness, isLoading, versions, isPanMode, apply } = params
 
   return {
     ...view,
@@ -155,12 +144,9 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     canUndo: history.canUndo,
     canRedo: history.canRedo,
     redrawKey: history.redrawKey,
-    isCutting: cutout.isCutting,
-    canCutout: cutout.canCutout,
-    isGeneratorMode,
-    generateReason,
-    canGenerate,
-    isGenerating,
+    isApplying: apply.isApplying,
+    canApply: apply.canApply,
+    isPanMode,
     canExport: maskExport.canExport,
     isLoading,
     versions,
@@ -181,15 +167,14 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     ...operations,
     onUndo: history.undo,
     onRedo: history.redo,
-    onStroke: history.commitStroke,
+    onStrokeMask: history.commit,
     onSelectVersion: params.onSelectVersion,
     onAddMask: maskSet.onAdd,
     onSelectMask: maskSet.onSelect,
     onDeleteMask: maskSet.onDelete,
     onSegmentPoint: segment.onPoint,
     onSegmentBox: segment.onBox,
-    onCutout: params.onCutout,
-    onGenerate: params.onGenerate,
+    onApply: apply.onApply,
     onExport: maskExport.onExport,
     onSegmentDialogOpenChange: segment.onDialogOpenChange,
     onSegmentModelReady: segment.onModelReady,

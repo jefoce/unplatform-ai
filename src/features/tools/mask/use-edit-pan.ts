@@ -19,14 +19,18 @@ interface UseEditPanParams {
   state: StageState
   setState: Dispatch<SetStateAction<StageState>>
   setIsPanning: (isPanning: boolean) => void
+  isPanMode: boolean
 }
 
 export function useEditPan(params: UseEditPanParams): EditPanHandlers {
-  const { state, setState, setIsPanning } = params
+  const { state, setState, setIsPanning, isPanMode } = params
   const panRef = useRef<PanState | null>(null)
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 1) {
+    const isMiddle = event.button === 1
+    const isHandPan = isPanMode && event.button === 0
+
+    if (!isMiddle && !isHandPan) {
       return
     }
 

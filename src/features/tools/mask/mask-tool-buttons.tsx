@@ -1,6 +1,6 @@
 'use client'
 
-import { Eraser, Paintbrush, Scan } from 'lucide-react'
+import { Eraser, Hand, Paintbrush, Scan } from 'lucide-react'
 
 import { Button } from '@/ui/Button'
 
@@ -21,6 +21,7 @@ const TOOL_BUTTONS = [
   { tool: 'segment', label: 'Segment', icon: Scan },
   { tool: 'brush', label: 'Brush', icon: Paintbrush },
   { tool: 'erase', label: 'Erase', icon: Eraser },
+  { tool: 'hand', label: 'Hand', icon: Hand },
 ] as const satisfies readonly ToolButtonEntry[]
 
 export function MaskToolButtons(props: MaskToolButtonsProps) {

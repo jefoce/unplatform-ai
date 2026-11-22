@@ -3,8 +3,8 @@
 import { useContext, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { MaskDelta } from '@/core/tools/mask/undo-stack'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
+import { cn } from '@/lib/cn'
 
 import type { MaskEditTool } from './mask-editor-types'
 import { MaskZoomContext } from './mask-zoom'
@@ -33,19 +33,22 @@ interface MaskCanvasProps {
   radius: number
   hardness: number
   tool: MaskEditTool
+  isPanMode: boolean
   redrawKey: number
-  onStroke: (delta: MaskDelta) => void
+  onStrokeMask: (mask: Uint8Array) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
 }
 
 /**
- * Full-resolution mask overlay painted with typed arrays on the main thread.
- * The canvas is stretched by CSS, so zoom never resamples the buffer.
+ * Full-resolution mask canvas plus a display-size canvas for the live stroke.
+ * The live canvas takes the pointer, so pointermove never rasterizes the full mask.
  */
 export function MaskCanvas(props: MaskCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const liveRef = useRef<HTMLCanvasElement>(null)
   const viewScale = useContext(MaskZoomContext)
+  const cursorClass = props.isPanMode ? '' : 'cursor-crosshair'
 
   const rendererRef = useMaskRenderer({
     canvasRef,
@@ -58,29 +61,38 @@ export function MaskCanvas(props: MaskCanvasProps) {
 
   const handlers = useMaskPointer({
     canvasRef,
+    liveRef,
     rendererRef,
     mask: props.mask,
     width: props.width,
     height: props.height,
     radius: props.radius,
     hardness: props.hardness,
+    zoomScale: viewScale,
     tool: props.tool,
-    onStroke: props.onStroke,
+    isPanMode: props.isPanMode,
+    onStrokeMask: props.onStrokeMask,
     onSegmentPoint: props.onSegmentPoint,
     onSegmentBox: props.onSegmentBox,
   })
 
   return (
-    <canvas
-      ref={canvasRef}
-      onPointerDown={handlers.onPointerDown}
-      onPointerMove={handlers.onPointerMove}
-      onPointerUp={handlers.onPointerUp}
-      onPointerCancel={handlers.onPointerUp}
+    <div
       data-mask-canvas
       data-mask-signature={maskSignature(props.mask)}
-      className="absolute inset-0 size-full cursor-crosshair touch-none"
-      aria-label="Mask canvas"
-    />
+      data-mask-renderer="main"
+      className="absolute inset-0 size-full touch-none"
+    >
+      <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-label="Mask canvas" />
+      <canvas
+        ref={liveRef}
+        onPointerDown={handlers.onPointerDown}
+        onPointerMove={handlers.onPointerMove}
+        onPointerUp={handlers.onPointerUp}
+        onPointerCancel={handlers.onPointerUp}
+        className={cn('absolute inset-0 size-full', cursorClass)}
+        aria-label="Mask canvas input"
+      />
+    </div>
   )
 }

@@ -3,6 +3,8 @@ import { isNil } from 'lodash-es'
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { featherMask, growMask, shrinkMask } from '@/core/tools/mask/mask-ops'
+import { applyMaskStamp, getMaskStamp } from '@/core/tools/mask/mask-stamp'
+import { type MaskPoint, strokeDabs, strokeSpacing } from '@/core/tools/mask/mask-stroke'
 import { type MaskWorkerReply, MaskWorkerReplySchema } from '@/core/tools/mask/mask-worker-protocol'
 
 const HEAVY_MASK_OPERATIONS = ['grow', 'shrink', 'feather'] as const
@@ -15,6 +17,16 @@ interface HeavyMaskParams {
   width: number
   height: number
   px: number
+}
+
+export interface RasterStrokeParams {
+  mask: Uint8Array
+  width: number
+  height: number
+  points: readonly MaskPoint[]
+  radius: number
+  hardness: number
+  isErase: boolean
 }
 
 interface PendingWork {
@@ -94,6 +106,64 @@ function workerOf(): Worker | null {
 
 function runLocal(params: HeavyMaskParams): Uint8Array {
   return OPERATIONS[params.operation](params)
+}
+
+function runStampLocal(params: RasterStrokeParams): Uint8Array {
+  const { mask, width, height, points, radius, hardness, isErase } = params
+  const stamp = getMaskStamp({ radius, hardness })
+
+  for (const point of strokeDabs({ points, spacing: strokeSpacing(radius) })) {
+    applyMaskStamp({ mask, width, height, stamp, x: point.x, y: point.y, isErase })
+  }
+
+  return mask
+}
+
+/**
+ * Rasterizes one finished stroke into the full-resolution mask.
+ * Runs in the worker when available, otherwise on a copy on the main thread.
+ */
+export function rasterizeMaskStroke(params: RasterStrokeParams): Promise<Uint8Array> {
+  const copy = params.mask.slice()
+  const instance = workerOf()
+
+  if (isNil(instance)) {
+    return Promise.resolve(runStampLocal({ ...params, mask: copy }))
+  }
+
+  const stamp = getMaskStamp({ radius: params.radius, hardness: params.hardness })
+  const points = strokeDabs({ points: params.points, spacing: strokeSpacing(params.radius) })
+  const alpha = stamp.alpha.slice()
+  const id = nextId
+
+  nextId += 1
+
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject })
+
+    try {
+      instance.postMessage(
+        {
+          id,
+          operation: 'stamp',
+          mask: copy.buffer,
+          alpha: alpha.buffer,
+          width: params.width,
+          height: params.height,
+          side: stamp.side,
+          radius: stamp.radius,
+          isErase: params.isErase,
+          points: points.map((point) => {
+            return [point.x, point.y]
+          }),
+        },
+        [copy.buffer, alpha.buffer],
+      )
+    } catch {
+      pending.delete(id)
+      resolve(runStampLocal({ ...params, mask: copy }))
+    }
+  })
 }
 
 /**

@@ -114,24 +114,6 @@ async function paintStroke(driver) {
   )
 }
 
-async function waitForImages(server, count) {
-  const deadline = Date.now() + WAIT_MS
-
-  while (Date.now() < deadline) {
-    const result = await server.api('/api/images')
-
-    if (result.items.length >= count) {
-      return result.items
-    }
-
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500)
-    })
-  }
-
-  throw new Error(`Only ${String(count - 1)} images after the mask generation`)
-}
-
 async function maskModeCase(context) {
   const { driver, server, width } = context
   const record = await seedImage(server, `e2e mask mode ${String(width)}`)
@@ -197,38 +179,39 @@ async function maskModeCase(context) {
       `document.querySelector('[data-mask-actions]')?.innerText ?? ''`,
     )
 
-    if (
-      !actions.includes('Generate') ||
-      actions.includes('Cut out') ||
-      !actions.includes('Export mask')
-    ) {
-      throw new Error(`The generator mask action bar is ${JSON.stringify(actions)}`)
-    }
-
-    if (await driver.evaluate(`window.__e2e.exists('[data-mask-generate-reason]')`)) {
-      throw new Error('The generator mask model shows a disabled reason')
+    if (!actions.includes('Apply') || actions.includes('Generate') || actions.includes('Cut out')) {
+      throw new Error(`The mask action bar is ${JSON.stringify(actions)}`)
     }
 
     await paintStroke(driver)
 
-    const generated = await driver.evaluate(`(() => {
-      const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Generate')
+    const applied = await driver.evaluate(`(() => {
+      const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Apply')
       if (button === undefined || button.disabled) return false
       button.click()
       return true
     })()`)
 
-    if (!generated) {
-      throw new Error('The Generate button is missing or disabled')
+    if (!applied) {
+      throw new Error('The Apply button is missing or disabled')
     }
 
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
-      'the mask editor to close after Generate',
+      'the mask editor to close after Apply',
     )
 
-    await waitForImages(server, 2)
+    await driver.waitFor(
+      `(() => {
+        const raw = window.localStorage.getItem('unplatform-ai:image-draft')
+        if (raw === null) return false
+        const draft = JSON.parse(raw)
+        return Array.isArray(draft.state?.maskFiles) && draft.state.maskFiles.length > 0
+      })()`,
+      WAIT_MS,
+      'the applied mask set in the prompt box',
+    )
 
     await driver.clickLabel('Remove mask')
     await driver.waitFor(

@@ -4,16 +4,10 @@ import { create } from 'zustand'
 
 import type { PixelSize } from '@/core/media/geometry'
 
-export interface MaskEditorGenerate {
-  reason: string | null
-  onGenerate: (masks: string[]) => void
-}
-
 export interface MaskEditorOpenRequest {
   uploadId: string
   src: string
   size: PixelSize
-  generate: MaskEditorGenerate
   maskRefs?: string[]
 }
 
@@ -39,7 +33,7 @@ export const useMaskEditorRequestStore = create<MaskEditorRequestStore>((set) =>
 })
 
 /**
- * Queues one upload for the mask editor with its generate callback.
+ * Queues one upload for the mask editor.
  */
 export function requestMaskEditor(request: MaskEditorOpenRequest): void {
   useMaskEditorRequestStore.getState().open(request)
