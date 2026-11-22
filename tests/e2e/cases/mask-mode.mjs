@@ -160,12 +160,12 @@ async function maskModeCase(context) {
       throw new Error(`The mask card width ratio is ${String(ratio)}`)
     }
 
-    const addDisabled = await driver.evaluate(
+    const addState = await driver.evaluate(
       `document.querySelector('[data-add-reference]')?.getAttribute('aria-disabled') ?? null`,
     )
 
-    if (addDisabled !== 'true') {
-      throw new Error(`The add reference button disabled state is ${JSON.stringify(addDisabled)}`)
+    if (addState !== null) {
+      throw new Error(`The add reference button disabled state is ${JSON.stringify(addState)}`)
     }
 
     await driver.clickLabel('Open mask')

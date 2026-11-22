@@ -754,13 +754,13 @@ Why: the version stack already holds every edit of a record. A copied card would
 
 Rejected: a copied card that points at the same file, and a stack version that hides the raw output for good.
 
-## 2026-11-22 - Glass tints shift to 88% Light and 80% Full
+## 2026-11-22 - Glass tints stay at 72% Light and 80% Full
 
-Decision: `--color-glass-light` is `#23262ae0` at 88% and `--color-glass` is `#23262acc` at 80%.
+Decision: `--color-glass-light` is `#23262ab8` at 72% and `--color-glass` is `#23262acc` at 80%.
 
-Why: over video the earlier tints were too thin and the type lost contrast. Full carries the blur, so it needs slightly less tint than Light, which runs without blur on Linux and Off.
+Why: over video the earlier tints were too thin and the type lost contrast. Full carries the blur and can stay at 80%. Light reads as the subtler level, so its tint stays below Full.
 
-Rejected: one tint for both levels, which made Light muddy and Full washed out.
+Rejected: one tint for both levels, which made Light muddy and Full washed out. An 88% Light hid the grid under the card blur and broke the light-tint bound.
 
 ## 2026-11-22 - Borders stay solid
 

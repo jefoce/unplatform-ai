@@ -9,6 +9,20 @@ async function rectOf(driver, selector) {
   return driver.evaluate(`window.__e2e.rect(${JSON.stringify(selector)})`)
 }
 
+/**
+ * Rect of the card that owns a picker select button.
+ * The select button sits inside the card border.
+ */
+async function cardRectOf(driver, selector) {
+  return driver.evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(selector)})
+    const card = button === null ? null : button.parentElement
+    if (card === null) return null
+    const r = card.getBoundingClientRect()
+    return { x: r.x, y: r.y, width: r.width, height: r.height, top: r.top, right: r.right, bottom: r.bottom, left: r.left }
+  })()`)
+}
+
 async function pickerColumns(driver) {
   return driver.evaluate(`(() => {
     const grid = document.querySelector('[role="dialog"] div.grid')
@@ -529,7 +543,7 @@ async function pickerCardWidth(context) {
     'an image generation card',
   )
   const imagePanel = await rectOf(driver, '[role="dialog"]')
-  const imageCard = await rectOf(driver, '[aria-label^="Use "]')
+  const imageCard = await cardRectOf(driver, '[aria-label^="Use "]')
   const imageColumns = await pickerColumns(driver)
   await driver.clickLabel('Close picker')
   await driver.waitFor(
@@ -558,7 +572,7 @@ async function pickerCardWidth(context) {
     'a video picker generation card',
   )
   const videoPanel = await rectOf(driver, '[role="dialog"]')
-  const videoCard = await rectOf(driver, '[aria-label^="Use "]')
+  const videoCard = await cardRectOf(driver, '[aria-label^="Use "]')
   const videoColumns = await pickerColumns(driver)
 
   if (

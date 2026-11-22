@@ -107,8 +107,8 @@ function surfaceFor(level: Level, backdrop: Backdrop): Rgb {
 }
 
 describe('glass tint opacity', () => {
-  it('keeps the Light tint at 88% and the Full tint at 80%', () => {
-    expect(parse(token('color-glass-light')).a).toBeCloseTo(0.88, 2)
+  it('keeps the Light tint at 72% and the Full tint at 80%', () => {
+    expect(parse(token('color-glass-light')).a).toBeCloseTo(0.72, 2)
     expect(parse(token('color-glass')).a).toBeCloseTo(0.8, 2)
   })
 })
