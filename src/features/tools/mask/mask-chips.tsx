@@ -1,8 +1,10 @@
 'use client'
 
+import { type DragEvent, useEffect } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
-import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
+import { type MaskColor, type MaskSlot } from '@/core/tools/mask/masks'
+import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/Button'
 
@@ -18,20 +20,38 @@ interface MaskChipsProps {
 }
 
 const COLOR_CLASSES = {
-  accent: 'bg-accent',
-  info: 'bg-info',
-  teal: 'bg-teal',
-  violet: 'bg-violet',
-  indigo: 'bg-indigo',
-  amber: 'bg-amber',
-  favorite: 'bg-favorite',
-  danger: 'bg-danger',
+  accent: 'ring-accent',
+  info: 'ring-info',
+  teal: 'ring-teal',
+  violet: 'ring-violet',
+  indigo: 'ring-indigo',
+  amber: 'ring-amber',
+  favorite: 'ring-favorite',
+  danger: 'ring-danger',
 } satisfies Record<MaskColor, string>
+
+function handleDragOver(event: DragEvent<HTMLButtonElement>): void {
+  event.preventDefault()
+}
 
 export function MaskChips(props: MaskChipsProps) {
   const activeId = useMaskSetStore((state) => {
     return state.activeId
   })
+
+  const regions = useMaskRegionsStore((state) => {
+    return state.regions
+  })
+
+  const link = useMaskRegionsStore((state) => {
+    return state.link
+  })
+
+  const slotCount = props.slots.length
+
+  useEffect(() => {
+    syncMaskRegionCount(slotCount)
+  }, [slotCount])
 
   return (
     <div data-mask-chips className="flex items-center gap-1.5">
@@ -39,8 +59,23 @@ export function MaskChips(props: MaskChipsProps) {
         const isActive = slot.id === activeId
         const borderClass = isActive ? 'border-fg' : 'border-line-strong'
 
+        const regionIndex = index + 1
+
+        const region = regions.find((entry) => {
+          return entry.index === regionIndex
+        })
+
         const handleSelect = () => {
           props.onSelect(slot.id)
+        }
+
+        const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
+          event.preventDefault()
+          const refId = event.dataTransfer.getData('text/plain')
+
+          if (refId !== '') {
+            link(regionIndex, refId)
+          }
         }
 
         return (
@@ -48,12 +83,20 @@ export function MaskChips(props: MaskChipsProps) {
             key={slot.id}
             size="sm"
             variant="ghost"
-            aria-label={`Mask ${index + 1}`}
+            aria-label={`Region ${regionIndex}`}
             aria-pressed={isActive}
             onClick={handleSelect}
-            className={cn('size-7 rounded-full border p-0', borderClass)}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            data-region-index={regionIndex}
+            data-linked-count={region?.refIds.length ?? 0}
+            className={cn(
+              'size-7 rounded-full border p-0 text-xs font-semibold ring-2 ring-inset',
+              borderClass,
+              COLOR_CLASSES[slot.id],
+            )}
           >
-            <span className={cn('size-4 rounded-full', COLOR_CLASSES[slot.id])} aria-hidden />
+            {regionIndex}
           </Button>
         )
       })}

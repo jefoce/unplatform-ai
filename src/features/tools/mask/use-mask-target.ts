@@ -3,6 +3,7 @@ import useSWR from 'swr'
 
 import { editCoverRef, formatEditVersionLabel } from '@/core/edits/edit-stack-types'
 import { type EditStack, EditStackSchema, type EditVersion } from '@/core/schemas/edit-stack'
+import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { getEditStack } from '@/lib/api/edits'
 import { mediaUrl } from '@/lib/api/media-urls'
 import { editStackKey } from '@/lib/api/swr-keys'
@@ -23,6 +24,7 @@ export interface MaskEditorTarget {
   width: number
   height: number
   maskRefs: string[]
+  refs?: MaskEditorRef[]
   label: string
 }
 
@@ -34,53 +36,48 @@ export interface MaskTargetState {
   mutate: () => Promise<EditStack | undefined>
 }
 
+interface VersionTargetParams {
+  recordId: string
+  request: MaskEditorRequest
+  version: EditVersion
+  versionNumber: number | undefined
+}
+
 interface ResolveTargetParams {
   request: MaskEditorRequest | null
   stack: EditStack | null
 }
 
-function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
-  const { request, stack } = params
-
-  if (isNil(request)) {
-    return null
+function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
+  return {
+    recordId: null,
+    uploadId: request.uploadId,
+    versionId: null,
+    src: request.src,
+    width: request.width,
+    height: request.height,
+    maskRefs: request.maskRefs ?? [],
+    refs: request.refs ?? [],
+    label: 'mask primary',
   }
+}
 
-  if (isNil(request.recordId)) {
-    return {
-      recordId: null,
-      uploadId: request.uploadId,
-      versionId: null,
-      src: request.src,
-      width: request.width,
-      height: request.height,
-      maskRefs: request.maskRefs ?? [],
-      label: 'mask primary',
-    }
+function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): MaskEditorTarget {
+  return {
+    recordId,
+    uploadId: null,
+    versionId: request.versionId,
+    src: request.src,
+    width: request.width,
+    height: request.height,
+    maskRefs: [],
+    refs: [],
+    label: 'saved output',
   }
+}
 
-  const recordId = request.recordId
-
-  const version = stack?.versions.find((entry) => {
-    return entry.id === request.versionId
-  })
-
-  const versionNumber = stack?.versions.findIndex((entry) => {
-    return entry.id === request.versionId
-  })
-
-  if (isNil(version)) {
-    return {
-      recordId,
-      uploadId: null,
-      versionId: request.versionId,
-      src: request.src,
-      width: request.width,
-      height: request.height,
-      maskRefs: [],
-      label: 'saved output',
-    }
-  }
+function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
+  const { recordId, version, versionNumber } = params
 
   const maskRefs = (version.masks ?? []).map((maskRef) => {
     return mediaUrl(maskRef)
@@ -100,8 +97,37 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
     width: version.width,
     height: version.height,
     maskRefs,
+    refs: [],
     label,
   }
+}
+
+function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
+  const { request, stack } = params
+
+  if (isNil(request)) {
+    return null
+  }
+
+  const { recordId } = request
+
+  if (isNil(recordId)) {
+    return uploadTargetOf(request)
+  }
+
+  const version = stack?.versions.find((entry) => {
+    return entry.id === request.versionId
+  })
+
+  if (isNil(version)) {
+    return savedOutputTargetOf(recordId, request)
+  }
+
+  const versionNumber = stack?.versions.findIndex((entry) => {
+    return entry.id === request.versionId
+  })
+
+  return versionTargetOf({ recordId, request, version, versionNumber })
 }
 
 export function useMaskTarget(request: MaskEditorRequest | null): MaskTargetState {

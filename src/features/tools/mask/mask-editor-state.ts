@@ -4,6 +4,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 
 import {
   MASK_FEATHER_STEP_PX,
@@ -41,6 +42,7 @@ export interface MaskEditorState {
   versions: EditVersion[]
   versionId: string | null
   versionLabel: string
+  refs: MaskEditorRef[]
   maskSlots: MaskSlot[]
   activeMaskId: MaskColor | null
   canAddMask: boolean
@@ -83,6 +85,7 @@ interface MaskView {
   height: number
   versionId: string | null
   versionLabel: string
+  refs: MaskEditorRef[]
 }
 
 export const DEFAULT_RADIUS_PX = 16
@@ -96,6 +99,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
       height: 0,
       versionId: null,
       versionLabel: 'saved output',
+      refs: [],
     }
   }
 
@@ -105,6 +109,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
     height: target.height,
     versionId: target.versionId,
     versionLabel: target.label,
+    refs: target.refs ?? [],
   }
 }
 

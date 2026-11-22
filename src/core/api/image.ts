@@ -74,6 +74,8 @@ export const ImageEstimateSchema = ImageSubmitSchema.omit({
   maskPrimaryImageId: true,
   maskRefIds: true,
   masks: true,
+  maskMode: true,
+  maskSourceRecordId: true,
 })
   .extend({ promptChars: z.number().int().min(0) })
   // The estimate stays tolerant: only the submit boundary rejects extra fields.

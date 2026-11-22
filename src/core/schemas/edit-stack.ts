@@ -16,6 +16,7 @@ const EditVersionSchema = z.object({
   createdAt: z.string(),
   status: z.enum(EDIT_VERSION_STATUSES),
   error: z.string().optional(),
+  hidden: z.boolean().optional(),
 })
 
 export type EditVersion = z.infer<typeof EditVersionSchema>

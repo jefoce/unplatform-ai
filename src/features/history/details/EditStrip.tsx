@@ -5,6 +5,8 @@ import { isNil } from 'lodash-es'
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import { useBoolean } from '@/lib/use-boolean'
+import { Button } from '@/ui/Button'
 
 import { DeleteConfirm } from '../actions/DeleteConfirm'
 import { EditStripList } from './EditStripList'
@@ -28,18 +30,45 @@ export function EditStrip(props: EditStripProps) {
   })
 
   const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
+  const showFull = useBoolean(false)
 
   if (isNil(stack) || stack.versions.length < 2) {
     return null
   }
 
-  const rows = flattenVersionTree(stack.versions)
+  const allRows = flattenVersionTree(stack.versions)
+
+  const hasHidden = allRows.some((row) => {
+    return row.version.hidden === true
+  })
+
+  let rows = allRows
+
+  if (!showFull.value) {
+    rows = allRows.filter((row) => {
+      return row.version.hidden !== true
+    })
+  }
+
   const viewedVersion = viewedVersionOf(stack, viewed)
   const currentId = viewedVersion?.id ?? stack.coverId
 
   return (
     <div className="mt-3 border-t border-divider pt-2" data-edit-strip="">
-      <p className="px-2 pb-1 text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
+      <div className="flex items-center justify-between px-2 pb-1">
+        <p className="text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
+        {hasHidden && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-pressed={showFull.value}
+            onClick={showFull.toggle}
+            className="text-xxs"
+          >
+            Show full model output
+          </Button>
+        )}
+      </div>
       <EditStripList
         rows={rows}
         coverId={stack.coverId}

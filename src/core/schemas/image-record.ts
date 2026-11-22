@@ -1,9 +1,12 @@
 import { z } from 'zod'
 
 import { IMAGE_COUNT_MAX, SEED_MAX } from '../constants'
+import { MaskRegionSchema } from '../mask/regions'
+import { MASK_TRANSPORTS } from '../mask/transport'
 import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { MASK_LIMIT } from '../tools/mask/masks'
 import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
@@ -69,6 +72,14 @@ const ImageOutputSchema = z.discriminatedUnion('status', [
 
 export type ImageOutput = z.infer<typeof ImageOutputSchema>
 
+const ImageMaskModeSchema = z.object({
+  regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
+  transport: z.enum(MASK_TRANSPORTS),
+  feather: z.number().int().min(0).optional(),
+})
+
+export type ImageMaskMode = z.infer<typeof ImageMaskModeSchema>
+
 export const ImageInputSchema = z.object({
   presetId: z.string().min(1),
   prompt: z.string(),
@@ -81,6 +92,8 @@ export const ImageInputSchema = z.object({
   maskPrimaryImageId: z.string().nullable().optional(),
   maskRefIds: z.array(z.string()).optional(),
   masks: z.array(z.string()).optional(),
+  maskMode: ImageMaskModeSchema.optional(),
+  maskSourceRecordId: z.string().nullable().optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 

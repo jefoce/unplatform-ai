@@ -412,6 +412,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MAX_UPLOAD_FILES` | 20 | Files accepted in one multipart upload |
 | `MASK_BRUSH_MAX_RADIUS_PX` | 512 | Largest mask brush radius |
 | `MASK_BRUSH_MIN_RADIUS_PX` | 1 | Smallest mask brush radius |
+| `MASK_COMPOSITE_FEATHER_PX` | 3 | Soft edge when a mask result is composited back |
 | `MASK_STAMP_CACHE_LIMIT` | 24 | Brush stamps kept in the raster cache |
 | `MASK_FEATHER_MAX_PX` | 32 | Largest feather radius |
 | `MASK_GROW_MAX_PX` | 32 | Largest grow or shrink radius |

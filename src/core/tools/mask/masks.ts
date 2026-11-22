@@ -17,6 +17,20 @@ export const MASK_COLORS = [
 
 export type MaskColor = (typeof MASK_COLORS)[number]
 
+/**
+ * Chip colors sampled from `globals.css`, used by the server guide render.
+ */
+export const MASK_COLOR_HEX = {
+  accent: '#a8ff3e',
+  info: '#5cc8ff',
+  teal: '#2dd4bf',
+  violet: '#8b5cf6',
+  indigo: '#6366f1',
+  amber: '#f5a524',
+  favorite: '#ff005b',
+  danger: '#e72930',
+} satisfies Record<MaskColor, string>
+
 export interface MaskSlot {
   id: MaskColor
   mask: Uint8Array | null

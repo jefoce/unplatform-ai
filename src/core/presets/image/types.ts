@@ -1,3 +1,4 @@
+import type { MaskTransport } from '../../mask/transport'
 import type { MediaKind, MediaKindCounts } from '../../media/media-types'
 import type { Rule } from '../../provider-errors/types'
 import type { BindingBase } from '../common/binding'
@@ -117,6 +118,11 @@ export interface ImagePreset {
    * Custom models that accept masks. Zero or absent means no mask generation.
    */
   maskMax?: number
+
+  /**
+   * API presets that carry masks natively. Absent means the guide transport.
+   */
+  maskTransport?: MaskTransport
   seed: boolean
   promptMaxChars: number
 

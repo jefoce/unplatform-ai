@@ -49,7 +49,7 @@ describe('image mask state', () => {
 
     useImageGeneratorStore.getState().addMaskRefs(items)
 
-    expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(13)
+    expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(12)
   })
 
   it('clears the primary and its extra refs in one action', () => {
@@ -72,7 +72,7 @@ describe('image mask state', () => {
     useImageGeneratorStore.getState().addMaskRefs(items)
     useImageGeneratorStore.getState().setPreset(GEMINI_25_FLASH_IMAGE.id)
 
-    expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(2)
+    expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(1)
   })
 
   it('drops the primary and extra refs when the primary upload is missing', () => {

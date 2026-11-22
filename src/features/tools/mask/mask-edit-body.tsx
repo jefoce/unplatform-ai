@@ -7,10 +7,11 @@ import { MaskCanvas } from './mask-canvas'
 import { MaskChips } from './mask-chips'
 import { MaskEditFooter } from './mask-edit-footer'
 import type { MaskEditorState } from './mask-editor-state'
+import { MaskRefPanel } from './mask-ref-panel'
+import { MaskSegmentDialog } from './mask-segment-dialog'
 import { MaskToolbar } from './mask-toolbar'
 import { MaskVersionStrip } from './mask-version-strip'
 import { RunWith } from './run-with'
-import { SegmentDownloadDialog } from './segment-download-dialog'
 
 interface MaskEditBodyProps {
   editor: MaskEditorState
@@ -18,6 +19,12 @@ interface MaskEditBodyProps {
 
 export function MaskEditBody(props: MaskEditBodyProps) {
   const { editor } = props
+
+  const activeOffset = editor.maskSlots.findIndex((slot) => {
+    return slot.id === editor.activeMaskId
+  })
+
+  const activeRegionIndex = activeOffset < 0 ? 1 : activeOffset + 1
 
   return (
     <div data-mask-editor className="relative flex size-full min-h-0 flex-col">
@@ -90,13 +97,9 @@ export function MaskEditBody(props: MaskEditBodyProps) {
         <MaskEditFooter editor={editor} />
       </div>
 
-      {editor.isSegmentDialogOpen && (
-        <SegmentDownloadDialog
-          modelId={editor.segmentDialogModelId}
-          onOpenChange={editor.onSegmentDialogOpenChange}
-          onReady={editor.onSegmentModelReady}
-        />
-      )}
+      <MaskRefPanel refs={editor.refs} activeRegionIndex={activeRegionIndex} />
+
+      <MaskSegmentDialog editor={editor} />
     </div>
   )
 }

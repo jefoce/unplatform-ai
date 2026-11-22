@@ -122,17 +122,17 @@ describe('image bar controls', () => {
     )
   })
 
-  it('disables the file picker while mask mode is active', () => {
+  it('opens the mask ref picker while mask mode is active', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
 
     const addButton = screen.getByRole('button', { name: 'Add references' })
 
-    expect(addButton.getAttribute('aria-disabled')).toBe('true')
+    expect(addButton.getAttribute('aria-disabled')).toBeNull()
 
     fireEvent.click(addButton)
 
-    expect(useMediaPickerStore.getState().request).toBeNull()
+    expect(useMediaPickerStore.getState().request?.openerKey).toBe('image:mask:refs')
   })
 })

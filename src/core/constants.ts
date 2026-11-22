@@ -69,6 +69,11 @@ export const MASK_SEGMENT_DRAG_PX = 4
 export const MASK_FEATHER_MAX_PX = 32
 
 /**
+ * Soft edge used when a mask result is composited back.
+ */
+export const MASK_COMPOSITE_FEATHER_PX = 3
+
+/**
  * Mask region deltas kept for undo.
  */
 export const MASK_UNDO_STEPS = 50

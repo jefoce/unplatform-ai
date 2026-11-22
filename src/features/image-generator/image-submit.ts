@@ -9,6 +9,7 @@ import { type ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
@@ -95,7 +96,7 @@ export async function submitImageDraft(): Promise<void> {
     await masksForSubmit()
 
     const current = useImageGeneratorStore.getState()
-    const before = imageInputFromState(current)
+    const before = imageInputFromState(current, useMaskRegionsStore.getState().regions)
     const input = imageDraftForPreset(before, preset)
     const notes = draftNotes(before, input)
 
@@ -139,7 +140,8 @@ async function persistMaskSet(masks: string[]): Promise<void> {
   const previous = useImageGeneratorStore.getState().maskFiles
   const maskFiles = await saveMaskFiles(masks)
 
-  useImageGeneratorStore.setState({ maskFiles, masks: [...masks] })
+  useImageGeneratorStore.setState({ maskFiles })
+  useImageGeneratorStore.getState().setMasks([...masks])
   discardMaskFiles(previous)
 }
 

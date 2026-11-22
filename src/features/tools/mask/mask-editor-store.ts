@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 
-import type { MaskEditorOpenRequest } from '@/features/shared/mask-editor-request'
+import type { MaskEditorOpenRequest, MaskEditorRef } from '@/features/shared/mask-editor-request'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 export interface MaskEditorRequest {
@@ -13,6 +13,7 @@ export interface MaskEditorRequest {
   width: number
   height: number
   maskRefs?: string[]
+  refs?: MaskEditorRef[]
 }
 
 interface MaskEditorStore {
@@ -66,6 +67,7 @@ export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
     width: request.size.width,
     height: request.size.height,
     maskRefs: request.maskRefs ?? [],
+    refs: request.refs ?? [],
   })
 }
 

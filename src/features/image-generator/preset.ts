@@ -1,4 +1,5 @@
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
+import { maskTransportFor } from '@/core/mask/regions'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 
@@ -24,12 +25,20 @@ export function isImageMaskCapable(preset: ImagePreset): boolean {
 }
 
 /**
- * Extra mask refs sit next to the primary image inside the same cap.
+ * Extra mask refs sit next to the primary image inside the same cap. A guide
+ * image takes one more slot.
  */
 export function imageMaskRefMax(preset: ImagePreset): number {
   if (!isImageMaskCapable(preset)) {
     return 0
   }
 
-  return Math.max(0, imageReferenceMax(preset) - 1)
+  const transport = maskTransportFor({
+    maskMax: preset.maskMax,
+    apiTransport: preset.maskTransport,
+  })
+
+  const reserved = transport === 'guide' ? 2 : 1
+
+  return Math.max(0, imageReferenceMax(preset) - reserved)
 }

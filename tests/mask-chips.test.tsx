@@ -33,9 +33,12 @@ describe('mask chips', () => {
     )
 
     expect(MASK_COLORS).toHaveLength(MASK_LIMIT)
-    expect(screen.getByRole('button', { name: 'Mask 1' }).getAttribute('aria-pressed')).toBe('true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mask 1' }))
+    expect(screen.getByRole('button', { name: 'Region 1' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Region 1' }))
 
     expect(onSelect).toHaveBeenCalledWith('accent')
   })

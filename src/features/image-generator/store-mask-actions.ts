@@ -6,9 +6,11 @@ import type { StoreApi } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
 
+import { maskGuidePromptFor } from './mask-prompt'
 import { currentImagePreset, imageMaskRefMax } from './preset'
 import { clampReferences } from './store-references'
 
@@ -18,7 +20,7 @@ import { clampReferences } from './store-references'
 export const EMPTY_MASK_FILES: string[] = []
 
 export interface MaskActions {
-  setMaskPrimary: (item: UploadItem) => void
+  setMaskPrimary: (item: UploadItem, sourceRecordId?: string) => void
   clearMask: () => void
   addMaskRefs: (items: UploadItem[]) => void
   removeMaskRef: (id: string) => void
@@ -26,11 +28,15 @@ export interface MaskActions {
   setMasks: (masks: string[]) => void
 }
 
+let promptBeforeMask: string | null = null
+
 interface MaskState extends MaskActions {
   presetId: string
+  prompt: string
   references: string[]
   maskPrimaryImageId: string | null
   maskRefIds: string[]
+  maskSourceRecordId?: string | null
   maskFiles: string[]
   masks: string[]
   uploadsById: UploadsById
@@ -56,18 +62,32 @@ function createMaskDraftActions(
   get: MaskGetState,
 ): Pick<MaskActions, 'setMaskPrimary' | 'clearMask' | 'setMasks'> {
   return {
-    setMaskPrimary: (item) => {
+    setMaskPrimary: (item, sourceRecordId) => {
       if (item.kind !== 'image') {
         return
       }
 
-      const previousMaskFiles = get().maskFiles
+      const previous = get()
+      const previousMaskFiles = previous.maskFiles
+
+      if (isNil(previous.maskPrimaryImageId)) {
+        promptBeforeMask = previous.prompt
+      }
+
+      const preset = currentImagePreset(previous.presetId)
+
+      const prompt = maskGuidePromptFor(preset, {
+        maskPrimaryImageId: item.id,
+        maskRefIds: previous.maskRefIds,
+      })
 
       set((state) => {
         return {
           maskPrimaryImageId: item.id,
+          maskSourceRecordId: sourceRecordId ?? null,
           maskFiles: [],
           masks: [],
+          prompt,
           uploadsById: { ...state.uploadsById, [item.id]: item },
         }
       })
@@ -76,12 +96,99 @@ function createMaskDraftActions(
     },
     clearMask: () => {
       discardMaskFiles(get().maskFiles)
-      set({ maskPrimaryImageId: null, maskRefIds: [], maskFiles: [], masks: [] })
+      syncMaskRegionCount(1)
+
+      const restored = promptBeforeMask
+
+      promptBeforeMask = null
+
+      set(() => {
+        const cleared = {
+          maskPrimaryImageId: null,
+          maskSourceRecordId: null,
+          maskRefIds: [],
+          maskFiles: [],
+          masks: [],
+        }
+
+        if (isNil(restored)) {
+          return cleared
+        }
+
+        return { ...cleared, prompt: restored }
+      })
     },
     setMasks: (masks) => {
-      set({ masks })
+      const state = get()
+      const preset = currentImagePreset(state.presetId)
+
+      set({ masks, prompt: maskGuidePromptFor(preset, state) })
     },
   }
+}
+
+interface DropMissingReferencesParams {
+  set: MaskSetState
+  get: MaskGetState
+  ids: string[]
+}
+
+function applyDropMissing(params: DropMissingReferencesParams): void {
+  const { set, get, ids } = params
+  const missing = new Set(ids)
+  const { references, maskPrimaryImageId, maskRefIds } = get()
+
+  const kept = references.filter((reference) => {
+    return !missing.has(reference)
+  })
+
+  const isPrimaryMissing = !isNil(maskPrimaryImageId) && missing.has(maskPrimaryImageId)
+
+  let keptMaskRefs = maskRefIds
+
+  if (isPrimaryMissing) {
+    keptMaskRefs = []
+  } else {
+    keptMaskRefs = maskRefIds.filter((reference) => {
+      return !missing.has(reference)
+    })
+  }
+
+  const hasChange =
+    kept.length !== references.length ||
+    keptMaskRefs.length !== maskRefIds.length ||
+    isPrimaryMissing
+
+  if (!hasChange) {
+    return
+  }
+
+  set({ references: kept, maskRefIds: keptMaskRefs })
+
+  if (isPrimaryMissing) {
+    discardMaskFiles(get().maskFiles)
+
+    const restored = promptBeforeMask
+
+    promptBeforeMask = null
+
+    set(() => {
+      const cleared = {
+        maskPrimaryImageId: null,
+        maskSourceRecordId: null,
+        maskFiles: [],
+        masks: [],
+      }
+
+      if (isNil(restored)) {
+        return cleared
+      }
+
+      return { ...cleared, prompt: restored }
+    })
+  }
+
+  toast('Reference removed')
 }
 
 function createMaskRefActions(
@@ -127,42 +234,7 @@ function createMaskRefActions(
       })
     },
     dropMissingReferences: (ids) => {
-      const missing = new Set(ids)
-      const { references, maskPrimaryImageId, maskRefIds } = get()
-
-      const kept = references.filter((reference) => {
-        return !missing.has(reference)
-      })
-
-      const isPrimaryMissing = !isNil(maskPrimaryImageId) && missing.has(maskPrimaryImageId)
-
-      let keptMaskRefs = maskRefIds
-
-      if (isPrimaryMissing) {
-        keptMaskRefs = []
-      } else {
-        keptMaskRefs = maskRefIds.filter((reference) => {
-          return !missing.has(reference)
-        })
-      }
-
-      const hasChange =
-        kept.length !== references.length ||
-        keptMaskRefs.length !== maskRefIds.length ||
-        isPrimaryMissing
-
-      if (!hasChange) {
-        return
-      }
-
-      set({ references: kept, maskRefIds: keptMaskRefs })
-
-      if (isPrimaryMissing) {
-        discardMaskFiles(get().maskFiles)
-        set({ maskPrimaryImageId: null, maskFiles: [], masks: [] })
-      }
-
-      toast('Reference removed')
+      applyDropMissing({ set, get, ids })
     },
   }
 }

@@ -17,8 +17,12 @@ interface ImagePromptAddButtonsProps {
   preset: ImagePreset
 }
 
+function handleAddReferences(): void {
+  openReferencePicker()
+}
+
 /**
- * Mask and reference picker buttons at the left of the image prompt row.
+ * Mask and reference buttons for the image prompt bar.
  */
 export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
   const { preset } = props
@@ -30,14 +34,6 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
   const isMaskActive = !isNil(maskPrimaryImageId)
   const isMaskCapable = isImageMaskCapable(preset)
   const maskActiveAttr = isMaskActive ? 'true' : undefined
-
-  const handleAddReferences = (): void => {
-    if (isMaskActive) {
-      return
-    }
-
-    openReferencePicker()
-  }
 
   return (
     <>
@@ -58,15 +54,14 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
         <Paintbrush size={14} aria-hidden />
       </button>
 
-      <Tooltip content="Close the mask editor to add files" disabled={!isMaskActive}>
+      <Tooltip content="Add references">
         <button
           type="button"
           data-add-reference
           data-landmark="image-add-reference"
           aria-label="Add references"
-          aria-disabled={isMaskActive}
           onClick={handleAddReferences}
-          className={cn(BAR_ICON_CLASSES, isMaskActive && 'cursor-not-allowed opacity-40')}
+          className={BAR_ICON_CLASSES}
         >
           <ImagePlus size={14} aria-hidden />
         </button>

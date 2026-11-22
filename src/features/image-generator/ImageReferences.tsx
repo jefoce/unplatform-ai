@@ -7,10 +7,16 @@ import { isNil } from 'lodash-es'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
 import { referenceCollisionDetection } from '@/features/generator/references/reference-collision'
-import { requestMaskEditor } from '@/features/shared/mask-editor-request'
+import {
+  type MaskEditorOpenRequest,
+  type MaskEditorRef,
+  requestMaskEditor,
+} from '@/features/shared/mask-editor-request'
+import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
 
+import { ImageMaskRefCount } from './ImageMaskRefCount'
 import { ImageReferenceItem } from './ImageReferenceItem'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
@@ -23,17 +29,21 @@ interface OpenMaskTargetParams {
   uploadId: string
   upload: UploadItem
   maskFiles: string[]
+  refs: MaskEditorRef[]
 }
 
 function openMaskTarget(params: OpenMaskTargetParams): void {
-  const { uploadId, upload, maskFiles } = params
+  const { uploadId, upload, maskFiles, refs } = params
 
-  requestMaskEditor({
+  const request: MaskEditorOpenRequest = {
     uploadId,
     src: mediaUrl(`uploads/${uploadId}`),
     size: { width: upload.width ?? 1, height: upload.height ?? 1 },
     maskRefs: maskFiles.map(maskFileUrl),
-  })
+    refs,
+  }
+
+  requestMaskEditor(request)
 }
 
 /**
@@ -84,11 +94,19 @@ export function ImageReferences(props: ImageReferencesProps) {
       return
     }
 
-    openMaskTarget({
-      uploadId: maskPrimaryImageId,
-      upload: maskUpload,
-      maskFiles: useImageGeneratorStore.getState().maskFiles,
+    const maskFiles = useImageGeneratorStore.getState().maskFiles
+
+    const refs = dnd.order.map((id, offset) => {
+      return {
+        id,
+        label: `Image ${String(offset + 2)}`,
+        src: mediaUrl(`uploads/${id}`),
+      }
     })
+
+    syncMaskRegionCount(maskFiles.length)
+
+    openMaskTarget({ uploadId: maskPrimaryImageId, upload: maskUpload, maskFiles, refs })
   }
 
   return (
@@ -113,6 +131,8 @@ export function ImageReferences(props: ImageReferencesProps) {
             onRemove={clearMask}
           />
         )}
+
+        {isMaskMode && <ImageMaskRefCount />}
 
         <SortableContext items={dnd.order} strategy={noSortStrategy}>
           {dnd.order.map((id) => {

@@ -111,8 +111,9 @@ export async function assertHoverMedia(driver) {
 }
 
 class CdpSocket {
-  constructor(socket) {
+  constructor(socket, sessionId = null) {
     this.socket = socket
+    this.sessionId = sessionId
     this.nextId = 0
     this.pending = new Map()
     this.listeners = new Map()
@@ -173,7 +174,13 @@ class CdpSocket {
         },
       })
 
-      this.socket.send(JSON.stringify({ id, method, params }))
+      const message = { id, method, params }
+
+      if (this.sessionId !== null) {
+        message.sessionId = this.sessionId
+      }
+
+      this.socket.send(JSON.stringify(message))
     })
   }
 
@@ -259,13 +266,35 @@ export class PageDriver {
       throw new Error('Chrome has no page target')
     }
 
-    const socket = new WebSocket(target.webSocketDebuggerUrl)
-    await new Promise((resolve, reject) => {
-      socket.addEventListener('open', resolve, { once: true })
-      socket.addEventListener('error', reject, { once: true })
-    })
+    let socket
+    let sessionId = null
 
-    const driver = new PageDriver(new CdpSocket(socket))
+    if (target.webSocketDebuggerUrl === undefined) {
+      const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+      socket = new WebSocket(version.webSocketDebuggerUrl)
+
+      await new Promise((resolve, reject) => {
+        socket.addEventListener('open', resolve, { once: true })
+        socket.addEventListener('error', reject, { once: true })
+      })
+
+      const browser = new CdpSocket(socket)
+      const attached = await browser.send('Target.attachToTarget', {
+        targetId: target.id,
+        flatten: true,
+      })
+
+      sessionId = attached.sessionId
+    } else {
+      socket = new WebSocket(target.webSocketDebuggerUrl)
+
+      await new Promise((resolve, reject) => {
+        socket.addEventListener('open', resolve, { once: true })
+        socket.addEventListener('error', reject, { once: true })
+      })
+    }
+
+    const driver = new PageDriver(new CdpSocket(socket, sessionId))
 
     driver.targetId = target.id
     driver.port = port

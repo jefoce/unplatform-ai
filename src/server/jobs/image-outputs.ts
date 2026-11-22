@@ -10,10 +10,14 @@ import {
   type ImageRecord,
 } from '@/core/schemas/image-record'
 
+import { pngDataUrlToBuffer } from '../masks/files'
 import { providerStatusOf } from '../providers/provider-error'
 import type { ImageResultItem, JobRef } from '../providers/types'
 import { removeImageOutputFile } from '../repos/images'
 import { writeImageOutput } from '../services/image-files'
+import { compositeMaskResult } from '../tools/mask/composite'
+import { appendMaskResultVersion } from '../tools/mask/generated'
+import { resolveUploadSource } from '../tools/source'
 import { deleteFinishedResult } from './delete-finished-result'
 import { type CallOutcome, errorText, seedForImage } from './image-calls'
 import {
@@ -35,6 +39,58 @@ interface SaveItemParams {
   outputId: string
 }
 
+interface MaskCompositeParams {
+  record: ImageRecord
+  index: number
+  bytes: Buffer
+}
+
+interface MaskCompositeResult {
+  bytes: Buffer
+  mediaType: 'image/png'
+}
+
+/**
+ * Composites a masked result and records the edit on the source card.
+ */
+async function maskComposite(params: MaskCompositeParams): Promise<MaskCompositeResult | null> {
+  const { record, index, bytes } = params
+  const maskMode = record.input.maskMode
+  const primaryId = record.input.maskPrimaryImageId
+  const maskUrls = record.input.masks ?? []
+
+  if (isNil(maskMode) || isNil(primaryId) || maskUrls.length === 0) {
+    return null
+  }
+
+  const source = await resolveUploadSource(primaryId)
+
+  const masks = maskUrls.map((dataUrl) => {
+    return { png: pngDataUrlToBuffer(dataUrl) }
+  })
+
+  const composite = await compositeMaskResult({
+    sourceFile: source.file,
+    result: bytes,
+    masks,
+    featherPx: maskMode.feather ?? 0,
+  })
+
+  if (index === 0 && isNonEmptyString(record.input.maskSourceRecordId)) {
+    await appendMaskResultVersion({
+      recordId: record.input.maskSourceRecordId,
+      uploadId: primaryId,
+      composite,
+      full: bytes,
+      masks: masks.map((mask) => {
+        return mask.png
+      }),
+    })
+  }
+
+  return { bytes: composite, mediaType: 'image/png' }
+}
+
 async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
   const { record, item, index, outputId } = params
 
@@ -50,12 +106,17 @@ async function saveItem(params: SaveItemParams): Promise<ImageOutput> {
     })
   }
 
+  const raw = Buffer.from(item.b64, 'base64')
+  const masked = await maskComposite({ record, index, bytes: raw })
+  const bytes = masked?.bytes ?? raw
+  const mediaType = masked?.mediaType ?? item.mediaType
+
   const saved = await writeImageOutput({
     recordId: record.id,
     outputId,
     index,
-    bytes: Buffer.from(item.b64, 'base64'),
-    mediaType: item.mediaType,
+    bytes,
+    mediaType,
   })
 
   return { ...saved, seed: seedForImage(record.seedUsed, index) }

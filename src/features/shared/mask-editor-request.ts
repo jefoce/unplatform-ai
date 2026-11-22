@@ -4,11 +4,18 @@ import { create } from 'zustand'
 
 import type { PixelSize } from '@/core/media/geometry'
 
+export interface MaskEditorRef {
+  id: string
+  label: string
+  src: string
+}
+
 export interface MaskEditorOpenRequest {
   uploadId: string
   src: string
   size: PixelSize
   maskRefs?: string[]
+  refs?: MaskEditorRef[]
 }
 
 interface MaskEditorRequestStore {

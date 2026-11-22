@@ -29,7 +29,7 @@ async function applyMaskPrimaryRequest(item: ImageGridItem): Promise<void> {
   try {
     const upload = await createImageOutputUpload({ recordId: item.recordId, outputId })
 
-    useImageGeneratorStore.getState().setMaskPrimary(upload)
+    useImageGeneratorStore.getState().setMaskPrimary(upload, item.recordId)
     setWorkspaceTab('image')
   } catch (error) {
     toastError(error)

@@ -8,7 +8,7 @@ import type {
   ImagePreset,
   ImageQuality,
 } from '@/core/presets/image/types'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { imageMaskRefMax, imageReferenceMax, isImageMaskCapable } from './preset'
 
@@ -65,6 +65,28 @@ export function imageDefaults(preset: ImagePreset): ImageDefaults {
 /**
  * Keeps the draft values the next preset supports and keeps references in its cap.
  */
+function maskModeOf(
+  isCapable: boolean,
+  maskMode: ImageMaskMode | undefined,
+): ImageMaskMode | undefined {
+  if (!isCapable) {
+    return undefined
+  }
+
+  return maskMode
+}
+
+function maskSourceRecordIdOf(
+  isCapable: boolean,
+  recordId: string | null | undefined,
+): string | null | undefined {
+  if (!isCapable) {
+    return undefined
+  }
+
+  return recordId
+}
+
 export function imageDraftForPreset(
   draft: ImageGenerationInput,
   preset: ImagePreset,
@@ -105,6 +127,8 @@ export function imageDraftForPreset(
     maskPrimaryImageId,
     maskRefIds: (draft.maskRefIds ?? []).slice(0, imageMaskRefMax(preset)),
     masks: [...(draft.masks ?? [])],
+    maskMode: maskModeOf(isMaskCapable, draft.maskMode),
+    maskSourceRecordId: maskSourceRecordIdOf(isMaskCapable, draft.maskSourceRecordId),
     seed,
   }
 }

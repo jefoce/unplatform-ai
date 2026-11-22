@@ -170,7 +170,7 @@ async function addMaskPrimaryOutput(candidate: PickerOutputCandidate): Promise<v
       outputId: candidate.outputId,
     })
 
-    useImageGeneratorStore.getState().setMaskPrimary(upload)
+    useImageGeneratorStore.getState().setMaskPrimary(upload, candidate.recordId)
     useMediaPickerStore.getState().setOutputUpload(key, upload.id)
   } catch (error) {
     toastError(error)
