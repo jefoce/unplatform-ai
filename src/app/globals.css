@@ -80,6 +80,8 @@
   --glass-filter-full: blur(var(--glass-blur));
   --glass-control-tint: var(--color-hover);
   --glass-control-rim: inset 0 0 0 1px var(--color-line-strong);
+  --glass-sheen: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 38%, #ffffff00 60%);
+  --glass-edge: inset 0 1px 0 0 #ffffff1f, inset 0 -1px 0 0 #00000033;
 }
 
 :root[data-glass='full'] {
@@ -89,6 +91,7 @@
 
 :root[data-glass='light'] {
   --glass-tint: var(--color-glass-light);
+  --glass-sheen: linear-gradient(180deg, #ffffff08 0%, #ffffff03 38%, #ffffff00 60%);
 }
 
 :root[data-glass='off'] {
@@ -96,6 +99,8 @@
   --glass-rim: 0 0 #0000;
   --glass-control-tint: var(--color-surface-2);
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
+  --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
   --workspace-air: none;
 }
 
@@ -129,8 +134,9 @@
 @utility glass {
   --tw-inset-shadow: var(--glass-rim);
   background-color: var(--glass-tint);
+  background-image: var(--glass-sheen);
   box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
   -webkit-backdrop-filter: var(--glass-filter);
@@ -141,8 +147,9 @@
 @utility glass-control {
   --tw-inset-shadow: var(--glass-control-rim);
   background-color: var(--glass-control-tint);
+  background-image: var(--glass-sheen);
   box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
 }
@@ -160,6 +167,8 @@
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);
+  --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
   --workspace-air: none;
 }
 
