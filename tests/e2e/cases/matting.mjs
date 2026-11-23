@@ -137,6 +137,8 @@ async function mattingCase(context) {
       'the two-version badge',
     )
 
+    console.log(`# screenshot ${await driver.captureScreenshot('A3')}`)
+
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(`${tile} [data-alpha-checker]`)})`,
       WAIT_MS,
