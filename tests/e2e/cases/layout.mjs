@@ -304,7 +304,7 @@ async function imageBarControls(context) {
       })
   })()`)
 
-  if (controls === null || controls.length !== 7) {
+  if (controls === null || controls.length !== 8) {
     throw new Error(`Image bar has ${String(controls?.length)} controls`)
   }
 
@@ -312,7 +312,13 @@ async function imageBarControls(context) {
   const names = controls.map((control) => {
     return control.name
   })
-  const expected = ['Add references', 'Clear prompt and inputs', 'Seedream 5 Flash', 'Random']
+  const expected = [
+    'Mask',
+    'Add references',
+    'Clear prompt and inputs',
+    'Seedream 5 Flash',
+    'Random',
+  ]
   const prefixes = ['Aspect', 'Resolution']
 
   for (const label of expected) {

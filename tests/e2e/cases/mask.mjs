@@ -417,9 +417,9 @@ async function maskCase(context) {
     }
 
     await driver.waitFor(
-      `window.__e2e.exists('[data-mask-version-strip]')`,
+      `window.__e2e.exists('[data-mask-actions]')`,
       WAIT_MS,
-      'the mask version strip',
+      'the mask action bar',
     )
 
     const actions = await driver.evaluate(

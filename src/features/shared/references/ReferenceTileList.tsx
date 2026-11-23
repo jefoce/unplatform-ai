@@ -39,6 +39,7 @@ interface ReferenceTileListProps<T extends ReferenceTileItem> {
   sortable?: SortableConfig
   className?: string
   dataAttrs?: Record<string, string | undefined>
+  overlay?: ReactNode
 }
 
 const LAYOUT_CLASSES = {
@@ -51,7 +52,7 @@ const LAYOUT_CLASSES = {
  * Reference tiles in a row, grid or quad, optionally sortable by dnd-kit.
  */
 export function ReferenceTileList<T extends ReferenceTileItem>(props: ReferenceTileListProps<T>) {
-  const { items, renderTile, addTile, layout, sortable, className } = props
+  const { items, renderTile, addTile, layout, sortable, className, overlay } = props
 
   const content = (
     <div className={cn(LAYOUT_CLASSES[layout], className)} {...props.dataAttrs}>
@@ -79,6 +80,8 @@ export function ReferenceTileList<T extends ReferenceTileItem>(props: ReferenceT
       <SortableContext items={sortable.order} strategy={sortable.strategy}>
         {content}
       </SortableContext>
+
+      {overlay}
     </DndContext>
   )
 }

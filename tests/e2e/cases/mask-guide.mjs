@@ -226,19 +226,13 @@ async function maskGuideCase(context) {
   await clickFirstUse(driver)
   await driver.waitFor(`window.__e2e.exists('[data-mask-reference-card]')`, 15_000, 'the mask card')
 
-  await driver.click('[data-add-reference]')
-  await waitMediaPicker(driver)
-  await pickerTab(driver, 'Generations')
-  await clickFirstUse(driver)
-  await driver.waitFor(
-    `window.__e2e.all('[data-image-references] [data-reference-id]').length > 0`,
-    WAIT_MS,
-    'the extra mask ref',
-  )
-  await driver.click('[aria-label="Close picker"]')
-
   await driver.clickLabel('Open mask')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, 'the editor')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-refs-area]') && window.__e2e.exists('[data-mask-picker]') && window.__e2e.exists('[data-mask-bar]')`,
+    WAIT_MS,
+    'the refs area, the embedded picker and the action bar',
+  )
 
   await paintStroke(driver, 0.3)
   await driver.clickLabel('Invert mask')
@@ -248,12 +242,18 @@ async function maskGuideCase(context) {
   await paintStroke(driver, 0.6)
   await driver.clickLabel('Invert mask')
 
+  await pickerTab(driver, 'Generations')
   await driver.waitFor(
-    `window.__e2e.exists('[data-mask-ref-panel] button')`,
+    `window.__e2e.exists('[data-mask-picker] [aria-label^="Use "]')`,
     WAIT_MS,
-    'the ref panel',
+    'a generation tile in the mask picker',
   )
-  await driver.click('[data-mask-ref-panel] button')
+  await clickFirstUse(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-refs-area] [data-mask-ref-row]')`,
+    WAIT_MS,
+    'the mask ref row',
+  )
   await driver.waitFor(
     `(document.querySelector('[data-region-index="2"]')?.dataset.linkedCount ?? '0') !== '0'`,
     WAIT_MS,
@@ -297,7 +297,7 @@ async function maskGuideCase(context) {
     }
   })()`)
 
-  if (draft === null || !draft.prompt.includes('Area 2:')) {
+  if (draft === null || !draft.prompt.includes('Area 2: <use image 2>')) {
     throw new Error(
       `The guide prompt was ${JSON.stringify(draft?.prompt)} (files ${String(draft?.maskFiles.length ?? 0)})`,
     )
@@ -329,6 +329,24 @@ async function maskGuideCase(context) {
 
   if ((generated.input?.maskMode?.regions ?? []).length < 2) {
     throw new Error('The generated record lost a region')
+  }
+
+  const regionTwo = (generated.input?.maskMode?.regions ?? []).find((entry) => {
+    return entry.index === 2
+  })
+
+  if (regionTwo === undefined || regionTwo.refIds.length === 0) {
+    throw new Error(
+      `The generated record lost the area 2 ref: ${JSON.stringify(generated.input?.maskMode?.regions)}`,
+    )
+  }
+
+  if ((generated.input?.maskRefIds ?? []).length === 0) {
+    throw new Error('The generated record lost its mask refs')
+  }
+
+  if (!generated.input.prompt.includes('Area 2: <use image 2>')) {
+    throw new Error(`The generated prompt lost the area 2 ref: ${generated.input.prompt}`)
   }
 
   if (output === undefined) {

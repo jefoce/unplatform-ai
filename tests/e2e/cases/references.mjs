@@ -317,13 +317,11 @@ async function referencesRouting(context) {
   await setView(driver, 'Grid')
   await tileClick(driver, 'Open video details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the video viewer')
-  const label = await driver.evaluate(
-    `document.querySelector('[data-slot="toolbar"] button')?.innerText.trim() ?? ''`,
+  await driver.waitFor(
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
+    10_000,
+    'the video viewer reference button',
   )
-
-  if (label !== 'Reference') {
-    throw new Error(`Video reference viewer shows ${label}`)
-  }
 
   await driver.clickLabel('Close')
 }
@@ -398,11 +396,13 @@ async function videoCardAndViewerReference(context) {
   )
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the video viewer')
   await driver.waitFor(
-    `window.__e2e.exists('[data-slot="toolbar"] button')`,
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
     10_000,
     'the viewer reference button',
   )
-  await driver.evaluate(`document.querySelector('[data-slot="toolbar"] button').click()`)
+  await driver.evaluate(
+    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference').click()`,
+  )
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer to close')
   await waitVideoRefs(driver, 2)
 }

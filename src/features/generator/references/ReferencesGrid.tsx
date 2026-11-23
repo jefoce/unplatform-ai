@@ -72,6 +72,21 @@ export function ReferencesGrid(props: ReferencesGridProps) {
     addTile = <AddReferenceTile onPick={props.onPick} />
   }
 
+  const overlay = (
+    <ReferenceDragOverlay
+      activeId={grid.activeId}
+      activeSize={grid.activeSize}
+      uploadsById={grid.uploadsById}
+      planned={grid.planned}
+      slots={grid.slots}
+      previewUploads={grid.previewUploads}
+      extensions={extensions}
+      onSelectSlot={grid.insertMention}
+      onReplace={grid.replaceReference}
+      onRemove={grid.removeReference}
+    />
+  )
+
   return (
     <div className="h-full overflow-y-auto rounded-2xl glass-control p-4">
       <ReferenceCounters counts={grid.counts} preset={preset} plan={grid.plan} />
@@ -81,6 +96,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
         items={tileItems}
         addTile={addTile}
         renderTile={handleRenderTile}
+        overlay={overlay}
         sortable={{
           order: grid.order,
           sensors: grid.sensors,
@@ -91,19 +107,6 @@ export function ReferencesGrid(props: ReferencesGridProps) {
           onDragEnd: grid.handleDragEnd,
           onDragCancel: grid.handleDragCancel,
         }}
-      />
-
-      <ReferenceDragOverlay
-        activeId={grid.activeId}
-        activeSize={grid.activeSize}
-        uploadsById={grid.uploadsById}
-        planned={grid.planned}
-        slots={grid.slots}
-        previewUploads={grid.previewUploads}
-        extensions={extensions}
-        onSelectSlot={grid.insertMention}
-        onReplace={grid.replaceReference}
-        onRemove={grid.removeReference}
       />
     </div>
   )
