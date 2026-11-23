@@ -48,5 +48,3 @@ export const MaskRunSchema = z
     prompt: z.string().max(2000),
   })
   .strict()
-
-export type MaskRunBody = z.infer<typeof MaskRunSchema>

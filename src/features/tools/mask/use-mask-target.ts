@@ -25,6 +25,7 @@ export interface MaskEditorTarget {
   height: number
   maskRefs: string[]
   refs?: MaskEditorRef[]
+  backdropRef: string | null
   label: string
 }
 
@@ -58,8 +59,22 @@ function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
     height: request.height,
     maskRefs: request.maskRefs ?? [],
     refs: request.refs ?? [],
+    backdropRef: `uploads/${request.uploadId}`,
     label: 'mask primary',
   }
+}
+
+interface BackdropRefParams {
+  recordId: string
+  versionId: string | null
+}
+
+function backdropRefOf(params: BackdropRefParams): string | null {
+  if (isNil(params.versionId)) {
+    return null
+  }
+
+  return editCoverRef({ recordId: params.recordId, versionId: params.versionId })
 }
 
 function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): MaskEditorTarget {
@@ -72,6 +87,7 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
     height: request.height,
     maskRefs: [],
     refs: [],
+    backdropRef: backdropRefOf({ recordId, versionId: request.versionId }),
     label: 'saved output',
   }
 }
@@ -98,6 +114,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     height: version.height,
     maskRefs,
     refs: [],
+    backdropRef: editCoverRef({ recordId, versionId: version.id }),
     label,
   }
 }

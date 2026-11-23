@@ -4,29 +4,25 @@ import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { regionForRef } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { type MaskRefItem, useMaskRefsStore } from '@/features/shared/mask-refs-store'
-import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { mediaUrl } from '@/lib/api/media-urls'
 
 import type { MaskEditorRequest } from './mask-editor-store'
 
 interface AddMaskRefParams {
   item: UploadItem
-  regionIndex: number
 }
 
 interface UseMaskEditorRefsParams {
   request: MaskEditorRequest | null
-  slotCount: number
 }
 
 export interface MaskEditorRefs {
   items: MaskRefItem[]
   max: number
-  add: (params: AddMaskRefParams) => void
+  add: (params: AddMaskRefParams) => MaskRefItem | null
   remove: (id: string) => void
 }
 
@@ -37,10 +33,10 @@ function seedItems(refs: MaskEditorRef[]): MaskRefItem[] {
 }
 
 /**
- * References shown in the mask editor and linked to their active area.
+ * References shown in the mask editor and dropped onto its areas.
  */
 export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRefs {
-  const { request, slotCount } = params
+  const { request } = params
 
   const items = useMaskRefsStore((state) => {
     return state.items
@@ -60,42 +56,38 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
     useMaskRefsStore.getState().setItems(seedItems(refs))
   }, [request])
 
-  const handleAdd = (addParams: AddMaskRefParams): void => {
-    const { item, regionIndex } = addParams
+  const handleAdd = (addParams: AddMaskRefParams): MaskRefItem | null => {
+    const { item } = addParams
     const state = useMaskRefsStore.getState()
 
-    const isTracked = state.items.some((entry) => {
+    const existing = state.items.find((entry) => {
       return entry.id === item.id
     })
 
-    if (!isTracked) {
-      if (max <= 0 || state.items.length >= max) {
-        toast(`This model takes up to ${String(max)} references.`)
-
-        return
-      }
-
-      state.add({
-        id: item.id,
-        label: `Image ${String(state.items.length + 2)}`,
-        src: mediaUrl(`uploads/${item.id}`),
-        upload: item,
-      })
-
-      request?.maskRefsBridge?.add(item)
+    if (!isNil(existing)) {
+      return existing
     }
 
-    syncMaskRegionCount(slotCount)
-    useMaskRegionsStore.getState().link(regionIndex, item.id)
+    if (max <= 0 || state.items.length >= max) {
+      toast(`This model takes up to ${String(max)} references.`)
+
+      return null
+    }
+
+    const next: MaskRefItem = {
+      id: item.id,
+      label: `Image ${String(state.items.length + 2)}`,
+      src: mediaUrl(`uploads/${item.id}`),
+      upload: item,
+    }
+
+    state.add(next)
+    request?.maskRefsBridge?.add(item)
+
+    return next
   }
 
   const handleRemove = (id: string): void => {
-    const region = regionForRef(useMaskRegionsStore.getState().regions, id)
-
-    if (!isNil(region)) {
-      useMaskRegionsStore.getState().unlink(region.index, id)
-    }
-
     useMaskRefsStore.getState().remove(id)
     request?.maskRefsBridge?.remove(id)
   }

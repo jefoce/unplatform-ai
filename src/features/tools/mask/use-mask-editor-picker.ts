@@ -16,14 +16,14 @@ import type { MaskEditorRefs } from './use-mask-editor-refs'
 
 interface UseMaskEditorPickerParams {
   refs: MaskEditorRefs
-  activeRegionIndex: number
+  onUnassign: (refId: string) => void
 }
 
 /**
  * Embedded picker request whose toggles add and remove mask refs.
  */
 export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRequest {
-  const { refs, activeRegionIndex } = params
+  const { refs, onUnassign } = params
 
   const canAdd = (item: PickerCandidate): string | null => {
     if (item.kind !== 'image') {
@@ -56,11 +56,12 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
 
     if (isTracked) {
       refs.remove(item.id)
+      onUnassign(item.id)
 
       return
     }
 
-    refs.add({ item, regionIndex: activeRegionIndex })
+    refs.add({ item })
   }
 
   const canAddOutput = (): string | null => {
@@ -78,7 +79,7 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
 
     createImageOutputUpload({ recordId: item.recordId, outputId: item.outputId })
       .then((upload) => {
-        refs.add({ item: upload, regionIndex: activeRegionIndex })
+        refs.add({ item: upload })
       })
       .catch(toastError)
   }

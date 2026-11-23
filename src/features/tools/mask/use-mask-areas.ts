@@ -1,0 +1,68 @@
+'use client'
+
+import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+
+import { type MaskAreaItem, refUsageOf } from './mask-area-model'
+import { useMaskAreaList } from './use-mask-area-list'
+import { useMaskAreaRefs } from './use-mask-area-refs'
+import { useMaskAreasBase } from './use-mask-areas-base'
+import type { MaskHistorySize, MaskHistoryState } from './use-mask-history'
+import type { MaskEditorTarget } from './use-mask-target'
+
+export interface MaskAreasState {
+  areas: MaskAreaItem[]
+  activeId: string | null
+  masks: Uint8Array[]
+  hasContent: boolean
+  isReady: boolean
+  refUsage: Record<string, number>
+  onSelectArea: (id: string) => void
+  onCreateBrush: () => void
+  onCreateRect: (rect: MaskAreaRect, refId: string | null) => void
+  onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onDeleteArea: (id: string) => void
+  onAssignRef: (id: string, refId: string | null) => void
+  onUnassignRef: (refId: string) => void
+  onRemoveRef: (refId: string) => void
+  onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetVersion: (id: string, versionId: string | null) => void
+  save: () => Promise<void>
+}
+
+interface UseMaskAreasParams {
+  target: MaskEditorTarget | null
+  size: MaskHistorySize | null
+  history: MaskHistoryState
+}
+
+/**
+ * One mask document made of numbered areas, each with its own mask or rect.
+ */
+export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
+  const base = useMaskAreasBase(params)
+
+  const list = useMaskAreaList({
+    areas: base.views,
+    setAreas: base.setAreas,
+    activeId: base.activeId,
+    setActiveId: base.setActiveId,
+    history: base.history,
+    width: base.width,
+    height: base.height,
+    load: base.history.load,
+  })
+
+  const refs = useMaskAreaRefs({ setAreas: base.setAreas })
+
+  return {
+    areas: base.views,
+    activeId: base.activeId,
+    masks: base.masks,
+    hasContent: base.hasContent,
+    isReady: base.isReady,
+    refUsage: refUsageOf(base.views),
+    save: base.save,
+    ...list,
+    ...refs,
+  }
+}

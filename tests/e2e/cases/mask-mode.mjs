@@ -333,7 +333,7 @@ async function maskDragCase(context) {
     await driver.waitFor(
       `(() => {
         const area = document.querySelector('[data-mask-refs-area]')
-        return area !== null && area.innerText.includes('Image 2 · Area 1')
+        return area !== null && area.innerText.includes('Image 2')
       })()`,
       15_000,
       'the dropped reference in the references area',

@@ -1,87 +1,100 @@
 'use client'
 
+import { useState } from 'react'
 import { isNil } from 'lodash-es'
-import type { DragEvent } from 'react'
 
-import { regionForRef } from '@/core/mask/regions'
-import { readMediaDrag } from '@/core/media/drag-payload'
 import type { MaskRefItem } from '@/features/shared/mask-refs-store'
-import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
-import { toastError } from '@/lib/notify'
+import { Button } from '@/ui/Button'
+import { Modal } from '@/ui/Modal'
 
-import { allowMediaDrop } from './drag-drop'
 import { type MaskRefRow, MaskRefRowTile } from './mask-ref-row-tile'
-import { resolveMediaDrag } from './resolve-media-drag'
-import type { MaskEditorRefs } from './use-mask-editor-refs'
 
 interface MaskRefsAreaProps {
-  refs: MaskEditorRefs
-  activeRegionIndex: number
+  refs: MaskRefItem[]
+  refUsage: Record<string, number>
+  onRemove: (id: string) => void
 }
 
 /**
- * Area 2: references linked to an area, and the drop target that links one.
+ * References in the open mask editor, with their area usage.
  */
 export function MaskRefsArea(props: MaskRefsAreaProps) {
-  const { refs, activeRegionIndex } = props
+  const { refs, refUsage: usage } = props
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
-  const regions = useMaskRegionsStore((state) => {
-    return state.regions
-  })
+  let pendingCount = 0
 
-  const rows: MaskRefRow[] = refs.items.flatMap((item: MaskRefItem, index) => {
-    const region = regionForRef(regions, item.id)
+  if (!isNil(pendingId)) {
+    pendingCount = usage[pendingId] ?? 0
+  }
 
-    if (isNil(region)) {
-      return []
+  const rows: MaskRefRow[] = refs.map((item, index) => {
+    return {
+      id: item.id,
+      label: item.label,
+      index,
+      usageCount: usage[item.id] ?? 0,
+      upload: item.upload,
     }
-
-    return [
-      {
-        id: item.id,
-        label: item.label,
-        index,
-        regionIndex: region.index,
-        upload: item.upload,
-      },
-    ]
   })
 
-  const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
-    event.preventDefault()
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+      setPendingId(null)
+    }
+  }
 
-    const payload = readMediaDrag(event.dataTransfer)
+  const handleCancel = () => {
+    setPendingId(null)
+  }
 
-    if (isNil(payload)) {
+  const handleConfirm = () => {
+    if (isNil(pendingId)) {
       return
     }
 
-    resolveMediaDrag(payload)
-      .then((item) => {
-        if (!isNil(item)) {
-          refs.add({ item, regionIndex: activeRegionIndex })
-        }
-      })
-      .catch(toastError)
+    const id = pendingId
+
+    setPendingId(null)
+    props.onRemove(id)
   }
 
   const handleRenderTile = (row: MaskRefRow) => {
-    return <MaskRefRowTile key={row.id} row={row} onRemove={refs.remove} />
+    return <MaskRefRowTile key={row.id} row={row} onRequestRemove={setPendingId} />
   }
 
   return (
-    <div
-      data-mask-refs-area
-      onDrop={handleDrop}
-      onDragOver={allowMediaDrop}
-      className="flex max-h-[40%] min-h-0 shrink-0 flex-col gap-1 overflow-y-auto"
-    >
-      {rows.length === 0 && <p className="text-xxs text-fg-3">Drag images here or onto an area</p>}
-
-      {rows.length > 0 && (
-        <ReferenceTileList layout="grid" items={rows} renderTile={handleRenderTile} />
+    <div data-mask-refs-area className="flex min-h-16 items-center gap-2 px-1">
+      {refs.length === 0 && (
+        <p className="text-xs text-fg-3">Drag images onto the image to place them</p>
       )}
+
+      {refs.length > 0 && (
+        <ReferenceTileList layout="row" items={rows} renderTile={handleRenderTile} />
+      )}
+
+      <Modal
+        open={!isNil(pendingId)}
+        onOpenChange={handleOpenChange}
+        label="Remove reference"
+        className="w-100"
+      >
+        <div className="p-5">
+          <h2 className="text-sm font-semibold text-fg">Remove reference</h2>
+          <p className="mt-2 text-sm text-fg-2">
+            {`Remove this reference and its ${String(pendingCount)} areas?`}
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={handleCancel}>
+              Cancel
+            </Button>
+            <Button size="sm" variant="danger" onClick={handleConfirm}>
+              Remove
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

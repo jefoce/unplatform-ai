@@ -30,6 +30,7 @@ interface UseMaskPointerParams {
   onStrokeMask: (mask: Uint8Array) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
+  onBoxPreview: (box: ToolBox | null) => void
 }
 
 export interface MaskPointerHandlers {
@@ -41,7 +42,7 @@ export interface MaskPointerHandlers {
 export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandlers {
   const { canvasRef, liveRef, rendererRef, mask, width, height } = params
   const { radius, hardness, zoomScale, tool, isPanMode } = params
-  const { onStrokeMask, onSegmentPoint, onSegmentBox } = params
+  const { onStrokeMask, onSegmentPoint, onSegmentBox, onBoxPreview } = params
   const liveRefState = useRef<LiveStrokeSession | null>(null)
   const isDrawingRef = useRef(false)
   const rawRef = useRef(false)
@@ -68,6 +69,7 @@ export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandler
     onStrokeMask,
     onSegmentPoint,
     onSegmentBox,
+    onBoxPreview,
   }
 
   const contextRef = useRef(context)
