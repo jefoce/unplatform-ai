@@ -96,9 +96,85 @@ async function clearUndoBothTabs(context) {
   await clearAndUndo(driver, '[data-references-box]')
 }
 
+async function iconBoxes(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await resetLocal(driver, ['unplatform-ai:image-draft'])
+  await gotoTab(driver, 'Image')
+  await driver.send('Page.bringToFront')
+  await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-toggle]') && window.__e2e.exists('[data-add-reference]')`,
+    30_000,
+    'both prompt bar icons',
+  )
+
+  const readBoxes = `(() => {
+    const box = (selector) => {
+      const node = document.querySelector(selector)
+      if (node === null) return null
+      const rect = node.getBoundingClientRect()
+      return { x: rect.x, y: rect.y, w: rect.width, h: rect.height }
+    }
+    return { mask: box('[data-mask-toggle]'), reference: box('[data-add-reference]') }
+  })()`
+
+  const first = await driver.evaluate(readBoxes)
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1000)
+  })
+
+  const later = await driver.evaluate(readBoxes)
+
+  if (
+    first.mask === null ||
+    first.reference === null ||
+    later.mask === null ||
+    later.reference === null
+  ) {
+    throw new Error(`Missing icon boxes: ${JSON.stringify({ first, later })}`)
+  }
+
+  const isSameBox = (a, b) => {
+    return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+  }
+
+  if (!isSameBox(first.mask, later.mask)) {
+    throw new Error(`Mask icon moved: ${JSON.stringify({ first: first.mask, later: later.mask })}`)
+  }
+
+  if (!isSameBox(first.reference, later.reference)) {
+    throw new Error(
+      `Reference icon moved: ${JSON.stringify({ first: first.reference, later: later.reference })}`,
+    )
+  }
+
+  if (first.mask.w !== first.reference.w || first.mask.h !== first.reference.h) {
+    throw new Error(
+      `Icon sizes differ: ${JSON.stringify({ mask: first.mask, reference: first.reference })}`,
+    )
+  }
+
+  if (first.mask.y !== first.reference.y) {
+    throw new Error(
+      `Icon rows differ: ${JSON.stringify({ mask: first.mask, reference: first.reference })}`,
+    )
+  }
+
+  console.log(
+    `# icon boxes mask ${JSON.stringify(first.mask)} reference ${JSON.stringify(first.reference)}`,
+  )
+}
+
 export const promptCases = [
   {
     name: 'prompt/clear-undo',
     run: clearUndoBothTabs,
+  },
+  {
+    name: 'prompt/icon-boxes',
+    run: iconBoxes,
   },
 ]

@@ -19,12 +19,12 @@ export function ZoomSlider(props: ZoomSliderProps) {
   }
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex h-9 items-center gap-1.5 rounded-control glass-control px-2">
       <button
         type="button"
         aria-label="Reset zoom"
         onClick={handleReset}
-        className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 shadow-pill transition hover:bg-hover hover:text-fg"
+        className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 transition hover:text-fg"
       >
         <Minimize2 size={14} aria-hidden />
       </button>
@@ -36,6 +36,7 @@ export function ZoomSlider(props: ZoomSliderProps) {
         value={zoom}
         onValueChange={props.onZoomChange}
         name="zoom"
+        tone="glass"
         className="w-32"
       />
     </div>

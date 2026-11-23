@@ -8,6 +8,7 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { DownloadDialog } from '@/features/models/download-dialog'
 import { StorageSection } from '@/features/settings/storage-section'
 import type * as ModelsApi from '@/lib/api/models'
+import type * as RemoteApi from '@/lib/api/remote'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => {
     start: vi.fn(),
     cancel: vi.fn(),
     remove: vi.fn(),
+    remote: vi.fn(),
   }
 })
 
@@ -29,6 +31,15 @@ vi.mock('@/lib/api/models', async (importOriginal) => {
     startModelDownload: mocks.start,
     cancelModelDownload: mocks.cancel,
     deleteModel: mocks.remove,
+  }
+})
+
+vi.mock('@/lib/api/remote', async (importOriginal) => {
+  const actual = await importOriginal<typeof RemoteApi>()
+
+  return {
+    ...actual,
+    useRemoteStatusData: mocks.remote,
   }
 })
 
@@ -81,6 +92,7 @@ afterEach(() => {
   mocks.start.mockReset()
   mocks.cancel.mockReset()
   mocks.remove.mockReset()
+  mocks.remote.mockReset()
 })
 
 describe('download dialog', () => {
@@ -145,6 +157,26 @@ describe('download dialog', () => {
     expect(screen.getByRole('alert').textContent).toContain('Not enough disk space.')
     expect(screen.getByRole('alert').textContent).toContain('1 GB free')
     expect(screen.getByRole('button', { name: 'Download' })).toBeTruthy()
+  })
+})
+
+describe('storage summary', () => {
+  it('shows three cells without cloud storage', async () => {
+    mocks.remote.mockReturnValue({ configured: false, mock: false, storedBytes: 0 })
+    renderStorage([makeModel()])
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(3)
+    })
+  })
+
+  it('shows four cells when cloud storage is configured', async () => {
+    mocks.remote.mockReturnValue({ configured: true, mock: false, storedBytes: 4096 })
+    renderStorage([makeModel()])
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-storage-cell]').length).toBe(4)
+    })
   })
 })
 

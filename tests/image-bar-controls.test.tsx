@@ -99,7 +99,7 @@ describe('image bar controls', () => {
     for (const control of controls) {
       expect(control.className).toMatch(/\b(?:h|size)-8\b/)
       expect(control.className).toContain('rounded-lg')
-      expect(control.className).toContain('bg-hover')
+      expect(control.className).toContain('bg-page-2')
       expect(control.className).toContain('text-sm')
     }
   })

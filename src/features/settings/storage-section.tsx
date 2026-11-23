@@ -9,8 +9,10 @@ import { DownloadDialog } from '@/features/models/download-dialog'
 import { ModelRow } from '@/features/models/model-row'
 import { useModelDownload } from '@/features/models/use-model-download'
 import { listStorage } from '@/lib/api/models'
+import { useRemoteStatusData } from '@/lib/api/remote'
 import { STORAGE_KEY } from '@/lib/api/swr-keys'
-import { formatBytes } from '@/lib/format'
+
+import { StorageSummary } from './storage-summary'
 
 const STORAGE_POLL_MS = 2000
 
@@ -33,6 +35,8 @@ export function StorageSection(props: StorageSectionProps) {
     revalidateOnFocus: false,
     refreshInterval: pollMs,
   })
+
+  const remote = useRemoteStatusData()
 
   const selected = controller.models.find((model) => {
     return model.id === selectedId
@@ -76,22 +80,7 @@ export function StorageSection(props: StorageSectionProps) {
           )
         })}
       </div>
-      {!isNil(scan) && (
-        <dl className="grid grid-cols-3 gap-2 rounded-xl bg-surface-2 px-3 py-2 text-xxs">
-          <div className="space-y-0.5">
-            <dt className="text-fg-3">Models</dt>
-            <dd className="text-fg-2">{formatBytes(scan.models.bytes)}</dd>
-          </div>
-          <div className="space-y-0.5">
-            <dt className="text-fg-3">Edit stacks</dt>
-            <dd className="text-fg-2">{formatBytes(scan.edits.bytes)}</dd>
-          </div>
-          <div className="space-y-0.5">
-            <dt className="text-fg-3">Caches</dt>
-            <dd className="text-fg-2">{formatBytes(scan.caches.bytes)}</dd>
-          </div>
-        </dl>
-      )}
+      {!isNil(scan) && <StorageSummary scan={scan} remote={remote} />}
       <DownloadDialog
         model={selected ?? null}
         isOpen={!isNil(selected)}

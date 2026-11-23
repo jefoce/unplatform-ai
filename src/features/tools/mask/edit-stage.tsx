@@ -110,11 +110,15 @@ export function EditStage(props: EditStageProps) {
   const zoom = useEditZoom({ containerRef, resetKey: props.resetKey, isPanMode })
   const willChange = zoom.state.scale > 1 ? 'transform' : undefined
   const isPannable = isPanMode || zoom.state.scale > 1
+  const isZoomed = zoom.state.scale > 1
+  // Above fit the stage covers the clip, so the fit padding never shows around a zoomed image.
+  const areaPosition = isZoomed ? 'absolute inset-0' : 'relative size-full'
 
   return (
     <div
       ref={areaRef}
-      className="group/zoom relative flex size-full items-center justify-center overflow-hidden"
+      data-stage-bleed={isZoomed}
+      className={cn('group/zoom flex items-center justify-center overflow-hidden', areaPosition)}
     >
       <div
         ref={containerRef}

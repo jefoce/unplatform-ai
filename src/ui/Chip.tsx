@@ -17,11 +17,11 @@ interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 
 /** Height, radius, background and text shared by every bar control. */
-export const BAR_CONTROL_CLASSES = 'h-8 rounded-lg bg-hover text-sm font-semibold'
+export const BAR_CONTROL_CLASSES = 'h-8 rounded-lg bg-page-2 text-sm font-semibold'
 
 /** Icon-only button that matches the bar controls. */
 export const BAR_ICON_CLASSES =
-  'flex size-8 shrink-0 items-center justify-center rounded-lg bg-hover text-sm text-fg-2 transition hover:text-fg'
+  'flex size-8 shrink-0 items-center justify-center rounded-lg bg-page-2 text-sm text-fg-2 transition hover:text-fg'
 
 const VARIANTS = {
   default: 'bg-page-2 text-fg hover:bg-hover',

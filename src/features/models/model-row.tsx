@@ -35,17 +35,20 @@ function ModelRow(props: ModelRowProps) {
       className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5"
     >
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="truncate text-xs font-semibold text-fg">{model.title}</p>
+        <p className="flex min-w-0 items-baseline gap-1.5 text-xs font-semibold text-fg">
+          <span className="truncate">{model.title}</span>
+          <ModelStateLabel
+            state={model.state}
+            downloadingText={`${formatBytes(model.bytesOnDisk)} of ${formatBytes(model.totalBytes)}`}
+            className="font-normal text-fg-3"
+          />
+        </p>
         <p className="flex items-center gap-1.5 text-xxs text-fg-2">
           <span data-model-size="">{formatBytes(model.totalBytes)}</span>
           <span aria-hidden>·</span>
           <ModelLicenseLink license={model.license} />
         </p>
       </div>
-      <ModelStateLabel
-        state={model.state}
-        downloadingText={`${formatBytes(model.bytesOnDisk)} of ${formatBytes(model.totalBytes)}`}
-      />
       {!isActive && !isInstalled && (
         <Button size="sm" variant="soft" onClick={handleDownload}>
           Download
