@@ -22,18 +22,38 @@ afterEach(() => {
 })
 
 describe('mask reference card', () => {
-  it('shows the chosen image beside a twice wide MASK label', () => {
+  it('fills the whole card with the image', () => {
+    render(<MaskReferenceCard upload={UPLOAD} onOpen={vi.fn()} onRemove={vi.fn()} />)
+
+    const image = screen.getByAltText('primary.png')
+
+    expect(image.className).toContain('absolute')
+    expect(image.className).toContain('inset-0')
+    expect(image.className).toContain('object-cover')
+  })
+
+  it('keeps the refs counter inside the card', () => {
     const { container } = render(
       <MaskReferenceCard upload={UPLOAD} onOpen={vi.fn()} onRemove={vi.fn()} />,
     )
 
     const card = container.querySelector('[data-mask-reference-card]')
-    const panel = screen.getByText('MASK').parentElement
+    const counter = card?.querySelector('[data-mask-ref-count]')
 
-    expect(card?.className).toContain('w-40')
-    expect(panel?.className).toContain('items-center')
-    expect(panel?.className).toContain('justify-center')
-    expect(screen.getByAltText('primary.png')).toBeDefined()
+    expect(counter).toBeTruthy()
+    expect(counter?.textContent).toMatch(/^Refs \d+\/\d+$/)
+    expect(screen.getByText('MASK').className).toContain('text-accent')
+  })
+
+  it('places the remove button at the standard tile offset', () => {
+    render(<MaskReferenceCard upload={UPLOAD} onOpen={vi.fn()} onRemove={vi.fn()} />)
+
+    const remove = screen.getByRole('button', { name: 'Remove mask' })
+
+    expect(remove.className).toContain('-top-2')
+    expect(remove.className).toContain('-right-2')
+    expect(remove.className).toContain('size-4')
+    expect(remove.className).toContain('hidden group-hover:flex')
   })
 
   it('opens the card and removes the whole mask from its close button', () => {

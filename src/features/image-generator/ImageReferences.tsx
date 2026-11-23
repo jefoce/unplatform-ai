@@ -2,9 +2,11 @@
 
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext, type SortingStrategy } from '@dnd-kit/sortable'
-import { isNil } from 'lodash-es'
+import { isNil, uniq } from 'lodash-es'
 
+import type { UploadsById } from '@/core/api/uploads'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
 import { referenceCollisionDetection } from '@/features/generator/references/reference-collision'
 import {
@@ -12,11 +14,10 @@ import {
   type MaskEditorRef,
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
-import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
+import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
 
-import { ImageMaskRefCount } from './ImageMaskRefCount'
 import { ImageReferenceItem } from './ImageReferenceItem'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
@@ -32,6 +33,12 @@ interface OpenMaskTargetParams {
   refs: MaskEditorRef[]
 }
 
+interface OpenMaskFromBarParams {
+  uploadId: string
+  upload: UploadItem
+  order: string[]
+}
+
 function openMaskTarget(params: OpenMaskTargetParams): void {
   const { uploadId, upload, maskFiles, refs } = params
 
@@ -44,6 +51,31 @@ function openMaskTarget(params: OpenMaskTargetParams): void {
   }
 
   requestMaskEditor(request)
+}
+
+function uploadOf(id: string | null, uploadsById: UploadsById): UploadItem | undefined {
+  if (isNil(id)) {
+    return undefined
+  }
+
+  return uploadsById[id]
+}
+
+function openMaskFromBar(params: OpenMaskFromBarParams): void {
+  const { uploadId, upload, order } = params
+  const maskFiles = useImageGeneratorStore.getState().maskFiles
+
+  const refs = order.map((id, offset) => {
+    return {
+      id,
+      label: `Image ${String(offset + 2)}`,
+      src: mediaUrl(`uploads/${id}`),
+    }
+  })
+
+  syncMaskRegionCount(maskFiles.length)
+
+  openMaskTarget({ uploadId, upload, maskFiles, refs })
 }
 
 /**
@@ -75,15 +107,20 @@ export function ImageReferences(props: ImageReferencesProps) {
     return state.clearMask
   })
 
+  const regions = useMaskRegionsStore((state) => {
+    return state.regions
+  })
+
   const dnd = useImageReferencesDnd()
   const isMaskMode = !isNil(maskPrimaryImageId)
   const maskModeAttr = isMaskMode ? 'true' : undefined
+  const maskUpload = uploadOf(maskPrimaryImageId, uploadsById)
 
-  let maskUpload: UploadItem | undefined
-
-  if (!isNil(maskPrimaryImageId)) {
-    maskUpload = uploadsById[maskPrimaryImageId]
-  }
+  const linkedRefIds = uniq(
+    regions.flatMap((region) => {
+      return region.refIds
+    }),
+  )
 
   if (!isMaskMode && references.length === 0) {
     return null
@@ -94,19 +131,7 @@ export function ImageReferences(props: ImageReferencesProps) {
       return
     }
 
-    const maskFiles = useImageGeneratorStore.getState().maskFiles
-
-    const refs = dnd.order.map((id, offset) => {
-      return {
-        id,
-        label: `Image ${String(offset + 2)}`,
-        src: mediaUrl(`uploads/${id}`),
-      }
-    })
-
-    syncMaskRegionCount(maskFiles.length)
-
-    openMaskTarget({ uploadId: maskPrimaryImageId, upload: maskUpload, maskFiles, refs })
+    openMaskFromBar({ uploadId: maskPrimaryImageId, upload: maskUpload, order: dnd.order })
   }
 
   return (
@@ -132,21 +157,22 @@ export function ImageReferences(props: ImageReferencesProps) {
           />
         )}
 
-        {isMaskMode && <ImageMaskRefCount />}
+        {isMaskMode && <MaskLinkedRefs refIds={linkedRefIds} uploadsById={uploadsById} />}
 
-        <SortableContext items={dnd.order} strategy={noSortStrategy}>
-          {dnd.order.map((id) => {
-            return (
-              <ImageReferenceItem
-                key={id}
-                id={id}
-                upload={uploadsById[id]}
-                isUploadsLoading={isUploadsLoading}
-                isMaskExtra={isMaskMode}
-              />
-            )
-          })}
-        </SortableContext>
+        {!isMaskMode && (
+          <SortableContext items={dnd.order} strategy={noSortStrategy}>
+            {dnd.order.map((id) => {
+              return (
+                <ImageReferenceItem
+                  key={id}
+                  id={id}
+                  upload={uploadsById[id]}
+                  isUploadsLoading={isUploadsLoading}
+                />
+              )
+            })}
+          </SortableContext>
+        )}
       </div>
     </DndContext>
   )

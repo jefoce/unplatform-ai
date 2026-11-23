@@ -18,7 +18,7 @@ export function ImageMaskRefCount() {
   const max = imageMaskRefMax(currentImagePreset(presetId))
 
   return (
-    <span data-mask-ref-count className="text-xxs text-fg-2">
+    <span data-mask-ref-count className="text-xxs font-semibold text-fg/80">
       {`Refs ${String(count)}/${String(max)}`}
     </span>
   )
