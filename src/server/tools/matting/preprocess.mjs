@@ -23,7 +23,9 @@ const MIN_MASK_MAX = 0.01
  * @property {number} width
  * @property {number} height
  * @property {number} channels
- * @property {ArrayBuffer} data
+ * @property {ArrayBuffer} [data]
+ * @property {string} [inputKey]
+ * @property {boolean} [reuse]
  * @property {'half' | 'imagenet'} normalization
  * @property {number} [idleMs]
  */
@@ -54,7 +56,7 @@ export function executionProviders() {
 /**
  * NCHW float32 input for the model.
  * u2net trains on ImageNet statistics and ISNet expects RGB centered at 0.5.
- * @param {MaskRequest} input
+ * @param {MaskRequest & { data: ArrayBuffer }} input
  * @returns {import('onnxruntime-node').Tensor}
  */
 function toTensor(input) {
@@ -140,19 +142,50 @@ function maskIsUsable(data) {
   return max >= MIN_MASK_MAX
 }
 
+const TENSOR_MISSING_CODE = 'tensor-missing'
+
 /**
+ * @param {string} code
+ * @param {string} message
+ * @returns {Error & { code: string }}
+ */
+function codedError(code, message) {
+  const error = /** @type {Error & { code: string }} */ (new Error(message))
+
+  error.code = code
+
+  return error
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {MaskRequest} message
  * @param {import('../onnx/worker-core.mjs').ModelSession} modelState
  * @returns {Promise<MaskResult>}
  */
-async function inferMask(message, modelState) {
+async function inferMask(core, message, modelState) {
   const inputName = modelState.session.inputNames[0]
 
   if (!inputName) {
     throw new Error('The matting model has no input')
   }
 
-  const outputs = await modelState.session.run({ [inputName]: toTensor(message) })
+  const key = message.inputKey ?? ''
+  const isReused = key !== '' && core.hasTensor(key)
+
+  if (message.reuse && !isReused) {
+    throw codedError(TENSOR_MISSING_CODE, 'The cached matting tensor is gone')
+  }
+
+  const tensor = core.tensor(key, () => {
+    if (!message.data) {
+      throw new Error('The matting request sent no pixels')
+    }
+
+    return toTensor(/** @type {MaskRequest & { data: ArrayBuffer }} */ ({ ...message }))
+  })
+
+  const outputs = await modelState.session.run({ [inputName]: tensor })
   const output = Object.values(outputs)[0]
 
   if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
@@ -190,7 +223,7 @@ async function runMask(core, message) {
           throw new Error('Matting session is missing')
         }
 
-        return inferMask(message, model)
+        return inferMask(core, message, model)
       },
       isUsable: (result) => {
         return /** @type {MaskResult} */ (result).isUsable

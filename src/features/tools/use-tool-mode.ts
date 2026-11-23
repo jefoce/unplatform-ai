@@ -9,7 +9,7 @@ import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 
 import { openMaskEditor } from './mask/mask-editor-store'
-import { useMattingRequestStore } from './matting-action'
+import { useMattingRequestStore } from './matting-request'
 import { TOOLS_MATTING, TOOLS_MENU, TOOLS_UPSCALE, type ToolsMode } from './tools-pill-panel'
 import { useUpscaleRequestStore } from './upscale-request'
 

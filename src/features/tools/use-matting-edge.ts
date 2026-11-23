@@ -21,7 +21,6 @@ export interface MattingEdgeState {
   stamp: number
   setEdge: (edge: ToolEdgeMode) => void
   applyEdge: (params: ApplyEdgeParams) => Promise<void>
-  refreshRecord: (recordId: string) => Promise<string | null>
   resetEdge: () => void
 }
 
@@ -66,5 +65,5 @@ export function useMattingEdge(): MattingEdgeState {
     [refreshRecord],
   )
 
-  return { edge, stamp, setEdge, applyEdge, refreshRecord, resetEdge }
+  return { edge, stamp, setEdge, applyEdge, resetEdge }
 }

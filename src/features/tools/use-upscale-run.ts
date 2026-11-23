@@ -2,77 +2,38 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { find, isNil } from 'lodash-es'
-import { useSWRConfig } from 'swr'
 
 import { messageOf } from '@/core/errors'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { editStackKey } from '@/lib/api/swr-keys'
 import { cancelTool } from '@/lib/api/tools'
-import { isVideoItem } from '@/lib/feed/output-items'
-import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
-import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 
-import {
-  isModelMissing,
-  startUpscale,
-  type UpscaleRunRequest,
-  waitForUpscale,
-} from './upscale-action'
+import { startToolRun, trackToolRun } from './tool-run'
+import { isModelMissing, upscaleBody, type UpscaleRunRequest } from './upscale-action'
 
 interface UpscaleJobsParams {
   requests: UpscaleRunRequest[]
-  signal: AbortSignal
   onProgress: (progress: number | null) => void
   onStarted: (ids: string[]) => void
 }
 
 async function runUpscaleJobs(params: UpscaleJobsParams): Promise<ToolRecord[]> {
-  const { requests, signal, onProgress, onStarted } = params
-  const started = await Promise.all(requests.map(startUpscale))
+  const { requests, onProgress, onStarted } = params
+  const tools: ToolRecord[] = []
+
+  for (const request of requests) {
+    tools.push(await startToolRun(upscaleBody(request)))
+  }
 
   onStarted(
-    started.map((record) => {
-      return record.id
+    tools.map((tool) => {
+      return tool.id
     }),
   )
 
   return Promise.all(
-    started.map((record) => {
-      return waitForUpscale({ id: record.id, signal, onProgress })
-    }),
-  )
-}
-
-interface UpscaleRefreshParams {
-  requests: UpscaleRunRequest[]
-  refreshStack: (recordId: string) => Promise<unknown>
-}
-
-async function refreshUpscaleResults(params: UpscaleRefreshParams): Promise<void> {
-  const { requests, refreshStack } = params
-
-  const isVideo = requests.some((request) => {
-    return isVideoItem(request.item)
-  })
-
-  if (isVideo) {
-    await refreshHistoryFeeds()
-  } else {
-    await refreshImages()
-  }
-
-  const recordIds = [
-    ...new Set(
-      requests.map((request) => {
-        return request.item.recordId
-      }),
-    ),
-  ]
-
-  await Promise.all(
-    recordIds.map((recordId) => {
-      return refreshStack(recordId)
+    tools.map((tool) => {
+      return trackToolRun(tool.id, onProgress).onComplete()
     }),
   )
 }
@@ -89,7 +50,6 @@ function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): Upsc
   const [progress, setProgress] = useState<number | null>(null)
   const activeIds = useRef<string[]>([])
   const abortRef = useRef<AbortController | null>(null)
-  const { mutate } = useSWRConfig()
 
   const execute = useCallback(
     async (requests: UpscaleRunRequest[]) => {
@@ -98,29 +58,23 @@ function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): Upsc
       }
 
       const controller = new AbortController()
-      const { signal } = controller
 
       abortRef.current = controller
-
       setIsRunning(true)
       setProgress(0)
 
       try {
         const records = await runUpscaleJobs({
           requests,
-          signal,
           onProgress: setProgress,
           onStarted: (ids) => {
             activeIds.current = ids
           },
         })
 
-        await refreshUpscaleResults({
-          requests,
-          refreshStack: (recordId) => {
-            return mutate(editStackKey(recordId))
-          },
-        })
+        if (controller.signal.aborted) {
+          return
+        }
 
         if (records.some(isModelMissing)) {
           onMissing(requests)
@@ -134,9 +88,7 @@ function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): Upsc
           toastError(failed.error ?? 'Upscale failed')
         }
       } catch (error) {
-        if (!signal.aborted) {
-          toastError(messageOf(error, 'Upscale failed'))
-        }
+        toastError(messageOf(error, 'Upscale failed'))
       } finally {
         activeIds.current = []
         abortRef.current = null
@@ -144,7 +96,7 @@ function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): Upsc
         setProgress(null)
       }
     },
-    [mutate, onMissing],
+    [onMissing],
   )
 
   const cancel = useCallback(async () => {

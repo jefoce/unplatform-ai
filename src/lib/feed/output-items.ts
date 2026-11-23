@@ -16,6 +16,7 @@ import type {
   ImageRecordStatus,
   ImageSavedOutput,
 } from '@/core/schemas/image-record'
+import type { ToolRecordSource } from '@/core/schemas/tool-record'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 
@@ -83,6 +84,24 @@ function recordCover(record: GenerationRecord | ImageRecord): string | null {
 
 function recordVersionCount(record: GenerationRecord | ImageRecord): number {
   return record.edits?.count ?? 0
+}
+
+/**
+ * Version id the card shows, null when the record has no edits.
+ */
+export function recordCoverVersion(item: HistoryItem): string | null {
+  return item.source.edits?.coverId ?? null
+}
+
+/**
+ * Tool source for one card, so callers never rebuild the shape by hand.
+ */
+export function recordSource(item: HistoryItem): ToolRecordSource {
+  if (isVideoItem(item)) {
+    return { recordKind: 'video', recordId: item.recordId }
+  }
+
+  return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
 }
 
 /**

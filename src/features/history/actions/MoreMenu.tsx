@@ -8,7 +8,7 @@ import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { openMaskEditor } from '@/features/tools/mask/mask-editor-store'
-import { requestRemoveBackground } from '@/features/tools/matting-action'
+import { requestRemoveBackground } from '@/features/tools/matting-request'
 import { requestUpscale } from '@/features/tools/upscale-request'
 import { cn } from '@/lib/cn'
 import {

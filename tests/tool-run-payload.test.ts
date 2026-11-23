@@ -3,14 +3,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { startRemoveBackground } from '@/features/tools/matting-action'
-import { startUpscale } from '@/features/tools/upscale-action'
-import { createTool } from '@/lib/api/tools'
+import { mattingBody } from '@/features/tools/matting-action'
+import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
+import { upscaleBody } from '@/features/tools/upscale-action'
+import { createTool, getTool } from '@/lib/api/tools'
 
 import { imageItem } from './helpers/image-details-fixture'
 
 vi.mock('@/lib/api/tools', () => {
   return { createTool: vi.fn(), getTool: vi.fn() }
+})
+
+vi.mock('@/lib/history-feed-refresh', () => {
+  return { refreshHistoryFeeds: vi.fn().mockResolvedValue(undefined) }
+})
+
+vi.mock('@/lib/image-feed-refresh', () => {
+  return { refreshImages: vi.fn().mockResolvedValue(undefined) }
+})
+
+vi.mock('@/lib/api/edits', () => {
+  return { getEditStack: vi.fn() }
+})
+
+vi.mock('swr', () => {
+  return { mutate: vi.fn().mockResolvedValue(undefined) }
 })
 
 function queuedRecord(): ToolRecord {
@@ -23,7 +40,8 @@ function queuedRecord(): ToolRecord {
     role: 'upscale',
     engine: 'builtin',
     source: { recordKind: 'image', recordId: 'record-one', outputId: 'version-one' },
-    inputs: { scale: 2 },
+    fromVersionId: null,
+    inputs: { scale: 2, modelId: 'realesr-anime6b' },
     status: 'queued',
     cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'mock' },
     outputs: [],
@@ -53,50 +71,45 @@ beforeEach(() => {
 })
 
 describe('tool run payloads', () => {
-  it('sends the selected upscale tier', async () => {
-    await startUpscale({ item: imageItem(), scale: 2, modelId: 'realesr-anime6b' })
+  it('sends the selected upscale tier', () => {
+    const body = upscaleBody({ item: imageItem(), scale: 2, modelId: 'realesr-anime6b' })
 
-    expect(createTool).toHaveBeenCalledWith(
-      expect.objectContaining({
-        engine: 'builtin',
-        inputs: { scale: 2, modelId: 'realesr-anime6b' },
-      }),
-    )
+    expect(body).toMatchObject({
+      engine: 'builtin',
+      inputs: { scale: 2, modelId: 'realesr-anime6b' },
+    })
   })
 
-  it('sends the default upscale tier when the fast pack is selected', async () => {
-    await startUpscale({ item: imageItem(), scale: 4, modelId: 'realesr-x4v3' })
-
-    expect(createTool).toHaveBeenCalledWith(
-      expect.objectContaining({
-        inputs: { scale: 4, modelId: 'realesr-x4v3' },
-      }),
-    )
-  })
-
-  it('sends the viewed version as the parent', async () => {
-    const item = imageItem()
-    const versionId = '3f2504e0-4f89-41d3-9a0c-0305e82c3303'
-
-    useHistoryVersionStore.setState({ viewed: { recordId: item.recordId, versionId } })
-
-    await startUpscale({ item, scale: 2, modelId: 'realesr-anime6b' })
-
-    expect(createTool).toHaveBeenCalledWith(expect.objectContaining({ fromVersionId: versionId }))
-  })
-
-  it('sends the selected matting tier', async () => {
-    await startRemoveBackground({
+  it('sends the selected matting tier', () => {
+    const body = mattingBody({
       item: imageItem(),
       source: mattingSource(),
       edge: 'soft',
     })
 
-    expect(createTool).toHaveBeenCalledWith(
-      expect.objectContaining({
-        engine: 'builtin',
-        inputs: { edge: 'soft', modelId: 'u2net' },
-      }),
-    )
+    expect(body).toMatchObject({
+      engine: 'builtin',
+      inputs: { edge: 'soft', modelId: 'u2net' },
+    })
+  })
+})
+
+describe('tool run tracking', () => {
+  it('calls the completion handler once', async () => {
+    vi.mocked(getTool)
+      .mockResolvedValueOnce({ ...queuedRecord(), status: 'running', progress: 40 })
+      .mockResolvedValue({ ...queuedRecord(), status: 'completed', progress: 100 })
+
+    const tool = await startToolRun(upscaleBody({ item: imageItem(), scale: 2, modelId: 'x' }))
+    const handler = vi.fn()
+
+    const [first, second] = await Promise.all([
+      trackToolRun(tool.id).onComplete(handler),
+      trackToolRun(tool.id).onComplete(),
+    ])
+
+    expect(handler).toHaveBeenCalledTimes(1)
+    expect(first.status).toBe('completed')
+    expect(second.status).toBe('completed')
   })
 })

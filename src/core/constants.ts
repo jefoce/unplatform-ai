@@ -21,6 +21,11 @@ export const TOOL_LOCAL_PARALLEL = 1
 export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 
 /**
+ * Progress poll interval for one running tool.
+ */
+export const TOOL_RUN_POLL_MS = 750
+
+/**
  * SAM 2.1 tiny takes a square 1024 px tensor.
  */
 export const SEGMENT_MODEL_SIDE_PX = 1024
