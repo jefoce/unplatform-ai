@@ -1,5 +1,132 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import sharp from 'sharp'
+
+import { gotoTab, openApp, setPrompt, setView } from '../lib/dom.mjs'
 import { createImageRecord } from '../lib/server.mjs'
+
+const SHIMMER_SELECTOR = 'button.shimmer'
+const FRAME_GAP_MS = 3000
+const MAX_DIFF_RATIO = 0.005
+const CHANNEL_TOLERANCE = 8
+
+async function shimmerButtonBox(driver) {
+  return driver.evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(SHIMMER_SELECTOR)})
+    if (button === null) return null
+    const box = button.getBoundingClientRect()
+    return { x: box.x, y: box.y, width: box.width, height: box.height }
+  })()`)
+}
+
+async function shimmerFrame(driver) {
+  const box = await shimmerButtonBox(driver)
+
+  if (box === null) {
+    throw new Error('No Generate shimmer button')
+  }
+
+  const shot = await driver.send('Page.captureScreenshot', {
+    format: 'png',
+    clip: { ...box, scale: 1 },
+  })
+
+  return Buffer.from(shot.data, 'base64')
+}
+
+async function forceHover(driver) {
+  await driver.send('DOM.enable')
+  await driver.send('CSS.enable')
+
+  const { root } = await driver.send('DOM.getDocument')
+
+  const { nodeId } = await driver.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: SHIMMER_SELECTOR,
+  })
+
+  if (nodeId === 0) {
+    throw new Error('No Generate shimmer node')
+  }
+
+  await driver.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] })
+}
+
+/**
+ * Pins every running animation to one phase.
+ * A hidden Chrome throttles frames, so wall-clock capture alone drifts.
+ */
+async function seekShimmer(driver, currentTime) {
+  await driver.evaluate(`(() => {
+    for (const animation of document.getAnimations()) {
+      animation.pause()
+      animation.currentTime = ${String(currentTime)}
+    }
+  })()`)
+}
+
+/**
+ * The shimmer band returns to its start every third second.
+ * Two frames one period apart must match.
+ */
+async function generateShimmerFrames(context) {
+  const { driver } = context
+
+  await driver.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+  })
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setPrompt(driver, 'e2e shimmer frame')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(SHIMMER_SELECTOR)})`,
+    10_000,
+    'the accent Generate button',
+  )
+  await forceHover(driver)
+  await new Promise((resolve) => {
+    setTimeout(resolve, 400)
+  })
+  await seekShimmer(driver, 0)
+
+  const first = await shimmerFrame(driver)
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, FRAME_GAP_MS)
+  })
+  await seekShimmer(driver, FRAME_GAP_MS)
+
+  const second = await shimmerFrame(driver)
+  const [left, right] = await Promise.all([
+    sharp(first).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+    sharp(second).ensureAlpha().raw().toBuffer({ resolveWithObject: true }),
+  ])
+
+  if (left.info.width !== right.info.width || left.info.height !== right.info.height) {
+    throw new Error('Shimmer frames have different sizes')
+  }
+
+  const pixels = left.info.width * left.info.height
+  let differing = 0
+
+  for (let index = 0; index < left.data.length; index += 4) {
+    const isDifferent =
+      Math.abs(left.data[index] - right.data[index]) > CHANNEL_TOLERANCE ||
+      Math.abs(left.data[index + 1] - right.data[index + 1]) > CHANNEL_TOLERANCE ||
+      Math.abs(left.data[index + 2] - right.data[index + 2]) > CHANNEL_TOLERANCE
+    if (isDifferent) {
+      differing += 1
+    }
+  }
+
+  const ratio = differing / pixels
+
+  console.log(
+    `shimmer frames: ${String(differing)}/${String(pixels)} differ (${String((ratio * 100).toFixed(2))}%)`,
+  )
+
+  if (ratio > MAX_DIFF_RATIO) {
+    throw new Error(`Shimmer frames differ in ${String((ratio * 100).toFixed(2))}% of pixels`)
+  }
+}
 
 /** Grace pill fades linearly over its 10 s window, glow keeps its breathe animation. */
 async function reducedMotionKeepsAnimations(context) {
@@ -52,5 +179,9 @@ export const motionCases = [
   {
     name: 'motion/reduced-motion-keeps-animations',
     run: reducedMotionKeepsAnimations,
+  },
+  {
+    name: 'motion/generate-shimmer-frames',
+    run: generateShimmerFrames,
   },
 ]

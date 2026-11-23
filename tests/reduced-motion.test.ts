@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const SRC_DIR = path.join(process.cwd(), 'src')
 const SOURCE_EXTENSIONS = new Set(['.css', '.js', '.jsx', '.mjs', '.ts', '.tsx'])
-const REDUCED_MOTION = /prefers-reduced-motion|motion-reduce:|motion-safe:/
+const REDUCED_MOTION = /prefers-reduced-motion(?!: no-preference)|motion-reduce:|motion-safe:/
 
 /** Source files under `src`, recursively. */
 function sourceFiles(): string[] {

@@ -2,19 +2,19 @@
 
 @theme {
   --color-page: #0f1113; /* app background */
-  --color-page-2: #131517; /* page-primary: left panel */
-  --color-surface: #1c1e20; /* surface-primary: form surfaces */
+  --color-page-2: #141719; /* page-primary: left panel */
+  --color-surface: #1b1e21; /* surface-primary: form surfaces */
   --color-surface-2: #23262a; /* secondary surface */
   --color-subtle: #23262a; /* legacy secondary surface alias */
-  --color-line: #d9d9d90a; /* separator-card */
+  --color-line: #ffffff0d; /* separator-card */
   --color-line-strong: #ffffff1a; /* panel outlines */
   --color-divider: #ffffff14; /* legacy divider lines */
   --color-hover: #ffffff0d; /* overlay hover */
   --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
   --color-fg: #ffffff;
-  --color-fg-2: #898a8b; /* font-secondary */
-  --color-fg-3: #626262; /* tertiary/inactive */
+  --color-fg-2: #92969c; /* font-secondary */
+  --color-fg-3: #7a7e84; /* tertiary/inactive */
   --color-accent: #a8ff3e; /* brand */
   --color-accent-hi: #c6ff7a; /* generate button radial highlight */
   --color-on-accent: #0b1205;
@@ -50,7 +50,6 @@
   --shadow-tooltip: 0 8px 24px -12px var(--color-backdrop);
   --shadow-tile: 0 2px 6px -2px var(--color-backdrop);
   --shadow-pill: inset 0 0 0 1px var(--color-line);
-  --shadow-button: inset 0 -3px #0000006e;
   --radius-panel: 1.25rem;
   --radius-card: 1rem;
   --radius-chip: 0.5rem;
@@ -66,6 +65,9 @@
   --text-sm--line-height: 1.25rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-grotesk: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --workspace-air:
+    radial-gradient(120% 80% at 50% -10%, #ffffff08 0%, #ffffff00 55%),
+    radial-gradient(80% 60% at 100% 110%, rgb(168 255 62 / 0.025) 0%, transparent 60%);
 }
 
 @theme {
@@ -77,6 +79,10 @@
   --glass-filter-full: blur(var(--glass-blur));
   --glass-control-tint: var(--color-hover);
   --glass-control-rim: inset 0 0 0 1px var(--color-line-strong);
+  --glass-sheen: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 38%, #ffffff00 60%);
+  --glass-edge: inset 0 1px 0 0 #ffffff1f, inset 0 -1px 0 0 #00000033;
+  --generate-sheen: linear-gradient(180deg, #ffffff40 0%, #ffffff14 45%, #ffffff00 70%);
+  --generate-glow: 0 8px 24px -10px rgb(168 255 62 / 0.45);
 }
 
 :root[data-glass='full'] {
@@ -86,6 +92,7 @@
 
 :root[data-glass='light'] {
   --glass-tint: var(--color-glass-light);
+  --glass-sheen: linear-gradient(180deg, #ffffff08 0%, #ffffff03 38%, #ffffff00 60%);
 }
 
 :root[data-glass='off'] {
@@ -93,6 +100,11 @@
   --glass-rim: 0 0 #0000;
   --glass-control-tint: var(--color-surface-2);
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
+  --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
+  --generate-sheen: none;
+  --generate-glow: 0 0 #0000;
+  --workspace-air: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -102,6 +114,7 @@
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
     --glass-control-tint: var(--color-surface-2);
+    --workspace-air: none;
   }
 }
 
@@ -124,8 +137,9 @@
 @utility glass {
   --tw-inset-shadow: var(--glass-rim);
   background-color: var(--glass-tint);
+  background-image: var(--glass-sheen);
   box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
   -webkit-backdrop-filter: var(--glass-filter);
@@ -136,10 +150,94 @@
 @utility glass-control {
   --tw-inset-shadow: var(--glass-control-rim);
   background-color: var(--glass-control-tint);
+  background-image: var(--glass-sheen);
   box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
+}
+
+/* Accent Generate surface: static glass on the fill, moving band below the label. */
+@utility shimmer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--color-accent);
+  background-image: var(--generate-sheen);
+  box-shadow:
+    inset 0 1px 0 0 #ffffff66,
+    inset 0 -1px 0 0 #00000026,
+    inset 0 0 0 1px #ffffff26,
+    var(--generate-glow);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -100%;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      160deg,
+      #f9f8fa 0,
+      var(--color-accent-hi) 40px,
+      #5cffb0 80px,
+      var(--color-accent) 120px
+    );
+    opacity: 0;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: #ffffff26;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+  }
+
+  &:disabled {
+    background-image: none;
+    box-shadow:
+      inset 0 1px 0 0 #ffffff66,
+      inset 0 -1px 0 0 #00000026,
+      inset 0 0 0 1px #ffffff26;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shimmer::before {
+    transition: opacity 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+    animation: shimmer-drift 3s linear infinite;
+  }
+
+  .shimmer:hover::before,
+  .shimmer:focus-visible::before {
+    opacity: 1;
+  }
+
+  .shimmer:disabled::before {
+    opacity: 0;
+    animation: none;
+  }
+}
+
+@keyframes shimmer-drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(41.04px, 112.76px);
+  }
 }
 
 /* Lexical typeahead portal sits under body, above the fixed prompt bar. */
@@ -155,6 +253,11 @@
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);
+  --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
+  --generate-sheen: none;
+  --generate-glow: 0 0 #0000;
+  --workspace-air: none;
 }
 
 :root[data-os='linux'] [class*='backdrop-blur'] {
@@ -191,6 +294,20 @@ body {
 *:focus,
 *:focus-visible {
   outline: none;
+}
+
+/* Fixed air under the workspace, above the body fill and below every child. */
+[data-landmark='studio-main'] {
+  isolation: isolate;
+}
+
+[data-landmark='studio-main']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--workspace-air);
 }
 
 body {
