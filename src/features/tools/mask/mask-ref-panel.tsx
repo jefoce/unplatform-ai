@@ -36,7 +36,7 @@ export function MaskRefPanel(props: MaskRefPanelProps) {
   return (
     <div
       data-mask-ref-panel
-      className="absolute top-16 right-3 z-20 flex w-32 flex-col gap-2 rounded-xl bg-page/80 p-2"
+      className="absolute bottom-3 left-3 z-20 flex w-32 flex-col gap-2 rounded-xl bg-page/80 p-2"
     >
       {refs.map((ref) => {
         const region = regions.find((entry) => {
