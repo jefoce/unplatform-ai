@@ -3,118 +3,17 @@
 import { useCallback, useRef, useState } from 'react'
 import { find, isNil } from 'lodash-es'
 
-import { messageOf } from '@/core/errors'
-import type { ToolRecord } from '@/core/schemas/tool-record'
-import { cancelTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
-import { startToolRun, trackToolRun } from './tool-run'
-import { isModelMissing, upscaleBody, type UpscaleRunRequest } from './upscale-action'
+import {
+  isModelMissing,
+  startUpscale,
+  type UpscaleRunRequest,
+  waitForUpscale,
+} from './upscale-action'
+import { type ToolCompleteParams, type ToolRunJob, useToolRun } from './use-tool-run'
 
-interface UpscaleJobsParams {
-  requests: UpscaleRunRequest[]
-  onProgress: (progress: number | null) => void
-  onStarted: (ids: string[]) => void
-}
-
-async function runUpscaleJobs(params: UpscaleJobsParams): Promise<ToolRecord[]> {
-  const { requests, onProgress, onStarted } = params
-  const tools: ToolRecord[] = []
-
-  for (const request of requests) {
-    tools.push(await startToolRun(upscaleBody(request)))
-  }
-
-  onStarted(
-    tools.map((tool) => {
-      return tool.id
-    }),
-  )
-
-  return Promise.all(
-    tools.map((tool) => {
-      return trackToolRun(tool.id, onProgress).onComplete()
-    }),
-  )
-}
-
-interface UpscaleJob {
-  isRunning: boolean
-  progress: number | null
-  run: (requests: UpscaleRunRequest[]) => Promise<void>
-  cancel: () => Promise<void>
-}
-
-function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): UpscaleJob {
-  const [isRunning, setIsRunning] = useState(false)
-  const [progress, setProgress] = useState<number | null>(null)
-  const activeIds = useRef<string[]>([])
-  const abortRef = useRef<AbortController | null>(null)
-
-  const execute = useCallback(
-    async (requests: UpscaleRunRequest[]) => {
-      if (requests.length === 0) {
-        return
-      }
-
-      const controller = new AbortController()
-
-      abortRef.current = controller
-      setIsRunning(true)
-      setProgress(0)
-
-      try {
-        const records = await runUpscaleJobs({
-          requests,
-          onProgress: setProgress,
-          onStarted: (ids) => {
-            activeIds.current = ids
-          },
-        })
-
-        if (controller.signal.aborted) {
-          return
-        }
-
-        if (records.some(isModelMissing)) {
-          onMissing(requests)
-
-          return
-        }
-
-        const failed = find(records, { status: 'failed' })
-
-        if (!isNil(failed)) {
-          toastError(failed.error ?? 'Upscale failed')
-        }
-      } catch (error) {
-        toastError(messageOf(error, 'Upscale failed'))
-      } finally {
-        activeIds.current = []
-        abortRef.current = null
-        setIsRunning(false)
-        setProgress(null)
-      }
-    },
-    [onMissing],
-  )
-
-  const cancel = useCallback(async () => {
-    abortRef.current?.abort()
-
-    await Promise.all(
-      activeIds.current.map((id) => {
-        return cancelTool(id)
-      }),
-    ).catch(() => {
-      return null
-    })
-  }, [])
-
-  return { isRunning, progress, run: execute, cancel }
-}
-
-export interface UpscaleRunController extends UpscaleJob {
+export interface UpscaleRunController extends ToolRunJob<UpscaleRunRequest> {
   isDialogOpen: boolean
   dialogModelId: string | null
   openDownload: (modelId: string) => void
@@ -123,7 +22,7 @@ export interface UpscaleRunController extends UpscaleJob {
 }
 
 /**
- * Starts upscale jobs and refreshes the matching feed when they finish.
+ * Starts upscale jobs and offers the pack download when the model is missing.
  */
 export function useUpscaleRun(): UpscaleRunController {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -136,13 +35,37 @@ export function useUpscaleRun(): UpscaleRunController {
     setIsDialogOpen(true)
   }, [])
 
+  const handleComplete = useCallback(
+    (params: ToolCompleteParams<UpscaleRunRequest>) => {
+      const { records, requests } = params
+
+      if (records.some(isModelMissing)) {
+        handleMissing(requests)
+
+        return
+      }
+
+      const failed = find(records, { status: 'failed' })
+
+      if (!isNil(failed)) {
+        toastError(failed.error ?? 'Upscale failed')
+      }
+    },
+    [handleMissing],
+  )
+
+  const job = useToolRun({
+    start: startUpscale,
+    wait: waitForUpscale,
+    errorText: 'Upscale failed',
+    onComplete: handleComplete,
+  })
+
   const openDownload = useCallback((modelId: string) => {
     pending.current = null
     setDialogModelId(modelId)
     setIsDialogOpen(true)
   }, [])
-
-  const job = useUpscaleJob(handleMissing)
 
   const handleModelReady = useCallback(() => {
     const requests = pending.current

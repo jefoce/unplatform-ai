@@ -8,12 +8,14 @@ import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { isModelMissingError, type ToolRole } from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 
+import { startToolRun, trackToolRun } from './tool-run'
 import { toolParentVersion } from './version-rule'
 
 export interface UpscaleRunRequest {
   item: HistoryItem
   scale: UpscaleScale
   modelId: string
+  fromVersionId?: string | null
 }
 
 export interface UpscaleRunSize {
@@ -63,7 +65,7 @@ export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
  * Payload for one built-in upscale of a saved image or video output.
  */
 export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
-  const { item, scale, modelId } = request
+  const { item, scale, modelId, fromVersionId } = request
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
 
@@ -71,9 +73,31 @@ export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
     role,
     engine: 'builtin',
     source: recordSource(item),
-    fromVersionId: toolParentVersion({ item }),
+    fromVersionId: toolParentVersion({ item, fromVersionId }),
     inputs: { scale, modelId },
   }
+}
+
+interface WaitParams {
+  id: string
+  signal: AbortSignal
+  onProgress: (progress: number | null) => void
+}
+
+/**
+ * Waits on the polled tool record until the queue reaches a terminal status.
+ */
+export function waitForUpscale(params: WaitParams): Promise<ToolRecord> {
+  const { id, onProgress } = params
+
+  return trackToolRun(id, onProgress).onComplete()
+}
+
+/**
+ * Queues one built-in upscale for a saved image or video output.
+ */
+export function startUpscale(request: UpscaleRunRequest): Promise<ToolRecord> {
+  return startToolRun(upscaleBody(request))
 }
 
 /**

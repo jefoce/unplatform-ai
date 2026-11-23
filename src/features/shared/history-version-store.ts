@@ -10,9 +10,21 @@ export interface ViewedVersion {
   versionId: string
 }
 
+interface ToolsRunRequest {
+  recordId: string
+  versionId: string | null
+}
+
+const TOOLS_RUN_WINDOW_MS = 5000
+
 interface HistoryVersionState {
   viewed: ViewedVersion | null
+  toolsRun: ToolsRunRequest | null
+  toolsRunDeadline: number | null
   openVersion: (viewed: ViewedVersion) => void
+  requestToolsRun: (recordId: string, versionId: string | null) => void
+  startToolsRunWindow: () => void
+  takeToolsRun: (recordId?: string) => ToolsRunRequest | null
   clear: () => void
 }
 
@@ -20,14 +32,45 @@ interface HistoryVersionState {
  * Version shown in the history viewer stage.
  * Not persisted.
  */
-export const useHistoryVersionStore = create<HistoryVersionState>((set) => {
+export const useHistoryVersionStore = create<HistoryVersionState>((set, get) => {
   return {
     viewed: null,
+    toolsRun: null,
+    toolsRunDeadline: null,
     openVersion: (viewed) => {
       set({ viewed })
     },
+    requestToolsRun: (recordId, versionId) => {
+      set({ toolsRun: { recordId, versionId }, toolsRunDeadline: null })
+    },
+    startToolsRunWindow: () => {
+      if (isNil(get().toolsRun)) {
+        return
+      }
+
+      set({ toolsRunDeadline: Date.now() + TOOLS_RUN_WINDOW_MS })
+    },
+    takeToolsRun: (recordId) => {
+      const { toolsRun, toolsRunDeadline } = get()
+
+      if (isNil(toolsRun)) {
+        return null
+      }
+
+      if (!isNil(recordId) && toolsRun.recordId !== recordId) {
+        return null
+      }
+
+      set({ toolsRun: null, toolsRunDeadline: null })
+
+      if (!isNil(toolsRunDeadline) && Date.now() > toolsRunDeadline) {
+        return null
+      }
+
+      return toolsRun
+    },
     clear: () => {
-      set({ viewed: null })
+      set({ viewed: null, toolsRun: null, toolsRunDeadline: null })
     },
   }
 })

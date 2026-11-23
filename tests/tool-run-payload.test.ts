@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { mattingBody } from '@/features/tools/matting-action'
+import { mattingBody, startRemoveBackground } from '@/features/tools/matting-action'
 import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
-import { upscaleBody } from '@/features/tools/upscale-action'
+import { startUpscale, upscaleBody } from '@/features/tools/upscale-action'
 import { createTool, getTool } from '@/lib/api/tools'
 
 import { imageItem } from './helpers/image-details-fixture'
@@ -67,6 +67,7 @@ function mattingSource(): ToolAvailabilityEntry {
 
 beforeEach(() => {
   vi.mocked(createTool).mockResolvedValue(queuedRecord())
+  vi.mocked(getTool).mockResolvedValue({ ...queuedRecord(), status: 'completed' })
   useHistoryVersionStore.setState({ viewed: null })
 })
 
@@ -80,6 +81,30 @@ describe('tool run payloads', () => {
     })
   })
 
+  it('sends the default upscale tier when the fast pack is selected', async () => {
+    await startUpscale({
+      item: imageItem(),
+      scale: 4,
+      modelId: 'realesr-x4v3',
+      fromVersionId: null,
+    })
+
+    expect(createTool).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inputs: { scale: 4, modelId: 'realesr-x4v3' },
+      }),
+    )
+  })
+
+  it('sends the requested version as the parent', async () => {
+    const item = imageItem()
+    const versionId = '3f2504e0-4f89-41d3-9a0c-0305e82c3303'
+
+    await startUpscale({ item, scale: 2, modelId: 'realesr-anime6b', fromVersionId: versionId })
+
+    expect(createTool).toHaveBeenCalledWith(expect.objectContaining({ fromVersionId: versionId }))
+  })
+
   it('sends the selected matting tier', () => {
     const body = mattingBody({
       item: imageItem(),
@@ -91,6 +116,22 @@ describe('tool run payloads', () => {
       engine: 'builtin',
       inputs: { edge: 'soft', modelId: 'u2net' },
     })
+  })
+
+  it('queues the selected matting tier', async () => {
+    await startRemoveBackground({
+      item: imageItem(),
+      source: mattingSource(),
+      edge: 'soft',
+      fromVersionId: null,
+    })
+
+    expect(createTool).toHaveBeenCalledWith(
+      expect.objectContaining({
+        engine: 'builtin',
+        inputs: { edge: 'soft', modelId: 'u2net' },
+      }),
+    )
   })
 })
 

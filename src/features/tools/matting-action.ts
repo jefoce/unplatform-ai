@@ -12,26 +12,28 @@ import {
 } from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 
+import { startToolRun, trackToolRun } from './tool-run'
 import { toolParentVersion } from './version-rule'
 
 export interface MattingRunRequest {
   item: HistoryItem
   source: ToolAvailabilityEntry
   edge: ToolEdgeMode
+  fromVersionId?: string | null
 }
 
 /**
  * Payload for one background removal on a saved image or video output.
  */
 export function mattingBody(request: MattingRunRequest): ToolCreateBody {
-  const { item, source, edge } = request
+  const { item, source, edge, fromVersionId } = request
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'remove_background_video' : 'remove_background'
 
   const base = {
     role,
     source: recordSource(item),
-    fromVersionId: toolParentVersion({ item }),
+    fromVersionId: toolParentVersion({ item, fromVersionId }),
     inputs: { edge },
   }
 
@@ -50,6 +52,28 @@ export function mattingBody(request: MattingRunRequest): ToolCreateBody {
   }
 
   return { ...base, engine: 'builtin', inputs: { edge, modelId: source.modelId } }
+}
+
+interface WaitParams {
+  id: string
+  signal: AbortSignal
+  onProgress: (progress: number | null) => void
+}
+
+/**
+ * Waits on the polled tool record until the queue reaches a terminal status.
+ */
+export function waitForRemoveBackground(params: WaitParams): Promise<ToolRecord> {
+  const { id, onProgress } = params
+
+  return trackToolRun(id, onProgress).onComplete()
+}
+
+/**
+ * Queues one background removal on a saved image or video output.
+ */
+export function startRemoveBackground(request: MattingRunRequest): Promise<ToolRecord> {
+  return startToolRun(mattingBody(request))
 }
 
 /**

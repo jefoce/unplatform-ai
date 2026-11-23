@@ -6,31 +6,12 @@ import { useAsyncAction } from '@/lib/use-async-action'
 import { Button } from '@/ui/Button'
 
 import { ModelLicenseLink } from './model-license'
+import { ModelStateLabel } from './model-state-label'
 
 interface ModelRowProps {
   model: ModelInstallView
   onDownload: (model: ModelInstallView) => void
   onDelete: (id: string) => Promise<void>
-}
-
-function stateText(model: ModelInstallView): string {
-  if (model.state === 'downloading') {
-    return `${formatBytes(model.bytesOnDisk)} of ${formatBytes(model.totalBytes)}`
-  }
-
-  if (model.state === 'verifying') {
-    return 'Verifying'
-  }
-
-  if (model.state === 'installed') {
-    return 'Installed'
-  }
-
-  if (model.state === 'failed') {
-    return 'Failed'
-  }
-
-  return 'Not installed'
 }
 
 function ModelRow(props: ModelRowProps) {
@@ -61,9 +42,12 @@ function ModelRow(props: ModelRowProps) {
           <ModelLicenseLink license={model.license} />
         </p>
       </div>
-      <p className="shrink-0 text-xxs text-fg-2">{stateText(model)}</p>
+      <ModelStateLabel
+        state={model.state}
+        downloadingText={`${formatBytes(model.bytesOnDisk)} of ${formatBytes(model.totalBytes)}`}
+      />
       {!isActive && !isInstalled && (
-        <Button size="sm" variant="outline" onClick={handleDownload}>
+        <Button size="sm" variant="soft" onClick={handleDownload}>
           Download
         </Button>
       )}

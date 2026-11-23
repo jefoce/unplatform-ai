@@ -2,7 +2,6 @@
 
 import { resolveParentVersion } from '@/core/edits/parent-version'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
-import { getEditStack } from '@/lib/api/edits'
 import { type HistoryItem, recordCoverVersion } from '@/lib/feed/output-items'
 
 export interface ToolParentParams {
@@ -23,13 +22,4 @@ export function toolParentVersion(params: ToolParentParams): string | null {
     viewedVersionId: viewedVersionIdOf(item.recordId, viewed),
     coverVersionId: recordCoverVersion(item),
   })
-}
-
-/**
- * Cover of one saved record, read after a run refreshed the stack.
- */
-export async function recordCoverVersionOf(recordId: string): Promise<string | null> {
-  const stack = await getEditStack(recordId)
-
-  return stack.coverId
 }

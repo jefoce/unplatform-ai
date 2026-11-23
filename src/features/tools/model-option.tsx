@@ -4,26 +4,29 @@ import { isNil } from 'lodash-es'
 import { Check } from 'lucide-react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { ModelStateLabel } from '@/features/models/model-state-label'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 
 import { modelOptionLabel, toolSourceKey } from './tool-sources'
 
-function optionDetail(source: ToolAvailabilityEntry): string {
+function optionDetail(source: ToolAvailabilityEntry) {
   if (source.engine === 'custom') {
     return 'Custom engine'
   }
 
-  const state = source.installed ? 'Installed' : 'Not installed'
+  const state = source.installed ? 'installed' : 'absent'
 
   if (isNil(source.sizeBytes)) {
-    return state
+    return <ModelStateLabel state={state} className="text-fg-3" />
   }
 
-  const size = formatBytes(source.sizeBytes)
-
-  return `${size} · ${state}`
+  return (
+    <>
+      {formatBytes(source.sizeBytes)} · <ModelStateLabel state={state} className="text-fg-3" />
+    </>
+  )
 }
 
 interface ModelOptionProps {
@@ -47,17 +50,20 @@ export function ModelOption(props: ModelOptionProps) {
   }
 
   return (
-    <div className={cn('flex items-center gap-1 rounded-lg pr-1', isSelected && 'glass-control')}>
+    <div
+      className={cn(
+        'flex items-center gap-1 rounded-lg pr-1 transition',
+        isSelected && 'glass-control',
+        !isSelected && 'hover:bg-hover',
+      )}
+    >
       <button
         type="button"
         role="radio"
         aria-checked={isSelected}
         data-model-option
         data-selected={isSelected}
-        className={cn(
-          'flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
-          !isSelected && 'hover:bg-hover',
-        )}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left"
         onClick={handleSelect}
       >
         <span className="min-w-0 flex-1">
@@ -69,7 +75,12 @@ export function ModelOption(props: ModelOptionProps) {
         {isSelected && <Check size={14} aria-hidden className="shrink-0 text-accent opacity-70" />}
       </button>
       {canDownload && (
-        <Button size="sm" variant="outline" data-model-download onClick={handleDownload}>
+        <Button
+          variant="soft"
+          className="h-7 rounded-lg px-3 text-xs"
+          data-model-download
+          onClick={handleDownload}
+        >
           Download
         </Button>
       )}
