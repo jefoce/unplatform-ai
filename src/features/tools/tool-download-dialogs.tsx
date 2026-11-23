@@ -1,7 +1,6 @@
 'use client'
 
-import { MattingDownloadDialog } from './matting-download-dialog'
-import { UpscaleDownloadDialog } from './upscale-download-dialog'
+import { ModelDownloadDialog } from './model-download-dialog'
 
 interface ToolDownloadDialogsProps {
   isUpscaleOpen: boolean
@@ -23,14 +22,16 @@ export function ToolDownloadDialogs(props: ToolDownloadDialogsProps) {
   return (
     <>
       {isUpscaleOpen && (
-        <UpscaleDownloadDialog
+        <ModelDownloadDialog
+          role="upscale"
           modelId={props.upscaleModelId}
           onOpenChange={props.onUpscaleOpenChange}
           onReady={props.onUpscaleReady}
         />
       )}
       {isMattingOpen && (
-        <MattingDownloadDialog
+        <ModelDownloadDialog
+          role="remove_background"
           modelId={props.mattingModelId}
           onOpenChange={props.onMattingOpenChange}
           onReady={props.onMattingReady}

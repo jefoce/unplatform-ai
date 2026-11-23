@@ -1,7 +1,7 @@
 'use client'
 
+import { ModelDownloadDialog } from '../model-download-dialog'
 import type { MaskEditorState } from './mask-editor-state'
-import { SegmentDownloadDialog } from './segment-download-dialog'
 
 interface MaskSegmentDialogProps {
   editor: MaskEditorState
@@ -18,7 +18,8 @@ export function MaskSegmentDialog(props: MaskSegmentDialogProps) {
   }
 
   return (
-    <SegmentDownloadDialog
+    <ModelDownloadDialog
+      role="segment"
       modelId={editor.segmentDialogModelId}
       onOpenChange={editor.onSegmentDialogOpenChange}
       onReady={editor.onSegmentModelReady}

@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 
 import { Spinner } from './Spinner'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'soft' | 'danger'
 
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
@@ -22,6 +22,7 @@ const VARIANTS = {
   secondary: 'bg-surface-2 text-fg hover:bg-hover-strong',
   ghost: 'bg-transparent text-fg hover:bg-hover',
   outline: 'border border-line-strong bg-transparent text-fg hover:bg-hover',
+  soft: 'bg-hover text-fg-2 hover:bg-hover-strong hover:text-fg',
   danger: 'border border-danger/40 bg-transparent text-danger hover:bg-danger/10',
 } satisfies Record<ButtonVariant, string>
 

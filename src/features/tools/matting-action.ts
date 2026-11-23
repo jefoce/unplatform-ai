@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
 import { isOneOf } from '@/core/guards'
-import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import {
   isModelMissingError,
@@ -14,6 +14,8 @@ import {
 } from '@/core/tools/tool-types'
 import { createTool, getTool } from '@/lib/api/tools'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+
+import { recordSource } from './tool-source'
 
 const POLL_MS = 750
 
@@ -50,14 +52,6 @@ export interface MattingRunRequest {
   source: ToolAvailabilityEntry
   edge: ToolEdgeMode
   fromVersionId: string | null
-}
-
-function recordSource(item: HistoryItem): ToolRecordSource {
-  if (isVideoItem(item)) {
-    return { recordKind: 'video', recordId: item.recordId }
-  }
-
-  return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
 }
 
 /**

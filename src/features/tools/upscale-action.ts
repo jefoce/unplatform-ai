@@ -3,11 +3,13 @@
 import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
-import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { isModelMissingError, TOOL_ACTIVE_STATUSES, type ToolRole } from '@/core/tools/tool-types'
 import { createTool, getTool } from '@/lib/api/tools'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+
+import { recordSource } from './tool-source'
 
 const POLL_MS = 750
 
@@ -59,14 +61,6 @@ export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
   }
 
   return { width: output.width, height: output.height }
-}
-
-function recordSource(item: HistoryItem): ToolRecordSource {
-  if (isVideoItem(item)) {
-    return { recordKind: 'video', recordId: item.recordId }
-  }
-
-  return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
 }
 
 /**
