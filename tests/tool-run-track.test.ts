@@ -5,7 +5,10 @@ import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import { useMattingRequestStore } from '@/features/tools/matting-request'
 import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
+import { useUpscaleRequestStore } from '@/features/tools/upscale-request'
 import { getEditStack } from '@/lib/api/edits'
 import { createTool, getTool } from '@/lib/api/tools'
 
@@ -84,6 +87,9 @@ describe('trackToolRun', () => {
     vi.mocked(createTool).mockReset()
     useHistoryVersionStore.setState({ viewed: null })
     useHistoryViewerStore.setState({ selectedId: null })
+    useUpscaleRequestStore.setState({ outputId: null })
+    useMattingRequestStore.setState({ outputId: null })
+    useMaskEditorStore.setState({ request: null })
     vi.mocked(getEditStack).mockReset()
     vi.mocked(getEditStack).mockResolvedValue(savedStack())
   })
@@ -126,6 +132,17 @@ describe('trackToolRun', () => {
     vi.mocked(createTool).mockResolvedValue(toolRecord('queued'))
     vi.mocked(getTool).mockResolvedValue(toolRecord('completed'))
     useHistoryViewerStore.setState({ selectedId: 'record-two' })
+    useUpscaleRequestStore.getState().request('output-one')
+    useMattingRequestStore.getState().request('output-one')
+
+    useMaskEditorStore.getState().open({
+      recordId: null,
+      versionId: null,
+      uploadId: 'upload-one',
+      src: 'uploads/upload-one',
+      width: 1024,
+      height: 1024,
+    })
 
     const tool = await startToolRun(body())
 
@@ -133,5 +150,8 @@ describe('trackToolRun', () => {
 
     expect(useHistoryVersionStore.getState().viewed).toBeNull()
     expect(getEditStack).not.toHaveBeenCalled()
+    expect(useUpscaleRequestStore.getState().outputId).toBe('output-one')
+    expect(useMattingRequestStore.getState().outputId).toBe('output-one')
+    expect(useMaskEditorStore.getState().request?.uploadId).toBe('upload-one')
   })
 })

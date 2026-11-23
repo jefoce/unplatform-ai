@@ -337,49 +337,49 @@
   },
   {
     "name": "island-view-controls",
-    "x": 796.32,
+    "x": 780.32,
     "y": 8,
-    "width": 467.68,
+    "width": 483.68,
     "height": 48,
     "pageWidth": 1280
   },
   {
     "name": "island-view-controls",
-    "x": 1244.32,
+    "x": 1228.32,
     "y": 8,
-    "width": 467.68,
+    "width": 483.68,
     "height": 48,
     "pageWidth": 1728
   },
   {
     "name": "island-view-controls",
-    "x": 1756.32,
+    "x": 1740.32,
     "y": 8,
-    "width": 467.68,
+    "width": 483.68,
     "height": 48,
     "pageWidth": 2560
   },
   {
     "name": "island-zoom-view",
-    "x": 805.32,
+    "x": 789.32,
     "y": 14,
-    "width": 345.68,
+    "width": 361.68,
     "height": 36,
     "pageWidth": 1280
   },
   {
     "name": "island-zoom-view",
-    "x": 1253.32,
+    "x": 1237.32,
     "y": 14,
-    "width": 345.68,
+    "width": 361.68,
     "height": 36,
     "pageWidth": 1728
   },
   {
     "name": "island-zoom-view",
-    "x": 1765.32,
+    "x": 1749.32,
     "y": 14,
-    "width": 345.68,
+    "width": 361.68,
     "height": 36,
     "pageWidth": 2560
   },

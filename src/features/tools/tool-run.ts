@@ -18,10 +18,6 @@ import { createTool, getTool } from '@/lib/api/tools'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 
-import { useMaskEditorStore } from './mask/mask-editor-store'
-import { useMattingRequestStore } from './matting-request'
-import { useUpscaleRequestStore } from './upscale-request'
-
 interface ToolRunEntry {
   record: ToolRecord | null
   error: Error | null
@@ -111,19 +107,11 @@ async function waitForRunVersion(record: ToolRecord, recordId: string): Promise<
   }
 }
 
-function closeToolPanel(): void {
-  useMaskEditorStore.getState().close()
-  useUpscaleRequestStore.getState().clear()
-  useMattingRequestStore.getState().clear()
-}
-
 async function selectCompletedVersion(record: ToolRecord): Promise<void> {
   const recordId = sourceRecordId(record)
   const selectedId = useHistoryViewerStore.getState().selectedId
 
   if (isNil(recordId) || selectedId !== recordId) {
-    closeToolPanel()
-
     return
   }
 
