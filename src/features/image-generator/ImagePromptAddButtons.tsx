@@ -37,22 +37,24 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
 
   return (
     <>
-      <button
-        type="button"
-        data-mask-toggle
-        data-mask-active={maskActiveAttr}
-        aria-label="Mask"
-        aria-pressed={isMaskActive}
-        onClick={openMaskPrimaryPicker}
-        disabled={!isMaskCapable}
-        className={cn(
-          BAR_ICON_CLASSES,
-          isMaskActive && 'bg-accent/15 text-accent hover:text-accent',
-          !isMaskCapable && 'cursor-not-allowed opacity-40',
-        )}
-      >
-        <Paintbrush size={14} aria-hidden />
-      </button>
+      <Tooltip content="Mask">
+        <button
+          type="button"
+          data-mask-toggle
+          data-mask-active={maskActiveAttr}
+          aria-label="Mask"
+          aria-pressed={isMaskActive}
+          onClick={openMaskPrimaryPicker}
+          disabled={!isMaskCapable}
+          className={cn(
+            BAR_ICON_CLASSES,
+            isMaskActive && 'bg-accent/15 text-accent hover:text-accent',
+            !isMaskCapable && 'cursor-not-allowed opacity-40',
+          )}
+        >
+          <Paintbrush size={14} aria-hidden />
+        </button>
+      </Tooltip>
 
       <Tooltip content="Add references">
         <button
