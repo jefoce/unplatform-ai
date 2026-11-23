@@ -44,13 +44,18 @@ export function ZoomLayer(props: ZoomLayerProps) {
 
   const controls = useZoomControls({ view, zoom, maxScale, setZoom })
 
+  const isZoomed = zoom.scale > 1
   const transform = `translate3d(${zoom.offset.x}px, ${zoom.offset.y}px, 0) scale(${zoom.scale})`
   const percent = `${Math.round(zoom.scale * 100)}%`
-  const willChange = zoom.scale > 1 ? 'transform' : undefined
+  const willChange = isZoomed ? 'transform' : undefined
+
+  // Above fit the layer covers the stage clip, so the fit padding never shows around a zoomed image.
+  const layerPosition = isZoomed ? 'absolute inset-0' : 'relative size-full'
 
   return (
     <div
       ref={layerRef}
+      data-stage-bleed={isZoomed}
       onDoubleClick={controls.handleDoubleClick}
       onPointerDown={pan.handlePointerDown}
       onPointerMove={pan.handlePointerMove}
@@ -58,8 +63,9 @@ export function ZoomLayer(props: ZoomLayerProps) {
       onPointerCancel={pan.handlePointerCancel}
       onDragStart={handleDragStart}
       className={cn(
-        'group/zoom relative flex size-full touch-none items-center justify-center overflow-hidden rounded-xl select-none',
-        zoom.scale > 1 && !pan.isDragging && 'cursor-grab',
+        'group/zoom flex touch-none items-center justify-center overflow-hidden rounded-xl select-none',
+        layerPosition,
+        isZoomed && !pan.isDragging && 'cursor-grab',
         pan.isDragging && 'cursor-grabbing',
       )}
     >

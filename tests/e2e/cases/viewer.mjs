@@ -208,6 +208,10 @@ async function zoomedPan(context) {
     'the zoomed content',
   )
 
+  await driver.send('Page.bringToFront')
+  await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  // Let the stage settle after the fit padding collapses before counting drag renders.
+  await new Promise((resolve) => setTimeout(resolve, 400))
   await driver.evaluate('window.__zoomRenders = 0')
 
   const before = await zoomedContent(driver)
@@ -346,6 +350,120 @@ async function previewNoThumbFirstPaint(context) {
   await closeViewer(driver)
 }
 
+async function zoomClipCorner(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await openFirstTile(driver, 'Open image details')
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"] img')].some((node) => node.getAttribute('aria-hidden') !== 'true' && node.complete && node.naturalWidth > 0)`,
+    20_000,
+    'the viewer image',
+  )
+
+  await driver.send('Page.bringToFront')
+  await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+
+  const center = await driver.evaluate(`(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+    const layer = image?.parentElement?.parentElement?.parentElement?.parentElement
+    if (layer === undefined || layer === null) return null
+    const rect = layer.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })()`)
+
+  if (center === null) {
+    throw new Error('No zoom layer')
+  }
+
+  // Control wheel so the zoom lands near 258 percent, where the image covers the clip on both axes.
+  await driver.evaluate(`(() => {
+    const dialog = document.querySelector('[role="dialog"]')
+    const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+    const layer = image.parentElement.parentElement.parentElement.parentElement
+    const rect = layer.getBoundingClientRect()
+    layer.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaY: -94.79,
+        ctrlKey: true,
+        clientX: rect.x + rect.width / 2,
+        clientY: rect.y + rect.height / 2,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  })()`)
+
+  await driver.waitFor(
+    `(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+      const content = image?.parentElement?.parentElement?.parentElement
+      const match = /scale\\(([\\d.]+)\\)/.exec(content?.style.transform ?? '')
+      return match !== null && Math.abs(Number(match[1]) - 2.58) < 0.02
+    })()`,
+    10_000,
+    'the 258 percent zoom',
+  )
+
+  const layerCenter = async () => {
+    return driver.evaluate(`(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+      const layer = image?.parentElement?.parentElement?.parentElement?.parentElement
+      if (layer === undefined || layer === null) return null
+      const rect = layer.getBoundingClientRect()
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+    })()`)
+  }
+
+  const cornerGap = async () => {
+    return driver.evaluate(`(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+      const layer = image?.parentElement?.parentElement?.parentElement?.parentElement
+      if (image === undefined || layer === undefined || layer === null) return null
+      const imageRect = image.getBoundingClientRect()
+      const layerRect = layer.getBoundingClientRect()
+      const transform = image.parentElement?.parentElement?.parentElement?.style.transform ?? ''
+      return {
+        dx: Math.abs(imageRect.left - layerRect.left),
+        dy: Math.abs(imageRect.bottom - layerRect.bottom),
+        transform,
+      }
+    })()`)
+  }
+
+  let corner = await cornerGap()
+
+  for (let step = 0; step < 12 && corner !== null && (corner.dx > 1 || corner.dy > 1); step += 1) {
+    const start = await layerCenter()
+
+    if (start === null) {
+      throw new Error('No zoom layer while panning')
+    }
+
+    await dragBy(driver, start, 300, -200, 4)
+    corner = await cornerGap()
+  }
+
+  if (corner === null) {
+    throw new Error('No image corner')
+  }
+
+  if (corner.dx > 1 || corner.dy > 1) {
+    throw new Error(
+      `Image corner sits ${String(corner.dx)}x${String(corner.dy)} px from the clip corner at ${corner.transform}`,
+    )
+  }
+
+  await closeViewer(driver)
+}
+
 export const viewerCases = [
   {
     name: 'viewer/one-use-button-rounded-media',
@@ -358,6 +476,10 @@ export const viewerCases = [
   {
     name: 'viewer/zoomed-pan',
     run: zoomedPan,
+  },
+  {
+    name: 'viewer/zoom-clip-corner',
+    run: zoomClipCorner,
   },
   {
     name: 'viewer/preview-no-thumb-first-paint',
