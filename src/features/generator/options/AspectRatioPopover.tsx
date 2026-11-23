@@ -63,7 +63,7 @@ export function AspectRatioPopover() {
         <button
           type="button"
           className={cn(
-            'flex h-10 flex-1 items-center gap-1 rounded-md glass-control px-3 text-fg hover:bg-hover-strong',
+            'flex h-10 flex-1 items-center gap-1 rounded-card glass-control px-3 text-fg hover:bg-hover-strong',
             CHIP_TEXT_CLASSES,
           )}
         >
