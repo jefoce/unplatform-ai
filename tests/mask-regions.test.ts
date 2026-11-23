@@ -5,7 +5,6 @@ import {
   isValidRegionCount,
   linkRegionRef,
   type MaskRegion,
-  maskTransportFor,
   regionForRef,
   regionRefs,
   regionsFromCount,
@@ -57,20 +56,6 @@ describe('mask regions', () => {
   })
 })
 
-describe('mask transport', () => {
-  it('chooses native when the model declares masks', () => {
-    expect(maskTransportFor({ maskMax: 4 })).toBe('native')
-  })
-
-  it('chooses native when the API preset declares it', () => {
-    expect(maskTransportFor({ maskMax: 0, apiTransport: 'native' })).toBe('native')
-  })
-
-  it('chooses guide otherwise', () => {
-    expect(maskTransportFor({})).toBe('guide')
-  })
-})
-
 describe('mask guide prompt', () => {
   it('fills the guide text for two regions', () => {
     const first = linkRegionRef({ regions, regionIndex: 1, refId: 'ref-a' })
@@ -105,8 +90,8 @@ describe('mask guide prompt', () => {
   it('drops the guide sentence for native masks', () => {
     const linked = linkRegionRef({ regions: regionsFromCount(1), regionIndex: 1, refId: 'ref-a' })
 
-    expect(buildMaskGuidePrompt({ preset, regions: linked, slots, transport: 'native' })).toBe(
-      'Area 1: <use image 2>',
-    )
+    expect(
+      buildMaskGuidePrompt({ preset, regions: linked, slots, transport: 'native-union' }),
+    ).toBe('Area 1: <use image 2>')
   })
 })

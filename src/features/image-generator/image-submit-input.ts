@@ -2,7 +2,8 @@ import { isNil } from 'lodash-es'
 
 import type { ImageSubmitBody } from '@/core/api/image'
 import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
-import { type MaskRegion, maskTransportFor } from '@/core/mask/regions'
+import type { MaskRegion } from '@/core/mask/regions'
+import { maskTransportFor } from '@/core/mask/transport'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
@@ -43,7 +44,11 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
     })
 
   return {
-    transport: maskTransportFor({ maskMax: preset.maskMax, apiTransport: preset.maskTransport }),
+    transport: maskTransportFor({
+      maskMax: preset.maskMax,
+      apiTransport: preset.maskTransport,
+      areaCount: stored.length,
+    }),
     feather: MASK_COMPOSITE_FEATHER_PX,
     regions: stored,
   }

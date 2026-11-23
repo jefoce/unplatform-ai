@@ -3,8 +3,7 @@ import 'server-only'
 import { isNil, uniq } from 'lodash-es'
 
 import { IMAGE_SUBMIT_PARALLEL, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
-import { maskTransportFor } from '@/core/mask/regions'
-import type { MaskTransport } from '@/core/mask/transport'
+import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import type { ReferencePlan } from '@/core/media/media-types'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
@@ -87,9 +86,12 @@ export async function runImageSubmit(id: string, signal?: AbortSignal): Promise<
 }
 
 function transportOf(input: ImageGenerationInput, preset: ImagePreset): MaskTransport {
+  const { maskMax, maskTransport } = preset
+  const areaCount = input.maskMode?.regions.length ?? 0
+
   return (
     input.maskMode?.transport ??
-    maskTransportFor({ maskMax: preset.maskMax, apiTransport: preset.maskTransport })
+    maskTransportFor({ maskMax, apiTransport: maskTransport, areaCount })
   )
 }
 
@@ -245,7 +247,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
 
     let nativeMasks: string[] = []
 
-    if (transport === 'native') {
+    if (transport !== 'guide') {
       nativeMasks = masks
     }
 

@@ -1,5 +1,5 @@
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
-import { maskTransportFor } from '@/core/mask/regions'
+import { maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 
@@ -36,6 +36,7 @@ export function imageMaskRefMax(preset: ImagePreset): number {
   const transport = maskTransportFor({
     maskMax: preset.maskMax,
     apiTransport: preset.maskTransport,
+    areaCount: 0,
   })
 
   const reserved = transport === 'guide' ? 2 : 1

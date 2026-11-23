@@ -28,28 +28,6 @@ export function regionsFromCount(count: number): MaskRegion[] {
   })
 }
 
-/**
- * Native masks win when the model declares them, otherwise the guide carries them.
- */
-export interface MaskTransportParams {
-  maskMax?: number
-  apiTransport?: MaskTransport
-}
-
-export function maskTransportFor(params: MaskTransportParams): MaskTransport {
-  const { maskMax, apiTransport } = params
-
-  if (!isNil(maskMax) && maskMax > 0) {
-    return 'native'
-  }
-
-  if (apiTransport === 'native') {
-    return 'native'
-  }
-
-  return 'guide'
-}
-
 export interface LinkRegionRefParams {
   regions: readonly MaskRegion[]
   regionIndex: number
@@ -192,7 +170,7 @@ export function buildMaskGuidePrompt(params: BuildMaskGuidePromptParams): string
       return regionLine({ region, preset, slots })
     })
 
-  if (transport === 'native') {
+  if (transport !== 'guide') {
     return lines.join('\n')
   }
 

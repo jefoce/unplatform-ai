@@ -2,7 +2,8 @@
 
 import { isNil } from 'lodash-es'
 
-import { buildMaskGuidePrompt, maskTransportFor } from '@/core/mask/regions'
+import { buildMaskGuidePrompt } from '@/core/mask/regions'
+import { maskTransportFor } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -27,10 +28,16 @@ export function maskGuidePromptFor(preset: ImagePreset, state: MaskPromptState):
     }),
   )
 
+  const regions = useMaskRegionsStore.getState().regions
+
   return buildMaskGuidePrompt({
     preset,
-    regions: useMaskRegionsStore.getState().regions,
+    regions,
     slots,
-    transport: maskTransportFor({ maskMax: preset.maskMax, apiTransport: preset.maskTransport }),
+    transport: maskTransportFor({
+      maskMax: preset.maskMax,
+      apiTransport: preset.maskTransport,
+      areaCount: regions.length,
+    }),
   })
 }
