@@ -1,7 +1,7 @@
 import { Layers2 } from 'lucide-react'
 
 const EDIT_BADGE_CLASSES =
-  'absolute top-3 left-3 z-20 inline-flex h-6 items-center gap-1 rounded-md bg-hover px-1.5 font-mono text-xxs text-fg-2'
+  'absolute top-3 left-3 z-20 inline-flex h-8 items-center gap-1 rounded-full glass-control px-2.5 text-xs font-semibold tabular-nums [--glass-control-tint:var(--glass-tint)] text-fg'
 
 interface EditBadgeProps {
   count: number
@@ -25,7 +25,7 @@ export function EditBadge(props: EditBadgeProps) {
       className={EDIT_BADGE_CLASSES}
     >
       <Layers2 size={14} aria-hidden />
-      <span className="tabular-nums">{count}</span>
+      <span>{count}</span>
     </span>
   )
 }
