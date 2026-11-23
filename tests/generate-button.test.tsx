@@ -2,7 +2,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { GENERATE_DISABLED_CLASSES } from '@/features/generator/generate/generate-surface'
+import {
+  GENERATE_BUTTON_CLASSES,
+  GENERATE_DISABLED_CLASSES,
+} from '@/features/generator/generate/generate-surface'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 
 afterEach(cleanup)
@@ -262,5 +265,21 @@ describe('compact GenerateButton', () => {
 
     expect(button.getAttribute('aria-busy')).toBe('true')
     expect(screen.getByRole('status')).toBeTruthy()
+  })
+})
+
+describe('shimmer surface', () => {
+  it('keeps the shared accent class list', () => {
+    expect(GENERATE_BUTTON_CLASSES).toMatchInlineSnapshot(
+      `"shimmer text-on-accent hover:opacity-80 active:scale-[0.97] active:opacity-60"`,
+    )
+  })
+
+  it('adds no shimmer to the disabled surface', () => {
+    render(disabledButton({ variant: 'panel' }))
+
+    const button = screen.getByRole('button')
+
+    expect(button.className).not.toContain('shimmer')
   })
 })

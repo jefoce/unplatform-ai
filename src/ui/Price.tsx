@@ -28,8 +28,8 @@ const TONE_CLASSES: Record<PriceTone, ToneClasses> = {
   onAccent: {
     current: 'text-on-accent',
     currentFlat: 'text-on-accent',
-    list: 'text-on-accent/50 line-through',
-    discount: 'text-on-accent/70',
+    list: 'text-on-accent/55 line-through',
+    discount: 'text-on-accent/80',
   },
 }
 
