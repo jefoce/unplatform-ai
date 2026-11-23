@@ -67,13 +67,16 @@ async function paintStroke(driver) {
 
   const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
 
-  if (rect === null) {
-    throw new Error('The mask canvas has no rect')
+  if (rect === null || rect.width < 50 || rect.height < 50) {
+    throw new Error(`The mask canvas rect is ${JSON.stringify(rect)}`)
   }
 
   const startX = rect.x + rect.width * 0.3
   const startY = rect.y + rect.height * 0.3
   const endX = startX + rect.width * 0.2
+
+  await driver.send('Page.bringToFront')
+  await driver.evaluate(`performance.clearMeasures('mask-paint')`)
 
   await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
   await driver.send('Input.dispatchMouseEvent', {
@@ -111,6 +114,31 @@ async function paintStroke(driver) {
     `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') !== 'empty'`,
     WAIT_MS,
     'the painted mask buffer',
+  )
+}
+
+function p95Of(samples) {
+  const sorted = samples.slice().sort((left, right) => {
+    return left - right
+  })
+
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]
+}
+
+async function logPaintP95(driver, width) {
+  const samples = await driver.evaluate(
+    `performance.getEntriesByName('mask-paint').map((entry) => entry.duration)`,
+  )
+
+  if (!Array.isArray(samples) || samples.length === 0) {
+    console.log(`mask-mode ${String(width)}: no mask-paint samples`)
+
+    return
+  }
+
+  const p95 = p95Of(samples)
+  console.log(
+    `mask-mode ${String(width)}: mask-paint p95 ${p95.toFixed(2)} ms, max ${Math.max(...samples).toFixed(2)} ms, ${String(samples.length)} samples`,
   )
 }
 
@@ -183,7 +211,28 @@ async function maskModeCase(context) {
       throw new Error(`The mask action bar is ${JSON.stringify(actions)}`)
     }
 
+    if (process.env.E2E_MASK_SHOT === '1') {
+      const empty = await driver.captureScreenshot(`mask-editor-empty-${String(width)}`)
+      console.log(`# screenshot ${empty}`)
+    }
+
     await paintStroke(driver)
+    await logPaintP95(driver, width)
+    await driver.clickLabel('Invert mask')
+
+    if (process.env.E2E_MASK_SHOT === '1') {
+      const file = await driver.captureScreenshot(`mask-editor-${String(width)}`)
+      console.log(`# screenshot ${file}`)
+    }
+
+    await driver.waitFor(
+      `(() => {
+        const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Apply')
+        return button !== undefined && !button.disabled
+      })()`,
+      WAIT_MS,
+      'the Apply button to enable after a painted mask',
+    )
 
     const applied = await driver.evaluate(`(() => {
       const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Apply')

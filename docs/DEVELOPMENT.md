@@ -236,6 +236,7 @@ To record a model file:
 | `LIVE_CATALOG` | `1` runs the live OpenRouter catalog test |
 | `MEASURE_FACETS` | `1` runs the 4000-record history facets measurement |
 | `E2E_SLOW_MEDIA_MS` | Holds `/api/media` responses for the thumb-first paint e2e check |
+| `E2E_MASK_SHOT` | `1` writes the mask editor screenshots during the mask-mode e2e run |
 | `E2E` | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs |
 | `WRITE_IMAGE_PRICE_FIXTURE` | `1` rewrites the image price fixture during the drift test |
 | `FFMPEG_PATH` | ffmpeg binary for the dev server, smoke runs and sandbox test runs |
