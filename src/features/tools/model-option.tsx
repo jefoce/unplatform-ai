@@ -50,17 +50,20 @@ export function ModelOption(props: ModelOptionProps) {
   }
 
   return (
-    <div className={cn('flex items-center gap-1 rounded-lg pr-1', isSelected && 'glass-control')}>
+    <div
+      className={cn(
+        'flex items-center gap-1 rounded-lg pr-1 transition',
+        isSelected && 'glass-control',
+        !isSelected && 'hover:bg-hover',
+      )}
+    >
       <button
         type="button"
         role="radio"
         aria-checked={isSelected}
         data-model-option
         data-selected={isSelected}
-        className={cn(
-          'flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition',
-          !isSelected && 'hover:bg-hover',
-        )}
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left"
         onClick={handleSelect}
       >
         <span className="min-w-0 flex-1">
@@ -72,7 +75,12 @@ export function ModelOption(props: ModelOptionProps) {
         {isSelected && <Check size={14} aria-hidden className="shrink-0 text-accent opacity-70" />}
       </button>
       {canDownload && (
-        <Button size="sm" variant="soft" data-model-download onClick={handleDownload}>
+        <Button
+          variant="soft"
+          className="h-7 rounded-lg px-3 text-xs"
+          data-model-download
+          onClick={handleDownload}
+        >
           Download
         </Button>
       )}
