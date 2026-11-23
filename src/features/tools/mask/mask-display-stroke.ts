@@ -9,7 +9,11 @@ import {
 
 import { TINT } from './mask-raster'
 
-const MAX_SCREEN_RADIUS_PX = 512
+/**
+ * Live display radius cap. The stroke end rasterizes every raw point at the source radius.
+ */
+const MAX_SCREEN_RADIUS_PX = 256
+const STAMP_SPACING_RATIO = 0.3
 const TEXTURE_CACHE_LIMIT = 12
 const HARDNESS_LEVELS = 1000
 
@@ -158,7 +162,6 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
   const displayScale = canvas.width / width
   const displayRadius = Math.max(1, radius * displayScale)
   const stampRadius = Math.min(displayRadius, MAX_SCREEN_RADIUS_PX / Math.max(1, zoomScale))
-  const overshoot = displayRadius / Math.max(1, stampRadius)
   const texture = stampTexture({ radius: Math.max(1, stampRadius), hardness })
 
   if (isNil(texture)) {
@@ -171,7 +174,7 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
     stampRadius,
     displayScale,
     isErase,
-    spacer: createStrokeSpacer((displayRadius / 4) * overshoot),
+    spacer: createStrokeSpacer(stampRadius * STAMP_SPACING_RATIO),
     points: [],
     last: null,
   }

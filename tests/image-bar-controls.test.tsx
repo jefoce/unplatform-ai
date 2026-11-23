@@ -122,17 +122,25 @@ describe('image bar controls', () => {
     )
   })
 
-  it('opens the mask ref picker while mask mode is active', () => {
+  it('disables the add-reference button while mask mode is active', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
 
     const addButton = screen.getByRole('button', { name: 'Add references' })
 
-    expect(addButton.getAttribute('aria-disabled')).toBeNull()
+    expect(addButton.getAttribute('aria-disabled')).toBe('true')
 
     fireEvent.click(addButton)
 
-    expect(useMediaPickerStore.getState().request?.openerKey).toBe('image:mask:refs')
+    expect(useMediaPickerStore.getState().request).toBeNull()
+  })
+
+  it('opens the reference picker outside mask mode', () => {
+    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add references' }))
+
+    expect(useMediaPickerStore.getState().request?.openerKey).toBe('image:references')
   })
 })

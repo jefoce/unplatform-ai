@@ -241,10 +241,12 @@ async function maskGuideCase(context) {
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, 'the editor')
 
   await paintStroke(driver, 0.3)
+  await driver.clickLabel('Invert mask')
 
   await driver.clickLabel('Add mask')
   await driver.clickLabel('Region 2')
   await paintStroke(driver, 0.6)
+  await driver.clickLabel('Invert mask')
 
   await driver.waitFor(
     `window.__e2e.exists('[data-mask-ref-panel] button')`,
@@ -256,6 +258,15 @@ async function maskGuideCase(context) {
     `(document.querySelector('[data-region-index="2"]')?.dataset.linkedCount ?? '0') !== '0'`,
     WAIT_MS,
     'the linked region 2',
+  )
+
+  await driver.waitFor(
+    `(() => {
+      const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Apply')
+      return button !== undefined && !button.disabled
+    })()`,
+    WAIT_MS,
+    'the Apply button to enable after painted masks',
   )
 
   const applied = await driver.evaluate(`(() => {

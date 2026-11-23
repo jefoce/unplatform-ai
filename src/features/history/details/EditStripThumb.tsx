@@ -7,7 +7,7 @@ import { RetryImage } from '@/ui/RetryImage'
 
 import { AlphaChecker } from '../list/AlphaChecker'
 
-const MASK_RESULT_LABELS = ['Mask edit', 'Cut out', 'Remove background'] as const
+const MASK_RESULT_LABELS = ['Mask edit', 'Remove background'] as const
 
 const MASK_FILE_SUFFIX = /-mask-\d+\.png$/i
 
@@ -16,7 +16,7 @@ interface EditStripThumbProps {
 }
 
 /**
- * True for mask and cut-out results, whose sparse pixels vanish in a small sharp thumb.
+ * True for mask results, whose sparse pixels vanish in a small sharp thumb.
  */
 function isMaskResult(version: EditVersion): boolean {
   if (isOneOf(MASK_RESULT_LABELS, version.label)) {

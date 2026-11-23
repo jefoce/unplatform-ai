@@ -242,6 +242,33 @@ export async function dropFile(driver, name, type, bytes, isPaste = false) {
   })()`)
 }
 
+/** Drags one picker tile onto a drop target, reusing the tile drag payload. */
+export async function dragPickerTileToStage(driver, fromSelector, toSelector) {
+  const dropped = await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(fromSelector)})
+    const target = document.querySelector(${JSON.stringify(toSelector)})
+    if (tile === null || target === null) return false
+    const payload = tile.getAttribute('data-media-drag')
+    if (payload === null) return false
+    const transfer = new DataTransfer()
+    transfer.setData('application/x-upai-media', payload)
+    const rect = target.getBoundingClientRect()
+    const event = new DragEvent('drop', {
+      bubbles: true,
+      cancelable: true,
+      dataTransfer: transfer,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    })
+    target.dispatchEvent(event)
+    return true
+  })()`)
+
+  if (!dropped) {
+    throw new Error(`No draggable tile ${fromSelector} or target ${toSelector}`)
+  }
+}
+
 /** 1x1 PNG used for upload, drop and paste flows. */
 export const PNG_1PX =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='

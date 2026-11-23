@@ -114,7 +114,7 @@ module.exports = {
       severity: 'error',
       comment: 'Tools use preview, shared and models only.',
       from: { path: '^src/features/tools/' },
-      to: { path: '^src/features/(?!(tools|preview|shared|models)/)' },
+      to: { path: '^src/features/(?!(tools|preview|shared|models|media-picker)/)' },
     },
     {
       name: 'preview-uses-player-only',

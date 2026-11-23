@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ImageReferences } from '@/features/image-generator/ImageReferences'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { closePreview, usePreviewStore } from '@/features/preview/preview-store'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 
@@ -19,6 +20,8 @@ beforeEach(() => {
     maskPrimaryImageId: null,
     maskRefIds: [],
   })
+
+  useMaskRegionsStore.setState({ regions: [] })
 })
 
 afterEach(() => {
@@ -50,22 +53,24 @@ describe('image reference chip size', () => {
 })
 
 describe('mask reference panel', () => {
-  it('lists only the refs active in the mask', () => {
+  it('shows linked refs as a quad instead of separate tiles', () => {
     useImageGeneratorStore.setState({
       maskPrimaryImageId: first.id,
       maskRefIds: [second.id],
     })
 
+    useMaskRegionsStore.setState({
+      regions: [{ index: 1, maskId: 'mask-1', refIds: [second.id] }],
+    })
+
     render(<ImageReferences />)
 
     const row = document.querySelector('[data-image-references]')
+    const quad = row?.querySelector('[data-mask-linked-refs]')
 
     expect(row?.querySelector('[data-mask-reference-card]')).toBeTruthy()
-    expect(row?.querySelectorAll('[data-reference-id]')).toHaveLength(1)
-
-    expect(row?.querySelector('[data-reference-id]')?.getAttribute('data-reference-id')).toBe(
-      second.id,
-    )
+    expect(quad?.querySelectorAll('button')).toHaveLength(1)
+    expect(row?.querySelectorAll('[data-reference-id]')).toHaveLength(0)
   })
 })
 

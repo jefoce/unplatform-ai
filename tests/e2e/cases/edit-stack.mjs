@@ -78,7 +78,7 @@ async function seedStack(server) {
       version({
         id: thirdId,
         parentId: secondId,
-        label: 'Cut out',
+        label: 'Mask edit',
         file: `edits/${record.id}/${thirdFile}`,
         width: output.width,
         height: output.height,
@@ -163,7 +163,7 @@ async function editStack(context) {
     })()`)
 
     if (!thumbSources.cutout.includes('blur=1')) {
-      throw new Error(`The Cut out thumb is not blurred: ${JSON.stringify(thumbSources)}`)
+      throw new Error(`The mask thumb is not blurred: ${JSON.stringify(thumbSources)}`)
     }
 
     if (thumbSources.sharp.includes('blur=1')) {

@@ -18,13 +18,16 @@ import { usePickerUpload } from './use-picker-upload'
 
 interface PickerBodyProps {
   request: PickerRequest
+  variant?: 'docked' | 'embedded'
 }
 
 /**
  * Picker contents, remounted per request so state starts fresh.
  */
 export function PickerBody(props: PickerBodyProps) {
-  const { request } = props
+  const { request, variant = 'docked' } = props
+  const isEmbedded = variant === 'embedded'
+  const onClose = isEmbedded ? undefined : closeMediaPicker
   const [activeTab, setActiveTab] = useState('uploads')
   const folderBrowse = useFolderBrowse()
 
@@ -56,14 +59,14 @@ export function PickerBody(props: PickerBodyProps) {
 
   return (
     <>
-      <div className="flex h-full min-h-0 flex-col">
+      <div className="flex size-full min-h-0 flex-col">
         <PickerTabs
           tabs={pickerTabList(request)}
           folders={folders}
           activeTab={activeTab}
           onTabChange={handleTabChange}
           onAddFolder={addFolderDialog.on}
-          onClose={closeMediaPicker}
+          onClose={onClose}
           onDisconnectFolder={foldersState.handleDisconnect}
         />
 

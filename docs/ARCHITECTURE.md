@@ -541,7 +541,7 @@ The download is skipped when every file already has its pinned size. Deleting a 
 
 The editor keeps at most `MASK_LIMIT` = 8 masks, one per chip color, and `MASK_SET_CACHE_LIMIT` = 4 version sets in memory. A mask set is a list of PNG refs on the edit version. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each slot as `<version>-mask-<n>.png`. The combined mask is the per-pixel maximum across slots. Undo keeps `MASK_UNDO_STEPS` = 50 steps. A prompt box draft is written as app-owned PNGs under `STORAGE_ROOT/masks/<uuid>.png` and referenced by id, so a reload restores the pixels. A missing file clears mask mode with a message.
 
-`Apply` saves the set, hands it to the prompt box MASK ref and closes. `mask_apply` (Run with) composes the mask into a new version with the mask as alpha, writes the PNG and its mask beside the stack, makes the new version the cover and refreshes the record summary.
+`Apply` saves the set, hands it to the prompt box MASK ref and closes. The editor warns `Need at least one mask` and keeps `Apply` disabled until a mask has pixels. Mask refs live only while the prompt box holds a MASK card, so adding refs without a primary image does nothing. `mask_apply` (Run with) composes the mask into a new version with the mask as alpha, writes the PNG and its mask beside the stack, makes the new version the cover and refreshes the record summary.
 
 The toolbar offers segment, brush, erase and hand. Hand pans the canvas without painting. Refine grows, shrinks or feathers every mask by `MASK_GROW_STEP_PX` = 2 and `MASK_FEATHER_STEP_PX` = 4 per click.
 

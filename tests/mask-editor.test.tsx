@@ -161,6 +161,18 @@ describe('mask editor', () => {
   })
 })
 
+describe('mask editor apply', () => {
+  it('disables Apply and warns until a mask is painted', () => {
+    openEditor('version-one')
+    render(<MaskEditMode />)
+
+    const apply = screen.getByRole('button', { name: 'Apply' })
+
+    expect(apply).toHaveProperty('disabled', true)
+    expect(screen.getByText('Need at least one mask')).toBeTruthy()
+  })
+})
+
 describe('mask renderer', () => {
   it('reuses one main-thread renderer per canvas', async () => {
     const canvas = document.createElement('canvas')

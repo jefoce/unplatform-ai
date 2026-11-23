@@ -198,6 +198,11 @@ function createMaskRefActions(
   return {
     addMaskRefs: (items) => {
       const state = get()
+
+      if (isNil(state.maskPrimaryImageId)) {
+        return
+      }
+
       const preset = currentImagePreset(state.presetId)
 
       const { accepted, skipped, reason } = clampReferences({

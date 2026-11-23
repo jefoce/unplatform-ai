@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { maskHasContent } from '@/core/tools/mask/masks'
+
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
 import type { MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditTool } from './mask-editor-types'
@@ -101,6 +103,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   const apply = useMaskApply({
     target,
     masks: maskSet.masks,
+    hasContent: maskSet.hasContent || maskHasContent(history.mask),
     save: maskSet.save,
   })
 

@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { ImageMaskRefCount } from '@/features/image-generator/ImageMaskRefCount'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { RetryImage } from '@/ui/RetryImage'
 
@@ -16,7 +17,7 @@ interface MaskReferenceCardProps {
 }
 
 /**
- * Primary mask card: the chosen image beside a glossy MASK label.
+ * Primary mask card: the chosen image full bleed under a glossy MASK label.
  */
 export function MaskReferenceCard(props: MaskReferenceCardProps) {
   const { upload, isUploadsLoading } = props
@@ -25,47 +26,49 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
   return (
     <div
       data-mask-reference-card
-      className="group relative h-16 w-32 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-line-strong"
+      className="group relative h-16 w-40 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-line-strong"
     >
+      {!isNil(upload) && (
+        <RetryImage
+          src={thumbUrl({ ref: `uploads/${upload.id}`, w: 320 })}
+          alt={upload.originalName}
+          draggable={false}
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
+
+      {isPending && <span aria-hidden className="absolute inset-0 animate-pulse bg-surface-2" />}
+
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-[65%] bg-linear-to-r from-transparent via-accent/25 to-accent/45 linux:hidden"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[65%] bg-linear-to-r from-transparent to-surface-2/90 linux:block"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/20 to-transparent"
+      />
+
       <button
         type="button"
         onClick={props.onOpen}
         aria-label="Open mask"
-        className="flex size-full cursor-pointer text-left"
-      >
-        <span className="relative w-1/2 overflow-hidden bg-black/40">
-          {!isNil(upload) && (
-            <RetryImage
-              src={thumbUrl({ ref: `uploads/${upload.id}`, w: 320 })}
-              alt={upload.originalName}
-              draggable={false}
-              className="absolute inset-0 size-full object-cover"
-            />
-          )}
+        className="absolute inset-0 z-10 cursor-pointer"
+      />
 
-          {isPending && (
-            <span aria-hidden className="absolute inset-0 animate-pulse bg-surface-2" />
-          )}
-        </span>
-
-        <span className="relative flex w-1/2 items-center justify-center overflow-hidden bg-accent/20 ring-1 ring-accent/30 backdrop-blur-sm ring-inset linux:bg-surface-2">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-linear-to-br from-accent/40 via-accent/15 to-accent/5"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/20 to-transparent"
-          />
-          <span className="relative text-xs font-semibold tracking-wide text-accent">MASK</span>
-        </span>
-      </button>
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex flex-col items-end justify-center gap-0.5 pr-3">
+        <span className="text-sm font-bold tracking-wide text-accent">MASK</span>
+        <ImageMaskRefCount />
+      </div>
 
       <ReferenceRemoveButton
         label="mask"
         audioSrc=""
         isAudio={false}
-        overlayClass="flex"
+        overlayClass="hidden group-hover:flex"
         hint="Remove mask and its refs"
         onRemove={props.onRemove}
       />

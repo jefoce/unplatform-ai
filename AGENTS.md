@@ -130,7 +130,7 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 | `src/app`                  | `features/studio`, server route helpers                                           |
 | `features/studio`          | every feature                                                                     |
 | `features/history`         | `generator`, `image-generator`, `viewers`, `preview`, `player`, `shared`, `tools` |
-| `features/tools`           | `preview`, `shared`, `models`                                                     |
+| `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                     |
 | `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`                |
 | `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                                  |
 | `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                             |
