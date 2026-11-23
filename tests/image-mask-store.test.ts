@@ -47,6 +47,7 @@ describe('image mask state', () => {
       return upload(`ref-${String(index)}`)
     })
 
+    useImageGeneratorStore.getState().setMaskPrimary(upload('primary'))
     useImageGeneratorStore.getState().addMaskRefs(items)
 
     expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(12)
@@ -69,6 +70,7 @@ describe('image mask state', () => {
       return upload(`ref-${String(index)}`)
     })
 
+    useImageGeneratorStore.getState().setMaskPrimary(upload('primary'))
     useImageGeneratorStore.getState().addMaskRefs(items)
     useImageGeneratorStore.getState().setPreset(GEMINI_25_FLASH_IMAGE.id)
 

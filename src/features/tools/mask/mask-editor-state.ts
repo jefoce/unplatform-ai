@@ -36,6 +36,7 @@ export interface MaskEditorState {
   redrawKey: number
   isApplying: boolean
   canApply: boolean
+  hasContent: boolean
   isPanMode: boolean
   canExport: boolean
   isLoading: boolean
@@ -151,6 +152,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     redrawKey: history.redrawKey,
     isApplying: apply.isApplying,
     canApply: apply.canApply,
+    hasContent: maskSet.hasContent,
     isPanMode,
     canExport: maskExport.canExport,
     isLoading,

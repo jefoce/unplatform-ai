@@ -17,6 +17,7 @@ import type { MaskEditorTarget } from './use-mask-target'
 interface UseMaskApplyParams {
   target: MaskEditorTarget | null
   masks: Uint8Array[]
+  hasContent: boolean
   save: () => Promise<void>
 }
 
@@ -31,10 +32,12 @@ export interface MaskApplyState {
  * Never starts a generation.
  */
 export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
-  const { target, masks, save } = params
+  const { target, masks, hasContent, save } = params
   const { mutate } = useSWRConfig()
   const [isApplying, setIsApplying] = useState(false)
-  const canApply = !isApplying && !isNil(target) && target.width > 0 && target.height > 0
+
+  const canApply =
+    !isApplying && hasContent && !isNil(target) && target.width > 0 && target.height > 0
 
   const handleApply = () => {
     if (!canApply) {

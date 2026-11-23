@@ -6,6 +6,7 @@ interface MaskEditActionsProps {
   width: number
   height: number
   label: string
+  hint: string | null
   isApplying: boolean
   canApply: boolean
   canExport: boolean
@@ -18,12 +19,12 @@ interface MaskEditActionsProps {
  * Footer actions shared by the record and prompt box mask modes.
  */
 export function MaskEditActions(props: MaskEditActionsProps) {
-  const { width, height, label, isApplying, canApply, canExport } = props
+  const { width, height, label, hint, isApplying, canApply, canExport } = props
 
   return (
     <div data-mask-actions className="flex items-center justify-between gap-3 px-1">
-      <p className="text-xs text-fg-3">
-        {width} × {height} px · editing {label}
+      <p className="min-w-0 flex-1 truncate text-xs text-fg-3">
+        {hint ?? `${String(width)} × ${String(height)} px · editing ${label}`}
       </p>
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={props.onCancel}>
