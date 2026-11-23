@@ -1,8 +1,8 @@
 'use client'
 
-import { DndContext } from '@dnd-kit/core'
-import { SortableContext, type SortingStrategy } from '@dnd-kit/sortable'
+import type { SortingStrategy } from '@dnd-kit/sortable'
 import { isNil, uniq } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -12,13 +12,19 @@ import { referenceCollisionDetection } from '@/features/generator/references/ref
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
+  type MaskRefsBridge,
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
+import {
+  ReferenceTileList,
+  type SortableConfig,
+} from '@/features/shared/references/ReferenceTileList'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
 
 import { ImageReferenceItem } from './ImageReferenceItem'
+import { currentImagePreset, imageMaskRefMax } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 
@@ -39,6 +45,43 @@ interface OpenMaskFromBarParams {
   order: string[]
 }
 
+interface ReferenceTile {
+  id: string
+}
+
+function maskRefsSubscribe(listener: () => void): () => void {
+  return useImageGeneratorStore.subscribe(listener)
+}
+
+function maskRefIds(): string[] {
+  return useImageGeneratorStore.getState().maskRefIds
+}
+
+function maskRefUploads(): UploadsById {
+  return useImageGeneratorStore.getState().uploadsById
+}
+
+function addMaskRef(item: UploadItem): void {
+  useImageGeneratorStore.getState().addMaskRefs([item])
+}
+
+function removeMaskRef(id: string): void {
+  useImageGeneratorStore.getState().removeMaskRef(id)
+}
+
+function maskRefsBridge(): MaskRefsBridge {
+  const preset = currentImagePreset(useImageGeneratorStore.getState().presetId)
+
+  return {
+    max: imageMaskRefMax(preset),
+    subscribe: maskRefsSubscribe,
+    getIds: maskRefIds,
+    getUploads: maskRefUploads,
+    add: addMaskRef,
+    remove: removeMaskRef,
+  }
+}
+
 function openMaskTarget(params: OpenMaskTargetParams): void {
   const { uploadId, upload, maskFiles, refs } = params
 
@@ -48,6 +91,7 @@ function openMaskTarget(params: OpenMaskTargetParams): void {
     size: { width: upload.width ?? 1, height: upload.height ?? 1 },
     maskRefs: maskFiles.map(maskFileUrl),
     refs,
+    maskRefsBridge: maskRefsBridge(),
   }
 
   requestMaskEditor(request)
@@ -65,12 +109,23 @@ function openMaskFromBar(params: OpenMaskFromBarParams): void {
   const { uploadId, upload, order } = params
   const maskFiles = useImageGeneratorStore.getState().maskFiles
 
-  const refs = order.map((id, offset) => {
-    return {
-      id,
-      label: `Image ${String(offset + 2)}`,
-      src: mediaUrl(`uploads/${id}`),
+  const uploadsById = useImageGeneratorStore.getState().uploadsById
+
+  const refs = order.flatMap((id, offset) => {
+    const item = uploadsById[id]
+
+    if (isNil(item)) {
+      return []
     }
+
+    return [
+      {
+        id,
+        label: `Image ${String(offset + 2)}`,
+        src: mediaUrl(`uploads/${id}`),
+        upload: item,
+      },
+    ]
   })
 
   syncMaskRegionCount(maskFiles.length)
@@ -83,6 +138,46 @@ function openMaskFromBar(params: OpenMaskFromBarParams): void {
  */
 const noSortStrategy: SortingStrategy = () => {
   return null
+}
+
+interface RenderImageTileParams {
+  tile: ReferenceTile
+  isMaskMode: boolean
+  isUploadsLoading?: boolean
+  maskUpload?: UploadItem
+  linkedRefIds: string[]
+  uploadsById: UploadsById
+  onOpenMask: () => void
+  onRemove: () => void
+}
+
+function renderImageTile(params: RenderImageTileParams): ReactNode {
+  const { tile, isMaskMode, isUploadsLoading, maskUpload, linkedRefIds, uploadsById } = params
+
+  if (isMaskMode) {
+    if (tile.id === 'primary') {
+      return (
+        <MaskReferenceCard
+          key={tile.id}
+          upload={maskUpload}
+          isUploadsLoading={isUploadsLoading}
+          onOpen={params.onOpenMask}
+          onRemove={params.onRemove}
+        />
+      )
+    }
+
+    return <MaskLinkedRefs key={tile.id} refIds={linkedRefIds} uploadsById={uploadsById} />
+  }
+
+  return (
+    <ImageReferenceItem
+      key={tile.id}
+      id={tile.id}
+      upload={uploadsById[tile.id]}
+      isUploadsLoading={isUploadsLoading}
+    />
+  )
 }
 
 /**
@@ -134,46 +229,53 @@ export function ImageReferences(props: ImageReferencesProps) {
     openMaskFromBar({ uploadId: maskPrimaryImageId, upload: maskUpload, order: dnd.order })
   }
 
+  const maskTiles: ReferenceTile[] = [{ id: 'primary' }]
+
+  if (linkedRefIds.length > 0) {
+    maskTiles.push({ id: 'linked' })
+  }
+
+  const refTiles = dnd.order.map((id) => {
+    return { id }
+  })
+
+  const handleRenderTile = (tile: ReferenceTile) => {
+    return renderImageTile({
+      tile,
+      isMaskMode,
+      isUploadsLoading,
+      maskUpload,
+      linkedRefIds,
+      uploadsById,
+      onOpenMask: handleOpenMask,
+      onRemove: clearMask,
+    })
+  }
+
+  const items = isMaskMode ? maskTiles : refTiles
+
+  let sortableConfig: SortableConfig | undefined
+
+  if (!isMaskMode) {
+    sortableConfig = {
+      order: dnd.order,
+      sensors: dnd.sensors,
+      collisionDetection: referenceCollisionDetection,
+      strategy: noSortStrategy,
+      onDragStart: dnd.handleDragStart,
+      onDragOver: dnd.handleDragOver,
+      onDragEnd: dnd.handleDragEnd,
+      onDragCancel: dnd.handleDragCancel,
+    }
+  }
+
   return (
-    <DndContext
-      sensors={dnd.sensors}
-      collisionDetection={referenceCollisionDetection}
-      onDragStart={dnd.handleDragStart}
-      onDragOver={dnd.handleDragOver}
-      onDragEnd={dnd.handleDragEnd}
-      onDragCancel={dnd.handleDragCancel}
-    >
-      <div
-        className="flex h-16 items-center gap-2"
-        data-image-references
-        data-mask-mode={maskModeAttr}
-      >
-        {isMaskMode && (
-          <MaskReferenceCard
-            upload={maskUpload}
-            isUploadsLoading={isUploadsLoading}
-            onOpen={handleOpenMask}
-            onRemove={clearMask}
-          />
-        )}
-
-        {isMaskMode && <MaskLinkedRefs refIds={linkedRefIds} uploadsById={uploadsById} />}
-
-        {!isMaskMode && (
-          <SortableContext items={dnd.order} strategy={noSortStrategy}>
-            {dnd.order.map((id) => {
-              return (
-                <ImageReferenceItem
-                  key={id}
-                  id={id}
-                  upload={uploadsById[id]}
-                  isUploadsLoading={isUploadsLoading}
-                />
-              )
-            })}
-          </SortableContext>
-        )}
-      </div>
-    </DndContext>
+    <ReferenceTileList
+      layout="row"
+      items={items}
+      renderTile={handleRenderTile}
+      dataAttrs={{ 'data-image-references': '', 'data-mask-mode': maskModeAttr }}
+      sortable={sortableConfig}
+    />
   )
 }

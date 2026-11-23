@@ -31,6 +31,7 @@ export function MaskLinkedQuarter(props: MaskLinkedQuarterProps) {
   return (
     <button
       type="button"
+      data-mask-linked-quarter
       aria-label={`Preview ${upload.originalName}`}
       onClick={handleOpen}
       className="group/quarter relative size-7 overflow-hidden rounded-sm bg-surface-2"

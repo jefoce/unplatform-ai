@@ -1,80 +1,67 @@
 'use client'
 
-import { MaskEditFooter } from './mask-edit-footer'
+import type { UploadItem } from '@/core/schemas/upload-item'
+import { PickerBody } from '@/features/media-picker/picker/PickerBody'
+
+import { MaskActionBar } from './mask-action-bar'
 import { MaskEditStage } from './mask-edit-stage'
-import { MaskEditorPanel } from './mask-editor-panel'
 import type { MaskEditorState } from './mask-editor-state'
-import { MaskRefPanel } from './mask-ref-panel'
+import { useMaskEditorStore } from './mask-editor-store'
+import { MaskRefsArea } from './mask-refs-area'
 import { MaskSegmentDialog } from './mask-segment-dialog'
-import { MaskToolbar } from './mask-toolbar'
-import { MaskVersionStrip } from './mask-version-strip'
+import { useMaskEditorPicker } from './use-mask-editor-picker'
+import { useMaskEditorRefs } from './use-mask-editor-refs'
 
 interface MaskEditBodyProps {
   editor: MaskEditorState
 }
 
+/**
+ * Areas 1 to 4 of the mask editor, one panel per job.
+ */
 export function MaskEditBody(props: MaskEditBodyProps) {
   const { editor } = props
+
+  const request = useMaskEditorStore((state) => {
+    return state.request
+  })
 
   const activeOffset = editor.maskSlots.findIndex((slot) => {
     return slot.id === editor.activeMaskId
   })
 
   const activeRegionIndex = activeOffset < 0 ? 1 : activeOffset + 1
+  const refs = useMaskEditorRefs({ request, slotCount: editor.maskSlots.length })
+  const pickerRequest = useMaskEditorPicker({ refs, activeRegionIndex })
+
+  const handleDropRef = (item: UploadItem, regionIndex: number): void => {
+    refs.add({ item, regionIndex })
+  }
 
   return (
-    <div data-mask-editor className="relative flex size-full min-h-0 flex-col gap-2">
-      <header className="flex shrink-0 items-center justify-between gap-2 pr-7 pl-1">
-        <p className="min-w-0 truncate text-xs text-fg-2">{`Editing ${editor.versionLabel}`}</p>
-        <span
-          data-mask-tag
-          className="shrink-0 rounded-md bg-accent/15 px-2 py-0.5 text-xxs font-semibold tracking-wide text-accent uppercase"
-        >
-          MASK
-        </span>
-      </header>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-2 compact:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-          <MaskEditStage editor={editor} activeRegionIndex={activeRegionIndex} />
-
-          <MaskVersionStrip
-            versions={editor.versions}
-            selectedId={editor.versionId}
-            onSelect={editor.onSelectVersion}
-          />
-
-          <MaskToolbar
-            tool={editor.tool}
-            radius={editor.radius}
-            hardness={editor.hardness}
-            growStep={editor.growStep}
-            featherStep={editor.featherStep}
-            canUndo={editor.canUndo}
-            canRedo={editor.canRedo}
-            segmentSources={editor.segmentSources}
-            segmentSelectedKey={editor.segmentSelectedKey}
-            onSelectSegmentModel={editor.onSelectSegmentModel}
-            onSegmentDownload={editor.onSegmentDownload}
-            onToolChange={editor.onToolChange}
-            onRadiusChange={editor.onRadiusChange}
-            onHardnessChange={editor.onHardnessChange}
-            onInvert={editor.onInvert}
-            onGrow={editor.onGrow}
-            onShrink={editor.onShrink}
-            onFeather={editor.onFeather}
-            onClear={editor.onClear}
-            onUndo={editor.onUndo}
-            onRedo={editor.onRedo}
+    <div data-mask-editor className="flex size-full min-h-0 flex-col gap-2">
+      <div className="flex min-h-0 flex-1 gap-2">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <MaskEditStage
+            editor={editor}
+            activeRegionIndex={activeRegionIndex}
+            onDropRef={handleDropRef}
           />
         </div>
 
-        <MaskEditorPanel editor={editor} />
+        <div className="flex min-h-0 w-90 shrink-0 flex-col gap-2">
+          <MaskRefsArea refs={refs} activeRegionIndex={activeRegionIndex} />
+
+          <div
+            data-mask-picker
+            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface-2"
+          >
+            <PickerBody variant="embedded" request={pickerRequest} />
+          </div>
+        </div>
       </div>
 
-      <MaskEditFooter editor={editor} />
-
-      <MaskRefPanel refs={editor.refs} activeRegionIndex={activeRegionIndex} />
+      <MaskActionBar editor={editor} />
 
       <MaskSegmentDialog editor={editor} />
     </div>

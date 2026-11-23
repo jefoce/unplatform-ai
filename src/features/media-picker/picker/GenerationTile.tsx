@@ -1,10 +1,11 @@
 'use client'
 
-import { useId } from 'react'
+import { type DragEvent, useId } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { GridItem } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
+import { mediaDragJson, type MediaDragPayload, setMediaDrag } from '@/core/media/drag-payload'
 import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
 import {
@@ -56,6 +57,14 @@ function blockedReason(item: GridItem, output?: PickerOutputMode): string | null
   return output.canAdd?.(candidateOf(item)) ?? null
 }
 
+function dragPayloadOf(item: GridItem): MediaDragPayload | null {
+  if (item.recordKind !== 'image' || isNil(item.id)) {
+    return null
+  }
+
+  return { kind: 'output', recordId: item.recordId, outputId: item.id }
+}
+
 function previewItemOf(item: GridItem): PreviewItem {
   const isVideo = item.recordKind === 'video'
   const ext = isVideo ? '.mp4' : '.png'
@@ -87,6 +96,22 @@ export function GenerationTile(props: GenerationTileProps) {
   const describedById = isDisabled ? reasonId : undefined
 
   const candidate = candidateOf(item)
+  const dragPayload = dragPayloadOf(item)
+  let dragAttr: string | undefined
+
+  if (!isNil(dragPayload)) {
+    dragAttr = mediaDragJson(dragPayload)
+  }
+
+  const handleDragStart = (event: DragEvent<HTMLDivElement>): void => {
+    if (isNil(dragPayload)) {
+      event.preventDefault()
+
+      return
+    }
+
+    setMediaDrag(event.dataTransfer, dragPayload)
+  }
 
   const isSelected = useMediaPickerStore((state) => {
     return !isNil(state.outputUploads[outputKey(candidate)])
@@ -117,6 +142,9 @@ export function GenerationTile(props: GenerationTileProps) {
   return (
     <Tooltip content={reason}>
       <div
+        data-media-drag={dragAttr}
+        draggable={!isNil(dragPayload)}
+        onDragStart={handleDragStart}
         className={cn(
           PICKER_TILE_CLASSES,
           isDisabled && 'opacity-40',

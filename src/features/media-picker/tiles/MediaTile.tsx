@@ -1,8 +1,9 @@
 'use client'
 
-import { useId } from 'react'
+import { type DragEvent, useId } from 'react'
 import { isNil } from 'lodash-es'
 
+import { mediaDragJson, type MediaDragPayload, setMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
@@ -60,9 +61,19 @@ export function MediaTile(props: MediaTileProps) {
   const thumbSrc = thumbUrl({ ref: mediaRef })
   const mediaSrc = mediaUrl(mediaRef, item.mime)
 
+  const dragPayload: MediaDragPayload = { kind: 'upload', uploadId: item.id }
+
+  const handleDragStart = (event: DragEvent<HTMLDivElement>): void => {
+    setMediaDrag(event.dataTransfer, dragPayload)
+  }
+
   return (
     <Tooltip content={tooltip}>
       <div
+        draggable
+        onDragStart={handleDragStart}
+        data-upload-id={item.id}
+        data-media-drag={mediaDragJson(dragPayload)}
         className={cn(
           PICKER_TILE_CLASSES,
           isMissing === true && 'bg-danger/10',

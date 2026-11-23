@@ -1,5 +1,6 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { Plus, X } from 'lucide-react'
 
 import type { FolderItem } from '@/core/schemas/folder-item'
@@ -15,10 +16,12 @@ export interface PickerTabsProps {
   onTabChange: (tab: string) => void
   onAddFolder: () => void
   onDisconnectFolder: (folderId: string) => void
-  onClose: () => void
+  onClose?: () => void
 }
 
-/** Scrollable pill tabs for uploads and connected folders. */
+/**
+ * Scrollable pill tabs for uploads and connected folders.
+ */
 export function PickerTabs(props: PickerTabsProps) {
   const { tabs, folders, activeTab } = props
 
@@ -59,14 +62,16 @@ export function PickerTabs(props: PickerTabsProps) {
         </button>
       </div>
 
-      <button
-        type="button"
-        onClick={props.onClose}
-        aria-label="Close picker"
-        className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-2 transition hover:bg-white/5 hover:text-fg"
-      >
-        <X className="size-3.5" />
-      </button>
+      {!isNil(props.onClose) && (
+        <button
+          type="button"
+          onClick={props.onClose}
+          aria-label="Close picker"
+          className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-2 transition hover:bg-white/5 hover:text-fg"
+        >
+          <X className="size-3.5" />
+        </button>
+      )}
     </div>
   )
 }

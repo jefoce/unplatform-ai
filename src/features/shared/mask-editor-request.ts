@@ -2,12 +2,24 @@
 
 import { create } from 'zustand'
 
+import type { UploadsById } from '@/core/api/uploads'
 import type { PixelSize } from '@/core/media/geometry'
+import type { UploadItem } from '@/core/schemas/upload-item'
 
 export interface MaskEditorRef {
   id: string
   label: string
   src: string
+  upload: UploadItem
+}
+
+export interface MaskRefsBridge {
+  max: number
+  subscribe: (listener: () => void) => () => void
+  getIds: () => string[]
+  getUploads: () => UploadsById
+  add: (item: UploadItem) => void
+  remove: (id: string) => void
 }
 
 export interface MaskEditorOpenRequest {
@@ -16,6 +28,7 @@ export interface MaskEditorOpenRequest {
   size: PixelSize
   maskRefs?: string[]
   refs?: MaskEditorRef[]
+  maskRefsBridge?: MaskRefsBridge
 }
 
 interface MaskEditorRequestStore {

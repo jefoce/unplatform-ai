@@ -14,7 +14,7 @@ import { closeMaskEditor, openUploadMaskEditor, useMaskEditorStore } from './mas
 import { useMaskEditor } from './use-mask-editor'
 
 const MODAL_CLASSES =
-  'h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden bg-page-2 p-3'
+  'flex h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 flex-col overflow-hidden glass p-3 linux:bg-page-2'
 
 function handleOpenChange(isOpen: boolean): void {
   if (!isOpen) {

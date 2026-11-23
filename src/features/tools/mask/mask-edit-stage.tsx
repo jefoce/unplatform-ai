@@ -3,17 +3,22 @@
 import { type DragEvent, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import { readMediaDrag } from '@/core/media/drag-payload'
+import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskSlot } from '@/core/tools/mask/masks'
-import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
+import { toastError } from '@/lib/notify'
 import { MediaStage } from '@/ui/MediaStage'
 
+import { allowMediaDrop } from './drag-drop'
 import { EditStage } from './edit-stage'
 import { MaskCanvas } from './mask-canvas'
 import type { MaskEditorState } from './mask-editor-state'
+import { resolveMediaDrag } from './resolve-media-drag'
 
 interface MaskEditStageProps {
   editor: MaskEditorState
   activeRegionIndex: number
+  onDropRef: (item: UploadItem, regionIndex: number) => void
 }
 
 interface RegionAtPixelParams {
@@ -39,6 +44,42 @@ function regionAtPixel(params: RegionAtPixelParams): number | null {
   return null
 }
 
+interface DropPixelParams {
+  width: number
+  height: number
+  rect: DOMRect
+  clientX: number
+  clientY: number
+}
+
+interface MaskDropPoint {
+  px: number
+  py: number
+}
+
+/**
+ * Mask pixel under a drop, null when it lands outside the fitted image.
+ */
+function dropPixel(params: DropPixelParams): MaskDropPoint | null {
+  const { width, height, rect, clientX, clientY } = params
+  const scale = Math.min(rect.width / width, rect.height / height)
+
+  if (scale <= 0) {
+    return null
+  }
+
+  const left = rect.left + (rect.width - width * scale) / 2
+  const top = rect.top + (rect.height - height * scale) / 2
+  const px = Math.floor((clientX - left) / scale)
+  const py = Math.floor((clientY - top) / scale)
+
+  if (px < 0 || py < 0 || px >= width || py >= height) {
+    return null
+  }
+
+  return { px, py }
+}
+
 /**
  * Area 1: the image stage. A ref dropped on a painted pixel links to that region.
  */
@@ -46,21 +87,13 @@ export function MaskEditStage(props: MaskEditStageProps) {
   const { editor, activeRegionIndex } = props
   const stageRef = useRef<HTMLDivElement>(null)
 
-  const link = useMaskRegionsStore((state) => {
-    return state.link
-  })
-
-  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault()
-  }
-
-  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+  const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault()
 
-    const refId = event.dataTransfer.getData('text/plain')
+    const payload = readMediaDrag(event.dataTransfer)
     const node = stageRef.current
 
-    if (refId === '' || isNil(node)) {
+    if (isNil(payload) || isNil(node)) {
       return
     }
 
@@ -70,24 +103,45 @@ export function MaskEditStage(props: MaskEditStageProps) {
       return
     }
 
-    const px = Math.floor(((event.clientX - rect.left) / rect.width) * editor.width)
-    const py = Math.floor(((event.clientY - rect.top) / rect.height) * editor.height)
-
-    const painted = regionAtPixel({
-      slots: editor.maskSlots,
-      activeId: editor.activeMaskId,
-      activeMask: editor.mask,
+    const pixel = dropPixel({
       width: editor.width,
-      px,
-      py,
+      height: editor.height,
+      rect,
+      clientX: event.clientX,
+      clientY: event.clientY,
     })
 
-    link(painted ?? activeRegionIndex, refId)
+    let painted: number | null = null
+
+    if (!isNil(pixel)) {
+      painted = regionAtPixel({
+        slots: editor.maskSlots,
+        activeId: editor.activeMaskId,
+        activeMask: editor.mask,
+        width: editor.width,
+        px: pixel.px,
+        py: pixel.py,
+      })
+    }
+
+    resolveMediaDrag(payload)
+      .then((item) => {
+        if (!isNil(item)) {
+          props.onDropRef(item, painted ?? activeRegionIndex)
+        }
+      })
+      .catch(toastError)
   }
 
   return (
     <MediaStage backdrop={{ kind: 'image', src: editor.src }}>
-      <div ref={stageRef} onDrop={handleDrop} onDragOver={handleDragOver} className="size-full">
+      <div
+        ref={stageRef}
+        data-mask-stage
+        onDrop={handleDrop}
+        onDragOver={allowMediaDrop}
+        className="size-full"
+      >
         <EditStage
           imageSrc={editor.src}
           resetKey={editor.src}

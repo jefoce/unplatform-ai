@@ -1,4 +1,12 @@
-import { gotoTab, openApp, pickerTab, resetLocal, setPrompt, waitPicker } from '../lib/dom.mjs'
+import {
+  dragPickerTileToStage,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -192,7 +200,7 @@ async function maskModeCase(context) {
       `document.querySelector('[data-add-reference]')?.getAttribute('aria-disabled') ?? null`,
     )
 
-    if (addState !== null) {
+    if (addState !== 'true') {
       throw new Error(`The add reference button disabled state is ${JSON.stringify(addState)}`)
     }
 
@@ -282,9 +290,78 @@ async function maskModeCase(context) {
   }
 }
 
+async function maskDragCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask drag')
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, ['unplatform-ai:image-draft'])
+    await gotoTab(driver, 'Image')
+    await selectCustomModel(driver)
+    await setPrompt(driver, 'drag a reference onto the mask')
+
+    await driver.clickLabel('Mask')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+      15_000,
+      'a generation tile for the mask primary',
+    )
+    await clickFirstGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      10_000,
+      'the mask reference card',
+    )
+
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor',
+    )
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-picker] [data-media-drag]')`,
+      15_000,
+      'a draggable picker tile',
+    )
+
+    await dragPickerTileToStage(driver, '[data-mask-picker] [data-media-drag]', '[data-mask-stage]')
+    await driver.waitFor(
+      `(() => {
+        const area = document.querySelector('[data-mask-refs-area]')
+        return area !== null && area.innerText.includes('Image 2 · Area 1')
+      })()`,
+      15_000,
+      'the dropped reference in the references area',
+    )
+
+    await driver.clickText('Cancel')
+    await driver.waitFor(
+      `window.__e2e.all('[data-image-references] [data-mask-linked-quarter]').length === 1`,
+      10_000,
+      'one linked quarter in the prompt bar',
+    )
+
+    if (process.env.E2E_MASK_SHOT === '1') {
+      const file = await driver.captureScreenshot('mask-editor-drag')
+      console.log(`# screenshot ${file}`)
+    }
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
 export const maskModeCases = [
   {
     name: 'mask-mode/reference-card',
     run: maskModeCase,
+  },
+  {
+    name: 'mask-mode/drag-to-refs',
+    run: maskDragCase,
   },
 ]
