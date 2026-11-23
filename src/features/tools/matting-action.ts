@@ -12,7 +12,6 @@ import {
   type ToolAvailabilityEntry,
   type ToolRole,
 } from '@/core/tools/tool-types'
-import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { createTool, getTool } from '@/lib/api/tools'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
@@ -50,6 +49,7 @@ export interface MattingRunRequest {
   item: HistoryItem
   source: ToolAvailabilityEntry
   edge: ToolEdgeMode
+  fromVersionId: string | null
 }
 
 function recordSource(item: HistoryItem): ToolRecordSource {
@@ -64,9 +64,8 @@ function recordSource(item: HistoryItem): ToolRecordSource {
  * Queues one background removal on a saved image or video output.
  */
 export async function startRemoveBackground(request: MattingRunRequest): Promise<ToolRecord> {
-  const { item, source, edge } = request
+  const { item, source, edge, fromVersionId } = request
   const origin = recordSource(item)
-  const fromVersionId = viewedVersionIdOf(item.recordId, useHistoryVersionStore.getState().viewed)
   let role: ToolRole = 'remove_background'
 
   if (isVideoItem(item)) {

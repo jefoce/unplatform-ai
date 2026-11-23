@@ -1,11 +1,13 @@
 'use client'
 
+import { useMemo } from 'react'
 import { isNil } from 'lodash-es'
 import { Sparkles } from 'lucide-react'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
@@ -26,16 +28,24 @@ interface ToolsPillProps {
 
 interface ToolHandlersParams {
   item: HistoryItem
+  targetVersionId: string | null
   toolMode: ToolModeState
   upscale: UpscaleRunController
   matting: MattingRunController
 }
 
 function useToolHandlers(params: ToolHandlersParams) {
-  const { item, toolMode, upscale, matting } = params
+  const { item, targetVersionId, toolMode, upscale, matting } = params
 
   const handleUpscaleRun = (choice: UpscaleRunChoice) => {
-    void upscale.run([{ item, scale: choice.scale, modelId: choice.source.modelId }])
+    void upscale.run([
+      {
+        item,
+        scale: choice.scale,
+        modelId: choice.source.modelId,
+        fromVersionId: targetVersionId,
+      },
+    ])
   }
 
   const handleMattingRun = () => {
@@ -43,7 +53,9 @@ function useToolHandlers(params: ToolHandlersParams) {
       return
     }
 
-    void matting.run([{ item, source: toolMode.selectedSource, edge: matting.edge }])
+    void matting.run([
+      { item, source: toolMode.selectedSource, edge: matting.edge, fromVersionId: targetVersionId },
+    ])
   }
 
   const handleDownloadModel = (modelId: string) => {
@@ -74,6 +86,13 @@ function useToolHandlers(params: ToolHandlersParams) {
  */
 export function ToolsPill(props: ToolsPillProps) {
   const { item, kind } = props
+
+  // The first render consumes the request so a later reopen has no target.
+  const toolsRun = useMemo(() => {
+    return useHistoryVersionStore.getState().takeToolsRun(item.recordId)
+  }, [item.recordId])
+
+  const targetVersionId = toolsRun?.versionId ?? null
   const upscale = useUpscaleRun()
   const matting = useMattingRun()
 
@@ -93,7 +112,7 @@ export function ToolsPill(props: ToolsPillProps) {
   })
 
   const { handleUpscaleRun, handleMattingRun, handleDownloadModel, handleEdgeChange } =
-    useToolHandlers({ item, toolMode, upscale, matting })
+    useToolHandlers({ item, targetVersionId, toolMode, upscale, matting })
 
   return (
     <>

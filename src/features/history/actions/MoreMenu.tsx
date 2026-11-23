@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { getPreset } from '@/core/presets'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
@@ -96,6 +97,9 @@ function openImageTool(params: OpenImageToolParams): void {
     return
   }
 
+  const versionId = image.source.edits?.coverId ?? null
+
+  useHistoryVersionStore.getState().requestToolsRun(image.recordId, versionId)
   request(image.id)
   useHistoryViewerStore.getState().open(image.id)
 }

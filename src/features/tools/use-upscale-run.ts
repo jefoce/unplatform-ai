@@ -13,6 +13,7 @@ import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 
+import { finishToolRun } from './tool-run-finish'
 import {
   isModelMissing,
   startUpscale,
@@ -40,39 +41,6 @@ async function runUpscaleJobs(params: UpscaleJobsParams): Promise<ToolRecord[]> 
   return Promise.all(
     started.map((record) => {
       return waitForUpscale({ id: record.id, signal, onProgress })
-    }),
-  )
-}
-
-interface UpscaleRefreshParams {
-  requests: UpscaleRunRequest[]
-  refreshStack: (recordId: string) => Promise<unknown>
-}
-
-async function refreshUpscaleResults(params: UpscaleRefreshParams): Promise<void> {
-  const { requests, refreshStack } = params
-
-  const isVideo = requests.some((request) => {
-    return isVideoItem(request.item)
-  })
-
-  if (isVideo) {
-    await refreshHistoryFeeds()
-  } else {
-    await refreshImages()
-  }
-
-  const recordIds = [
-    ...new Set(
-      requests.map((request) => {
-        return request.item.recordId
-      }),
-    ),
-  ]
-
-  await Promise.all(
-    recordIds.map((recordId) => {
-      return refreshStack(recordId)
     }),
   )
 }
@@ -115,8 +83,18 @@ function useUpscaleJob(onMissing: (requests: UpscaleRunRequest[]) => void): Upsc
           },
         })
 
-        await refreshUpscaleResults({
-          requests,
+        const isVideo = requests.some((request) => {
+          return isVideoItem(request.item)
+        })
+
+        if (isVideo) {
+          await refreshHistoryFeeds()
+        } else {
+          await refreshImages()
+        }
+
+        await finishToolRun({
+          records,
           refreshStack: (recordId) => {
             return mutate(editStackKey(recordId))
           },

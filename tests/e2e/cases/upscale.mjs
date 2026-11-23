@@ -177,6 +177,17 @@ async function upscaleCase(context) {
       'the cover row in the edit strip',
     )
 
+    await driver.waitFor(
+      `(() => {
+        const row = document.querySelector('[data-edit-version][data-edit-current="true"]')
+        return row !== null && row.innerText.includes('Upscale 2x')
+      })()`,
+      WAIT_MS,
+      'the new version selected in the edit strip',
+    )
+
+    console.log(`# screenshot ${await driver.captureScreenshot('A2')}`)
+
     console.log(
       `upscale ${String(width)}: badge 2, cover ${String(cover.width)}x${String(cover.height)}`,
     )

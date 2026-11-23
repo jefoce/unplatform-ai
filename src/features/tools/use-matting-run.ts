@@ -2,13 +2,16 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { find, isNil } from 'lodash-es'
+import { useSWRConfig } from 'swr'
 
 import { messageOf } from '@/core/errors'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { editStackKey } from '@/lib/api/swr-keys'
 import { cancelTool } from '@/lib/api/tools'
 import { isVideoItem } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
+import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -18,6 +21,7 @@ import {
   startRemoveBackground,
   waitForRemoveBackground,
 } from './matting-action'
+import { finishToolRun } from './tool-run-finish'
 import { useMattingDialog } from './use-matting-dialog'
 import { useMattingEdge } from './use-matting-edge'
 
@@ -26,8 +30,6 @@ interface ApplyMattingEdgeParams {
   versionId: string
   edge: ToolEdgeMode
 }
-
-type RefreshRecord = (recordId: string) => Promise<string | null>
 
 interface MattingJobsParams {
   requests: MattingRunRequest[]
@@ -53,21 +55,22 @@ async function runMattingJobs(params: MattingJobsParams): Promise<ToolRecord[]> 
   )
 }
 
-interface MattingRefreshParams {
-  requests: MattingRunRequest[]
-  refresh: RefreshRecord
+async function cancelJobs(controller: AbortController | null, ids: string[]): Promise<void> {
+  controller?.abort()
+
+  await Promise.all(ids.map(cancelTool)).catch(() => {
+    return null
+  })
 }
 
-async function refreshRecords(params: MattingRefreshParams): Promise<(string | null)[]> {
-  const { requests, refresh } = params
+interface SettleMattingRunParams {
+  records: ToolRecord[]
+  requests: MattingRunRequest[]
+  refreshStack: (recordId: string) => Promise<unknown>
+}
 
-  const recordIds = [
-    ...new Set(
-      requests.map((request) => {
-        return request.item.recordId
-      }),
-    ),
-  ]
+async function settleMattingRun(params: SettleMattingRunParams): Promise<string | null> {
+  const { records, requests, refreshStack } = params
 
   const isVideo = requests.some((request) => {
     return isVideoItem(request.item)
@@ -75,21 +78,42 @@ async function refreshRecords(params: MattingRefreshParams): Promise<(string | n
 
   if (isVideo) {
     await refreshHistoryFeeds()
+  } else {
+    await refreshImages()
   }
 
-  return Promise.all(
-    recordIds.map((recordId) => {
-      return refresh(recordId)
-    }),
-  )
+  const outcome = await finishToolRun({ records, refreshStack })
+
+  return outcome.versionId
 }
 
-async function cancelJobs(controller: AbortController | null, ids: string[]): Promise<void> {
-  controller?.abort()
+interface ProcessMattingParams {
+  records: ToolRecord[]
+  requests: MattingRunRequest[]
+  openDialog: (requests: MattingRunRequest[]) => void
+  refreshStack: (recordId: string) => Promise<unknown>
+}
 
-  await Promise.all(ids.map(cancelTool)).catch(() => {
+async function processMattingRecords(params: ProcessMattingParams): Promise<string | null> {
+  const { records, requests, openDialog, refreshStack } = params
+
+  if (records.some(isMattingModelMissing)) {
+    openDialog(requests)
+
     return null
+  }
+
+  const failed = find(records, (record) => {
+    return !isMattingDone(record)
   })
+
+  if (!isNil(failed)) {
+    toastError(failed.error ?? 'Background removal failed')
+
+    return null
+  }
+
+  return settleMattingRun({ records, requests, refreshStack })
 }
 
 interface MattingJob {
@@ -111,7 +135,8 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
   const [versionId, setVersionId] = useState<string | null>(null)
   const activeIds = useRef<string[]>([])
   const abortRef = useRef<AbortController | null>(null)
-  const { edge, stamp, setEdge, applyEdge, refreshRecord, resetEdge } = useMattingEdge()
+  const { mutate } = useSWRConfig()
+  const { edge, stamp, setEdge, applyEdge, resetEdge } = useMattingEdge()
 
   const reset = useCallback(() => {
     setVersionId(null)
@@ -148,26 +173,17 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
           },
         })
 
-        if (records.some(isMattingModelMissing)) {
-          openDialog(requests)
-
-          return
-        }
-
-        const failed = find(records, (record) => {
-          return !isMattingDone(record)
+        const nextVersionId = await processMattingRecords({
+          records,
+          requests,
+          openDialog,
+          refreshStack: (recordId) => {
+            return mutate(editStackKey(recordId))
+          },
         })
 
-        if (!isNil(failed)) {
-          toastError(failed.error ?? 'Background removal failed')
-
-          return
-        }
-
-        const covers = await refreshRecords({ requests, refresh: refreshRecord })
-
         if (requests.length === 1) {
-          setVersionId(covers[0] ?? null)
+          setVersionId(nextVersionId)
         }
       } catch (error) {
         if (!signal.aborted) {
@@ -180,7 +196,7 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
         setProgress(null)
       }
     },
-    [openDialog, refreshRecord, reset, setEdge],
+    [mutate, openDialog, reset, setEdge],
   )
 
   const cancel = useCallback(async () => {

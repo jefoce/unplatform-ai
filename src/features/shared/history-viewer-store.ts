@@ -4,6 +4,8 @@ import { create } from 'zustand'
 
 import { clearViewerZooms } from '@/ui/zoom-store'
 
+import { useHistoryVersionStore } from './history-version-store'
+
 interface HistoryViewerState {
   selectedId: string | null
   open: (id: string) => void
@@ -16,6 +18,7 @@ export const useHistoryViewerStore = create<HistoryViewerState>((set) => {
   return {
     selectedId: null,
     open: (id) => {
+      useHistoryVersionStore.getState().startToolsRunWindow()
       set({ selectedId: id })
     },
     close: () => {
