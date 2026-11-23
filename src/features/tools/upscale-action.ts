@@ -2,15 +2,13 @@
 
 import { isNil } from 'lodash-es'
 
-import { isOneOf } from '@/core/guards'
-import type { ToolRecord, ToolRecordSource } from '@/core/schemas/tool-record'
+import type { ToolCreateBody } from '@/core/api/tools'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import { isModelMissingError, TOOL_ACTIVE_STATUSES, type ToolRole } from '@/core/tools/tool-types'
-import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
-import { createTool, getTool } from '@/lib/api/tools'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { isModelMissingError, type ToolRole } from '@/core/tools/tool-types'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 
-const POLL_MS = 750
+import { toolParentVersion } from './version-rule'
 
 export interface UpscaleRunRequest {
   item: HistoryItem
@@ -61,67 +59,20 @@ export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
   return { width: output.width, height: output.height }
 }
 
-function recordSource(item: HistoryItem): ToolRecordSource {
-  if (isVideoItem(item)) {
-    return { recordKind: 'video', recordId: item.recordId }
-  }
-
-  return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
-}
-
 /**
- * Queues one built-in upscale for a saved image or video output.
+ * Payload for one built-in upscale of a saved image or video output.
  */
-export async function startUpscale(request: UpscaleRunRequest): Promise<ToolRecord> {
+export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
   const { item, scale, modelId } = request
-  const fromVersionId = viewedVersionIdOf(item.recordId, useHistoryVersionStore.getState().viewed)
-  let role: ToolRole = 'upscale'
+  const isVideo = isVideoItem(item)
+  const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
 
-  if (isVideoItem(item)) {
-    role = 'upscale_video'
-  }
-
-  return createTool({
+  return {
     role,
     engine: 'builtin',
     source: recordSource(item),
-    fromVersionId,
+    fromVersionId: toolParentVersion({ item }),
     inputs: { scale, modelId },
-  })
-}
-
-interface WaitParams {
-  id: string
-  signal: AbortSignal
-  onProgress: (progress: number | null) => void
-}
-
-function pause(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms)
-  })
-}
-
-/**
- * Polls one tool record until the queue reaches a terminal status.
- */
-export async function waitForUpscale(params: WaitParams): Promise<ToolRecord> {
-  const { id, signal, onProgress } = params
-
-  for (;;) {
-    if (signal.aborted) {
-      throw new Error('Upscale cancelled')
-    }
-
-    const record = await getTool(id)
-
-    onProgress(record.progress ?? null)
-
-    if (!isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
-      return record
-    }
-
-    await pause(POLL_MS)
   }
 }
 

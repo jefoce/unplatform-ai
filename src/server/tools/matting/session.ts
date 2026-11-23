@@ -3,7 +3,6 @@ import 'server-only'
 import { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
-import { z } from 'zod'
 
 import { MATTING_DYNAMIC_SIDE_PX, MATTING_SESSION_IDLE_MS } from '@/core/constants'
 import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-types'
@@ -12,52 +11,18 @@ import { modelMissingError } from '@/core/tools/tool-types'
 
 import { globalState } from '../../global-state'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
-
-const SessionResultSchema = z.object({
-  type: z.literal('result'),
-  id: z.number(),
-  width: z.number(),
-  height: z.number(),
-  epUsed: z.string(),
-  data: z.instanceof(ArrayBuffer),
-})
-
-const SessionMetaSchema = z.object({
-  type: z.literal('meta'),
-  id: z.number(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-  epUsed: z.string(),
-})
-
-const SessionErrorSchema = z.object({
-  type: z.literal('error'),
-  id: z.number(),
-  message: z.string(),
-})
-
-const SessionReplySchema = z.union([SessionResultSchema, SessionMetaSchema, SessionErrorSchema])
-
-type SessionReply = z.infer<typeof SessionReplySchema>
-
-interface PendingReply {
-  resolve: (reply: SessionReply) => void
-  reject: (error: Error) => void
-}
+import { createWorkerChannel, SessionReplyError } from './wire'
 
 interface SessionState {
   width: number | null
   height: number | null
   epUsed: string | null
-}
-
-interface SessionChannel {
-  send: (message: Record<string, unknown>, transfer: ArrayBuffer[]) => Promise<SessionReply>
+  lastInputKey: string | null
 }
 
 interface SessionClient {
   modelInfo: () => Promise<MattingModelInfo>
-  runMask: (input: PixelBuffer) => Promise<MattingMask>
+  runMask: (input: PixelBuffer, inputKey?: string) => Promise<MattingMask>
 }
 
 export interface MattingSessionExecutorParams {
@@ -78,107 +43,24 @@ export class ModelMissingError extends Error {
   }
 }
 
-function toError(value: unknown): Error {
-  if (value instanceof Error) {
-    return value
-  }
+interface SendMaskParams {
+  input: PixelBuffer
+  inputKey: string | undefined
+  isReuse: boolean
+}
 
-  return new Error(String(value))
+interface MaskReply {
+  width: number
+  height: number
+  data: ArrayBuffer
+}
+
+function maskOf(reply: MaskReply): MattingMask {
+  return { width: reply.width, height: reply.height, data: new Float32Array(reply.data) }
 }
 
 function spawnSessionWorker(): Worker {
   return new Worker(new URL('./session-worker.mjs', import.meta.url))
-}
-
-function createWorkerChannel(
-  spawn: () => Worker,
-  onReply: (reply: SessionReply) => void,
-): SessionChannel {
-  const pending = new Map<number, PendingReply>()
-  let worker: Worker | null = null
-  let nextId = 1
-
-  function failAll(error: Error): void {
-    worker = null
-
-    for (const request of pending.values()) {
-      request.reject(error)
-    }
-
-    pending.clear()
-  }
-
-  function handleMessage(value: unknown): void {
-    const parsed = SessionReplySchema.safeParse(value)
-
-    if (!parsed.success) {
-      return
-    }
-
-    const reply = parsed.data
-    const request = pending.get(reply.id)
-
-    if (isNil(request)) {
-      return
-    }
-
-    pending.delete(reply.id)
-
-    if (reply.type === 'error') {
-      request.reject(new Error(reply.message))
-
-      return
-    }
-
-    onReply(reply)
-    request.resolve(reply)
-  }
-
-  function ensureWorker(): Worker {
-    if (!isNil(worker)) {
-      return worker
-    }
-
-    const created = spawn()
-
-    created.unref()
-    created.on('message', handleMessage)
-
-    created.on('error', (error) => {
-      failAll(toError(error))
-    })
-
-    created.on('exit', (code) => {
-      failAll(new Error(`The matting worker exited with code ${code}`))
-    })
-
-    worker = created
-
-    return created
-  }
-
-  async function send(
-    message: Record<string, unknown>,
-    transfer: ArrayBuffer[],
-  ): Promise<SessionReply> {
-    const target = ensureWorker()
-    const id = nextId
-
-    nextId += 1
-
-    return new Promise<SessionReply>((resolve, reject) => {
-      pending.set(id, { resolve, reject })
-
-      try {
-        target.postMessage({ ...message, id }, transfer)
-      } catch (error) {
-        pending.delete(id)
-        reject(toError(error))
-      }
-    })
-  }
-
-  return { send }
 }
 
 interface SessionClientParams {
@@ -191,7 +73,7 @@ interface SessionClientParams {
 
 function createSessionClient(params: SessionClientParams): SessionClient {
   const { spawn, modelPath, normalization, fit, kernel } = params
-  const state: SessionState = { width: null, height: null, epUsed: null }
+  const state: SessionState = { width: null, height: null, epUsed: null, lastInputKey: null }
 
   const channel = createWorkerChannel(spawn, (reply) => {
     if (reply.type === 'error') {
@@ -230,31 +112,62 @@ function createSessionClient(params: SessionClientParams): SessionClient {
     return { width: state.width, height: state.height, epUsed: state.epUsed, fit, kernel }
   }
 
-  async function runMask(input: PixelBuffer): Promise<MattingMask> {
+  async function sendMask(params: SendMaskParams): Promise<MattingMask> {
+    const { input, inputKey, isReuse } = params
     const bytes = new Uint8Array(input.data)
 
-    const reply = await channel.send(
-      {
-        type: 'mask',
-        modelPath,
-        normalization,
-        idleMs: MATTING_SESSION_IDLE_MS,
-        width: input.width,
-        height: input.height,
-        channels: input.channels,
-        data: bytes.buffer,
-      },
-      [bytes.buffer],
-    )
+    const body = {
+      type: 'mask',
+      modelPath,
+      normalization,
+      idleMs: MATTING_SESSION_IDLE_MS,
+      inputKey,
+      width: input.width,
+      height: input.height,
+      channels: input.channels,
+    }
+
+    const payload: Record<string, unknown> = { ...body }
+    let transfer: ArrayBuffer[] = []
+
+    if (isReuse) {
+      payload.reuse = true
+    } else {
+      payload.data = bytes.buffer
+      transfer = [bytes.buffer]
+    }
+
+    const reply = await channel.send(payload, transfer)
 
     if (reply.type !== 'result') {
       throw new Error('The matting worker returned the wrong reply for a mask')
     }
 
-    return {
-      width: reply.width,
-      height: reply.height,
-      data: new Float32Array(reply.data),
+    return maskOf(reply)
+  }
+
+  async function runMask(input: PixelBuffer, inputKey?: string): Promise<MattingMask> {
+    const isReusable = !isNil(inputKey) && inputKey === state.lastInputKey
+
+    try {
+      const mask = await sendMask({ input, inputKey, isReuse: isReusable })
+
+      state.lastInputKey = inputKey ?? null
+
+      return mask
+    } catch (error) {
+      const isStaleTensor =
+        isReusable && error instanceof SessionReplyError && error.code === 'tensor-missing'
+
+      if (!isStaleTensor) {
+        throw error
+      }
+
+      const mask = await sendMask({ input, inputKey, isReuse: false })
+
+      state.lastInputKey = inputKey ?? null
+
+      return mask
     }
   }
 
@@ -270,8 +183,8 @@ function executorFor(client: SessionClient): MattingExecutor {
     async modelInfo(): Promise<MattingModelInfo> {
       return client.modelInfo()
     },
-    async runMask(input: PixelBuffer): Promise<MattingMask> {
-      return client.runMask(input)
+    async runMask(input: PixelBuffer, inputKey?: string): Promise<MattingMask> {
+      return client.runMask(input, inputKey)
     },
   }
 }

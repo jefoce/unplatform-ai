@@ -7,19 +7,18 @@ import { messageOf } from '@/core/errors'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { cancelTool } from '@/lib/api/tools'
-import { isVideoItem } from '@/lib/feed/output-items'
-import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { toastError } from '@/lib/notify'
 
 import {
   isMattingDone,
   isMattingModelMissing,
+  mattingBody,
   type MattingRunRequest,
-  startRemoveBackground,
-  waitForRemoveBackground,
 } from './matting-action'
+import { startToolRun, trackToolRun } from './tool-run'
 import { useMattingDialog } from './use-matting-dialog'
 import { useMattingEdge } from './use-matting-edge'
+import { recordCoverVersionOf } from './version-rule'
 
 interface ApplyMattingEdgeParams {
   recordId: string
@@ -27,59 +26,29 @@ interface ApplyMattingEdgeParams {
   edge: ToolEdgeMode
 }
 
-type RefreshRecord = (recordId: string) => Promise<string | null>
-
 interface MattingJobsParams {
   requests: MattingRunRequest[]
-  signal: AbortSignal
   onProgress: (progress: number | null) => void
   onStarted: (ids: string[]) => void
 }
 
 async function runMattingJobs(params: MattingJobsParams): Promise<ToolRecord[]> {
-  const { requests, signal, onProgress, onStarted } = params
-  const started = await Promise.all(requests.map(startRemoveBackground))
+  const { requests, onProgress, onStarted } = params
+  const tools: ToolRecord[] = []
 
-  onStarted(
-    started.map((record) => {
-      return record.id
-    }),
-  )
-
-  return Promise.all(
-    started.map((record) => {
-      return waitForRemoveBackground({ id: record.id, signal, onProgress })
-    }),
-  )
-}
-
-interface MattingRefreshParams {
-  requests: MattingRunRequest[]
-  refresh: RefreshRecord
-}
-
-async function refreshRecords(params: MattingRefreshParams): Promise<(string | null)[]> {
-  const { requests, refresh } = params
-
-  const recordIds = [
-    ...new Set(
-      requests.map((request) => {
-        return request.item.recordId
-      }),
-    ),
-  ]
-
-  const isVideo = requests.some((request) => {
-    return isVideoItem(request.item)
-  })
-
-  if (isVideo) {
-    await refreshHistoryFeeds()
+  for (const request of requests) {
+    tools.push(await startToolRun(mattingBody(request)))
   }
 
+  onStarted(
+    tools.map((tool) => {
+      return tool.id
+    }),
+  )
+
   return Promise.all(
-    recordIds.map((recordId) => {
-      return refresh(recordId)
+    tools.map((tool) => {
+      return trackToolRun(tool.id, onProgress).onComplete()
     }),
   )
 }
@@ -111,7 +80,7 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
   const [versionId, setVersionId] = useState<string | null>(null)
   const activeIds = useRef<string[]>([])
   const abortRef = useRef<AbortController | null>(null)
-  const { edge, stamp, setEdge, applyEdge, refreshRecord, resetEdge } = useMattingEdge()
+  const { edge, stamp, setEdge, applyEdge, resetEdge } = useMattingEdge()
 
   const reset = useCallback(() => {
     setVersionId(null)
@@ -128,11 +97,10 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
         return
       }
 
+      abortRef.current = new AbortController()
       const controller = new AbortController()
-      const { signal } = controller
 
       abortRef.current = controller
-
       reset()
       setEdge(first.edge)
       setIsRunning(true)
@@ -141,12 +109,15 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
       try {
         const records = await runMattingJobs({
           requests,
-          signal,
           onProgress: setProgress,
           onStarted: (ids) => {
             activeIds.current = ids
           },
         })
+
+        if (controller.signal.aborted) {
+          return
+        }
 
         if (records.some(isMattingModelMissing)) {
           openDialog(requests)
@@ -164,15 +135,11 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
           return
         }
 
-        const covers = await refreshRecords({ requests, refresh: refreshRecord })
-
         if (requests.length === 1) {
-          setVersionId(covers[0] ?? null)
+          setVersionId(await recordCoverVersionOf(first.item.recordId))
         }
       } catch (error) {
-        if (!signal.aborted) {
-          toastError(messageOf(error, 'Background removal failed'))
-        }
+        toastError(messageOf(error, 'Background removal failed'))
       } finally {
         activeIds.current = []
         abortRef.current = null
@@ -180,7 +147,7 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
         setProgress(null)
       }
     },
-    [openDialog, refreshRecord, reset, setEdge],
+    [openDialog, reset, setEdge],
   )
 
   const cancel = useCallback(async () => {

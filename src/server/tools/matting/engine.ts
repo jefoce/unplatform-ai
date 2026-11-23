@@ -25,7 +25,7 @@ export interface MattingModelInfo extends PixelSize {
 
 export interface MattingExecutor {
   modelInfo(): Promise<MattingModelInfo>
-  runMask(input: PixelBuffer): Promise<MattingMask>
+  runMask(input: PixelBuffer, inputKey?: string): Promise<MattingMask>
 }
 
 export interface RemoveBackgroundImageParams {
@@ -262,7 +262,7 @@ export async function removeBackgroundImage(
   const original = await decodeImage(source)
   const model = await executor.modelInfo()
   const modelInput = await prepareForModel({ buffer: original, model })
-  const mask = await executor.runMask(modelInput.buffer)
+  const mask = await executor.runMask(modelInput.buffer, source)
 
   assertMaskSize(mask, model)
 

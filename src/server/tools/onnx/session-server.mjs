@@ -1,0 +1,131 @@
+// @ts-check
+import { cpuOptions, createSession } from './session.mjs'
+
+/**
+ * @typedef {import('./worker-core.mjs').ModelSession} ModelSession
+ * @typedef {{ key: string, tensor: import('onnxruntime-node').Tensor }} TensorEntry
+ *
+ * @typedef {object} ServerParams
+ * @property {typeof import('onnxruntime-node')} ort
+ * @property {string} tool
+ * @property {() => string[]} executionProviders
+ * @property {typeof createSession} [openSession]
+ *
+ * @typedef {object} OnnxSessionServer
+ * @property {(models: string[], forceCpu?: boolean) => Promise<ModelSession[]>} open
+ * @property {() => Promise<void>} release
+ * @property {(key: string) => boolean} hasTensor
+ * @property {(key: string, build: () => import('onnxruntime-node').Tensor) => import('onnxruntime-node').Tensor} tensor
+ */
+
+/**
+ * Last input tensor kept per worker, keyed by the source that built it.
+ * @returns {{ has: (key: string) => boolean, get: (key: string, build: () => import('onnxruntime-node').Tensor) => import('onnxruntime-node').Tensor, clear: () => void }}
+ */
+export function createTensorCache() {
+  /** @type {TensorEntry | null} */
+  let entry = null
+
+  return {
+    has: (key) => entry !== null && entry.key === key,
+    get: (key, build) => {
+      if (entry !== null && entry.key === key) return entry.tensor
+
+      const tensor = build()
+
+      entry = { key, tensor }
+
+      return tensor
+    },
+    clear: () => {
+      entry = null
+    },
+  }
+}
+
+/**
+ * One ONNX session server for a worker role.
+ * Keeps the sessions and the last input tensor, so a repeated inference on the
+ * same input skips the transfer and the normalization loop.
+ * @param {ServerParams} params
+ * @returns {OnnxSessionServer}
+ */
+export function createOnnxSessionServer(params) {
+  const { ort, tool, executionProviders, openSession = createSession } = params
+  /** @type {ModelSession[] | null} */
+  let sessions = null
+  let sessionKey = ''
+  const tensors = createTensorCache()
+
+  /**
+   * @returns {import('./session.mjs').SessionOptions}
+   */
+  function providerOptions() {
+    const providers = executionProviders()
+
+    if (providers.length === 0) return cpuOptions()
+
+    return { executionProviders: providers }
+  }
+
+  async function release() {
+    const previous = sessions
+
+    sessions = null
+    sessionKey = ''
+    tensors.clear()
+
+    if (!previous) return
+
+    for (const model of previous) {
+      await model.session.release()
+    }
+  }
+
+  /**
+   * Opens the sessions for this role, or reuses the cached set.
+   * @param {string[]} models
+   * @param {boolean} [forceCpu]
+   * @returns {Promise<ModelSession[]>}
+   */
+  async function open(models, forceCpu = false) {
+    const key = models.join('\n')
+    const epUsed = sessions?.[0]?.epUsed
+
+    if (sessions && key === sessionKey && (!forceCpu || epUsed === 'cpu')) return sessions
+
+    await release()
+
+    const options = forceCpu ? cpuOptions() : providerOptions()
+    /** @type {ModelSession[]} */
+    const opened = []
+
+    for (const modelPath of models) {
+      opened.push(await openSession({ ort, modelPath, options, tool }))
+    }
+
+    sessions = opened
+    sessionKey = key
+
+    return sessions
+  }
+
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
+  function hasTensor(key) {
+    return tensors.has(key)
+  }
+
+  /**
+   * @param {string} key
+   * @param {() => import('onnxruntime-node').Tensor} build
+   * @returns {import('onnxruntime-node').Tensor}
+   */
+  function tensor(key, build) {
+    return tensors.get(key, build)
+  }
+
+  return { open, release, hasTensor, tensor }
+}

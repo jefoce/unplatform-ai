@@ -55,6 +55,11 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
         {!isNil(row.fromNumber) && (
           <span className="block text-xxs text-fg-3">from V{row.fromNumber}</span>
         )}
+        {version.width > 0 && version.height > 0 && (
+          <span data-version-size className="block text-xxs text-fg-3">
+            {version.width} × {version.height}
+          </span>
+        )}
         {!isNil(version.durationSec) && (
           <span data-version-duration className="block text-xxs text-fg-3">
             {formatSecondsShort(version.durationSec)}

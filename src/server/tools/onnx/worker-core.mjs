@@ -3,7 +3,8 @@ import { parentPort } from 'node:worker_threads'
 
 import * as ort from 'onnxruntime-node'
 
-import { createSession, cpuOptions, messageOf, runWithFallback } from './session.mjs'
+import { messageOf, runWithFallback } from './session.mjs'
+import { createOnnxSessionServer } from './session-server.mjs'
 
 const DEFAULT_IDLE_MS = 300_000
 
@@ -18,6 +19,8 @@ const DEFAULT_IDLE_MS = 300_000
  * @property {() => Promise<void>} dispose
  * @property {(idleMs?: number) => void} armIdle
  * @property {() => void} clearIdle
+ * @property {(key: string) => boolean} hasTensor
+ * @property {(key: string, build: () => import('onnxruntime-node').Tensor) => import('onnxruntime-node').Tensor} tensor
  */
 
 /**
@@ -48,27 +51,13 @@ const DEFAULT_IDLE_MS = 300_000
  */
 
 /**
- * @param {ModelSession[] | null} sessions
- * @returns {Promise<void>}
- */
-async function releaseSessions(sessions) {
-  if (!sessions) return
-
-  for (const model of sessions) {
-    await model.session.release()
-  }
-}
-
-/**
  * Starts one ONNX session host for a worker role.
- * The role owns the wire messages, the core owns sessions, idle unload and errors.
+ * The role owns the wire messages, the server owns sessions, tensors and idle unload.
  * @param {StartWorkerParams} params
  */
 export function startWorker(params) {
   const { tool, executionProviders, handle } = params
-  /** @type {ModelSession[] | null} */
-  let current = null
-  let sessionKey = ''
+  const server = createOnnxSessionServer({ ort, tool, executionProviders })
   /** @type {ReturnType<typeof setTimeout> | null} */
   let idleTimer = null
 
@@ -81,13 +70,7 @@ export function startWorker(params) {
 
   async function dispose() {
     clearIdle()
-
-    const previous = current
-
-    current = null
-    sessionKey = ''
-
-    await releaseSessions(previous)
+    await server.release()
   }
 
   /**
@@ -107,42 +90,12 @@ export function startWorker(params) {
   }
 
   /**
-   * @returns {import('./session.mjs').SessionOptions}
-   */
-  function providerOptions() {
-    const providers = executionProviders()
-
-    if (providers.length === 0) return cpuOptions()
-
-    return { executionProviders: providers }
-  }
-
-  /**
-   * Opens the sessions for this role, or reuses the cached pair.
    * @param {string[]} models
    * @param {boolean} [forceCpu]
    * @returns {Promise<ModelSession[]>}
    */
   async function init(models, forceCpu = false) {
-    const key = models.join('\n')
-    const epUsed = current?.[0]?.epUsed
-
-    if (current && key === sessionKey && (!forceCpu || epUsed === 'cpu')) return current
-
-    await dispose()
-
-    const options = forceCpu ? cpuOptions() : providerOptions()
-    /** @type {ModelSession[]} */
-    const opened = []
-
-    for (const modelPath of models) {
-      opened.push(await createSession({ ort, modelPath, options, tool }))
-    }
-
-    current = opened
-    sessionKey = key
-
-    return current
+    return server.open(models, forceCpu)
   }
 
   /**
@@ -167,7 +120,15 @@ export function startWorker(params) {
   }
 
   /** @type {WorkerCore} */
-  const core = { init, run, dispose, armIdle, clearIdle }
+  const core = {
+    init,
+    run,
+    dispose,
+    armIdle,
+    clearIdle,
+    hasTensor: server.hasTensor,
+    tensor: server.tensor,
+  }
 
   /**
    * @param {unknown} message
@@ -180,7 +141,9 @@ export function startWorker(params) {
         parentPort?.postMessage(reply.result, reply.transfer)
       })
       .catch((error) => {
-        parentPort?.postMessage({ type: 'error', id, message: messageOf(error) })
+        const code = /** @type {{ code?: string }} */ (error).code
+
+        parentPort?.postMessage({ type: 'error', id, message: messageOf(error), code })
       })
   }
 
