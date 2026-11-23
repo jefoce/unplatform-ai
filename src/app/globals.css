@@ -2,19 +2,19 @@
 
 @theme {
   --color-page: #0f1113; /* app background */
-  --color-page-2: #131517; /* page-primary: left panel */
-  --color-surface: #1c1e20; /* surface-primary: form surfaces */
+  --color-page-2: #141719; /* page-primary: left panel */
+  --color-surface: #1b1e21; /* surface-primary: form surfaces */
   --color-surface-2: #23262a; /* secondary surface */
   --color-subtle: #23262a; /* legacy secondary surface alias */
-  --color-line: #d9d9d90a; /* separator-card */
+  --color-line: #ffffff0d; /* separator-card */
   --color-line-strong: #ffffff1a; /* panel outlines */
   --color-divider: #ffffff14; /* legacy divider lines */
   --color-hover: #ffffff0d; /* overlay hover */
   --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
   --color-fg: #ffffff;
-  --color-fg-2: #898a8b; /* font-secondary */
-  --color-fg-3: #626262; /* tertiary/inactive */
+  --color-fg-2: #92969c; /* font-secondary */
+  --color-fg-3: #7a7e84; /* tertiary/inactive */
   --color-accent: #a8ff3e; /* brand */
   --color-accent-hi: #c6ff7a; /* generate button radial highlight */
   --color-on-accent: #0b1205;
@@ -66,6 +66,9 @@
   --text-sm--line-height: 1.25rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-grotesk: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --workspace-air:
+    radial-gradient(120% 80% at 50% -10%, #ffffff08 0%, #ffffff00 55%),
+    radial-gradient(80% 60% at 100% 110%, rgb(168 255 62 / 0.025) 0%, transparent 60%);
 }
 
 @theme {
@@ -93,6 +96,7 @@
   --glass-rim: 0 0 #0000;
   --glass-control-tint: var(--color-surface-2);
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
+  --workspace-air: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -102,6 +106,7 @@
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
     --glass-control-tint: var(--color-surface-2);
+    --workspace-air: none;
   }
 }
 
@@ -155,6 +160,7 @@
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);
+  --workspace-air: none;
 }
 
 :root[data-os='linux'] [class*='backdrop-blur'] {
@@ -191,6 +197,20 @@ body {
 *:focus,
 *:focus-visible {
   outline: none;
+}
+
+/* Fixed air under the workspace, above the body fill and below every child. */
+[data-landmark='studio-main'] {
+  isolation: isolate;
+}
+
+[data-landmark='studio-main']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--workspace-air);
 }
 
 body {
