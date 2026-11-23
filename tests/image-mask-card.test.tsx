@@ -30,7 +30,7 @@ describe('mask reference card', () => {
     const card = container.querySelector('[data-mask-reference-card]')
     const panel = screen.getByText('MASK').parentElement
 
-    expect(card?.className).toContain('w-32')
+    expect(card?.className).toContain('w-40')
     expect(panel?.className).toContain('items-center')
     expect(panel?.className).toContain('justify-center')
     expect(screen.getByAltText('primary.png')).toBeDefined()

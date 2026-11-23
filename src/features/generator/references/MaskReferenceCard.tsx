@@ -25,7 +25,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
   return (
     <div
       data-mask-reference-card
-      className="group relative h-16 w-32 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-line-strong"
+      className="group relative h-16 w-40 shrink-0 overflow-hidden rounded-md bg-surface-2 ring-1 ring-line-strong"
     >
       <button
         type="button"
