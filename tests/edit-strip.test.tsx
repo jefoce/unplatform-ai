@@ -51,7 +51,7 @@ const STACK: EditStack = {
     version({ id: ROOT_ID, parentId: null, label: 'Original' }),
     version({ id: SECOND_ID, parentId: ROOT_ID, label: 'Upscale 4x' }),
     version({ id: THIRD_ID, parentId: SECOND_ID, label: 'Remove background' }),
-    version({ id: FOURTH_ID, parentId: THIRD_ID, label: 'Cut out' }),
+    version({ id: FOURTH_ID, parentId: THIRD_ID, label: 'Mask edit' }),
     version({ id: FAILED_ID, parentId: SECOND_ID, label: 'Failed run', status: 'failed' }),
   ],
 }
@@ -84,10 +84,10 @@ afterEach(() => {
 })
 
 describe('edit version strip thumbs', () => {
-  it('blurs the thumb of a mask or cut-out version', async () => {
+  it('blurs the thumb of a mask version', async () => {
     renderStrip()
 
-    await screen.findByText('V4 · Cut out')
+    await screen.findByText('V4 · Mask edit')
 
     const maskThumb = document.querySelector(
       `[data-edit-version="${FOURTH_ID}"] [data-version-thumb] img`,
