@@ -69,7 +69,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
             <span
               data-mask-warning
               aria-label={warning ?? undefined}
-              className="absolute top-1 left-1 z-20 flex size-4 items-center justify-center rounded-sm bg-warn text-white"
+              className="absolute top-1 left-1 z-20 flex size-4 items-center justify-center rounded-sm text-amber"
             >
               <TriangleAlert size={12} aria-hidden />
             </span>
