@@ -37,7 +37,7 @@ export function HistoryToolbar() {
         History
       </span>
       <div className="flex items-center gap-3">
-        <div className="flex h-9 items-center gap-2 rounded-control bg-page-2 px-1">
+        <div className="flex h-9 items-center gap-2 rounded-control px-1">
           <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
           <ViewToggle view={view} onViewChange={setView} />
         </div>
