@@ -5,6 +5,18 @@ import localFont from 'next/font/local'
 import { headers } from 'next/headers'
 import { Toaster } from 'sonner'
 
+import { IMAGE_ISLAND_HEIGHT_PX, IMAGE_ISLAND_TOP_PX } from '@/features/shared/layout'
+
+const TOAST_GAP_PX = 8
+const TOAST_RIGHT_PX = 16
+
+/**
+ * Clear the top bar: its offset and height, plus a small gap.
+ */
+const TOAST_TOP_PX = IMAGE_ISLAND_TOP_PX + IMAGE_ISLAND_HEIGHT_PX + TOAST_GAP_PX
+
+const TOAST_ACTION_CLASSES = 'shrink-0 whitespace-nowrap'
+
 const OS_SCRIPT = `const ua = navigator.userAgent
 if (/Windows/.test(ua)) {
   document.documentElement.dataset.os = 'windows'
@@ -84,10 +96,14 @@ export default async function RootLayout(props: RootLayoutProps) {
         <div data-keep-panels>
           <Toaster
             theme="dark"
+            position="top-right"
+            offset={{ top: TOAST_TOP_PX, right: TOAST_RIGHT_PX }}
             toastOptions={{
               unstyled: true,
               classNames: {
                 toast: TOAST_CLASSES,
+                actionButton: TOAST_ACTION_CLASSES,
+                cancelButton: TOAST_ACTION_CLASSES,
               },
             }}
           />
