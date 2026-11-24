@@ -213,7 +213,7 @@ export function ReferencesBox(props: ReferencesBoxProps) {
   }
 
   return (
-    <div ref={boxRef} data-references-box className="h-full">
+    <div ref={boxRef} data-references-box>
       {references.length > 0 && (
         <ReferencesGrid
           preset={preset}

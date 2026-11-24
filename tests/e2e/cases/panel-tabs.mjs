@@ -38,6 +38,16 @@ async function panelTabsCase(context) {
 
   const references = await driver.evaluate(promptTopExpression())
 
+  // Frames and References only share the empty height. A filled box with two or more rows grows the panel.
+  const emptyBoxHeight = await driver.evaluate(`(() => {
+    const box = document.querySelector('[data-references-box]')
+    return box === null ? null : box.getBoundingClientRect().height
+  })()`)
+
+  if (emptyBoxHeight === null || Math.abs(emptyBoxHeight - 144) > 1) {
+    throw new Error(`Empty references box is ${String(emptyBoxHeight)} px, expected 144`)
+  }
+
   await driver.clickText('Frames')
   await driver.waitFor(
     `window.__e2e.exists('[data-generator-panel] [aria-label="Start frame"]')`,

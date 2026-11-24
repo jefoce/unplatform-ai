@@ -88,7 +88,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
   )
 
   return (
-    <div className="h-full overflow-y-auto rounded-2xl glass-control p-4">
+    <div className="min-h-36 rounded-2xl glass-control p-4">
       <ReferenceCounters counts={grid.counts} preset={preset} plan={grid.plan} />
 
       <ReferenceTileList
