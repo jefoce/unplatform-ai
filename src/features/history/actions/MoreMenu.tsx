@@ -85,23 +85,18 @@ function deleteCopy(isVideo: boolean): DeleteCopy {
   }
 }
 
-interface OpenImageToolParams {
-  image: ImageGridItem | null
+interface OpenToolParams {
+  item: HistoryItem
   request: (outputId: string) => void
 }
 
-function openImageTool(params: OpenImageToolParams): void {
-  const { image, request } = params
+function openTool(params: OpenToolParams): void {
+  const { item, request } = params
+  const versionId = item.source.edits?.coverId ?? null
 
-  if (isNil(image)) {
-    return
-  }
-
-  const versionId = image.source.edits?.coverId ?? null
-
-  useHistoryVersionStore.getState().requestToolsRun(image.recordId, versionId)
-  request(image.id)
-  useHistoryViewerStore.getState().open(image.id)
+  useHistoryVersionStore.getState().requestToolsRun(item.recordId, versionId)
+  request(item.id)
+  useHistoryViewerStore.getState().open(item.id)
 }
 
 function stopOf(video: VideoGridItem | null): (() => void) | null {
@@ -149,11 +144,11 @@ export function MoreMenu(props: MoreMenuProps) {
   }
 
   const handleUpscale = () => {
-    openImageTool({ image, request: requestUpscale })
+    openTool({ item, request: requestUpscale })
   }
 
   const handleRemoveBackground = () => {
-    openImageTool({ image, request: requestRemoveBackground })
+    openTool({ item, request: requestRemoveBackground })
   }
 
   const handleMask = () => {
