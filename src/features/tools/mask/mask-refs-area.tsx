@@ -77,7 +77,12 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
     >
       <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
       {refs.length === 0 && (
-        <p className="text-xs text-fg-3">Drag images onto the image to place them</p>
+        <div
+          className="flex min-h-20 flex-1 items-center justify-center rounded-lg px-3 text-center"
+          style={{ outline: '1px dashed var(--color-line-strong)', outlineOffset: '-1px' }}
+        >
+          <p className="text-xs text-fg-3">Drag images onto the image to place them</p>
+        </div>
       )}
 
       {refs.length > 0 && (
