@@ -229,7 +229,9 @@ window.__e2e = {
     return true
   },
   promptText(selector) {
-    return document.querySelector(selector)?.innerText ?? ''
+    // Lexical decorator chips render as their own line in innerText. Collapse the
+    // gaps so a prompt reads the same whether the mentions arrived as chips or text.
+    return (document.querySelector(selector)?.innerText ?? '').replace(/\\s+/g, ' ').trim()
   },
   rect(selector) {
     const element = document.querySelector(selector)
