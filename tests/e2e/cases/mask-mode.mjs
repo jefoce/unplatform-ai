@@ -219,6 +219,14 @@ async function maskModeCase(context) {
       throw new Error(`The mask action bar is ${JSON.stringify(actions)}`)
     }
 
+    const footerHeights = await driver.evaluate(
+      `window.__e2e.all('[data-mask-actions] button').map((node) => Math.round(node.getBoundingClientRect().height))`,
+    )
+
+    if (footerHeights.length < 3 || footerHeights.some((height) => height !== 36)) {
+      throw new Error(`The mask footer heights are ${JSON.stringify(footerHeights)}`)
+    }
+
     if (process.env.E2E_MASK_SHOT === '1') {
       const empty = await driver.captureScreenshot(`mask-editor-empty-${String(width)}`)
       console.log(`# screenshot ${empty}`)

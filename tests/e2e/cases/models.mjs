@@ -57,9 +57,12 @@ async function openDownloadDialog(driver, id) {
 async function assertDialog(driver, expected) {
   const { id, license, size } = expected
   const result = await driver.evaluate(`(() => {
-    const dialog = window.__e2e.all('[role="dialog"]').find((node) => {
-      return node.innerText.includes(${JSON.stringify(id)})
-    })
+    const dialog = window.__e2e
+      .all('[role="dialog"]')
+      .filter((node) => {
+        return node.innerText.includes(${JSON.stringify(id)})
+      })
+      .at(-1)
     if (dialog === undefined) return null
     const labels = Array.from(dialog.querySelectorAll('button')).map((node) => node.innerText.trim())
     const footerHeights = Array.from(dialog.querySelectorAll('button'))
