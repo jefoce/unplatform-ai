@@ -91,12 +91,14 @@ async function pickerTileCase(context) {
     )
   }
 
-  const deleteCount = await driver.evaluate(
-    `window.__e2e.all('[aria-label="Delete upload"]').length`,
-  )
+  const deleteCounts = await driver.evaluate(`(() => {
+    return window.__e2e.all('[data-upload-id]').map((tile) => {
+      return tile.querySelectorAll('[aria-label="Delete upload"]').length
+    })
+  })()`)
 
-  if (deleteCount !== 3) {
-    throw new Error(`Delete controls ${String(deleteCount)}, expected 3`)
+  if (deleteCounts.length < 3 || deleteCounts.some((count) => count !== 1)) {
+    throw new Error(`Delete controls per tile ${JSON.stringify(deleteCounts)}, expected one each`)
   }
 
   await driver.hover('[aria-label="picker.png"]')
