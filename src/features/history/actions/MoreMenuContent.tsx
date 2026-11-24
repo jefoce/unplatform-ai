@@ -13,6 +13,7 @@ export interface MenuRow {
   onSelect: () => void
   isDisabled?: boolean
   isDestructive?: boolean
+  reason?: string | null
 }
 
 interface MenuSeparator {
@@ -72,6 +73,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
                           icon={row.icon}
                           disabled={row.isDisabled}
                           destructive={row.isDestructive}
+                          reason={row.reason}
                           onSelect={row.onSelect}
                         >
                           {row.label}
@@ -90,6 +92,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
               icon={entry.icon}
               disabled={entry.isDisabled}
               destructive={entry.isDestructive}
+              reason={entry.reason}
               onSelect={entry.onSelect}
             >
               {entry.label}

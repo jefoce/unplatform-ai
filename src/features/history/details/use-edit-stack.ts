@@ -14,10 +14,17 @@ interface EditStackState {
 
 /**
  * One record's version stack, fetched once per details panel.
+ * Pass `isEnabled` false to defer the request until it is needed.
  */
-export function useEditStack(recordId: string): EditStackState {
+export function useEditStack(recordId: string, isEnabled = true): EditStackState {
+  let key: string | null = null
+
+  if (isEnabled) {
+    key = editStackKey(recordId)
+  }
+
   const { data, isLoading, mutate } = useSWR<EditStack>(
-    editStackKey(recordId),
+    key,
     () => {
       return getEditStack(recordId)
     },
