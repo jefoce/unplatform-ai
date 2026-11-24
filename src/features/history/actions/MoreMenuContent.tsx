@@ -6,7 +6,7 @@ import { usePointerCloseFocus } from '@/ui/use-pointer-close-focus'
 
 import { MENU_ITEM_CLASSES, MoreMenuRow } from './MoreMenuRow'
 
-interface MenuRow {
+export interface MenuRow {
   key: string
   label: string
   icon: ReactNode

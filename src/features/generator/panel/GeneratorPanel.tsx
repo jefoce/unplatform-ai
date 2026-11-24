@@ -144,8 +144,12 @@ export function GeneratorPanel() {
       >
         <PanelHeader isKeyMissing={draft.isKeyMissing} />
         <ModeTabs />
-        <div className="mb-4 h-36">
-          {isFrames && <FrameSlots />}
+        <div className="mb-4">
+          {isFrames && (
+            <div className="h-36">
+              <FrameSlots />
+            </div>
+          )}
           {!isFrames && <ReferencesBox isUploadsLoading={isUploadsLoading} />}
         </div>
         <PanelPrompt
@@ -157,7 +161,7 @@ export function GeneratorPanel() {
         <ModelPicker />
         <SettingsRow />
       </div>
-      <div className="px-4 py-3">
+      <div className="px-2 py-3">
         <GenerateButton
           onGenerate={handleSubmit}
           isGenerating={isGenerating}

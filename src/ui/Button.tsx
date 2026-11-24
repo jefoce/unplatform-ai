@@ -4,6 +4,7 @@ import { forwardRef } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { ACCENT_BUTTON_CLASSES } from './accent-button'
 import { Spinner } from './Spinner'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'soft' | 'danger'
@@ -17,8 +18,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-  primary:
-    'bg-[radial-gradient(circle,var(--color-accent-hi)_40%,var(--color-accent))] pb-0.5 text-on-accent hover:opacity-80 active:scale-[0.97] active:opacity-60 disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-100',
+  primary: `${ACCENT_BUTTON_CLASSES} disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-40`,
   secondary: 'bg-surface-2 text-fg hover:bg-hover-strong',
   ghost: 'bg-transparent text-fg hover:bg-hover',
   outline: 'border border-line-strong bg-transparent text-fg hover:bg-hover',

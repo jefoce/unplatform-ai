@@ -121,4 +121,31 @@ describe('menuEntries', () => {
       }),
     ).toEqual(['Upscale', 'Remove BG', 'Mask…'])
   })
+
+  it('offers upscale and background removal for a completed video without a mask', () => {
+    const entries = menuEntries({
+      isVideo: true,
+      isImage: false,
+      isCompleted: true,
+      hasFullVideoRefs: false,
+      versionCount: 1,
+      revealLabel: 'Reveal',
+      actions: actions(),
+      stop: null,
+    })
+
+    const tools = entries.find((entry) => {
+      return entry.key === 'tools'
+    })
+
+    if (isNil(tools) || !('entries' in tools)) {
+      throw new Error('The video Tools submenu is missing')
+    }
+
+    expect(
+      tools.entries.map((entry) => {
+        return entry.label
+      }),
+    ).toEqual(['Upscale', 'Remove BG'])
+  })
 })

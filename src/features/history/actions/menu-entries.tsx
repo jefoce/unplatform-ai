@@ -16,7 +16,7 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import type { MenuEntry } from './MoreMenuContent'
+import type { MenuEntry, MenuRow } from './MoreMenuContent'
 
 export interface MenuActions {
   onRegenerate: () => void
@@ -104,9 +104,41 @@ function stopEntries(stop: () => void): MenuEntry[] {
   ]
 }
 
-function toolEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
-  if (!isImage) {
+interface ToolEntriesParams {
+  isImage: boolean
+  isVideo: boolean
+  actions: MenuActions
+}
+
+function toolEntries(params: ToolEntriesParams): MenuEntry[] {
+  const { isImage, isVideo, actions } = params
+
+  if (!isImage && !isVideo) {
     return []
+  }
+
+  const entries: MenuRow[] = [
+    {
+      key: 'upscale',
+      label: 'Upscale',
+      icon: <Sparkles size={14} aria-hidden />,
+      onSelect: actions.onUpscale,
+    },
+    {
+      key: 'remove-background',
+      label: 'Remove BG',
+      icon: <Scissors size={14} aria-hidden />,
+      onSelect: actions.onRemoveBackground,
+    },
+  ]
+
+  if (isImage) {
+    entries.push({
+      key: 'mask',
+      label: 'Mask…',
+      icon: <Paintbrush size={14} aria-hidden />,
+      onSelect: actions.onMask,
+    })
   }
 
   return [
@@ -114,26 +146,7 @@ function toolEntries(isImage: boolean, actions: MenuActions): MenuEntry[] {
       key: 'tools',
       label: 'Tools',
       icon: <Paintbrush size={14} aria-hidden />,
-      entries: [
-        {
-          key: 'upscale',
-          label: 'Upscale',
-          icon: <Sparkles size={14} aria-hidden />,
-          onSelect: actions.onUpscale,
-        },
-        {
-          key: 'remove-background',
-          label: 'Remove BG',
-          icon: <Scissors size={14} aria-hidden />,
-          onSelect: actions.onRemoveBackground,
-        },
-        {
-          key: 'mask',
-          label: 'Mask…',
-          icon: <Paintbrush size={14} aria-hidden />,
-          onSelect: actions.onMask,
-        },
-      ],
+      entries,
     },
   ]
 }
@@ -177,7 +190,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...exportVersionEntries(versionCount, actions))
 
-    entries.push(...toolEntries(isImage, actions))
+    entries.push(...toolEntries({ isImage, isVideo, actions }))
   }
 
   entries.push({
