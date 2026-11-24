@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type MenuActions, menuEntries } from '@/features/history/actions/menu-entries'
+import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
 
 function actions(): MenuActions {
@@ -19,75 +20,66 @@ function actions(): MenuActions {
     onCopyPrompt: vi.fn(),
     onCopySeed: vi.fn(),
     onExportVersions: vi.fn(),
-    onUpscale: vi.fn(),
-    onRemoveBackground: vi.fn(),
-    onMask: vi.fn(),
+    onTool: vi.fn(),
   }
 }
 
 afterEach(cleanup)
 
 describe('ToolsMenu', () => {
-  it('offers only upscale and background removal for video', () => {
-    render(
-      <ToolsMenu
-        kind="video"
-        hasUpscale
-        hasMatting
-        onSelectUpscale={vi.fn()}
-        onSelectMatting={vi.fn()}
-        onSelectMask={vi.fn()}
-      />,
-    )
+  it('offers only upscale, background removal and smooth motion for video', () => {
+    render(<ToolsMenu isVideo availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background'])
+    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
   })
 
-  it('lists the three tool roles', () => {
-    render(
-      <ToolsMenu
-        kind="image"
-        hasUpscale
-        hasMatting
-        onSelectUpscale={vi.fn()}
-        onSelectMatting={vi.fn()}
-        onSelectMask={vi.fn()}
-      />,
-    )
+  it('lists the six image tools plus mask', () => {
+    render(<ToolsMenu isVideo={false} availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background', 'Mask'])
+    expect(labels).toEqual([
+      'Upscale',
+      'Remove background',
+      'Clean up',
+      'Restore',
+      'Blur background',
+      'Mask',
+    ])
   })
 
-  it('reports the chosen role', () => {
-    const onSelectMask = vi.fn()
+  it('reports the chosen tool', () => {
+    const onSelect = vi.fn()
 
-    render(
-      <ToolsMenu
-        kind="image"
-        hasUpscale
-        hasMatting
-        onSelectUpscale={vi.fn()}
-        onSelectMatting={vi.fn()}
-        onSelectMask={onSelectMask}
-      />,
-    )
+    render(<ToolsMenu isVideo={false} availability={ALL_ENABLED_TOOLS} onSelect={onSelect} />)
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Mask' }))
 
-    expect(onSelectMask).toHaveBeenCalledOnce()
+    expect(onSelect).toHaveBeenCalledWith('mask')
+  })
+
+  it('disables a tool the version cannot run', () => {
+    const availability = {
+      ...ALL_ENABLED_TOOLS,
+      restore: { enabled: false, reason: 'Restore is not available' },
+    }
+
+    render(<ToolsMenu isVideo={false} availability={availability} onSelect={vi.fn()} />)
+
+    const restore = screen.getByRole('menuitem', { name: 'Restore' })
+
+    expect(restore).toHaveProperty('disabled', true)
   })
 })
 
 describe('menuEntries', () => {
-  it('keeps one Tools submenu and no Edit submenu', () => {
+  it('keeps one Tools submenu and lists every image tool in order', () => {
     const entries = menuEntries({
       isVideo: false,
       isImage: true,
@@ -96,6 +88,7 @@ describe('menuEntries', () => {
       versionCount: 1,
       revealLabel: 'Reveal',
       actions: actions(),
+      availability: ALL_ENABLED_TOOLS,
       stop: null,
     })
 
@@ -113,16 +106,14 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(3)
-
     expect(
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove BG', 'Mask…'])
+    ).toEqual(['Upscale', 'Remove background', 'Clean up', 'Restore', 'Blur background', 'Mask'])
   })
 
-  it('offers upscale and background removal for a completed video without a mask', () => {
+  it('offers three tools for a completed video without a mask', () => {
     const entries = menuEntries({
       isVideo: true,
       isImage: false,
@@ -131,6 +122,7 @@ describe('menuEntries', () => {
       versionCount: 1,
       revealLabel: 'Reveal',
       actions: actions(),
+      availability: ALL_ENABLED_TOOLS,
       stop: null,
     })
 
@@ -146,6 +138,6 @@ describe('menuEntries', () => {
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove BG'])
+    ).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
   })
 })

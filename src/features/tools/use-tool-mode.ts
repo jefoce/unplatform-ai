@@ -3,89 +3,47 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ToolKind } from '@/core/edits/tool-availability'
 import { closePreview } from '@/features/preview/preview-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem, recordCoverVersion } from '@/lib/feed/output-items'
 
+import { openCleanUp } from './clean-up/open'
 import { openMaskEditor } from './mask/mask-editor-store'
-import { useMattingRequestStore } from './matting-request'
-import { TOOLS_MATTING, TOOLS_MENU, TOOLS_UPSCALE, type ToolsMode } from './tools-pill-panel'
-import { useUpscaleRequestStore } from './upscale-request'
-
-interface RequestedModeParams {
-  isUpscaleRequested: boolean
-  isMattingRequested: boolean
-}
-
-function requestedMode(params: RequestedModeParams): ToolsMode | null {
-  const { isUpscaleRequested, isMattingRequested } = params
-
-  if (isUpscaleRequested) {
-    return TOOLS_UPSCALE
-  }
-
-  if (isMattingRequested) {
-    return TOOLS_MATTING
-  }
-
-  return null
-}
+import { useToolPanelRequestStore } from './tool-panel-request'
+import { TOOLS_MENU, type ToolsMode } from './tools-pill-panel'
 
 interface UseToolModeParams {
   item: HistoryItem
-  firstMatting: ToolAvailabilityEntry | null
   onReset: () => void
 }
 
 export interface ToolModeState {
   isOpen: boolean
   mode: ToolsMode
-  selectedSource: ToolAvailabilityEntry | null
   onOpenChange: (isOpen: boolean) => void
   onClose: () => void
-  onSelectUpscale: () => void
-  onSelectMatting: () => void
-  onSelectMattingSource: (source: ToolAvailabilityEntry) => void
-  onSelectMask: () => void
+  onSelectTool: (tool: ToolKind) => void
 }
 
 /**
- * Popover state that also follows one-shot requests from card menus.
+ * Popover state that also follows one-shot panel requests from card menus.
  */
 export function useToolMode(params: UseToolModeParams): ToolModeState {
-  const { item, firstMatting, onReset } = params
-  const itemId = item.id
+  const { item, onReset } = params
   const [isUserOpen, setIsUserOpen] = useState(false)
   const [userMode, setUserMode] = useState<ToolsMode>(TOOLS_MENU)
-  const [mattingSource, setMattingSource] = useState<ToolAvailabilityEntry | null>(null)
 
-  const requestedUpscaleId = useUpscaleRequestStore((state) => {
-    return state.outputId
+  const request = useToolPanelRequestStore((state) => {
+    return state.request
   })
 
-  const requestedMattingId = useMattingRequestStore((state) => {
-    return state.outputId
-  })
-
-  const isUpscaleRequested = requestedUpscaleId === itemId
-  const isMattingRequested = requestedMattingId === itemId && !isNil(firstMatting)
-  const requestMode = requestedMode({ isUpscaleRequested, isMattingRequested })
-  let selectedSource = mattingSource ?? firstMatting
-
-  if (isMattingRequested) {
-    selectedSource = firstMatting
-  }
-
-  const clearRequests = () => {
-    useUpscaleRequestStore.getState().clear()
-    useMattingRequestStore.getState().clear()
-  }
+  const requestForItem = request?.recordId === item.recordId ? request : null
 
   const reset = () => {
-    clearRequests()
+    useToolPanelRequestStore.getState().take(item.recordId)
     setUserMode(TOOLS_MENU)
     onReset()
   }
@@ -103,19 +61,6 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     reset()
   }
 
-  const handleSelectUpscale = () => {
-    setUserMode(TOOLS_UPSCALE)
-  }
-
-  const handleSelectMatting = () => {
-    setUserMode(TOOLS_MATTING)
-    onReset()
-  }
-
-  const handleSelectMattingSource = (source: ToolAvailabilityEntry) => {
-    setMattingSource(source)
-  }
-
   const handleSelectMask = () => {
     handleClose()
 
@@ -128,15 +73,39 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     }
   }
 
+  const handleSelectCleanUp = () => {
+    const versionId = recordCoverVersion(item)
+
+    if (isNil(versionId)) {
+      return
+    }
+
+    handleClose()
+    openCleanUp({ recordId: item.recordId, versionId })
+  }
+
+  const handleSelectTool = (tool: ToolKind) => {
+    if (tool === 'mask') {
+      handleSelectMask()
+
+      return
+    }
+
+    if (tool === 'clean_up') {
+      handleSelectCleanUp()
+
+      return
+    }
+
+    setUserMode(tool)
+    onReset()
+  }
+
   return {
-    isOpen: isUserOpen || !isNil(requestMode),
-    mode: requestMode ?? userMode,
-    selectedSource,
+    isOpen: isUserOpen || !isNil(requestForItem),
+    mode: requestForItem?.tool ?? userMode,
     onOpenChange: handleOpenChange,
     onClose: handleClose,
-    onSelectUpscale: handleSelectUpscale,
-    onSelectMatting: handleSelectMatting,
-    onSelectMattingSource: handleSelectMattingSource,
-    onSelectMask: handleSelectMask,
+    onSelectTool: handleSelectTool,
   }
 }

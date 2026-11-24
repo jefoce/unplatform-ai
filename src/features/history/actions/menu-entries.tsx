@@ -10,11 +10,12 @@ import {
   Paintbrush,
   RefreshCw,
   RotateCcw,
-  Scissors,
-  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react'
+
+import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
+import { toolMenuItems } from '@/features/tools/tool-menu-items'
 
 import type { MenuEntry, MenuRow } from './MoreMenuContent'
 
@@ -30,9 +31,7 @@ export interface MenuActions {
   onCopyPrompt: () => void
   onCopySeed: () => void
   onExportVersions: () => void
-  onUpscale: () => void
-  onRemoveBackground: () => void
-  onMask: () => void
+  onTool: (tool: ToolKind) => void
 }
 
 interface MenuEntriesParams {
@@ -43,6 +42,7 @@ interface MenuEntriesParams {
   versionCount: number
   revealLabel: string
   actions: MenuActions
+  availability: ToolAvailability
   stop: (() => void) | null
 }
 
@@ -108,38 +108,29 @@ interface ToolEntriesParams {
   isImage: boolean
   isVideo: boolean
   actions: MenuActions
+  availability: ToolAvailability
 }
 
 function toolEntries(params: ToolEntriesParams): MenuEntry[] {
-  const { isImage, isVideo, actions } = params
+  const { isImage, isVideo, actions, availability } = params
 
   if (!isImage && !isVideo) {
     return []
   }
 
-  const entries: MenuRow[] = [
-    {
-      key: 'upscale',
-      label: 'Upscale',
-      icon: <Sparkles size={14} aria-hidden />,
-      onSelect: actions.onUpscale,
-    },
-    {
-      key: 'remove-background',
-      label: 'Remove BG',
-      icon: <Scissors size={14} aria-hidden />,
-      onSelect: actions.onRemoveBackground,
-    },
-  ]
+  const entries: MenuRow[] = toolMenuItems({ isVideo }).map((item) => {
+    const handleSelect = () => {
+      actions.onTool(item.kind)
+    }
 
-  if (isImage) {
-    entries.push({
-      key: 'mask',
-      label: 'Mask…',
-      icon: <Paintbrush size={14} aria-hidden />,
-      onSelect: actions.onMask,
-    })
-  }
+    return {
+      key: item.kind,
+      label: item.label,
+      icon: item.icon,
+      isDisabled: !availability[item.kind].enabled,
+      onSelect: handleSelect,
+    }
+  })
 
   return [
     {
@@ -163,6 +154,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     versionCount,
     revealLabel,
     actions,
+    availability,
     stop,
   } = params
 
@@ -190,7 +182,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...exportVersionEntries(versionCount, actions))
 
-    entries.push(...toolEntries({ isImage, isVideo, actions }))
+    entries.push(...toolEntries({ isImage, isVideo, actions, availability }))
   }
 
   entries.push({

@@ -10,14 +10,15 @@ interface ToolsMenuItemProps {
   icon: ReactNode
   label: string
   isDisabled: boolean
+  reason: string | null
   onSelect: () => void
 }
 
 /**
- * One tool role row in the stage Tools menu.
+ * One tool row in the stage Tools menu.
  */
 export function ToolsMenuItem(props: ToolsMenuItemProps) {
-  const { icon, label, isDisabled } = props
+  const { icon, label, isDisabled, reason } = props
 
   return (
     <button
@@ -26,6 +27,7 @@ export function ToolsMenuItem(props: ToolsMenuItemProps) {
       data-tools-entry={props.value}
       className={ITEM_CLASSES}
       disabled={isDisabled}
+      title={reason ?? undefined}
       onClick={props.onSelect}
     >
       {icon}

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { MattingPopover } from '@/features/tools/matting-popover'
-import { TOOLS_MENU, ToolsPillPanel } from '@/features/tools/tools-pill-panel'
+import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { ToolsMenu } from '@/features/tools/tools-menu'
 import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { UpscalePanel } from '@/features/tools/upscale-panel'
 import { videoItem } from '@/lib/feed/output-items'
@@ -43,41 +44,14 @@ function videoCard() {
 afterEach(cleanup)
 
 describe('video tools', () => {
-  it('shows only upscale and background removal in the video menu', () => {
-    render(
-      <ToolsPillPanel
-        mode={TOOLS_MENU}
-        kind="video"
-        item={videoCard()}
-        upscaleSources={[SOURCE]}
-        mattingSources={[MATTING]}
-        selectedSource={MATTING}
-        isUpscaleRunning={false}
-        upscaleProgress={null}
-        isMattingRunning={false}
-        mattingProgress={null}
-        mattingVersionId={null}
-        mattingEdge="soft"
-        mattingStamp={0}
-        onSelectUpscale={vi.fn()}
-        onSelectMatting={vi.fn()}
-        onSelectMattingSource={vi.fn()}
-        onSelectMask={vi.fn()}
-        onRunUpscale={vi.fn()}
-        onRunMatting={vi.fn()}
-        onCancelUpscale={vi.fn()}
-        onCancelMatting={vi.fn()}
-        onEdgeChange={vi.fn()}
-        onDownloadModel={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    )
+  it('shows only upscale, background removal and smooth motion in the video menu', () => {
+    render(<ToolsMenu isVideo availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background'])
+    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
   })
 })
 

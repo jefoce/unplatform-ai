@@ -1,4 +1,8 @@
 import type { ToolKind } from '@/core/edits/tool-availability'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+
+import { useToolPanelRequestStore } from './tool-panel-request'
 
 interface OpenToolPanelParams {
   recordId: string
@@ -7,9 +11,15 @@ interface OpenToolPanelParams {
 }
 
 /**
- * Opens the studio panel for one tool on an edit version.
- * Not implemented yet, the tools menu calls it once the panels land.
+ * Opens the viewer at one version with the Tools pill on the requested panel.
+ * The pill consumes the request on its first render.
  */
 export function openToolPanel(params: OpenToolPanelParams): void {
-  throw new Error(`openToolPanel is not implemented for ${params.tool}`)
+  const { recordId, versionId, tool } = params
+  const versions = useHistoryVersionStore.getState()
+
+  versions.openVersion({ recordId, versionId })
+  versions.requestToolsRun(recordId, versionId)
+  useToolPanelRequestStore.getState().open({ recordId, tool })
+  useHistoryViewerStore.getState().open(recordId)
 }
