@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { blurBackgroundCases } from './cases/blur-background.mjs'
 import { cardActionsCases } from './cases/card-actions.mjs'
 import { cspCases } from './cases/csp.mjs'
 import { creditsCases } from './cases/credits.mjs'
@@ -8,6 +9,7 @@ import { customCases } from './cases/custom.mjs'
 import { customHealthCases } from './cases/custom-health.mjs'
 import { detailsCases } from './cases/details.mjs'
 import { editStackCases } from './cases/edit-stack.mjs'
+import { entryPointCases } from './cases/entry-points.mjs'
 import { failureCases } from './cases/failure.mjs'
 import { feedCases } from './cases/feed.mjs'
 import { folderTileCases } from './cases/folder-tile.mjs'
@@ -28,9 +30,11 @@ import { persistenceCases } from './cases/persistence.mjs'
 import { pickerTileCases } from './cases/picker-tile.mjs'
 import { promptCases } from './cases/prompt.mjs'
 import { referenceCases } from './cases/references.mjs'
+import { restoreCases } from './cases/restore.mjs'
 import { selectionCases } from './cases/selection.mjs'
 import { sessionCases } from './cases/session.mjs'
 import { settingsCases } from './cases/settings.mjs'
+import { smoothMotionCases } from './cases/smooth-motion.mjs'
 import { statusCases } from './cases/status.mjs'
 import { upscaleCases } from './cases/upscale.mjs'
 import { videoToolCases } from './cases/video-tools.mjs'
@@ -55,6 +59,7 @@ let outbound = 0
 const CASES = [
   ...imageFirstCases,
   ...landmarkCases,
+  ...blurBackgroundCases,
   ...cardActionsCases,
   ...cspCases,
   ...creditsCases,
@@ -62,6 +67,7 @@ const CASES = [
   ...customHealthCases,
   ...detailsCases,
   ...editStackCases,
+  ...entryPointCases,
   ...feedCases,
   ...folderTileCases,
   ...likeCases,
@@ -73,11 +79,13 @@ const CASES = [
   ...selectionCases,
   ...sessionCases,
   ...settingsCases,
+  ...smoothMotionCases,
   ...statusCases,
   ...upscaleCases,
   ...videoToolCases,
   ...viewerCases,
   ...referenceCases,
+  ...restoreCases,
   ...persistenceCases,
   ...promptCases,
   ...layoutCases,
