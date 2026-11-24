@@ -86,10 +86,10 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
             {`Remove this reference and its ${String(pendingCount)} areas?`}
           </p>
           <div className="mt-5 flex justify-end gap-2">
-            <Button size="sm" variant="ghost" onClick={handleCancel}>
+            <Button size="footer" variant="soft" onClick={handleCancel}>
               Cancel
             </Button>
-            <Button size="sm" variant="danger" onClick={handleConfirm}>
+            <Button size="footer" variant="danger" onClick={handleConfirm}>
               Remove
             </Button>
           </div>

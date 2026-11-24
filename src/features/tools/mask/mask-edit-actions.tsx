@@ -27,15 +27,15 @@ export function MaskEditActions(props: MaskEditActionsProps) {
         {hint ?? `${String(width)} × ${String(height)} px · editing ${label}`}
       </p>
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={props.onCancel}>
+        <Button variant="soft" size="footer" onClick={props.onCancel}>
           Cancel
         </Button>
-        <Button variant="outline" size="sm" disabled={!canExport} onClick={props.onExport}>
+        <Button variant="soft" size="footer" disabled={!canExport} onClick={props.onExport}>
           Export mask
         </Button>
         <Button
           variant="primary"
-          size="sm"
+          size="footer"
           loading={isApplying}
           disabled={!canApply}
           onClick={props.onApply}

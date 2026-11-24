@@ -94,17 +94,17 @@ export function MattingPopover(props: MattingPopoverProps) {
       )}
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button size="sm" variant="ghost" data-tool-cancel onClick={handleCancel}>
+        <Button size="footer" variant="soft" data-tool-cancel onClick={handleCancel}>
           {closeLabel}
         </Button>
         {canRefine && (
-          <Button size="sm" variant="secondary" onClick={handleRefine}>
+          <Button size="footer" variant="soft" onClick={handleRefine}>
             Refine
           </Button>
         )}
         {!isDone && (
           <Button
-            size="sm"
+            size="footer"
             variant="primary"
             data-matting-run
             disabled={isNil(props.source) || isRunning}

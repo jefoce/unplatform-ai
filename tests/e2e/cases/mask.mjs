@@ -473,6 +473,14 @@ async function maskCase(context) {
       throw new Error(`The mask action bar is ${JSON.stringify(actions)}`)
     }
 
+    const maskHeights = await driver.evaluate(`(() => {
+      return [...document.querySelectorAll('[data-mask-actions] button')].map((node) => Math.round(node.getBoundingClientRect().height))
+    })()`)
+
+    if (maskHeights.length < 3 || maskHeights.some((height) => height !== 36)) {
+      throw new Error(`The mask footer heights are ${JSON.stringify(maskHeights)}`)
+    }
+
     const initial = await driver.evaluate(signatureOf())
     const initialSize = await driver.evaluate(sizeOf())
 

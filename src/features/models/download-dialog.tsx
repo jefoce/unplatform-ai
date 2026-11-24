@@ -157,8 +157,8 @@ export function DownloadDialog(props: DownloadDialogProps) {
         <DownloadProgress model={model} actionError={actions.actionError} />
         <div className="flex justify-end gap-2 pt-1">
           <Button
-            size="sm"
-            variant="ghost"
+            size="footer"
+            variant="soft"
             loading={actions.isCancelling}
             onClick={actions.handleCancel}
           >
@@ -166,7 +166,7 @@ export function DownloadDialog(props: DownloadDialogProps) {
           </Button>
           {canDownload && (
             <Button
-              size="sm"
+              size="footer"
               variant="primary"
               loading={actions.isStarting}
               onClick={actions.handleDownload}

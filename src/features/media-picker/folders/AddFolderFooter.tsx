@@ -36,9 +36,8 @@ export function AddFolderFooter(props: AddFolderFooterProps) {
       <div className="flex items-center gap-3">
         {!isNil(capabilities) && capabilities.chooseFolder && (
           <Button
-            size="sm"
+            size="footer"
             variant="outline"
-            className="h-9 text-xs"
             loading={isChoosing}
             onClick={props.onChooseNative}
           >
@@ -53,13 +52,12 @@ export function AddFolderFooter(props: AddFolderFooterProps) {
         />
       </div>
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="secondary" className="h-9 text-xs" onClick={props.onClose}>
+        <Button size="footer" variant="soft" onClick={props.onClose}>
           Cancel
         </Button>
         <Button
-          size="sm"
+          size="footer"
           variant="primary"
-          className="h-9 text-xs"
           loading={isAdding}
           disabled={!data}
           onClick={props.onAdd}

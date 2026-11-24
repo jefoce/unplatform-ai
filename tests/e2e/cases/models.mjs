@@ -62,9 +62,16 @@ async function assertDialog(driver, expected) {
     })
     if (dialog === undefined) return null
     const labels = Array.from(dialog.querySelectorAll('button')).map((node) => node.innerText.trim())
+    const footerHeights = Array.from(dialog.querySelectorAll('button'))
+      .filter((node) => {
+        const text = node.innerText.trim()
+        return text === 'Cancel' || text === 'Download'
+      })
+      .map((node) => Math.round(node.getBoundingClientRect().height))
     return {
       hasCancel: labels.includes('Cancel'),
       hasDownload: labels.includes('Download'),
+      footerHeights,
       text: dialog.innerText,
     }
   })()`)
@@ -75,6 +82,10 @@ async function assertDialog(driver, expected) {
 
   if (!result.hasCancel || !result.hasDownload) {
     throw new Error(`Dialog buttons missing: ${JSON.stringify(result)}`)
+  }
+
+  if (result.footerHeights.length !== 2 || result.footerHeights.some((height) => height !== 36)) {
+    throw new Error(`The storage dialog footer heights are ${JSON.stringify(result.footerHeights)}`)
   }
 
   if (!result.text.includes(size) || !result.text.includes(license)) {
