@@ -539,6 +539,8 @@ export async function startBrowser(width, height, options = {}) {
 
     const driver = await PageDriver.attach(port)
     await driver.setViewport(width, height)
+    // The harness tab is hidden, so painted text reads as empty without emulation.
+    await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
     return { driver, process: null, attached: true, port }
   }
