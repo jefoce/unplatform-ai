@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { cn } from '@/lib/cn'
 
 import { MaskActionBar } from '../mask/mask-action-bar'
+import { MaskDiscardDialog } from '../mask/mask-discard-dialog'
 import { MaskEditStage } from '../mask/mask-edit-stage'
 import type { MaskEditorState } from '../mask/mask-editor-state'
 import { ModelDownloadDialog } from '../model-download-dialog'
@@ -49,6 +50,16 @@ export function CleanUpBody(props: CleanUpBodyProps) {
     handleDownloadOpenChange(false)
   }
 
+  const handleCancel = (): void => {
+    if (run.isRunning) {
+      run.onCancel()
+
+      return
+    }
+
+    editor.onCancel()
+  }
+
   return (
     <div data-clean-up-editor className="flex size-full min-h-0 flex-col gap-2">
       <div
@@ -64,7 +75,19 @@ export function CleanUpBody(props: CleanUpBodyProps) {
         <MaskActionBar editor={editor} />
       </div>
 
-      <CleanUpFooter engines={engines} run={run} onDownload={handleDownload} />
+      <CleanUpFooter
+        engines={engines}
+        run={run}
+        onCancel={handleCancel}
+        onDownload={handleDownload}
+      />
+
+      <MaskDiscardDialog
+        isOpen={editor.isDiscardOpen}
+        onOpenChange={editor.onKeepEditing}
+        onKeepEditing={editor.onKeepEditing}
+        onDiscard={editor.onDiscard}
+      />
 
       {isDownloadOpen && (
         <ModelDownloadDialog

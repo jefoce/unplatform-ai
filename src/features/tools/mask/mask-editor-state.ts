@@ -12,9 +12,10 @@ import {
   MASK_GROW_STEP_PX,
   type MaskOperation,
 } from './mask-editor-operations'
-import { type MaskEditorMode,type MaskEditTool } from './mask-editor-types'
+import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
 import type { MaskApplyState } from './use-mask-apply'
 import type { MaskAreasState } from './use-mask-areas'
+import type { MaskCancelGuardState } from './use-mask-cancel-guard'
 import type { MaskExportState } from './use-mask-export'
 import type { MaskHistoryState } from './use-mask-history'
 import type { MaskOperationsState } from './use-mask-operations'
@@ -89,6 +90,10 @@ export interface MaskEditorState {
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
   onApply: () => void
+  onCancel: () => void
+  isDiscardOpen: boolean
+  onKeepEditing: () => void
+  onDiscard: () => void
   onExport: () => void
   onSegmentDialogOpenChange: (isOpen: boolean) => void
   onSegmentModelReady: () => void
@@ -153,6 +158,7 @@ interface EditorStateParams {
   versions: EditVersion[]
   isPanMode: boolean
   apply: MaskApplyState
+  cancelGuard: MaskCancelGuardState
   onToolChange: (tool: MaskEditTool) => void
   onRadiusChange: (radius: number) => void
   onHardnessChange: (hardness: number) => void
@@ -161,7 +167,7 @@ interface EditorStateParams {
 
 export function editorStateOf(params: EditorStateParams): MaskEditorState {
   const { view, history, areas, magic, segment, maskExport, operations } = params
-  const { tool, radius, hardness, isLoading, versions, isPanMode, apply } = params
+  const { tool, radius, hardness, isLoading, versions, isPanMode, apply, cancelGuard } = params
 
   return {
     ...view,
@@ -219,6 +225,10 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onSegmentPoint: segment.onPoint,
     onSegmentBox: segment.onBox,
     onApply: apply.onApply,
+    onCancel: cancelGuard.onCancel,
+    isDiscardOpen: cancelGuard.isDiscardOpen,
+    onKeepEditing: cancelGuard.onKeepEditing,
+    onDiscard: cancelGuard.onDiscard,
     onExport: maskExport.onExport,
     onSegmentDialogOpenChange: segment.onDialogOpenChange,
     onSegmentModelReady: segment.onModelReady,

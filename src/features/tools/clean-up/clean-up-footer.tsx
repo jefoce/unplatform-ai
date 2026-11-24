@@ -9,6 +9,7 @@ import type { CleanUpRunState } from './use-clean-up-run'
 interface CleanUpFooterProps {
   engines: CleanUpEnginesState
   run: CleanUpRunState
+  onCancel: () => void
   onDownload: (modelId: string) => void
 }
 
@@ -30,7 +31,7 @@ export function CleanUpFooter(props: CleanUpFooterProps) {
       />
 
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={run.onCancel}>
+        <Button variant="ghost" size="sm" data-clean-up-cancel onClick={props.onCancel}>
           Cancel
         </Button>
         <Button

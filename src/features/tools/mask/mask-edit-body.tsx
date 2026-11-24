@@ -6,6 +6,7 @@ import { PickerBody } from '@/features/media-picker/picker/PickerBody'
 
 import { MaskActionBar } from './mask-action-bar'
 import { dropRect } from './mask-area-geometry'
+import { MaskDiscardDialog } from './mask-discard-dialog'
 import { MaskEditFooter } from './mask-edit-footer'
 import { MaskEditStage } from './mask-edit-stage'
 import type { MaskEditorState } from './mask-editor-state'
@@ -87,6 +88,12 @@ export function MaskEditBody(props: MaskEditBodyProps) {
       <MaskEditFooter editor={editor} />
 
       <MaskSegmentDialog editor={editor} />
+      <MaskDiscardDialog
+        isOpen={editor.isDiscardOpen}
+        onOpenChange={editor.onKeepEditing}
+        onKeepEditing={editor.onKeepEditing}
+        onDiscard={editor.onDiscard}
+      />
     </div>
   )
 }

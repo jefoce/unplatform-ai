@@ -2,7 +2,6 @@
 
 import { MaskEditActions } from './mask-edit-actions'
 import type { MaskEditorState } from './mask-editor-state'
-import { closeMaskEditor } from './mask-editor-store'
 
 interface MaskEditFooterProps {
   editor: MaskEditorState
@@ -24,7 +23,7 @@ export function MaskEditFooter(props: MaskEditFooterProps) {
       isApplying={editor.isApplying}
       canApply={editor.canApply}
       canExport={editor.canExport}
-      onCancel={closeMaskEditor}
+      onCancel={editor.onCancel}
       onApply={editor.onApply}
       onExport={editor.onExport}
     />
