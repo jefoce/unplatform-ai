@@ -6,6 +6,23 @@ import type { BuiltinModel } from './model-schema'
  */
 export const BUILTIN_MODELS = [
   {
+    id: 'birefnet-lite',
+    role: 'matting',
+    tier: 'quality',
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/birefnet-lite-de15b22.tar.zst',
+    archiveBytes: 164_289_339,
+    archiveSha256: '1bd9928564d311813ac5f7f4fdf3274ed2ad6de3b98be438e64ba931602e2b09',
+    license: 'MIT',
+    minFreeMemoryMb: 4096,
+    mattingNormalization: 'imagenet',
+    // onnx-community/BiRefNet_lite-ONNX preprocessor_config.json: 1024x1024
+    // stretch, resample 2, ImageNet mean and std. The single channel output is
+    // logits, the worker applies the sigmoid.
+    mattingFit: 'stretch',
+    mattingKernel: 'lanczos3',
+  },
+  {
     id: 'isnet-general-use',
     role: 'matting',
     tier: 'balanced',

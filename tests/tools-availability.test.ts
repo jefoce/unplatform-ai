@@ -134,6 +134,8 @@ describe('tool availability', () => {
     ).toEqual([
       'remove_background',
       'remove_background',
+      'remove_background',
+      'remove_background_video',
       'remove_background_video',
       'remove_background_video',
       'segment',

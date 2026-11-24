@@ -40,3 +40,38 @@ export function inputTensorData(input) {
 
   return data
 }
+
+/**
+ * @param {number} value
+ * @returns {number}
+ */
+function sigmoid(value) {
+  return 1 / (1 + Math.exp(-value))
+}
+
+/**
+ * Some exports end in a sigmoid, others in logits.
+ * Values already inside 0..1 are clamped, the rest go through sigmoid.
+ * @param {Float32Array} source
+ * @returns {Float32Array}
+ */
+export function maskFromTensor(source) {
+  const data = new Float32Array(source.length)
+  let min = Number.POSITIVE_INFINITY
+  let max = Number.NEGATIVE_INFINITY
+
+  for (const value of source) {
+    if (value < min) min = value
+    if (value > max) max = value
+  }
+
+  const isProbability = min >= 0 && max <= 1
+
+  for (let index = 0; index < source.length; index += 1) {
+    const value = source[index] ?? 0
+
+    data[index] = isProbability ? Math.min(1, Math.max(0, value)) : sigmoid(value)
+  }
+
+  return data
+}
