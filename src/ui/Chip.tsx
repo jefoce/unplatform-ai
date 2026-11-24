@@ -13,15 +13,22 @@ interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ChipSize
 }
 
-/** Type scale shared by every setting chip in both bars. */
+/**
+ * Type scale shared by every setting chip in both bars.
+ */
 export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 
-/** Height, radius, background and text shared by every bar control. */
-export const BAR_CONTROL_CLASSES = 'h-8 rounded-lg bg-page-2 text-sm font-semibold'
+/**
+ * Height, radius, background and text shared by every bar control.
+ */
+export const BAR_CONTROL_CLASSES =
+  'h-8 rounded-lg bg-[color-mix(in_oklab,var(--color-page-2)_40%,var(--color-hover)_60%)] text-sm font-semibold'
 
-/** Icon-only button that matches the bar controls. */
+/**
+ * Icon-only button that matches the bar controls.
+ */
 export const BAR_ICON_CLASSES =
-  'flex size-8 shrink-0 items-center justify-center rounded-lg bg-page-2 text-sm text-fg-2 transition hover:text-fg'
+  'flex size-8 shrink-0 items-center justify-center rounded-lg glass-control [--glass-control-tint:var(--glass-tint)] text-sm text-fg-2 transition hover:[--glass-control-tint:var(--color-hover-strong)] hover:text-fg'
 
 const VARIANTS = {
   default: 'bg-page-2 text-fg hover:bg-hover',
@@ -33,7 +40,9 @@ const SIZES = {
   bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
 } satisfies Record<ChipSize, string>
 
-/** Prompt chip, also usable as a popover trigger. */
+/**
+ * Prompt chip, also usable as a popover trigger.
+ */
 export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(props, ref) {
   const { variant = 'default', size = 'sm', className, children, type = 'button', ...rest } = props
 

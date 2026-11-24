@@ -43,7 +43,7 @@ interface ReferenceTileListProps<T extends ReferenceTileItem> {
 }
 
 const LAYOUT_CLASSES = {
-  row: 'flex h-16 items-center gap-2',
+  row: 'flex h-16 items-start gap-2',
   grid: 'grid grid-cols-4 justify-center gap-2',
   quad: 'grid size-16 shrink-0 grid-cols-2 content-center justify-center gap-0.5',
 } satisfies Record<ReferenceTileLayout, string>
