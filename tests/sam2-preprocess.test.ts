@@ -148,6 +148,7 @@ describe.skipIf(!MODELS_READY)('SAM 2 preprocessing', () => {
     )
 
     const score = iou(actual, expected)
+
     expect(actual.length).toBe(expected.length)
     expect(score).toBeGreaterThanOrEqual(0.85)
   })
