@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as MaskAreas from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
 import { openReferencePicker } from '@/features/image-generator/image-picker'
 import { openMaskPrimaryPicker } from '@/features/image-generator/mask-picker'
 import { imageMaskRefMax } from '@/features/image-generator/preset'
@@ -8,6 +10,42 @@ import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/p
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 
+vi.mock('@/core/mask/areas', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskAreas>()
+
+  return {
+    ...actual,
+    maskRefUsages: (doc: MaskDoc) => {
+      return doc.areas
+        .filter((area) => {
+          return area.refId !== null
+        })
+        .map((area) => {
+          return { refId: area.refId ?? '', count: 1 }
+        })
+    },
+  }
+})
+
+function maskDocOf(refIds: string[]): MaskDoc {
+  return {
+    schemaVersion: 2,
+    primaryImageId: 'primary',
+    primaryVersionId: null,
+    areas: refIds.map((refId, index) => {
+      return {
+        id: `area-${String(index)}`,
+        shape: 'brush' as const,
+        rect: null,
+        maskFile: `mask-${String(index)}`,
+        refId,
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      }
+    }),
+  }
+}
+
 beforeEach(() => {
   closeMediaPicker()
 
@@ -15,7 +53,7 @@ beforeEach(() => {
     presetId: SEEDREAM_5_FLASH.id,
     references: [],
     maskPrimaryImageId: null,
-    maskRefIds: [],
+    maskDoc: null,
     uploadsById: {},
   })
 })
@@ -50,9 +88,11 @@ describe('mask picker modes', () => {
 
     useImageGeneratorStore.setState({
       maskPrimaryImageId: 'primary',
-      maskRefIds: Array.from({ length: max }, (_, index) => {
-        return `ref-${String(index)}`
-      }),
+      maskDoc: maskDocOf(
+        Array.from({ length: max }, (_, index) => {
+          return `ref-${String(index)}`
+        }),
+      ),
     })
 
     openReferencePicker()

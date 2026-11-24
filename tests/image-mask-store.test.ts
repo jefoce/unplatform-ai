@@ -1,11 +1,51 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as MaskAreas from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { imageInputFromState } from '@/features/image-generator/image-submit-input'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { GEMINI_25_FLASH_IMAGE } from '../src/core/presets/image/gemini/gemini-2.5-flash-image'
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
+
+vi.mock('@/core/mask/areas', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskAreas>()
+
+  return {
+    ...actual,
+    migrateMaskDraft: (value: unknown) => {
+      return value as MaskDoc | null
+    },
+    maskAreaNumber: () => {
+      return 1
+    },
+    maskRefUsages: (doc: MaskDoc) => {
+      const counts = new Map<string, number>()
+
+      for (const area of doc.areas) {
+        if (area.refId !== null) {
+          counts.set(area.refId, (counts.get(area.refId) ?? 0) + 1)
+        }
+      }
+
+      return [...counts].map(([refId, count]) => {
+        return { refId, count }
+      })
+    },
+  }
+})
+
+vi.mock('@/core/mask/prompt', () => {
+  return {
+    areaPromptLine: () => {
+      return ''
+    },
+    buildMaskPrompt: ({ userText }: { userText: string }) => {
+      return { prompt: userText, areaLines: [] }
+    },
+  }
+})
 
 function upload(id: string): UploadItem {
   return {
@@ -20,12 +60,31 @@ function upload(id: string): UploadItem {
   }
 }
 
+function maskDoc(primaryImageId: string, refIds: string[] = []): MaskDoc {
+  return {
+    schemaVersion: 2,
+    primaryImageId,
+    primaryVersionId: null,
+    areas: refIds.map((refId, index) => {
+      return {
+        id: `area-${String(index)}`,
+        shape: 'brush' as const,
+        rect: null,
+        maskFile: `mask-${String(index)}`,
+        refId,
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      }
+    }),
+  }
+}
+
 beforeEach(() => {
   useImageGeneratorStore.setState({
     presetId: SEEDREAM_5_FLASH.id,
     references: [],
     maskPrimaryImageId: null,
-    maskRefIds: [],
+    maskDoc: null,
     uploadsById: {},
   })
 })
@@ -39,6 +98,7 @@ describe('image mask state', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.maskPrimaryImageId).toBe('primary')
+    expect(state.maskDoc?.primaryImageId).toBe('primary')
     expect(state.uploadsById.primary).toEqual(primary)
   })
 
@@ -50,7 +110,9 @@ describe('image mask state', () => {
     useImageGeneratorStore.getState().setMaskPrimary(upload('primary'))
     useImageGeneratorStore.getState().addMaskRefs(items)
 
-    expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(12)
+    const areas = useImageGeneratorStore.getState().maskDoc?.areas ?? []
+
+    expect(areas).toHaveLength(12)
   })
 
   it('clears the primary and its extra refs in one action', () => {
@@ -62,7 +124,7 @@ describe('image mask state', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.maskPrimaryImageId).toBeNull()
-    expect(state.maskRefIds).toEqual([])
+    expect(state.maskDoc).toBeNull()
   })
 
   it('trims mask refs when the next preset has a smaller cap', () => {
@@ -74,7 +136,15 @@ describe('image mask state', () => {
     useImageGeneratorStore.getState().addMaskRefs(items)
     useImageGeneratorStore.getState().setPreset(GEMINI_25_FLASH_IMAGE.id)
 
-    expect(useImageGeneratorStore.getState().maskRefIds).toHaveLength(1)
+    const doc = useImageGeneratorStore.getState().maskDoc
+
+    const refIds = new Set(
+      (doc?.areas ?? []).flatMap((area) => {
+        return area.refId === null ? [] : [area.refId]
+      }),
+    )
+
+    expect(refIds.size).toBe(1)
   })
 
   it('drops the primary and extra refs when the primary upload is missing', () => {
@@ -86,9 +156,11 @@ describe('image mask state', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.maskPrimaryImageId).toBeNull()
-    expect(state.maskRefIds).toEqual([])
+    expect(state.maskDoc).toBeNull()
   })
+})
 
+describe('image mask submit', () => {
   it('adds mask ids to the submit body for a capable model', () => {
     const body = imageInputFromState({
       presetId: SEEDREAM_5_FLASH.id,
@@ -100,7 +172,7 @@ describe('image mask state', () => {
       background: null,
       references: [],
       maskPrimaryImageId: 'primary',
-      maskRefIds: ['extra'],
+      maskDoc: maskDoc('primary', ['extra']),
       seed: null,
     })
 
@@ -119,7 +191,7 @@ describe('image mask state', () => {
       background: null,
       references: [],
       maskPrimaryImageId: 'primary',
-      maskRefIds: ['extra'],
+      maskDoc: maskDoc('primary', ['extra']),
       seed: null,
     })
 

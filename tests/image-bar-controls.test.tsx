@@ -68,7 +68,6 @@ beforeEach(() => {
     quality: null,
     background: null,
     maskPrimaryImageId: null,
-    maskRefIds: [],
   })
 
   closeMediaPicker()

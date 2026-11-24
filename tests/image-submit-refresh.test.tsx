@@ -2,6 +2,8 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type * as MaskAreas from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useImageSubmit } from '@/features/image-generator/use-image-submit'
 
@@ -17,6 +19,44 @@ const mocks = vi.hoisted(() => {
     refreshImages: vi.fn(() => {
       return Promise.resolve()
     }),
+  }
+})
+
+vi.mock('@/core/mask/areas', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskAreas>()
+
+  return {
+    ...actual,
+    migrateMaskDraft: (value: unknown) => {
+      return value as MaskDoc | null
+    },
+    maskAreaNumber: () => {
+      return 1
+    },
+    maskRefUsages: (doc: MaskDoc) => {
+      const counts = new Map<string, number>()
+
+      for (const area of doc.areas) {
+        if (area.refId !== null) {
+          counts.set(area.refId, (counts.get(area.refId) ?? 0) + 1)
+        }
+      }
+
+      return [...counts].map(([refId, count]) => {
+        return { refId, count }
+      })
+    },
+  }
+})
+
+vi.mock('@/core/mask/prompt', () => {
+  return {
+    areaPromptLine: () => {
+      return ''
+    },
+    buildMaskPrompt: ({ userText }: { userText: string }) => {
+      return { prompt: userText, areaLines: [] }
+    },
   }
 })
 
@@ -96,14 +136,31 @@ describe('useImageSubmit', () => {
 
     expect(useImageGeneratorStore.getState().prompt).toBe('a cat')
   })
+})
 
+describe('useImageSubmit with a mask', () => {
   it('sends the mask set when mask mode is on', async () => {
     useImageGeneratorStore.setState({
       presetId: SEEDREAM_5_FLASH.id,
       prompt: 'a cat',
       references: [],
       maskPrimaryImageId: 'primary',
-      maskRefIds: ['extra'],
+      maskDoc: {
+        schemaVersion: 2,
+        primaryImageId: 'primary',
+        primaryVersionId: null,
+        areas: [
+          {
+            id: 'area-1',
+            shape: 'brush',
+            rect: null,
+            maskFile: 'mask-one',
+            refId: 'extra',
+            refVersionId: null,
+            createdAt: new Date(0).toISOString(),
+          },
+        ],
+      },
       masks: ['data:image/png;base64,AAAA'],
     })
 

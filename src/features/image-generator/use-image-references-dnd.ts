@@ -16,6 +16,7 @@ import { isEqual, isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 import { dragStartSize, moveOrder } from '@/features/generator/references/drag-order'
 
+import { maskRefIdsOf } from './mask-doc'
 import { useImageGeneratorStore } from './store'
 
 /**
@@ -30,11 +31,19 @@ export function useImageReferencesDnd() {
     return !isNil(state.maskPrimaryImageId)
   })
 
-  const references = useImageGeneratorStore((state) => {
-    const list = isMaskMode ? state.maskRefIds : state.references
-
-    return list
+  const storedReferences = useImageGeneratorStore((state) => {
+    return state.references
   })
+
+  const maskDoc = useImageGeneratorStore((state) => {
+    return state.maskDoc
+  })
+
+  let references = storedReferences
+
+  if (isMaskMode) {
+    references = maskRefIdsOf(maskDoc)
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -93,7 +102,7 @@ export function useImageReferencesDnd() {
       }
 
       if (isMaskMode) {
-        useImageGeneratorStore.setState({ maskRefIds: final })
+        useImageGeneratorStore.getState().moveMaskRefs(final)
 
         return
       }

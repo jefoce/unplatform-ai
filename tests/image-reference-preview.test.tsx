@@ -1,14 +1,36 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { isNil } from 'lodash-es'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as MaskAreas from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
 import { ImageReferences } from '@/features/image-generator/ImageReferences'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { closePreview, usePreviewStore } from '@/features/preview/preview-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
 import { upload, uploadsOf } from './helpers/validation-fixtures'
+
+vi.mock('@/core/mask/areas', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskAreas>()
+
+  return {
+    ...actual,
+    maskAreaNumber: () => {
+      return 1
+    },
+    maskRefUsages: (doc: MaskDoc) => {
+      return doc.areas
+        .filter((area) => {
+          return area.refId !== null
+        })
+        .map((area) => {
+          return { refId: area.refId ?? '', count: 1 }
+        })
+    },
+  }
+})
 
 const first = upload('image-1', 'image')
 const second = upload('image-2', 'image')
@@ -18,7 +40,6 @@ beforeEach(() => {
     references: [first.id, second.id],
     uploadsById: uploadsOf(first, second),
     maskPrimaryImageId: null,
-    maskRefIds: [],
   })
 
   useMaskRegionsStore.setState({ regions: [] })
@@ -52,11 +73,30 @@ describe('image reference chip size', () => {
   })
 })
 
+function linkDoc(): MaskDoc {
+  return {
+    schemaVersion: 2,
+    primaryImageId: first.id,
+    primaryVersionId: null,
+    areas: [
+      {
+        id: 'area-1',
+        shape: 'brush',
+        rect: null,
+        maskFile: 'mask-1',
+        refId: second.id,
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      },
+    ],
+  }
+}
+
 describe('mask reference panel', () => {
   it('shows linked refs as a quad instead of separate tiles', () => {
     useImageGeneratorStore.setState({
       maskPrimaryImageId: first.id,
-      maskRefIds: [second.id],
+      maskDoc: linkDoc(),
     })
 
     useMaskRegionsStore.setState({

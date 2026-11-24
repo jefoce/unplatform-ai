@@ -1,5 +1,6 @@
 'use client'
 
+import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset, imageMaskRefMax } from './preset'
 import { useImageGeneratorStore } from './store'
 
@@ -11,10 +12,11 @@ export function ImageMaskRefCount() {
     return state.presetId
   })
 
-  const count = useImageGeneratorStore((state) => {
-    return state.maskRefIds.length
+  const doc = useImageGeneratorStore((state) => {
+    return state.maskDoc
   })
 
+  const count = maskRefIdsOf(doc).length
   const max = imageMaskRefMax(currentImagePreset(presetId))
 
   return (

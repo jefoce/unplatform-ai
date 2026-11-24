@@ -6,6 +6,7 @@ import { SortableReference } from '@/features/generator/references/SortableRefer
 import { type ActionKey, openPreview } from '@/features/preview/preview-store'
 
 import { openImageReplacePicker } from './image-picker'
+import { maskRefIdsOf } from './mask-doc'
 import { useImageGeneratorStore } from './store'
 
 function availablePreviewActions(): ActionKey[] {
@@ -29,11 +30,19 @@ interface ImageReferenceItemProps {
 export function ImageReferenceItem(props: ImageReferenceItemProps) {
   const { id, upload, isUploadsLoading, isMaskExtra = false } = props
 
-  const references = useImageGeneratorStore((state) => {
-    const list = isMaskExtra ? state.maskRefIds : state.references
-
-    return list
+  const storedReferences = useImageGeneratorStore((state) => {
+    return state.references
   })
+
+  const maskDoc = useImageGeneratorStore((state) => {
+    return state.maskDoc
+  })
+
+  let references = storedReferences
+
+  if (isMaskExtra) {
+    references = maskRefIdsOf(maskDoc)
+  }
 
   const uploadsById = useImageGeneratorStore((state) => {
     return state.uploadsById
