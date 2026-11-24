@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { useSWRConfig } from 'swr'
 
+import { maskBounds } from '@/core/tools/mask/masks'
 import { requestMaskApply } from '@/features/shared/mask-apply-request'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
@@ -48,6 +49,10 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
 
     const recordId = target.recordId
 
+    const rects = masks.map((mask) => {
+      return maskBounds({ mask, width: target.width, height: target.height })
+    })
+
     void save()
       .then(async () => {
         if (!isNil(recordId)) {
@@ -62,7 +67,7 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
         )
       })
       .then((pngs) => {
-        requestMaskApply(pngs)
+        requestMaskApply(pngs, rects)
         closeMaskEditor()
       })
       .catch((error: unknown) => {

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
+import type { MaskAreaRect } from '@/core/mask/areas'
 import { findImagePreset } from '@/core/presets/image'
 import { type ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -102,7 +103,9 @@ export async function submitImageDraft(): Promise<void> {
       masks: [...(input.masks ?? [])],
     })
 
-    const problems = validateImageInput(preset, input)
+    // The submit body carries mask refs and regions, never the stored area doc.
+    const submit = imageInputFromState(useImageGeneratorStore.getState())
+    const problems = validateImageInput(preset, submit)
 
     if (problems.length > 0) {
       const [message = 'Invalid input'] = problems.map(issueText)
@@ -114,7 +117,7 @@ export async function submitImageDraft(): Promise<void> {
 
     requestNotifications()
 
-    await createImage(input)
+    await createImage(submit)
     const message = input.count > 1 ? `Generating ${input.count} images` : 'Generating image'
 
     toast.success(message)
@@ -124,11 +127,14 @@ export async function submitImageDraft(): Promise<void> {
   }
 }
 
-async function persistMaskSet(masks: string[]): Promise<void> {
+async function persistMaskSet(
+  masks: string[],
+  rects: readonly (MaskAreaRect | null)[],
+): Promise<void> {
   const previous = useImageGeneratorStore.getState().maskDoc
   const files = await saveMaskFiles(masks)
 
-  useImageGeneratorStore.getState().setMasks([...masks], files)
+  useImageGeneratorStore.getState().setMasks({ masks: [...masks], files, rects })
   discardMaskFiles(previous)
 }
 
@@ -136,9 +142,12 @@ async function persistMaskSet(masks: string[]): Promise<void> {
  * Stores the applied editor masks as the prompt box MASK ref.
  * The prompt box Generate button is the only run path.
  */
-export async function storeMaskGeneration(masks: string[]): Promise<void> {
+export async function storeMaskGeneration(
+  masks: string[],
+  rects: readonly (MaskAreaRect | null)[],
+): Promise<void> {
   try {
-    await persistMaskSet(masks)
+    await persistMaskSet(masks, rects)
   } catch (error) {
     toastError(error)
   }

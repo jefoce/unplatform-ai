@@ -39,10 +39,11 @@ interface AreaForFileParams {
   doc: MaskDoc
   file: string
   region: MaskRegion | undefined
+  rect: MaskAreaRect | null | undefined
 }
 
 function areaForFile(params: AreaForFileParams): MaskArea {
-  const { doc, file, region } = params
+  const { doc, file, region, rect } = params
 
   const existing = doc.areas.find((entry) => {
     return entry.maskFile === file
@@ -53,7 +54,7 @@ function areaForFile(params: AreaForFileParams): MaskArea {
   return {
     id: file,
     shape: 'brush',
-    rect: areaRect(existing),
+    rect: rect ?? areaRect(existing),
     maskFile: file,
     refId: areaRefId(existing, regionRefId),
     refVersionId: existing?.refVersionId ?? null,
@@ -85,16 +86,17 @@ interface DocWithFilesParams {
   doc: MaskDoc
   files: string[]
   regions: readonly MaskRegion[]
+  rects?: readonly (MaskAreaRect | null)[]
 }
 
 /**
  * Rebuilds the areas for freshly stored files, keeping the editor region links.
  */
 export function docWithFiles(params: DocWithFilesParams): MaskDoc {
-  const { doc, files, regions } = params
+  const { doc, files, regions, rects } = params
 
   const areas = files.map((file, offset) => {
-    return areaForFile({ doc, file, region: regions[offset] })
+    return areaForFile({ doc, file, region: regions[offset], rect: rects?.[offset] })
   })
 
   return { ...doc, areas }

@@ -3,6 +3,7 @@ import 'server-only'
 import { MASK_GUIDE_FEATHER_MIN_PX } from '@/core/constants'
 import type { MaskAreaRect } from '@/core/mask/areas'
 import { featherMask } from '@/core/tools/mask/mask-ops'
+import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
@@ -92,35 +93,14 @@ export async function maskAreaRect(png: Buffer): Promise<MaskAreaRect> {
     return sharp(png, SHARP_INPUT_OPTIONS).greyscale().raw().toBuffer({ resolveWithObject: true })
   })
 
-  const { width, height } = info
-  let minX = width
-  let minY = height
-  let maxX = -1
-  let maxY = -1
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if ((data[y * width + x] ?? 0) === 0) {
-        continue
-      }
-
-      minX = Math.min(minX, x)
-      minY = Math.min(minY, y)
-      maxX = Math.max(maxX, x)
-      maxY = Math.max(maxY, y)
+  return (
+    maskBounds({ mask: data, width: info.width, height: info.height }) ?? {
+      x: 0,
+      y: 0,
+      w: 1,
+      h: 1,
     }
-  }
-
-  if (maxX < 0) {
-    return { x: 0, y: 0, w: 1, h: 1 }
-  }
-
-  return {
-    x: minX / width,
-    y: minY / height,
-    w: (maxX - minX + 1) / width,
-    h: (maxY - minY + 1) / height,
-  }
+  )
 }
 
 /**

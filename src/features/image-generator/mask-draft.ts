@@ -56,24 +56,24 @@ export async function restoreMaskDraft(): Promise<void> {
         `[unplatform-ai] Dropped ${String(missing.length)} mask area files that are missing`,
       )
 
-      useImageGeneratorStore.getState().setMasks(
-        found.map((entry) => {
+      useImageGeneratorStore.getState().setMasks({
+        masks: found.map((entry) => {
           return entry.png ?? ''
         }),
-        found.map((entry) => {
+        files: found.map((entry) => {
           return entry.id
         }),
-      )
+      })
 
       return
     }
 
-    useImageGeneratorStore.getState().setMasks(
-      loaded.map((entry) => {
+    useImageGeneratorStore.getState().setMasks({
+      masks: loaded.map((entry) => {
         return entry.png ?? ''
       }),
       files,
-    )
+    })
   } catch (error) {
     toastError(error)
   }

@@ -2,9 +2,12 @@
 
 import { create } from 'zustand'
 
+import type { MaskAreaRect } from '@/core/mask/areas'
+
 interface MaskApplyRequestStore {
   masks: string[] | null
-  open: (masks: string[]) => void
+  rects: (MaskAreaRect | null)[] | null
+  open: (masks: string[], rects: (MaskAreaRect | null)[]) => void
   clear: () => void
 }
 
@@ -14,11 +17,12 @@ interface MaskApplyRequestStore {
 export const useMaskApplyRequestStore = create<MaskApplyRequestStore>((set) => {
   return {
     masks: null,
-    open: (masks) => {
-      set({ masks })
+    rects: null,
+    open: (masks, rects) => {
+      set({ masks, rects })
     },
     clear: () => {
-      set({ masks: null })
+      set({ masks: null, rects: null })
     },
   }
 })
@@ -26,8 +30,8 @@ export const useMaskApplyRequestStore = create<MaskApplyRequestStore>((set) => {
 /**
  * Queues one applied mask set for the prompt box MASK ref.
  */
-export function requestMaskApply(masks: string[]): void {
-  useMaskApplyRequestStore.getState().open(masks)
+export function requestMaskApply(masks: string[], rects: (MaskAreaRect | null)[]): void {
+  useMaskApplyRequestStore.getState().open(masks, rects)
 }
 
 /**

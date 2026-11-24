@@ -205,8 +205,14 @@ export async function prepareMaskImages(
   params: PrepareMaskImagesParams,
 ): Promise<PreparedMaskImages> {
   const { input, preset, referenceIds, references } = params
-  const transport = maskTransportOf(input, preset)
   const primaryId = input.maskPrimaryImageId
+
+  // No mask primary means a plain reference submit. The prompt stays as typed.
+  if (isNil(primaryId)) {
+    return { prompt: input.prompt, masks: [] }
+  }
+
+  const transport = maskTransportOf(input, preset)
 
   const sources = await maskAreaSources({
     input,

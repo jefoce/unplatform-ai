@@ -5,7 +5,12 @@ import { toast } from 'sonner'
 import type { StoreApi } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
-import { MASK_DRAFT_SCHEMA_VERSION, type MaskArea, type MaskDoc } from '@/core/mask/areas'
+import {
+  MASK_DRAFT_SCHEMA_VERSION,
+  type MaskArea,
+  type MaskAreaRect,
+  type MaskDoc,
+} from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -22,7 +27,13 @@ export interface MaskActions {
   removeMaskRef: (id: string) => void
   moveMaskRefs: (order: string[]) => void
   dropMissingReferences: (ids: string[]) => void
-  setMasks: (masks: string[], files: string[]) => void
+  setMasks: (params: SetMasksParams) => void
+}
+
+interface SetMasksParams {
+  masks: string[]
+  files: string[]
+  rects?: readonly (MaskAreaRect | null)[]
 }
 
 interface MaskState extends MaskActions {
@@ -114,12 +125,13 @@ function createMaskDraftActions(
 
       set(cleared)
     },
-    setMasks: (masks, files) => {
+    setMasks: (params) => {
+      const { masks, files, rects } = params
       const state = get()
       const preset = currentImagePreset(state.presetId)
       const regions = useMaskRegionsStore.getState().regions
       const base = state.maskDoc ?? emptyMaskDoc(state.maskPrimaryImageId ?? '')
-      const doc = docWithFiles({ doc: base, files, regions })
+      const doc = docWithFiles({ doc: base, files, regions, rects })
 
       set({
         maskDoc: doc,

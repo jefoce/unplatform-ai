@@ -18,12 +18,16 @@ export function useMaskApplyRequest(): void {
     return state.masks
   })
 
+  const rects = useMaskApplyRequestStore((state) => {
+    return state.rects
+  })
+
   useEffect(() => {
-    if (isNil(masks)) {
+    if (isNil(masks) || isNil(rects)) {
       return
     }
 
     clearMaskApplyRequest()
-    void storeMaskGeneration(masks)
-  }, [masks])
+    void storeMaskGeneration(masks, rects)
+  }, [masks, rects])
 }
