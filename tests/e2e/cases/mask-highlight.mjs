@@ -64,6 +64,7 @@ async function openMaskEditor(context) {
 async function maskHighlightCase(context) {
   const { driver, server } = context
   const { record } = await openMaskEditor(context)
+  await driver.captureScreenshot('D2-toolbar')
 
   try {
     await driver.evaluate(`(() => {

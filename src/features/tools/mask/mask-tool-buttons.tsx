@@ -3,6 +3,7 @@
 import { Circle, Eraser, Hand, Paintbrush, Scan, Square } from 'lucide-react'
 
 import { Button } from '@/ui/Button'
+import { Tooltip } from '@/ui/Tooltip'
 
 import type { MaskEditTool } from './mask-editor-types'
 
@@ -15,16 +16,17 @@ interface MaskToolButtonsProps {
 interface ToolButtonEntry {
   tool: MaskEditTool
   label: string
+  key: string
   icon: typeof Scan
 }
 
 const TOOL_BUTTONS = [
-  { tool: 'segment', label: 'Segment', icon: Scan },
-  { tool: 'brush', label: 'Brush', icon: Paintbrush },
-  { tool: 'circle', label: 'Circle', icon: Circle },
-  { tool: 'rectangle', label: 'Rectangle', icon: Square },
-  { tool: 'erase', label: 'Erase', icon: Eraser },
-  { tool: 'hand', label: 'Hand', icon: Hand },
+  { tool: 'brush', label: 'Brush', key: 'B', icon: Paintbrush },
+  { tool: 'circle', label: 'Circle', key: 'O', icon: Circle },
+  { tool: 'rectangle', label: 'Rectangle', key: 'R', icon: Square },
+  { tool: 'erase', label: 'Erase', key: 'E', icon: Eraser },
+  { tool: 'hand', label: 'Hand', key: 'H', icon: Hand },
+  { tool: 'segment', label: 'Segment', key: 'S', icon: Scan },
 ] as const satisfies readonly ToolButtonEntry[]
 
 export function MaskToolButtons(props: MaskToolButtonsProps) {
@@ -45,16 +47,17 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
         }
 
         return (
-          <Button
-            key={entry.tool}
-            size="sm"
-            variant={variant}
-            aria-pressed={entry.tool === tool}
-            onClick={handleSelect}
-          >
-            <Icon size={14} aria-hidden />
-            {entry.label}
-          </Button>
+          <Tooltip key={entry.tool} content={`${entry.label} (${entry.key})`}>
+            <Button
+              size="sm"
+              variant={variant}
+              aria-label={entry.label}
+              aria-pressed={entry.tool === tool}
+              onClick={handleSelect}
+            >
+              <Icon size={14} aria-hidden />
+            </Button>
+          </Tooltip>
         )
       })}
     </div>
