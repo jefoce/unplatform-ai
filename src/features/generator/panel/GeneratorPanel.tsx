@@ -157,7 +157,7 @@ export function GeneratorPanel() {
         <ModelPicker />
         <SettingsRow />
       </div>
-      <div className="px-4 py-3">
+      <div className="px-2 py-3">
         <GenerateButton
           onGenerate={handleSubmit}
           isGenerating={isGenerating}
