@@ -30,7 +30,7 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
-import { resolveSource, rootVersion } from '../source'
+import { resolveToolSource, rootVersion } from '../source'
 import { type MattingExecutor, removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
 import { createMattingSessionExecutor, ModelMissingError } from './session'
@@ -111,7 +111,11 @@ export async function runRemoveBackgroundTool(
   }
 
   try {
-    const source = await resolveSource(record.source)
+    const source = await resolveToolSource({
+      record,
+      fromVersionId: record.fromVersionId ?? null,
+    })
+
     const stack = await readEditStack(source.recordId)
     let root: EditVersion | null = null
 

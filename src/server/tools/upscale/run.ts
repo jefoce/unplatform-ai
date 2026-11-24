@@ -8,8 +8,7 @@ import { isNil } from 'lodash-es'
 
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
-import type { ToolOutput, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolOutput } from '@/core/schemas/tool-record'
 import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
 import { modelMissingError } from '@/core/tools/tool-types'
 
@@ -17,96 +16,17 @@ import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { readEditStack } from '../../repos/edit-stacks'
-import { imageOutputFile, loadImage } from '../../repos/images'
 import { loadTool, updateTool } from '../../repos/tools'
+import { resolveToolSource, type SourceImage } from '../source'
 import { type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
 import { createRealEsrExecutor, ModelMissingError } from './realesr'
 
 export interface RunUpscaleParams {
   id: string
-}
-
-interface SourceImage {
-  recordId: string
-  file: string
-  ref: string
-  width: number
-  height: number
-  hasAlpha: boolean
-}
-
-interface SavedOutputParams {
-  outputs: ImageOutput[]
-  outputId: string | undefined
-}
-
-function isRecordSource(source: ToolSource): source is ToolRecordSource {
-  return 'recordKind' in source
-}
-
-function findSavedOutput(params: SavedOutputParams): ImageSavedOutput {
-  const { outputs, outputId } = params
-
-  const saved = outputs.filter((output): output is ImageSavedOutput => {
-    return output.status === 'saved'
-  })
-
-  let found: ImageSavedOutput | undefined
-
-  if (isNil(outputId)) {
-    found = saved[0]
-  } else {
-    found = saved.find((output) => {
-      return output.id === outputId
-    })
-  }
-
-  if (isNil(found)) {
-    throw new HttpError(404, 'Saved image not found')
-  }
-
-  return found
-}
-
-async function resolveSource(source: ToolSource): Promise<SourceImage> {
-  if (!isRecordSource(source)) {
-    throw new HttpError(400, 'Upscale works on history images only')
-  }
-
-  if (source.recordKind !== 'image') {
-    throw new HttpError(400, 'Upscale works on images only')
-  }
-
-  const record = await loadImage(source.recordId)
-
-  if (isNil(record)) {
-    throw new HttpError(404, 'Record not found')
-  }
-
-  const output = findSavedOutput({ outputs: record.outputs, outputId: source.outputId })
-  const file = imageOutputFile(output)
-
-  if (isNil(file)) {
-    throw new HttpError(404, 'Saved image file not found')
-  }
-
-  const metadata = await sharpQueue.run(() => {
-    return sharp(file, SHARP_INPUT_OPTIONS).metadata()
-  })
-
-  return {
-    recordId: record.id,
-    file,
-    ref: `images/${path.basename(output.file)}`,
-    width: output.width,
-    height: output.height,
-    hasAlpha: metadata.hasAlpha ?? false,
-  }
 }
 
 function rootVersion(source: SourceImage): EditVersion {
@@ -191,7 +111,12 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
   }
 
   try {
-    const source = await resolveSource(record.source)
+    const source = await resolveToolSource({
+      record,
+      fromVersionId: record.fromVersionId ?? null,
+      action: 'Upscale',
+    })
+
     const stack = await readEditStack(source.recordId)
     let root: EditVersion | null = null
 

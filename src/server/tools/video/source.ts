@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
@@ -150,4 +150,58 @@ export async function resolveSource(source: ToolSource): Promise<SourceVideo> {
   }
 
   return resolveVersion({ record, version })
+}
+
+interface ResolveToolSourceParams {
+  record: ToolRecord
+  fromVersionId: string | null
+}
+
+/**
+ * Reads the selected version, then the stack cover, then the record output.
+ * An unknown explicit version fails instead of falling back.
+ */
+export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceVideo> {
+  const { record, fromVersionId } = params
+  const source = record.source
+
+  if (!isRecordSource(source)) {
+    throw new HttpError(400, 'Video tools work on history videos only')
+  }
+
+  if (source.recordKind !== 'video') {
+    throw new HttpError(400, 'Video tools work on videos only')
+  }
+
+  const generation = await loadGeneration(source.recordId)
+
+  if (isNil(generation)) {
+    throw new HttpError(404, 'Record not found')
+  }
+
+  const stack = await readEditStack(generation.id)
+
+  if (!isNil(fromVersionId)) {
+    const version = stack?.versions.find((entry) => {
+      return entry.id === fromVersionId && entry.status === 'completed'
+    })
+
+    if (isNil(version)) {
+      throw new HttpError(400, 'This version no longer exists.')
+    }
+
+    return resolveVersion({ record: generation, version })
+  }
+
+  if (!isNil(stack)) {
+    const cover = stack.versions.find((entry) => {
+      return entry.id === stack.coverId && entry.status === 'completed'
+    })
+
+    if (!isNil(cover)) {
+      return resolveVersion({ record: generation, version: cover })
+    }
+  }
+
+  return resolveSource(source)
 }

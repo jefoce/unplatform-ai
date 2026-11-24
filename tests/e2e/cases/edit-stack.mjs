@@ -50,9 +50,10 @@ async function seedStack(server) {
   const dir = path.join(server.storageRoot, 'edits', record.id)
   const secondFile = `${secondId}.png`
   const thirdFile = `${thirdId}.png`
+  const secondSize = { width: output.width * 2, height: output.height * 2 }
 
   await fs.mkdir(dir, { recursive: true })
-  await solidPng(path.join(dir, secondFile), output, { r: 255, g: 0, b: 0 })
+  await solidPng(path.join(dir, secondFile), secondSize, { r: 255, g: 0, b: 0 })
   await solidPng(path.join(dir, thirdFile), output, { r: 0, g: 0, b: 255 })
 
   const stack = {
@@ -72,8 +73,8 @@ async function seedStack(server) {
         parentId: rootId,
         label: 'Upscale 4x',
         file: `edits/${record.id}/${secondFile}`,
-        width: output.width,
-        height: output.height,
+        width: secondSize.width,
+        height: secondSize.height,
       }),
       version({
         id: thirdId,
@@ -95,7 +96,64 @@ async function seedStack(server) {
     body: JSON.stringify({ coverId: secondId }),
   })
 
-  return { record, output, rootId, secondId, thirdId }
+  return { record, output, rootId, secondId, thirdId, secondSize }
+}
+
+const TOOL_POLL_MS = 250
+
+async function runToolOnVersion(server, seeded) {
+  const tool = await server.api('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify({
+      role: 'remove_background',
+      engine: 'builtin',
+      source: { recordKind: 'image', recordId: seeded.record.id, outputId: seeded.output.id },
+      fromVersionId: seeded.secondId,
+      inputs: { edge: 'soft' },
+    }),
+  })
+  const deadline = Date.now() + WAIT_MS
+  let current = tool
+
+  while (current.status !== 'completed' && current.status !== 'failed') {
+    if (Date.now() > deadline) {
+      throw new Error(`The tool did not finish: ${JSON.stringify(current)}`)
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, TOOL_POLL_MS)
+    })
+
+    current = await server.api(`/api/tools/${tool.id}`)
+  }
+
+  if (current.status !== 'completed') {
+    throw new Error(`The tool failed: ${JSON.stringify(current)}`)
+  }
+
+  return tool.id
+}
+
+async function assertToolInputSize(server, seeded) {
+  const toolId = await runToolOnVersion(server, seeded)
+  const stack = await server.api(`/api/edits/${seeded.record.id}`)
+  const version = stack.versions.find((entry) => {
+    return entry.toolId === toolId
+  })
+
+  if (version === undefined) {
+    throw new Error('The tool wrote no version')
+  }
+
+  if (version.width !== seeded.secondSize.width || version.height !== seeded.secondSize.height) {
+    throw new Error(
+      `The tool input size ${String(version.width)}x${String(version.height)} is not V2 ${String(seeded.secondSize.width)}x${String(seeded.secondSize.height)}`,
+    )
+  }
+
+  if (version.parentId !== seeded.secondId) {
+    throw new Error(`The tool parent is ${String(version.parentId)}, not V2`)
+  }
 }
 
 async function editStack(context) {
@@ -255,8 +313,10 @@ async function editStack(context) {
       'the detached card',
     )
 
+    await assertToolInputSize(server, seeded)
+
     console.log(
-      `edit-stack ${String(width)}: badge, cover, export, detach and blurred thumbs passed`,
+      `edit-stack ${String(width)}: badge, cover, export, detach, blurred thumbs and V2 tool input passed`,
     )
   } finally {
     await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)

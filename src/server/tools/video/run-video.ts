@@ -32,7 +32,7 @@ import {
   type ToolPlan,
   versionLabel,
 } from './pipeline'
-import { resolveSource, rootVersion } from './source'
+import { resolveToolSource, rootVersion } from './source'
 import { publishVersion } from './version'
 
 export interface RunVideoToolParams {
@@ -170,7 +170,11 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
   const isMock = isVideoToolMockMode()
 
   try {
-    const source = await resolveSource(record.source)
+    const source = await resolveToolSource({
+      record,
+      fromVersionId: record.fromVersionId ?? null,
+    })
+
     const stack = await readEditStack(source.recordId)
     const mode = await readMode(plan, isMock)
     let root: EditVersion | null = null
