@@ -143,6 +143,11 @@ export const DEPTH_SESSION_IDLE_MS = 5 * 60_000
 export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
 
 /**
+ * Drop the depth session after this idle window.
+ */
+export const BLUR_SESSION_IDLE_MS = 5 * 60_000
+
+/**
  * Version depth after which the edit strip flattens its branches.
  * Depth 1 is the original. Depth 3 rows render at the root with a note.
  */

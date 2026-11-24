@@ -33,6 +33,8 @@ interface InferInput {
   height: number
   data: Uint8Array
   mask?: Uint8Array
+  size?: number
+  multipleOf?: number
 }
 
 interface InferOutput {
@@ -94,6 +96,8 @@ function postInput(params: PostParams): void {
     kind: input.kind,
     width: input.width,
     height: input.height,
+    size: input.size,
+    multipleOf: input.multipleOf,
     data: bytes.buffer,
   }
 
