@@ -21,6 +21,7 @@ import { maskGuideCases } from './cases/mask-guide.mjs'
 import { maskModeCases } from './cases/mask-mode.mjs'
 import { mattingCases } from './cases/matting.mjs'
 import { menuCases } from './cases/menu.mjs'
+import { missingImageCases } from './cases/missing-image.mjs'
 import { modelsCases } from './cases/models.mjs'
 import { motionCases } from './cases/motion.mjs'
 import { panelTabCases } from './cases/panel-tabs.mjs'
@@ -82,6 +83,7 @@ const CASES = [
   ...promptCases,
   ...layoutCases,
   ...menuCases,
+  ...missingImageCases,
   ...modelsCases,
   ...motionCases,
   ...panelTabCases,

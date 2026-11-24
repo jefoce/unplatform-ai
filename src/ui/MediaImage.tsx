@@ -1,9 +1,12 @@
 'use client'
 
-import { type SyntheticEvent, useEffect, useRef, useState } from 'react'
-import { isFunction, isNil } from 'lodash-es'
+import { type CSSProperties, type SyntheticEvent, useEffect, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
+
+import { MediaPlaceholder } from './MediaPlaceholder'
+import { useImageSource } from './use-image-source'
 
 type ImageFit = 'contain' | 'cover'
 
@@ -19,63 +22,57 @@ const FIT_CLASSES = {
   cover: 'object-cover',
 } satisfies Record<ImageFit, string>
 
-/** Full image, faded in once the browser decodes it. */
+/**
+ * Full image over a neutral cover, faded in once the browser loads it.
+ */
 export function MediaImage(props: MediaImageProps) {
   const { src, alt, fit } = props
+  const { imageSrc, isLoaded, isFailed, handleLoad, handleError } = useImageSource(src)
   const imageRef = useRef<HTMLImageElement>(null)
-  const [decodedSrc, setDecodedSrc] = useState<string>()
-  const isDecoded = decodedSrc === src
   const fitClass = FIT_CLASSES[fit]
-  const imageFade = { 'opacity-0': !isDecoded, 'opacity-100': isDecoded }
+  let fade: CSSProperties | undefined
+
+  if (!isLoaded) {
+    fade = { opacity: 0 }
+  }
 
   useEffect(() => {
     const image = imageRef.current
 
-    if (isNil(image)) {
+    if (isLoaded || isNil(image) || !image.complete || image.naturalWidth === 0) {
       return
     }
 
-    let isActive = true
+    handleLoad()
+  }, [handleLoad, imageSrc, isLoaded])
 
-    const markDecoded = () => {
-      if (isActive) {
-        setDecodedSrc(src)
-      }
-    }
+  if (isFailed) {
+    return <MediaPlaceholder kind="image" isFailed />
+  }
 
-    if (isFunction(image.decode)) {
-      image.decode().then(markDecoded, markDecoded)
-
-      return () => {
-        isActive = false
-      }
-    }
-
-    if (image.complete) {
-      markDecoded()
-    } else {
-      image.addEventListener('load', markDecoded, { once: true })
-    }
-
-    return () => {
-      isActive = false
-    }
-  }, [src])
+  const handleLoadEvent = (event: SyntheticEvent<HTMLImageElement>) => {
+    handleLoad()
+    props.onLoad?.(event)
+  }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- full original, not a thumb
-    <img
-      ref={imageRef}
-      src={src}
-      alt={alt}
-      draggable={false}
-      decoding="async"
-      className={cn(
-        'absolute inset-0 size-full rounded-[inherit] transition-opacity duration-150',
-        fitClass,
-        imageFade,
-      )}
-      onLoad={props.onLoad}
-    />
+    <>
+      <MediaPlaceholder kind="image" isFailed={false} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- full original, not a thumb */}
+      <img
+        ref={imageRef}
+        src={imageSrc}
+        alt={alt}
+        draggable={false}
+        decoding="async"
+        style={fade}
+        className={cn(
+          'absolute inset-0 size-full rounded-[inherit] transition-opacity duration-150',
+          fitClass,
+        )}
+        onLoad={handleLoadEvent}
+        onError={handleError}
+      />
+    </>
   )
 }

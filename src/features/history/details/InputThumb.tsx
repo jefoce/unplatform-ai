@@ -86,7 +86,6 @@ export function InputThumb(props: InputThumbProps) {
             alt=""
             loading="lazy"
             decoding="async"
-            placeholder={initialBadge}
             className="size-full rounded-[inherit] bg-black/40 object-cover"
           />
         )}

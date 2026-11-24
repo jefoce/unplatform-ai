@@ -50,7 +50,7 @@ describe('mask linked refs', () => {
     expect(quarters).toHaveLength(2)
 
     for (const quarter of quarters) {
-      const overlay = quarter.querySelector('span')
+      const overlay = quarter.querySelector('[class~="bg-black/50"]')
 
       expect(quarter.className).toContain('group/quarter')
       expect(quarter.querySelector('svg')).toBeTruthy()
