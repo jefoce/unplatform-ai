@@ -15,18 +15,44 @@ import {
 } from '@/features/media-picker/picker/store'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
+import { platform } from '@/lib/platform'
 
+import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset, imageMaskRefMax, isImageMaskCapable } from './preset'
 import { useImageGeneratorStore } from './store'
 
+const REPLACE_MASK_MESSAGE =
+  'Replace the current mask? Its areas, references and prompt will be cleared.'
+
+/**
+ * Sets the mask image, asking first when one is already active.
+ */
+export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Promise<boolean> {
+  const state = useImageGeneratorStore.getState()
+
+  if (!isNil(state.maskPrimaryImageId) && state.maskPrimaryImageId !== item.id) {
+    const isReplaced = await platform.confirm(REPLACE_MASK_MESSAGE)
+
+    if (!isReplaced) {
+      return false
+    }
+  }
+
+  useImageGeneratorStore.getState().setMaskPrimary(item, recordId)
+
+  return true
+}
+
 function useMaskRefIds(): string[] {
-  return useImageGeneratorStore((state) => {
-    return state.maskRefIds
+  const doc = useImageGeneratorStore((state) => {
+    return state.maskDoc
   })
+
+  return maskRefIdsOf(doc)
 }
 
 function getMaskRefIds(): string[] {
-  return useImageGeneratorStore.getState().maskRefIds
+  return maskRefIdsOf(useImageGeneratorStore.getState().maskDoc)
 }
 
 function useUploadsById(): UploadsById {
@@ -44,8 +70,8 @@ function maskRefCanAdd(item: PickerCandidate): string | null {
   return referenceBlockReason({
     kind: item.kind,
     max: kindMax,
-    room: max - state.maskRefIds.length,
-    isAttached: state.maskRefIds.includes(item.id),
+    room: max - maskRefIdsOf(state.maskDoc).length,
+    isAttached: maskRefIdsOf(state.maskDoc).includes(item.id),
     isImageOnly: true,
   })
 }
@@ -53,7 +79,7 @@ function maskRefCanAdd(item: PickerCandidate): string | null {
 function toggleMaskRef(item: UploadItem): void {
   const state = useImageGeneratorStore.getState()
 
-  if (state.maskRefIds.includes(item.id)) {
+  if (maskRefIdsOf(state.maskDoc).includes(item.id)) {
     state.removeMaskRef(item.id)
 
     return
@@ -78,7 +104,7 @@ function canAddMaskOutput(candidate: PickerOutputCandidate): string | null {
   return referenceBlockReason({
     kind: candidate.recordKind,
     max,
-    room: max - state.maskRefIds.length,
+    room: max - maskRefIdsOf(state.maskDoc).length,
     isImageOnly: true,
   })
 }
@@ -111,7 +137,7 @@ async function addMaskOutput(candidate: PickerOutputCandidate): Promise<void> {
     const blocked = referenceBlockReason({
       kind: 'image',
       max,
-      room: max - state.maskRefIds.length,
+      room: max - maskRefIdsOf(state.maskDoc).length,
       isImageOnly: true,
     })
 
@@ -170,8 +196,11 @@ async function addMaskPrimaryOutput(candidate: PickerOutputCandidate): Promise<v
       outputId: candidate.outputId,
     })
 
-    useImageGeneratorStore.getState().setMaskPrimary(upload, candidate.recordId)
-    useMediaPickerStore.getState().setOutputUpload(key, upload.id)
+    const isChosen = await chooseMaskPrimary(upload, candidate.recordId)
+
+    if (isChosen) {
+      useMediaPickerStore.getState().setOutputUpload(key, upload.id)
+    }
   } catch (error) {
     toastError(error)
   } finally {
@@ -201,7 +230,7 @@ export function openMaskPrimaryPicker(): void {
     mode: {
       kind: 'pick',
       onPick: (item) => {
-        useImageGeneratorStore.getState().setMaskPrimary(item)
+        void chooseMaskPrimary(item)
       },
     },
     output: {

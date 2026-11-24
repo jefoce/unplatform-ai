@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { type MaskDoc, MaskDocSchema } from '@/core/mask/areas'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
@@ -15,29 +16,34 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
 import { createDraftStore } from '@/lib/create-draft-store'
 
-import { clampImageCount, imageDefaults, imageDraftForPreset } from './image-draft'
-import { currentImagePreset, imageReferenceMax } from './preset'
 import {
-  createMaskActions,
-  discardMaskFiles,
-  EMPTY_MASK_FILES,
-  type MaskActions,
-} from './store-mask-actions'
+  clampImageCount,
+  imageDefaults,
+  imageDraftForPreset,
+  migrateImageDraft,
+} from './image-draft'
+import { discardMaskFiles } from './mask-doc'
+import { currentImagePreset, imageReferenceMax } from './preset'
+import { createMaskActions, type MaskActions } from './store-mask-actions'
 import { clampReferences } from './store-references'
 
-const ImageDraftSchema = ImageInputSchema.extend({
+const ImageDraftSchema = ImageInputSchema.omit({ maskRefIds: true }).extend({
   maskPrimaryImageId: z.string().nullable().default(null),
-  maskRefIds: z.array(z.string()).default([]),
-  maskFiles: z.array(z.string()).default([]),
+  maskDoc: MaskDocSchema.nullable().default(null),
   modelTitle: z.string().nullable().default(null),
   modelBadge: z.string().nullable().default(null),
   modelIcon: z.enum(PRESET_ICONS).default('sparkles'),
 })
 
-type ImageDraft = z.infer<typeof ImageDraftSchema>
+interface MaskDocField {
+  maskDoc: MaskDoc | null
+}
+
+type ImageDraft = Omit<z.infer<typeof ImageDraftSchema>, 'maskDoc'> & MaskDocField
 
 interface ImageGeneratorState extends ImageDraft, MaskActions {
   masks: string[]
+  maskSavedPrompt: string | null
   uploadsById: UploadsById
   setPreset: (id: string) => void
   rememberModel: (params: RememberModelParams) => void
@@ -64,9 +70,7 @@ const INITIAL: ImageDraft = {
   ...imageDefaults(INITIAL_PRESET),
   references: [],
   maskPrimaryImageId: null,
-  maskRefIds: [],
-  maskFiles: [],
-  masks: [],
+  maskDoc: null,
   modelTitle: null,
   modelBadge: null,
   modelIcon: 'sparkles',
@@ -78,10 +82,12 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
   name: 'unplatform-ai:image-draft',
   version: 1,
   schema: ImageDraftSchema,
+  migrate: migrateImageDraft,
   create: (set, get) => {
     return {
       ...INITIAL,
       masks: [],
+      maskSavedPrompt: null,
       uploadsById: {},
       ...createMaskActions(set, get),
       setPreset: (id) => {
@@ -98,18 +104,24 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
         const previous = get()
         const draft = imageDraftForPreset(previous, preset)
         const hasMask = !isNil(draft.maskPrimaryImageId)
-        const maskFiles = hasMask ? previous.maskFiles : EMPTY_MASK_FILES
 
         if (!hasMask) {
-          discardMaskFiles(previous.maskFiles)
+          discardMaskFiles(previous.maskDoc)
+        }
+
+        let nextMaskDoc: MaskDoc | null = null
+        let nextMasks: string[] = []
+
+        if (hasMask) {
+          nextMaskDoc = draft.maskDoc
+          nextMasks = draft.masks ?? []
         }
 
         set({
           ...draft,
-          maskPrimaryImageId: draft.maskPrimaryImageId ?? null,
-          maskRefIds: draft.maskRefIds ?? [],
-          maskFiles,
-          masks: draft.masks ?? [],
+          maskPrimaryImageId: draft.maskPrimaryImageId,
+          maskDoc: nextMaskDoc,
+          masks: nextMasks,
         })
 
         if (draft.references.length < previous.references.length) {
@@ -244,8 +256,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       background: state.background,
       references: state.references,
       maskPrimaryImageId: state.maskPrimaryImageId,
-      maskRefIds: state.maskRefIds,
-      maskFiles: state.maskFiles,
+      maskDoc: state.maskDoc,
       seed: state.seed,
       modelTitle: state.modelTitle,
       modelBadge: state.modelBadge,

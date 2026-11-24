@@ -1,6 +1,8 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_COUNT_MAX } from '@/core/constants'
+import { isRecord } from '@/core/guards'
+import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
 import type {
   ImageAspectChoice,
   ImageBackground,
@@ -10,6 +12,7 @@ import type {
 } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
+import { docTrimmedToRefs } from './mask-doc'
 import { imageMaskRefMax, imageReferenceMax, isImageMaskCapable } from './preset'
 
 export interface ImageDefaults {
@@ -19,6 +22,10 @@ export interface ImageDefaults {
   quality: ImageQuality | null
   background: ImageBackground | null
   seed: number | null
+}
+
+export interface ImageDraftValues extends ImageGenerationInput {
+  maskDoc: MaskDoc | null
 }
 
 interface KeepOptionParams<T extends string> {
@@ -88,9 +95,9 @@ function maskSourceRecordIdOf(
 }
 
 export function imageDraftForPreset(
-  draft: ImageGenerationInput,
+  draft: ImageDraftValues,
   preset: ImagePreset,
-): ImageGenerationInput {
+): ImageDraftValues {
   const hasAspectRatio = preset.aspectRatios.includes(draft.aspectRatio)
   const aspectRatio = hasAspectRatio ? draft.aspectRatio : preset.defaultAspectRatio
   const isMaskCapable = isImageMaskCapable(preset)
@@ -98,9 +105,14 @@ export function imageDraftForPreset(
   const seed = preset.seed ? draft.seed : null
 
   let maskPrimaryImageId: string | null = null
+  let maskDoc: MaskDoc | null = null
 
   if (isMaskCapable) {
     maskPrimaryImageId = draft.maskPrimaryImageId ?? null
+
+    if (!isNil(draft.maskDoc)) {
+      maskDoc = docTrimmedToRefs(draft.maskDoc, imageMaskRefMax(preset))
+    }
   }
 
   return {
@@ -125,12 +137,33 @@ export function imageDraftForPreset(
     }),
     references: draft.references.slice(0, imageReferenceMax(preset)),
     maskPrimaryImageId,
-    maskRefIds: (draft.maskRefIds ?? []).slice(0, imageMaskRefMax(preset)),
+    maskRefIds: draft.maskRefIds,
+    maskDoc,
     masks: [...(draft.masks ?? [])],
     maskMode: maskModeOf(isMaskCapable, draft.maskMode),
     maskSourceRecordId: maskSourceRecordIdOf(isMaskCapable, draft.maskSourceRecordId),
     seed,
   }
+}
+
+/**
+ * Moves a version 1 draft to an area document.
+ * The stored files become one brush area each, in order, with no refs.
+ */
+export function migrateImageDraft(value: unknown): unknown {
+  if (!isRecord(value) || 'maskDoc' in value) {
+    return value
+  }
+
+  const { maskFiles, ...rest } = value
+
+  let maskDoc: MaskDoc | null = null
+
+  if (!isEmpty(maskFiles)) {
+    maskDoc = migrateMaskDraft(value)
+  }
+
+  return { ...rest, maskDoc }
 }
 
 /**

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { isNil } from 'lodash-es'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as MaskAreas from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
 
 import { upload } from './helpers/validation-fixtures'
 
@@ -20,6 +24,70 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('@/lib/api/masks', () => {
   return mocks
+})
+
+/**
+ * Rebuilds the area document from a stored version 1 draft, as the contract will.
+ */
+function migrateMaskDraft(value: unknown): MaskDoc | null {
+  const state = value as {
+    schemaVersion?: number
+    maskFiles?: string[]
+    maskPrimaryImageId?: string | null
+  }
+
+  if (state.schemaVersion === 2) {
+    return value as MaskDoc
+  }
+
+  const files = state.maskFiles ?? []
+
+  if (files.length === 0 || isNil(state.maskPrimaryImageId)) {
+    return null
+  }
+
+  return {
+    schemaVersion: 2,
+    primaryImageId: state.maskPrimaryImageId,
+    primaryVersionId: null,
+    areas: files.map((maskFile, index) => {
+      return {
+        id: `area-${String(index)}`,
+        shape: 'brush' as const,
+        rect: null,
+        maskFile,
+        refId: null,
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      }
+    }),
+  }
+}
+
+vi.mock('@/core/mask/areas', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskAreas>()
+
+  return {
+    ...actual,
+    migrateMaskDraft,
+    maskAreaNumber: () => {
+      return 1
+    },
+    maskRefUsages: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/core/mask/prompt', () => {
+  return {
+    areaPromptLine: () => {
+      return ''
+    },
+    buildMaskPrompt: ({ userText }: { userText: string }) => {
+      return { prompt: userText, areaLines: [] }
+    },
+  }
 })
 
 vi.mock('sonner', () => {
@@ -87,7 +155,7 @@ afterEach(() => {
 })
 
 describe('mask draft persistence', () => {
-  it('restores the mask ids after a reload and keeps the MASK card', async () => {
+  it('migrates version 1 mask files into brush areas and keeps the MASK card', async () => {
     mocks.loadMaskFiles.mockResolvedValue([MASK_PNG])
     seedDraft()
 
@@ -97,13 +165,19 @@ describe('mask draft persistence', () => {
       expect(store.getState().masks).toEqual([MASK_PNG])
     })
 
-    expect(mocks.loadMaskFiles).toHaveBeenCalledWith(['mask-one'])
+    const doc = store.getState().maskDoc
+
+    expect(
+      doc?.areas.map((area) => {
+        return area.maskFile
+      }),
+    ).toEqual(['mask-one'])
+
     expect(store.getState().maskPrimaryImageId).toBe('primary')
-    expect(store.getState().maskFiles).toEqual(['mask-one'])
     expect(screen.getByText('MASK')).toBeDefined()
   })
 
-  it('clears mask mode when the stored file is gone', async () => {
+  it('removes the area when its brush file is gone and keeps mask mode', async () => {
     const { ApiError } = await import('@/lib/fetcher')
 
     mocks.loadMaskFiles.mockRejectedValue(new ApiError({ status: 404, message: 'missing' }))
@@ -112,11 +186,10 @@ describe('mask draft persistence', () => {
     const store = await renderRestored()
 
     await waitFor(() => {
-      expect(store.getState().maskPrimaryImageId).toBeNull()
+      expect(store.getState().maskDoc?.areas).toEqual([])
     })
 
-    expect(store.getState().maskFiles).toEqual([])
+    expect(store.getState().maskPrimaryImageId).toBe('primary')
     expect(store.getState().masks).toEqual([])
-    expect(mocks.deleteMaskFiles).toHaveBeenCalledWith(['mask-one'])
   })
 })

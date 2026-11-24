@@ -12,7 +12,7 @@ import { createImageOutputUpload } from '@/lib/api/images'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
-import { useImageGeneratorStore } from './store'
+import { chooseMaskPrimary } from './mask-picker'
 
 /**
  * Copies one history image into uploads, then uses it as the mask primary.
@@ -29,7 +29,7 @@ async function applyMaskPrimaryRequest(item: ImageGridItem): Promise<void> {
   try {
     const upload = await createImageOutputUpload({ recordId: item.recordId, outputId })
 
-    useImageGeneratorStore.getState().setMaskPrimary(upload, item.recordId)
+    await chooseMaskPrimary(upload, item.recordId)
     setWorkspaceTab('image')
   } catch (error) {
     toastError(error)

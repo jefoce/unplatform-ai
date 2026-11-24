@@ -1,60 +1,68 @@
 'use client'
 
-import { isNil, keyBy } from 'lodash-es'
+import { flatMap, isNil, keyBy } from 'lodash-es'
 import { toast } from 'sonner'
 import type { StoreApi } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { MASK_DRAFT_SCHEMA_VERSION, type MaskArea, type MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
-import { deleteMaskFiles } from '@/lib/api/masks'
-import { toastError } from '@/lib/notify'
+import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
-import { maskGuidePromptFor } from './mask-prompt'
+import { discardMaskFiles, docRemovingRef, docWithFiles, maskRefIdsOf } from './mask-doc'
+import { dropMissingMaskReferences } from './mask-drop-missing'
+import { refreshMaskPrompt, startMaskPrompt } from './mask-prompt'
 import { currentImagePreset, imageMaskRefMax } from './preset'
 import { clampReferences } from './store-references'
-
-/**
- * Shared empty list so a ternary can pick between two plain values.
- */
-export const EMPTY_MASK_FILES: string[] = []
 
 export interface MaskActions {
   setMaskPrimary: (item: UploadItem, sourceRecordId?: string) => void
   clearMask: () => void
   addMaskRefs: (items: UploadItem[]) => void
   removeMaskRef: (id: string) => void
+  moveMaskRefs: (order: string[]) => void
   dropMissingReferences: (ids: string[]) => void
-  setMasks: (masks: string[]) => void
+  setMasks: (masks: string[], files: string[]) => void
 }
-
-let promptBeforeMask: string | null = null
 
 interface MaskState extends MaskActions {
   presetId: string
   prompt: string
   references: string[]
   maskPrimaryImageId: string | null
-  maskRefIds: string[]
   maskSourceRecordId?: string | null
-  maskFiles: string[]
+  maskDoc: MaskDoc | null
   masks: string[]
+  maskSavedPrompt: string | null
   uploadsById: UploadsById
 }
 
-type MaskSetState = StoreApi<MaskState>['setState']
+export type MaskSetState = StoreApi<MaskState>['setState']
 
-type MaskGetState = StoreApi<MaskState>['getState']
+export type MaskGetState = StoreApi<MaskState>['getState']
 
 /**
- * Drops stored mask files that the draft no longer references.
+ * Empty document that starts a mask session.
  */
-export function discardMaskFiles(ids: string[]): void {
-  if (ids.length === 0) {
-    return
+function emptyMaskDoc(primaryImageId: string): MaskDoc {
+  return {
+    schemaVersion: MASK_DRAFT_SCHEMA_VERSION,
+    primaryImageId,
+    primaryVersionId: null,
+    areas: [],
   }
+}
 
-  void deleteMaskFiles(ids).catch(toastError)
+function refPlaceholder(refId: string): MaskArea {
+  return {
+    id: `ref-${refId}`,
+    shape: 'brush',
+    rect: null,
+    maskFile: null,
+    refId,
+    refVersionId: null,
+    createdAt: new Date().toISOString(),
+  }
 }
 
 function createMaskDraftActions(
@@ -63,183 +71,171 @@ function createMaskDraftActions(
 ): Pick<MaskActions, 'setMaskPrimary' | 'clearMask' | 'setMasks'> {
   return {
     setMaskPrimary: (item, sourceRecordId) => {
-      if (item.kind !== 'image') {
+      const previous = get()
+
+      if (previous.maskPrimaryImageId === item.id) {
         return
       }
 
-      const previous = get()
-      const previousMaskFiles = previous.maskFiles
-
-      if (isNil(previous.maskPrimaryImageId)) {
-        promptBeforeMask = previous.prompt
-      }
-
       const preset = currentImagePreset(previous.presetId)
+      const uploads = { ...previous.uploadsById, [item.id]: item }
+      const doc = emptyMaskDoc(item.id)
+      const userText = previous.maskSavedPrompt ?? previous.prompt
 
-      const prompt = maskGuidePromptFor(preset, {
-        maskPrimaryImageId: item.id,
-        maskRefIds: previous.maskRefIds,
-      })
-
-      set((state) => {
-        return {
-          maskPrimaryImageId: item.id,
-          maskSourceRecordId: sourceRecordId ?? null,
-          maskFiles: [],
-          masks: [],
-          prompt,
-          uploadsById: { ...state.uploadsById, [item.id]: item },
-        }
-      })
-
-      discardMaskFiles(previousMaskFiles)
-    },
-    clearMask: () => {
-      discardMaskFiles(get().maskFiles)
       syncMaskRegionCount(1)
 
-      const restored = promptBeforeMask
-
-      promptBeforeMask = null
-
-      set(() => {
-        const cleared = {
-          maskPrimaryImageId: null,
-          maskSourceRecordId: null,
-          maskRefIds: [],
-          maskFiles: [],
-          masks: [],
-        }
-
-        if (isNil(restored)) {
-          return cleared
-        }
-
-        return { ...cleared, prompt: restored }
+      set({
+        maskPrimaryImageId: item.id,
+        maskSourceRecordId: sourceRecordId ?? null,
+        maskDoc: doc,
+        masks: [],
+        maskSavedPrompt: userText,
+        uploadsById: uploads,
+        prompt: startMaskPrompt({ preset, doc, uploads, userText }),
       })
     },
-    setMasks: (masks) => {
+    clearMask: () => {
+      const previous = get()
+
+      discardMaskFiles(previous.maskDoc)
+      syncMaskRegionCount(1)
+
+      const cleared: Partial<MaskState> = {
+        maskPrimaryImageId: null,
+        maskSourceRecordId: null,
+        maskDoc: null,
+        masks: [],
+        maskSavedPrompt: null,
+      }
+
+      if (!isNil(previous.maskSavedPrompt)) {
+        cleared.prompt = previous.maskSavedPrompt
+      }
+
+      set(cleared)
+    },
+    setMasks: (masks, files) => {
       const state = get()
       const preset = currentImagePreset(state.presetId)
+      const regions = useMaskRegionsStore.getState().regions
+      const base = state.maskDoc ?? emptyMaskDoc(state.maskPrimaryImageId ?? '')
+      const doc = docWithFiles({ doc: base, files, regions })
 
-      set({ masks, prompt: maskGuidePromptFor(preset, state) })
+      set({
+        maskDoc: doc,
+        masks: [...masks],
+        prompt: refreshMaskPrompt({
+          preset,
+          doc,
+          uploads: state.uploadsById,
+          currentPrompt: state.prompt,
+        }),
+      })
     },
   }
 }
 
-interface DropMissingReferencesParams {
-  set: MaskSetState
-  get: MaskGetState
-  ids: string[]
-}
-
-function applyDropMissing(params: DropMissingReferencesParams): void {
-  const { set, get, ids } = params
-  const missing = new Set(ids)
-  const { references, maskPrimaryImageId, maskRefIds } = get()
-
-  const kept = references.filter((reference) => {
-    return !missing.has(reference)
-  })
-
-  const isPrimaryMissing = !isNil(maskPrimaryImageId) && missing.has(maskPrimaryImageId)
-
-  let keptMaskRefs = maskRefIds
-
-  if (isPrimaryMissing) {
-    keptMaskRefs = []
-  } else {
-    keptMaskRefs = maskRefIds.filter((reference) => {
-      return !missing.has(reference)
-    })
-  }
-
-  const hasChange =
-    kept.length !== references.length ||
-    keptMaskRefs.length !== maskRefIds.length ||
-    isPrimaryMissing
-
-  if (!hasChange) {
+function skippedToast(skipped: number, reason: string | null): void {
+  if (skipped === 0) {
     return
   }
 
-  set({ references: kept, maskRefIds: keptMaskRefs })
+  const suffix = skipped === 1 ? '' : 's'
 
-  if (isPrimaryMissing) {
-    discardMaskFiles(get().maskFiles)
-
-    const restored = promptBeforeMask
-
-    promptBeforeMask = null
-
-    set(() => {
-      const cleared = {
-        maskPrimaryImageId: null,
-        maskSourceRecordId: null,
-        maskFiles: [],
-        masks: [],
-      }
-
-      if (isNil(restored)) {
-        return cleared
-      }
-
-      return { ...cleared, prompt: restored }
-    })
-  }
-
-  toast('Reference removed')
+  toast(`Skipped ${skipped} file${suffix} (${reason ?? 'unsupported file'})`)
 }
 
 function createMaskRefActions(
   set: MaskSetState,
   get: MaskGetState,
-): Pick<MaskActions, 'addMaskRefs' | 'removeMaskRef' | 'dropMissingReferences'> {
+): Pick<MaskActions, 'addMaskRefs' | 'removeMaskRef' | 'moveMaskRefs' | 'dropMissingReferences'> {
   return {
     addMaskRefs: (items) => {
       const state = get()
 
-      if (isNil(state.maskPrimaryImageId)) {
+      if (isNil(state.maskPrimaryImageId) || isNil(state.maskDoc)) {
         return
       }
 
       const preset = currentImagePreset(state.presetId)
 
+      const refIds = maskRefIdsOf(state.maskDoc)
+
       const { accepted, skipped, reason } = clampReferences({
         items,
-        references: state.maskRefIds,
+        references: refIds,
         max: imageMaskRefMax(preset),
       })
 
       if (accepted.length > 0) {
-        set({
-          maskRefIds: [
-            ...state.maskRefIds,
+        const uploads = { ...state.uploadsById, ...keyBy(accepted, 'id') }
+
+        const doc: MaskDoc = {
+          ...state.maskDoc,
+          areas: [
+            ...state.maskDoc.areas,
             ...accepted.map((item) => {
-              return item.id
+              return refPlaceholder(item.id)
             }),
           ],
-          uploadsById: { ...state.uploadsById, ...keyBy(accepted, 'id') },
+        }
+
+        set({
+          maskDoc: doc,
+          uploadsById: uploads,
+          prompt: refreshMaskPrompt({
+            preset,
+            doc,
+            uploads,
+            currentPrompt: state.prompt,
+          }),
         })
       }
 
-      if (skipped > 0) {
-        const suffix = skipped === 1 ? '' : 's'
-
-        toast(`Skipped ${skipped} file${suffix} (${reason ?? 'unsupported file'})`)
-      }
+      skippedToast(skipped, reason)
     },
     removeMaskRef: (id) => {
+      const state = get()
+
+      if (isNil(state.maskDoc)) {
+        return
+      }
+
+      const doc = docRemovingRef(state.maskDoc, id)
+
+      set({
+        maskDoc: doc,
+        prompt: refreshMaskPrompt({
+          preset: currentImagePreset(state.presetId),
+          doc,
+          uploads: state.uploadsById,
+          currentPrompt: state.prompt,
+        }),
+      })
+    },
+    moveMaskRefs: (order) => {
       set((state) => {
-        return {
-          maskRefIds: state.maskRefIds.filter((reference) => {
-            return reference !== id
-          }),
+        const doc = state.maskDoc
+
+        if (isNil(doc)) {
+          return {}
         }
+
+        const unlinked = doc.areas.filter((area) => {
+          return isNil(area.refId)
+        })
+
+        const linked = flatMap(order, (refId) => {
+          return doc.areas.filter((area) => {
+            return area.refId === refId
+          })
+        })
+
+        return { maskDoc: { ...doc, areas: [...linked, ...unlinked] } }
       })
     },
     dropMissingReferences: (ids) => {
-      applyDropMissing({ set, get, ids })
+      dropMissingMaskReferences({ set, get, ids })
     },
   }
 }
