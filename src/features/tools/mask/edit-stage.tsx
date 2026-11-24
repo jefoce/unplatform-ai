@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { EditorDropHighlight } from './editor-drop-highlight'
+import { MaskBrushPreview } from './mask-brush-preview'
 import { MaskDropGhost } from './mask-drop-ghost'
 import { MaskStageZoom } from './mask-stage-zoom'
 import { MaskZoomContext } from './mask-zoom'
@@ -21,6 +22,8 @@ interface EditStageProps {
   resetKey: string
   width: number
   height: number
+  brushRadius: number
+  brushHardness: number
   isPanMode: boolean
   findAreaAt: (fractionX: number, fractionY: number) => string | null
   onDropRef: (params: MaskDropRefParams) => void
@@ -91,6 +94,7 @@ export function EditStage(props: EditStageProps) {
               <MaskZoomContext.Provider value={zoom.state.scale}>
                 {props.children}
               </MaskZoomContext.Provider>
+              <MaskBrushPreview radius={props.brushRadius} hardness={props.brushHardness} />
               {!isNil(drop.ghost) && <MaskDropGhost ghost={drop.ghost} />}
             </div>
           )}

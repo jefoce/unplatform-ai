@@ -53,6 +53,8 @@ export function MaskEditStage(props: MaskEditStageProps) {
           resetKey={editor.versionId ?? editor.src}
           width={editor.width}
           height={editor.height}
+          brushRadius={editor.radius}
+          brushHardness={editor.hardness}
           isPanMode={editor.isPanMode}
           findAreaAt={handleFindArea}
           onDropRef={props.onDropRef}
