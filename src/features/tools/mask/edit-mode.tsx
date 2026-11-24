@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
+import { useEditorDragStore } from '@/features/shared/editor-open-store'
 import {
   clearMaskEditorRequest,
   useMaskEditorRequestStore,
@@ -45,6 +46,16 @@ export function MaskEditMode() {
     openUploadMaskEditor(pending)
     clearMaskEditorRequest()
   }, [pending])
+
+  useEffect(() => {
+    const setEditorOpen = useEditorDragStore.getState().setEditorOpen
+
+    setEditorOpen(!isNil(request))
+
+    return () => {
+      setEditorOpen(false)
+    }
+  }, [request])
 
   const label = editor.mode === 'clean-up' ? 'Clean up' : 'Mask editor'
 

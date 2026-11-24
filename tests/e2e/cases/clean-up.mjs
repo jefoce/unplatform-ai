@@ -4,11 +4,11 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { gotoTab, openApp, resetLocal, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
-const EDITOR = '[data-clean-up-editor]'
+const EDITOR = '[data-mask-actions]'
 const CANVAS = '[data-mask-canvas]'
 const SUBMIT = '[data-clean-up-submit]'
 
@@ -94,35 +94,40 @@ async function seedStack(server) {
   return { record, output, editedId, rootId }
 }
 
-async function openCleanUp(context, tile) {
+async function openCleanUp(context) {
   const { driver } = context
 
-  await driver.mouseClick(`${tile} [aria-label="More actions"]`)
-  await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
-  await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Tools')`,
-    WAIT_MS,
-    'the Tools submenu',
-  )
-
+  await tileClick(driver, 'Open image details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
   await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Tools')
-    if (item !== undefined) item.dataset.e2eToolsItem = 'true'
+    const button = document.querySelector('[role="dialog"] [aria-label="Tools"]')
+    if (button !== null) button.click()
   })()`)
-
-  await driver.hover('[data-e2e-tools-item="true"]')
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Clean up…')`,
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Clean up')`,
     WAIT_MS,
     'the clean up menu item',
   )
 
-  await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Clean up…')
-    if (item !== undefined) item.dataset.e2eCleanUpItem = 'true'
+  const selected = await driver.evaluate(`(() => {
+    const items = window.__e2e.all('[role="menuitem"]').filter((node) => {
+      return node.innerText.trim() === 'Clean up'
+    })
+    const item = items.find((node) => {
+      const rect = node.getBoundingClientRect()
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return top !== null && top.closest('[role="menuitem"]') === node
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
   })()`)
 
-  await driver.mouseClick('[data-e2e-clean-up-item="true"]')
+  if (!selected) {
+    throw new Error('The Tools menu has no clean up item')
+  }
+
+  await driver.captureScreenshot('C3-clean-up-before')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(EDITOR)})`, WAIT_MS, 'the editor')
 }
 
@@ -198,7 +203,8 @@ async function cleanUpCase(context) {
     await setView(driver, 'Grid')
     await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
 
-    await openCleanUp(context, tile)
+    await openCleanUp(context)
+    await driver.captureScreenshot('C3-clean-up-before')
 
     const disabledBefore = await driver.evaluate(
       `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled ?? null`,
@@ -241,6 +247,8 @@ async function cleanUpCase(context) {
 
     const stack = await waitForVersion(server, seeded.record.id, 3)
     const created = stack.versions[stack.versions.length - 1]
+
+    await driver.captureScreenshot('C3-clean-up-after')
 
     if (created.parentId !== seeded.editedId) {
       throw new Error(`The new version parent is ${String(created.parentId)}`)
