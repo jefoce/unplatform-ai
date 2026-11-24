@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { closePreview } from '@/features/preview/preview-store'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
@@ -120,6 +122,8 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     if (isImageItem(item)) {
       requestMaskPrimary(item)
       setWorkspaceTab('image')
+      useHistoryViewerStore.getState().close()
+      closePreview()
       openMaskEditor(item)
     }
   }

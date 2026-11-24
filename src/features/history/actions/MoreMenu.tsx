@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { getPreset } from '@/core/presets'
+import { closePreview } from '@/features/preview/preview-store'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
@@ -116,7 +117,8 @@ function openMaskEditorForImage(image: ImageGridItem | null): void {
 
   requestMaskPrimary(image)
   setWorkspaceTab('image')
-  useHistoryViewerStore.getState().open(image.id)
+  useHistoryViewerStore.getState().close()
+  closePreview()
   openMaskEditor(image)
 }
 
