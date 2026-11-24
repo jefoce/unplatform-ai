@@ -170,12 +170,12 @@ export function UpscalePanel(props: UpscalePanelProps) {
       />
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button variant="soft" className="h-9" data-tool-cancel onClick={handleCancel}>
+        <Button size="footer" variant="soft" data-tool-cancel onClick={handleCancel}>
           Cancel
         </Button>
         <Button
+          size="footer"
           variant="primary"
-          className="h-9"
           data-upscale-run
           disabled={isDisabled}
           loading={isRunning}

@@ -9,7 +9,7 @@ import { Spinner } from './Spinner'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'soft' | 'danger'
 
-type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
+type ButtonSize = 'sm' | 'footer' | 'md' | 'lg' | 'icon'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -28,6 +28,7 @@ const VARIANTS = {
 
 const SIZES = {
   sm: 'h-8 px-3 text-xs',
+  footer: 'h-9 px-3 text-xs',
   md: 'h-10 px-4 text-sm',
   lg: 'h-12 px-4 text-sm',
   icon: 'h-10 w-10 p-0',

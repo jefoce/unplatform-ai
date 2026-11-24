@@ -80,6 +80,8 @@ export function imageCountBlockReason(params: ImageCountBlockParams): string | n
   return `This model takes up to ${String(limit)} images. Remove a reference or an area.`
 }
 
+export const DISABLED_MASK_WARNING = "This model can't use masks"
+
 export const GUIDE_MASK_WARNING =
   'This model has no mask support. The app guides it with a marked copy of the image and pastes the result back into your areas.'
 
@@ -89,6 +91,10 @@ const UNION_MASK_WARNING = 'This model takes one mask. Your areas are merged int
  * Why the MASK card warns, from the transport and the number of areas.
  */
 export function maskCardWarning(preset: ImagePreset, areaCount: number): string | null {
+  if (!isImageMaskCapable(preset)) {
+    return DISABLED_MASK_WARNING
+  }
+
   const transport = maskTransportFor({
     maskMax: preset.maskMax,
     maskPrompts: preset.params.includes('input_references'),

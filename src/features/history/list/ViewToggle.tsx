@@ -45,7 +45,7 @@ export function ViewToggle(props: ViewToggleProps) {
     <div
       role="tablist"
       aria-label="View"
-      className="flex h-9 shrink-0 items-center gap-1 rounded-lg p-0.5"
+      className="flex h-9 shrink-0 items-center gap-1 rounded-lg glass-control p-0.5"
     >
       {OPTIONS.filter((option) => {
         return views.includes(option.value)

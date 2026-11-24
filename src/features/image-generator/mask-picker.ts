@@ -70,7 +70,7 @@ function maskRefCanAdd(item: PickerCandidate): string | null {
   return referenceBlockReason({
     kind: item.kind,
     max: kindMax,
-    room: max - maskRefIdsOf(state.maskDoc).length,
+    room: Math.max(0, max - maskRefIdsOf(state.maskDoc).length),
     isAttached: maskRefIdsOf(state.maskDoc).includes(item.id),
     isImageOnly: true,
   })
@@ -104,7 +104,7 @@ function canAddMaskOutput(candidate: PickerOutputCandidate): string | null {
   return referenceBlockReason({
     kind: candidate.recordKind,
     max,
-    room: max - maskRefIdsOf(state.maskDoc).length,
+    room: Math.max(0, max - maskRefIdsOf(state.maskDoc).length),
     isImageOnly: true,
   })
 }
@@ -137,7 +137,7 @@ async function addMaskOutput(candidate: PickerOutputCandidate): Promise<void> {
     const blocked = referenceBlockReason({
       kind: 'image',
       max,
-      room: max - maskRefIdsOf(state.maskDoc).length,
+      room: Math.max(0, max - maskRefIdsOf(state.maskDoc).length),
       isImageOnly: true,
     })
 

@@ -179,11 +179,11 @@
   --ring-angle: 0deg;
   --accent-ring: conic-gradient(
     from var(--ring-angle),
-    #f9f8fa,
-    var(--color-accent-hi),
-    #5cffb0,
-    var(--color-accent),
-    #f9f8fa
+    var(--color-accent) 0deg,
+    var(--color-accent-hi) 120deg,
+    #f9f8fa 170deg,
+    var(--color-accent-hi) 220deg,
+    var(--color-accent) 360deg
   );
 
   &::before {
@@ -195,7 +195,7 @@
     pointer-events: none;
     background: var(--accent-ring);
     filter: blur(10px);
-    opacity: calc(0.35 * var(--accent-glow-strength));
+    opacity: calc(0.12 * var(--accent-glow-strength));
     transition: opacity 200ms ease;
   }
 
@@ -203,7 +203,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    z-index: 1;
+    z-index: -1;
     padding: 1.5px;
     border-radius: inherit;
     pointer-events: none;
@@ -215,18 +215,22 @@
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
-    opacity: 0.55;
+    opacity: 0.3;
     transition: opacity 200ms ease;
+  }
+
+  &:hover {
+    background-color: color-mix(in oklab, var(--color-accent) 94%, white);
   }
 
   &:hover::after,
   &:focus-visible::after {
-    opacity: 0.9;
+    opacity: 0.7;
   }
 
   &:hover::before,
   &:focus-visible::before {
-    opacity: calc(0.6 * var(--accent-glow-strength));
+    opacity: calc(0.3 * var(--accent-glow-strength));
   }
 
   &:disabled {

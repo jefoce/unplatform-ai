@@ -2,6 +2,11 @@ import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
+const FOOTER_HEIGHT_PX = 36
+
+function upscaleFooterHeights() {
+  return "window.__e2e.all('[data-upscale-popover] [data-tool-cancel], [data-upscale-popover] [data-upscale-run]').map((node) => Math.round(node.getBoundingClientRect().height))"
+}
 
 function tileOf(outputId) {
   return `#history-item-${outputId}`
@@ -93,6 +98,12 @@ async function upscaleCase(context) {
       WAIT_MS,
       'the upscale popover',
     )
+
+    const footerHeights = await driver.evaluate(upscaleFooterHeights())
+
+    if (footerHeights.length !== 2 || footerHeights.some((height) => height !== FOOTER_HEIGHT_PX)) {
+      throw new Error(`The upscale footer heights are ${JSON.stringify(footerHeights)}`)
+    }
 
     await assertToolbarStaysVisible(driver)
 

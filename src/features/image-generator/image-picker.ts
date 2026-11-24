@@ -45,7 +45,7 @@ export function imageCanAdd(item: PickerCandidate): string | null {
   return referenceBlockReason({
     kind: item.kind,
     max: kindMax,
-    room: max - state.references.length,
+    room: Math.max(0, max - state.references.length),
     isAttached: state.references.includes(item.id),
     isImageOnly: true,
   })
@@ -80,7 +80,7 @@ function canAddOutput(candidate: PickerOutputCandidate): string | null {
   return referenceBlockReason({
     kind: candidate.recordKind,
     max,
-    room: max - state.references.length,
+    room: Math.max(0, max - state.references.length),
     isImageOnly: true,
   })
 }
@@ -113,7 +113,7 @@ async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
     const blocked = referenceBlockReason({
       kind: 'image',
       max,
-      room: max - state.references.length,
+      room: Math.max(0, max - state.references.length),
       isImageOnly: true,
     })
 

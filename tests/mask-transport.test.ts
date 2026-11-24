@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { MASK_TRANSPORTS, maskTransportFor } from '@/core/mask/transport'
+import { GEMINI_31_FLASH_IMAGE } from '@/core/presets/image/gemini/gemini-3.1-flash-image'
+import {
+  DISABLED_MASK_WARNING,
+  imageMaskRefMax,
+  maskCardWarning,
+} from '@/features/image-generator/preset'
 
 describe('mask transport contract', () => {
   it('lists the three transports', () => {
@@ -39,5 +45,25 @@ describe('mask transport contract', () => {
   it('chooses guide without mask support', () => {
     expect(maskTransportFor({ areaCount: 2 })).toBe('guide')
     expect(maskTransportFor({ maskMax: 0, areaCount: 2 })).toBe('guide')
+  })
+})
+
+describe('mask slot maths', () => {
+  it('counts zero slots and names the disabled transport', () => {
+    const preset = {
+      ...GEMINI_31_FLASH_IMAGE,
+      params: GEMINI_31_FLASH_IMAGE.params.filter((param) => {
+        return param !== 'input_references'
+      }),
+    }
+
+    expect(imageMaskRefMax(preset)).toBe(0)
+    expect(maskCardWarning(preset, 0)).toBe(DISABLED_MASK_WARNING)
+  })
+
+  it('never returns a negative ref count', () => {
+    const preset = { ...GEMINI_31_FLASH_IMAGE, referenceMax: 0 }
+
+    expect(imageMaskRefMax(preset)).toBe(0)
   })
 })

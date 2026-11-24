@@ -1,11 +1,14 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Check } from 'lucide-react'
+import { Brush, Check } from 'lucide-react'
 
+import { maskTransportFor } from '@/core/mask/transport'
+import { findImagePreset } from '@/core/presets/image'
 import { cn } from '@/lib/cn'
 
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
+import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
 import { PRESET_ICONS } from './preset-icon'
 
@@ -18,6 +21,23 @@ function noteOf(params: ModelRowProps, isBlocked: boolean): string | null {
   }
 
   return model.description
+}
+
+/** True when the image preset merges or paints masks natively. */
+function hasNativeMask(id: string): boolean {
+  const preset = findImagePreset(id)
+
+  if (isNil(preset)) {
+    return false
+  }
+
+  const transport = maskTransportFor({
+    maskMax: preset.maskMax,
+    apiTransport: preset.maskTransport,
+    areaCount: 0,
+  })
+
+  return transport === 'native-areas' || transport === 'native-union'
 }
 
 /** Image or any non-video row, showing the adapter description and price text. */
@@ -47,7 +67,7 @@ export function ModelGenericRow(props: ModelRowProps) {
         isSelected && 'bg-white/6',
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg glass-control text-fg-2 [--glass-control-tint:var(--glass-tint)]">
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex-1">
@@ -62,6 +82,11 @@ export function ModelGenericRow(props: ModelRowProps) {
           )}
         </span>
         {!isNil(note) && note !== '' && <ModelDescription description={note} />}
+        {hasNativeMask(model.id) && (
+          <span className="mt-1 flex flex-wrap gap-1">
+            <ModelBadge icon={Brush} text="Masks" />
+          </span>
+        )}
       </span>
       <span className="flex size-3.5 shrink-0 items-center justify-center">
         <Check size={14} className={cn('text-accent', !isSelected && 'invisible')} />
