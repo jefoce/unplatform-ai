@@ -394,12 +394,12 @@ body {
   inset: 0;
   pointer-events: none;
   will-change: transform, opacity;
+  opacity: 0.45;
   background: radial-gradient(
     circle,
     color-mix(in srgb, var(--color-accent) 35%, transparent) 0%,
     transparent 60%
   );
-  animation: pending-breathe 2.4s ease-in-out infinite alternate;
 }
 
 @utility pending-ring {
@@ -429,7 +429,6 @@ body {
     #000 calc(60% + 0.75px),
     transparent calc(60% + 0.75px)
   );
-  animation: pending-ring-spin 6s linear infinite;
 }
 
 @keyframes pending-breathe {
@@ -453,13 +452,11 @@ body {
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) {
   .pending-glow {
-    animation: none;
-    opacity: 0.45;
-    transform: none;
+    animation: pending-breathe 2.4s ease-in-out infinite alternate;
   }
   .pending-ring {
-    animation: none;
+    animation: pending-ring-spin 6s linear infinite;
   }
 }
