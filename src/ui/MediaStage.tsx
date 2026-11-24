@@ -63,8 +63,9 @@ export function MediaStage(props: MediaStageProps) {
       <div aria-hidden className="absolute inset-0 -z-10 bg-backdrop/90" />
 
       <div
+        data-stage-clip
         style={{ containerType: 'size' }}
-        className="relative flex size-full min-h-0 items-center justify-center rounded-2xl p-4 has-data-[stage-bleed=true]:rounded-none has-data-[stage-bleed=true]:p-0"
+        className="relative flex size-full min-h-0 items-center justify-center rounded-2xl p-4"
       >
         {children}
       </div>

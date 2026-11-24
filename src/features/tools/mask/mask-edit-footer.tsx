@@ -13,15 +13,7 @@ interface MaskEditFooterProps {
  */
 export function MaskEditFooter(props: MaskEditFooterProps) {
   const { editor } = props
-  const isUnavailable = !editor.runWith.isLoading && editor.runWith.models.length === 0
-
-  let hint: string | null = null
-
-  if (!editor.hasContent) {
-    hint = 'Need at least one mask'
-  } else if (isUnavailable) {
-    hint = 'No ComfyUI model accepts masks. Add UPAI Mask to a workflow.'
-  }
+  const hint = editor.hasContent ? null : 'Need at least one mask'
 
   return (
     <MaskEditActions

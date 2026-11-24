@@ -1,6 +1,6 @@
 'use client'
 
-import { Trash2, Wand2 } from 'lucide-react'
+import { Contrast, Trash2 } from 'lucide-react'
 
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
@@ -43,7 +43,7 @@ interface MaskToolbarProps {
  */
 export function MaskToolbar(props: MaskToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl glass-control p-2">
+    <div className="flex w-full flex-wrap items-center gap-2 rounded-2xl glass-control p-2">
       <MaskToolButtons tool={props.tool} onToolChange={props.onToolChange} />
       {props.tool === 'segment' && (
         <ModelSelect
@@ -71,7 +71,7 @@ export function MaskToolbar(props: MaskToolbarProps) {
       />
       <Tooltip content="Invert mask">
         <Button size="sm" variant="ghost" aria-label="Invert mask" onClick={props.onInvert}>
-          <Wand2 size={14} aria-hidden />
+          <Contrast size={14} aria-hidden />
         </Button>
       </Tooltip>
       <Tooltip content="Clear mask">

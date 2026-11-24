@@ -31,29 +31,9 @@ export const MASK_COLOR_HEX = {
   danger: '#e72930',
 } satisfies Record<MaskColor, string>
 
-export interface MaskSlot {
-  id: MaskColor
-  mask: Uint8Array | null
-  ref: string | null
-  hasContent: boolean
-}
-
 export interface MaskPrompt {
   points: ToolPoint[]
   box?: ToolBox
-}
-
-/**
- * First unused chip color, or null once all eight are taken.
- */
-export function nextMaskColor(slots: MaskSlot[]): MaskColor | null {
-  return (
-    MASK_COLORS.find((color) => {
-      return !slots.some((slot) => {
-        return slot.id === color
-      })
-    }) ?? null
-  )
 }
 
 export function maskHasContent(mask: Uint8Array | null): boolean {
@@ -89,31 +69,6 @@ export function combineMasks(masks: Array<Uint8Array | null>, length: number): U
   return combined
 }
 
-function maskColorAt(index: number): MaskColor {
-  return MASK_COLORS[index] ?? 'accent'
-}
-
 export function blankMask(width: number, height: number): Uint8Array {
   return new Uint8Array(width * height)
-}
-
-/**
- * Slots for the stored mask refs, or one blank slot when the version has none.
- */
-export function createMaskSlots(params: CreateMaskSlotsParams): MaskSlot[] {
-  const { refs, width, height } = params
-
-  if (refs.length === 0) {
-    return [{ id: maskColorAt(0), mask: blankMask(width, height), ref: null, hasContent: false }]
-  }
-
-  return refs.slice(0, MASK_LIMIT).map((ref, index) => {
-    return { id: maskColorAt(index), mask: null, ref, hasContent: true }
-  })
-}
-
-interface CreateMaskSlotsParams {
-  refs: string[]
-  width: number
-  height: number
 }

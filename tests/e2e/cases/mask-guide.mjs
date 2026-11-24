@@ -3,7 +3,15 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { clickGenerate, gotoTab, openApp, pickerTab, resetLocal, setPrompt } from '../lib/dom.mjs'
+import {
+  clickGenerate,
+  dragPickerTileToStage,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -234,13 +242,7 @@ async function maskGuideCase(context) {
     'the refs area, the embedded picker and the action bar',
   )
 
-  await paintStroke(driver, 0.3)
-  await driver.clickLabel('Invert mask')
-
-  await driver.clickLabel('Add mask')
-  await driver.clickLabel('Region 2')
-  await paintStroke(driver, 0.6)
-  await driver.clickLabel('Invert mask')
+  await paintStroke(driver, 0.5)
 
   await pickerTab(driver, 'Generations')
   await driver.waitFor(
@@ -248,18 +250,12 @@ async function maskGuideCase(context) {
     WAIT_MS,
     'a generation tile in the mask picker',
   )
-  await clickFirstUse(driver)
+  await dragPickerTileToStage(driver, '[data-mask-picker] [data-media-drag]', '[data-mask-stage]')
   await driver.waitFor(
     `window.__e2e.exists('[data-mask-refs-area] [data-mask-ref-row]')`,
     WAIT_MS,
     'the mask ref row',
   )
-  await driver.waitFor(
-    `(document.querySelector('[data-region-index="2"]')?.dataset.linkedCount ?? '0') !== '0'`,
-    WAIT_MS,
-    'the linked region 2',
-  )
-
   await driver.waitFor(
     `(() => {
       const button = window.__e2e.all('[data-mask-actions] button').find((node) => node.innerText.trim() === 'Apply')
@@ -331,11 +327,11 @@ async function maskGuideCase(context) {
     throw new Error('The generated record lost a region')
   }
 
-  const regionTwo = (generated.input?.maskMode?.regions ?? []).find((entry) => {
+  const areaOne = (generated.input?.maskMode?.regions ?? []).find((entry) => {
     return entry.index === 2
   })
 
-  if (regionTwo === undefined || regionTwo.refIds.length === 0) {
+  if (areaOne === undefined || areaOne.refIds.length === 0) {
     throw new Error(
       `The generated record lost the area 2 ref: ${JSON.stringify(generated.input?.maskMode?.regions)}`,
     )

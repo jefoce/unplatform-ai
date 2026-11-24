@@ -69,8 +69,8 @@ describe('clampOffset', () => {
 })
 
 describe('clampScale', () => {
-  it('stays between fit and the maximum', () => {
-    expect(clampScale(0.5, 8)).toBe(1)
+  it('stays between 80 percent and the maximum', () => {
+    expect(clampScale(0.5, 8)).toBe(0.8)
     expect(clampScale(3, 8)).toBe(3)
     expect(clampScale(12, 8)).toBe(8)
   })

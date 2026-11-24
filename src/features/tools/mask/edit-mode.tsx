@@ -50,7 +50,6 @@ export function MaskEditMode() {
       open={!isNil(request)}
       onOpenChange={handleOpenChange}
       label="Mask editor"
-      showClose
       className={MODAL_CLASSES}
     >
       <MaskEditBody editor={editor} />

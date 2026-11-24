@@ -36,8 +36,10 @@ interface MaskCanvasProps {
   isPanMode: boolean
   redrawKey: number
   onStrokeMask: (mask: Uint8Array) => void
+  boxPreview: ToolBox | null
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
+  onBoxPreview: (box: ToolBox | null) => void
 }
 
 /**
@@ -74,6 +76,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
     onStrokeMask: props.onStrokeMask,
     onSegmentPoint: props.onSegmentPoint,
     onSegmentBox: props.onSegmentBox,
+    onBoxPreview: props.onBoxPreview,
   })
 
   return (
@@ -84,6 +87,27 @@ export function MaskCanvas(props: MaskCanvasProps) {
       className="absolute inset-0 size-full touch-none"
     >
       <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-label="Mask canvas" />
+      {!isNil(props.boxPreview) && (
+        <svg
+          data-mask-box-preview
+          aria-hidden
+          className="pointer-events-none absolute inset-0 size-full"
+          viewBox={`0 0 ${props.width} ${props.height}`}
+        >
+          <rect
+            x={props.boxPreview.x1}
+            y={props.boxPreview.y1}
+            width={props.boxPreview.x2 - props.boxPreview.x1}
+            height={props.boxPreview.y2 - props.boxPreview.y1}
+            fill="var(--color-accent)"
+            fillOpacity={0.06}
+            stroke="var(--color-accent)"
+            strokeOpacity={0.8}
+            strokeWidth={1}
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      )}
       <canvas
         ref={liveRef}
         onPointerDown={handlers.onPointerDown}

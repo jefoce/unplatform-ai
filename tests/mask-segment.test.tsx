@@ -28,6 +28,7 @@ const target: MaskEditorTarget = {
   width: 8,
   height: 4,
   maskRefs: [],
+  backdropRef: 'edits/record-one/version-one',
   label: 'saved output',
 }
 
@@ -59,7 +60,7 @@ describe('mask segment', () => {
         target,
         width: target.width,
         height: target.height,
-        activeId: 'accent',
+        activeKey: 'accent',
         onMask,
       })
     })
@@ -103,7 +104,7 @@ describe('mask segment', () => {
         target,
         width: target.width,
         height: target.height,
-        activeId: 'accent',
+        activeKey: 'accent',
         onMask: vi.fn(),
       })
     })
@@ -143,7 +144,7 @@ describe('mask segment model missing', () => {
         target,
         width: target.width,
         height: target.height,
-        activeId: 'accent',
+        activeKey: 'accent',
         onMask,
       })
     })

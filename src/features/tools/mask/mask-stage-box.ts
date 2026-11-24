@@ -1,0 +1,86 @@
+export interface StageBox {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface FitBoxParams {
+  areaWidth: number
+  areaHeight: number
+  imageWidth: number
+  imageHeight: number
+}
+
+/**
+ * Largest box with the image aspect that fits inside the stage area.
+ */
+export function fittedBox(params: FitBoxParams): StageBox | null {
+  const { areaWidth, areaHeight, imageWidth, imageHeight } = params
+
+  if (areaWidth <= 0 || areaHeight <= 0 || imageWidth <= 0 || imageHeight <= 0) {
+    return null
+  }
+
+  const ratio = imageWidth / imageHeight
+  const width = Math.min(areaWidth, areaHeight * ratio)
+  const height = width / ratio
+
+  return { left: (areaWidth - width) / 2, top: (areaHeight - height) / 2, width, height }
+}
+
+/**
+ * Box scaled about its centre, the rect a zoomed canvas really occupies.
+ */
+export function zoomedBox(box: StageBox, scale: number): StageBox {
+  const width = box.width * scale
+  const height = box.height * scale
+
+  return {
+    left: box.left - (width - box.width) / 2,
+    top: box.top - (height - box.height) / 2,
+    width,
+    height,
+  }
+}
+
+export interface ImagePoint {
+  x: number
+  y: number
+}
+
+export interface PointerPixelParams {
+  box: StageBox
+  imageWidth: number
+  imageHeight: number
+  clientX: number
+  clientY: number
+}
+
+/**
+ * Image pixel under a client point, mapped through the fitted image rect.
+ */
+export function pointerPixel(params: PointerPixelParams): ImagePoint | null {
+  const { box, imageWidth, imageHeight, clientX, clientY } = params
+
+  if (box.width <= 0 || box.height <= 0) {
+    return null
+  }
+
+  return {
+    x: ((clientX - box.left) / box.width) * imageWidth,
+    y: ((clientY - box.top) / box.height) * imageHeight,
+  }
+}
+
+/**
+ * Four corners of a box, clockwise from the top left.
+ */
+export function maskBoxCorners(box: StageBox): ImagePoint[] {
+  return [
+    { x: box.left, y: box.top },
+    { x: box.left + box.width, y: box.top },
+    { x: box.left, y: box.top + box.height },
+    { x: box.left + box.width, y: box.top + box.height },
+  ]
+}

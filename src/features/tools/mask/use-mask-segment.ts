@@ -1,6 +1,5 @@
 'use client'
 
-import type { MaskColor } from '@/core/tools/mask/masks'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
@@ -13,7 +12,7 @@ interface UseMaskSegmentParams {
   target: MaskEditorTarget | null
   width: number
   height: number
-  activeId: MaskColor | null
+  activeKey: string | null
   onMask: (mask: Uint8Array) => void
 }
 
@@ -36,10 +35,10 @@ export interface MaskSegmentState {
  * Runs click segmentation against the selected built-in tier.
  */
 export function useMaskSegment(params: UseMaskSegmentParams): MaskSegmentState {
-  const { target, width, height, activeId, onMask } = params
+  const { target, width, height, activeKey, onMask } = params
   const models = useSegmentModels()
   const run = useSegmentRun({ target, width, height, onMask, selected: models.selected })
-  const prompt = useMaskPrompt({ target, activeId, execute: run.execute })
+  const prompt = useMaskPrompt({ target, activeKey, execute: run.execute })
 
   return {
     isSegmenting: run.isSegmenting,

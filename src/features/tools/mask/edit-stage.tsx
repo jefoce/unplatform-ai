@@ -1,14 +1,17 @@
 'use client'
 
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 import { ZoomControls } from '@/ui/ZoomControls'
 
+import { MaskDropGhost } from './mask-drop-ghost'
 import { MaskZoomContext } from './mask-zoom'
 import { useEditZoom } from './use-edit-zoom'
+import { useMaskStageBox } from './use-mask-stage-box'
+import { type MaskDropRefParams, useStageDrop } from './use-stage-drop'
 
 interface EditStageProps {
   children: ReactNode
@@ -17,108 +20,39 @@ interface EditStageProps {
   width: number
   height: number
   isPanMode: boolean
-}
-
-interface StageBox {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-interface ContainedBoxParams {
-  areaWidth: number
-  areaHeight: number
-  ratio: number
-}
-
-function containedBox(params: ContainedBoxParams): StageBox | null {
-  const { areaWidth, areaHeight, ratio } = params
-
-  if (areaWidth <= 0 || areaHeight <= 0 || ratio <= 0) {
-    return null
-  }
-
-  const width = Math.min(areaWidth, areaHeight * ratio)
-  const height = width / ratio
-
-  return { left: (areaWidth - width) / 2, top: (areaHeight - height) / 2, width, height }
-}
-
-interface UseStageBoxParams {
-  areaRef: RefObject<HTMLDivElement | null>
-  ratio: number
-}
-
-function useStageBox(params: UseStageBoxParams): StageBox | null {
-  const { areaRef, ratio } = params
-  const [box, setBox] = useState<StageBox | null>(null)
-
-  useEffect(() => {
-    const area = areaRef.current
-
-    if (isNil(area)) {
-      return
-    }
-
-    const update = () => {
-      setBox(
-        containedBox({
-          areaWidth: area.clientWidth,
-          areaHeight: area.clientHeight,
-          ratio,
-        }),
-      )
-    }
-
-    update()
-
-    const observer = new ResizeObserver((entries) => {
-      const [entry] = entries
-
-      if (!isNil(entry)) {
-        setBox(
-          containedBox({
-            areaWidth: entry.contentRect.width,
-            areaHeight: entry.contentRect.height,
-            ratio,
-          }),
-        )
-      }
-    })
-
-    observer.observe(area)
-
-    return () => {
-      observer.disconnect()
-    }
-  }, [areaRef, ratio])
-
-  return box
+  findAreaAt: (fractionX: number, fractionY: number) => string | null
+  onDropRef: (params: MaskDropRefParams) => void
 }
 
 /**
- * Image and canvas stage sized to the image box, with wheel zoom and panning.
+ * Image and canvas stage sized to the fitted image box, with wheel zoom and panning.
  */
 export function EditStage(props: EditStageProps) {
   const { width, height, isPanMode } = props
   const areaRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const isSized = width > 0 && height > 0
-  const ratio = isSized ? width / height : 1
-  const box = useStageBox({ areaRef, ratio })
+  const box = useMaskStageBox({ areaRef, imageWidth: width, imageHeight: height })
   const zoom = useEditZoom({ containerRef, resetKey: props.resetKey, isPanMode })
-  const willChange = zoom.state.scale > 1 ? 'transform' : undefined
+
+  const drop = useStageDrop({
+    areaRef,
+    box,
+    width,
+    height,
+    findAreaAt: props.findAreaAt,
+    onDropRef: props.onDropRef,
+  })
+
   const isPannable = isPanMode || zoom.state.scale > 1
-  const isZoomed = zoom.state.scale > 1
-  // Above fit the stage covers the clip, so the fit padding never shows around a zoomed image.
-  const areaPosition = isZoomed ? 'absolute inset-0' : 'relative size-full'
 
   return (
     <div
       ref={areaRef}
-      data-stage-bleed={isZoomed}
-      className={cn('group/zoom flex items-center justify-center overflow-hidden', areaPosition)}
+      data-mask-stage
+      onDragOver={drop.handleDragOver}
+      onDragLeave={drop.handleDragLeave}
+      onDrop={drop.handleDrop}
+      className="group/zoom relative flex size-full items-center justify-center overflow-hidden"
     >
       <div
         ref={containerRef}
@@ -133,25 +67,27 @@ export function EditStage(props: EditStageProps) {
           zoom.isPanning && 'cursor-grabbing',
         )}
       >
-        <div
-          style={{
-            transform: zoom.transform,
-            willChange,
-          }}
-          className="relative size-full"
-        >
-          <div data-mask-image className="pointer-events-none absolute inset-0">
-            <RetryImage
-              src={props.imageSrc}
-              alt=""
-              aria-hidden
-              draggable={false}
-              className="size-full object-contain"
-            />
-          </div>
-          <MaskZoomContext.Provider value={zoom.state.scale}>
-            {props.children}
-          </MaskZoomContext.Provider>
+        <div style={{ transform: zoom.transform }} className="relative size-full">
+          {!isNil(box) && (
+            <div
+              data-mask-image
+              data-mask-image-box
+              className="absolute"
+              style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+            >
+              <RetryImage
+                src={props.imageSrc}
+                alt=""
+                aria-hidden
+                draggable={false}
+                className="pointer-events-none size-full object-fill"
+              />
+              <MaskZoomContext.Provider value={zoom.state.scale}>
+                {props.children}
+              </MaskZoomContext.Provider>
+              {!isNil(drop.ghost) && <MaskDropGhost ghost={drop.ghost} />}
+            </div>
+          )}
         </div>
       </div>
       {!isNil(box) && (

@@ -1,11 +1,12 @@
 import { isNil } from 'lodash-es'
 
+import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { MaskColor, MaskSlot } from '@/core/tools/mask/masks'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 
+import type { MaskAreaItem, MaskMagicOutlineState } from './mask-area-model'
 import {
   MASK_FEATHER_STEP_PX,
   MASK_GROW_STEP_PX,
@@ -13,16 +14,16 @@ import {
 } from './mask-editor-operations'
 import { type MaskEditTool } from './mask-editor-types'
 import type { MaskApplyState } from './use-mask-apply'
+import type { MaskAreasState } from './use-mask-areas'
 import type { MaskExportState } from './use-mask-export'
 import type { MaskHistoryState } from './use-mask-history'
 import type { MaskOperationsState } from './use-mask-operations'
 import type { MaskSegmentState } from './use-mask-segment'
-import type { MaskSetState } from './use-mask-set'
 import type { MaskEditorTarget } from './use-mask-target'
-import type { RunWithState } from './use-run-with'
 
 export interface MaskEditorState {
   src: string
+  backdropRef: string | null
   width: number
   height: number
   mask: Uint8Array | null
@@ -44,10 +45,14 @@ export interface MaskEditorState {
   versionId: string | null
   versionLabel: string
   refs: MaskEditorRef[]
-  maskSlots: MaskSlot[]
-  activeMaskId: MaskColor | null
-  canAddMask: boolean
-  canDeleteMask: boolean
+  areas: MaskAreaItem[]
+  activeAreaId: string | null
+  isAreasReady: boolean
+  refUsage: Record<string, number>
+  magic: MaskMagicOutlineState | null
+  onMagicDone: () => void
+  boxPreview: ToolBox | null
+  onBoxPreview: (box: ToolBox | null) => void
   isSegmenting: boolean
   isSegmentDialogOpen: boolean
   segmentDialogModelId: string | null
@@ -68,16 +73,22 @@ export interface MaskEditorState {
   onRedo: () => void
   onStrokeMask: (mask: Uint8Array) => void
   onSelectVersion: (versionId: string) => void
-  onAddMask: () => void
-  onSelectMask: (id: MaskColor) => void
-  onDeleteMask: () => void
+  onSelectArea: (id: string) => void
+  onCreateBrush: () => void
+  onCreateRect: (rect: MaskAreaRect, refId: string | null) => void
+  onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onDeleteArea: (id: string) => void
+  onAssignRef: (id: string, refId: string | null) => void
+  onUnassignRef: (refId: string) => void
+  onRemoveRef: (refId: string) => void
+  onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetVersion: (id: string, versionId: string | null) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
   onApply: () => void
   onExport: () => void
   onSegmentDialogOpenChange: (isOpen: boolean) => void
   onSegmentModelReady: () => void
-  runWith: RunWithState
 }
 
 interface MaskView {
@@ -87,6 +98,7 @@ interface MaskView {
   versionId: string | null
   versionLabel: string
   refs: MaskEditorRef[]
+  backdropRef: string | null
 }
 
 export const DEFAULT_RADIUS_PX = 16
@@ -101,6 +113,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
       versionId: null,
       versionLabel: 'saved output',
       refs: [],
+      backdropRef: null,
     }
   }
 
@@ -111,16 +124,37 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
     versionId: target.versionId,
     versionLabel: target.label,
     refs: target.refs ?? [],
+    backdropRef: target.backdropRef,
   }
+}
+
+/**
+ * Areas each reference is linked to, used by the refs list badge.
+ */
+function refUsageOf(areas: MaskAreaItem[]): Record<string, number> {
+  const usage: Record<string, number> = {}
+
+  for (const area of areas) {
+    if (isNil(area.refId)) {
+      continue
+    }
+
+    usage[area.refId] = (usage[area.refId] ?? 0) + 1
+  }
+
+  return usage
 }
 
 interface EditorStateParams {
   view: MaskView
   history: MaskHistoryState
-  maskSet: MaskSetState
+  areas: MaskAreasState
+  magic: MaskMagicOutlineState | null
+  onMagicDone: () => void
+  boxPreview: ToolBox | null
+  onBoxPreview: (box: ToolBox | null) => void
   segment: MaskSegmentState
   maskExport: MaskExportState
-  runWith: RunWithState
   operations: MaskOperationsState
   tool: MaskEditTool
   radius: number
@@ -136,7 +170,7 @@ interface EditorStateParams {
 }
 
 export function editorStateOf(params: EditorStateParams): MaskEditorState {
-  const { view, history, maskSet, segment, maskExport, runWith, operations } = params
+  const { view, history, areas, magic, segment, maskExport, operations } = params
   const { tool, radius, hardness, isLoading, versions, isPanMode, apply } = params
 
   return {
@@ -152,15 +186,19 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     redrawKey: history.redrawKey,
     isApplying: apply.isApplying,
     canApply: apply.canApply,
-    hasContent: maskSet.hasContent,
+    hasContent: areas.hasContent,
     isPanMode,
     canExport: maskExport.canExport,
     isLoading,
     versions,
-    maskSlots: maskSet.slots,
-    activeMaskId: maskSet.activeId,
-    canAddMask: maskSet.canAdd,
-    canDeleteMask: maskSet.canDelete,
+    areas: areas.areas,
+    activeAreaId: areas.activeId,
+    isAreasReady: areas.isReady,
+    refUsage: refUsageOf(areas.areas),
+    magic,
+    onMagicDone: params.onMagicDone,
+    boxPreview: params.boxPreview,
+    onBoxPreview: params.onBoxPreview,
     isSegmenting: segment.isSegmenting,
     isSegmentDialogOpen: segment.isDialogOpen,
     segmentDialogModelId: segment.dialogModelId,
@@ -176,15 +214,21 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onRedo: history.redo,
     onStrokeMask: history.commit,
     onSelectVersion: params.onSelectVersion,
-    onAddMask: maskSet.onAdd,
-    onSelectMask: maskSet.onSelect,
-    onDeleteMask: maskSet.onDelete,
+    onSelectArea: areas.onSelectArea,
+    onCreateBrush: areas.onCreateBrush,
+    onCreateRect: areas.onCreateRect,
+    onUpdateRect: areas.onUpdateRect,
+    onDeleteArea: areas.onDeleteArea,
+    onAssignRef: areas.onAssignRef,
+    onUnassignRef: areas.onUnassignRef,
+    onRemoveRef: areas.onRemoveRef,
+    onSetShape: areas.onSetShape,
+    onSetVersion: areas.onSetVersion,
     onSegmentPoint: segment.onPoint,
     onSegmentBox: segment.onBox,
     onApply: apply.onApply,
     onExport: maskExport.onExport,
     onSegmentDialogOpenChange: segment.onDialogOpenChange,
     onSegmentModelReady: segment.onModelReady,
-    runWith,
   }
 }

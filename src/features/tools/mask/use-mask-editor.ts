@@ -4,20 +4,21 @@ import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { maskHasContent } from '@/core/tools/mask/masks'
+import type { ToolBox } from '@/core/tools/tool-inputs'
 
+import type { MaskMagicOutlineState } from './mask-area-model'
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
 import type { MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditTool } from './mask-editor-types'
 import { useMaskApply } from './use-mask-apply'
+import { useMaskAreas } from './use-mask-areas'
 import { useMaskEditorSettings } from './use-mask-editor-settings'
 import { useMaskExport } from './use-mask-export'
 import { useMaskHistory } from './use-mask-history'
 import { useMaskKeys } from './use-mask-keys'
 import { useMaskOperations } from './use-mask-operations'
 import { useMaskSegment } from './use-mask-segment'
-import { useMaskSet } from './use-mask-set'
 import { useMaskTarget } from './use-mask-target'
-import { useRunWith } from './use-run-with'
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -74,26 +75,32 @@ function useSpacePan(isOpen: boolean): boolean {
 export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorState {
   const { target, size, versions, isLoading } = useMaskTarget(request)
   const history = useMaskHistory(size ?? { width: 0, height: 0 })
-  const maskSet = useMaskSet({ target, size, history })
+  const areas = useMaskAreas({ target, size, history })
+
+  const [magic, setMagic] = useState<MaskMagicOutlineState | null>(null)
+  const [boxPreview, setBoxPreview] = useState<ToolBox | null>(null)
+  const [tool, setTool] = useState<MaskEditTool>('brush')
+
+  const handleSegmentMask = (mask: Uint8Array) => {
+    history.commit(mask)
+    setMagic({ mask, key: Date.now() })
+  }
 
   const segment = useMaskSegment({
     target,
     width: target?.width ?? 0,
     height: target?.height ?? 0,
-    activeId: maskSet.activeId,
-    onMask: history.commit,
+    activeKey: areas.activeId,
+    onMask: handleSegmentMask,
   })
-
-  const runWith = useRunWith({ target, hasMasks: maskSet.hasContent })
 
   const maskExport = useMaskExport({
     target,
     mask: history.mask,
-    hasContent: maskSet.hasContent,
+    hasContent: areas.hasContent,
   })
 
   const operations = useMaskOperations({ history, target })
-  const [tool, setTool] = useState<MaskEditTool>('brush')
   const isSpaceDown = useSpacePan(!isNil(request))
   const view = maskViewOf(target)
 
@@ -102,9 +109,9 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
 
   const apply = useMaskApply({
     target,
-    masks: maskSet.masks,
-    hasContent: maskSet.hasContent || maskHasContent(history.mask),
-    save: maskSet.save,
+    masks: areas.masks,
+    hasContent: areas.hasContent || maskHasContent(history.mask),
+    save: areas.save,
   })
 
   useMaskKeys({
@@ -117,13 +124,30 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     onRedo: history.redo,
   })
 
+  const selectTool = (next: MaskEditTool) => {
+    setTool(next)
+
+    if (!isNil(areas.activeId)) {
+      return
+    }
+
+    if (next === 'brush' || next === 'segment') {
+      areas.onCreateBrush()
+    }
+  }
+
   return editorStateOf({
     view,
     history,
-    maskSet,
+    areas,
+    magic,
+    onMagicDone: () => {
+      setMagic(null)
+    },
+    boxPreview,
+    onBoxPreview: setBoxPreview,
     segment,
     maskExport,
-    runWith,
     operations,
     tool,
     radius,
@@ -132,7 +156,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     versions,
     isPanMode: tool === 'hand' || isSpaceDown,
     apply,
-    onToolChange: setTool,
+    onToolChange: selectTool,
     onRadiusChange,
     onHardnessChange,
     onSelectVersion,

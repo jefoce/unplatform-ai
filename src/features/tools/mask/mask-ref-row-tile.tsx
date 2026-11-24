@@ -1,60 +1,76 @@
 'use client'
 
 import { X } from 'lucide-react'
+import type { DragEvent } from 'react'
 
+import { setMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { thumbUrl } from '@/lib/api/media-urls'
+import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 
 export interface MaskRefRow {
   id: string
   label: string
   index: number
-  regionIndex: number
+  usageCount: number
   upload: UploadItem
 }
 
 interface MaskRefRowTileProps {
   row: MaskRefRow
-  onRemove: (id: string) => void
+  onRequestRemove: (id: string) => void
 }
 
 /**
- * One linked reference in the mask editor, its upload and most recent area.
+ * One reference in the mask editor refs row, with its usage count.
  */
 export function MaskRefRowTile(props: MaskRefRowTileProps) {
   const { row } = props
 
-  const handleRemove = (): void => {
-    props.onRemove(row.id)
+  const handleRemove = () => {
+    props.onRequestRemove(row.id)
+  }
+
+  const handleDragStart = (event: DragEvent<HTMLDivElement>) => {
+    setMediaDrag(event.dataTransfer, { kind: 'upload', uploadId: row.upload.id })
   }
 
   return (
     <div
       data-mask-ref-row
       data-ref-id={row.id}
-      className="flex min-w-0 items-center gap-2 rounded-lg border border-line bg-surface-2 p-1.5"
+      draggable
+      onDragStart={handleDragStart}
+      className="group/ref relative size-16 shrink-0 cursor-grab overflow-hidden rounded-lg border border-line bg-page-2"
     >
-      <span className="size-9 shrink-0 overflow-hidden rounded-md bg-page-2">
-        <RetryImage
-          src={thumbUrl({ ref: `uploads/${row.upload.id}`, w: 96 })}
-          alt=""
-          aria-hidden
-          className="size-full object-cover"
-        />
-      </span>
+      <RetryImage
+        src={thumbUrl({ ref: `uploads/${row.upload.id}`, w: 160 })}
+        alt=""
+        aria-hidden
+        className="size-full object-cover"
+      />
 
-      <p className="min-w-0 flex-1 truncate text-xxs font-semibold text-fg">
-        {`Image ${String(row.index + 2)} · Area ${String(row.regionIndex)}`}
-      </p>
+      {row.usageCount > 1 && (
+        <span className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-accent px-1.5 text-xxs font-semibold text-on-accent">
+          {`×${String(row.usageCount)}`}
+        </span>
+      )}
+
+      <span className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/60 to-transparent px-1 pt-0.5 text-xxs font-semibold text-fg">
+        {`Image ${String(row.index + 2)}`}
+      </span>
 
       <button
         type="button"
         aria-label={`Remove ${row.label}`}
         onClick={handleRemove}
-        className="flex size-5 shrink-0 items-center justify-center rounded-md text-fg-3 hover:bg-hover hover:text-fg"
+        className={cn(
+          'absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full',
+          'bg-black/60 text-fg opacity-0 group-hover/ref:opacity-100 focus-visible:opacity-100',
+        )}
       >
-        <X size={12} aria-hidden />
+        <X size={10} aria-hidden />
       </button>
     </div>
   )

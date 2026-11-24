@@ -95,7 +95,7 @@ interface AxisParams {
   offset: number
 }
 
-const MIN_SCALE = 1
+const MIN_SCALE = 0.8
 
 /** Keeps the scale at fit or above, never past the layer maximum. */
 export function clampScale(scale: number, maxScale: number): number {

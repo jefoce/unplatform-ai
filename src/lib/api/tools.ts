@@ -1,5 +1,4 @@
 import type {
-  MaskRunBody,
   ToolAvailableQuery,
   ToolCreateBody,
   ToolSegmentBody,
@@ -37,10 +36,6 @@ export function availableTools(query: ToolAvailableQuery = {}): Promise<ToolAvai
 
 export function segmentTool(body: ToolSegmentBody): Promise<ToolSegmentResult> {
   return apiPost<ToolSegmentResult>('/api/tools/segment', body)
-}
-
-export function runMaskTool(body: MaskRunBody): Promise<ToolRecord> {
-  return apiPost<ToolRecord>('/api/tools/mask/run', body)
 }
 
 export interface SaveMaskSetParams {

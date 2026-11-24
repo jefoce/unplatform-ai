@@ -2,14 +2,14 @@
 
 import { useRef } from 'react'
 
-import type { MaskColor, MaskPrompt } from '@/core/tools/mask/masks'
+import type { MaskPrompt } from '@/core/tools/mask/masks'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
 import type { MaskEditorTarget } from './use-mask-target'
 
 interface UseMaskPromptParams {
   target: MaskEditorTarget | null
-  activeId: MaskColor | null
+  activeKey: string | null
   execute: (prompt: MaskPrompt) => Promise<void>
 }
 
@@ -22,9 +22,9 @@ export interface MaskPromptState {
  * Keeps the click prompt tied to one editor target.
  */
 export function useMaskPrompt(params: UseMaskPromptParams): MaskPromptState {
-  const { target, activeId, execute } = params
+  const { target, activeKey, execute } = params
   const promptRef = useRef<MaskPrompt>({ points: [] })
-  const promptKey = `${target?.recordId ?? ''}:${target?.versionId ?? ''}:${activeId ?? ''}`
+  const promptKey = `${target?.recordId ?? ''}:${target?.versionId ?? ''}:${activeKey ?? ''}`
   const promptKeyRef = useRef('')
 
   const currentPrompt = (): MaskPrompt => {
