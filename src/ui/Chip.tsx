@@ -25,7 +25,7 @@ export const BAR_ICON_CLASSES =
 
 const VARIANTS = {
   default: 'bg-page-2 text-fg hover:bg-hover',
-  warning: 'bg-warn text-white hover:brightness-110',
+  warning: 'bg-warn text-white hover:[--glass-control-tint:var(--color-hover-strong)]',
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {
