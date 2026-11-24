@@ -128,9 +128,24 @@ export const MATTING_ALPHA_THRESHOLD = 0.5
 export const MATTING_SESSION_IDLE_MS = 5 * 60_000
 
 /**
+ * Drop the clean up ONNX session when idle.
+ */
+export const CLEAN_UP_SESSION_IDLE_MS = 5 * 60_000
+
+/**
+ * Drop the depth ONNX session when idle.
+ */
+export const DEPTH_SESSION_IDLE_MS = 5 * 60_000
+
+/**
  * Long side cap for a blur preview render in pixels.
  */
 export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
+
+/**
+ * Drop the blur session after this idle period.
+ */
+export const BLUR_SESSION_IDLE_MS = 5 * 60_000
 
 /**
  * Version depth after which the edit strip flattens its branches.

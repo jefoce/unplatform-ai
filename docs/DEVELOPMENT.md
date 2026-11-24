@@ -226,6 +226,8 @@ To record a model file:
 | `MATTING_MOCK` | `1` runs background removal with a deterministic mask instead of the model pack |
 | `VIDEO_TOOL_MOCK` | `1` copies video frames without a model, so the encode path can be tested |
 | `SEGMENT_MOCK` | `1` runs click segmentation with a deterministic circle instead of the model pack |
+| `CLEAN_UP_MOCK` | `1` runs clean up with a deterministic eraser instead of the model pack |
+| `BLUR_MOCK` | `1` blurs the background with a box blur instead of the depth model |
 | `APP_TOKEN` | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL. |
 | `APP_TOKEN_FILE` | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it. |
 | `UPAI_DESKTOP` | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |

@@ -335,9 +335,11 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `AUTOPLAY_DELAY_MS` | 500 | Pause before a viewer autoplays |
 | `BLUR_PREVIEW_MAX_SIDE_PX` | 1024 | Long side cap for a blur preview render |
 | `BLUR_SATURATION` | 1.5 | Saturation applied to the pre-blurred stage backdrop |
+| `BLUR_SESSION_IDLE_MS` | 300000 | Idle time before the blur background session unloads |
 | `BLUR_SIGMA` | 8 | Gaussian sigma of the pre-blurred stage backdrop |
 | `BLUR_WIDTH` | 96 | Pre-blurred stage backdrop width |
 | `CARD_COMPACT_HEIGHT` | 220 | Tiles shorter than this use compact card actions |
+| `CLEAN_UP_SESSION_IDLE_MS` | 300000 | Idle time before the clean up session unloads |
 | `CREDITS_FOCUS_STALE_MS` | 30000 | Focus refresh when the last credits fetch is older |
 | `CREDITS_POLL_MS` | 60000 | Credit balance refresh interval |
 | `CREDITS_SETTLE_MS` | 15000 | Follow-up credits refresh after a job finishes |
@@ -352,6 +354,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CUSTOM_MISSING_KEEP_DAYS` | 30 | Days a missing custom model stays in the cache |
 | `CUSTOM_REF_TOTAL_SEC` | 30 | Combined reference seconds custom presets advertise |
 | `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912 | Largest video download accepted from a custom endpoint |
+| `DEPTH_SESSION_IDLE_MS` | 300000 | Idle time before the depth session unloads |
 | `DETAILS_MIN_WIDTH` | 240 | Minimum details panel width |
 | `DOCKED_PANEL_EDGE_GAP` | 16 | Gap between a docked panel and the viewport edges |
 | `DOCKED_PANEL_WIDTH` | 560 | Default docked panel width, the video picker size |
