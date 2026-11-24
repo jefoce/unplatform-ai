@@ -7,7 +7,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
-import type { ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../errors'
 import { resolveMediaRef } from '../fs/media-ref'
@@ -143,6 +143,71 @@ export async function resolveSource(
     hasAlpha: metadata.hasAlpha ?? false,
     parentVersionId: null,
   }
+}
+
+interface ResolveToolSourceParams {
+  record: ToolRecord
+  fromVersionId: string | null
+  action?: string
+}
+
+async function versionSource(recordId: string, version: EditVersion): Promise<SourceImage> {
+  const resolved = await resolveMediaRef(version.file.split('/'))
+
+  return {
+    recordId,
+    file: resolved.absolutePath,
+    ref: resolved.ref,
+    width: version.width,
+    height: version.height,
+    hasAlpha: version.hasAlpha,
+    parentVersionId: version.id,
+  }
+}
+
+/**
+ * Reads the version the tool runs on: the explicit selection, then the cover.
+ * Without a stack it falls back to the saved output behind `source.outputId`.
+ */
+export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceImage> {
+  const { record, fromVersionId, action = 'Remove background' } = params
+  const source = record.source
+
+  if (!isRecordSource(source)) {
+    const upload = await resolveUploadSource(source.uploadId, action)
+
+    return { ...upload, recordId: '', parentVersionId: null }
+  }
+
+  if (source.recordKind !== 'image') {
+    throw new HttpError(400, `${action} works on images only`)
+  }
+
+  const stack = await readEditStack(source.recordId)
+
+  if (!isNil(fromVersionId)) {
+    const version = stack?.versions.find((entry) => {
+      return entry.id === fromVersionId && entry.status === 'completed'
+    })
+
+    if (isNil(version)) {
+      throw new HttpError(400, 'This version no longer exists.')
+    }
+
+    return versionSource(source.recordId, version)
+  }
+
+  if (!isNil(stack)) {
+    const cover = stack.versions.find((entry) => {
+      return entry.id === stack.coverId && entry.status === 'completed'
+    })
+
+    if (!isNil(cover)) {
+      return versionSource(source.recordId, cover)
+    }
+  }
+
+  return resolveSource(source, action)
 }
 
 /**

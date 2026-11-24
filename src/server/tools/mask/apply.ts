@@ -23,7 +23,7 @@ import { writeFileAtomic } from '../../fs/atomic-file'
 import { resolveMediaRef } from '../../fs/media-ref'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
-import { resolveSource, rootVersion, type SourceImage } from '../source'
+import { resolveToolSource, rootVersion, type SourceImage } from '../source'
 import { applyMaskOps, composeRgba, encodeMaskPng, encodePng, readRgb, resizeMask } from './image'
 
 interface ApplyMaskVersionResult {
@@ -165,7 +165,12 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
     throw new HttpError(400, 'Invalid mask apply input')
   }
 
-  const source = await resolveSource(record.source)
+  const source = await resolveToolSource({
+    record,
+    fromVersionId: record.fromVersionId ?? null,
+    action: 'Mask',
+  })
+
   const size = { width: source.width, height: source.height }
 
   const masks = await Promise.all(

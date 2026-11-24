@@ -6,9 +6,9 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
-import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
@@ -116,11 +116,55 @@ async function resolveRecordOutput(record: GenerationRecord): Promise<SourceVide
   }
 }
 
+interface ResolveToolSourceParams {
+  record: ToolRecord
+  fromVersionId: string | null
+}
+
+function completedVersion(versions: EditVersion[], versionId: string): EditVersion | undefined {
+  return versions.find((entry) => {
+    return entry.id === versionId && entry.status === 'completed'
+  })
+}
+
+interface RequestedVersionParams {
+  generation: GenerationRecord
+  stack: EditStack | null
+  versionId: string
+}
+
+async function resolveRequestedVersion(params: RequestedVersionParams): Promise<SourceVideo> {
+  const { generation, stack, versionId } = params
+  const version = completedVersion(stack?.versions ?? [], versionId)
+
+  if (isNil(version)) {
+    throw new HttpError(400, 'This version no longer exists.')
+  }
+
+  return resolveVersion({ record: generation, version })
+}
+
+async function resolveCoverVersion(
+  generation: GenerationRecord,
+  stack: EditStack,
+): Promise<SourceVideo | null> {
+  const cover = completedVersion(stack.versions, stack.coverId)
+
+  if (isNil(cover)) {
+    return null
+  }
+
+  return resolveVersion({ record: generation, version: cover })
+}
+
 /**
- * Reads the record output or one of its video versions.
- * That file becomes the tool source.
+ * Reads the selected version, then the stack cover, then the record output.
+ * An unknown explicit version fails instead of falling back.
  */
-export async function resolveSource(source: ToolSource): Promise<SourceVideo> {
+export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceVideo> {
+  const { record, fromVersionId } = params
+  const source = record.source
+
   if (!isRecordSource(source)) {
     throw new HttpError(400, 'Video tools work on history videos only')
   }
@@ -129,25 +173,29 @@ export async function resolveSource(source: ToolSource): Promise<SourceVideo> {
     throw new HttpError(400, 'Video tools work on videos only')
   }
 
-  const record = await loadGeneration(source.recordId)
+  const generation = await loadGeneration(source.recordId)
 
-  if (isNil(record)) {
+  if (isNil(generation)) {
     throw new HttpError(404, 'Record not found')
   }
 
-  if (isNil(source.outputId)) {
-    return resolveRecordOutput(record)
+  const stack = await readEditStack(generation.id)
+
+  if (!isNil(fromVersionId)) {
+    return resolveRequestedVersion({ generation, stack, versionId: fromVersionId })
   }
 
-  const stack = await readEditStack(record.id)
+  if (!isNil(stack)) {
+    const cover = await resolveCoverVersion(generation, stack)
 
-  const version = stack?.versions.find((item) => {
-    return item.id === source.outputId
-  })
-
-  if (isNil(version)) {
-    throw new HttpError(404, 'Video version not found')
+    if (!isNil(cover)) {
+      return cover
+    }
   }
 
-  return resolveVersion({ record, version })
+  if (!isNil(source.outputId)) {
+    return resolveRequestedVersion({ generation, stack, versionId: source.outputId })
+  }
+
+  return resolveRecordOutput(generation)
 }
