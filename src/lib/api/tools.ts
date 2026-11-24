@@ -11,7 +11,8 @@ import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
 
 import { toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
-export const CLEAN_UP_ROUTE = '/api/tools/clean-up'
+const CLEAN_UP_ROUTE = '/api/tools/clean-up'
+
 export const RESTORE_ROUTE = '/api/tools/restore'
 export const BLUR_BACKGROUND_ROUTE = '/api/tools/blur-background'
 export const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'

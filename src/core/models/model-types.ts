@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '../guards'
 import type { ToolRole } from '../tools/tool-types'
 
 export const MODEL_ROLES = [
@@ -18,7 +19,7 @@ export type ModelRole = (typeof MODEL_ROLES)[number]
 /**
  * Model roles that ship a built-in tool pack.
  */
-export const TOOL_MODEL_ROLES = ['upscale', 'matting', 'segment'] as const
+const TOOL_MODEL_ROLES = ['upscale', 'matting', 'segment'] as const
 
 export type ToolModelRole = (typeof TOOL_MODEL_ROLES)[number]
 
@@ -81,7 +82,7 @@ const MODEL_ROLE_BY_TOOL_ROLE: Partial<Record<ToolRole, ToolModelRole>> = {
 export function defaultModelIdForToolRole(role: ToolRole): string | null {
   const modelRole = MODEL_ROLE_BY_TOOL_ROLE[role]
 
-  if (isNil(modelRole)) {
+  if (isNil(modelRole) || !isOneOf(TOOL_MODEL_ROLES, modelRole)) {
     return null
   }
 

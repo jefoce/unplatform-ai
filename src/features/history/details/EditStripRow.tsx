@@ -46,7 +46,7 @@ export function EditStripRow(props: EditStripRowProps) {
       data-edit-current={Boolean(isCurrent)}
       data-edit-status={version.status}
       className={cn(
-        'group/row flex items-center gap-1.5 rounded-lg px-2 py-1.5',
+        'group/row flex items-center gap-1.5 rounded-lg px-2 py-1',
         row.indent > 0 && 'ml-4',
         isCover && 'bg-white/5',
         isCurrent && 'bg-white/10',

@@ -4,6 +4,4 @@ export const MASK_EDIT_TOOLS = ['segment', 'brush', 'circle', 'rectangle', 'eras
 
 export type MaskEditTool = (typeof MASK_EDIT_TOOLS)[number]
 
-export const MASK_EDITOR_MODES = ['mask', 'clean-up'] as const
-
-export type MaskEditorMode = (typeof MASK_EDITOR_MODES)[number]
+export type MaskEditorMode = 'mask' | 'clean-up'

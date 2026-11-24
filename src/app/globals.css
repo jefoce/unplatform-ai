@@ -383,3 +383,84 @@ body {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* Pending card effect: centered glow and a thin conic ring behind the status. */
+@utility pending-effect {
+  position: absolute;
+  inset: 0;
+  contain: layout paint;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@utility pending-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  opacity: 0.45;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-accent) 35%, transparent) 0%,
+    transparent 60%
+  );
+}
+
+@utility pending-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+  background: conic-gradient(
+    from 0deg,
+    #f9f8fa,
+    var(--color-accent-hi),
+    #5cffb0,
+    var(--color-accent),
+    #f9f8fa
+  );
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 0.75px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    transparent calc(60% + 0.75px)
+  );
+  mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 0.75px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    transparent calc(60% + 0.75px)
+  );
+}
+
+@keyframes pending-breathe {
+  from {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 0.6;
+  }
+}
+
+@keyframes pending-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-glass='off'] .pending-ring {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pending-glow {
+    animation: pending-breathe 2.4s ease-in-out infinite alternate;
+  }
+  .pending-ring {
+    animation: pending-ring-spin 6s linear infinite;
+  }
+}

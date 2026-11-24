@@ -19,7 +19,6 @@ import type { BlurPreviewState } from './use-blur-preview'
 
 export const TOOLS_MENU = 'menu'
 export const TOOLS_UPSCALE = 'upscale'
-export const TOOLS_MATTING = 'remove_background'
 
 export type ToolsMode = typeof TOOLS_MENU | ToolKind
 

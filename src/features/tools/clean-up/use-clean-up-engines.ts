@@ -11,7 +11,7 @@ import { availableTools } from '@/lib/api/tools'
 /**
  * Built-in clean up engines, the server fetches the model pack on first run.
  */
-export const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
+const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
   {
     role: 'inpaint',
     engine: 'builtin',

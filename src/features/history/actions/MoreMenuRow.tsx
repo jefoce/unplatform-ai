@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import type { ReactNode } from 'react'
 
@@ -12,18 +13,36 @@ interface MoreMenuRowProps {
   onSelect: () => void
   disabled?: boolean
   destructive?: boolean
+  reason?: string | null
 }
 
-/** One item in the record actions menu. */
+/**
+ * One item in the record actions menu.
+ */
 export function MoreMenuRow(props: MoreMenuRowProps) {
-  const { children, icon, disabled: isDisabled, destructive: isDestructive = false } = props
+  const {
+    children,
+    icon,
+    disabled: isDisabledProp,
+    destructive: isDestructive = false,
+    reason,
+  } = props
+
+  const isDisabled = isDisabledProp === true
+  let title: string | undefined
+
+  if (isDisabled && !isNil(reason)) {
+    title = reason
+  }
 
   return (
     <DropdownMenuPrimitive.Item
       disabled={isDisabled}
+      title={title}
       onSelect={props.onSelect}
       className={cn(
         MENU_ITEM_CLASSES,
+        'data-disabled:cursor-default data-disabled:opacity-40',
         isDestructive && 'text-danger data-[highlighted]:bg-danger/10',
         !isDestructive && 'text-fg',
       )}

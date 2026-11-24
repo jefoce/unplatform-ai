@@ -1,25 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
-import useSWR from 'swr'
 
-import {
-  type ToolAvailability,
-  toolAvailability,
-  type ToolKind,
-} from '@/core/edits/tool-availability'
 import { getPreset } from '@/core/presets'
-import type { EditStack } from '@/core/schemas/edit-stack'
-import { closePreview } from '@/features/preview/preview-store'
-import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
-import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { openCleanUpEditor, openMaskEditor } from '@/features/tools/mask/mask-editor-store'
-import { openToolPanel } from '@/features/tools/open-tool-panel'
-import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
-import { getEditStack } from '@/lib/api/edits'
-import { editStackKey } from '@/lib/api/swr-keys'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -40,72 +25,31 @@ import { cancelInGrace, stopInComfyUI } from './record-menu-actions'
 import { regenerateItem } from './regenerate-actions'
 import { imageRegenerateDescription, videoRegenerateDescription } from './regenerate-confirm'
 import { RegenerateDialog } from './RegenerateDialog'
+import { useMenuTools } from './use-menu-tools'
 import { deleteMenuItem, useMoreMenuActions } from './use-more-menu-actions'
 
-function triggerClassOf(variant: 'overlay' | 'panel', isCompact: boolean): string {
+interface TriggerLook {
+  className: string
+  iconSize: number
+}
+
+function triggerLookOf(variant: 'overlay' | 'panel', isCompact: boolean): TriggerLook {
   if (variant === 'panel') {
-    return 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 transition hover:bg-hover'
-  }
-
-  const overlayClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
-
-  return overlayClass
-}
-
-function openToolForItem(item: HistoryItem, tool: ToolKind): void {
-  if (tool === 'mask') {
-    if (!isVideoItem(item)) {
-      openMaskEditorForImage(item)
+    return {
+      className:
+        'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 transition hover:bg-hover',
+      iconSize: 16,
     }
-
-    return
   }
 
-  if (tool === 'clean_up') {
-    if (!isVideoItem(item)) {
-      openCleanUpForImage(item)
-    }
+  const className = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
+  let iconSize = 15
 
-    return
+  if (isCompact) {
+    iconSize = 14
   }
 
-  const versionId = item.source.edits?.coverId
-
-  if (isNil(versionId)) {
-    return
-  }
-
-  openToolPanel({ recordId: item.recordId, versionId, tool })
-}
-
-function stackKeyFor(params: StackKeyParams): string | null {
-  const { recordId, isOpen } = params
-
-  if (!isOpen) {
-    return null
-  }
-
-  return editStackKey(recordId)
-}
-
-interface StackKeyParams {
-  recordId: string
-  isOpen: boolean
-}
-
-function availabilityFor(params: AvailabilityParams): ToolAvailability {
-  const { stack, isVideo } = params
-
-  if (isNil(stack)) {
-    return ALL_ENABLED_TOOLS
-  }
-
-  return toolAvailability({ stack, versionId: stack.coverId, isVideo })
-}
-
-interface AvailabilityParams {
-  stack: EditStack | undefined
-  isVideo: boolean
+  return { className, iconSize }
 }
 
 interface MoreMenuProps {
@@ -160,44 +104,22 @@ function stopOf(video: VideoGridItem | null): (() => void) | null {
   }
 }
 
-function openMaskEditorForImage(image: ImageGridItem | null): void {
-  if (isNil(image)) {
-    return
-  }
-
-  requestMaskPrimary(image)
-  setWorkspaceTab('image')
-  useHistoryViewerStore.getState().close()
-  closePreview()
-  openMaskEditor(image)
-}
-
-function openCleanUpForImage(image: ImageGridItem | null): void {
-  if (isNil(image)) {
-    return
-  }
-
-  openCleanUpEditor(image, image.source.edits?.coverId ?? null)
-}
-
 /**
  * Record actions: frame capture, reference copy, clipboard, reveal, delete.
  */
 export function MoreMenu(props: MoreMenuProps) {
   const { item, className, variant = 'overlay' } = props
   const isCompact = props.isCompact === true
+  const [isOpen, setIsOpen] = useState(false)
   const confirmDialog = useBoolean()
   const regenerateDialog = useBoolean()
-  const menuOpen = useBoolean()
   const isVideo = isVideoItem(item)
   const video = isVideo ? item : null
   const image = isVideo ? null : item
   const isCompleted = video ? video.status === 'completed' : image?.output?.status === 'saved'
   const hasFullVideoRefs = !isNil(video) && getPreset(video.source.preset.id).references.video === 0
   const stop = stopOf(video)
-  const stackKey = stackKeyFor({ recordId: item.recordId, isOpen: menuOpen.value })
-  const { data: stack } = useSWR(stackKey, getEditStack)
-  const availability = availabilityFor({ stack, isVideo })
+  const { availability, onTool } = useMenuTools({ item, variant, isOpen })
 
   const handleRemove = () => {
     if (video && cancelInGrace(video.source)) {
@@ -207,16 +129,12 @@ export function MoreMenu(props: MoreMenuProps) {
     confirmDialog.on()
   }
 
-  const handleTool = (tool: ToolKind) => {
-    openToolForItem(item, tool)
-  }
-
   const actions = useMoreMenuActions({
     video,
     image,
     onRegenerate: regenerateDialog.on,
     onRemove: handleRemove,
-    onTool: handleTool,
+    onTool,
   })
 
   const entries = menuEntries({
@@ -227,8 +145,8 @@ export function MoreMenu(props: MoreMenuProps) {
     versionCount: item.versionCount,
     revealLabel: revealLabel(),
     actions,
-    availability,
     stop,
+    availability,
   })
 
   const handleDelete = async () => {
@@ -239,14 +157,18 @@ export function MoreMenu(props: MoreMenuProps) {
     await regenerateItem(item)
   }
 
-  const triggerClass = triggerClassOf(variant, isCompact)
+  const triggerLook = triggerLookOf(variant, isCompact)
+
   const copy = deleteCopy(!isNil(video))
   const description = regenerateDescription(video, image)
 
   return (
     <>
-      <DropdownMenuPrimitive.Root open={menuOpen.value} onOpenChange={menuOpen.set}>
-        <MenuTrigger className={cn(triggerClass, className)} />
+      <DropdownMenuPrimitive.Root onOpenChange={setIsOpen}>
+        <MenuTrigger
+          className={cn(triggerLook.className, className)}
+          iconSize={triggerLook.iconSize}
+        />
         <MoreMenuContent entries={entries} />
       </DropdownMenuPrimitive.Root>
       <DeleteConfirm

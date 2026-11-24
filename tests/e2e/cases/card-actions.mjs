@@ -185,6 +185,37 @@ async function compactActions(context) {
     )
   }
 
+  const compactWidths = compact.buttons.map((button) => {
+    return button.width
+  })
+  const compactHeights = compact.buttons.map((button) => {
+    return button.bottom - button.top
+  })
+
+  for (const buttonWidth of compactWidths) {
+    if (!near(buttonWidth, COMPACT_BUTTON)) {
+      throw new Error(
+        `Compact action column width ${String(buttonWidth)} != ${String(COMPACT_BUTTON)}`,
+      )
+    }
+  }
+
+  for (const buttonHeight of compactHeights) {
+    if (!near(buttonHeight, COMPACT_BUTTON)) {
+      throw new Error(
+        `Compact action column height ${String(buttonHeight)} != ${String(COMPACT_BUTTON)}`,
+      )
+    }
+  }
+
+  console.log(
+    `# compact action sizes ${compactWidths
+      .map((value) => {
+        return value.toFixed(2)
+      })
+      .join(', ')}`,
+  )
+
   for (const button of compact.buttons) {
     if (
       button.left < compact.tile.left ||

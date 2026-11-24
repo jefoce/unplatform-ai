@@ -1,4 +1,4 @@
-export const MEDIA_DRAG_TYPE = 'application/x-upai-media'
+import { MEDIA_DRAG_TYPE } from '@/core/media/drag-payload'
 
 /**
  * True when a drag carries local files or an in-app media item.

@@ -18,8 +18,9 @@ export function HistoryRowActions(props: HistoryRowActionsProps) {
   return (
     <CardActions
       actions={videoCardActions(item, true)}
-      menu={<MoreMenu item={item} className={HOVER_REVEAL_CLASSES} />}
+      menu={<MoreMenu item={item} className={HOVER_REVEAL_CLASSES} isCompact />}
       className="top-3 z-20"
+      isCompact
     />
   )
 }

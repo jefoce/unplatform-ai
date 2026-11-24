@@ -5,7 +5,7 @@ import { create } from 'zustand'
 
 import type { ToolKind } from '@/core/edits/tool-availability'
 
-export interface ToolPanelRequest {
+interface ToolPanelRequest {
   recordId: string
   tool: ToolKind
 }

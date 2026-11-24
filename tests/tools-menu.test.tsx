@@ -79,7 +79,7 @@ describe('ToolsMenu', () => {
 })
 
 describe('menuEntries', () => {
-  it('keeps one Tools submenu and lists every image tool in order', () => {
+  it('keeps one Tools submenu and no Edit submenu', () => {
     const entries = menuEntries({
       isVideo: false,
       isImage: true,
@@ -88,7 +88,6 @@ describe('menuEntries', () => {
       versionCount: 1,
       revealLabel: 'Reveal',
       actions: actions(),
-      availability: ALL_ENABLED_TOOLS,
       stop: null,
     })
 
@@ -106,14 +105,26 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
+    expect(tools.entries).toHaveLength(7)
+
     expect(
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove background', 'Clean up', 'Restore', 'Blur background', 'Mask'])
+    ).toEqual([
+      'Upscale',
+      'Remove background',
+      'Clean up',
+      'Restore',
+      'Blur background',
+      'Smooth motion',
+      'Mask',
+    ])
   })
+})
 
-  it('offers three tools for a completed video without a mask', () => {
+describe('video menuEntries', () => {
+  it('keeps every tool for a completed video and disables it with the core reason', () => {
     const entries = menuEntries({
       isVideo: true,
       isImage: false,
@@ -122,8 +133,16 @@ describe('menuEntries', () => {
       versionCount: 1,
       revealLabel: 'Reveal',
       actions: actions(),
-      availability: ALL_ENABLED_TOOLS,
       stop: null,
+      availability: {
+        upscale: { enabled: true, reason: null },
+        remove_background: { enabled: true, reason: null },
+        clean_up: { enabled: false, reason: 'Clean up is for images' },
+        restore: { enabled: false, reason: 'Restore is for images' },
+        blur_background: { enabled: false, reason: 'Blur is for images' },
+        smooth_motion: { enabled: true, reason: null },
+        mask: { enabled: false, reason: 'Mask needs an image' },
+      },
     })
 
     const tools = entries.find((entry) => {
@@ -138,6 +157,21 @@ describe('menuEntries', () => {
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
+    ).toEqual([
+      'Upscale',
+      'Remove background',
+      'Clean up',
+      'Restore',
+      'Blur background',
+      'Smooth motion',
+      'Mask',
+    ])
+
+    const cleanUp = tools.entries.find((entry) => {
+      return entry.key === 'clean_up'
+    })
+
+    expect(cleanUp?.isDisabled).toBe(true)
+    expect(cleanUp?.reason).toBe('Clean up is for images')
   })
 })

@@ -14,7 +14,7 @@ import type { MattingRunController } from './use-matting-run'
 import type { ToolModeState } from './use-tool-mode'
 import type { UpscaleRunController } from './use-upscale-run'
 
-export interface PanelRunState {
+interface PanelRunState {
   isRestoreRunning: boolean
   isBlurRunning: boolean
   isSmoothRunning: boolean

@@ -15,9 +15,10 @@ import {
 } from 'lucide-react'
 
 import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
-import { toolMenuItems } from '@/features/tools/tool-menu-items'
+import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 
 import type { MenuEntry, MenuRow } from './MoreMenuContent'
+import { toolMenuRows } from './tool-entries'
 
 export interface MenuActions {
   onRegenerate: () => void
@@ -42,8 +43,8 @@ interface MenuEntriesParams {
   versionCount: number
   revealLabel: string
   actions: MenuActions
-  availability: ToolAvailability
   stop: (() => void) | null
+  availability?: ToolAvailability
 }
 
 function clipboardEntries(actions: MenuActions): MenuEntry[] {
@@ -104,33 +105,8 @@ function stopEntries(stop: () => void): MenuEntry[] {
   ]
 }
 
-interface ToolEntriesParams {
-  isImage: boolean
-  isVideo: boolean
-  actions: MenuActions
-  availability: ToolAvailability
-}
-
-function toolEntries(params: ToolEntriesParams): MenuEntry[] {
-  const { isImage, isVideo, actions, availability } = params
-
-  if (!isImage && !isVideo) {
-    return []
-  }
-
-  const entries: MenuRow[] = toolMenuItems({ isVideo }).map((item) => {
-    const handleSelect = () => {
-      actions.onTool(item.kind)
-    }
-
-    return {
-      key: item.kind,
-      label: item.label,
-      icon: item.icon,
-      isDisabled: !availability[item.kind].enabled,
-      onSelect: handleSelect,
-    }
-  })
+function toolEntries(availability: ToolAvailability, actions: MenuActions): MenuEntry[] {
+  const entries: MenuRow[] = toolMenuRows(availability, actions.onTool)
 
   return [
     {
@@ -148,14 +124,13 @@ function toolEntries(params: ToolEntriesParams): MenuEntry[] {
 export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
   const {
     isVideo,
-    isImage,
     isCompleted,
     hasFullVideoRefs,
     versionCount,
     revealLabel,
     actions,
-    availability,
     stop,
+    availability,
   } = params
 
   if (!isNil(stop)) {
@@ -182,7 +157,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...exportVersionEntries(versionCount, actions))
 
-    entries.push(...toolEntries({ isImage, isVideo, actions, availability }))
+    entries.push(...toolEntries(availability ?? ALL_ENABLED_TOOLS, actions))
   }
 
   entries.push({

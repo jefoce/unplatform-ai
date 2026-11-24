@@ -7,8 +7,6 @@ import type { MediaKind } from '@/core/media/media-types'
 import { formatSecondsExact } from '@/lib/format'
 import { RetryImage } from '@/ui/RetryImage'
 
-import { MediaTileBrokenPreview } from './MediaTileBrokenPreview'
-
 interface MediaTilePreviewProps {
   kind: MediaKind
   thumbSrc: string
@@ -29,7 +27,6 @@ export function MediaTilePreview(props: MediaTilePreviewProps) {
           loading="lazy"
           alt=""
           kind={kind}
-          placeholder={<MediaTileBrokenPreview kind={kind} />}
           className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-black/40 object-cover"
         />
       )}
