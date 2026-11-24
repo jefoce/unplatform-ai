@@ -1,3 +1,4 @@
+import { isNil, isPlainObject } from 'lodash-es'
 import { z } from 'zod'
 
 export const MASK_AREA_SHAPES = ['rect', 'brush'] as const
@@ -70,18 +71,111 @@ export const MaskDocSchema = z
   })
   .loose()
 
-export function maskAreaNumber(_doc: MaskDoc, _areaId: string): number {
-  throw new Error('TODO maskAreaNumber')
+const MaskDraftV1Schema = z
+  .object({
+    primaryImageId: z.string().min(1).optional(),
+    maskPrimaryImageId: z.string().min(1).optional(),
+    primaryVersionId: z.string().min(1).nullable().optional(),
+    maskRefIds: z.array(z.string().min(1)).optional(),
+    maskFiles: z.array(z.string().min(1)).optional(),
+    updatedAt: z.string().min(1).optional(),
+  })
+  .loose()
+
+/**
+ * Drafts saved before the area model carried no timestamp of their own.
+ */
+const LEGACY_CREATED_AT = new Date(0).toISOString()
+
+export function maskAreaNumber(doc: MaskDoc, areaId: string): number {
+  return (
+    doc.areas.findIndex((area) => {
+      return area.id === areaId
+    }) + 1
+  )
 }
 
-export function maskRefUsages(_doc: MaskDoc): MaskRefUsage[] {
-  throw new Error('TODO maskRefUsages')
+/**
+ * Refs in first-use order with the number of areas that point at each.
+ */
+export function maskRefUsages(doc: MaskDoc): MaskRefUsage[] {
+  const counts = new Map<string, number>()
+
+  for (const area of doc.areas) {
+    if (!isNil(area.refId)) {
+      counts.set(area.refId, (counts.get(area.refId) ?? 0) + 1)
+    }
+  }
+
+  return [...counts].map(([refId, count]) => {
+    return { refId, count }
+  })
 }
 
-export function maskUnionSources(_doc: MaskDoc): MaskUnionSources {
-  throw new Error('TODO maskUnionSources')
+/**
+ * Shapes that the union sends to a model without per-area masks.
+ */
+export function maskUnionSources(doc: MaskDoc): MaskUnionSources {
+  const rects: MaskAreaRect[] = []
+  const brushFiles: string[] = []
+
+  for (const area of doc.areas) {
+    if (!isNil(area.rect)) {
+      rects.push(area.rect)
+    }
+
+    if (!isNil(area.maskFile)) {
+      brushFiles.push(area.maskFile)
+    }
+  }
+
+  return { rects, brushFiles }
 }
 
-export function migrateMaskDraft(_value: unknown): MaskDoc | null {
-  throw new Error('TODO migrateMaskDraft')
+/**
+ * Reads the current draft, or turns a v1 `maskFiles` draft into brush areas.
+ * Returns null for anything it cannot trust.
+ */
+export function migrateMaskDraft(value: unknown): MaskDoc | null {
+  if (!isPlainObject(value)) {
+    return null
+  }
+
+  const current = MaskDocSchema.safeParse(value)
+
+  if (current.success) {
+    return current.data
+  }
+
+  const legacy = MaskDraftV1Schema.safeParse(value)
+
+  if (!legacy.success) {
+    return null
+  }
+
+  const primaryImageId = legacy.data.primaryImageId ?? legacy.data.maskPrimaryImageId
+
+  if (isNil(primaryImageId)) {
+    return null
+  }
+
+  const maskRefIds = legacy.data.maskRefIds ?? []
+  const createdAt = legacy.data.updatedAt ?? LEGACY_CREATED_AT
+
+  return {
+    schemaVersion: MASK_DRAFT_SCHEMA_VERSION,
+    primaryImageId,
+    primaryVersionId: legacy.data.primaryVersionId ?? null,
+    areas: (legacy.data.maskFiles ?? []).map((maskFile, offset) => {
+      return {
+        id: `area-${offset + 1}`,
+        shape: 'brush',
+        rect: null,
+        maskFile,
+        refId: maskRefIds[offset] ?? null,
+        refVersionId: null,
+        createdAt,
+      }
+    }),
+  }
 }

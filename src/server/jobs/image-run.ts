@@ -1,18 +1,14 @@
 import 'server-only'
 
-import { isNil, uniq } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import { IMAGE_SUBMIT_PARALLEL, MAX_REQUEST_MB, REQUEST_RESERVE_MB } from '@/core/constants'
-import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import type { ReferencePlan } from '@/core/media/media-types'
-import type { ImagePreset } from '@/core/presets/image/types'
-import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
+import type { ImageRecord } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { graceDelayMs } from '@/core/submit-state'
-import { MASK_COLOR_HEX, MASK_COLORS } from '@/core/tools/mask/masks'
 import type { Dict } from '@/core/utility-types'
 
-import { pngDataUrlToBuffer } from '../masks/files'
 import type { EncodedImage } from '../media/image-cache'
 import { encodeImages } from '../media/image-data-url'
 import { missingPresetError, submitQueueKeyOf } from '../providers/custom/record-instance'
@@ -23,19 +19,13 @@ import { getMaxRunning } from '../services/endpoint-health'
 import { findImagePresetAny } from '../services/model-catalog'
 import { createLimiter, type Limiter } from '../sync/limiter'
 import { withLock } from '../sync/lock'
-import { renderMaskGuide } from '../tools/mask/guide'
-import { resolveUploadSource } from '../tools/source'
+import { type EncodedReference, maskReferenceIdsOf, prepareMaskImages } from '../tools/mask/prepare'
 import { type CallOutcome, plannedCalls, type PreparedImage, submitCall } from './image-calls'
 import { finishImage, saveOutcome } from './image-outputs'
 import { recoverFailedSaving } from './image-reconcile'
 import { failImage, updateImage } from './image-record'
 import { isImageSubmitStopped, setImageSubmitStage } from './image-submit-queue'
 import type { SubmitOutcome } from './submit-queue-factory'
-
-interface EncodedReference {
-  id: string
-  dataUrl: string
-}
 
 const LIMIT_BYTES = MAX_REQUEST_MB * 1024 * 1024 - REQUEST_RESERVE_MB * 1024 * 1024
 
@@ -85,101 +75,6 @@ export async function runImageSubmit(id: string, signal?: AbortSignal): Promise<
   return 'done'
 }
 
-function transportOf(input: ImageGenerationInput, preset: ImagePreset): MaskTransport {
-  const { maskMax, maskTransport } = preset
-  const areaCount = input.maskMode?.regions.length ?? 0
-
-  return (
-    input.maskMode?.transport ??
-    maskTransportFor({ maskMax, apiTransport: maskTransport, areaCount })
-  )
-}
-
-function referenceIdsOf(input: ImageGenerationInput, preset: ImagePreset): string[] {
-  if (isNil(input.maskPrimaryImageId)) {
-    return input.references
-  }
-
-  const extras = input.maskRefIds ?? []
-
-  if (transportOf(input, preset) === 'guide') {
-    // The guide takes one reference slot right after the source.
-    const limit = Math.max(0, preset.referenceMax - 2)
-
-    return uniq([input.maskPrimaryImageId, ...extras.slice(0, limit)])
-  }
-
-  return uniq([input.maskPrimaryImageId, ...extras])
-}
-
-function maskPngsOf(input: ImageGenerationInput): string[] {
-  if (isNil(input.maskPrimaryImageId)) {
-    return []
-  }
-
-  return input.masks ?? []
-}
-
-interface EncodedReference {
-  id: string
-  dataUrl: string
-}
-
-interface GuideReferenceParams {
-  sourceFile: string
-  masks: readonly string[]
-}
-
-async function guideReferenceFor(params: GuideReferenceParams): Promise<EncodedReference | null> {
-  const { sourceFile, masks } = params
-
-  if (masks.length === 0) {
-    return null
-  }
-
-  const guide = await renderMaskGuide({
-    sourceFile,
-    masks: masks.map((dataUrl, index) => {
-      return {
-        png: pngDataUrlToBuffer(dataUrl),
-        color: MASK_COLOR_HEX[MASK_COLORS[index] ?? 'accent'],
-      }
-    }),
-  })
-
-  return { id: 'mask-guide', dataUrl: `data:image/png;base64,${guide.toString('base64')}` }
-}
-
-function encodedReferencesFor(plan: ReferencePlan, media: Dict<EncodedImage>): EncodedReference[] {
-  return plan.images.flatMap((image) => {
-    const encoded = media[image.id]
-
-    if (isNil(encoded)) {
-      return []
-    }
-
-    return [{ id: image.id, dataUrl: encoded.url }]
-  })
-}
-
-interface InsertGuideParams {
-  references: EncodedReference[]
-  primaryId: string
-  masks: readonly string[]
-}
-
-async function insertGuideReference(params: InsertGuideParams): Promise<void> {
-  const { references, primaryId, masks } = params
-  const source = await resolveUploadSource(primaryId)
-  const guide = await guideReferenceFor({ sourceFile: source.file, masks })
-
-  if (isNil(guide)) {
-    return
-  }
-
-  references.splice(1, 0, guide)
-}
-
 async function uploadsFor(referenceIds: readonly string[]): Promise<UploadItem[]> {
   const uploads = await Promise.all(
     referenceIds.map((referenceId) => {
@@ -200,6 +95,18 @@ async function uploadsFor(referenceIds: readonly string[]): Promise<UploadItem[]
   })
 }
 
+function encodedReferencesFor(plan: ReferencePlan, media: Dict<EncodedImage>): EncodedReference[] {
+  return plan.images.flatMap((image) => {
+    const encoded = media[image.id]
+
+    if (isNil(encoded)) {
+      return []
+    }
+
+    return [{ id: image.id, dataUrl: encoded.url }]
+  })
+}
+
 async function beginSending(id: string): Promise<PreparedImage | null> {
   return withLock(id, async () => {
     const record = await getImage(id)
@@ -214,9 +121,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       throw missingPresetError(record)
     }
 
-    const referenceIds = referenceIdsOf(record.input, preset)
-    const masks = maskPngsOf(record.input)
-    const transport = transportOf(record.input, preset)
+    const referenceIds = maskReferenceIdsOf(record.input, preset)
 
     const present = await uploadsFor(referenceIds)
 
@@ -228,11 +133,12 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
 
     const references = encodedReferencesFor(plan, media)
 
-    const primaryId = record.input.maskPrimaryImageId
-
-    if (transport === 'guide' && !isNil(primaryId)) {
-      await insertGuideReference({ references, primaryId, masks })
-    }
+    const prepared = await prepareMaskImages({
+      input: record.input,
+      preset,
+      referenceIds,
+      references,
+    })
 
     const hasReferences = referenceIds.length > 0
 
@@ -245,13 +151,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       })
     }
 
-    let nativeMasks: string[] = []
-
-    if (transport !== 'guide') {
-      nativeMasks = masks
-    }
-
-    return { record: saved, preset, references, masks: nativeMasks }
+    return { record: saved, preset, references, masks: prepared.masks, prompt: prepared.prompt }
   })
 }
 

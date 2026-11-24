@@ -50,21 +50,71 @@ describe('mask area contract', () => {
     expect(MaskAreaSchema.safeParse({ ...area, shape: 'oval' }).success).toBe(false)
   })
 
-  it('has TODO bodies', () => {
-    expect(() => {
-      maskAreaNumber(doc, 'area-1')
-    }).toThrow('TODO maskAreaNumber')
+  it('numbers areas from one and returns zero for an unknown id', () => {
+    expect(maskAreaNumber(doc, 'area-1')).toBe(1)
+    expect(maskAreaNumber(doc, 'missing')).toBe(0)
+  })
 
-    expect(() => {
-      maskRefUsages(doc)
-    }).toThrow('TODO maskRefUsages')
+  it('counts ref usage in first-use order', () => {
+    const twoAreas: MaskDoc = {
+      ...doc,
+      areas: [
+        area,
+        { ...area, id: 'area-2', shape: 'brush', rect: null, maskFile: 'mask-2.png' },
+        { ...area, id: 'area-3', refId: null },
+      ],
+    }
 
-    expect(() => {
-      maskUnionSources(doc)
-    }).toThrow('TODO maskUnionSources')
+    expect(maskRefUsages(twoAreas)).toEqual([{ refId: 'ref-1', count: 2 }])
+    expect(maskRefUsages(doc)).toEqual([{ refId: 'ref-1', count: 1 }])
+  })
 
-    expect(() => {
-      return migrateMaskDraft(doc)
-    }).toThrow('TODO migrateMaskDraft')
+  it('splits the union into rects and brush files', () => {
+    const mixed: MaskDoc = {
+      ...doc,
+      areas: [area, { ...area, id: 'area-2', shape: 'brush', rect: null, maskFile: 'mask-2.png' }],
+    }
+
+    expect(maskUnionSources(mixed)).toEqual({
+      rects: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.4 }],
+      brushFiles: ['mask-2.png'],
+    })
+  })
+
+  it('passes a current draft through untouched', () => {
+    expect(migrateMaskDraft(doc)).toEqual(doc)
+  })
+
+  it('turns a v1 draft into brush areas in file order', () => {
+    const migrated = migrateMaskDraft({
+      primaryImageId: 'image-1',
+      maskFiles: ['mask-a.png', 'mask-b.png'],
+      maskRefIds: ['ref-1'],
+    })
+
+    expect(migrated?.schemaVersion).toBe(2)
+
+    expect(
+      migrated?.areas.map((item) => {
+        return item.shape
+      }),
+    ).toEqual(['brush', 'brush'])
+
+    expect(
+      migrated?.areas.map((item) => {
+        return item.maskFile
+      }),
+    ).toEqual(['mask-a.png', 'mask-b.png'])
+
+    expect(
+      migrated?.areas.map((item) => {
+        return item.refId
+      }),
+    ).toEqual(['ref-1', null])
+  })
+
+  it('returns null for a draft without a primary image', () => {
+    expect(migrateMaskDraft({ maskFiles: ['mask-a.png'] })).toBeNull()
+    expect(migrateMaskDraft('nope')).toBeNull()
   })
 })

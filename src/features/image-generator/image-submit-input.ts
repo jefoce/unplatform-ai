@@ -46,6 +46,8 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
   return {
     transport: maskTransportFor({
       maskMax: preset.maskMax,
+      maskPrompts: preset.maskPrompts,
+      hasMasksV2Feature: preset.maskPrompts,
       apiTransport: preset.maskTransport,
       areaCount: stored.length,
     }),

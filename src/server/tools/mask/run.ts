@@ -166,7 +166,7 @@ export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[]
 
       await assertMaskSize({ mask: bytes, width: source.width, height: source.height })
 
-      return { index: index + 1, bytes }
+      return { index: index + 1, bytes, prompt: null, refIndex: null }
     }),
   )
 

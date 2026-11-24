@@ -36,6 +36,8 @@ export function maskGuidePromptFor(preset: ImagePreset, state: MaskPromptState):
     slots,
     transport: maskTransportFor({
       maskMax: preset.maskMax,
+      maskPrompts: preset.maskPrompts,
+      hasMasksV2Feature: preset.maskPrompts,
       apiTransport: preset.maskTransport,
       areaCount: regions.length,
     }),

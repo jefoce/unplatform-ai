@@ -137,6 +137,7 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
     maxN: Math.max(1, countMax),
     referenceMax: caps.references.image.max,
     maskMax: caps.masks?.max ?? 0,
+    maskPrompts: caps.masks?.prompts ?? false,
     referenceLimits: imageReferenceLimits(caps),
     referencesRequired: { image: caps.references.image.required, video: 0, audio: 0 },
     seed: caps.seed,

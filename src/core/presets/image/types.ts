@@ -120,6 +120,11 @@ export interface ImagePreset {
   maskMax?: number
 
   /**
+   * Custom mask models that accept one prompt per mask area.
+   */
+  maskPrompts?: boolean
+
+  /**
    * API presets that carry masks natively. Absent means the guide transport.
    */
   maskTransport?: MaskTransport

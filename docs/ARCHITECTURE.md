@@ -414,10 +414,14 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MAX_UPLOAD_FILES` | 20 | Files accepted in one multipart upload |
 | `MASK_BRUSH_MAX_RADIUS_PX` | 512 | Largest mask brush radius |
 | `MASK_BRUSH_MIN_RADIUS_PX` | 1 | Smallest mask brush radius |
+| `MASK_COLOR_MATCH_MIN_RING_PX` | 500 | Smallest ring that carries a color mean |
+| `MASK_COLOR_MATCH_RING_PX` | 24 | Ring width used for the color match |
+| `MASK_COLOR_MATCH_STRENGTH` | 0.7 | Share of the color transfer applied per area |
 | `MASK_COMPOSITE_FEATHER_PX` | 3 | Soft edge when a mask result is composited back |
 | `MASK_STAMP_CACHE_LIMIT` | 24 | Brush stamps kept in the raster cache |
 | `MASK_FEATHER_MAX_PX` | 32 | Largest feather radius |
 | `MASK_GROW_MAX_PX` | 32 | Largest grow or shrink radius |
+| `MASK_GUIDE_FEATHER_MIN_PX` | 4 | Smallest soft edge for a prefilled area |
 | `MASK_RUN_POLL_MS` | 800 | Poll interval while a mask run waits |
 | `MASK_SAVE_DEBOUNCE_MS` | 600 | Delay before the mask set is written back |
 | `MASK_SET_CACHE_LIMIT` | 4 | Version mask sets kept in memory |

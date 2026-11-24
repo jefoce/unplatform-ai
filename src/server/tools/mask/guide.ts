@@ -4,18 +4,27 @@ import { isNil } from 'lodash-es'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { type NumberLabel, numberOverlay } from './guide-number'
+import { readMaskRaw } from './pixels'
+import { prefillSource } from './prefill'
 
-const DIM_FACTOR = 0.3
+const DIM_FACTOR = 0.4
 const OUTLINE_PX = 2
+const NUMBER_SIZE_RATIO = 0.08
 
-interface GuideMask {
+interface GuideArea {
   png: Buffer
   color: string
+  refFile: string | null
 }
 
 export interface RenderMaskGuideParams {
   sourceFile: string
-  masks: readonly GuideMask[]
+  areas: readonly GuideArea[]
+}
+
+export interface MaskGuideImages {
+  prefilled: Buffer
+  guide: Buffer
 }
 
 interface ImageSize {
@@ -37,25 +46,6 @@ function hexToRgb(hex: string): Rgb {
     green: Number.parseInt(value.slice(2, 4), 16),
     blue: Number.parseInt(value.slice(4, 6), 16),
   }
-}
-
-interface MaskAtParams {
-  png: Buffer
-  size: ImageSize
-}
-
-async function maskAt(params: MaskAtParams): Promise<Uint8Array> {
-  const { png, size } = params
-
-  const { data } = await sharpQueue.run(() => {
-    return sharp(png, SHARP_INPUT_OPTIONS)
-      .greyscale()
-      .resize({ width: size.width, height: size.height, fit: 'fill' })
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-  })
-
-  return new Uint8Array(data)
 }
 
 /**
@@ -199,10 +189,11 @@ function outlineRegion(params: OutlineRegionParams): void {
 }
 
 /**
- * Dims everything outside the masks, outlines each region and numbers it.
+ * Prefilled source plus a map of the areas: dimmed outside, outlined and
+ * numbered in each area color.
  */
-export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<Buffer> {
-  const { sourceFile, masks } = params
+export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<MaskGuideImages> {
+  const { sourceFile, areas } = params
 
   const { data: rgb, info } = await sharpQueue.run(() => {
     return sharp(sourceFile, SHARP_INPUT_OPTIONS)
@@ -216,36 +207,37 @@ export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<Bu
   const size = { width: info.width, height: info.height }
   const out = Buffer.from(rgb)
 
-  const masksInside = await Promise.all(
-    masks.map((mask) => {
-      return maskAt({ png: mask.png, size }).then(thresholdMask)
+  const masks = await Promise.all(
+    areas.map((area) => {
+      return readMaskRaw({ png: area.png, width: size.width, height: size.height }).then(
+        thresholdMask,
+      )
     }),
   )
 
-  const labels: NumberLabel[] = masks.map((mask, offset) => {
-    const inside = masksInside[offset] ?? new Uint8Array(0)
+  const labels: NumberLabel[] = areas.map((area, offset) => {
+    const inside = masks[offset] ?? new Uint8Array(0)
     const center = centroidOf({ mask: inside, size })
-    const number = String(offset + 1)
 
     return {
       x: center.x,
       y: center.y,
-      text: number,
-      color: mask.color,
-      size: Math.max(24, Math.round(Math.min(size.width, size.height) * 0.08)),
+      text: String(offset + 1),
+      color: area.color,
+      size: Math.max(24, Math.round(Math.min(size.width, size.height) * NUMBER_SIZE_RATIO)),
     }
   })
 
-  dimOutside({ out, masksInside, size })
+  dimOutside({ out, masksInside: masks, size })
 
-  for (const [offset, mask] of masks.entries()) {
-    const inside = masksInside[offset]
+  for (const [offset, area] of areas.entries()) {
+    const inside = masks[offset]
 
     if (isNil(inside)) {
       continue
     }
 
-    outlineRegion({ out, inside, rgb: hexToRgb(mask.color), size })
+    outlineRegion({ out, inside, rgb: hexToRgb(area.color), size })
   }
 
   const base = await sharpQueue.run(() => {
@@ -256,10 +248,14 @@ export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<Bu
 
   const overlay = numberOverlay(labels, size)
 
-  return sharpQueue.run(() => {
+  const guide = await sharpQueue.run(() => {
     return sharp(base)
       .composite([{ input: overlay, top: 0, left: 0 }])
       .png()
       .toBuffer()
   })
+
+  const prefilled = await prefillSource({ sourceFile, areas })
+
+  return { prefilled, guide }
 }
