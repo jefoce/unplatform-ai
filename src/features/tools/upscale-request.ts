@@ -22,10 +22,3 @@ export const useUpscaleRequestStore = create<UpscaleRequestState>((set) => {
     },
   }
 })
-
-/**
- * Opens the stage Tools popover for one image output.
- */
-export function requestUpscale(outputId: string): void {
-  useUpscaleRequestStore.getState().request(outputId)
-}

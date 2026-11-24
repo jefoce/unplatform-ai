@@ -22,10 +22,3 @@ export const useMattingRequestStore = create<MattingRequestState>((set) => {
     },
   }
 })
-
-/**
- * Opens the stage Tools menu on background removal for one image output.
- */
-export function requestRemoveBackground(outputId: string): void {
-  useMattingRequestStore.getState().request(outputId)
-}
