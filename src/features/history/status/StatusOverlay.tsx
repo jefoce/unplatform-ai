@@ -10,6 +10,7 @@ import { useNow } from '@/lib/use-now'
 import { ActiveStatus } from './ActiveStatus'
 import { FailedStatus } from './FailedStatus'
 import { GlowLayers } from './GlowLayers'
+import { PendingEffect } from './PendingEffect'
 import type { StatusView } from './status-view'
 
 function menuLayer(menu: ReactNode | undefined) {
@@ -65,6 +66,7 @@ export function StatusOverlay(props: StatusOverlayProps) {
     >
       <GlowLayers tone={view.tone} />
 
+      {view.tone !== 'red' && <PendingEffect />}
       {view.tone === 'red' && <FailedStatus view={view} />}
       {view.tone !== 'red' && (
         <ActiveStatus view={view} canCancel={canCancel} graceSeconds={graceSeconds} />
