@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
+import { maskImageCount } from '@/core/mask/images'
 import { maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
@@ -44,6 +45,39 @@ export function imageMaskRefMax(preset: ImagePreset): number {
   const reserved = transport === 'guide' ? 2 : 1
 
   return Math.max(0, imageReferenceMax(preset) - reserved)
+}
+
+interface ImageCountBlockParams {
+  preset: ImagePreset
+  refCount: number
+  areaCount: number
+}
+
+/**
+ * Blocks when the model takes fewer images than the mask transport needs.
+ * The source and the guide image are never dropped, and no partial ref list is sent.
+ */
+export function imageCountBlockReason(params: ImageCountBlockParams): string | null {
+  const { preset, refCount, areaCount } = params
+  const limit = imageReferenceMax(preset)
+
+  const { isAllowed } = maskImageCount({
+    transport: maskTransportFor({
+      maskMax: preset.maskMax,
+      maskPrompts: preset.params.includes('input_references'),
+      apiTransport: preset.maskTransport,
+      areaCount,
+      hasMasksV2Feature: !isNil(preset.maskMax),
+    }),
+    refCount,
+    referenceMax: limit,
+  })
+
+  if (isAllowed) {
+    return null
+  }
+
+  return `This model takes up to ${String(limit)} images. Remove a reference or an area.`
 }
 
 export const GUIDE_MASK_WARNING =

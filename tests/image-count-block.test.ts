@@ -3,8 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type * as MaskAreas from '@/core/mask/areas'
 import type { MaskDoc } from '@/core/mask/areas'
 import type { ImagePreset } from '@/core/presets/image/types'
-import { imageCountBlockReason } from '@/features/image-generator/image-count-block'
-import { GUIDE_MASK_WARNING, maskCardWarning } from '@/features/image-generator/preset'
+import {
+  GUIDE_MASK_WARNING,
+  imageCountBlockReason,
+  maskCardWarning,
+} from '@/features/image-generator/preset'
 
 import { GEMINI_25_FLASH_IMAGE } from '../src/core/presets/image/gemini/gemini-2.5-flash-image'
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'

@@ -128,23 +128,6 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
   }
 }
 
-/**
- * Areas each reference is linked to, used by the refs list badge.
- */
-function refUsageOf(areas: MaskAreaItem[]): Record<string, number> {
-  const usage: Record<string, number> = {}
-
-  for (const area of areas) {
-    if (isNil(area.refId)) {
-      continue
-    }
-
-    usage[area.refId] = (usage[area.refId] ?? 0) + 1
-  }
-
-  return usage
-}
-
 interface EditorStateParams {
   view: MaskView
   history: MaskHistoryState
@@ -194,7 +177,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     areas: areas.areas,
     activeAreaId: areas.activeId,
     isAreasReady: areas.isReady,
-    refUsage: refUsageOf(areas.areas),
+    refUsage: areas.refUsage,
     magic,
     onMagicDone: params.onMagicDone,
     boxPreview: params.boxPreview,
