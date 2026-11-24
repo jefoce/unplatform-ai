@@ -778,6 +778,22 @@ Why: the picker was forked into a mask copy and drifted from the 0.5.2 behavior.
 
 Rejected: a separate mask picker, which needed its own parity fixes every round.
 
+## 2026-11-24 - One mask with numbered areas replaces the chips
+
+Decision: the editor stores one mask document with up to `MASK_LIMIT` = 8 numbered areas, each a rect or a brush. An area links its own reference picture and the version it was linked at. Chips, their colors and the per-chip slot matching are gone. The area order is the badge number.
+
+Why: colored chips forced one mask per color and could not say which picture a region came from. The models that take masks think in named regions with their own references, and an area document keeps that provenance through a reload. `maskAreaNumber`, `maskUnionSources` and `maskRefUsages` read the same document on both the editor and the server.
+
+Rejected: colored chip slots kept for muscle memory, and a single reference list shared by every area.
+
+## 2026-11-24 - Each transport gives its best quality and every result composites back
+
+Decision: `maskTransportFor` picks `native-areas` when the preset takes masks with prompts and has a mask slot per area, `native-union` when it takes masks without per-area prompts or has fewer slots than areas, and `guide` when it takes no mask. Every transport composites the model output back through the mask, so pixels outside the areas stay the source. Native runs paste onto the source with the requested feather. The guide run dims the outside to 40%, outlines and numbers each area, and pastes onto the prefilled source with a 4 px or 1% feather.
+
+Why: the highest-fidelity route the model supports costs nothing extra in the job, so the app never falls back to the guide when native masks exist. Compositing back on every path is what makes the promise true: the model can redraw a whole image and only the areas change, and a native model that ignores its mask still leaves the outside untouched.
+
+Rejected: always sending the guide, which spends a reference slot and a color match on models that take native masks, and trusting a native model to keep the outside pixels on its own.
+
 ## Deferred on purpose
 
 | Item | Why not now | Bring it back when |

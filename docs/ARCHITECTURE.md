@@ -541,20 +541,36 @@ The view is `absent`, `downloading`, `verifying`, `installed` or `failed`. `queu
 
 The download is skipped when every file already has its pinned size. Deleting a model removes its revision folder and returns the view to `absent`.
 
-### Mask set
+### Mask areas
 
-The editor keeps at most `MASK_LIMIT` = 8 masks, one per chip color, and `MASK_SET_CACHE_LIMIT` = 4 version sets in memory. A mask set is a list of PNG refs on the edit version. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each slot as `<version>-mask-<n>.png`. The combined mask is the per-pixel maximum across slots. Undo keeps `MASK_UNDO_STEPS` = 50 steps. A prompt box draft is written as app-owned PNGs under `STORAGE_ROOT/masks/<uuid>.png` and referenced by id, so a reload restores the pixels. A missing file clears mask mode with a message.
+The editor keeps one mask document, `MaskDocSchema` version 2, with a primary image id, a primary version id and up to `MASK_LIMIT` = 8 areas. An area is `rect` or `brush` and carries an id, a rect in image fractions, a mask PNG, the reference it is linked to (`refId`) and the version it was linked at (`refVersionId`). Chips are gone. Area order is the number on its badge, and `maskAreaNumber` returns that 1-based position.
+
+A rect area rasterizes from `x`, `y`, `w`, `h`, a brush area keeps its PNG beside the stack. `maskHasContent` gates Apply, `combineMasks` takes the per-pixel maximum for the union, `maskUnionSources` splits a document into its rects and brush files, and `maskRefUsages` counts the areas per reference. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each area mask as `<version>-mask-<n>.png`. Undo keeps `MASK_UNDO_STEPS` = 50 steps. A prompt box draft is app-owned PNGs under `STORAGE_ROOT/masks/<uuid>.png` and referenced by id, so a reload restores the pixels. A missing brush file drops that area on reload, and a missing primary image clears mask mode with a message.
 
 `Apply` saves the set, hands it to the prompt box MASK ref and closes. The editor warns `Need at least one mask` and keeps `Apply` disabled until a mask has pixels. Mask refs live only while the prompt box holds a MASK card, so adding refs without a primary image does nothing. `mask_apply` (Run with) composes the mask into a new version with the mask as alpha, writes the PNG and its mask beside the stack, makes the new version the cover and refreshes the record summary.
 
-The toolbar offers segment, brush, erase and hand. Hand pans the canvas without painting. Refine grows, shrinks or feathers every mask by `MASK_GROW_STEP_PX` = 2 and `MASK_FEATHER_STEP_PX` = 4 per click.
+The toolbar offers segment, brush, erase and hand. Hand pans the canvas without painting. Refine grows, shrinks or feathers every mask by `MASK_GROW_STEP_PX` = 2 and `MASK_FEATHER_STEP_PX` = 4 per click. The stage clips at a fixed 16 px inset with `rounded-2xl` at every zoom, and the zoom floor is `MIN_SCALE` = 0.8.
 
 The brush paints on a display-size canvas during the stroke, with dabs every quarter of the radius and the stamp capped at 512 screen px. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask before the canvas swaps and redraws.
 
 Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `SEGMENT_SESSION_IDLE_MS` = 5 min.
 
+### Mask drag payload
+
+A picker tile or a saved output drags as `application/x-upai-media`. The JSON is `{ kind: 'upload', uploadId }` or `{ kind: 'output', recordId, outputId }`, parsed by `MediaDragPayloadSchema`. Any other drag reads as null. The drag copies (`effectAllowed = 'copy'`). While a media drag hovers the stage a square ghost follows the pointer. A drop over an area links that reference to it. A drop on empty canvas creates a rect area at the pointer, sized from the reference aspect, and links it. A drop whose file cannot be resolved warns and adds nothing.
+
 ### Mask-guided edits
 
-A mask-capable preset takes native masks or the guide. `maskTransportFor` picks native when the preset sends a mask field, otherwise guide. A native run sends the stored mask PNGs with the source. A guide run renders a guide image from the source and each mask, dims the area outside the masks to 30%, outlines each region in its chip color with a 2 px edge and numbers it, then sends it in one reference slot right after the source. The prompt lists each numbered region with the references linked to it. The result is composited back through the mask with `MASK_COMPOSITE_FEATHER_PX` = 3 at the edge. The source card gets the composited version plus a hidden full model output behind Show full model output, and the generated card shows the composited image.
+`maskTransportFor` picks the highest-fidelity transport the preset supports. Native masks win when the preset declares them.
+
+| Transport | Picked when | Sent | Result |
+|---|---|---|---|
+| `native-areas` | The preset takes masks with prompts and `maskMax` covers the area count | One mask PNG per area | Edits each area |
+| `native-union` | The preset takes masks without per-area prompts, or there are more areas than mask slots | Areas merged by the per-pixel maximum | Edits the union |
+| `guide` | The preset has no mask field | A guide image in one reference slot right after the source, plus a numbered prompt | Edits the guide |
+
+Every result is composited back through the mask, so every pixel outside an area stays the source pixel. A native run pastes the model onto the source with the requested feather. A guide run builds the guide by dimming the outside to 40%, outlining each area in its chip color with a 2 px edge and numbering it at 8% of the short side, color-matches each area to the source, then pastes onto the prefilled source with a 4 px or 1% feather, whichever is larger. The source card gets the composited version plus a hidden full model output behind Show full model output, and the generated card shows the composited image.
+
+A mask run resolves the exact source version stored on the tool record, so the result branches from the version the editor opened, never the record cover. `attach` writes the mask refs to that version, falling back to its parent and then the root.
 
 The primary image comes from the shared picker with `single: true`, which caps the upload tab at one file and turns off multi-select.
