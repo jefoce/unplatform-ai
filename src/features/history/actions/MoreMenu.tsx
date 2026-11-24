@@ -9,7 +9,7 @@ import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { openMaskEditor } from '@/features/tools/mask/mask-editor-store'
+import { openCleanUpEditor, openMaskEditor } from '@/features/tools/mask/mask-editor-store'
 import { requestRemoveBackground } from '@/features/tools/matting-request'
 import { requestUpscale } from '@/features/tools/upscale-request'
 import { cn } from '@/lib/cn'
@@ -122,6 +122,26 @@ function openMaskEditorForImage(image: ImageGridItem | null): void {
   openMaskEditor(image)
 }
 
+function openCleanUpForImage(image: ImageGridItem | null): void {
+  if (isNil(image)) {
+    return
+  }
+
+  openCleanUpEditor(image, image.source.edits?.coverId ?? null)
+}
+
+function useImageMenuHandlers(image: ImageGridItem | null) {
+  const handleMask = () => {
+    openMaskEditorForImage(image)
+  }
+
+  const handleCleanUp = () => {
+    openCleanUpForImage(image)
+  }
+
+  return { handleMask, handleCleanUp }
+}
+
 /**
  * Record actions: frame capture, reference copy, clipboard, reveal, delete.
  */
@@ -153,9 +173,7 @@ export function MoreMenu(props: MoreMenuProps) {
     openTool({ item, request: requestRemoveBackground })
   }
 
-  const handleMask = () => {
-    openMaskEditorForImage(image)
-  }
+  const { handleMask, handleCleanUp } = useImageMenuHandlers(image)
 
   const actions = useMoreMenuActions({
     video,
@@ -165,6 +183,7 @@ export function MoreMenu(props: MoreMenuProps) {
     onUpscale: handleUpscale,
     onRemoveBackground: handleRemoveBackground,
     onMask: handleMask,
+    onCleanUp: handleCleanUp,
   })
 
   const entries = menuEntries({

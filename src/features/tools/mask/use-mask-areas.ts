@@ -1,8 +1,10 @@
 'use client'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import { blankMask } from '@/core/tools/mask/masks'
 
 import { type MaskAreaItem, refUsageOf } from './mask-area-model'
+import type { MaskDocSnapshot } from './mask-doc'
 import { useMaskAreaList } from './use-mask-area-list'
 import { useMaskAreaRefs } from './use-mask-area-refs'
 import { useMaskAreasBase } from './use-mask-areas-base'
@@ -26,6 +28,7 @@ export interface MaskAreasState {
   onRemoveRef: (refId: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetVersion: (id: string, versionId: string | null) => void
+  restore: (snapshot: MaskDocSnapshot) => void
   save: () => Promise<void>
 }
 
@@ -54,6 +57,16 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
 
   const refs = useMaskAreaRefs({ setAreas: base.setAreas })
 
+  const restore = (snapshot: MaskDocSnapshot) => {
+    const active = snapshot.areas.find((area) => {
+      return area.id === snapshot.activeId
+    })
+
+    base.setAreas(snapshot.areas)
+    base.setActiveId(snapshot.activeId)
+    base.history.load(active?.mask ?? blankMask(base.width, base.height))
+  }
+
   return {
     areas: base.views,
     activeId: base.activeId,
@@ -62,6 +75,7 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     isReady: base.isReady,
     refUsage: refUsageOf(base.views),
     save: base.save,
+    restore,
     ...list,
     ...refs,
   }

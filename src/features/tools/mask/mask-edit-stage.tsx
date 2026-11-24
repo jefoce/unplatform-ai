@@ -11,6 +11,7 @@ import { MaskAreaLayer } from './mask-area-layer'
 import { MaskCanvas } from './mask-canvas'
 import type { MaskEditorState } from './mask-editor-state'
 import { MaskMagicOutline } from './mask-magic-outline'
+import { CLEAN_UP_TINT, TINT } from './mask-raster'
 import type { MaskDropRefParams } from './use-stage-drop'
 
 interface MaskEditStageProps {
@@ -42,6 +43,8 @@ export function MaskEditStage(props: MaskEditStageProps) {
     backdrop = { kind: 'image', src: thumbUrl({ ref: editor.backdropRef, w: 64, isBlurred: true }) }
   }
 
+  const tint = editor.mode === 'clean-up' ? CLEAN_UP_TINT : TINT
+
   return (
     <div className="relative flex size-full min-h-0">
       <MediaStage backdrop={backdrop}>
@@ -50,6 +53,8 @@ export function MaskEditStage(props: MaskEditStageProps) {
           resetKey={editor.versionId ?? editor.src}
           width={editor.width}
           height={editor.height}
+          brushRadius={editor.radius}
+          brushHardness={editor.hardness}
           isPanMode={editor.isPanMode}
           findAreaAt={handleFindArea}
           onDropRef={props.onDropRef}
@@ -61,6 +66,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
             radius={editor.radius}
             hardness={editor.hardness}
             tool={editor.tool}
+            tint={tint}
             isPanMode={editor.isPanMode}
             redrawKey={editor.redrawKey}
             boxPreview={editor.boxPreview}
@@ -69,19 +75,21 @@ export function MaskEditStage(props: MaskEditStageProps) {
             onSegmentBox={editor.onSegmentBox}
             onBoxPreview={editor.onBoxPreview}
           />
-          <MaskAreaLayer
-            areas={editor.areas}
-            width={editor.width}
-            height={editor.height}
-            activeId={editor.activeAreaId}
-            refs={editor.refs}
-            onSelect={editor.onSelectArea}
-            onUpdateRect={editor.onUpdateRect}
-            onDelete={editor.onDeleteArea}
-            onSetShape={editor.onSetShape}
-            onSetVersion={editor.onSetVersion}
-          />
-          {!isNil(editor.magic) && (
+          {editor.mode === 'mask' && (
+            <MaskAreaLayer
+              areas={editor.areas}
+              width={editor.width}
+              height={editor.height}
+              activeId={editor.activeAreaId}
+              refs={editor.refs}
+              onSelect={editor.onSelectArea}
+              onUpdateRect={editor.onUpdateRect}
+              onDelete={editor.onDeleteArea}
+              onSetShape={editor.onSetShape}
+              onSetVersion={editor.onSetVersion}
+            />
+          )}
+          {editor.mode === 'mask' && !isNil(editor.magic) && (
             <MaskMagicOutline
               key={editor.magic.key}
               mask={editor.magic.mask}

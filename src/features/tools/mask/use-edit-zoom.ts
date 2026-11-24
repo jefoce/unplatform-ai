@@ -6,10 +6,19 @@ import {
   FIT_STATE,
   MAX_SCALE,
   MIN_SCALE,
+  PINCH_FACTOR,
   type StageState,
   ZOOM_STEP,
 } from './mask-stage-math'
 import { useEditPan } from './use-edit-pan'
+
+function wheelStep(deltaY: number): number {
+  if (deltaY < 0) {
+    return ZOOM_STEP
+  }
+
+  return 1 / ZOOM_STEP
+}
 
 export interface EditZoomState {
   state: StageState
@@ -75,7 +84,11 @@ export function useEditZoom(params: UseEditZoomParams): EditZoomState {
   const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
     event.preventDefault()
 
-    const factor = event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP
+    let factor = wheelStep(event.deltaY)
+
+    if (event.ctrlKey) {
+      factor = Math.exp(-event.deltaY * PINCH_FACTOR)
+    }
 
     zoomAt({ nextScale: state.scale * factor, clientX: event.clientX, clientY: event.clientY })
   }

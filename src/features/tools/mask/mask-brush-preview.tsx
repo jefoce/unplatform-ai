@@ -1,0 +1,47 @@
+'use client'
+
+import { useMaskBrushPreviewStore } from './mask-brush-preview-store'
+
+interface MaskBrushPreviewProps {
+  radius: number
+  hardness: number
+}
+
+/**
+ * Brush footprint at the stage center while a size slider is active.
+ */
+export function MaskBrushPreview(props: MaskBrushPreviewProps) {
+  const { radius, hardness } = props
+
+  const isHovering = useMaskBrushPreviewStore((state) => {
+    return state.isHovering
+  })
+
+  const isPressed = useMaskBrushPreviewStore((state) => {
+    return state.isPressed
+  })
+
+  const isShown = isHovering || isPressed
+  const diameter = Math.max(2, radius * 2)
+  const hardStop = Math.round(Math.min(1, Math.max(0, hardness)) * 100)
+
+  const background = isPressed
+    ? 'transparent'
+    : `radial-gradient(circle, rgb(168 255 62 / 0.3) 0%, rgb(168 255 62 / 0.3) ${String(hardStop)}%, rgb(168 255 62 / 0) 100%)`
+
+  const opacity = isShown ? 1 : 0
+
+  return (
+    <div
+      data-brush-preview
+      aria-hidden
+      className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 rounded-full border border-accent transition-opacity duration-400"
+      style={{
+        width: diameter,
+        height: diameter,
+        opacity,
+        background,
+      }}
+    />
+  )
+}

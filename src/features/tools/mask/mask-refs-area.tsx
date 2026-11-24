@@ -8,7 +8,9 @@ import { ReferenceTileList } from '@/features/shared/references/ReferenceTileLis
 import { Button } from '@/ui/Button'
 import { Modal } from '@/ui/Modal'
 
+import { EditorDropHighlight } from './editor-drop-highlight'
 import { type MaskRefRow, MaskRefRowTile } from './mask-ref-row-tile'
+import { useEditorDropTarget } from './use-editor-drop-target'
 
 interface MaskRefsAreaProps {
   refs: MaskRefItem[]
@@ -22,6 +24,7 @@ interface MaskRefsAreaProps {
 export function MaskRefsArea(props: MaskRefsAreaProps) {
   const { refs, refUsage: usage } = props
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const dropTarget = useEditorDropTarget({})
 
   let pendingCount = 0
 
@@ -65,9 +68,21 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
   }
 
   return (
-    <div data-mask-refs-area className="flex min-h-16 items-center gap-2 px-1">
+    <div
+      data-mask-refs-area
+      onDragOver={dropTarget.handleDragOver}
+      onDragLeave={dropTarget.handleDragLeave}
+      onDrop={dropTarget.handleDrop}
+      className="relative flex min-h-16 items-center gap-2 px-1"
+    >
+      <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
       {refs.length === 0 && (
-        <p className="text-xs text-fg-3">Drag images onto the image to place them</p>
+        <div
+          className="flex min-h-20 flex-1 items-center justify-center rounded-lg px-3 text-center"
+          style={{ outline: '1px dashed var(--color-line-strong)', outlineOffset: '-1px' }}
+        >
+          <p className="text-xs text-fg-3">Drag images onto the image to place them</p>
+        </div>
       )}
 
       {refs.length > 0 && (

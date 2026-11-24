@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { cardActionsCases } from './cases/card-actions.mjs'
+import { cleanUpCases } from './cases/clean-up.mjs'
 import { cspCases } from './cases/csp.mjs'
 import { creditsCases } from './cases/credits.mjs'
 import { customCases } from './cases/custom.mjs'
@@ -18,6 +19,8 @@ import { layoutCases } from './cases/layout.mjs'
 import { likeCases } from './cases/like.mjs'
 import { maskCases } from './cases/mask.mjs'
 import { maskGuideCases } from './cases/mask-guide.mjs'
+import { maskHighlightCases } from './cases/mask-highlight.mjs'
+import { zoomClipCases } from './cases/mask-zoom.mjs'
 import { maskModeCases } from './cases/mask-mode.mjs'
 import { mattingCases } from './cases/matting.mjs'
 import { menuCases } from './cases/menu.mjs'
@@ -56,6 +59,7 @@ const CASES = [
   ...imageFirstCases,
   ...landmarkCases,
   ...cardActionsCases,
+  ...cleanUpCases,
   ...cspCases,
   ...creditsCases,
   ...customCases,
@@ -68,6 +72,8 @@ const CASES = [
   ...mattingCases,
   ...maskCases,
   ...maskGuideCases,
+  ...maskHighlightCases,
+  ...zoomClipCases,
   ...maskModeCases,
   ...failureCases,
   ...selectionCases,

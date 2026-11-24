@@ -5,11 +5,14 @@ import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
-import { ZoomControls } from '@/ui/ZoomControls'
 
+import { EditorDropHighlight } from './editor-drop-highlight'
+import { MaskBrushPreview } from './mask-brush-preview'
 import { MaskDropGhost } from './mask-drop-ghost'
+import { MaskStageZoom } from './mask-stage-zoom'
 import { MaskZoomContext } from './mask-zoom'
 import { useEditZoom } from './use-edit-zoom'
+import { useEditorDropTarget } from './use-editor-drop-target'
 import { useMaskStageBox } from './use-mask-stage-box'
 import { type MaskDropRefParams, useStageDrop } from './use-stage-drop'
 
@@ -19,6 +22,8 @@ interface EditStageProps {
   resetKey: string
   width: number
   height: number
+  brushRadius: number
+  brushHardness: number
   isPanMode: boolean
   findAreaAt: (fractionX: number, fractionY: number) => string | null
   onDropRef: (params: MaskDropRefParams) => void
@@ -43,15 +48,19 @@ export function EditStage(props: EditStageProps) {
     onDropRef: props.onDropRef,
   })
 
-  const isPannable = isPanMode || zoom.state.scale > 1
+  const dropTarget = useEditorDropTarget({
+    onDragOver: drop.handleDragOver,
+    onDragLeave: drop.handleDragLeave,
+    onDrop: drop.handleDrop,
+  })
 
   return (
     <div
       ref={areaRef}
       data-mask-stage
-      onDragOver={drop.handleDragOver}
-      onDragLeave={drop.handleDragLeave}
-      onDrop={drop.handleDrop}
+      onDragOver={dropTarget.handleDragOver}
+      onDragLeave={dropTarget.handleDragLeave}
+      onDrop={dropTarget.handleDrop}
       className="group/zoom relative flex size-full items-center justify-center overflow-hidden"
     >
       <div
@@ -63,7 +72,7 @@ export function EditStage(props: EditStageProps) {
         onPointerCancel={zoom.handlePointerUp}
         className={cn(
           'relative size-full touch-none overflow-hidden rounded-xl select-none',
-          isPannable && !zoom.isPanning && 'cursor-grab',
+          (isPanMode || zoom.state.scale > 1) && !zoom.isPanning && 'cursor-grab',
           zoom.isPanning && 'cursor-grabbing',
         )}
       >
@@ -85,24 +94,20 @@ export function EditStage(props: EditStageProps) {
               <MaskZoomContext.Provider value={zoom.state.scale}>
                 {props.children}
               </MaskZoomContext.Provider>
+              <MaskBrushPreview radius={props.brushRadius} hardness={props.brushHardness} />
               {!isNil(drop.ghost) && <MaskDropGhost ghost={drop.ghost} />}
             </div>
           )}
         </div>
       </div>
-      {!isNil(box) && (
-        <div
-          className="pointer-events-none absolute"
-          style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
-        >
-          <ZoomControls
-            percent={`${Math.round(zoom.state.scale * 100)}%`}
-            onZoomIn={zoom.handleZoomIn}
-            onZoomOut={zoom.handleZoomOut}
-            onFit={zoom.handleFit}
-          />
-        </div>
-      )}
+      <MaskStageZoom
+        box={box}
+        scale={zoom.state.scale}
+        onZoomIn={zoom.handleZoomIn}
+        onZoomOut={zoom.handleZoomOut}
+        onFit={zoom.handleFit}
+      />
+      <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
     </div>
   )
 }

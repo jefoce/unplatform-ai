@@ -1,0 +1,274 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+import sharp from 'sharp'
+
+import { gotoTab, openApp, resetLocal, setView, tileClick } from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+
+const WAIT_MS = 30_000
+const EDITOR = '[data-mask-actions]'
+const CANVAS = '[data-mask-canvas]'
+const SUBMIT = '[data-clean-up-submit]'
+
+function tileOf(outputId) {
+  return `#history-item-${outputId}`
+}
+
+function version(params) {
+  const { id, parentId, label, file, width, height } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file,
+    width,
+    height,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
+async function seedStack(server) {
+  const record = await seedImage(server, `e2e clean up ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const rootId = randomUUID()
+  const editedId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const editedFile = `${editedId}.png`
+
+  await fs.mkdir(dir, { recursive: true })
+
+  await sharp({
+    create: {
+      width: output.width,
+      height: output.height,
+      channels: 3,
+      background: { r: 40, g: 70, b: 110 },
+    },
+  })
+    .png()
+    .toFile(path.join(dir, editedFile))
+
+  const stack = {
+    recordId: record.id,
+    coverId: editedId,
+    versions: [
+      version({
+        id: rootId,
+        parentId: null,
+        label: 'Original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+      }),
+      version({
+        id: editedId,
+        parentId: rootId,
+        label: 'Upscale 2x',
+        file: `edits/${record.id}/${editedFile}`,
+        width: output.width,
+        height: output.height,
+      }),
+    ],
+  }
+
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: editedId }),
+  })
+
+  return { record, output, editedId, rootId }
+}
+
+async function openCleanUp(context) {
+  const { driver } = context
+
+  await tileClick(driver, 'Open image details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await driver.evaluate(`(() => {
+    const button = document.querySelector('[role="dialog"] [aria-label="Tools"]')
+    if (button !== null) button.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Clean up')`,
+    WAIT_MS,
+    'the clean up menu item',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const items = window.__e2e.all('[role="menuitem"]').filter((node) => {
+      return node.innerText.trim() === 'Clean up'
+    })
+    const item = items.find((node) => {
+      const rect = node.getBoundingClientRect()
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return top !== null && top.closest('[role="menuitem"]') === node
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('The Tools menu has no clean up item')
+  }
+
+  await driver.captureScreenshot('C3-clean-up-before')
+  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(EDITOR)})`, WAIT_MS, 'the editor')
+}
+
+async function paint(driver) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null) {
+    throw new Error('The clean up canvas has no rect')
+  }
+
+  const startX = rect.x + rect.width * 0.3
+  const startY = rect.y + rect.height * 0.35
+  const endX = startX + rect.width * 0.3
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: startX,
+    y: startY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 20; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: startX + ((endX - startX) * step) / 20,
+      y: startY,
+      button: 'left',
+      buttons: 1,
+    })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: endX,
+    y: startY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+async function waitForVersion(server, recordId, expectedCount) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`)
+    const versions = stack.versions ?? []
+
+    if (versions.length >= expectedCount) {
+      return stack
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400)
+    })
+  }
+
+  throw new Error('The clean up run created no version')
+}
+
+async function cleanUpCase(context) {
+  const { driver, server } = context
+  const seeded = await seedStack(server)
+  const tile = tileOf(seeded.output.id)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, ['unplatform-ai:view'])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
+
+    await openCleanUp(context)
+    await driver.captureScreenshot('C3-clean-up-before')
+
+    const disabledBefore = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled ?? null`,
+    )
+
+    if (disabledBefore !== true) {
+      throw new Error('Clean up is enabled before the mask is painted')
+    }
+
+    await paint(driver)
+
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled === false`,
+      WAIT_MS,
+      'the painted mask and enabled run',
+    )
+
+    await driver.mouseClick('[data-clean-up-engine-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="radiogroup"] [data-model-option]')`,
+      WAIT_MS,
+      'the engine rows',
+    )
+
+    await driver.evaluate(`(() => {
+      const row = window.__e2e.all('[role="radiogroup"] [data-model-option]').find((node) => {
+        return (node.textContent ?? '').includes('Mock Inpaint')
+      })
+      if (row !== undefined) row.dataset.e2eMockEngine = 'true'
+    })()`)
+
+    await driver.mouseClick('[data-e2e-mock-engine="true"]')
+    await driver.mouseClick(SUBMIT)
+
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(EDITOR)})`,
+      WAIT_MS,
+      'the editor to close on success',
+    )
+
+    const stack = await waitForVersion(server, seeded.record.id, 3)
+    const created = stack.versions[stack.versions.length - 1]
+
+    await driver.captureScreenshot('C3-clean-up-after')
+
+    if (created.parentId !== seeded.editedId) {
+      throw new Error(`The new version parent is ${String(created.parentId)}`)
+    }
+
+    if (created.width !== seeded.output.width || created.height !== seeded.output.height) {
+      throw new Error('The new version changed size')
+    }
+
+    console.log(
+      `  clean up created ${created.label} ${String(created.width)}x${String(created.height)} parent ${String(created.parentId)}`,
+    )
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+export const cleanUpCases = [
+  {
+    name: 'tools/clean-up',
+    run: cleanUpCase,
+  },
+]

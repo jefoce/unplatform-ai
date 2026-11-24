@@ -3,7 +3,7 @@ import { isNil } from 'lodash-es'
 import type { PixelSize } from '@/core/media/geometry'
 import { clipMaskRect, type MaskRect } from '@/core/tools/mask/mask-region'
 
-import { buildTintPixels } from './mask-raster'
+import { buildTintPixels, TINT } from './mask-raster'
 
 interface SetMaskParams extends PixelSize {
   mask: Uint8Array
@@ -13,8 +13,14 @@ interface PaintRegionParams {
   rect: MaskRect
 }
 
+interface RendererParams {
+  size: PixelSize
+  tint?: readonly [number, number, number, number]
+}
+
 export interface Renderer {
   setMask: (params: SetMaskParams) => void
+  setTint: (tint: readonly [number, number, number, number]) => void
   paintRegion: (params: PaintRegionParams) => void
   resize: (size: PixelSize) => void
   setViewScale: (scale: number) => void
@@ -34,10 +40,12 @@ export function isPixelatedScale(scale: number): boolean {
   return scale > MAX_CANVAS_SCALE
 }
 
-function createLocalRenderer(canvas: HTMLCanvasElement, size: PixelSize): Renderer {
+function createLocalRenderer(canvas: HTMLCanvasElement, params: RendererParams): Renderer {
+  const { size } = params
   const context = canvas.getContext('2d', { alpha: true, desynchronized: true })
   let mask: Uint8Array | null = null
   let maskSize: PixelSize = { width: size.width, height: size.height }
+  let tint = params.tint ?? TINT
 
   canvas.width = size.width
   canvas.height = size.height
@@ -55,7 +63,7 @@ function createLocalRenderer(canvas: HTMLCanvasElement, size: PixelSize): Render
     }
 
     const rect = { x: 0, y: 0, width: canvas.width, height: canvas.height }
-    const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect })
+    const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect, tint })
 
     context.putImageData(new ImageData(pixels, rect.width, rect.height), 0, 0)
   }
@@ -64,6 +72,11 @@ function createLocalRenderer(canvas: HTMLCanvasElement, size: PixelSize): Render
     setMask: (params) => {
       mask = params.mask
       maskSize = { width: params.width, height: params.height }
+
+      drawAll()
+    },
+    setTint: (next) => {
+      tint = next
 
       drawAll()
     },
@@ -78,7 +91,7 @@ function createLocalRenderer(canvas: HTMLCanvasElement, size: PixelSize): Render
         return
       }
 
-      const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect: clipped })
+      const pixels = buildTintPixels({ mask, maskWidth: maskSize.width, rect: clipped, tint })
 
       context.putImageData(
         new ImageData(pixels, clipped.width, clipped.height),
@@ -117,7 +130,10 @@ function createLocalRenderer(canvas: HTMLCanvasElement, size: PixelSize): Render
 /**
  * One renderer per canvas element. Painting stays on the main thread.
  */
-export function createRenderer(canvas: HTMLCanvasElement, size: PixelSize): Renderer {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  params: RendererParams = { size: { width: 0, height: 0 }, tint: TINT },
+): Renderer {
   const pending = PENDING_DISPOSE.get(canvas)
 
   if (!isNil(pending)) {
@@ -131,7 +147,7 @@ export function createRenderer(canvas: HTMLCanvasElement, size: PixelSize): Rend
     return existing
   }
 
-  const renderer = createLocalRenderer(canvas, size)
+  const renderer = createLocalRenderer(canvas, params)
 
   RENDERERS.set(canvas, renderer)
 

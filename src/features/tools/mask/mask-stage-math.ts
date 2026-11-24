@@ -1,6 +1,7 @@
 export const MIN_SCALE = 0.8
 export const MAX_SCALE = 8
 export const ZOOM_STEP = 1.25
+export const PINCH_FACTOR = 0.01
 export const FIT_STATE: StageState = { scale: 1, x: 0, y: 0 }
 
 export interface StageState {

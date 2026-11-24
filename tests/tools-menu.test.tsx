@@ -22,6 +22,7 @@ function actions(): MenuActions {
     onUpscale: vi.fn(),
     onRemoveBackground: vi.fn(),
     onMask: vi.fn(),
+    onCleanUp: vi.fn(),
   }
 }
 
@@ -37,6 +38,7 @@ describe('ToolsMenu', () => {
         onSelectUpscale={vi.fn()}
         onSelectMatting={vi.fn()}
         onSelectMask={vi.fn()}
+        onSelectCleanUp={vi.fn()}
       />,
     )
 
@@ -56,6 +58,7 @@ describe('ToolsMenu', () => {
         onSelectUpscale={vi.fn()}
         onSelectMatting={vi.fn()}
         onSelectMask={vi.fn()}
+        onSelectCleanUp={vi.fn()}
       />,
     )
 
@@ -63,7 +66,7 @@ describe('ToolsMenu', () => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background', 'Mask'])
+    expect(labels).toEqual(['Upscale', 'Remove background', 'Mask', 'Clean up'])
   })
 
   it('reports the chosen role', () => {
@@ -77,6 +80,7 @@ describe('ToolsMenu', () => {
         onSelectUpscale={vi.fn()}
         onSelectMatting={vi.fn()}
         onSelectMask={onSelectMask}
+        onSelectCleanUp={vi.fn()}
       />,
     )
 
@@ -113,13 +117,13 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(3)
+    expect(tools.entries).toHaveLength(4)
 
     expect(
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove BG', 'Mask…'])
+    ).toEqual(['Upscale', 'Remove BG', 'Mask…', 'Clean up…'])
   })
 
   it('offers upscale and background removal for a completed video without a mask', () => {

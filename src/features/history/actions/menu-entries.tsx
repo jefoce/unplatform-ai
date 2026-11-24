@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import {
   Copy,
   Download,
+  Eraser,
   Film,
   FolderOpen,
   Frame,
@@ -33,6 +34,7 @@ export interface MenuActions {
   onUpscale: () => void
   onRemoveBackground: () => void
   onMask: () => void
+  onCleanUp: () => void
 }
 
 interface MenuEntriesParams {
@@ -138,6 +140,13 @@ function toolEntries(params: ToolEntriesParams): MenuEntry[] {
       label: 'Mask…',
       icon: <Paintbrush size={14} aria-hidden />,
       onSelect: actions.onMask,
+    })
+
+    entries.push({
+      key: 'clean-up',
+      label: 'Clean up…',
+      icon: <Eraser size={14} aria-hidden />,
+      onSelect: actions.onCleanUp,
     })
   }
 

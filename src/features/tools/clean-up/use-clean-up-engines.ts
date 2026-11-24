@@ -1,0 +1,76 @@
+'use client'
+
+import { useState } from 'react'
+import useSWR from 'swr'
+
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { pickToolSource, sortToolSources } from '@/features/tools/tool-sources'
+import { toolsAvailableKey } from '@/lib/api/swr-keys'
+import { availableTools } from '@/lib/api/tools'
+
+/**
+ * Built-in clean up engines, the server fetches the model pack on first run.
+ */
+export const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
+  {
+    role: 'inpaint',
+    engine: 'builtin',
+    provider: null,
+    endpointId: null,
+    modelId: 'migan-512',
+    title: 'Fast',
+    kind: 'image',
+    maskMax: 1,
+    tier: 'fast',
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: null,
+  },
+  {
+    role: 'inpaint',
+    engine: 'builtin',
+    provider: null,
+    endpointId: null,
+    modelId: 'lama-fp32',
+    title: 'Quality',
+    kind: 'image',
+    maskMax: 1,
+    tier: 'quality',
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: null,
+  },
+]
+
+export interface CleanUpEnginesState {
+  sources: ToolAvailabilityEntry[]
+  selectedKey: string | null
+  selected: ToolAvailabilityEntry | null
+  onSelect: (value: string) => void
+}
+
+function isCustom(source: ToolAvailabilityEntry): boolean {
+  return source.engine === 'custom'
+}
+
+/**
+ * Fast and Quality first, then the custom engines that accept a mask.
+ */
+export function useCleanUpEngines(): CleanUpEnginesState {
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+
+  const { data } = useSWR(toolsAvailableKey({ role: 'inpaint', kind: 'image' }), () => {
+    return availableTools({ role: 'inpaint', kind: 'image' })
+  })
+
+  const custom = (data ?? []).filter(isCustom)
+  const sources = sortToolSources([...CLEAN_UP_BUILTIN_ENTRIES, ...custom])
+
+  const selected = pickToolSource({
+    sources,
+    sourceKey: selectedKey,
+    defaultModelId: 'migan-512',
+  })
+
+  return { sources, selectedKey, selected, onSelect: setSelectedKey }
+}

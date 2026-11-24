@@ -4,6 +4,11 @@ import type { MaskRect } from '@/core/tools/mask/mask-region'
 
 export const TINT = [255, 92, 92, 140] as const
 
+/**
+ * Brand accent at 45 percent, used by the clean up mask.
+ */
+export const CLEAN_UP_TINT = [168, 255, 62, 115] as const
+
 interface BuildTintParams {
   mask: Uint8Array
   maskWidth: number

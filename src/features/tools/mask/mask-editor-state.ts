@@ -12,9 +12,10 @@ import {
   MASK_GROW_STEP_PX,
   type MaskOperation,
 } from './mask-editor-operations'
-import { type MaskEditTool } from './mask-editor-types'
+import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
 import type { MaskApplyState } from './use-mask-apply'
 import type { MaskAreasState } from './use-mask-areas'
+import type { MaskCancelGuardState } from './use-mask-cancel-guard'
 import type { MaskExportState } from './use-mask-export'
 import type { MaskHistoryState } from './use-mask-history'
 import type { MaskOperationsState } from './use-mask-operations'
@@ -23,10 +24,13 @@ import type { MaskEditorTarget } from './use-mask-target'
 
 export interface MaskEditorState {
   src: string
+  mode: MaskEditorMode
+  target: MaskEditorTarget | null
   backdropRef: string | null
   width: number
   height: number
   mask: Uint8Array | null
+  masks: Uint8Array[]
   tool: MaskEditTool
   radius: number
   hardness: number
@@ -86,6 +90,10 @@ export interface MaskEditorState {
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
   onApply: () => void
+  onCancel: () => void
+  isDiscardOpen: boolean
+  onKeepEditing: () => void
+  onDiscard: () => void
   onExport: () => void
   onSegmentDialogOpenChange: (isOpen: boolean) => void
   onSegmentModelReady: () => void
@@ -93,6 +101,7 @@ export interface MaskEditorState {
 
 interface MaskView {
   src: string
+  mode: MaskEditorMode
   width: number
   height: number
   versionId: string | null
@@ -108,6 +117,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
   if (isNil(target)) {
     return {
       src: '',
+      mode: 'mask',
       width: 0,
       height: 0,
       versionId: null,
@@ -119,6 +129,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
 
   return {
     src: target.src,
+    mode: target.mode,
     width: target.width,
     height: target.height,
     versionId: target.versionId,
@@ -130,6 +141,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
 
 interface EditorStateParams {
   view: MaskView
+  target: MaskEditorTarget | null
   history: MaskHistoryState
   areas: MaskAreasState
   magic: MaskMagicOutlineState | null
@@ -146,6 +158,7 @@ interface EditorStateParams {
   versions: EditVersion[]
   isPanMode: boolean
   apply: MaskApplyState
+  cancelGuard: MaskCancelGuardState
   onToolChange: (tool: MaskEditTool) => void
   onRadiusChange: (radius: number) => void
   onHardnessChange: (hardness: number) => void
@@ -154,11 +167,13 @@ interface EditorStateParams {
 
 export function editorStateOf(params: EditorStateParams): MaskEditorState {
   const { view, history, areas, magic, segment, maskExport, operations } = params
-  const { tool, radius, hardness, isLoading, versions, isPanMode, apply } = params
+  const { tool, radius, hardness, isLoading, versions, isPanMode, apply, cancelGuard } = params
 
   return {
     ...view,
+    target: params.target,
     mask: history.mask,
+    masks: areas.masks,
     tool,
     radius,
     hardness,
@@ -210,6 +225,10 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onSegmentPoint: segment.onPoint,
     onSegmentBox: segment.onBox,
     onApply: apply.onApply,
+    onCancel: cancelGuard.onCancel,
+    isDiscardOpen: cancelGuard.isDiscardOpen,
+    onKeepEditing: cancelGuard.onKeepEditing,
+    onDiscard: cancelGuard.onDiscard,
     onExport: maskExport.onExport,
     onSegmentDialogOpenChange: segment.onDialogOpenChange,
     onSegmentModelReady: segment.onModelReady,

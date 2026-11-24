@@ -3,6 +3,8 @@ import { isKeyOf } from '../../guards'
 export const MASK_KEY_ACTIONS = [
   'segment',
   'brush',
+  'circle',
+  'rectangle',
   'erase',
   'hand',
   'invert',
@@ -17,6 +19,8 @@ export type MaskKeyAction = (typeof MASK_KEY_ACTIONS)[number]
 const KEY_BINDINGS = {
   s: 'segment',
   b: 'brush',
+  o: 'circle',
+  r: 'rectangle',
   e: 'erase',
   h: 'hand',
   i: 'invert',

@@ -48,7 +48,7 @@ export function useMaskKeys(params: UseMaskKeysParams): void {
 
       event.preventDefault()
 
-      if (isOneOf(['segment', 'brush', 'erase', 'hand'] as const, action)) {
+      if (isOneOf(['segment', 'brush', 'circle', 'rectangle', 'erase', 'hand'] as const, action)) {
         onToolChange(action)
 
         return

@@ -8,10 +8,11 @@ import type { ToolBox } from '@/core/tools/tool-inputs'
 
 import type { MaskMagicOutlineState } from './mask-area-model'
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
-import type { MaskEditorRequest } from './mask-editor-store'
+import { closeMaskEditor, type MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditTool } from './mask-editor-types'
 import { useMaskApply } from './use-mask-apply'
 import { useMaskAreas } from './use-mask-areas'
+import { useMaskCancelGuard } from './use-mask-cancel-guard'
 import { useMaskEditorSettings } from './use-mask-editor-settings'
 import { useMaskExport } from './use-mask-export'
 import { useMaskHistory } from './use-mask-history'
@@ -69,6 +70,41 @@ function useSpacePan(isOpen: boolean): boolean {
   return isSpaceDown
 }
 
+interface ToolSelectParams {
+  setTool: (tool: MaskEditTool) => void
+  activeId: string | null
+  onCreateBrush: () => void
+}
+
+function toolSelector(params: ToolSelectParams): (tool: MaskEditTool) => void {
+  const { setTool, activeId, onCreateBrush } = params
+
+  return (next) => {
+    setTool(next)
+
+    const isAreaTool =
+      next === 'brush' || next === 'segment' || next === 'circle' || next === 'rectangle'
+
+    if (isAreaTool && isNil(activeId)) {
+      onCreateBrush()
+    }
+  }
+}
+
+interface MagicCommitParams {
+  commit: (mask: Uint8Array) => void
+  setMagic: (magic: MaskMagicOutlineState) => void
+}
+
+function magicCommitter(params: MagicCommitParams): (mask: Uint8Array) => void {
+  const { commit, setMagic } = params
+
+  return (mask) => {
+    commit(mask)
+    setMagic({ mask, key: Date.now() })
+  }
+}
+
 /**
  * Full-resolution mask state, undo, keys, segment prompts and the apply request.
  */
@@ -81,10 +117,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   const [boxPreview, setBoxPreview] = useState<ToolBox | null>(null)
   const [tool, setTool] = useState<MaskEditTool>('brush')
 
-  const handleSegmentMask = (mask: Uint8Array) => {
-    history.commit(mask)
-    setMagic({ mask, key: Date.now() })
-  }
+  const handleSegmentMask = magicCommitter({ commit: history.commit, setMagic })
 
   const segment = useMaskSegment({
     target,
@@ -114,6 +147,13 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     save: areas.save,
   })
 
+  const cancelGuard = useMaskCancelGuard({
+    isOpen: !isNil(request),
+    areas,
+    activeMask: history.mask,
+    onClose: closeMaskEditor,
+  })
+
   useMaskKeys({
     isOpen: !isNil(request),
     radius,
@@ -124,20 +164,15 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     onRedo: history.redo,
   })
 
-  const selectTool = (next: MaskEditTool) => {
-    setTool(next)
-
-    if (!isNil(areas.activeId)) {
-      return
-    }
-
-    if (next === 'brush' || next === 'segment') {
-      areas.onCreateBrush()
-    }
-  }
+  const selectTool = toolSelector({
+    setTool,
+    activeId: areas.activeId,
+    onCreateBrush: areas.onCreateBrush,
+  })
 
   return editorStateOf({
     view,
+    target,
     history,
     areas,
     magic,
@@ -156,6 +191,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     versions,
     isPanMode: tool === 'hand' || isSpaceDown,
     apply,
+    cancelGuard,
     onToolChange: selectTool,
     onRadiusChange,
     onHardnessChange,

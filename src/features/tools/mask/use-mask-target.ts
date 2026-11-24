@@ -9,6 +9,7 @@ import { mediaUrl } from '@/lib/api/media-urls'
 import { editStackKey } from '@/lib/api/swr-keys'
 
 import type { MaskEditorRequest } from './mask-editor-store'
+import type { MaskEditorMode } from './mask-editor-types'
 import type { MaskHistorySize } from './use-mask-history'
 
 interface MaskSize {
@@ -27,6 +28,7 @@ export interface MaskEditorTarget {
   refs?: MaskEditorRef[]
   backdropRef: string | null
   label: string
+  mode: MaskEditorMode
 }
 
 export interface MaskTargetState {
@@ -61,6 +63,7 @@ function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
     refs: request.refs ?? [],
     backdropRef: `uploads/${request.uploadId}`,
     label: 'mask primary',
+    mode: request.mode ?? 'mask',
   }
 }
 
@@ -89,6 +92,7 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
     refs: [],
     backdropRef: backdropRefOf({ recordId, versionId: request.versionId }),
     label: 'saved output',
+    mode: request.mode ?? 'mask',
   }
 }
 
@@ -116,6 +120,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     refs: [],
     backdropRef: editCoverRef({ recordId, versionId: version.id }),
     label,
+    mode: params.request.mode ?? 'mask',
   }
 }
 

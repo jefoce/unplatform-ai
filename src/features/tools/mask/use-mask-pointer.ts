@@ -6,14 +6,10 @@ import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
 import type { LiveStrokeSession } from './mask-display-stroke'
 import type { MaskEditTool } from './mask-editor-types'
-import {
-  beginPointer,
-  endPointer,
-  movePointer,
-  moveRawPointer,
-  type PointerContext,
-} from './mask-pointer-events'
+import type { PointerContext } from './mask-pointer-context'
+import { beginPointer, endPointer, movePointer, moveRawPointer } from './mask-pointer-events'
 import type { Renderer } from './mask-renderer'
+import type { MaskShapeKind, MaskShapePreview } from './mask-shape'
 
 interface UseMaskPointerParams {
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -28,6 +24,7 @@ interface UseMaskPointerParams {
   tool: MaskEditTool
   isPanMode: boolean
   onStrokeMask: (mask: Uint8Array) => void
+  onShapePreview: (preview: MaskShapePreview | null) => void
   onSegmentPoint: (point: ToolPoint) => void
   onSegmentBox: (box: ToolBox) => void
   onBoxPreview: (box: ToolBox | null) => void
@@ -39,15 +36,26 @@ export interface MaskPointerHandlers {
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
+function shapeToolOf(tool: MaskEditTool): MaskShapeKind | null {
+  if (tool === 'circle' || tool === 'rectangle') {
+    return tool
+  }
+
+  return null
+}
+
 export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandlers {
   const { canvasRef, liveRef, rendererRef, mask, width, height } = params
   const { radius, hardness, zoomScale, tool, isPanMode } = params
-  const { onStrokeMask, onSegmentPoint, onSegmentBox, onBoxPreview } = params
+  const { onStrokeMask, onShapePreview, onSegmentPoint, onSegmentBox, onBoxPreview } = params
   const liveRefState = useRef<LiveStrokeSession | null>(null)
   const isDrawingRef = useRef(false)
   const rawRef = useRef(false)
   const segmentStartRef = useRef<MaskPoint | null>(null)
   const segmentLastRef = useRef<MaskPoint | null>(null)
+  const shapeStartRef = useRef<MaskPoint | null>(null)
+
+  const shape = shapeToolOf(tool)
 
   const context: PointerContext = {
     canvasRef,
@@ -60,13 +68,16 @@ export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandler
     zoomScale,
     isErase: tool === 'erase',
     isSegment: tool === 'segment',
+    shape,
     isPanMode,
     liveRefState,
     isDrawingRef,
     rawRef,
     segmentStartRef,
     segmentLastRef,
+    shapeStartRef,
     onStrokeMask,
+    onShapePreview,
     onSegmentPoint,
     onSegmentBox,
     onBoxPreview,

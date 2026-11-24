@@ -9,11 +9,12 @@ import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
-import { ToolDownloadDialogs } from './tool-download-dialogs'
+import { openCleanUpEditor } from './mask/mask-editor-store'
 import { pickToolSource } from './tool-sources'
+import { ToolsPillDialogs } from './tools-pill-dialogs'
 import { TOOLS_UPSCALE, ToolsPillPanel } from './tools-pill-panel'
 import type { UpscaleRunChoice } from './upscale-panel'
 import { type MattingRunController, useMattingRun } from './use-matting-run'
@@ -32,6 +33,14 @@ interface ToolHandlersParams {
   toolMode: ToolModeState
   upscale: UpscaleRunController
   matting: MattingRunController
+}
+
+function mattingRoleOf(kind: RecordKind): 'remove_background_video' | 'remove_background' {
+  if (kind === 'video') {
+    return 'remove_background_video'
+  }
+
+  return 'remove_background'
 }
 
 function useToolHandlers(params: ToolHandlersParams) {
@@ -78,7 +87,21 @@ function useToolHandlers(params: ToolHandlersParams) {
     matting.setEdge(edge)
   }
 
-  return { handleUpscaleRun, handleMattingRun, handleDownloadModel, handleEdgeChange }
+  const handleCleanUp = () => {
+    toolMode.onClose()
+
+    if (isImageItem(item)) {
+      openCleanUpEditor(item, targetVersionId)
+    }
+  }
+
+  return {
+    handleUpscaleRun,
+    handleMattingRun,
+    handleDownloadModel,
+    handleEdgeChange,
+    handleCleanUp,
+  }
 }
 
 /**
@@ -88,31 +111,32 @@ export function ToolsPill(props: ToolsPillProps) {
   const { item, kind } = props
 
   // The first render consumes the request so a later reopen has no target.
-  const toolsRun = useMemo(() => {
-    return useHistoryVersionStore.getState().takeToolsRun(item.recordId)
+  const targetVersionId = useMemo(() => {
+    return useHistoryVersionStore.getState().takeToolsRun(item.recordId)?.versionId ?? null
   }, [item.recordId])
 
-  const targetVersionId = toolsRun?.versionId ?? null
   const upscale = useUpscaleRun()
   const matting = useMattingRun()
 
   const { upscaleSources, mattingSources } = useToolSources(kind)
-  const mattingRole = kind === 'video' ? 'remove_background_video' : 'remove_background'
-
-  const firstMatting = pickToolSource({
-    sources: mattingSources,
-    sourceKey: null,
-    defaultModelId: defaultModelIdForToolRole(mattingRole),
-  })
 
   const toolMode = useToolMode({
     item,
-    firstMatting,
+    firstMatting: pickToolSource({
+      sources: mattingSources,
+      sourceKey: null,
+      defaultModelId: defaultModelIdForToolRole(mattingRoleOf(kind)),
+    }),
     onReset: matting.reset,
   })
 
-  const { handleUpscaleRun, handleMattingRun, handleDownloadModel, handleEdgeChange } =
-    useToolHandlers({ item, targetVersionId, toolMode, upscale, matting })
+  const {
+    handleUpscaleRun,
+    handleMattingRun,
+    handleDownloadModel,
+    handleEdgeChange,
+    handleCleanUp,
+  } = useToolHandlers({ item, targetVersionId, toolMode, upscale, matting })
 
   return (
     <>
@@ -147,6 +171,7 @@ export function ToolsPill(props: ToolsPillProps) {
             onSelectMatting={toolMode.onSelectMatting}
             onSelectMattingSource={toolMode.onSelectMattingSource}
             onSelectMask={toolMode.onSelectMask}
+            onSelectCleanUp={handleCleanUp}
             onRunUpscale={handleUpscaleRun}
             onRunMatting={handleMattingRun}
             onCancelUpscale={upscale.cancel}
@@ -158,16 +183,7 @@ export function ToolsPill(props: ToolsPillProps) {
         </PopoverContent>
       </Popover>
 
-      <ToolDownloadDialogs
-        isUpscaleOpen={upscale.isDialogOpen}
-        upscaleModelId={upscale.dialogModelId}
-        isMattingOpen={matting.isDialogOpen}
-        mattingModelId={matting.dialogModelId}
-        onUpscaleOpenChange={upscale.onDialogOpenChange}
-        onUpscaleReady={upscale.onModelReady}
-        onMattingOpenChange={matting.onDialogOpenChange}
-        onMattingReady={matting.onModelReady}
-      />
+      <ToolsPillDialogs upscale={upscale} matting={matting} />
     </>
   )
 }

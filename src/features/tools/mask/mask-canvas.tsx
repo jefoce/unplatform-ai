@@ -1,12 +1,15 @@
 'use client'
 
-import { useContext, useRef } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import { cn } from '@/lib/cn'
 
 import type { MaskEditTool } from './mask-editor-types'
+import { TINT } from './mask-raster'
+import type { MaskShapePreview } from './mask-shape'
+import { MaskShapeOutline } from './mask-shape-outline'
 import { MaskZoomContext } from './mask-zoom'
 import { useMaskPointer } from './use-mask-pointer'
 import { useMaskRenderer } from './use-mask-renderer'
@@ -33,6 +36,7 @@ interface MaskCanvasProps {
   radius: number
   hardness: number
   tool: MaskEditTool
+  tint?: readonly [number, number, number, number]
   isPanMode: boolean
   redrawKey: number
   onStrokeMask: (mask: Uint8Array) => void
@@ -49,6 +53,7 @@ interface MaskCanvasProps {
 export function MaskCanvas(props: MaskCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const liveRef = useRef<HTMLCanvasElement>(null)
+  const [shapePreview, setShapePreview] = useState<MaskShapePreview | null>(null)
   const viewScale = useContext(MaskZoomContext)
   const cursorClass = props.isPanMode ? '' : 'cursor-crosshair'
 
@@ -59,6 +64,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
     height: props.height,
     redrawKey: props.redrawKey,
     viewScale,
+    tint: props.tint ?? TINT,
   })
 
   const handlers = useMaskPointer({
@@ -74,6 +80,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
     tool: props.tool,
     isPanMode: props.isPanMode,
     onStrokeMask: props.onStrokeMask,
+    onShapePreview: setShapePreview,
     onSegmentPoint: props.onSegmentPoint,
     onSegmentBox: props.onSegmentBox,
     onBoxPreview: props.onBoxPreview,
@@ -107,6 +114,9 @@ export function MaskCanvas(props: MaskCanvasProps) {
             vectorEffect="non-scaling-stroke"
           />
         </svg>
+      )}
+      {!isNil(shapePreview) && (
+        <MaskShapeOutline preview={shapePreview} width={props.width} height={props.height} />
       )}
       <canvas
         ref={liveRef}

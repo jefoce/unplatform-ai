@@ -14,11 +14,9 @@ export function MaskActionBar(props: MaskActionBarProps) {
   const { editor } = props
 
   return (
-    <div
-      data-mask-bar
-      className="flex w-full shrink-0 flex-wrap items-center justify-start gap-2 rounded-xl border border-line bg-page-2/95 p-2"
-    >
+    <div data-mask-bar className="flex w-full shrink-0 flex-wrap items-center justify-start gap-2">
       <MaskToolbar
+        mode={editor.mode}
         tool={editor.tool}
         radius={editor.radius}
         hardness={editor.hardness}
