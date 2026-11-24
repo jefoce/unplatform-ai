@@ -79,6 +79,18 @@ export const MASK_FEATHER_MAX_PX = 32
 export const MASK_COMPOSITE_FEATHER_PX = 3
 
 /**
+ * Smallest guide feather, alongside 1% of the short side.
+ */
+export const MASK_GUIDE_FEATHER_MIN_PX = 4
+
+/**
+ * Guide color match: Reinhard strength and the ring band outside an area.
+ */
+export const MASK_COLOR_MATCH_STRENGTH = 0.7
+export const MASK_COLOR_MATCH_RING_PX = 24
+export const MASK_COLOR_MATCH_MIN_RING_PX = 500
+
+/**
  * Mask region deltas kept for undo.
  */
 export const MASK_UNDO_STEPS = 50

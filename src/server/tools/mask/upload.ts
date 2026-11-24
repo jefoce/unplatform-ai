@@ -12,17 +12,22 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { endpointResponseError } from '../../jobs/custom-endpoint-errors'
 import { getEndpointToken } from '../../providers/custom/endpoint-source'
 import { customRequest, readCustomJson, requestHeaders } from '../../providers/custom/http'
+import type { PreparedMask } from '../../providers/types'
 import { readMaskPng } from './image'
 
 export interface MaskWire {
   index: number
   image_index: number
   url: string
+  prompt?: string
+  ref_index?: number
 }
 
 interface MaskUploadItem {
   index: number
   bytes: Buffer
+  prompt: string | null
+  refIndex: number | null
 }
 
 interface MaskUploadParams {
@@ -45,7 +50,7 @@ interface MaskSizeParams {
 
 interface MaskPngParams {
   endpoint: CustomEndpoint
-  dataUrls: readonly string[]
+  masks: readonly PreparedMask[]
   size: PixelSize | null
   signal: AbortSignal
 }
@@ -149,8 +154,17 @@ export async function uploadMaskRefs(params: MaskUploadParams): Promise<MaskWire
   return Promise.all(
     masks.map(async (mask) => {
       const url = await ensurePngRef({ endpoint, bytes: mask.bytes, signal })
+      const wire: MaskWire = { index: mask.index, image_index: IMAGE_INDEX, url }
 
-      return { index: mask.index, image_index: IMAGE_INDEX, url }
+      if (!isNil(mask.prompt)) {
+        wire.prompt = mask.prompt
+      }
+
+      if (!isNil(mask.refIndex)) {
+        wire.ref_index = mask.refIndex
+      }
+
+      return wire
     }),
   )
 }
@@ -159,8 +173,11 @@ export async function uploadMaskRefs(params: MaskUploadParams): Promise<MaskWire
  * Decodes, size-checks and uploads mask PNG data URLs for one image.
  */
 export async function maskWireFromPngs(params: MaskPngParams): Promise<MaskWire[]> {
-  const { endpoint, dataUrls, size, signal } = params
-  const buffers = dataUrls.map(decodeMaskDataUrl)
+  const { endpoint, masks, size, signal } = params
+
+  const buffers = masks.map((mask) => {
+    return decodeMaskDataUrl(mask.dataUrl)
+  })
 
   if (!isNil(size)) {
     await Promise.all(
@@ -173,7 +190,14 @@ export async function maskWireFromPngs(params: MaskPngParams): Promise<MaskWire[
   return uploadMaskRefs({
     endpoint,
     masks: buffers.map((bytes, index) => {
-      return { index: index + 1, bytes }
+      const prepared = masks[index]
+
+      return {
+        index: index + 1,
+        bytes,
+        prompt: prepared?.prompt ?? null,
+        refIndex: prepared?.refIndex ?? null,
+      }
     }),
     signal,
   })

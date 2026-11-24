@@ -216,10 +216,10 @@ async function generate(
   params: ImageGenerateParams,
 ): Promise<ImageResult> {
   const maskPrimaryId = params.input.maskPrimaryImageId ?? null
-  const maskDataUrls = params.masks ?? []
+  const maskPngs = params.masks ?? []
   let maskSource: UploadSourceImage | null = null
 
-  if (maskDataUrls.length > 0 && !isNil(maskPrimaryId)) {
+  if (maskPngs.length > 0 && !isNil(maskPrimaryId)) {
     maskSource = await resolveUploadSource(maskPrimaryId)
   }
 
@@ -231,7 +231,7 @@ async function generate(
 
   const masks = await maskWireFromPngs({
     endpoint,
-    dataUrls: maskDataUrls,
+    masks: maskPngs,
     size: maskSize,
     signal: new AbortController().signal,
   })

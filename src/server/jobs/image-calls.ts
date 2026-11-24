@@ -12,7 +12,12 @@ import { endpointRemovedError } from '../providers/custom/errors'
 import { instanceIdOf } from '../providers/custom/record-instance'
 import { ProviderError, providerStatusOf } from '../providers/provider-error'
 import { getImageProvider } from '../providers/registry'
-import type { ImageReferencePayload, ImageResultItem, JobRef } from '../providers/types'
+import type {
+  ImageReferencePayload,
+  ImageResultItem,
+  JobRef,
+  PreparedMask,
+} from '../providers/types'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 
 export interface PlannedCall {
@@ -33,7 +38,8 @@ export interface PreparedImage {
   record: ImageRecord
   preset: ImagePreset
   references: ImageReferencePayload[]
-  masks: string[]
+  masks: PreparedMask[]
+  prompt: string | null
 }
 
 interface SubmitCallParams {
@@ -103,7 +109,7 @@ function failedOutcome(call: PlannedCall, error: unknown): CallOutcome {
 
 export async function submitCall(params: SubmitCallParams): Promise<CallOutcome> {
   const { prepared, call } = params
-  const { record, preset, references, masks } = prepared
+  const { record, preset, references, masks, prompt } = prepared
   const instanceId = instanceIdOf(record)
 
   if (record.provider === 'custom' && isNil(getEndpointSync(instanceId))) {
@@ -119,7 +125,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
 
     const result = await getImageProvider(instanceId).generate({
       preset,
-      input: { ...record.input, count: call.count, seed },
+      input: { ...record.input, count: call.count, seed, prompt: prompt ?? record.input.prompt },
       references,
       masks,
     })

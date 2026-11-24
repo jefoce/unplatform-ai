@@ -1,17 +1,21 @@
 import 'server-only'
 
-import { featherMask } from '@/core/tools/mask/mask-ops'
-
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { matchColorInArea } from './color-match'
+import { areaFeatherPx, readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
 
-interface RawRgba {
-  data: Buffer
+interface ImageSize {
   width: number
   height: number
 }
 
 interface CompositeMask {
   png: Buffer
+}
+
+interface ImageSize {
+  width: number
+  height: number
 }
 
 export interface CompositeMaskResultParams {
@@ -21,49 +25,65 @@ export interface CompositeMaskResultParams {
   featherPx: number
 }
 
-async function readRgba(input: string | Buffer): Promise<RawRgba> {
-  const { data, info } = await sharpQueue.run(() => {
-    return sharp(input, SHARP_INPUT_OPTIONS)
-      .rotate()
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-  })
-
-  return { data, width: info.width, height: info.height }
+export interface GuideCompositeParams {
+  source: Buffer
+  result: Buffer
+  masks: readonly CompositeMask[]
 }
 
-interface MaskAlphaParams {
-  png: Buffer
-  width: number
-  height: number
-  featherPx: number
-}
+/**
+ * Union alpha of every mask, one byte per pixel.
+ */
+function unionAlpha(masks: readonly Uint8Array[]): Uint8Array {
+  const first = masks[0] ?? new Uint8Array(0)
+  const out = new Uint8Array(first.length)
 
-async function maskAlpha(params: MaskAlphaParams): Promise<Uint8Array> {
-  const { png, width, height, featherPx } = params
-
-  const { data } = await sharpQueue.run(() => {
-    return sharp(png, SHARP_INPUT_OPTIONS)
-      .greyscale()
-      .resize({ width, height, fit: 'fill' })
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-  })
-
-  const mask = new Uint8Array(data)
-
-  if (featherPx > 0) {
-    const feathered = featherMask({ mask, width, height, px: featherPx })
-
-    for (let index = 0; index < feathered.length; index += 1) {
-      feathered[index] = Math.min(feathered[index] ?? 0, mask[index] ?? 0)
+  for (const mask of masks) {
+    for (const [index, value] of mask.entries()) {
+      out[index] = Math.max(out[index] ?? 0, value)
     }
-
-    return feathered
   }
 
-  return mask
+  return out
+}
+
+interface PasteParams {
+  source: RgbaPixels
+  model: RgbaPixels
+  alpha: Uint8Array
+}
+
+function paste(params: PasteParams): Buffer {
+  const { source, model, alpha } = params
+
+  const out = Buffer.from(source.data)
+
+  for (const [pixel, value] of alpha.entries()) {
+    if (value === 0) {
+      continue
+    }
+
+    const offset = pixel * 4
+    const ratio = value / 255
+
+    for (let channel = 0; channel < 4; channel += 1) {
+      const index = offset + channel
+      const modelValue = model.data[index] ?? 0
+      const sourceValue = source.data[index] ?? 0
+
+      out[index] = Math.round(modelValue * ratio + sourceValue * (1 - ratio))
+    }
+  }
+
+  return out
+}
+
+function encode(out: Buffer, size: ImageSize): Promise<Buffer> {
+  return sharpQueue.run(() => {
+    return sharp(out, { raw: { width: size.width, height: size.height, channels: 4 } })
+      .png()
+      .toBuffer()
+  })
 }
 
 /**
@@ -87,42 +107,80 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
 
   const alphas = await Promise.all(
     masks.map((mask) => {
-      return maskAlpha({ png: mask.png, width, height, featherPx })
+      return readMaskAlpha({ png: mask.png, width, height, featherPx })
     }),
   )
 
-  const out = Buffer.from(source.data)
+  return encode(paste({ source, model, alpha: unionAlpha(alphas) }), { width, height })
+}
 
-  for (let pixel = 0; pixel < width * height; pixel += 1) {
-    let alpha = 0
+interface ModelAtSizeParams {
+  result: Buffer
+  width: number
+  height: number
+}
 
-    for (const mask of alphas) {
-      const value = mask[pixel] ?? 0
+async function modelAtSize(params: ModelAtSizeParams): Promise<RgbaPixels> {
+  const { result, width, height } = params
 
-      if (value > alpha) {
-        alpha = value
-      }
-    }
+  const { data, info } = await sharpQueue.run(() => {
+    return sharp(result, SHARP_INPUT_OPTIONS)
+      .rotate()
+      .resize({ width, height, fit: 'fill', kernel: 'lanczos3' })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+  })
 
-    if (alpha === 0) {
-      continue
-    }
+  return { data, width: info.width, height: info.height }
+}
 
-    const offset = pixel * 4
-    const ratio = alpha / 255
+/**
+ * Resample to the original only when the model changed the size.
+ */
+async function modelAtOriginal(params: ModelAtSizeParams): Promise<RgbaPixels> {
+  const { result, width, height } = params
 
-    for (let channel = 0; channel < 4; channel += 1) {
-      const index = offset + channel
-      const modelValue = model.data[index] ?? 0
-      const sourceValue = source.data[index] ?? 0
+  const meta = await sharpQueue.run(() => {
+    return sharp(result, SHARP_INPUT_OPTIONS).metadata()
+  })
 
-      out[index] = Math.round(modelValue * ratio + sourceValue * (1 - ratio))
-    }
+  const isUpright = (meta.orientation ?? 1) === 1
+
+  if (isUpright && meta.width === width && meta.height === height) {
+    return readRgba(result)
   }
 
-  return sharpQueue.run(() => {
-    return sharp(out, { raw: { width, height, channels: 4 } })
-      .png()
-      .toBuffer()
-  })
+  return modelAtSize(params)
+}
+
+/**
+ * Guide result: back to the original size, per-area color match, then the
+ * model only inside the union.
+ */
+export async function compositeGuideResult(params: GuideCompositeParams): Promise<Buffer> {
+  const { source: sourceBuffer, result, masks } = params
+
+  const source = await readRgba(sourceBuffer)
+  const { width, height } = source
+  const featherPx = areaFeatherPx(width, height)
+  const model = await modelAtOriginal({ result, width, height })
+
+  const rawMasks = await Promise.all(
+    masks.map((mask) => {
+      return readMaskRaw({ png: mask.png, width, height })
+    }),
+  )
+
+  for (const mask of rawMasks) {
+    matchColorInArea({ reference: source, target: model, mask })
+  }
+
+  const alphas = await Promise.all(
+    masks.map((mask) => {
+      return readMaskAlpha({ png: mask.png, width, height, featherPx })
+    }),
+  )
+
+  return encode(paste({ source, model, alpha: unionAlpha(alphas) }), { width, height })
 }

@@ -141,17 +141,28 @@ export interface ProviderImageModelList {
   isFresh: boolean
 }
 
-/** @public */
+/**
+ * An encoded reference shared with the provider body builders.
+ */
 export interface ImageReferencePayload {
   id: string
   dataUrl: string
+}
+
+/**
+ * One mask PNG with its per-area prompt and reference index.
+ */
+export interface PreparedMask {
+  dataUrl: string
+  prompt: string | null
+  refIndex: number | null
 }
 
 export interface ImageGenerateParams {
   preset: ImagePreset
   input: ImageGenerationInput
   references: readonly ImageReferencePayload[]
-  masks?: readonly string[]
+  masks?: readonly PreparedMask[]
 }
 
 interface ImageResultData {
