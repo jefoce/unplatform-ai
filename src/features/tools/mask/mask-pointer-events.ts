@@ -1,13 +1,14 @@
 import { isNil } from 'lodash-es'
-import type { PointerEvent, RefObject } from 'react'
+import type { PointerEvent } from 'react'
 
 import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
-import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import { toastError } from '@/lib/notify'
 
 import { createLiveStroke, type LiveStrokeSession } from './mask-display-stroke'
 import { rasterizeMaskStroke } from './mask-op-worker'
+import type { PointerContext } from './mask-pointer-context'
 import { imagePoint, segmentBoxPreview, segmentPrompt } from './mask-segment-preview'
+import { beginShape, endShape, moveShape } from './mask-shape-pointer'
 
 const PAINT_MEASURE = 'mask-paint'
 
@@ -45,29 +46,6 @@ function recordPaint(started: number): void {
   })
 }
 
-export interface PointerContext {
-  canvasRef: RefObject<HTMLCanvasElement | null>
-  liveRef: RefObject<HTMLCanvasElement | null>
-  mask: Uint8Array | null
-  width: number
-  height: number
-  radius: number
-  hardness: number
-  zoomScale: number
-  isErase: boolean
-  isSegment: boolean
-  isPanMode: boolean
-  liveRefState: RefObject<LiveStrokeSession | null>
-  isDrawingRef: RefObject<boolean>
-  rawRef: RefObject<boolean>
-  segmentStartRef: RefObject<MaskPoint | null>
-  segmentLastRef: RefObject<MaskPoint | null>
-  onStrokeMask: (mask: Uint8Array) => void
-  onSegmentPoint: (point: ToolPoint) => void
-  onSegmentBox: (box: ToolBox) => void
-  onBoxPreview: (box: ToolBox | null) => void
-}
-
 function openLiveStroke(context: PointerContext): LiveStrokeSession | null {
   const canvas = context.liveRef.current
 
@@ -102,6 +80,12 @@ export function beginPointer(
     context.segmentStartRef.current = point
     context.segmentLastRef.current = point
     context.onBoxPreview(null)
+
+    return
+  }
+
+  if (!isNil(context.shape)) {
+    beginShape({ context, event, point })
 
     return
   }
@@ -160,6 +144,17 @@ function extendPointer(context: PointerContext, sample: PointLike): void {
 }
 
 export function movePointer(context: PointerContext, event: PointerEvent<HTMLCanvasElement>): void {
+  if (!isNil(context.shape)) {
+    const start = context.shapeStartRef.current
+    const last = pointOf({ event, canvas: event.currentTarget })
+
+    if (!isNil(start) && !isNil(last)) {
+      moveShape({ context, event, start, last })
+    }
+
+    return
+  }
+
   if (context.isSegment) {
     const start = context.segmentStartRef.current
 
@@ -239,6 +234,17 @@ export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanv
 
   if (canvas.hasPointerCapture(event.pointerId)) {
     canvas.releasePointerCapture(event.pointerId)
+  }
+
+  if (!isNil(context.shape)) {
+    endShape({
+      context,
+      event,
+      start: context.shapeStartRef.current,
+      last: pointOf({ event, canvas }),
+    })
+
+    return
   }
 
   if (context.isSegment) {

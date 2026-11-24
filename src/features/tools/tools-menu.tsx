@@ -1,6 +1,6 @@
 'use client'
 
-import { Paintbrush, Scissors, Sparkles } from 'lucide-react'
+import { Eraser, Paintbrush, Scissors, Sparkles } from 'lucide-react'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 
@@ -13,10 +13,11 @@ interface ToolsMenuProps {
   onSelectUpscale: () => void
   onSelectMatting: () => void
   onSelectMask: () => void
+  onSelectCleanUp: () => void
 }
 
 /**
- * Stage Tools menu: upscale, background removal and mask.
+ * Stage Tools menu: upscale, background removal, mask and clean up.
  * Video gets no mask entry.
  */
 export function ToolsMenu(props: ToolsMenuProps) {
@@ -50,6 +51,16 @@ export function ToolsMenu(props: ToolsMenuProps) {
           label="Mask"
           isDisabled={false}
           onSelect={props.onSelectMask}
+        />
+      )}
+
+      {hasMask && (
+        <ToolsMenuItem
+          value="clean-up"
+          icon={<Eraser size={14} aria-hidden />}
+          label="Clean up"
+          isDisabled={false}
+          onSelect={props.onSelectCleanUp}
         />
       )}
     </div>

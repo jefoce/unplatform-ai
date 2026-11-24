@@ -7,6 +7,7 @@ import {
   clearMaskEditorRequest,
   useMaskEditorRequestStore,
 } from '@/features/shared/mask-editor-request'
+import { CleanUpBody } from '@/features/tools/clean-up/clean-up-body'
 import { Modal } from '@/ui/Modal'
 
 import { MaskEditBody } from './mask-edit-body'
@@ -45,14 +46,17 @@ export function MaskEditMode() {
     clearMaskEditorRequest()
   }, [pending])
 
+  const label = editor.mode === 'clean-up' ? 'Clean up' : 'Mask editor'
+
   return (
     <Modal
       open={!isNil(request)}
       onOpenChange={handleOpenChange}
-      label="Mask editor"
+      label={label}
       className={MODAL_CLASSES}
     >
-      <MaskEditBody editor={editor} />
+      {editor.mode === 'clean-up' && <CleanUpBody editor={editor} />}
+      {editor.mode !== 'clean-up' && <MaskEditBody editor={editor} />}
     </Modal>
   )
 }

@@ -129,6 +129,7 @@ describe('mask editor', () => {
 
     render(
       <MaskToolbar
+        mode="mask"
         tool="brush"
         radius={16}
         hardness={0.8}
@@ -177,8 +178,8 @@ describe('mask renderer', () => {
   it('reuses one main-thread renderer per canvas', async () => {
     const canvas = document.createElement('canvas')
     const getContext = vi.spyOn(canvas, 'getContext')
-    const first = createRenderer(canvas, { width: 16, height: 8 })
-    const second = createRenderer(canvas, { width: 16, height: 8 })
+    const first = createRenderer(canvas, { size: { width: 16, height: 8 } })
+    const second = createRenderer(canvas, { size: { width: 16, height: 8 } })
 
     expect(second).toBe(first)
     expect(canvas.dataset.maskRenderer).toBe('main')
@@ -190,7 +191,7 @@ describe('mask renderer', () => {
       setTimeout(resolve, 0)
     })
 
-    const third = createRenderer(canvas, { width: 16, height: 8 })
+    const third = createRenderer(canvas, { size: { width: 16, height: 8 } })
 
     expect(third).not.toBe(first)
     expect(canvas.dataset.maskRenderer).toBe('main')

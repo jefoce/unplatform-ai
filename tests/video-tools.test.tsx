@@ -63,6 +63,7 @@ describe('video tools', () => {
         onSelectMatting={vi.fn()}
         onSelectMattingSource={vi.fn()}
         onSelectMask={vi.fn()}
+        onSelectCleanUp={vi.fn()}
         onRunUpscale={vi.fn()}
         onRunMatting={vi.fn()}
         onCancelUpscale={vi.fn()}

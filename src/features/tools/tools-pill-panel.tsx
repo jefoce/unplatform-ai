@@ -33,6 +33,7 @@ interface ToolsPillPanelProps {
   onSelectMatting: () => void
   onSelectMattingSource: (source: ToolAvailabilityEntry) => void
   onSelectMask: () => void
+  onSelectCleanUp: () => void
   onRunUpscale: (choice: UpscaleRunChoice) => void
   onRunMatting: () => void
   onCancelUpscale: () => void
@@ -55,6 +56,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
         onSelectUpscale={props.onSelectUpscale}
         onSelectMatting={props.onSelectMatting}
         onSelectMask={props.onSelectMask}
+        onSelectCleanUp={props.onSelectCleanUp}
       />
     )
   }

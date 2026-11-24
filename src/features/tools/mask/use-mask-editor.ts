@@ -131,13 +131,14 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
       return
     }
 
-    if (next === 'brush' || next === 'segment') {
+    if (next === 'brush' || next === 'segment' || next === 'circle' || next === 'rectangle') {
       areas.onCreateBrush()
     }
   }
 
   return editorStateOf({
     view,
+    target,
     history,
     areas,
     magic,

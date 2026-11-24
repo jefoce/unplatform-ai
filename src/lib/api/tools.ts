@@ -5,6 +5,7 @@ import type {
   ToolSegmentResult,
 } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { CleanUpRequest } from '@/core/tools/clean-up'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
 
@@ -59,4 +60,15 @@ export interface SaveMaskSetResult {
  */
 export function saveMaskSet(params: SaveMaskSetParams): Promise<SaveMaskSetResult> {
   return apiPost<SaveMaskSetResult>('/api/tools/mask', params)
+}
+
+export interface CleanUpResult {
+  versionId: string
+}
+
+/**
+ * Runs one built-in clean up engine on the version mask set.
+ */
+export function runCleanUp(body: CleanUpRequest): Promise<CleanUpResult> {
+  return apiPost<CleanUpResult>(CLEAN_UP_ROUTE, body)
 }

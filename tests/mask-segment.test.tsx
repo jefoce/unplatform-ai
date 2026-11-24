@@ -25,6 +25,7 @@ const target: MaskEditorTarget = {
   uploadId: null,
   versionId: 'version-one',
   src: '/api/media/images/source.png',
+  mode: 'mask',
   width: 8,
   height: 4,
   maskRefs: [],

@@ -9,12 +9,13 @@ import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { MaskBrushControls } from './mask-brush-controls'
-import type { MaskEditTool } from './mask-editor-types'
+import { type MaskEditorMode,type MaskEditTool } from './mask-editor-types'
 import { MaskHistoryButtons } from './mask-history-buttons'
 import { MaskRefinePopover } from './mask-refine-popover'
 import { MaskToolButtons } from './mask-tool-buttons'
 
 interface MaskToolbarProps {
+  mode: MaskEditorMode
   tool: MaskEditTool
   radius: number
   hardness: number
@@ -42,10 +43,16 @@ interface MaskToolbarProps {
  * Mask tools, brush shape controls, refine operations and history.
  */
 export function MaskToolbar(props: MaskToolbarProps) {
+  const isMaskMode = props.mode === 'mask'
+
   return (
     <div className="flex w-full flex-wrap items-center gap-2 rounded-2xl glass-control p-2">
-      <MaskToolButtons tool={props.tool} onToolChange={props.onToolChange} />
-      {props.tool === 'segment' && (
+      <MaskToolButtons
+        tool={props.tool}
+        isMaskMode={isMaskMode}
+        onToolChange={props.onToolChange}
+      />
+      {isMaskMode && props.tool === 'segment' && (
         <ModelSelect
           sources={props.segmentSources}
           selectedKey={props.segmentSelectedKey}
@@ -62,18 +69,22 @@ export function MaskToolbar(props: MaskToolbarProps) {
         onRadiusChange={props.onRadiusChange}
         onHardnessChange={props.onHardnessChange}
       />
-      <MaskRefinePopover
-        growStep={props.growStep}
-        featherStep={props.featherStep}
-        onGrow={props.onGrow}
-        onShrink={props.onShrink}
-        onFeather={props.onFeather}
-      />
-      <Tooltip content="Invert mask">
-        <Button size="sm" variant="ghost" aria-label="Invert mask" onClick={props.onInvert}>
-          <Contrast size={14} aria-hidden />
-        </Button>
-      </Tooltip>
+      {isMaskMode && (
+        <MaskRefinePopover
+          growStep={props.growStep}
+          featherStep={props.featherStep}
+          onGrow={props.onGrow}
+          onShrink={props.onShrink}
+          onFeather={props.onFeather}
+        />
+      )}
+      {isMaskMode && (
+        <Tooltip content="Invert mask">
+          <Button size="sm" variant="ghost" aria-label="Invert mask" onClick={props.onInvert}>
+            <Contrast size={14} aria-hidden />
+          </Button>
+        </Tooltip>
+      )}
       <Tooltip content="Clear mask">
         <Button size="sm" variant="ghost" aria-label="Clear mask" onClick={props.onClear}>
           <Trash2 size={14} aria-hidden />

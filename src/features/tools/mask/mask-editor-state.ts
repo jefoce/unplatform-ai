@@ -12,7 +12,7 @@ import {
   MASK_GROW_STEP_PX,
   type MaskOperation,
 } from './mask-editor-operations'
-import { type MaskEditTool } from './mask-editor-types'
+import { type MaskEditorMode,type MaskEditTool } from './mask-editor-types'
 import type { MaskApplyState } from './use-mask-apply'
 import type { MaskAreasState } from './use-mask-areas'
 import type { MaskExportState } from './use-mask-export'
@@ -23,10 +23,13 @@ import type { MaskEditorTarget } from './use-mask-target'
 
 export interface MaskEditorState {
   src: string
+  mode: MaskEditorMode
+  target: MaskEditorTarget | null
   backdropRef: string | null
   width: number
   height: number
   mask: Uint8Array | null
+  masks: Uint8Array[]
   tool: MaskEditTool
   radius: number
   hardness: number
@@ -93,6 +96,7 @@ export interface MaskEditorState {
 
 interface MaskView {
   src: string
+  mode: MaskEditorMode
   width: number
   height: number
   versionId: string | null
@@ -108,6 +112,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
   if (isNil(target)) {
     return {
       src: '',
+      mode: 'mask',
       width: 0,
       height: 0,
       versionId: null,
@@ -119,6 +124,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
 
   return {
     src: target.src,
+    mode: target.mode,
     width: target.width,
     height: target.height,
     versionId: target.versionId,
@@ -130,6 +136,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
 
 interface EditorStateParams {
   view: MaskView
+  target: MaskEditorTarget | null
   history: MaskHistoryState
   areas: MaskAreasState
   magic: MaskMagicOutlineState | null
@@ -158,7 +165,9 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
 
   return {
     ...view,
+    target: params.target,
     mask: history.mask,
+    masks: areas.masks,
     tool,
     radius,
     hardness,

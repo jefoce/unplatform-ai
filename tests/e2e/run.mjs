@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { cardActionsCases } from './cases/card-actions.mjs'
+import { cleanUpCases } from './cases/clean-up.mjs'
 import { cspCases } from './cases/csp.mjs'
 import { creditsCases } from './cases/credits.mjs'
 import { customCases } from './cases/custom.mjs'
@@ -56,6 +57,7 @@ const CASES = [
   ...imageFirstCases,
   ...landmarkCases,
   ...cardActionsCases,
+  ...cleanUpCases,
   ...cspCases,
   ...creditsCases,
   ...customCases,
