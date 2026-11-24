@@ -20,6 +20,7 @@ import { likeCases } from './cases/like.mjs'
 import { maskCases } from './cases/mask.mjs'
 import { maskGuideCases } from './cases/mask-guide.mjs'
 import { maskHighlightCases } from './cases/mask-highlight.mjs'
+import { zoomClipCases } from './cases/mask-zoom.mjs'
 import { maskModeCases } from './cases/mask-mode.mjs'
 import { mattingCases } from './cases/matting.mjs'
 import { menuCases } from './cases/menu.mjs'
@@ -72,6 +73,7 @@ const CASES = [
   ...maskCases,
   ...maskGuideCases,
   ...maskHighlightCases,
+  ...zoomClipCases,
   ...maskModeCases,
   ...failureCases,
   ...selectionCases,

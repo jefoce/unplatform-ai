@@ -52,6 +52,7 @@ export function ZoomLayer(props: ZoomLayerProps) {
   return (
     <div
       ref={layerRef}
+      data-zoom-layer=""
       onDoubleClick={controls.handleDoubleClick}
       onPointerDown={pan.handlePointerDown}
       onPointerMove={pan.handlePointerMove}
