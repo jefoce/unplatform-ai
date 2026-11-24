@@ -151,6 +151,16 @@ async function editStack(context) {
       throw new Error(`Version thumbs hidden without hover: ${JSON.stringify(hiddenThumbs)}`)
     }
 
+    const rowHeights = await driver.evaluate(`(() => {
+      return window.__e2e
+        .all('[role="dialog"] [data-edit-version]')
+        .map((node) => Math.round(node.getBoundingClientRect().height))
+    })()`)
+
+    if (rowHeights.some((height) => height > 40)) {
+      throw new Error(`Version row taller than 40px: ${JSON.stringify(rowHeights)}`)
+    }
+
     const thumbSources = await driver.evaluate(`(() => {
       const node = (id) => {
         return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-version-thumb] img')

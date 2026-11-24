@@ -27,20 +27,24 @@ function version(params: {
   parentId: string | null
   label: string
   status?: EditVersion['status']
+  width?: number
+  height?: number
+  durationSec?: number
 }): EditVersion {
-  const { id, parentId, label, status = 'completed' } = params
+  const { id, parentId, label, status = 'completed', width = 64, height = 64, durationSec } = params
 
   return {
     id,
     parentId,
     toolId: 'upscale',
     file: `edits/record-1/${id}.png`,
-    width: 64,
-    height: 64,
+    width,
+    height,
     hasAlpha: false,
     label,
     createdAt: '2026-01-01T00:00:00.000Z',
     status,
+    durationSec,
   }
 }
 
@@ -49,7 +53,14 @@ const STACK: EditStack = {
   coverId: THIRD_ID,
   versions: [
     version({ id: ROOT_ID, parentId: null, label: 'Original' }),
-    version({ id: SECOND_ID, parentId: ROOT_ID, label: 'Upscale 4x' }),
+    version({
+      id: SECOND_ID,
+      parentId: ROOT_ID,
+      label: 'Upscale 4x',
+      width: 1360,
+      height: 768,
+      durationSec: 5,
+    }),
     version({ id: THIRD_ID, parentId: SECOND_ID, label: 'Remove background' }),
     version({ id: FOURTH_ID, parentId: THIRD_ID, label: 'Mask edit' }),
     version({ id: FAILED_ID, parentId: SECOND_ID, label: 'Failed run', status: 'failed' }),
@@ -198,5 +209,29 @@ describe('edit version strip', () => {
         recordKind: 'image',
       })
     })
+  })
+})
+
+describe('edit version row preview', () => {
+  it('puts resolution and duration on one line', async () => {
+    renderStrip()
+
+    const label = await screen.findByText('V2 · Upscale 4x')
+    const meta = label.closest('[data-edit-version]')?.querySelector('[data-version-size]')
+
+    expect(meta?.textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('1360×768 · 5 s')
+  })
+
+  it('previews a version on hover without changing the cover', async () => {
+    renderStrip()
+
+    fireEvent.mouseEnter(await screen.findByRole('button', { name: 'View V2 · Upscale 4x' }))
+
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-1',
+      versionId: SECOND_ID,
+    })
+
+    expect(setCover).not.toHaveBeenCalled()
   })
 })
