@@ -8,18 +8,18 @@ async function shoot(driver, name) {
   console.log(`# screenshot ${file}`)
 }
 
-async function openStorage(driver) {
+async function openStorage(driver, count) {
   await clickLabelPrefix(driver, 'Settings')
   await driver.waitFor(
-    `window.__e2e.all('[data-model-row]').length === 3`,
+    `window.__e2e.all('[data-storage-section] [data-model-row]').length === ${String(count)}`,
     WAIT_MS,
-    'three built-in model rows',
+    `${String(count)} built-in model rows`,
   )
 }
 
 async function readRows(driver) {
   return driver.evaluate(`(() => {
-    return window.__e2e.all('[data-model-row]').map((row) => {
+    return window.__e2e.all('[data-storage-section] [data-model-row]').map((row) => {
       return {
         title: row.querySelector('[data-model-size]')?.parentElement?.parentElement?.innerText ?? '',
         size: row.querySelector('[data-model-size]')?.innerText ?? '',
@@ -29,10 +29,12 @@ async function readRows(driver) {
   })()`)
 }
 
-async function openDownloadDialog(driver) {
+async function openDownloadDialog(driver, id) {
   const clicked = await driver.evaluate(`(() => {
-    const row = document.querySelector('[data-model-row]')
-    if (row === null) return false
+    const row = window.__e2e.all('[data-storage-section] [data-model-row]').find((node) => {
+      return node.innerText.includes(${JSON.stringify(id)})
+    })
+    if (row === undefined) return false
     const button = Array.from(row.querySelectorAll('button')).find((node) => {
       return node.innerText.trim() === 'Download'
     })
@@ -42,20 +44,21 @@ async function openDownloadDialog(driver) {
   })()`)
 
   if (!clicked) {
-    throw new Error('No Download button in the first model row')
+    throw new Error(`No Download button for ${id}`)
   }
 
   await driver.waitFor(
-    `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes('Download upscaler'))`,
+    `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(id)}))`,
     WAIT_MS,
     'the download dialog',
   )
 }
 
-async function assertDialog(driver) {
+async function assertDialog(driver, expected) {
+  const { id, license, size } = expected
   const result = await driver.evaluate(`(() => {
     const dialog = window.__e2e.all('[role="dialog"]').find((node) => {
-      return node.innerText.includes('Download upscaler')
+      return node.innerText.includes(${JSON.stringify(id)})
     })
     if (dialog === undefined) return null
     const labels = Array.from(dialog.querySelectorAll('button')).map((node) => node.innerText.trim())
@@ -74,15 +77,15 @@ async function assertDialog(driver) {
     throw new Error(`Dialog buttons missing: ${JSON.stringify(result)}`)
   }
 
-  if (!result.text.includes('4.6 MB') || !result.text.includes('BSD-3-Clause')) {
+  if (!result.text.includes(size) || !result.text.includes(license)) {
     throw new Error(`Dialog details missing: ${result.text}`)
   }
 }
 
-async function closeDialog(driver) {
+async function closeDialog(driver, id) {
   await driver.evaluate(`(() => {
     const dialog = window.__e2e.all('[role="dialog"]').find((node) => {
-      return node.innerText.includes('Download upscaler')
+      return node.innerText.includes(${JSON.stringify(id)})
     })
     if (dialog === undefined) return false
     const button = Array.from(dialog.querySelectorAll('button')).find((node) => {
@@ -95,15 +98,16 @@ async function closeDialog(driver) {
 }
 
 async function modelsStorage(context) {
-  const { driver } = context
+  const { driver, server } = context
+  const builtin = await server.api('/api/models/builtin')
 
   await openApp(context)
-  await openStorage(driver)
+  await openStorage(driver, builtin.length)
 
   const rows = await readRows(driver)
 
-  if (rows.length !== 3) {
-    throw new Error(`Expected three model rows, got ${rows.length}`)
+  if (rows.length !== builtin.length) {
+    throw new Error(`Expected ${String(builtin.length)} model rows, got ${rows.length}`)
   }
 
   for (const row of rows) {
@@ -112,12 +116,19 @@ async function modelsStorage(context) {
     }
   }
 
-  await openDownloadDialog(driver)
-  await assertDialog(driver)
+  const model = builtin[0]
+  const firstRow = rows[0]
+
+  await openDownloadDialog(driver, model.id)
+  await assertDialog(driver, {
+    id: model.id,
+    license: model.license.id,
+    size: firstRow.size,
+  })
   await shoot(driver, 'models-download-dialog')
-  await closeDialog(driver)
+  await closeDialog(driver, model.id)
   await driver.waitFor(
-    `window.__e2e.all('[role="dialog"]').every((node) => !node.innerText.includes('Download upscaler'))`,
+    `window.__e2e.all('[role="dialog"]').every((node) => !node.innerText.includes(${JSON.stringify(model.id)}))`,
     WAIT_MS,
     'the download dialog to close',
   )
