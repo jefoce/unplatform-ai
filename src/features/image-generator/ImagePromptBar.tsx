@@ -5,6 +5,8 @@ import { isNil } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
+import type { MaskDoc } from '@/core/mask/areas'
+import type { ImagePreset } from '@/core/presets/image/types'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import { issueText, type ValidationIssue } from '@/core/validation/common'
 import { imageWarnings, validateImagePrompt, validateImageSettings } from '@/core/validation/image'
@@ -14,8 +16,10 @@ import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { useModelEntry } from '@/lib/api/catalog'
 
+import { imageCountBlockReason } from './image-count-block'
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
+import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageEstimate } from './use-image-estimate'
@@ -30,10 +34,63 @@ interface PromptErrorParams {
   issue: ValidationIssue | undefined
   isAtLimit: boolean
   limitMessage: string
+  countBlock: string | null
+}
+
+interface MaskCountBlockParams {
+  preset: ImagePreset
+  primaryImageId: string | null | undefined
+  doc: MaskDoc | null
+  refCount: number
+}
+
+function maskCountBlock(params: MaskCountBlockParams): string | null {
+  const { preset, primaryImageId, doc, refCount } = params
+
+  if (isNil(primaryImageId)) {
+    return null
+  }
+
+  let areaCount = 0
+
+  if (!isNil(doc)) {
+    areaCount = doc.areas.length
+  }
+
+  return imageCountBlockReason({ preset, refCount, areaCount })
+}
+
+interface MaskBlockedParams {
+  issueCount: number
+  isProviderReady: boolean
+  isAtLimit: boolean
+  countBlock: string | null
+}
+
+function isMaskBlocked(params: MaskBlockedParams): boolean {
+  const { issueCount, isProviderReady, isAtLimit, countBlock } = params
+
+  if (issueCount > 0) {
+    return true
+  }
+
+  if (!isProviderReady) {
+    return true
+  }
+
+  if (isAtLimit) {
+    return true
+  }
+
+  return !isNil(countBlock)
 }
 
 function promptError(params: PromptErrorParams): string | undefined {
-  const { providerReason, issue, isAtLimit, limitMessage } = params
+  const { providerReason, issue, isAtLimit, limitMessage, countBlock } = params
+
+  if (!isNil(countBlock)) {
+    return countBlock
+  }
 
   if (isAtLimit) {
     return limitMessage
@@ -48,6 +105,23 @@ function issueMessage(issue?: ValidationIssue): string | undefined {
   }
 
   return issueText(issue)
+}
+
+interface MaskReferenceIdsParams {
+  references: string[]
+  maskPrimaryImageId: string | null
+  maskRefIds: string[]
+}
+
+function maskReferenceIds(params: MaskReferenceIdsParams): string[] {
+  const { references, maskPrimaryImageId, maskRefIds } = params
+  const ids = [...references, ...maskRefIds]
+
+  if (!isNil(maskPrimaryImageId)) {
+    ids.push(maskPrimaryImageId)
+  }
+
+  return ids
 }
 
 interface ImagePromptBarProps {
@@ -89,16 +163,18 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
         seed: state.seed,
         references: state.references,
         maskPrimaryImageId: state.maskPrimaryImageId,
-        maskRefIds: state.maskRefIds,
+        maskDoc: state.maskDoc,
       }
     }),
   )
 
-  const referenceIds = [...draft.references, ...draft.maskRefIds]
+  const maskRefIds = maskRefIdsOf(draft.maskDoc)
 
-  if (!isNil(draft.maskPrimaryImageId)) {
-    referenceIds.push(draft.maskPrimaryImageId)
-  }
+  const referenceIds = maskReferenceIds({
+    references: draft.references,
+    maskPrimaryImageId: draft.maskPrimaryImageId ?? null,
+    maskRefIds,
+  })
 
   const isUploadsLoading = useImageUploadsRefresh(referenceIds)
 
@@ -118,7 +194,22 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
   const provider = useProviderReady(draft.presetId, 'image')
   const entry = useModelEntry(draft.presetId)
   const isAtLimit = activeCount >= IMAGE_MAX_ACTIVE
-  const isDisabled = issues.length > 0 || !provider.isReady || isAtLimit
+
+  const countBlock = maskCountBlock({
+    preset,
+    primaryImageId: draft.maskPrimaryImageId,
+    doc: draft.maskDoc,
+    refCount: maskRefIds.length,
+  })
+
+  const isBlocked = isMaskBlocked({
+    issueCount: issues.length,
+    isProviderReady: provider.isReady,
+    isAtLimit,
+    countBlock,
+  })
+
+  const isDisabled = isBlocked
   const isSettingsValid = settingsIssues.length === 0
   const [first] = blocking.length > 0 ? blocking : warnings
   const limitMessage = `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`
@@ -128,6 +219,7 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
     issue: first,
     isAtLimit,
     limitMessage,
+    countBlock,
   })
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)
@@ -135,7 +227,7 @@ export function ImagePromptBar(props: ImagePromptBarProps) {
   const isPriceVisible = isPriceVisibleFor(entry, priceUsd)
 
   const gate = useSubmitGate({
-    isValid: issues.length === 0,
+    isValid: !isBlocked,
     isReady: provider.isReady,
     isAtLimit,
     isPriceLoading: estimate.isLoading,

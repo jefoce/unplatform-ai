@@ -31,6 +31,15 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
   const isMaskCapable = isImageMaskCapable(preset)
   const maskActiveAttr = isMaskActive ? 'true' : undefined
   const tooltip = isMaskActive ? 'Add references in the mask editor' : 'Add references'
+  const maskTooltip = isMaskActive ? 'Already in mask mode' : 'Mask'
+
+  const handleMaskClick = (): void => {
+    if (isMaskActive) {
+      return
+    }
+
+    openMaskPrimaryPicker()
+  }
 
   const handleAddReferences = (): void => {
     if (isMaskActive) {
@@ -42,19 +51,20 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
 
   return (
     <>
-      <Tooltip content="Mask">
+      <Tooltip content={maskTooltip}>
         <button
           type="button"
           data-mask-toggle
           data-mask-active={maskActiveAttr}
           aria-label="Mask"
           aria-pressed={isMaskActive}
-          onClick={openMaskPrimaryPicker}
+          aria-disabled={isMaskActive || undefined}
+          onClick={handleMaskClick}
           disabled={!isMaskCapable}
           className={cn(
             BAR_ICON_CLASSES,
             isMaskActive && 'bg-accent/15 text-accent hover:text-accent',
-            !isMaskCapable && 'cursor-not-allowed opacity-40',
+            (isMaskActive || !isMaskCapable) && 'cursor-not-allowed opacity-40',
           )}
         >
           <Paintbrush size={14} aria-hidden />

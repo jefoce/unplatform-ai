@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
 import { maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
@@ -42,4 +44,32 @@ export function imageMaskRefMax(preset: ImagePreset): number {
   const reserved = transport === 'guide' ? 2 : 1
 
   return Math.max(0, imageReferenceMax(preset) - reserved)
+}
+
+export const GUIDE_MASK_WARNING =
+  'This model has no mask support. The app guides it with a marked copy of the image and pastes the result back into your areas.'
+
+const UNION_MASK_WARNING = 'This model takes one mask. Your areas are merged into one.'
+
+/**
+ * Why the MASK card warns, from the transport and the number of areas.
+ */
+export function maskCardWarning(preset: ImagePreset, areaCount: number): string | null {
+  const transport = maskTransportFor({
+    maskMax: preset.maskMax,
+    maskPrompts: preset.params.includes('input_references'),
+    apiTransport: preset.maskTransport,
+    areaCount,
+    hasMasksV2Feature: !isNil(preset.maskMax),
+  })
+
+  if (transport === 'guide') {
+    return GUIDE_MASK_WARNING
+  }
+
+  if (transport === 'native-union' && areaCount > (preset.maskMax ?? 0)) {
+    return UNION_MASK_WARNING
+  }
+
+  return null
 }

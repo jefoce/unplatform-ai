@@ -5,6 +5,7 @@ import { isNil, uniq } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import type { UploadsById } from '@/core/api/uploads'
+import type { MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
@@ -15,7 +16,7 @@ import {
   type MaskRefsBridge,
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
-import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
+import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
 import {
   ReferenceTileList,
   type SortableConfig,
@@ -24,7 +25,8 @@ import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
 
 import { ImageReferenceItem } from './ImageReferenceItem'
-import { currentImagePreset, imageMaskRefMax } from './preset'
+import { maskDocFiles, maskRefIdsOf } from './mask-doc'
+import { currentImagePreset, imageMaskRefMax, maskCardWarning } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 
@@ -54,7 +56,7 @@ function maskRefsSubscribe(listener: () => void): () => void {
 }
 
 function maskRefIds(): string[] {
-  return useImageGeneratorStore.getState().maskRefIds
+  return maskRefIdsOf(useImageGeneratorStore.getState().maskDoc)
 }
 
 function maskRefUploads(): UploadsById {
@@ -107,7 +109,7 @@ function uploadOf(id: string | null, uploadsById: UploadsById): UploadItem | und
 
 function openMaskFromBar(params: OpenMaskFromBarParams): void {
   const { uploadId, upload, order } = params
-  const maskFiles = useImageGeneratorStore.getState().maskFiles
+  const maskFiles = maskDocFiles(useImageGeneratorStore.getState().maskDoc)
 
   const uploadsById = useImageGeneratorStore.getState().uploadsById
 
@@ -145,6 +147,7 @@ interface RenderImageTileParams {
   isMaskMode: boolean
   isUploadsLoading?: boolean
   maskUpload?: UploadItem
+  maskWarning: string | null
   linkedRefIds: string[]
   uploadsById: UploadsById
   onOpenMask: () => void
@@ -152,7 +155,8 @@ interface RenderImageTileParams {
 }
 
 function renderImageTile(params: RenderImageTileParams): ReactNode {
-  const { tile, isMaskMode, isUploadsLoading, maskUpload, linkedRefIds, uploadsById } = params
+  const { tile, isMaskMode, isUploadsLoading, maskUpload, maskWarning, linkedRefIds } = params
+  const { uploadsById } = params
 
   if (isMaskMode) {
     if (tile.id === 'primary') {
@@ -161,6 +165,7 @@ function renderImageTile(params: RenderImageTileParams): ReactNode {
           key={tile.id}
           upload={maskUpload}
           isUploadsLoading={isUploadsLoading}
+          warning={maskWarning}
           onOpen={params.onOpenMask}
           onRemove={params.onRemove}
         />
@@ -178,6 +183,31 @@ function renderImageTile(params: RenderImageTileParams): ReactNode {
       isUploadsLoading={isUploadsLoading}
     />
   )
+}
+
+interface MaskCardStateParams {
+  maskDoc: MaskDoc | null
+  presetId: string
+}
+
+interface MaskCardState {
+  linkedRefIds: string[]
+  maskWarning: string | null
+}
+
+function maskCardState(params: MaskCardStateParams): MaskCardState {
+  const { maskDoc, presetId } = params
+
+  let areaCount = 0
+
+  if (!isNil(maskDoc)) {
+    areaCount = maskDoc.areas.length
+  }
+
+  return {
+    linkedRefIds: uniq(maskRefIdsOf(maskDoc)),
+    maskWarning: maskCardWarning(currentImagePreset(presetId), areaCount),
+  }
 }
 
 /**
@@ -202,8 +232,12 @@ export function ImageReferences(props: ImageReferencesProps) {
     return state.clearMask
   })
 
-  const regions = useMaskRegionsStore((state) => {
-    return state.regions
+  const presetId = useImageGeneratorStore((state) => {
+    return state.presetId
+  })
+
+  const maskDoc = useImageGeneratorStore((state) => {
+    return state.maskDoc
   })
 
   const dnd = useImageReferencesDnd()
@@ -211,11 +245,7 @@ export function ImageReferences(props: ImageReferencesProps) {
   const maskModeAttr = isMaskMode ? 'true' : undefined
   const maskUpload = uploadOf(maskPrimaryImageId, uploadsById)
 
-  const linkedRefIds = uniq(
-    regions.flatMap((region) => {
-      return region.refIds
-    }),
-  )
+  const { linkedRefIds, maskWarning } = maskCardState({ maskDoc, presetId })
 
   if (!isMaskMode && references.length === 0) {
     return null
@@ -245,6 +275,7 @@ export function ImageReferences(props: ImageReferencesProps) {
       isMaskMode,
       isUploadsLoading,
       maskUpload,
+      maskWarning,
       linkedRefIds,
       uploadsById,
       onOpenMask: handleOpenMask,
