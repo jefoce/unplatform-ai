@@ -26,18 +26,21 @@ async function missingImage(context) {
     await openApp(context)
     await gotoTab(driver, 'Image')
     await driver.waitFor(
-      `window.__e2e.exists('#history-item-${record.id}')`,
+      `window.__e2e.exists('#history-item-${output.id}')`,
       10_000,
       'the seeded card',
     )
     await driver.waitFor(
-      `window.__e2e.exists('#history-item-${record.id} [data-media-placeholder]')`,
+      `(() => {
+        const card = document.querySelector('#history-item-${output.id}')
+        return card !== null && card.querySelector('img') === null
+      })()`,
       10_000,
-      'the placeholder',
+      'the failed thumb',
     )
 
     const state = await driver.evaluate(`(() => {
-      const card = document.querySelector('#history-item-${record.id}')
+      const card = document.querySelector('#history-item-${output.id}')
       const cover = card === null ? null : card.querySelector('[data-media-placeholder]')
       return {
         hasCover: cover !== null,
