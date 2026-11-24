@@ -46,6 +46,7 @@ export interface EncodeFramesParams {
   outPath: string
   audioCodec: string | null
   signal: AbortSignal
+  shouldKeepAudio?: boolean
 }
 
 export function frameFileName(index: number): string {
@@ -208,6 +209,7 @@ export function videoContainerFor(sourcePath: string): string {
  */
 export async function encodeFrames(params: EncodeFramesParams): Promise<void> {
   const { framesDir, fps, sourcePath, outPath, audioCodec, signal } = params
+  const shouldKeepAudio = params.shouldKeepAudio ?? true
 
   throwIfAborted(signal)
 
@@ -234,7 +236,11 @@ export async function encodeFrames(params: EncodeFramesParams): Promise<void> {
     'medium',
   ]
 
-  if (!isNil(audioCodec)) {
+  if (!shouldKeepAudio) {
+    args.push('-an')
+  }
+
+  if (shouldKeepAudio && !isNil(audioCodec)) {
     args.push('-c:a', 'copy')
   }
 

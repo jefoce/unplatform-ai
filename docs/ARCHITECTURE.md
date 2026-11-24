@@ -457,6 +457,13 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `REMOTE_REFRESH_DAYS` | 25 | Refresh before the R2 lifecycle rule |
 | `REMOTE_UNUSED_DAYS` | 30 | R2 retention after last use |
 | `REQUEST_RESERVE_MB` | 1 | Space kept for the JSON body and prompt |
+| `RESTORE_COLOR_THUMB_PX` | 64 | Thumbnail side the colorize gray gate reads |
+| `RESTORE_FACE_DETECT_MAX_SIDE_PX` | 1280 | Long side cap for face detection |
+| `RESTORE_FACE_ERODE_PX` | 8 | Mask shrink radius before a face paste |
+| `RESTORE_FACE_FEATHER_PX` | 12 | Mask blur radius after the face shrink |
+| `RESTORE_FACE_MIN_PX` | 32 | Faces smaller than this side stay untouched |
+| `RESTORE_MODEL_SIDE_PX` | 512 | Side of the face restorer and colorizer crops |
+| `RESTORE_SESSION_IDLE_MS` | 300000 | Idle time before a restore session unloads |
 | `ROW_MIN_HEIGHT` | 280 | Minimum list row height |
 | `SEED_MAX` | 2147483647 | Maximum seed value |
 | `SEGMENT_EMBEDDING_CACHE_SIZE` | 3 | Image embeddings kept for repeated clicks |
@@ -466,6 +473,11 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `SHUTDOWN_EXIT_DELAY_MS` | 100 | Delay between shutdown steps |
 | `SHUTDOWN_IMAGE_WAIT_MS` | 1220000 | Shutdown wait for every queued image record's waves |
 | `SHUTDOWN_SEND_WAIT_MS` | 305000 | Shutdown wait for an in-flight send (submit timeout plus margin) |
+| `SMOOTH_MOTION_HD_LONG_SIDE_PX` | 1920 | Long side above which in-betweens process at half size |
+| `SMOOTH_MOTION_MAX_FPS` | 120 | Highest output frame rate a smooth motion row offers |
+| `SMOOTH_MOTION_SCENE_CUT_LEVELS` | 40 | Mean gray level difference that starts a new scene |
+| `SMOOTH_MOTION_SESSION_IDLE_MS` | 300000 | Idle time before a smooth motion session unloads |
+| `SMOOTH_MOTION_THUMB_PX` | 64 | Thumbnail side the scene cut compares |
 | `SUBMIT_GRACE_MS` | 10000 | Cancel window before upload starts |
 | `SUBMIT_QUEUE_CONCURRENCY` | 2 | Records one submit queue runs at once |
 | `SUBMIT_YIELD_MS` | 50 | Yield between submit queue steps |

@@ -121,6 +121,11 @@ interface ResolveToolSourceParams {
   fromVersionId: string | null
 }
 
+interface ResolveSourceParams {
+  source: ToolSource
+  fromVersionId: string | null
+}
+
 function completedVersion(versions: EditVersion[], versionId: string): EditVersion | undefined {
   return versions.find((entry) => {
     return entry.id === versionId && entry.status === 'completed'
@@ -161,9 +166,8 @@ async function resolveCoverVersion(
  * Reads the selected version, then the stack cover, then the record output.
  * An unknown explicit version fails instead of falling back.
  */
-export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceVideo> {
-  const { record, fromVersionId } = params
-  const source = record.source
+export async function resolveSource(params: ResolveSourceParams): Promise<SourceVideo> {
+  const { source, fromVersionId } = params
 
   if (!isRecordSource(source)) {
     throw new HttpError(400, 'Video tools work on history videos only')
@@ -198,4 +202,13 @@ export async function resolveToolSource(params: ResolveToolSourceParams): Promis
   }
 
   return resolveRecordOutput(generation)
+}
+
+/**
+ * Resolves the source of one stored tool record.
+ */
+export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceVideo> {
+  const { record, fromVersionId } = params
+
+  return resolveSource({ source: record.source, fromVersionId })
 }

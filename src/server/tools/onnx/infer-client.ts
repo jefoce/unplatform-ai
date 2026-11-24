@@ -33,11 +33,14 @@ interface InferInput {
   height: number
   data: Uint8Array
   mask?: Uint8Array
+  data2?: Uint8Array
   size?: number
   multipleOf?: number
+  scale?: number
+  timestep?: number
 }
 
-interface InferOutput {
+export interface InferOutput {
   width: number
   height: number
   channels: number
@@ -98,6 +101,8 @@ function postInput(params: PostParams): void {
     height: input.height,
     size: input.size,
     multipleOf: input.multipleOf,
+    scale: input.scale,
+    timestep: input.timestep,
     data: bytes.buffer,
   }
 
@@ -106,6 +111,13 @@ function postInput(params: PostParams): void {
 
     message.mask = mask.buffer
     transfer.push(mask.buffer)
+  }
+
+  if (!isNil(input.data2)) {
+    const second = new Uint8Array(input.data2)
+
+    message.data2 = second.buffer
+    transfer.push(second.buffer)
   }
 
   worker.postMessage(message, transfer)
