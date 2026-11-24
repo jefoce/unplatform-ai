@@ -5,6 +5,7 @@ import { MASK_LIMIT } from '@/core/tools/mask/masks'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { assertToolAvailable } from '@/server/tools/availability'
 import { attachMasksToVersion } from '@/server/tools/mask/attach'
 import { decodeMaskDataUrl } from '@/server/tools/mask/upload'
 
@@ -36,6 +37,13 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       return zodError(parsed.error)
     }
+
+    await assertToolAvailable({
+      kind: 'mask',
+      recordId: parsed.data.recordId,
+      versionId: parsed.data.versionId,
+      isVideo: false,
+    })
 
     const result = await attachMasksToVersion({
       recordId: parsed.data.recordId,

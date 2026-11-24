@@ -3,14 +3,32 @@ import { randomUUID } from 'node:crypto'
 import { isNil } from 'lodash-es'
 
 import { ToolCreateSchema } from '@/core/api/tools'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolKind } from '@/core/edits/tool-availability'
+import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolRole } from '@/core/tools/tool-types'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { startTool } from '@/server/jobs/tool-queue'
 import { listTools, saveTool } from '@/server/repos/tools'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { assertToolAvailable } from '@/server/tools/availability'
 
 export const dynamic = 'force-dynamic'
+
+const ROLE_TOOL_KIND: Partial<Record<ToolRole, ToolKind>> = {
+  upscale: 'upscale',
+  upscale_video: 'upscale',
+  remove_background: 'remove_background',
+  remove_background_video: 'remove_background',
+  mask_apply: 'mask',
+  inpaint: 'mask',
+}
+
+const VIDEO_ROLES: readonly ToolRole[] = ['upscale_video', 'remove_background_video']
+
+function isRecordSource(source: ToolSource): source is ToolRecordSource {
+  return 'recordKind' in source
+}
 
 export async function GET(request: Request) {
   try {
@@ -35,6 +53,19 @@ export async function POST(request: Request) {
 
     if (engine === 'custom' && isNil(binding)) {
       throw new HttpError(400, 'A custom tool needs a binding')
+    }
+
+    if (isRecordSource(source)) {
+      const kind = ROLE_TOOL_KIND[role]
+
+      if (!isNil(kind)) {
+        await assertToolAvailable({
+          kind,
+          recordId: source.recordId,
+          versionId: fromVersionId ?? null,
+          isVideo: VIDEO_ROLES.includes(role),
+        })
+      }
     }
 
     const now = new Date().toISOString()

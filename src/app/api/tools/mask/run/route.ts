@@ -11,6 +11,7 @@ import { startTool } from '@/server/jobs/tool-queue'
 import { readEditStack } from '@/server/repos/edit-stacks'
 import { saveTool } from '@/server/repos/tools'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { assertToolAvailable } from '@/server/tools/availability'
 import { resolveSource, type SourceImage } from '@/server/tools/source'
 
 export const dynamic = 'force-dynamic'
@@ -103,6 +104,13 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data
+
+    await assertToolAvailable({
+      kind: 'mask',
+      recordId: data.recordId,
+      versionId: data.versionId,
+      isVideo: false,
+    })
 
     const source = await resolveSource(
       { recordKind: 'image', recordId: data.recordId, outputId: data.versionId ?? undefined },
