@@ -142,8 +142,9 @@ export function FeedSection(props: FeedSectionProps) {
     return feedItems(items, isSavedOnly)
   }, [items, isSavedOnly])
 
+  // A tool request carries only the record id, so it resolves to that record's first tile.
   const selected = find(viewItems, (item) => {
-    return item.id === selectedId
+    return item.id === selectedId || item.recordId === selectedId
   })
 
   const viewOrder = useMemo(() => {

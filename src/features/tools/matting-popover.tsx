@@ -12,6 +12,7 @@ import { ProgressBar } from '@/ui/ProgressBar'
 import { openMaskEditor } from './mask/mask-editor-store'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
+import { MattingVideoNote } from './matting-video-note'
 
 interface MattingPopoverProps {
   kind: RecordKind
@@ -82,6 +83,8 @@ export function MattingPopover(props: MattingPopoverProps) {
         onDownload={props.onDownload}
       />
 
+      <MattingVideoNote kind={kind} />
+
       {!isNil(versionId) && (
         <MattingPreview kind={kind} recordId={item.recordId} versionId={versionId} stamp={stamp} />
       )}
@@ -94,7 +97,7 @@ export function MattingPopover(props: MattingPopoverProps) {
       )}
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button size="sm" variant="ghost" data-tool-cancel onClick={handleCancel}>
+        <Button variant="soft" className="h-9" data-tool-cancel onClick={handleCancel}>
           {closeLabel}
         </Button>
         {canRefine && (
@@ -104,8 +107,8 @@ export function MattingPopover(props: MattingPopoverProps) {
         )}
         {!isDone && (
           <Button
-            size="sm"
             variant="primary"
+            className="h-9"
             data-matting-run
             disabled={isNil(props.source) || isRunning}
             loading={isRunning}

@@ -9,6 +9,7 @@ import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { thumbUrl } from '@/lib/api/media-urls'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
@@ -55,6 +56,14 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
 
   const version = viewedVersionOf(stack, viewed)
 
+  const blurPreview = useBlurPreviewStore((state) => {
+    if (state.recordId !== item.recordId) {
+      return null
+    }
+
+    return state.image
+  })
+
   return (
     <MediaStage
       backdrop={versionBackdrop(item, version) ?? backdrop}
@@ -70,6 +79,15 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
             version={version}
           />
         </div>
+      )}
+      {!isNil(blurPreview) && (
+        // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
+        <img
+          src={blurPreview}
+          alt=""
+          data-blur-preview
+          className="pointer-events-none absolute inset-0 size-full object-contain"
+        />
       )}
       {!isNil(compare.mode) && !isNil(compare.selection) && (
         <CompareOverlay

@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import type { ToolKind } from '@/core/edits/tool-availability'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
 import { exportEditVersions } from './edit-version-actions'
@@ -36,18 +37,14 @@ export async function deleteMenuItem(item: MenuItem): Promise<void> {
 interface MoreMenuActionsParams extends MenuItem {
   onRegenerate: () => void
   onRemove: () => void
-  onUpscale: () => void
-  onRemoveBackground: () => void
-  onMask: () => void
-  onCleanUp: () => void
+  onTool: (tool: ToolKind) => void
 }
 
 /**
  * Handlers shared by the image and video menu entries.
  */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove, onUpscale, onRemoveBackground, onMask, onCleanUp } =
-    params
+  const { video, image, onRegenerate, onRemove, onTool } = params
 
   const handleReveal = () => {
     if (video) {
@@ -131,9 +128,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onCopyPrompt: handleCopyPrompt,
     onCopySeed: handleCopySeed,
     onExportVersions: handleExportVersions,
-    onUpscale,
-    onRemoveBackground,
-    onMask,
-    onCleanUp,
+    onTool,
   }
 }

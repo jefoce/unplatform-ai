@@ -2,16 +2,24 @@
 
 import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
+import useSWR from 'swr'
 
+import {
+  type ToolAvailability,
+  toolAvailability,
+  type ToolKind,
+} from '@/core/edits/tool-availability'
 import { getPreset } from '@/core/presets'
+import type { EditStack } from '@/core/schemas/edit-stack'
 import { closePreview } from '@/features/preview/preview-store'
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { openCleanUpEditor, openMaskEditor } from '@/features/tools/mask/mask-editor-store'
-import { requestRemoveBackground } from '@/features/tools/matting-request'
-import { requestUpscale } from '@/features/tools/upscale-request'
+import { openToolPanel } from '@/features/tools/open-tool-panel'
+import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { getEditStack } from '@/lib/api/edits'
+import { editStackKey } from '@/lib/api/swr-keys'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -42,6 +50,62 @@ function triggerClassOf(variant: 'overlay' | 'panel', isCompact: boolean): strin
   const overlayClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
 
   return overlayClass
+}
+
+function openToolForItem(item: HistoryItem, tool: ToolKind): void {
+  if (tool === 'mask') {
+    if (!isVideoItem(item)) {
+      openMaskEditorForImage(item)
+    }
+
+    return
+  }
+
+  if (tool === 'clean_up') {
+    if (!isVideoItem(item)) {
+      openCleanUpForImage(item)
+    }
+
+    return
+  }
+
+  const versionId = item.source.edits?.coverId
+
+  if (isNil(versionId)) {
+    return
+  }
+
+  openToolPanel({ recordId: item.recordId, versionId, tool })
+}
+
+function stackKeyFor(params: StackKeyParams): string | null {
+  const { recordId, isOpen } = params
+
+  if (!isOpen) {
+    return null
+  }
+
+  return editStackKey(recordId)
+}
+
+interface StackKeyParams {
+  recordId: string
+  isOpen: boolean
+}
+
+function availabilityFor(params: AvailabilityParams): ToolAvailability {
+  const { stack, isVideo } = params
+
+  if (isNil(stack)) {
+    return ALL_ENABLED_TOOLS
+  }
+
+  return toolAvailability({ stack, versionId: stack.coverId, isVideo })
+}
+
+interface AvailabilityParams {
+  stack: EditStack | undefined
+  isVideo: boolean
 }
 
 interface MoreMenuProps {
@@ -86,20 +150,6 @@ function deleteCopy(isVideo: boolean): DeleteCopy {
   }
 }
 
-interface OpenToolParams {
-  item: HistoryItem
-  request: (outputId: string) => void
-}
-
-function openTool(params: OpenToolParams): void {
-  const { item, request } = params
-  const versionId = item.source.edits?.coverId ?? null
-
-  useHistoryVersionStore.getState().requestToolsRun(item.recordId, versionId)
-  request(item.id)
-  useHistoryViewerStore.getState().open(item.id)
-}
-
 function stopOf(video: VideoGridItem | null): (() => void) | null {
   if (isNil(video) || !isCustomActiveRecord(video.source)) {
     return null
@@ -130,18 +180,6 @@ function openCleanUpForImage(image: ImageGridItem | null): void {
   openCleanUpEditor(image, image.source.edits?.coverId ?? null)
 }
 
-function useImageMenuHandlers(image: ImageGridItem | null) {
-  const handleMask = () => {
-    openMaskEditorForImage(image)
-  }
-
-  const handleCleanUp = () => {
-    openCleanUpForImage(image)
-  }
-
-  return { handleMask, handleCleanUp }
-}
-
 /**
  * Record actions: frame capture, reference copy, clipboard, reveal, delete.
  */
@@ -150,12 +188,16 @@ export function MoreMenu(props: MoreMenuProps) {
   const isCompact = props.isCompact === true
   const confirmDialog = useBoolean()
   const regenerateDialog = useBoolean()
+  const menuOpen = useBoolean()
   const isVideo = isVideoItem(item)
   const video = isVideo ? item : null
   const image = isVideo ? null : item
   const isCompleted = video ? video.status === 'completed' : image?.output?.status === 'saved'
   const hasFullVideoRefs = !isNil(video) && getPreset(video.source.preset.id).references.video === 0
   const stop = stopOf(video)
+  const stackKey = stackKeyFor({ recordId: item.recordId, isOpen: menuOpen.value })
+  const { data: stack } = useSWR(stackKey, getEditStack)
+  const availability = availabilityFor({ stack, isVideo })
 
   const handleRemove = () => {
     if (video && cancelInGrace(video.source)) {
@@ -165,25 +207,16 @@ export function MoreMenu(props: MoreMenuProps) {
     confirmDialog.on()
   }
 
-  const handleUpscale = () => {
-    openTool({ item, request: requestUpscale })
+  const handleTool = (tool: ToolKind) => {
+    openToolForItem(item, tool)
   }
-
-  const handleRemoveBackground = () => {
-    openTool({ item, request: requestRemoveBackground })
-  }
-
-  const { handleMask, handleCleanUp } = useImageMenuHandlers(image)
 
   const actions = useMoreMenuActions({
     video,
     image,
     onRegenerate: regenerateDialog.on,
     onRemove: handleRemove,
-    onUpscale: handleUpscale,
-    onRemoveBackground: handleRemoveBackground,
-    onMask: handleMask,
-    onCleanUp: handleCleanUp,
+    onTool: handleTool,
   })
 
   const entries = menuEntries({
@@ -194,6 +227,7 @@ export function MoreMenu(props: MoreMenuProps) {
     versionCount: item.versionCount,
     revealLabel: revealLabel(),
     actions,
+    availability,
     stop,
   })
 
@@ -211,7 +245,7 @@ export function MoreMenu(props: MoreMenuProps) {
 
   return (
     <>
-      <DropdownMenuPrimitive.Root>
+      <DropdownMenuPrimitive.Root open={menuOpen.value} onOpenChange={menuOpen.set}>
         <MenuTrigger className={cn(triggerClass, className)} />
         <MoreMenuContent entries={entries} />
       </DropdownMenuPrimitive.Root>

@@ -29,10 +29,10 @@ describe('Tools mask open order', () => {
     })
 
     const { result } = renderHook(() => {
-      return useToolMode({ item, firstMatting: null, onReset: () => {} })
+      return useToolMode({ item, onReset: () => {} })
     })
 
-    result.current.onSelectMask()
+    result.current.onSelectTool('mask')
 
     expect(calls).toEqual(['close', 'open'])
   })
