@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { BUILTIN_MODELS } from '@/core/models/builtin-models'
 import { type BuiltinModel, BuiltinModelSchema } from '@/core/models/model-schema'
-import { DEFAULT_MODEL_ID_BY_ROLE, type ModelRole } from '@/core/models/model-types'
+import { DEFAULT_MODEL_ID_BY_ROLE, type ToolModelRole } from '@/core/models/model-types'
 
 import { globalState } from '../global-state'
 
@@ -38,7 +38,7 @@ export function findBuiltinModel(id: string): BuiltinModel | undefined {
 }
 
 interface BuiltinModelForRoleParams {
-  role: ModelRole
+  role: ToolModelRole
   modelId?: string | null
 }
 

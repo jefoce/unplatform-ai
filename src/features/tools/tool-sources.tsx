@@ -9,9 +9,10 @@ const MODEL_TIER_LABELS: Record<ModelTier, string> = {
   fast: 'Fast',
   balanced: 'Balanced',
   anime: 'Anime',
+  quality: 'Quality',
 }
 
-const TIER_RANK: Record<ModelTier, number> = { fast: 0, balanced: 1, anime: 2 }
+const TIER_RANK: Record<ModelTier, number> = { fast: 0, balanced: 1, anime: 2, quality: 3 }
 
 /**
  * Stable radio value for one availability entry.

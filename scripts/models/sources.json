@@ -160,6 +160,201 @@
         "id": "Apache-2.0",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
+    },
+    {
+      "id": "migan-512",
+      "role": "clean_up",
+      "tier": "fast",
+      "minFreeMemoryMb": 1024,
+      "resolved": false,
+      "repo": "Picsart-AI-Research/MI-GAN",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "migan_512_places2.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "lama-fp32",
+      "role": "clean_up",
+      "tier": "quality",
+      "minFreeMemoryMb": 2048,
+      "resolved": false,
+      "repo": "Carve/LaMa-ONNX",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "lama_fp32.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "birefnet-lite",
+      "role": "matting",
+      "tier": "quality",
+      "minFreeMemoryMb": 4096,
+      "resolved": false,
+      "repo": "onnx-community/BiRefNet_lite-ONNX",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "onnx/model.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "gfpgan-1-4",
+      "role": "restore",
+      "tier": "faces",
+      "minFreeMemoryMb": 3072,
+      "resolved": false,
+      "repo": "TencentARC/GFPGAN",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "GFPGANv1.4.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "yunet",
+      "role": "face_detect",
+      "minFreeMemoryMb": 512,
+      "resolved": false,
+      "repo": "opencv/opencv_zoo",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "face_detection_yunet_2023mar.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "nafnet-sidd",
+      "role": "restore",
+      "tier": "denoise",
+      "minFreeMemoryMb": 2048,
+      "resolved": false,
+      "repo": "megvii-research/NAFNet",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "NAFNet-SIDD-width32.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "ddcolor-tiny",
+      "role": "restore",
+      "tier": "colorize",
+      "minFreeMemoryMb": 2048,
+      "resolved": false,
+      "repo": "edgetools/ddcolor",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "ddcolor-tiny-fp16.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "depth-anything-v2-small",
+      "role": "depth",
+      "minFreeMemoryMb": 2048,
+      "resolved": false,
+      "repo": "onnx-community/depth-anything-v2-small",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "onnx/model.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "rife-4",
+      "role": "interpolate",
+      "minFreeMemoryMb": 2048,
+      "resolved": false,
+      "repo": "hzwer/Practical-RIFE",
+      "commit": null,
+      "revision": null,
+      "files": [
+        {
+          "path": "rife_v4.6.onnx",
+          "url": null,
+          "bytes": null,
+          "sha256": null
+        }
+      ],
+      "license": {
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
     }
   ]
 }

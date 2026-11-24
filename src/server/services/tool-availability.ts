@@ -214,10 +214,16 @@ function videoToolRole(role: ToolRole): ToolRole | null {
 async function builtinTools(): Promise<BuiltinToolModel[]> {
   const models = await Promise.all(
     listBuiltinModels().map(async (model) => {
+      const toolRole = TOOL_ROLE_BY_MODEL_ROLE[model.role]
+
+      if (isNil(toolRole)) {
+        return null
+      }
+
       const isInstalled = await isModelInstalled(model)
 
       return {
-        role: TOOL_ROLE_BY_MODEL_ROLE[model.role],
+        role: toolRole,
         modelId: model.id,
         title: model.id,
         kind: 'image' as const,
@@ -231,6 +237,10 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
   )
 
   return models.flatMap((model) => {
+    if (isNil(model)) {
+      return []
+    }
+
     const videoRole = videoToolRole(model.role)
 
     if (isNil(videoRole)) {

@@ -128,6 +128,11 @@ export const MATTING_ALPHA_THRESHOLD = 0.5
 export const MATTING_SESSION_IDLE_MS = 5 * 60_000
 
 /**
+ * Long side cap for a blur preview render in pixels.
+ */
+export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
+
+/**
  * Version depth after which the edit strip flattens its branches.
  * Depth 1 is the original. Depth 3 rows render at the root with a note.
  */

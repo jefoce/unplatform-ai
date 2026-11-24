@@ -26,6 +26,17 @@ const DIALOG_TITLES = {
 
 const SAVED_NOTE = 'Saved to ~/.unplatform-ai/models. You can delete it in Settings > Storage.'
 
+/**
+ * Dialog title for one built-in model. A model without a tool role still opens.
+ */
+function downloadTitle(model: ModelInstallView): string {
+  if (isNil(model.toolRole)) {
+    return `Download model ${model.id}`
+  }
+
+  return `${DIALOG_TITLES[model.toolRole]} ${model.id}`
+}
+
 interface DownloadDialogProps {
   model: ModelInstallView | null
   isOpen: boolean
@@ -117,7 +128,7 @@ export function DownloadDialog(props: DownloadDialogProps) {
     return null
   }
 
-  const title = `${DIALOG_TITLES[model.toolRole]} ${model.id}`
+  const title = downloadTitle(model)
   const floorBytes = model.floor * 1024 * 1024
   const canDownload = model.state === 'absent' || model.state === 'failed'
 
