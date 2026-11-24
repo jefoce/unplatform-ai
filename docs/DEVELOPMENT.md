@@ -83,6 +83,8 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `MATTING_MOCK=1` | Background removal returns the same soft mask on every run, bright center and fading border. No model pack. |
 | `VIDEO_TOOL_MOCK=1` | Video upscale copies each frame without a model. Background removal uses the deterministic matting mask, composites over green and encodes H.264, so the container, frame rate, frame count and audio still round trip. |
 | `SEGMENT_MOCK=1` | Click segmentation returns a circle around the first positive point. The mask editor works without the pack. |
+| `RESTORE_MOCK=1` | Restore runs with stub faces, denoise and colorize engines. No model pack. |
+| `SMOOTH_MOTION_MOCK=1` | Smooth motion copies the first frame of each pair. No model pack. |
 
 Mock mode keeps the Test button enabled without stored keys.
 
@@ -226,6 +228,8 @@ To record a model file:
 | `MATTING_MOCK` | `1` runs background removal with a deterministic mask instead of the model pack |
 | `VIDEO_TOOL_MOCK` | `1` copies video frames without a model, so the encode path can be tested |
 | `SEGMENT_MOCK` | `1` runs click segmentation with a deterministic circle instead of the model pack |
+| `RESTORE_MOCK` | `1` runs Restore with stub engines instead of the model pack |
+| `SMOOTH_MOTION_MOCK` | `1` copies the first frame of each pair instead of running RIFE |
 | `APP_TOKEN` | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL. |
 | `APP_TOKEN_FILE` | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it. |
 | `UPAI_DESKTOP` | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |

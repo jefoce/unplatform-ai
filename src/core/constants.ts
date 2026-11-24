@@ -133,6 +133,66 @@ export const MATTING_SESSION_IDLE_MS = 5 * 60_000
 export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
 
 /**
+ * Side of the face restorer and colorizer crops in pixels.
+ */
+export const RESTORE_MODEL_SIDE_PX = 512
+
+/**
+ * Long side cap for face detection in pixels.
+ */
+export const RESTORE_FACE_DETECT_MAX_SIDE_PX = 1280
+
+/**
+ * Faces smaller than this side stay untouched.
+ */
+export const RESTORE_FACE_MIN_PX = 32
+
+/**
+ * Mask shrink radius before the face paste, in pixels.
+ */
+export const RESTORE_FACE_ERODE_PX = 8
+
+/**
+ * Mask blur radius after the shrink, in pixels.
+ */
+export const RESTORE_FACE_FEATHER_PX = 12
+
+/**
+ * Thumbnail side the colorize gray gate reads.
+ */
+export const RESTORE_COLOR_THUMB_PX = 64
+
+/**
+ * Idle time after which a restore ONNX session unloads.
+ */
+export const RESTORE_SESSION_IDLE_MS = 5 * 60_000
+
+/**
+ * Highest output frame rate a smooth motion row offers.
+ */
+export const SMOOTH_MOTION_MAX_FPS = 120
+
+/**
+ * Thumbnail side the scene cut compares.
+ */
+export const SMOOTH_MOTION_THUMB_PX = 64
+
+/**
+ * Mean gray level difference that starts a new scene.
+ */
+export const SMOOTH_MOTION_SCENE_CUT_LEVELS = 40
+
+/**
+ * Long side above which in-betweens process at half size.
+ */
+export const SMOOTH_MOTION_HD_LONG_SIDE_PX = 1920
+
+/**
+ * Idle time after which a smooth motion ONNX session unloads.
+ */
+export const SMOOTH_MOTION_SESSION_IDLE_MS = 5 * 60_000
+
+/**
  * Version depth after which the edit strip flattens its branches.
  * Depth 1 is the original. Depth 3 rows render at the root with a note.
  */
