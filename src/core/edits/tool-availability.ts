@@ -128,6 +128,24 @@ function disabledReason(kind: ToolKind, kinds: Set<ToolKind>): string | null {
   return ANCESTRY_REASON[kind] ?? null
 }
 
+interface AvailabilityContext {
+  kinds: Set<ToolKind>
+  media: 'image' | 'video'
+}
+
+function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilityState {
+  const { kinds, media } = context
+  const isSupported = TOOL_KINDS_BY_MEDIA[media].includes(kind)
+
+  if (!isSupported) {
+    return { enabled: false, reason: UNSUPPORTED_REASON[media] }
+  }
+
+  const reason = disabledReason(kind, kinds)
+
+  return { enabled: isNil(reason), reason }
+}
+
 /**
  * Tool state for one edit version, from the version and every parent to the original.
  */
@@ -135,19 +153,15 @@ export function toolAvailability(params: ToolAvailabilityParams): ToolAvailabili
   const { isVideo } = params
   const kinds = ancestorKinds(params)
   const media = isVideo ? 'video' : 'image'
-  const supported = TOOL_KINDS_BY_MEDIA[media]
-  const state = {} as ToolAvailability
+  const context: AvailabilityContext = { kinds, media }
 
-  for (const kind of TOOL_KINDS) {
-    if (!supported.includes(kind)) {
-      state[kind] = { enabled: false, reason: UNSUPPORTED_REASON[media] }
-      continue
-    }
-
-    const reason = disabledReason(kind, kinds)
-
-    state[kind] = { enabled: isNil(reason), reason }
+  return {
+    upscale: stateFor('upscale', context),
+    remove_background: stateFor('remove_background', context),
+    clean_up: stateFor('clean_up', context),
+    restore: stateFor('restore', context),
+    blur_background: stateFor('blur_background', context),
+    smooth_motion: stateFor('smooth_motion', context),
+    mask: stateFor('mask', context),
   }
-
-  return state
 }
