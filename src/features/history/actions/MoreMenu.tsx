@@ -28,14 +28,28 @@ import { RegenerateDialog } from './RegenerateDialog'
 import { useMenuTools } from './use-menu-tools'
 import { deleteMenuItem, useMoreMenuActions } from './use-more-menu-actions'
 
-function triggerClassOf(variant: 'overlay' | 'panel', isCompact: boolean): string {
+interface TriggerLook {
+  className: string
+  iconSize: number
+}
+
+function triggerLookOf(variant: 'overlay' | 'panel', isCompact: boolean): TriggerLook {
   if (variant === 'panel') {
-    return 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 transition hover:bg-hover'
+    return {
+      className:
+        'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 transition hover:bg-hover',
+      iconSize: 16,
+    }
   }
 
-  const overlayClass = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
+  const className = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
+  let iconSize = 15
 
-  return overlayClass
+  if (isCompact) {
+    iconSize = 14
+  }
+
+  return { className, iconSize }
 }
 
 interface MoreMenuProps {
@@ -143,14 +157,18 @@ export function MoreMenu(props: MoreMenuProps) {
     await regenerateItem(item)
   }
 
-  const triggerClass = triggerClassOf(variant, isCompact)
+  const triggerLook = triggerLookOf(variant, isCompact)
+
   const copy = deleteCopy(!isNil(video))
   const description = regenerateDescription(video, image)
 
   return (
     <>
       <DropdownMenuPrimitive.Root onOpenChange={setIsOpen}>
-        <MenuTrigger className={cn(triggerClass, className)} />
+        <MenuTrigger
+          className={cn(triggerLook.className, className)}
+          iconSize={triggerLook.iconSize}
+        />
         <MoreMenuContent entries={entries} />
       </DropdownMenuPrimitive.Root>
       <DeleteConfirm

@@ -12,6 +12,7 @@ import { ProgressBar } from '@/ui/ProgressBar'
 import { openMaskEditor } from './mask/mask-editor-store'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
+import { ToolCancelButton } from './tool-cancel-button'
 
 interface MattingPopoverProps {
   kind: RecordKind
@@ -88,15 +89,15 @@ export function MattingPopover(props: MattingPopoverProps) {
 
       {isRunning && (
         <>
-          <p className="px-2 text-xxs text-fg-2 tabular-nums">{progressLabel}</p>
+          <p key="matting-progress" className="w-20 px-2 text-xxs text-fg-2 tabular-nums">
+            {progressLabel}
+          </p>
           <ProgressBar value={(progress ?? 0) / 100} label="Background removal progress" />
         </>
       )}
 
       <div className="flex justify-end gap-2 pt-1">
-        <Button size="sm" variant="ghost" data-tool-cancel onClick={handleCancel}>
-          {closeLabel}
-        </Button>
+        <ToolCancelButton key="tool-cancel" label={closeLabel} onCancel={handleCancel} />
         {canRefine && (
           <Button size="sm" variant="secondary" onClick={handleRefine}>
             Refine
