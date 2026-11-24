@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { clickGenerate, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -190,10 +190,27 @@ async function openMaskEditor(context) {
     'the seeded image tile',
   )
 
+  await driver.mouseClick(tile)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+
+  const viewerSize = await driver.evaluate(`(() => {
+    const node = document.querySelector('[role="dialog"]')
+    if (node === null) return null
+    const rect = node.getBoundingClientRect()
+    return { width: rect.width, height: rect.height }
+  })()`)
+
+  await driver.clickLabel('Close')
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the image viewer to close',
+  )
+
   await driver.mouseClick(`${tile} [aria-label="More actions"]`)
   await openMaskMenu(driver)
 
-  return { record, output, tile }
+  return { record, output, tile, viewerSize }
 }
 
 async function paintStatistics(driver) {
@@ -337,9 +354,28 @@ async function waitSignature(driver, expected, message) {
   await driver.waitFor(`${signatureOf()} === ${JSON.stringify(expected)}`, WAIT_MS, message)
 }
 
+async function waitForMaskedRun(server) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api('/api/images?limit=20')
+    const record = (page.items ?? []).find((entry) => {
+      return entry.status === 'completed' && (entry.input?.maskMode?.regions ?? []).length > 0
+    })
+
+    if (record !== undefined) {
+      return record
+    }
+
+    await sleep(500)
+  }
+
+  throw new Error('No masked run record')
+}
+
 async function maskCase(context) {
   const { driver, server, width } = context
-  const { record, output, tile } = await openMaskEditor(context)
+  const { record, output, tile, viewerSize } = await openMaskEditor(context)
 
   try {
     await driver.waitFor(
@@ -374,7 +410,8 @@ async function maskCase(context) {
     const before = await captureViewport(driver)
     const expectedImage = await imageColor(server, output)
     const center = stagePixel(before, rect, 0.5, 0.5)
-    const backdrop = stagePixel(before, rect, 0.02, 0.5)
+    // The stage keeps a 16px inset. Sample the padding just left of the image.
+    const backdrop = absolutePixel(before, rect.x - 8, rect.y + rect.height * 0.5)
     const matchFraction = matchingFraction(before, rect, expectedImage, IMAGE_TOLERANCE)
     const SAMPLE_X = [0.3, 0.35, 0.4, 0.45]
     const strokeBefores = SAMPLE_X.map((x) => {
@@ -397,23 +434,25 @@ async function maskCase(context) {
       throw new Error(`Only ${matchFraction.toFixed(2)} of the stage matches the image`)
     }
 
-    const sameSize = await driver.evaluate(`(() => {
+    const maskSize = await driver.evaluate(`(() => {
       const root = document.querySelector(${JSON.stringify(MASK_EDITOR)})
-      const mask = root?.closest('[role="dialog"]')?.getBoundingClientRect()
-      const viewer = [...document.querySelectorAll('[role="dialog"]')].find((node) => !node.contains(root))?.getBoundingClientRect()
-      if (mask === undefined || viewer === undefined) return null
-      return { mask: { width: mask.width, height: mask.height }, viewer: { width: viewer.width, height: viewer.height } }
+      const node = root?.closest('[role="dialog"]')
+      if (node === null || node === undefined) return null
+      const rect = node.getBoundingClientRect()
+      return { width: rect.width, height: rect.height }
     })()`)
 
-    if (sameSize === null) {
+    if (maskSize === null || viewerSize === null) {
       throw new Error('The preview and mask dialogs are not both present')
     }
 
     if (
-      Math.abs(sameSize.mask.width - sameSize.viewer.width) > 2 ||
-      Math.abs(sameSize.mask.height - sameSize.viewer.height) > 2
+      Math.abs(maskSize.width - viewerSize.width) > 2 ||
+      Math.abs(maskSize.height - viewerSize.height) > 2
     ) {
-      throw new Error(`The mask stage differs from the preview: ${JSON.stringify(sameSize)}`)
+      throw new Error(
+        `The mask stage differs from the preview: ${JSON.stringify({ mask: maskSize, viewer: viewerSize })}`,
+      )
     }
 
     await driver.waitFor(
@@ -586,74 +625,19 @@ async function maskCase(context) {
       throw new Error(`The mask summary is ${JSON.stringify(imageRecord.edits)}`)
     }
 
-    await driver.pressKey('Escape')
-    await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
+    await clickGenerate(driver)
 
-    await driver.mouseClick(`${tile} [aria-label="More actions"]`)
-    await openMaskMenu(driver)
+    const runRecord = await waitForMaskedRun(server)
 
-    await driver.waitFor(
-      `window.__e2e.exists('[aria-label="Run with: Mock Inpaint"]')`,
-      WAIT_MS,
-      'the mock mask model',
-    )
-
-    await driver.waitFor(
-      `(() => {
-        const button = [...document.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Run')
-        return button !== undefined && !button.disabled
-      })()`,
-      WAIT_MS,
-      'the Run with button to enable',
-    )
-
-    await driver.clickText('Run')
-
-    try {
-      await driver.waitFor(
-        `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
-        WAIT_MS,
-        'the mask editor to close after Run with',
-      )
-    } catch (error) {
-      const toast = await driver.evaluate(
-        `document.querySelector('[data-sonner-toast]')?.innerText ?? ''`,
-      )
-
-      throw new Error(`Run with failed: ${String(toast)} (${String(error)})`)
+    if ((runRecord.input?.maskMode?.regions ?? []).length === 0) {
+      throw new Error('The masked run lost its regions')
     }
-    await driver.waitFor(
-      `(document.querySelector(${JSON.stringify(`${tile} [data-edit-badge]`)})?.innerText.trim() ?? '') === '2'`,
-      WAIT_MS,
-      'the two-version badge',
-    )
 
     const runStack = await server.api(`/api/edits/${record.id}`)
-    const runCover = runStack.versions.find((entry) => {
-      return entry.id === runStack.coverId
-    })
-
-    if (runCover === undefined || runCover.label !== 'Run with') {
-      throw new Error(`The run cover is ${JSON.stringify(runCover)}`)
-    }
-
-    const runImages = await server.api(`/api/images/${record.id}`)
-
-    if (runImages.edits?.count !== 2) {
-      throw new Error(`The run summary is ${JSON.stringify(runImages.edits)}`)
-    }
-
-    await driver.pressKey('Escape')
-    await driver.waitFor(
-      `!window.__e2e.exists('[role="dialog"]')`,
-      WAIT_MS,
-      'the viewer to close after run',
-    )
+    const versionsBefore = runStack.versions.length
 
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
     await openMaskMenu(driver)
-
-    const versionsBefore = runStack.versions.length
 
     await driver.pressKey('Escape')
     await driver.waitFor(
@@ -669,10 +653,10 @@ async function maskCase(context) {
     }
 
     console.log(
-      `mask ${String(width)}: renderer ${String(renderer)}, stage ${String(sameSize.mask.width)}x${String(sameSize.mask.height)}, ` +
+      `mask ${String(width)}: renderer ${String(renderer)}, stage ${String(maskSize.width)}x${String(maskSize.height)}, ` +
         `image ${JSON.stringify(expectedImage)} center ${JSON.stringify(center)} backdrop ${JSON.stringify(backdrop)} match ${matchFraction.toFixed(3)}, ` +
         `stroke ${JSON.stringify(strokeBefore)}->${JSON.stringify(stroke)}, tint ${JSON.stringify(expectedTint)}, ` +
-        `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, badge 2, applied mask set, mock run cover`,
+        `size ${String(initialSize)}->${String(grownSize)}, painted ${painted}, inverted ${inverted}, applied mask set, masked run`,
     )
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

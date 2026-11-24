@@ -264,7 +264,8 @@ async function maskModeCase(context) {
         const raw = window.localStorage.getItem('unplatform-ai:image-draft')
         if (raw === null) return false
         const draft = JSON.parse(raw)
-        return Array.isArray(draft.state?.maskFiles) && draft.state.maskFiles.length > 0
+        const areas = draft.state?.maskDoc?.areas
+        return Array.isArray(areas) && areas.length > 0
       })()`,
       WAIT_MS,
       'the applied mask set in the prompt box',

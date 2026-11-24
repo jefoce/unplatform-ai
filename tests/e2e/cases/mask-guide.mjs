@@ -17,6 +17,7 @@ import { seedImage } from '../lib/server.mjs'
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
+const AREA_TWO_LINE = /Area 2 \([^)]+, x \d+–\d+%, y \d+–\d+%\): .*image/i
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -194,7 +195,7 @@ async function waitForGuideRecord(server) {
     try {
       const page = await server.api('/api/images?limit=20')
       const record = (page.items ?? []).find((entry) => {
-        return (entry.input?.prompt ?? '').includes('Area 2:') && entry.status === 'completed'
+        return AREA_TWO_LINE.test(entry.input?.prompt ?? '') && entry.status === 'completed'
       })
 
       if (record !== undefined) {
@@ -286,16 +287,17 @@ async function maskGuideCase(context) {
     const raw = window.localStorage.getItem('unplatform-ai:image-draft')
     if (raw === null) return null
     const state = JSON.parse(raw).state
+    const areas = state?.maskDoc?.areas ?? []
     return {
       prompt: state?.prompt ?? '',
-      maskFiles: state?.maskFiles ?? [],
+      areaFiles: areas.flatMap((area) => (area.maskFile === null ? [] : [area.maskFile])),
       maskMode: state?.maskMode ?? null,
     }
   })()`)
 
-  if (draft === null || !draft.prompt.includes('Area 2: <use image 2>')) {
+  if (draft === null || !AREA_TWO_LINE.test(draft.prompt)) {
     throw new Error(
-      `The guide prompt was ${JSON.stringify(draft?.prompt)} (files ${String(draft?.maskFiles.length ?? 0)})`,
+      `The guide prompt was ${JSON.stringify(draft?.prompt)} (areas ${String(draft?.areaFiles.length ?? 0)})`,
     )
   }
 
@@ -341,7 +343,7 @@ async function maskGuideCase(context) {
     throw new Error('The generated record lost its mask refs')
   }
 
-  if (!generated.input.prompt.includes('Area 2: <use image 2>')) {
+  if (!AREA_TWO_LINE.test(generated.input.prompt)) {
     throw new Error(`The generated prompt lost the area 2 ref: ${generated.input.prompt}`)
   }
 
@@ -351,7 +353,7 @@ async function maskGuideCase(context) {
 
   const originalPath = path.join(server.storageRoot, 'images', path.basename(output.file))
   const editedPath = path.join(server.storageRoot, version.file)
-  const maskPaths = draft.maskFiles.map((maskId) => {
+  const maskPaths = draft.areaFiles.map((maskId) => {
     return path.join(server.storageRoot, 'masks', `${maskId}.png`)
   })
 
