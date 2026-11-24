@@ -27,9 +27,12 @@ import {
   type Sam2Point,
 } from './sam2'
 
+// SAM 2 resizes to a square with bilinear interpolation and no padding.
+// See facebookresearch/sam2 sam2/utils/transforms.py SAM2Transforms.
 const CHANNEL_MEAN = [0.485, 0.456, 0.406] as const
 const CHANNEL_STD = [0.229, 0.224, 0.225] as const
 const PNG_DATA_URL = 'data:image/png;base64,'
+const EMBEDDING_CACHE_VERSION = 'sam2-fill-v2'
 
 interface DecodedImage {
   hash: string
@@ -91,19 +94,17 @@ async function loadImage(file: string): Promise<DecodedImage> {
 }
 
 function modelFrame(image: DecodedImage): ModelFrame {
-  const scale = SEGMENT_MODEL_SIDE_PX / Math.max(image.width, image.height)
-  const width = Math.max(1, Math.round(image.width * scale))
-  const height = Math.max(1, Math.round(image.height * scale))
-
+  // SAM2Transforms stretches the frame to (resolution, resolution), no letterbox.
   return {
-    width,
-    height,
-    scaleX: width / image.width,
-    scaleY: height / image.height,
+    width: SEGMENT_MODEL_SIDE_PX,
+    height: SEGMENT_MODEL_SIDE_PX,
+    scaleX: SEGMENT_MODEL_SIDE_PX / image.width,
+    scaleY: SEGMENT_MODEL_SIDE_PX / image.height,
   }
 }
 
 async function prepareImage(image: DecodedImage, frame: ModelFrame): Promise<Float32Array> {
+  // Bilinear fill matches torchvision F.interpolate in SAM2Transforms.
   const resized = await sharpQueue.run(async () => {
     return sharp(image.data, {
       raw: { width: image.width, height: image.height, channels: 3 },
@@ -225,7 +226,9 @@ async function modelPaths(modelId: string | undefined): Promise<Sam2ClientParams
 
 async function encodeEmbeddings(params: EncodeEmbeddingsParams): Promise<Sam2Embeddings> {
   const { image, frame, paths } = params
-  const cached = segmentEmbeddings.get(image.hash)
+  // Model path keeps two segment models from sharing one image's embeddings.
+  const key = `${EMBEDDING_CACHE_VERSION}:${paths.encoderPath}:${image.hash}`
+  const cached = segmentEmbeddings.get(key)
 
   if (!isNil(cached)) {
     return cached
@@ -235,7 +238,7 @@ async function encodeEmbeddings(params: EncodeEmbeddingsParams): Promise<Sam2Emb
 
   const embeddings = await getSam2Client(paths).encode(data)
 
-  segmentEmbeddings.set(image.hash, embeddings)
+  segmentEmbeddings.set(key, embeddings)
 
   return embeddings
 }
@@ -271,14 +274,11 @@ export async function segmentImage(params: ToolSegmentParams): Promise<ToolSegme
 
   signal.throwIfAborted()
 
-  // The mask covers the padded model square, so sample only its content corner.
-  const scaleX = mask.width / SEGMENT_MODEL_SIDE_PX
-  const scaleY = mask.height / SEGMENT_MODEL_SIDE_PX
-
+  // The frame is stretched to the whole mask, so sample the full mask back.
   const bytes = thresholdMask({
     logits: mask.logits,
-    cropWidth: Math.max(1, Math.round(frame.width * scaleX)),
-    cropHeight: Math.max(1, Math.round(frame.height * scaleY)),
+    cropWidth: mask.width,
+    cropHeight: mask.height,
     width: image.width,
     height: image.height,
   })
