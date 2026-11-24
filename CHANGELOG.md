@@ -9,6 +9,11 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.
 - Remove the background with RMBG-1.4 and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
+- Clean up paints over an object on an image. The tool crops around the painted area, runs inpainting, and blends the result back, so pixels outside the stroke stay as they were. Pick Fast or Quality, or a custom ComfyUI workflow that includes UPAI Clean up.
+- Restore has three rows: Restore faces with GFPGAN, Denoise, and Colorize a black-and-white photo. Each row shows why it cannot run and adds its result as a version.
+- Blur background keeps the subject sharp and blurs the rest by depth. A strength slider sets how far the focus falls, and a preview renders before the full run.
+- Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
+- Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 areas and 50 undo steps, or export the mask as PNG.
 - Generate from a mask. Paint one or more numbered regions on an image, link reference pictures to each region, and the result blends back into the source. The raw model output stays one toggle away.
 - Drag a picture from the picker or the library onto an area to link it, or onto empty canvas to add an area at that spot.
@@ -24,6 +29,9 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 ### Changed
 
 - The mask editor uses numbered areas instead of colored chips. Each area keeps its own reference picture, outline and number.
+- A tool runs on the version you selected, not on the card cover. The clean up and mask editors open on that version too.
+- Every tool stays in the list. A tool the version cannot run shows why instead of disappearing, and an earlier clean up, restore, blur or smooth motion run disables the next one.
+- Tools open from one panel on the stage. The card menu lists the same tools and opens the same panel.
 - The mask canvas clips at a fixed frame at every zoom, down to 80%.
 - The Video tab puts Tools in the card menu, the Generate button spans the card, and the References box grows with its items.
 - Primary buttons share one accent fill and one focus ring.
@@ -44,6 +52,13 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Remove background reads the mask at the model's own input size, so the cutout covers the whole image.
 - Dragging a box selects that box for segmentation instead of a single point.
 - A model file hosted on a GitHub release asset downloads again.
+- Click segmentation lands on the pixel you clicked: SAM 2 reads the source at its own input size again.
+- The mask is sent to ComfyUI with the right number of slots, so a single-area mask no longer shifts into the wrong channel.
+- A card whose thumbnail fails shows a neutral placeholder instead of a broken image icon.
+- Hovering a card action no longer shifts the icon.
+- A pending card stays still when you turn on reduced motion.
+- Version rows stay compact, and a tile shows one delete control.
+- The prompt bar, model picker and layout toggle share the glass style, and toasts sit in the top right.
 
 ## 0.5.2 - 2026-11-19
 

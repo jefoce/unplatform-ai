@@ -11,6 +11,7 @@
 
 - See the price before you press Generate, and keep the real cost with every image and video.
 - Use local image and video models from ComfyUI on the same computer or your network, with no OpenRouter key for those jobs.
+- Edit an image or video with tools: upscale, remove the background, clean up, restore, blur the background and smooth motion. Every result becomes a version. See [the tool guide](docs/user/TOOLS.md).
 - Start from text, a picture, or a start and an end picture.
 - Generate images in the Image tab, with grid and masonry views, likes, and a floating prompt bar.
 - Add reference pictures, clips or sound, and point to them in your text ("the person in Image 1").

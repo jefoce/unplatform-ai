@@ -794,6 +794,62 @@ Why: the highest-fidelity route the model supports costs nothing extra in the jo
 
 Rejected: always sending the guide, which spends a reference slot and a color match on models that take native masks, and trusting a native model to keep the outside pixels on its own.
 
+## 2026-11-24 - A tool runs on the version it was opened from
+
+Decision: every tool request carries `fromVersionId`. The server resolves the explicit version first, then the stack cover, then the record output, and an explicit version that the stack does not hold or that is not `completed` fails with 404. The mask editor stores the same version on its document. `assertToolAvailable` checks the resolved version against the availability table before the run.
+
+Why: tools used to read the card cover, so the result branched from a different version than the one on screen. Carrying the version end to end makes the panel and the server agree, and a missing version fails loudly instead of quietly editing the cover.
+
+Rejected: resolving the cover on the server when the panel had a version, and falling back to the cover for an unknown explicit version.
+
+## 2026-11-24 - Every tool is listed, disabled with its reason
+
+Decision: the stage menu, the card menu and the Tools pill render one list from `TOOL_KINDS`. `toolAvailability` walks the selected version and its parents and returns `{ enabled, reason }` for all seven kinds. An unsupported tool stays in the list with a media reason, and a repeated tool says why. The server repeats the check and answers 409.
+
+Why: hiding a tool made the menu jump between versions and left no place to say why a run was impossible. One table on both sides means a stale panel cannot run a tool the record forbids.
+
+Rejected: filtering the menu per media and per ancestry, and trusting the client as the only gate.
+
+## 2026-11-24 - Clean up crops around the stroke and pastes back
+
+Decision: the run computes a square around the painted box with a side of `max(512, longest * 1.6)`, shifts it inward near an edge, and pads the whole image to a square when the side would not fit. The mask is cropped with zero padding. After inference the square is pasted back through the painted alpha only, grown and feathered by 3 px.
+
+Why: inpainting models take a square at a fixed input size, and cropping to the stroke keeps more detail than resizing the whole frame. Pasting through the painted alpha is what keeps pixels outside the stroke byte for byte.
+
+Rejected: running the model on the full frame, and pasting the whole model square back without a mask.
+
+## 2026-11-24 - Blur background mixes six blur copies by depth
+
+Decision: the depth map is normalized and the focus is its 90th percentile. Each pixel takes `smoothstep(0.05, 0.5, |depth - focus|)` times a cap of `strength / 100 * 0.02 * longSide`. Six blur copies are rendered once and each pixel mixes the two nearest copies.
+
+Why: one global blur either blurs the subject or leaves the background sharp. A depth ramp gives a focus falloff, and a few fixed copies make per-pixel radii affordable without a second convolution per pixel.
+
+Rejected: a per-pixel Gaussian, a threshold cutout, and one radius for the whole frame.
+
+## 2026-11-24 - Restore is three independent rows
+
+Decision: Restore exposes faces, denoise and colorize as separate rows, each with its own model, request and version. Faces uses YuNet and GFPGAN, denoise uses SIDD NAFNet, colorize uses DDColor. A row that cannot run is disabled with a reason, and a faces run that finds nothing adds no version.
+
+Why: the three repairs answer different questions and a user rarely wants all of them. Separate rows keep the model downloads small, let a missing model disable only its row, and keep the outcome per repair.
+
+Rejected: one Restore button that chains every model, and always adding an empty version when no face is found.
+
+## 2026-11-24 - Smooth motion keeps audio only when it keeps the duration
+
+Decision: `2x` and `4x` multiply the frame rate and keep the audio. `slow` keeps the source rate with two frames per source frame, so the clip gets twice as long, and it drops the audio. A row whose output rate passes 120 fps is disabled with the reason. A scene cut repeats the first frame instead of blending across it.
+
+Why: doubling frames at the same rate is the same clip in slow motion, and the original audio no longer lines up. A blend across a cut makes a ghost frame that reads as a glitch, so the cut keeps its hard edge.
+
+Rejected: stretching the audio in slow mode, and blending across every pair.
+
+## 2026-11-24 - One drag predicate for window and editor targets
+
+Decision: `carriesMedia` accepts `Files` or `application/x-upai-media` and nothing else. The window overlay hides while a mask editor is open and lets the editor's own targets handle the drag. The editor canvas and the references area share `useEditorDropTarget`, which calls `preventDefault` only for a media drag.
+
+Why: each target used to test drag types on its own, so a text drag could light one and not the other, and both the overlay and the editor painted at once. One predicate and one editor drag flag keep the targets in step.
+
+Rejected: per-target drag checks, and letting the window overlay stay visible inside an editor.
+
 ## Deferred on purpose
 
 | Item | Why not now | Bring it back when |

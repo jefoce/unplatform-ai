@@ -547,6 +547,28 @@ Custom adapter errors keep the raw `upai:<code>: <message>` line. `src/core/pres
 
 The built-in runner holds `TOOL_LOCAL_PARALLEL` = 1 through the `toolLocal` limiter. It sets `running`, calls the role runner, then sets `saving`, stores `outputs` and completes. A rejected runner stores `failed` with the message. The custom runner submits one upai/1 job, polls every 2 s, downloads the result from the endpoint origin and saves it as a new edit version.
 
+### Tool source versions
+
+Every run records the version it started from. An image panel sends the version as `source.outputId`, and `resolveSource` reads that completed version or falls back to the saved output. A video run sends `fromVersionId`, and `resolveToolSource` reads the explicit version, then the stack cover, then `source.outputId`, then the record output. An explicit version that the stack does not hold, or that is not `completed`, fails with 404 instead of falling back. A record without a stack runs on its own output. The mask editor stores the same version on its document, so a mask run branches from the version the editor opened, never the cover.
+
+`readPlan` builds the run from the version it resolved: the tile plan for upscale, the frame plan for video, and the mode for smooth motion. A route never re-reads the cover on its own.
+
+### Tool availability
+
+`toolAvailability` walks the selected version and every parent up to the original, then returns `{ enabled, reason }` for all seven kinds. It never looks at siblings or children. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
+
+| Kind | Image | Video | Disabled when |
+|---|---|---|---|
+| `upscale` | yes | yes | An ancestor already upscaled |
+| `remove_background` | yes | yes | An ancestor already removed the background |
+| `clean_up` | yes | no | Never, it can repeat |
+| `restore` | yes | no | Never, it can repeat |
+| `blur_background` | yes | no | An ancestor blurred or removed the background |
+| `smooth_motion` | no | yes | An ancestor already smoothed the motion |
+| `mask` | yes | no | Never, it can repeat |
+
+A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable` and answers 409 with the same reason, so a stale panel cannot run a forbidden tool. The stage, the card menu and the Tools pill all read this one table.
+
 ### ONNX workers
 
 Matting, segment and upscale share `src/server/tools/onnx/worker-core.mjs`. `startWorker` opens the role's sessions, reuses them while the model list is unchanged, posts each reply with its transferable buffer and releases every session after `DEFAULT_IDLE_MS` = 300000 ms idle. A create or first-run failure retries once on CPU. Each role owns only `preprocess.mjs`: the input tensor, the message types and the result decode. Matting handles `describe` and `mask`, segment `encode` and `decode`, and upscale `run`. `session-worker.mjs` is a one-line `startWorker` call, and `session.mjs` holds the shared session options and `modelInputSize`.
@@ -575,6 +597,14 @@ Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separ
 
 A picker tile or a saved output drags as `application/x-upai-media`. The JSON is `{ kind: 'upload', uploadId }` or `{ kind: 'output', recordId, outputId }`, parsed by `MediaDragPayloadSchema`. Any other drag reads as null. The drag copies (`effectAllowed = 'copy'`). While a media drag hovers the stage a square ghost follows the pointer. A drop over an area links that reference to it. A drop on empty canvas creates a rect area at the pointer, sized from the reference aspect, and links it. A drop whose file cannot be resolved warns and adds nothing.
 
+### Window and editor drop targets
+
+`carriesMedia` is the one drag gate: a drag is media when its types include `Files` or `application/x-upai-media`. Everything else is ignored, so a text or link drag never lights a target.
+
+Outside an editor, `WindowDropOverlay` covers the window while a media drag is active and names what the drop adds. Inside the mask editor, the editor reports `isEditorOpen` and its own drag state through `useEditorDragStore`, which hides the window overlay. The editor canvas and the references area each use `useEditorDropTarget`: `dragover` calls `preventDefault` only for a media drag, `dragleave` clears the highlight, and `drop` clears it after the handler runs. The references area links a dropped picture to the area under the pointer. The canvas adds a rect area at the pointer. A drag that leaves the window or an `Escape` clears both highlights.
+
+In the desktop shell, file drops arrive through the webview and never reach the page handlers, so the drop handlers reset the overlay but do not read the files. The browser build reads the files from `dataTransfer` and adds them to the picker.
+
 ### Mask-guided edits
 
 `maskTransportFor` picks the highest-fidelity transport the preset supports. Native masks win when the preset declares them.
@@ -590,3 +620,29 @@ Every result is composited back through the mask, so every pixel outside an area
 A mask run resolves the exact source version stored on the tool record, so the result branches from the version the editor opened, never the record cover. `attach` writes the mask refs to that version, falling back to its parent and then the root.
 
 The primary image comes from the shared picker with `single: true`, which caps the upload tab at one file and turns off multi-select.
+
+### Clean up
+
+Clean up is a crop, an inpaint and a paste. `cleanUpBbox` takes the integer box around the painted pixels and rejects an empty mask. `cleanUpCrop` makes a square centered on that box with a side of `max(512, longest * 1.6)`, then shifts the square inward near an edge instead of shrinking it. When the side is larger than the short image side, the crop is the whole image padded to a square by replicating the edge pixels, so the model always receives a square at its input size.
+
+`cropSquare` builds the RGB square and `cropMaskSquare` builds its mask, with zero in the padding. The engine returns a filled square, and `composeResult` pastes it back only through the painted alpha, grown and feathered by `CLEAN_UP_PASTE_FEATHER_PX` = 3. Pixels outside the stroke keep the source value. The Fast engine is MI-GAN 512, the Quality engine is LaMa, and a custom ComfyUI engine runs the same crop-and-paste path with the mask uploaded to the job.
+
+### Blur background
+
+`resolveDepth` gets a normalized depth map from Depth Anything V2 Small, cached for 10 minutes per source file. The focus point is the 90th depth percentile. For each pixel `d = |depth - focus|` and `step = smoothstep(0.05, 0.5, d)`, so the subject stays sharp and the radius grows with distance from it. The cap is `maxRadius = strength / 100 * 0.02 * longSide`, meaning 2% of the long side at strength 100.
+
+Six blur copies are rendered once, and each pixel mixes the two nearest copies by its radius. The source alpha is kept. The preview renders at `BLUR_PREVIEW_MAX_SIDE_PX` = 1024 and the full run pastes the blurred pixels under the original subject, so edges do not halo.
+
+### Restore
+
+Restore is three independent rows, each its own version and its own model.
+
+- Faces detects with YuNet at up to `RESTORE_FACE_DETECT_MAX_SIDE_PX` = 1280 and skips a face under `RESTORE_FACE_MIN_PX` = 32. Each face is cropped to `RESTORE_MODEL_SIDE_PX` = 512, aligned to the FFHQ template, restored by GFPGAN, and pasted back through a mask shrunk by `RESTORE_FACE_ERODE_PX` = 8 and feathered by `RESTORE_FACE_FEATHER_PX` = 12. A run that finds no face adds no version and reports `No faces found`.
+- Denoise is the SIDD NAFNet row. It stays disabled with a reason until its export is published.
+- Colorize is DDColor. It reads a 64 px thumbnail and enables only when the mean channel spread is under `RESTORE_COLOR_LEVELS` = 2, which reads as gray. A colored source shows `The image already has color`.
+
+### Smooth motion
+
+RIFE adds frames between the existing ones. `MODE_RULES` sets the factor and the output rate: `2x` and `4x` multiply the frame rate and keep the audio, `slow` keeps the source rate with two frames per source frame, so the clip gets twice as long and the audio is dropped. `smoothModeOptions` disables a row whose output rate passes `SMOOTH_MOTION_MAX_FPS` = 120 and gives the reason.
+
+`timestepsFor` asks for the middle point in `2x` and `slow`, and for 0.25, 0.5 and 0.75 in `4x`. `isSceneCut` compares 64 px gray thumbnails and repeats the first frame across a cut instead of blending it, so a cut stays a cut. Above `SMOOTH_MOTION_HD_LONG_SIDE_PX` = 1920 the in-betweens run at half size and are scaled back, which keeps memory bounded. Both sessions unload after `SMOOTH_MOTION_SESSION_IDLE_MS` = 5 min.
