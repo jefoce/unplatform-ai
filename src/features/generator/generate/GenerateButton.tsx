@@ -5,11 +5,10 @@ import { isNil } from 'lodash-es'
 
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { cn } from '@/lib/cn'
+import { accentSurfaceClass } from '@/ui/accent-button'
 import { Price } from '@/ui/Price'
 import { Spinner } from '@/ui/Spinner'
 import { Tooltip } from '@/ui/Tooltip'
-
-import { generateSurfaceClass } from './generate-surface'
 
 type GenerateButtonVariant = 'panel' | 'compact'
 
@@ -33,7 +32,7 @@ const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
 }
 
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
-  panel: 'h-12 w-full gap-2 px-4 pb-0.5 text-base font-semibold disabled:pointer-events-none',
+  panel: 'h-12 w-full gap-2 px-4 text-base font-semibold disabled:pointer-events-none',
   compact: 'h-20 w-30 flex-col gap-1',
 }
 
@@ -250,7 +249,7 @@ export function GenerateButton(props: GenerateButtonProps) {
           className={cn(
             'flex items-center justify-center rounded-xl transition-transform duration-200',
             BUTTON_CLASSES[variant],
-            generateSurfaceClass(isBlocked),
+            accentSurfaceClass(isBlocked),
           )}
         >
           {buttonContent({

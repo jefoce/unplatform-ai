@@ -2,11 +2,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import {
-  GENERATE_BUTTON_CLASSES,
-  GENERATE_DISABLED_CLASSES,
-} from '@/features/generator/generate/generate-surface'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
+import { ACCENT_BUTTON_CLASSES, ACCENT_DISABLED_CLASSES } from '@/ui/accent-button'
 
 afterEach(cleanup)
 
@@ -42,7 +39,7 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     const button = screen.getByRole('button')
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(button.className).toContain(GENERATE_DISABLED_CLASSES)
+    expect(button.className).toContain(ACCENT_DISABLED_CLASSES)
     expect(button.parentElement?.tagName).toBe('SPAN')
 
     fireEvent.focus(button)
@@ -68,7 +65,7 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     const hint = screen.getByText('Getting price')
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(button.className).toContain(GENERATE_DISABLED_CLASSES)
+    expect(button.className).toContain(ACCENT_DISABLED_CLASSES)
     expect(button.getAttribute('aria-describedby')).toBe(hint.id)
 
     fireEvent.focus(button)
@@ -92,7 +89,7 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     const hint = screen.getByText('Price unavailable')
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
-    expect(button.className).toContain(GENERATE_DISABLED_CLASSES)
+    expect(button.className).toContain(ACCENT_DISABLED_CLASSES)
     expect(button.getAttribute('aria-describedby')).toBe(hint.id)
 
     fireEvent.focus(button)
@@ -268,18 +265,18 @@ describe('compact GenerateButton', () => {
   })
 })
 
-describe('shimmer surface', () => {
+describe('accent surface', () => {
   it('keeps the shared accent class list', () => {
-    expect(GENERATE_BUTTON_CLASSES).toMatchInlineSnapshot(
-      `"shimmer text-on-accent hover:opacity-80 active:scale-[0.97] active:opacity-60"`,
+    expect(ACCENT_BUTTON_CLASSES).toMatchInlineSnapshot(
+      `"accent-surface text-on-accent active:scale-[0.97]"`,
     )
   })
 
-  it('adds no shimmer to the disabled surface', () => {
+  it('adds no accent surface to the disabled button', () => {
     render(disabledButton({ variant: 'panel' }))
 
     const button = screen.getByRole('button')
 
-    expect(button.className).not.toContain('shimmer')
+    expect(button.className).not.toContain('accent-surface')
   })
 })

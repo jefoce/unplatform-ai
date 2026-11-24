@@ -83,6 +83,7 @@
   --glass-edge: inset 0 1px 0 0 #ffffff1f, inset 0 -1px 0 0 #00000033;
   --generate-sheen: linear-gradient(180deg, #ffffff40 0%, #ffffff14 45%, #ffffff00 70%);
   --generate-glow: 0 8px 24px -10px rgb(168 255 62 / 0.45);
+  --accent-glow-strength: 1;
 }
 
 :root[data-glass='full'] {
@@ -104,6 +105,7 @@
   --glass-edge: 0 0 #0000;
   --generate-sheen: none;
   --generate-glow: 0 0 #0000;
+  --accent-glow-strength: 0;
   --workspace-air: none;
 }
 
@@ -157,11 +159,16 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
-/* Accent Generate surface: static glass on the fill, moving band below the label. */
-@utility shimmer {
+/* Accent action surface: conic ring and soft glow, both turning with the angle. */
+@property --ring-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@utility accent-surface {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   background-color: var(--color-accent);
   background-image: var(--generate-sheen);
   box-shadow:
@@ -169,21 +176,27 @@
     inset 0 -1px 0 0 #00000026,
     inset 0 0 0 1px #ffffff26,
     var(--generate-glow);
+  --ring-angle: 0deg;
+  --accent-ring: conic-gradient(
+    from var(--ring-angle),
+    #f9f8fa,
+    var(--color-accent-hi),
+    #5cffb0,
+    var(--color-accent),
+    #f9f8fa
+  );
 
   &::before {
     content: '';
     position: absolute;
-    inset: -100%;
+    inset: -2px;
     z-index: -1;
+    border-radius: inherit;
     pointer-events: none;
-    background: repeating-linear-gradient(
-      160deg,
-      #f9f8fa 0,
-      var(--color-accent-hi) 40px,
-      #5cffb0 80px,
-      var(--color-accent) 120px
-    );
-    opacity: 0;
+    background: var(--accent-ring);
+    filter: blur(10px);
+    opacity: calc(0.35 * var(--accent-glow-strength));
+    transition: opacity 200ms ease;
   }
 
   &::after {
@@ -191,18 +204,29 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    padding: 1px;
+    padding: 1.5px;
     border-radius: inherit;
     pointer-events: none;
-    background: #ffffff26;
+    background: var(--accent-ring);
     mask:
-      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
-    mask-composite: exclude;
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
+    opacity: 0.55;
+    transition: opacity 200ms ease;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 0.9;
+  }
+
+  &:hover::before,
+  &:focus-visible::before {
+    opacity: calc(0.6 * var(--accent-glow-strength));
   }
 
   &:disabled {
@@ -212,31 +236,25 @@
       inset 0 -1px 0 0 #00000026,
       inset 0 0 0 1px #ffffff26;
   }
+
+  &:disabled::before,
+  &:disabled::after {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .shimmer::before {
-    transition: opacity 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
-    animation: shimmer-drift 3s linear infinite;
-  }
-
-  .shimmer:hover::before,
-  .shimmer:focus-visible::before {
-    opacity: 1;
-  }
-
-  .shimmer:disabled::before {
-    opacity: 0;
-    animation: none;
+  .accent-surface {
+    animation: accent-ring-spin 6s linear infinite;
   }
 }
 
-@keyframes shimmer-drift {
+@keyframes accent-ring-spin {
   from {
-    transform: translate(0, 0);
+    --ring-angle: 0deg;
   }
   to {
-    transform: translate(41.04px, 112.76px);
+    --ring-angle: 360deg;
   }
 }
 
@@ -257,6 +275,7 @@
   --glass-edge: 0 0 #0000;
   --generate-sheen: none;
   --generate-glow: 0 0 #0000;
+  --accent-glow-strength: 0;
   --workspace-air: none;
 }
 
