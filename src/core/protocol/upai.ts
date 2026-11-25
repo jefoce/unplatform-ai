@@ -1,8 +1,11 @@
+/* eslint-disable max-lines -- upai/1 schemas stay in one module */
+
 import { z } from 'zod'
 
 import { isOneOf } from '../guards'
 import { UpaiCountSchema } from './upai-count'
 import { UpaiMasksSchema } from './upai-masks'
+import { UpaiJobOutputSchema, UpaiRestoreLabelSchema, UpaiToolOptionSchema } from './upai-tools'
 
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
@@ -162,6 +165,8 @@ export const UpaiCapabilitiesSchema = z
     audio_output: z.boolean().optional(),
     count: UpaiCountSchema.optional(),
     masks: UpaiMasksSchema.optional(),
+    tool_options: z.array(UpaiToolOptionSchema).optional(),
+    restore: UpaiRestoreLabelSchema.optional(),
   })
   .loose()
 
@@ -181,7 +186,8 @@ export const UpaiModelSchema = z
     name: z.string(),
     description: z.string(),
     kind: z.enum(UPAI_JOB_KINDS),
-    status: z.enum(UPAI_MODEL_STATUSES),
+    // A forward status stays stale, so a new value cannot hide a model as ready.
+    status: z.enum(UPAI_MODEL_STATUSES).catch('stale'),
     status_reason: z.string().nullable(),
     updated_at: z.string(),
     pricing: UpaiPricingSchema,
@@ -253,6 +259,7 @@ export const UpaiJobSchema = z
     progress: UpaiJobProgressSchema.nullable(),
     seed: z.number().int().min(0).max(2147483647).nullable(),
     urls: z.array(z.url()).nullable(),
+    outputs: z.array(UpaiJobOutputSchema).optional(),
     error: z.string().nullable(),
     usage: UpaiJobUsageSchema,
     created_at: z.string(),
