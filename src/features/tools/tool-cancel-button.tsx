@@ -15,7 +15,7 @@ export function ToolCancelButton(props: ToolCancelButtonProps) {
 
   return (
     <Button
-      size="footer"
+      size="md"
       variant="soft"
       className="w-20 tabular-nums"
       data-tool-cancel

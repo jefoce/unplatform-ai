@@ -31,12 +31,12 @@ export function CleanUpFooter(props: CleanUpFooterProps) {
       />
 
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" data-clean-up-cancel onClick={props.onCancel}>
+        <Button variant="ghost" size="md" data-clean-up-cancel onClick={props.onCancel}>
           Cancel
         </Button>
         <Button
           variant="primary"
-          size="sm"
+          size="md"
           data-clean-up-submit
           loading={run.isRunning}
           disabled={!run.canRun}

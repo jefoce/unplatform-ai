@@ -33,7 +33,7 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
       {props.extra}
       {props.isPrimaryHidden !== true && (
         <Button
-          size="footer"
+          size="md"
           variant="primary"
           className="min-w-20"
           data-tool-primary

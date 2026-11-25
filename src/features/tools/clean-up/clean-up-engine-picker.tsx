@@ -64,7 +64,7 @@ export function CleanUpEnginePicker(props: CleanUpEnginePickerProps) {
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Chip
-            size="sm"
+            size="md"
             aria-label="Clean up engine"
             data-clean-up-engine-chip
             disabled={isDisabled}
