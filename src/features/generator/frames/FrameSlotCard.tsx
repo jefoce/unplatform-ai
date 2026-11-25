@@ -21,17 +21,6 @@ interface FrameSlotCardProps {
 }
 
 /**
- * Focusable wrapper index, so the disabled tooltip works from the keyboard.
- */
-function disabledFocusIndex(isDisabled: boolean): number | undefined {
-  if (isDisabled) {
-    return 0
-  }
-
-  return undefined
-}
-
-/**
  * Visual frame slot with preview, replace and remove controls.
  */
 export function FrameSlotCard(props: FrameSlotCardProps) {
@@ -41,8 +30,6 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
   return (
     <div
       data-keep-panels
-      tabIndex={disabledFocusIndex(isDisabled)}
-      aria-disabled={isDisabled}
       className={cn(
         'group relative h-34 w-full rounded-2xl border border-line glass-control p-2',
         isDisabled && 'opacity-50',

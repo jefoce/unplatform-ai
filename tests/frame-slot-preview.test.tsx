@@ -84,13 +84,13 @@ describe('FrameSlot preview chain', () => {
       <FrameSlot slot="end" disabled disabledReason="Add start frame first" />,
     )
 
-    const card = container.querySelector('[data-keep-panels]')
+    const trigger = container.querySelector('[data-frame-slot-trigger]')
 
-    if (card === null) {
-      throw new Error('frame slot card missing')
+    if (trigger === null) {
+      throw new Error('frame slot trigger missing')
     }
 
-    expect(card.getAttribute('tabindex')).toBe('0')
-    expect(card.getAttribute('aria-disabled')).toBe('true')
+    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(trigger.getAttribute('aria-disabled')).toBe('true')
   })
 })
