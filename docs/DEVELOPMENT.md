@@ -186,8 +186,8 @@ To record a model file:
 The `upscale-quality` and `depth-anything-3-small` sources are pinned in `sources.json` and stay unresolved until `node scripts/models/resolve-sources.mjs` runs:
 
 - `upscale-quality`: `darktable-org/upscale-realplksr-onnx`, `onnx/model_x4.onnx`. The repo also has `onnx/model_x2.onnx`, not used because the runner does 4x then downscales. The 4096 MB floor is an estimate.
-- `depth-anything-3-small`: `onnx-community/depth-anything-v3-small`, `onnx/model.onnx`, `onnx/model.onnx_data` plus `preprocessor_config.json`. The `.onnx_data` is external weight data and must ship next to the `.onnx`, and the archive needs the preprocessor config beside them: `resolveDepth` throws 409 when it is missing or incomplete.
-- `depth-anything-3-small` depth mode: expected metric depth, inverted so 1 is nearest. Unverified, confirm against the repo config at packaging time.
+- `depth-anything-3-small`: `onnx-community/depth-anything-v3-small`, `onnx/model.onnx` and `onnx/model.onnx_data`. The `.onnx_data` is external weight data and must ship next to the `.onnx`. The archive holds the ONNX and its `.onnx_data` only, and preprocessing comes from the built-in model row.
+- `depth-anything-3-small` depth mode: expected metric depth, inverted so 1 is nearest. Unverified, confirm against the repo card at packaging time.
 - Depth Anything V3 Small is the only depth model. Blur background is disabled until its pack is installed, and there is no V2 fallback.
 
 Rejected candidates:

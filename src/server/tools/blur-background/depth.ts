@@ -6,7 +6,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import type { BuiltinModel } from '@/core/models/model-schema'
+import type { BuiltinModel, DepthInput } from '@/core/models/model-schema'
 
 import { HttpError } from '../../errors'
 import { listBuiltinModels } from '../../models/manifest'
@@ -17,7 +17,19 @@ export const PREFERRED_DEPTH_MODEL_ID = 'depth-anything-3-small'
 
 const NOT_AVAILABLE = 'The depth model is not available yet'
 const NOT_INSTALLED = 'Depth Anything V3 Small is not installed'
-const PREPROCESSOR_ERROR = 'The depth model preprocessor config is missing or incomplete'
+
+/**
+ * Preprocessing for the DA3 row when the pack has no config file.
+ * V2-era values, unverified: the V3 ONNX dims are dynamic and the export ships no config.
+ * Source: onnx-community/depth-anything-v2-small preprocessor_config.json.
+ */
+const DA3_DEPTH_INPUT: DepthInput = {
+  size: 518,
+  divisor: 14,
+  mean: [0.485, 0.456, 0.406],
+  std: [0.229, 0.224, 0.225],
+  resample: 3,
+}
 
 const LongestEdgeConfigSchema = z
   .object({
@@ -67,36 +79,39 @@ export function pickDepthModel(models: readonly BuiltinModel[]): BuiltinModel | 
   return model ?? null
 }
 
-function toPreprocessor(config: z.infer<typeof DepthPreprocessorConfigSchema>): DepthPreprocessor {
-  const size = config.size?.longest_edge
-  const multipleOf = config.multiple_of ?? config.ensure_multiple_of
-  const { resample, image_mean: mean, image_std: std } = config
+function toPreprocessor(
+  config: z.infer<typeof DepthPreprocessorConfigSchema> | null,
+  fallback: DepthInput,
+): DepthPreprocessor {
+  const source = config ?? {}
+  const longestEdge = source.size?.longest_edge
+  const multipleOf = source.multiple_of ?? source.ensure_multiple_of
 
-  if (isNil(size) || isNil(multipleOf) || isNil(resample) || isNil(mean) || isNil(std)) {
-    throw new HttpError(409, PREPROCESSOR_ERROR)
+  return {
+    size: longestEdge ?? fallback.size,
+    multipleOf: multipleOf ?? fallback.divisor,
+    resample: source.resample ?? fallback.resample,
+    mean: source.image_mean ?? fallback.mean,
+    std: source.image_std ?? fallback.std,
   }
-
-  return { size, multipleOf, resample, mean, std }
 }
 
-async function readPreprocessor(model: BuiltinModel): Promise<DepthPreprocessor> {
+/**
+ * Reads the pack config, falling back to the row defaults.
+ * A missing or malformed config never disables the tool.
+ */
+export async function readPreprocessor(model: BuiltinModel): Promise<DepthPreprocessor> {
+  const fallback = model.depthInput ?? DA3_DEPTH_INPUT
   const file = path.join(modelDir(model), 'preprocessor_config.json')
 
   try {
     const text = await fs.readFile(file, 'utf8')
     const parsed = DepthPreprocessorConfigSchema.safeParse(JSON.parse(text))
+    const config = parsed.success ? parsed.data : null
 
-    if (!parsed.success) {
-      throw new HttpError(409, PREPROCESSOR_ERROR)
-    }
-
-    return toPreprocessor(parsed.data)
-  } catch (error) {
-    if (error instanceof HttpError) {
-      throw error
-    }
-
-    throw new HttpError(409, PREPROCESSOR_ERROR)
+    return toPreprocessor(config, fallback)
+  } catch {
+    return toPreprocessor(null, fallback)
   }
 }
 

@@ -26,6 +26,16 @@ const MODEL_DOWNLOAD_HOST_SET = new Set<string>(MODEL_DOWNLOAD_HOSTS)
 
 export const ModelIdSchema = z.string().regex(MODEL_ID_PATTERN)
 
+export const DepthInputSchema = z.object({
+  size: z.number().int().positive(),
+  divisor: z.number().int().positive(),
+  mean: z.array(z.number()).length(3),
+  std: z.array(z.number()).length(3),
+  resample: z.number().int().min(0).max(5),
+})
+
+export type DepthInput = z.infer<typeof DepthInputSchema>
+
 export const BuiltinModelSchema = z
   .object({
     id: ModelIdSchema,
@@ -40,6 +50,7 @@ export const BuiltinModelSchema = z
     mattingFit: z.enum(MATTING_FITS).optional(),
     mattingKernel: z.enum(MATTING_KERNELS).optional(),
     depthMode: z.enum(DEPTH_MODES).optional(),
+    depthInput: DepthInputSchema.optional(),
   })
   .superRefine((model, ctx) => {
     const archiveUrl = parseUrl(model.archiveUrl)
