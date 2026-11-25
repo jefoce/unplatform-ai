@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
 import { getPreset } from '@/core/presets'
-import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -16,7 +15,6 @@ import { revealLabel } from '@/lib/platform/reveal-label'
 import { useBoolean } from '@/lib/use-boolean'
 
 import { isCustomActiveRecord } from '../status/status-tone'
-import { COMPACT_ROUND_BUTTON_CLASSES, ROUND_BUTTON_CLASSES } from './card-action-styles'
 import { DeleteConfirm } from './DeleteConfirm'
 import { menuEntries } from './menu-entries'
 import { MenuTrigger } from './MenuTrigger'
@@ -29,27 +27,17 @@ import { useMenuTools } from './use-menu-tools'
 import { deleteMenuItem, useMoreMenuActions } from './use-more-menu-actions'
 
 interface TriggerLook {
-  className: string
   iconSize: number
 }
 
-function triggerLookOf(variant: 'overlay' | 'panel', isCompact: boolean): TriggerLook {
-  if (variant === 'panel') {
-    return {
-      className:
-        'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-2 transition hover:bg-hover',
-      iconSize: 16,
-    }
-  }
-
-  const className = isCompact ? COMPACT_ROUND_BUTTON_CLASSES : ROUND_BUTTON_CLASSES
+function triggerLookOf(isCompact: boolean): TriggerLook {
   let iconSize = 15
 
   if (isCompact) {
     iconSize = 14
   }
 
-  return { className, iconSize }
+  return { iconSize }
 }
 
 interface MoreMenuProps {
@@ -157,7 +145,7 @@ export function MoreMenu(props: MoreMenuProps) {
     await regenerateItem(item)
   }
 
-  const triggerLook = triggerLookOf(variant, isCompact)
+  const triggerLook = triggerLookOf(isCompact)
 
   const copy = deleteCopy(!isNil(video))
   const description = regenerateDescription(video, image)
@@ -165,10 +153,7 @@ export function MoreMenu(props: MoreMenuProps) {
   return (
     <>
       <DropdownMenuPrimitive.Root onOpenChange={setIsOpen}>
-        <MenuTrigger
-          className={cn(triggerLook.className, className)}
-          iconSize={triggerLook.iconSize}
-        />
+        <MenuTrigger className={className} iconSize={triggerLook.iconSize} isCompact={isCompact} />
         <MoreMenuContent entries={entries} />
       </DropdownMenuPrimitive.Root>
       <DeleteConfirm

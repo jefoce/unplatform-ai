@@ -126,7 +126,7 @@ export function DetailsActions(props: DetailsActionsProps) {
               item={videoItem(record)}
               onDeleted={props.onDeleted}
               variant="panel"
-              className="ml-auto h-6 w-7.5 rounded-lg border-0"
+              className="ml-auto"
             />
           )}
         </div>

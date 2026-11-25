@@ -1,24 +1,26 @@
 'use client'
 
-import { MoreHorizontal } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
+
+import { MoreButton } from './MoreButton'
 
 interface MenuTriggerProps {
   className?: string
   iconSize?: number
+  isCompact?: boolean
 }
 
 /**
- * Round "More actions" button shared by the record and image menus.
+ * Radix trigger around the shared More button.
  */
 export function MenuTrigger(props: MenuTriggerProps) {
-  const { iconSize = 16 } = props
-
   return (
     <DropdownMenuPrimitive.Trigger asChild>
-      <button type="button" aria-label="More actions" data-card-menu className={props.className}>
-        <MoreHorizontal size={iconSize} aria-hidden />
-      </button>
+      <MoreButton
+        className={props.className}
+        iconSize={props.iconSize}
+        isCompact={props.isCompact}
+      />
     </DropdownMenuPrimitive.Trigger>
   )
 }
