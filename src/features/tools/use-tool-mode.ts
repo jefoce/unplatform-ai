@@ -13,7 +13,6 @@ import { TOOLS_MENU, type ToolsMode } from './tools-pill-panel'
 
 interface UseToolModeParams {
   item: HistoryItem
-  onReset: () => void
 }
 
 export interface ToolModeState {
@@ -28,7 +27,7 @@ export interface ToolModeState {
  * Popover state that also follows one-shot panel requests from card menus.
  */
 export function useToolMode(params: UseToolModeParams): ToolModeState {
-  const { item, onReset } = params
+  const { item } = params
   const [isUserOpen, setIsUserOpen] = useState(false)
   const [userMode, setUserMode] = useState<ToolsMode>(TOOLS_MENU)
 
@@ -41,7 +40,6 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
   const reset = () => {
     useToolPanelRequestStore.getState().take(item.recordId)
     setUserMode(TOOLS_MENU)
-    onReset()
   }
 
   const handleOpenChange = (isNextOpen: boolean) => {
@@ -88,7 +86,6 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     }
 
     setUserMode(tool)
-    onReset()
   }
 
   return {

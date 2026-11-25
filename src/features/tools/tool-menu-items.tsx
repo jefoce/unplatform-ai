@@ -1,10 +1,11 @@
 import { Aperture, Eraser, Gauge, Paintbrush, Scissors, Sparkles, Wand2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import type {
-  ToolAvailability,
-  ToolAvailabilityState,
-  ToolKind,
+import {
+  TOOL_KINDS,
+  type ToolAvailability,
+  type ToolAvailabilityState,
+  type ToolKind,
 } from '@/core/edits/tool-availability'
 
 export interface ToolMenuItem {
@@ -13,26 +14,22 @@ export interface ToolMenuItem {
   icon: ReactNode
 }
 
-const TOOL_MENU_ITEMS: readonly ToolMenuItem[] = [
-  { kind: 'upscale', label: 'Upscale', icon: <Sparkles size={14} aria-hidden /> },
-  {
-    kind: 'remove_background',
-    label: 'Remove background',
-    icon: <Scissors size={14} aria-hidden />,
-  },
-  { kind: 'clean_up', label: 'Clean up', icon: <Eraser size={14} aria-hidden /> },
-  { kind: 'restore', label: 'Restore', icon: <Wand2 size={14} aria-hidden /> },
-  { kind: 'blur_background', label: 'Blur background', icon: <Aperture size={14} aria-hidden /> },
-  { kind: 'mask', label: 'Mask', icon: <Paintbrush size={14} aria-hidden /> },
-]
+interface ToolLook {
+  label: string
+  icon: ReactNode
+}
+
+const TOOL_LOOKS: Record<ToolKind, ToolLook> = {
+  upscale: { label: 'Upscale', icon: <Sparkles size={14} aria-hidden /> },
+  remove_background: { label: 'Remove background', icon: <Scissors size={14} aria-hidden /> },
+  clean_up: { label: 'Clean up', icon: <Eraser size={14} aria-hidden /> },
+  restore: { label: 'Restore', icon: <Wand2 size={14} aria-hidden /> },
+  blur_background: { label: 'Blur background', icon: <Aperture size={14} aria-hidden /> },
+  smooth_motion: { label: 'Smooth motion', icon: <Gauge size={14} aria-hidden /> },
+  mask: { label: 'Mask', icon: <Paintbrush size={14} aria-hidden /> },
+}
 
 const VIDEO_KINDS: readonly ToolKind[] = ['upscale', 'remove_background', 'smooth_motion']
-
-const SMOOTH_ITEM: ToolMenuItem = {
-  kind: 'smooth_motion',
-  label: 'Smooth motion',
-  icon: <Gauge size={14} aria-hidden />,
-}
 
 interface ToolMenuItemsParams {
   isVideo: boolean
@@ -40,18 +37,18 @@ interface ToolMenuItemsParams {
 
 /**
  * Menu rows in display order for one media kind.
- * Video swaps the image-only rows for Smooth motion.
+ * Video keeps only the kinds it supports.
  */
 export function toolMenuItems(params: ToolMenuItemsParams): ToolMenuItem[] {
   const { isVideo } = params
 
-  if (!isVideo) {
-    return [...TOOL_MENU_ITEMS]
-  }
+  return TOOL_KINDS.filter((kind) => {
+    return !isVideo || VIDEO_KINDS.includes(kind)
+  }).map((kind) => {
+    const look = TOOL_LOOKS[kind]
 
-  return TOOL_MENU_ITEMS.filter((item) => {
-    return VIDEO_KINDS.includes(item.kind)
-  }).concat(SMOOTH_ITEM)
+    return { kind, label: look.label, icon: look.icon }
+  })
 }
 
 const ENABLED_TOOL = { enabled: true, reason: null } satisfies ToolAvailabilityState

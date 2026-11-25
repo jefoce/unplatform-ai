@@ -3,35 +3,19 @@
 import { type KeyboardEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
-import { Button } from '@/ui/Button'
+import type { HistoryItem } from '@/lib/feed/output-items'
 
+import { ModelDownloadDialog } from './model-download-dialog'
 import { ModelSelect } from './model-select'
-import { ToolCancelButton } from './tool-cancel-button'
+import type { ToolPanelProps } from './panels/types'
+import { useUpscalePanel } from './panels/use-upscale-panel'
+import { ToolPanelFooter } from './tool-panel-footer'
 import { pickToolSource } from './tool-sources'
 import { type UpscaleRunSize, upscaleSourceSize } from './upscale-action'
 import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
-
-export interface UpscaleRunChoice {
-  source: ToolAvailabilityEntry
-  scale: UpscaleScale
-}
-
-export interface UpscalePanelProps {
-  item: HistoryItem
-  sources: ToolAvailabilityEntry[]
-  isRunning: boolean
-  progress: number | null
-  onCancel: () => void
-  onClose: () => void
-  onRun: (choice: UpscaleRunChoice) => void
-  onDownload: (modelId: string) => void
-  priceUsd?: number | null
-}
 
 function scaleFor(value: string): UpscaleScale | null {
   if (value === '2') {
@@ -71,7 +55,7 @@ function handleContentKey(params: ContentKeyParams): void {
     return
   }
 
-  if (event.target instanceof HTMLElement && !isNil(event.target.closest('[data-upscale-run]'))) {
+  if (event.target instanceof HTMLElement && !isNil(event.target.closest('[data-tool-primary]'))) {
     return
   }
 
@@ -98,15 +82,19 @@ function resultSizeFor(params: ResultSizeParams): UpscaleRunSize | null {
 /**
  * Target scale and source picker body in the stage Tools panel.
  */
-export function UpscalePanel(props: UpscalePanelProps) {
-  const { item, sources, isRunning, progress } = props
+export function UpscalePanel(props: ToolPanelProps) {
+  const { item, versionId } = props
+
+  const { sources, upscale, role, defaultModelId, handleCancel } = useUpscalePanel({
+    item,
+    onClose: props.onClose,
+  })
+
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [scale, setScale] = useState<UpscaleScale>(2)
-  const isVideo = isVideoItem(item)
-  const role = isVideo ? 'upscale_video' : 'upscale'
-  const defaultModelId = defaultModelIdForToolRole(role)
   const selectedSource = pickToolSource({ sources, sourceKey: sourceId, defaultModelId })
   const resultSize = resultSizeFor({ item, source: selectedSource, scale })
+  const isRunning = upscale.isRunning
   const isDisabled = isNil(selectedSource) || isNil(resultSize) || isRunning
 
   const handleSelectScale = (value: string) => {
@@ -122,16 +110,12 @@ export function UpscalePanel(props: UpscalePanelProps) {
       return
     }
 
-    props.onRun({ source: selectedSource, scale })
+    void upscale.run([{ item, scale, modelId: selectedSource.modelId, fromVersionId: versionId }])
     props.onClose()
   }
 
-  const handleCancel = () => {
-    if (isRunning) {
-      props.onCancel()
-    }
-
-    props.onClose()
+  const handleDownload = (modelId: string) => {
+    upscale.openDownload(modelId)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -153,7 +137,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
         label="Upscale model"
         emptyText="No upscaler is available."
         onSelect={setSourceId}
-        onDownload={props.onDownload}
+        onDownload={handleDownload}
       />
 
       {selectedSource?.engine === 'builtin' && (
@@ -165,25 +149,28 @@ export function UpscalePanel(props: UpscalePanelProps) {
 
       <UpscaleSummary
         resultSize={resultSize}
-        priceUsd={props.priceUsd ?? null}
+        priceUsd={null}
         isRunning={isRunning}
-        progress={progress}
+        progress={upscale.progress}
       />
 
-      <div className="flex justify-end gap-2 pt-1">
-        <ToolCancelButton key="tool-cancel" label="Cancel" onCancel={handleCancel} />
-        <Button
-          size="footer"
-          variant="primary"
-          data-upscale-run
-          className="min-w-20"
-          disabled={isDisabled}
-          loading={isRunning}
-          onClick={handleRun}
-        >
-          Upscale
-        </Button>
-      </div>
+      <ToolPanelFooter
+        primaryLabel="Upscale"
+        isPrimaryDisabled={isDisabled}
+        isPrimaryLoading={isRunning}
+        primaryDataAttr="data-upscale-run"
+        onCancel={handleCancel}
+        onPrimary={handleRun}
+      />
+
+      {upscale.isDialogOpen && (
+        <ModelDownloadDialog
+          role={role}
+          modelId={upscale.dialogModelId}
+          onOpenChange={upscale.onDialogOpenChange}
+          onReady={upscale.onModelReady}
+        />
+      )}
     </div>
   )
 }

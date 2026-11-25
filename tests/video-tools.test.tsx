@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { MattingPopover } from '@/features/tools/matting-popover'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
@@ -34,11 +34,76 @@ const MATTING: ToolAvailabilityEntry = {
   title: 'u2net',
 }
 
+interface UpscaleHookState {
+  sources: ToolAvailabilityEntry[]
+  role: ToolRole
+  defaultModelId: string
+  handleCancel: () => void
+  upscale: {
+    isRunning: boolean
+    progress: number | null
+    isDialogOpen: boolean
+    dialogModelId: string | null
+    onDialogOpenChange: (isOpen: boolean) => void
+    onModelReady: () => void
+    run: () => void
+    cancel: () => void
+    openDownload: () => void
+  }
+}
+
+const hook = vi.hoisted(() => {
+  return {
+    upscale: {} as UpscaleHookState,
+    matting: {},
+  }
+})
+
+vi.mock('@/features/tools/panels/use-upscale-panel', () => {
+  return {
+    useUpscalePanel: () => {
+      return hook.upscale
+    },
+  }
+})
+
+vi.mock('@/features/tools/panels/use-matting-panel', () => {
+  return {
+    useMattingPanel: () => {
+      return hook.matting
+    },
+  }
+})
+
 function videoCard() {
   return videoItem({
     ...record({ id: 'video-1', createdAt: '2026-11-20T10:00:00.000Z' }),
     output: { video: 'video-1.mp4', width: 320, height: 240, durationSec: 1 },
   })
+}
+
+function upscaleState(isRunning: boolean): UpscaleHookState {
+  const upscale = {
+    isRunning,
+    progress: null,
+    isDialogOpen: false,
+    dialogModelId: null,
+    onDialogOpenChange: vi.fn(),
+    onModelReady: vi.fn(),
+    run: vi.fn(),
+    cancel: vi.fn(),
+    openDownload: vi.fn(),
+  }
+
+  return {
+    sources: [SOURCE],
+    role: 'upscale_video',
+    defaultModelId: 'realesr-x4v3',
+    handleCancel: () => {
+      upscale.cancel()
+    },
+    upscale,
+  }
 }
 
 afterEach(cleanup)
@@ -59,63 +124,50 @@ describe('video tool panels', () => {
   it('sizes a video target from the card output', () => {
     expect(upscaleSourceSize(videoCard())).toEqual({ width: 320, height: 240 })
 
-    render(
-      <UpscalePanel
-        item={videoCard()}
-        sources={[SOURCE]}
-        isRunning={false}
-        progress={null}
-        onCancel={vi.fn()}
-        onClose={vi.fn()}
-        onRun={vi.fn()}
-        onDownload={vi.fn()}
-      />,
-    )
+    hook.upscale = upscaleState(false)
+
+    render(<UpscalePanel item={videoCard()} versionId={null} onClose={vi.fn()} />)
 
     expect(screen.getByText('Result 640 × 480')).toBeTruthy()
   })
 
   it('cancels a running video upscale', () => {
-    const onCancel = vi.fn()
+    hook.upscale = upscaleState(true)
+    const cancel = vi.spyOn(hook.upscale.upscale, 'cancel')
 
-    render(
-      <UpscalePanel
-        item={videoCard()}
-        sources={[SOURCE]}
-        isRunning
-        progress={42}
-        onCancel={onCancel}
-        onClose={vi.fn()}
-        onRun={vi.fn()}
-        onDownload={vi.fn()}
-      />,
-    )
+    render(<UpscalePanel item={videoCard()} versionId={null} onClose={vi.fn()} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-    expect(onCancel).toHaveBeenCalledOnce()
+    expect(cancel).toHaveBeenCalledOnce()
   })
 
   it('previews the matting result as a video without the image refine action', () => {
-    render(
-      <MattingPopover
-        kind="video"
-        item={videoCard()}
-        sources={[MATTING]}
-        source={MATTING}
-        edge="soft"
-        isRunning={false}
-        progress={null}
-        versionId="version-1"
-        stamp={1}
-        onSourceChange={vi.fn()}
-        onEdgeChange={vi.fn()}
-        onDownload={vi.fn()}
-        onRun={vi.fn()}
-        onCancel={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    )
+    hook.matting = {
+      matting: {
+        versionId: 'version-1',
+        edge: 'soft',
+        stamp: 1,
+        progress: null,
+        isRunning: false,
+        isDialogOpen: false,
+        dialogModelId: null,
+        onDialogOpenChange: vi.fn(),
+        onModelReady: vi.fn(),
+        setEdge: vi.fn(),
+        applyEdge: vi.fn(),
+        cancel: vi.fn(),
+        openDownload: vi.fn(),
+      },
+      role: 'remove_background_video',
+      sources: [MATTING],
+      source: MATTING,
+      onSourceChange: vi.fn(),
+      onEdgeChange: vi.fn(),
+      onRun: vi.fn(),
+    }
+
+    render(<MattingPopover item={videoCard()} versionId={null} onClose={vi.fn()} />)
 
     expect(screen.getByLabelText('Background removed video')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Refine' })).toBeNull()

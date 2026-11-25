@@ -10,8 +10,11 @@ import { startModelDownload } from '@/lib/api/models'
 import { readLocal, writeLocal } from '@/lib/local-store'
 import { toastError } from '@/lib/notify'
 
+import type { ToolPanelProps } from './panels/types'
+import { useRestorePanel } from './panels/use-restore-panel'
 import { isGrayPixels, RESTORE_COLOR_EXISTS_MESSAGE } from './restore/color-gate'
 import { RestoreRow } from './restore-row'
+import { sizeOf } from './tool-item-meta'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { useBuiltinModels } from './use-builtin-models'
 
@@ -44,16 +47,6 @@ const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
     description: 'Add color to a black and white photo',
     modelId: 'ddcolor-tiny',
   },
-}
-
-interface RestorePanelProps {
-  imageSrc: string
-  resultSize: PixelSize | null
-  isRunning: boolean
-  onRun: (kind: RestoreKind) => void
-  onCancel: () => void
-  onClose: () => void
-  onModelDownloaded: () => void
 }
 
 function initialKind(): RestoreKind {
@@ -109,8 +102,11 @@ function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
 /**
  * One Restore row per engine, each with a title and one-line description.
  */
-export function RestorePanel(props: RestorePanelProps) {
-  const { imageSrc, resultSize, isRunning } = props
+export function RestorePanel(props: ToolPanelProps) {
+  const { item, versionId } = props
+  const { isRunning, handleRun, handleModelDownloaded } = useRestorePanel({ item, versionId })
+  const imageSrc = item.mediaSrc
+  const resultSize = sizeOf(item)
   const [kind, setKind] = useState<RestoreKind>(initialKind)
   const [hasColor, setHasColor] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
@@ -143,7 +139,7 @@ export function RestorePanel(props: RestorePanelProps) {
 
     try {
       await startModelDownload(modelId)
-      props.onModelDownloaded()
+      handleModelDownloaded()
     } catch (error) {
       toastError(error)
     } finally {
@@ -154,12 +150,8 @@ export function RestorePanel(props: RestorePanelProps) {
   const isPrimaryDisabled = isRunning || (selectedKind === 'colorize' && hasColor)
   const resultLabel = resultLabelFor(resultSize)
 
-  const handleDownloadRow = (modelId: string) => {
-    void handleDownload(modelId)
-  }
-
   const handlePrimary = () => {
-    props.onRun(selectedKind)
+    handleRun(selectedKind)
     props.onClose()
   }
 
@@ -186,7 +178,7 @@ export function RestorePanel(props: RestorePanelProps) {
               isDisabled={!isNil(reason) || isRunning}
               isDownloading={isDownloading}
               onSelect={handleSelect}
-              onDownload={handleDownloadRow}
+              onDownload={handleDownload}
             />
           )
         })}
@@ -197,7 +189,7 @@ export function RestorePanel(props: RestorePanelProps) {
       <ToolPanelFooter
         primaryLabel="Restore"
         isPrimaryDisabled={isPrimaryDisabled}
-        onCancel={props.onCancel}
+        onCancel={props.onClose}
         onPrimary={handlePrimary}
       />
     </div>

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MattingPopover } from '@/features/tools/matting-popover'
 
 import { imageItem } from './helpers/image-details-fixture'
@@ -38,36 +38,61 @@ const CUSTOM: ToolAvailabilityEntry = {
   sizeBytes: null,
 }
 
+const hook = vi.hoisted(() => {
+  return {
+    panel: {},
+  }
+})
+
+vi.mock('@/features/tools/panels/use-matting-panel', () => {
+  return {
+    useMattingPanel: () => {
+      return hook.panel
+    },
+  }
+})
+
 interface HarnessProps {
   source?: ToolAvailabilityEntry | null
   sources?: ToolAvailabilityEntry[]
   versionId?: string | null
-  isRunning?: boolean
   onSourceChange?: (source: ToolAvailabilityEntry) => void
   onEdgeChange?: (edge: 'soft' | 'hard') => void
-  onRun?: () => void
 }
 
-function Harness(props: HarnessProps) {
-  return (
-    <MattingPopover
-      kind="image"
-      item={imageItem()}
-      sources={props.sources ?? [BUILTIN]}
-      source={props.source === undefined ? BUILTIN : props.source}
-      edge="soft"
-      isRunning={props.isRunning ?? false}
-      progress={null}
-      versionId={props.versionId ?? null}
-      stamp={1}
-      onSourceChange={props.onSourceChange ?? vi.fn()}
-      onEdgeChange={props.onEdgeChange ?? vi.fn()}
-      onDownload={vi.fn()}
-      onRun={props.onRun ?? vi.fn()}
-      onCancel={vi.fn()}
-      onClose={vi.fn()}
-    />
-  )
+function renderPanel(props: HarnessProps = {}) {
+  hook.panel = {
+    matting: {
+      versionId: props.versionId ?? null,
+      edge: 'soft',
+      stamp: 1,
+      progress: null,
+      isRunning: false,
+      isDialogOpen: false,
+      dialogModelId: null,
+      onDialogOpenChange: vi.fn(),
+      onModelReady: vi.fn(),
+      setEdge: vi.fn(),
+      applyEdge: vi.fn(),
+      cancel: vi.fn(),
+      openDownload: vi.fn(),
+    },
+    role: 'remove_background',
+    sources: props.sources ?? [BUILTIN],
+    source: props.source === undefined ? BUILTIN : props.source,
+    canRefine: Boolean(props.versionId),
+    progressLabel: 'Working…',
+    onSourceChange: props.onSourceChange ?? vi.fn(),
+    onEdgeChange: props.onEdgeChange ?? vi.fn(),
+    onRun: vi.fn(),
+    onCancel: vi.fn(),
+    onDownload: vi.fn(),
+    onRefine: () => {
+      openMaskEditor(imageItem(), props.versionId ?? undefined)
+    },
+  }
+
+  render(<MattingPopover item={imageItem()} versionId={null} onClose={vi.fn()} />)
 }
 
 afterEach(() => {
@@ -77,7 +102,7 @@ afterEach(() => {
 
 describe('MattingPopover', () => {
   it('defaults to the soft edge and offers the hard edge', () => {
-    render(<Harness />)
+    renderPanel()
 
     expect(screen.getByRole('radio', { name: /Soft edge/ }).getAttribute('aria-checked')).toBe(
       'true',
@@ -91,7 +116,7 @@ describe('MattingPopover', () => {
   it('reports an edge toggle and has no refine control', () => {
     const onEdgeChange = vi.fn<(edge: 'soft' | 'hard') => void>()
 
-    render(<Harness onEdgeChange={onEdgeChange} />)
+    renderPanel({ onEdgeChange })
     fireEvent.click(screen.getByRole('radio', { name: /Hard edge/ }))
 
     expect(onEdgeChange).toHaveBeenCalledWith('hard')
@@ -99,7 +124,7 @@ describe('MattingPopover', () => {
   })
 
   it('shows the checkerboard behind a completed version', () => {
-    render(<Harness versionId="version-one" />)
+    renderPanel({ versionId: 'version-one' })
 
     expect(screen.getByRole('dialog', { name: 'Remove background' })).toBeTruthy()
     expect(document.querySelector('[data-matting-preview] [data-alpha-checker]')).toBeTruthy()
@@ -113,7 +138,7 @@ describe('MattingPopover', () => {
   it('reports a source pick inside the panel', () => {
     const onSourceChange = vi.fn<(source: ToolAvailabilityEntry) => void>()
 
-    render(<Harness sources={[BUILTIN, CUSTOM]} onSourceChange={onSourceChange} />)
+    renderPanel({ sources: [BUILTIN, CUSTOM], onSourceChange })
     fireEvent.click(screen.getByRole('button', { name: 'Background remover model' }))
     fireEvent.click(screen.getByRole('radio', { name: /Custom remover/ }))
 
@@ -121,7 +146,7 @@ describe('MattingPopover', () => {
   })
 
   it('disables the run without an engine', () => {
-    render(<Harness sources={[]} source={null} />)
+    renderPanel({ sources: [], source: null })
 
     expect(screen.getByText('No background remover is available.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', true)

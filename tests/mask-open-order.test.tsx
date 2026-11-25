@@ -29,7 +29,7 @@ describe('Tools mask open order', () => {
     })
 
     const { result } = renderHook(() => {
-      return useToolMode({ item, onReset: () => {} })
+      return useToolMode({ item })
     })
 
     result.current.onSelectTool('mask')
