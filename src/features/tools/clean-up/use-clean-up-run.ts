@@ -7,10 +7,8 @@ import type { ToolSource } from '@/core/schemas/tool-record'
 import { combineMasks } from '@/core/tools/mask/masks'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
-import { cancelTool, runCleanUp, saveMaskSet } from '@/lib/api/tools'
-import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
-import { refreshImages } from '@/lib/image-feed-refresh'
+import { findToolVersion, startToolRun, trackToolRun } from '@/features/tools/tool-run'
+import { cancelTool, saveMaskSet } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
 import { closeMaskEditor } from '../mask/mask-editor-store'
@@ -58,23 +56,30 @@ async function runBuiltin(params: RunBuiltinParams): Promise<void> {
     return
   }
 
+  const source = toolSourceOf(target)
+
+  if (isNil(source)) {
+    return
+  }
+
   const mask = combineMasks(masks, target.width * target.height)
   const encoded = await encodeMask({ mask, width: target.width, height: target.height })
   const engine = selected.tier === 'quality' ? 'quality' : 'fast'
 
-  const result = await runCleanUp({
-    recordId: target.recordId,
-    fromVersionId: target.versionId ?? undefined,
-    engine,
-    mask: encoded,
+  const started = await startToolRun({
+    role: 'clean_up',
+    engine: 'builtin',
+    source,
+    fromVersionId: target.versionId,
+    inputs: { engine, mask: encoded },
   })
 
-  await Promise.all([refreshHistoryFeeds(), refreshImages()])
+  const record = await trackToolRun(started.id).onComplete()
+  const versionId = await findToolVersion(record)
 
-  useHistoryVersionStore.getState().openVersion({
-    recordId: target.recordId,
-    versionId: result.versionId,
-  })
+  if (!isNil(versionId)) {
+    useHistoryVersionStore.getState().openVersion({ recordId: target.recordId, versionId })
+  }
 
   closeMaskEditor()
 }

@@ -1,5 +1,4 @@
 import type {
-  CleanUpResult,
   SaveMaskSetResult,
   ToolAvailableQuery,
   ToolCreateBody,
@@ -7,18 +6,12 @@ import type {
   ToolSegmentResult,
 } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import type { CleanUpRequest } from '@/core/tools/clean-up'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
 
 import { toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
-const CLEAN_UP_ROUTE = '/api/tools/clean-up'
-
-export const RESTORE_ROUTE = '/api/tools/restore'
-export const BLUR_BACKGROUND_ROUTE = '/api/tools/blur-background'
 export const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
-export const SMOOTH_MOTION_ROUTE = '/api/tools/smooth-motion'
 
 export function createTool(body: ToolCreateBody): Promise<ToolRecord> {
   return apiPost<ToolRecord>(TOOLS_KEY, body)
@@ -59,11 +52,4 @@ export interface SaveMaskSetParams {
  */
 export function saveMaskSet(params: SaveMaskSetParams): Promise<SaveMaskSetResult> {
   return apiPost<SaveMaskSetResult>('/api/tools/mask', params)
-}
-
-/**
- * Runs one built-in clean up engine on the version mask set.
- */
-export function runCleanUp(body: CleanUpRequest): Promise<CleanUpResult> {
-  return apiPost<CleanUpResult>(CLEAN_UP_ROUTE, body)
 }

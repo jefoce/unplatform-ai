@@ -1,18 +1,12 @@
 'use client'
 
-import { type SMOOTH_MOTION_MODES, type SmoothMotionRequest } from '@/core/tools/smooth-motion'
-import { SMOOTH_MOTION_ROUTE } from '@/lib/api/tools'
+import type { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 import type { HistoryItem } from '@/lib/feed/output-items'
-import { apiPost } from '@/lib/fetcher'
 
 import { durationOf } from '../tool-item-meta'
-import { useToolVersionRun } from '../use-tool-version-run'
+import { useToolRuns } from '../use-tool-runs'
 
-type SmoothKind = (typeof SMOOTH_MOTION_MODES)[number]
-
-interface BlurVersionResult {
-  versionId: string
-}
+type SmoothMode = (typeof SMOOTH_MOTION_MODES)[number]
 
 interface UseSmoothPanelParams {
   item: HistoryItem
@@ -25,24 +19,16 @@ interface UseSmoothPanelParams {
  */
 export function useSmoothPanel(params: UseSmoothPanelParams) {
   const { item, versionId } = params
-  const run = useToolVersionRun({ recordId: item.recordId })
+  const runs = useToolRuns({ item, versionId })
 
-  const handleRun = (mode: SmoothKind) => {
-    void run.run(async () => {
-      const result = await apiPost<BlurVersionResult>(SMOOTH_MOTION_ROUTE, {
-        recordId: item.recordId,
-        fromVersionId: versionId ?? undefined,
-        mode,
-      } satisfies SmoothMotionRequest)
-
-      return result.versionId
-    })
+  const handleRun = (mode: SmoothMode) => {
+    void runs.runSmooth(mode, null)
   }
 
   return {
     sourceFps: null,
     durationSec: durationOf(item),
-    isRunning: run.isRunning,
+    isRunning: runs.isSmoothRunning,
     handleRun,
   }
 }

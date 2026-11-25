@@ -1,0 +1,88 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import type { ModelInstallView } from '@/core/models/model-types'
+import type { RESTORE_KINDS } from '@/core/tools/restore'
+
+import { RESTORE_COLOR_EXISTS_MESSAGE } from './restore/color-gate'
+import { RestoreRow } from './restore-row'
+
+export type RestoreKind = (typeof RESTORE_KINDS)[number]
+
+export interface RestoreRowSpec {
+  title: string
+  description: string
+  modelId: string
+}
+
+export const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
+  faces: {
+    title: 'Faces',
+    description: 'Repair soft or damaged faces',
+    modelId: 'gfpgan-1-4',
+  },
+  denoise: {
+    title: 'Denoise',
+    description: 'Remove noise and grain',
+    modelId: 'nafnet-sidd',
+  },
+  colorize: {
+    title: 'Colorize',
+    description: 'Add color to a black and white photo',
+    modelId: 'ddcolor-tiny',
+  },
+}
+
+export function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
+  if (kind === 'colorize' && hasColor) {
+    return RESTORE_COLOR_EXISTS_MESSAGE
+  }
+
+  return null
+}
+
+interface RestoreRowsProps {
+  kinds: RestoreKind[]
+  models: ModelInstallView[]
+  selectedKind: RestoreKind
+  hasColor: boolean
+  isRunning: boolean
+  isDownloading: boolean
+  onSelect: (kind: RestoreKind) => void
+  onDownload: (modelId: string) => void
+}
+
+/**
+ * Built-in Restore rows with install and color state.
+ */
+export function RestoreRows(props: RestoreRowsProps) {
+  return (
+    <div role="radiogroup" aria-label="Restore" className="space-y-1">
+      {props.kinds.map((rowKind) => {
+        const row = RESTORE_ROWS[rowKind]
+
+        const model = props.models.find((entry) => {
+          return entry.id === row.modelId
+        })
+
+        const reason = reasonFor(rowKind, props.hasColor)
+
+        return (
+          <RestoreRow
+            key={rowKind}
+            rowKind={rowKind}
+            row={row}
+            model={model}
+            reason={reason}
+            isSelected={props.selectedKind === rowKind}
+            isDisabled={!isNil(reason) || props.isRunning}
+            isDownloading={props.isDownloading}
+            onSelect={props.onSelect}
+            onDownload={props.onDownload}
+          />
+        )
+      })}
+    </div>
+  )
+}

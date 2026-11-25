@@ -6,14 +6,15 @@ import { z } from 'zod'
 
 import type { PixelSize } from '@/core/media/geometry'
 import { RESTORE_KINDS } from '@/core/tools/restore'
+import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { startModelDownload } from '@/lib/api/models'
 import { readLocal, writeLocal } from '@/lib/local-store'
 import { toastError } from '@/lib/notify'
 
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
-import { isGrayPixels, RESTORE_COLOR_EXISTS_MESSAGE } from './restore/color-gate'
-import { RestoreRow } from './restore-row'
+import { isGrayPixels } from './restore/color-gate'
+import { RESTORE_ROWS, type RestoreKind,RestoreRows } from './restore-rows'
 import { sizeOf } from './tool-item-meta'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
@@ -23,32 +24,6 @@ const RESTORE_CHOICE_KEY = 'tool.restore.kind'
 const RestoreChoiceSchema = z.enum(RESTORE_KINDS)
 const RESTORE_THUMB_PX = 64
 const RGBA_CHANNELS = 4
-
-type RestoreKind = (typeof RESTORE_KINDS)[number]
-
-interface RestoreRowSpec {
-  title: string
-  description: string
-  modelId: string
-}
-
-const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
-  faces: {
-    title: 'Faces',
-    description: 'Repair soft or damaged faces',
-    modelId: 'gfpgan-1-4',
-  },
-  denoise: {
-    title: 'Denoise',
-    description: 'Remove noise and grain',
-    modelId: 'nafnet-sidd',
-  },
-  colorize: {
-    title: 'Colorize',
-    description: 'Add color to a black and white photo',
-    modelId: 'ddcolor-tiny',
-  },
-}
 
 function initialKind(): RestoreKind {
   const stored = readLocal(RESTORE_CHOICE_KEY, RestoreChoiceSchema)
@@ -92,25 +67,17 @@ function resultLabelFor(size: PixelSize | null): string {
   return `${String(size.width)} × ${String(size.height)}`
 }
 
-function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
-  if (kind === 'colorize' && hasColor) {
-    return RESTORE_COLOR_EXISTS_MESSAGE
-  }
-
-  return null
-}
-
 /**
  * One Restore row per engine, each with a title and one-line description.
  */
 export function RestorePanel(props: ToolPanelProps) {
   const { item, versionId } = props
   const { isRunning, handleRun, handleModelDownloaded } = useRestorePanel({ item, versionId })
-  const imageSrc = item.mediaSrc
   const resultSize = sizeOf(item)
   const [kind, setKind] = useState<RestoreKind>(initialKind)
   const [hasColor, setHasColor] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
+  const [runMessage, setRunMessage] = useState<string | null>(null)
   const models = useBuiltinModels()
 
   const isDenoiseInstalled = models.some((entry) => {
@@ -125,10 +92,10 @@ export function RestorePanel(props: ToolPanelProps) {
   const selectedKind = isKindVisible ? kind : 'faces'
 
   useEffect(() => {
-    return grayFromImageSrc(imageSrc, (isGray) => {
+    return grayFromImageSrc(item.mediaSrc, (isGray) => {
       setHasColor(!isGray)
     })
-  }, [imageSrc])
+  }, [item.mediaSrc])
 
   const handleSelect = (next: RestoreKind) => {
     setKind(next)
@@ -151,8 +118,19 @@ export function RestorePanel(props: ToolPanelProps) {
   const isPrimaryDisabled = isRunning || (selectedKind === 'colorize' && hasColor)
 
   const handlePrimary = () => {
-    handleRun(selectedKind)
-    props.onClose()
+    void handleRun(selectedKind, null).then((result) => {
+      if (isNil(result)) {
+        return
+      }
+
+      if (result.record.outcome === 'no-faces') {
+        setRunMessage(result.record.message ?? RESTORE_NO_FACES_MESSAGE)
+
+        return
+      }
+
+      props.onClose()
+    })
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -161,32 +139,22 @@ export function RestorePanel(props: ToolPanelProps) {
 
   return (
     <div data-restore-panel className="space-y-3" onKeyDown={handleKeyDown}>
-      <div role="radiogroup" aria-label="Restore" className="space-y-1">
-        {visibleKinds.map((rowKind) => {
-          const row = RESTORE_ROWS[rowKind]
+      <RestoreRows
+        kinds={visibleKinds}
+        models={models}
+        selectedKind={selectedKind}
+        hasColor={hasColor}
+        isRunning={isRunning}
+        isDownloading={isDownloading}
+        onSelect={handleSelect}
+        onDownload={handleDownload}
+      />
 
-          const model = models.find((entry) => {
-            return entry.id === row.modelId
-          })
-
-          const reason = reasonFor(rowKind, hasColor)
-
-          return (
-            <RestoreRow
-              key={rowKind}
-              rowKind={rowKind}
-              row={row}
-              model={model}
-              reason={reason}
-              isSelected={selectedKind === rowKind}
-              isDisabled={!isNil(reason) || isRunning}
-              isDownloading={isDownloading}
-              onSelect={handleSelect}
-              onDownload={handleDownload}
-            />
-          )
-        })}
-      </div>
+      {!isNil(runMessage) && (
+        <p data-restore-message className="text-xxs text-fg-2">
+          {runMessage}
+        </p>
+      )}
 
       <p className="text-xxs text-fg-3">Result {resultLabelFor(resultSize)}</p>
 

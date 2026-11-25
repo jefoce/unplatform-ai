@@ -2,19 +2,14 @@
 
 import { useSWRConfig } from 'swr'
 
-import { type RESTORE_KINDS, type RestoreRequest } from '@/core/tools/restore'
+import type { RESTORE_KINDS } from '@/core/tools/restore'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { BUILTIN_MODELS_KEY } from '@/lib/api/swr-keys'
-import { RESTORE_ROUTE } from '@/lib/api/tools'
 import type { HistoryItem } from '@/lib/feed/output-items'
-import { apiPost } from '@/lib/fetcher'
 
-import { useToolVersionRun } from '../use-tool-version-run'
+import { useToolRuns } from '../use-tool-runs'
 
 type RestoreKind = (typeof RESTORE_KINDS)[number]
-
-interface VersionResult {
-  versionId: string | null
-}
 
 interface UseRestorePanelParams {
   item: HistoryItem
@@ -27,23 +22,15 @@ interface UseRestorePanelParams {
 export function useRestorePanel(params: UseRestorePanelParams) {
   const { item, versionId } = params
   const { mutate } = useSWRConfig()
-  const run = useToolVersionRun({ recordId: item.recordId })
+  const runs = useToolRuns({ item, versionId })
 
-  const handleRun = (kind: RestoreKind) => {
-    void run.run(async () => {
-      const result = await apiPost<VersionResult>(RESTORE_ROUTE, {
-        recordId: item.recordId,
-        fromVersionId: versionId ?? undefined,
-        kind,
-      } satisfies RestoreRequest)
-
-      return result.versionId
-    })
+  const handleRun = (kind: RestoreKind, source: ToolAvailabilityEntry | null) => {
+    return runs.runRestore(kind, source)
   }
 
   const handleModelDownloaded = () => {
     void mutate(BUILTIN_MODELS_KEY)
   }
 
-  return { isRunning: run.isRunning, handleRun, handleModelDownloaded }
+  return { isRunning: runs.isRestoreRunning, handleRun, handleModelDownloaded }
 }

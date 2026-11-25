@@ -9,7 +9,7 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import { CUSTOM_IMAGE_MAX_WAIT_MS, TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isNonEmptyString, isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, type ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { getEditStack } from '@/lib/api/edits'
@@ -79,14 +79,57 @@ function sourceRecordId(record: ToolRecord): string | null {
   return value
 }
 
+// Built-in tools that keep a fixed version toolId instead of the run id.
+const ROLE_VERSION_TOOL_IDS: Partial<Record<ToolRole, string>> = {
+  restore: 'restore',
+  blur_background: 'blur-background',
+  smooth_motion: 'smooth-motion',
+  clean_up: 'clean-up',
+}
+
+function versionToolIdOf(record: ToolRecord): string | null {
+  return ROLE_VERSION_TOOL_IDS[record.role] ?? null
+}
+
 async function findRunVersion(record: ToolRecord, recordId: string): Promise<string | null> {
   const stack = await getEditStack(recordId)
 
-  const version = stack.versions.find((entry) => {
+  const byId = stack.versions.find((entry) => {
     return entry.toolId === record.id
   })
 
-  return version?.id ?? null
+  if (!isNil(byId)) {
+    return byId.id
+  }
+
+  const roleToolId = versionToolIdOf(record)
+
+  if (isNil(roleToolId)) {
+    return null
+  }
+
+  for (let index = stack.versions.length - 1; index >= 0; index -= 1) {
+    const entry = stack.versions[index]
+
+    if (!isNil(entry) && entry.toolId === roleToolId) {
+      return entry.id
+    }
+  }
+
+  return null
+}
+
+/**
+ * Version written by a finished run, or null when the run wrote none.
+ */
+export async function findToolVersion(record: ToolRecord): Promise<string | null> {
+  const recordId = sourceRecordId(record)
+
+  if (isNil(recordId) || record.outcome === 'no-faces') {
+    return null
+  }
+
+  return findRunVersion(record, recordId)
 }
 
 async function waitForRunVersion(record: ToolRecord, recordId: string): Promise<string> {
@@ -113,7 +156,7 @@ async function selectCompletedVersion(record: ToolRecord): Promise<void> {
   const recordId = sourceRecordId(record)
   const selectedId = useHistoryViewerStore.getState().selectedId
 
-  if (isNil(recordId) || selectedId !== recordId) {
+  if (isNil(recordId) || selectedId !== recordId || record.outcome === 'no-faces') {
     return
   }
 
