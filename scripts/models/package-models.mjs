@@ -36,6 +36,18 @@ const RELEASE_NOT_FOUND = 'release not found'
 // Roles with more than one model use the tier to pick one.
 // A single-model role has nothing to choose, so its source may omit the tier.
 const TIERED_ROLES = new Set(['upscale', 'matting', 'segment', 'clean_up', 'restore'])
+// Release notes group by role in this order, with the heading label.
+const ROLE_SECTIONS = [
+  ['upscale', 'Upscale'],
+  ['matting', 'Remove background'],
+  ['segment', 'Segment'],
+  ['clean_up', 'Clean up'],
+  ['restore', 'Restore'],
+  ['face_detect', 'Face detect'],
+  ['depth', 'Depth'],
+  ['interpolate', 'Interpolate'],
+]
+const TIER_RANK = ['fast', 'balanced', 'quality', 'anime', 'faces', 'denoise', 'colorize']
 
 /**
  * Parses flags and environment.
@@ -383,11 +395,31 @@ export function buildTar(entries) {
 }
 
 function byName(left, right) {
-  if (left.name < right.name) {
+  return compareText(left.name, right.name)
+}
+
+function byTierThenId(left, right) {
+  const tierDiff = tierRank(left.tier) - tierRank(right.tier)
+
+  if (tierDiff !== 0) {
+    return tierDiff
+  }
+
+  return compareText(left.id, right.id)
+}
+
+function tierRank(tier) {
+  const index = TIER_RANK.indexOf(tier)
+
+  return index === -1 ? TIER_RANK.length : index
+}
+
+function compareText(left, right) {
+  if (left < right) {
     return -1
   }
 
-  if (left.name > right.name) {
+  if (left > right) {
     return 1
   }
 
@@ -833,19 +865,30 @@ async function updateNotes(params) {
 
 export async function writeReleaseNote(params) {
   const { outDir, tag, models } = params
-  const lines = [
-    `Model archives for the built-in tools, tag \`${tag}\`.`,
-    '',
-    '| Model | Revision | Tier | Role | Archive | License |',
-    '|---|---|---|---|---|---|',
-  ]
+  const lines = [`Model archives for the built-in tools, tag \`${tag}\`.`]
 
-  for (const model of models) {
-    const tier = model.tier ?? '-'
+  for (const [role, label] of ROLE_SECTIONS) {
+    const group = models.filter((model) => {
+      return model.role === role
+    })
+
+    if (group.length === 0) {
+      continue
+    }
 
     lines.push(
-      `| ${model.id} | ${model.revision} | ${tier} | ${model.role} | ${model.archive} ${formatSize(model.bytes)} | ${model.license} |`,
+      '',
+      `**${label}**`,
+      '',
+      '| Model | Tier | Revision | Archive | License |',
+      '|---|---|---|---|---|',
     )
+
+    for (const model of [...group].sort(byTierThenId)) {
+      lines.push(
+        `| ${model.id} | ${model.tier ?? '-'} | ${model.revision} | ${model.archive} ${formatSize(model.bytes)} | ${model.license} |`,
+      )
+    }
   }
 
   lines.push('', 'Each archive holds the model files and its LICENSE at the root.', '')

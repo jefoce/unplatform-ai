@@ -20,7 +20,7 @@ function tempDir(): string {
   return dir
 }
 
-function makeManifest(id: string, role: string, tier: string) {
+function makeManifest(id: string, role: string, tier?: string) {
   return {
     id,
     role,
@@ -33,6 +33,25 @@ function makeManifest(id: string, role: string, tier: string) {
     license: 'MIT',
     files: [{ name: 'model.onnx', bytes: 4, sha256: 'b'.repeat(64) }],
   }
+}
+
+function idsInSection(lines: string[], label: string): string[] {
+  const start = lines.indexOf(`**${label}**`)
+  const ids: string[] = []
+
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index]
+
+    if (line.startsWith('**')) {
+      break
+    }
+
+    if (line.startsWith('| ') && !line.startsWith('| Model') && !line.startsWith('|---')) {
+      ids.push(line.slice('| '.length).split(' | ')[0])
+    }
+  }
+
+  return ids
 }
 
 afterEach(() => {
@@ -116,35 +135,73 @@ describe('manifest rebuild', () => {
 })
 
 describe('release notes', () => {
-  it('lists every manifest model with its fields', async () => {
+  it('groups models by role in a fixed order', async () => {
     const outDir = path.join(tempDir(), 'dist')
 
     const target = await writeReleaseNote({
       outDir,
       tag: 'models-v1',
       models: [
-        makeManifest('realesr-x4v3', 'upscale', 'fast'),
+        makeManifest('upscale-quality', 'upscale', 'quality'),
+        makeManifest('rife-4', 'interpolate'),
         makeManifest('u2net', 'matting', 'fast'),
+        makeManifest('yunet', 'face_detect'),
+        makeManifest('sam2-base', 'segment', 'balanced'),
+        makeManifest('realesr-x4v3', 'upscale', 'fast'),
+        makeManifest('lama-fp32', 'clean_up', 'quality'),
+        makeManifest('depth-anything-3-small', 'depth'),
+        makeManifest('gfpgan-1-4', 'restore', 'faces'),
+        makeManifest('migan-512', 'clean_up', 'fast'),
+        makeManifest('realesr-anime6b', 'upscale', 'anime'),
+        makeManifest('birefnet-lite', 'matting', 'quality'),
+        makeManifest('nafnet-sidd', 'restore', 'denoise'),
+        makeManifest('isnet-general-use', 'matting', 'balanced'),
+        makeManifest('ddcolor-tiny', 'restore', 'colorize'),
       ],
     })
 
     const notes = fs.readFileSync(target, 'utf8')
     const lines = notes.split('\n')
 
+    const headings = lines.filter((line) => {
+      return line.startsWith('**') && line.endsWith('**')
+    })
+
     expect(lines[0]).toBe('Model archives for the built-in tools, tag `models-v1`.')
+    expect(lines.at(-2)).toBe('Each archive holds the model files and its LICENSE at the root.')
 
-    expect(
-      lines.some((line) => {
-        return line.startsWith('# ')
-      }),
-    ).toBe(false)
+    expect(headings).toEqual([
+      '**Upscale**',
+      '**Remove background**',
+      '**Segment**',
+      '**Clean up**',
+      '**Restore**',
+      '**Face detect**',
+      '**Depth**',
+      '**Interpolate**',
+    ])
+
+    expect(notes).not.toContain('| Role |')
+    expect(lines).toContain('| Model | Tier | Revision | Archive | License |')
+
+    expect(idsInSection(lines, 'Upscale')).toEqual([
+      'realesr-x4v3',
+      'upscale-quality',
+      'realesr-anime6b',
+    ])
+
+    expect(idsInSection(lines, 'Remove background')).toEqual([
+      'u2net',
+      'isnet-general-use',
+      'birefnet-lite',
+    ])
+
+    expect(idsInSection(lines, 'Restore')).toEqual(['gfpgan-1-4', 'nafnet-sidd', 'ddcolor-tiny'])
 
     expect(notes).toContain(
-      '| realesr-x4v3 | abc1234 | fast | upscale | realesr-x4v3-abc1234.tar.zst 2.0 MB (2097152 bytes) | MIT |',
+      '| realesr-x4v3 | fast | abc1234 | realesr-x4v3-abc1234.tar.zst 2.0 MB (2097152 bytes) | MIT |',
     )
 
-    expect(notes).toContain(
-      '| u2net | abc1234 | fast | matting | u2net-abc1234.tar.zst 2.0 MB (2097152 bytes) | MIT |',
-    )
+    expect(notes).toContain('| yunet | - | abc1234 |')
   })
 })
