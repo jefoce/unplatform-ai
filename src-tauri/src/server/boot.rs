@@ -435,22 +435,27 @@ const MOCK_ENV_NAMES: [&str; 4] = [
     "E2E",
 ];
 
-/// Drops the mock and e2e switches unless the build enables the `e2e` feature.
-fn sidecar_env<I, S>(envs: I, strip_mocks: bool) -> Vec<(S, S)>
+/// Secrets a release sidecar never inherits, so a debug override cannot leak out.
+const SECRET_ENV_NAMES: [&str; 2] = ["APP_TOKEN", "STORAGE_ROOT"];
+
+/// Drops the secret, mock and e2e switches unless the build enables the `e2e` feature.
+fn sidecar_env<I, S>(envs: I, strip_mocks: bool, is_release: bool) -> Vec<(S, S)>
 where
     I: IntoIterator<Item = (S, S)>,
     S: AsRef<OsStr>,
 {
     let envs = envs.into_iter();
 
-    if !strip_mocks {
+    if !is_release || !strip_mocks {
         return envs.collect();
     }
 
     envs.filter(|(name, _)| {
         let name = name.as_ref().to_str().unwrap_or_default();
 
-        !MOCK_ENV_NAMES.contains(&name) && !name.starts_with("E2E_")
+        !SECRET_ENV_NAMES.contains(&name)
+            && !MOCK_ENV_NAMES.contains(&name)
+            && !name.starts_with("E2E_")
     })
     .collect()
 }
@@ -486,7 +491,7 @@ pub(crate) fn spawn_child(
             ffmpeg_path()?.to_string_lossy().into_owned(),
         ),
     ];
-    // The inherited env is forwarded by hand so the release build can drop mock switches.
+    // The inherited env is forwarded by hand so the release build can drop secrets and mock switches.
     let envs = sidecar_env(
         std::env::vars_os().chain(
             explicit
@@ -494,6 +499,7 @@ pub(crate) fn spawn_child(
                 .map(|(key, value)| (OsString::from(key), OsString::from(value))),
         ),
         !cfg!(feature = "e2e"),
+        cfg!(not(debug_assertions)),
     );
     let state = app.state::<State>();
     state.spawn_count.fetch_add(1, Ordering::SeqCst);
@@ -983,12 +989,43 @@ mod tests {
                 ("CUSTOM_ENDPOINT_MOCK", "1"),
                 ("E2E", "1"),
                 ("E2E_BASE_URL", "http://127.0.0.1:3000"),
-                ("STORAGE_ROOT", "/data"),
+                ("PATH", "/usr/bin"),
             ],
+            true,
             true,
         );
 
-        assert_eq!(envs, vec![("STORAGE_ROOT", "/data")]);
+        assert_eq!(envs, vec![("PATH", "/usr/bin")]);
+    }
+
+    #[test]
+    fn strips_dev_overrides_from_a_release_sidecar() {
+        let envs = sidecar_env(
+            vec![
+                ("APP_TOKEN", "dev-token"),
+                ("STORAGE_ROOT", "/data"),
+                ("PATH", "/usr/bin"),
+            ],
+            true,
+            true,
+        );
+
+        assert_eq!(envs, vec![("PATH", "/usr/bin")]);
+    }
+
+    #[test]
+    fn keeps_dev_overrides_for_a_debug_sidecar() {
+        let envs = sidecar_env(
+            vec![
+                ("APP_TOKEN", "dev-token"),
+                ("STORAGE_ROOT", "/data"),
+                ("OPENROUTER_MOCK", "1"),
+            ],
+            true,
+            false,
+        );
+
+        assert_eq!(envs.len(), 3);
     }
 
     #[test]
@@ -1003,6 +1040,7 @@ mod tests {
                 ("STORAGE_ROOT", "/data"),
             ],
             false,
+            true,
         );
 
         assert_eq!(envs.len(), 6);
