@@ -61,7 +61,7 @@ export function EditStage(props: EditStageProps) {
       onDragOver={dropTarget.handleDragOver}
       onDragLeave={dropTarget.handleDragLeave}
       onDrop={dropTarget.handleDrop}
-      className="group/zoom relative flex size-full items-center justify-center overflow-hidden"
+      className="group/zoom absolute inset-0 flex items-center justify-center overflow-hidden"
     >
       <div
         ref={containerRef}

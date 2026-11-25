@@ -5,6 +5,10 @@ const WAIT_MS = 30_000
 const PINCH_FACTOR = 0.01
 const SCALES = [0.8, 1, 1.01, 3]
 const CLIP_TOLERANCE = 0.5
+const FIT_GAP = 24
+const FIT_TOLERANCE = 1
+const FIT_SCALE = 1
+const FILL_SCALE = 3
 
 function deltaTo(fromScale, toScale) {
   return -Math.log(toScale / fromScale) / PINCH_FACTOR
@@ -19,6 +23,15 @@ function rectScript(selector) {
   })()`
 }
 
+function gapsOf(rects) {
+  return {
+    left: rects.image.x - rects.clip.x,
+    top: rects.image.y - rects.clip.y,
+    right: rects.clip.x + rects.clip.width - (rects.image.x + rects.image.width),
+    bottom: rects.clip.y + rects.clip.height - (rects.image.y + rects.image.height),
+  }
+}
+
 async function clipAndImage(driver, clip, image) {
   const clipRect = await driver.evaluate(rectScript(clip))
   const imageRect = await driver.evaluate(rectScript(image))
@@ -27,7 +40,46 @@ async function clipAndImage(driver, clip, image) {
     throw new Error(`Missing ${clip} or ${image}`)
   }
 
-  return { clip: clipRect, image: imageRect }
+  const rects = { clip: clipRect, image: imageRect }
+
+  return { ...rects, gaps: gapsOf(rects) }
+}
+
+function checkFill(label, steps) {
+  const fit = steps.find((step) => {
+    return step.scale === FIT_SCALE
+  })
+  const filled = steps.find((step) => {
+    return step.scale === FILL_SCALE
+  })
+
+  if (fit === undefined || filled === undefined) {
+    throw new Error(`${label} has no fit or filled step`)
+  }
+
+  const tightest = Math.min(...Object.values(fit.gaps))
+
+  if (Math.abs(tightest - FIT_GAP) > FIT_TOLERANCE) {
+    throw new Error(
+      `${label} fit gap is ${String(tightest)} px, not ${String(FIT_GAP)}: ${JSON.stringify(steps)}`,
+    )
+  }
+
+  for (const [side, gap] of Object.entries(fit.gaps)) {
+    if (gap < FIT_GAP - FIT_TOLERANCE) {
+      throw new Error(
+        `${label} fit ${side} gap is ${String(gap)} px, under ${String(FIT_GAP)}: ${JSON.stringify(steps)}`,
+      )
+    }
+  }
+
+  const cover = Math.max(...Object.values(filled.gaps))
+
+  if (cover > FIT_TOLERANCE) {
+    throw new Error(
+      `${label} leaves ${String(cover)} px around the stage at zoom ${String(FILL_SCALE)}: ${JSON.stringify(steps)}`,
+    )
+  }
 }
 
 async function zoomTo(driver, selector, center, fromScale, toScale) {
@@ -131,6 +183,7 @@ async function previewClip(context) {
     )
 
     checkClipSteps('preview', steps)
+    checkFill('preview', steps)
     console.log(`# preview clip ${JSON.stringify(steps)}`)
 
     return steps
@@ -139,42 +192,42 @@ async function previewClip(context) {
   }
 }
 
-async function maskClip(context) {
+async function openEditorTool(driver, label) {
+  await driver.evaluate(`document.querySelector('[aria-label="Tools"]')?.click()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === ${JSON.stringify(label)})`,
+    WAIT_MS,
+    `the ${label} tool item`,
+  )
+  await driver.evaluate(`(() => {
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === ${JSON.stringify(label)})
+    if (item !== undefined) item.click()
+  })()`)
+  await driver.waitFor(`window.__e2e.exists('[data-mask-stage]')`, WAIT_MS, `the ${label} stage`)
+}
+
+async function editorClip(context, label, prompt) {
   const { driver, server } = context
-  const record = await openViewer(context, `e2e mask clip ${String(Date.now())}`)
+  const record = await openViewer(context, prompt)
 
   try {
-    await driver.evaluate(`document.querySelector('[aria-label="Tools"]')?.click()`)
-    await driver.waitFor(
-      `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
-      WAIT_MS,
-      'the mask tool item',
-    )
-    await driver.evaluate(`(() => {
-      const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask')
-      if (item !== undefined) item.click()
-    })()`)
-    await driver.waitFor(`window.__e2e.exists('[data-mask-stage]')`, WAIT_MS, 'the mask stage')
+    await openEditorTool(driver, label)
 
     const center = await driver.evaluate(rectScript('[data-mask-stage]'))
-    await zoomTo(
-      driver,
-      '[data-mask-stage] > div',
-      { x: center.x + center.width / 2, y: center.y + center.height / 2 },
-      1,
-      0.8,
-    )
+    const point = { x: center.x + center.width / 2, y: center.y + center.height / 2 }
+
+    await zoomTo(driver, '[data-mask-stage] > div', point, 1, 0.8)
     const steps = await measureSteps(
       driver,
       '[data-mask-stage] > div',
-      { x: center.x + center.width / 2, y: center.y + center.height / 2 },
+      point,
       '[data-mask-stage]',
       '[data-mask-image]',
     )
 
-    checkClipSteps('mask', steps)
-    console.log(`# mask clip ${JSON.stringify(steps)}`)
-    await driver.captureScreenshot('D6-zoom')
+    checkClipSteps(label, steps)
+    checkFill(label, steps)
+    console.log(`# ${label} clip ${JSON.stringify(steps)}`)
 
     return steps
   } finally {
@@ -182,7 +235,20 @@ async function maskClip(context) {
   }
 }
 
+async function maskClip(context) {
+  const steps = await editorClip(context, 'Mask', `e2e mask clip ${String(Date.now())}`)
+
+  await context.driver.captureScreenshot('D6-zoom')
+
+  return steps
+}
+
+async function cleanUpClip(context) {
+  return editorClip(context, 'Clean up', `e2e clean up clip ${String(Date.now())}`)
+}
+
 export const zoomClipCases = [
   { name: 'preview/zoom-clip', run: previewClip },
   { name: 'mask/zoom-clip', run: maskClip },
+  { name: 'clean-up/zoom-clip', run: cleanUpClip },
 ]

@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 describe('stage clip', () => {
-  it('keeps one constant inset box around the zoom layer', () => {
+  it('fills the full stage clip at every zoom', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -36,10 +36,10 @@ describe('stage clip', () => {
     const layer = container.querySelector('[data-zoom-content]')?.parentElement ?? null
 
     expect(clip).not.toBeNull()
-    expect(clip?.className).toContain('p-4')
+    expect(clip?.className).toContain('p-6')
     expect(clip?.querySelector('[data-stage-bleed]')).toBeNull()
-    expect(layer?.className).toContain('relative')
-    expect(layer?.className).not.toContain('absolute')
+    expect(layer?.className).toContain('absolute')
+    expect(layer?.className).toContain('inset-0')
     expect(clip?.contains(layer)).toBe(true)
   })
 })

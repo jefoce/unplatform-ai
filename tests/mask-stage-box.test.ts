@@ -87,6 +87,27 @@ describe('mask stage box', () => {
     expect(box.top + box.height).toBeLessThanOrEqual(WIDE.height + 0.001)
   })
 
+  it('leaves a 24 px gap on the tight side at fit', () => {
+    for (const stage of STAGES) {
+      const box = fitted(stage)
+
+      expect(box).not.toBeNull()
+
+      if (box === null) {
+        return
+      }
+
+      const tightest = Math.min(
+        box.left,
+        box.top,
+        stage.width - (box.left + box.width),
+        stage.height - (box.top + box.height),
+      )
+
+      expect(tightest).toBeCloseTo(24, 1)
+    }
+  })
+
   it('lists the four corners of a box', () => {
     const corners = maskBoxCorners({ left: 10, top: 20, width: 100, height: 50 })
 

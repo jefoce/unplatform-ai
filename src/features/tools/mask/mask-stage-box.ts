@@ -13,7 +13,13 @@ export interface FitBoxParams {
 }
 
 /**
- * Largest box with the image aspect that fits inside the stage area.
+ * Keeps the fit gap equal to the stage padding.
+ * Crossing fit then never moves the clip.
+ */
+const FIT_INSET_PX = 24
+
+/**
+ * Largest box with the image aspect that fits inside the stage area inset by the fit gap.
  */
 export function fittedBox(params: FitBoxParams): StageBox | null {
   const { areaWidth, areaHeight, imageWidth, imageHeight } = params
@@ -23,7 +29,9 @@ export function fittedBox(params: FitBoxParams): StageBox | null {
   }
 
   const ratio = imageWidth / imageHeight
-  const width = Math.min(areaWidth, areaHeight * ratio)
+  const availableWidth = Math.max(0, areaWidth - FIT_INSET_PX * 2)
+  const availableHeight = Math.max(0, areaHeight - FIT_INSET_PX * 2)
+  const width = Math.min(availableWidth, availableHeight * ratio)
   const height = width / ratio
 
   return { left: (areaWidth - width) / 2, top: (areaHeight - height) / 2, width, height }
