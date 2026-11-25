@@ -5,6 +5,7 @@ import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { useToolPanelRequestStore } from './tool-panel-request'
 
 interface OpenToolPanelParams {
+  itemId: string
   recordId: string
   versionId: string
   tool: ToolKind
@@ -15,11 +16,11 @@ interface OpenToolPanelParams {
  * The pill consumes the request on its first render.
  */
 export function openToolPanel(params: OpenToolPanelParams): void {
-  const { recordId, versionId, tool } = params
+  const { itemId, recordId, versionId, tool } = params
   const versions = useHistoryVersionStore.getState()
 
   versions.openVersion({ recordId, versionId })
   versions.requestToolsRun(recordId, versionId)
   useToolPanelRequestStore.getState().open({ recordId, tool })
-  useHistoryViewerStore.getState().open(recordId)
+  useHistoryViewerStore.getState().open(itemId)
 }

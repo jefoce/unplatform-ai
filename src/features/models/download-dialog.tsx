@@ -22,6 +22,10 @@ const DIALOG_TITLES = {
   inpaint: 'Download mask runner',
   upscale_video: 'Download video upscaler',
   remove_background_video: 'Download video background remover',
+  clean_up: 'Download clean up model',
+  restore: 'Download restore model',
+  blur_background: 'Download background blur model',
+  smooth_motion: 'Download smooth motion model',
 } satisfies Record<ToolRole, string>
 
 const SAVED_NOTE = 'Saved to ~/.unplatform-ai/models. You can delete it in Settings > Storage.'

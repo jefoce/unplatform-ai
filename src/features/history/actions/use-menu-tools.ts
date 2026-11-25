@@ -73,7 +73,7 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
       return
     }
 
-    openToolPanel({ recordId: item.recordId, versionId, tool })
+    openToolPanel({ itemId: item.id, recordId: item.recordId, versionId, tool })
   }
 
   return { availability, onTool: handleTool }

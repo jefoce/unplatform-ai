@@ -3,6 +3,10 @@ import { z } from 'zod'
 
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
 import { ModelIdSchema } from '../models/model-schema'
+import { BlurStrengthSchema } from './blur-background'
+import { CleanUpEngineSchema, CleanUpMaskSchema } from './clean-up'
+import { RestoreKindSchema } from './restore'
+import { SmoothMotionModeSchema } from './smooth-motion'
 
 const TOOL_EDGE_MODES = ['soft', 'hard'] as const
 const TOOL_POINT_LABELS = [0, 1] as const
@@ -70,12 +74,41 @@ export const MaskApplyToolInputSchema = z.object({
 
 export type MaskApplyToolInput = z.infer<typeof MaskApplyToolInputSchema>
 
+export const CleanUpToolInputSchema = z.object({
+  engine: CleanUpEngineSchema,
+  mask: CleanUpMaskSchema,
+})
+
+export type CleanUpToolInput = z.infer<typeof CleanUpToolInputSchema>
+
+export const RestoreToolInputSchema = z.object({
+  kind: RestoreKindSchema,
+})
+
+export type RestoreToolInput = z.infer<typeof RestoreToolInputSchema>
+
+export const BlurBackgroundToolInputSchema = z.object({
+  strength: BlurStrengthSchema,
+})
+
+export type BlurBackgroundToolInput = z.infer<typeof BlurBackgroundToolInputSchema>
+
+export const SmoothMotionToolInputSchema = z.object({
+  mode: SmoothMotionModeSchema,
+})
+
+export type SmoothMotionToolInput = z.infer<typeof SmoothMotionToolInputSchema>
+
 export const ToolInputsSchema = z.union([
   UpscaleToolInputSchema,
   RemoveBackgroundToolInputSchema,
   SegmentToolInputSchema,
   MaskApplyToolInputSchema,
   InpaintToolInputSchema,
+  CleanUpToolInputSchema,
+  RestoreToolInputSchema,
+  BlurBackgroundToolInputSchema,
+  SmoothMotionToolInputSchema,
 ])
 
 export type ToolInputs = z.infer<typeof ToolInputsSchema>

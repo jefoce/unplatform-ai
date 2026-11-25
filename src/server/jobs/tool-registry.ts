@@ -33,4 +33,8 @@ export const LOCAL_TOOL_RUNNERS = {
   segment: unsupportedRunner('segment'),
   mask_apply: runMaskApplyTool,
   inpaint: unsupportedRunner('inpaint'),
+  clean_up: unsupportedRunner('clean_up'),
+  restore: unsupportedRunner('restore'),
+  blur_background: unsupportedRunner('blur_background'),
+  smooth_motion: unsupportedRunner('smooth_motion'),
 } satisfies Record<ToolRole, LocalToolRunner>

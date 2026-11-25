@@ -8,12 +8,16 @@ const CustomCleanUpEngineSchema = z
   })
   .strict()
 
+export const CleanUpEngineSchema = z.union([z.enum(CLEAN_UP_ENGINES), CustomCleanUpEngineSchema])
+
+export const CleanUpMaskSchema = z.string().min(1)
+
 export const CleanUpRequestSchema = z
   .object({
     recordId: z.uuid(),
     fromVersionId: z.uuid().optional(),
-    engine: z.union([z.enum(CLEAN_UP_ENGINES), CustomCleanUpEngineSchema]),
-    mask: z.string().min(1),
+    engine: CleanUpEngineSchema,
+    mask: CleanUpMaskSchema,
   })
   .strict()
 

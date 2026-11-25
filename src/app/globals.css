@@ -17,6 +17,9 @@
   --color-fg-3: #7a7e84; /* tertiary/inactive */
   --color-accent: #a8ff3e; /* brand */
   --color-accent-hi: #c6ff7a; /* generate button radial highlight */
+  --accent-ring-stops:
+    var(--color-accent) 0deg, var(--color-accent-hi) 120deg, #f9f8fa 170deg,
+    var(--color-accent-hi) 220deg, var(--color-accent) 360deg;
   --color-on-accent: #0b1205;
   --color-danger: #e72930; /* error */
   --color-warn: #f87171; /* soft warning red */
@@ -42,6 +45,9 @@
   --color-vignette: #0000008c; /* tile hover vignette edge */
   --color-vignette-soft: #0000002e;
   --color-vignette-mid: #0000006b;
+  --status-active: var(--color-accent);
+  --status-waiting: var(--color-fg-2);
+  --status-failed: var(--color-danger);
   --shadow-toolbar: 0 2px 2px 0 #0000001f, inset 0 2px 3px 0 #ffffff0d;
   --shadow-selection: 0 18px 45px -15px #000c;
   --shadow-panel: 0 20px 50px -20px var(--color-backdrop);
@@ -55,6 +61,9 @@
   --radius-chip: 0.5rem;
   --radius-control: 0.625rem;
   --radius-popover: 0.75rem;
+  --control-sm: 28px;
+  --control-md: 36px;
+  --control-lg: 44px;
   --text-3xs: 0.5rem;
   --text-3xs--line-height: 0.78125rem;
   --text-xxs: 0.625rem;
@@ -177,14 +186,7 @@
     inset 0 0 0 1px #ffffff26,
     var(--generate-glow);
   --ring-angle: 0deg;
-  --accent-ring: conic-gradient(
-    from var(--ring-angle),
-    var(--color-accent) 0deg,
-    var(--color-accent-hi) 120deg,
-    #f9f8fa 170deg,
-    var(--color-accent-hi) 220deg,
-    var(--color-accent) 360deg
-  );
+  --accent-ring: conic-gradient(from var(--ring-angle), var(--accent-ring-stops));
 
   &::before {
     content: '';
@@ -340,6 +342,8 @@ body {
   font-weight: 400;
 }
 
+/* status:start */
+
 @utility glow {
   background: radial-gradient(120% 70% at 50% -10%, var(--glow) 0%, transparent 60%);
 }
@@ -464,3 +468,5 @@ body {
     animation: pending-ring-spin 6s linear infinite;
   }
 }
+
+/* status:end */

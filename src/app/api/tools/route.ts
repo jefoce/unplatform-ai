@@ -22,6 +22,10 @@ const ROLE_TOOL_KIND: Partial<Record<ToolRole, ToolKind>> = {
   remove_background_video: 'remove_background',
   mask_apply: 'mask',
   inpaint: 'mask',
+  clean_up: 'clean_up',
+  restore: 'restore',
+  blur_background: 'blur_background',
+  smooth_motion: 'smooth_motion',
 }
 
 const VIDEO_ROLES: readonly ToolRole[] = ['upscale_video', 'remove_background_video']

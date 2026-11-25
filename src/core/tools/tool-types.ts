@@ -10,6 +10,10 @@ export const TOOL_ROLES = [
   'inpaint',
   'upscale_video',
   'remove_background_video',
+  'clean_up',
+  'restore',
+  'blur_background',
+  'smooth_motion',
 ] as const
 
 export type ToolRole = (typeof TOOL_ROLES)[number]

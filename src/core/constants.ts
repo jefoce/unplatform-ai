@@ -213,6 +213,16 @@ export const SMOOTH_MOTION_HD_LONG_SIDE_PX = 1920
 export const SMOOTH_MOTION_SESSION_IDLE_MS = 5 * 60_000
 
 /**
+ * Loaded ONNX models kept in the pool. Supported range is 2 to 5.
+ */
+export const MODEL_POOL_MAX = 3
+
+/**
+ * Idle time after which a pooled ONNX model unloads.
+ */
+export const MODEL_POOL_IDLE_MS = 5 * 60_000
+
+/**
  * Version depth after which the edit strip flattens its branches.
  * Depth 1 is the original. Depth 3 rows render at the root with a note.
  */

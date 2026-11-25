@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '../constants'
 
-const BlurStrengthSchema = z.number().min(0).max(100)
+export const BlurStrengthSchema = z.number().min(0).max(100)
 
 export const BlurBackgroundRequestSchema = z
   .object({
