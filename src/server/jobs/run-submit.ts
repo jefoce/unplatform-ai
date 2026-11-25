@@ -242,14 +242,12 @@ function failText(record: GenerationRecord, error: unknown): string {
   return submitError(error)
 }
 
-/** Formats a stored failure without repeating the HTTP status. */
+/**
+ * The provider chose its display text when it built the error.
+ */
 export function submitError(error: unknown): string {
   if (error instanceof ProviderError) {
-    if (error.providerId === 'custom') {
-      return error.storedMessage
-    }
-
-    return formatError(error)
+    return error.displayText
   }
 
   if (error instanceof Error) {
@@ -257,16 +255,4 @@ export function submitError(error: unknown): string {
   }
 
   return 'Submit failed'
-}
-
-function formatError(error: ProviderError): string {
-  const { code } = error
-  const message = error.message === '' ? `HTTP ${error.status}` : error.message
-  const isCodeUseful = isNonEmptyString(code) && code !== String(error.status)
-
-  if (isCodeUseful) {
-    return `${code}: ${message}`
-  }
-
-  return message
 }

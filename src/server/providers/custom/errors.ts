@@ -53,6 +53,7 @@ export function customError(params: CustomErrorParams): ProviderError {
     storedMessage: message,
     status,
     code,
+    displayText: message,
   })
 }
 
