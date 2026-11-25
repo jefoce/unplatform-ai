@@ -39,13 +39,6 @@ const EMBEDDING_INPUTS = 3
  * Both sessions stay on CPU, or DirectML on Windows.
  * @returns {string[]}
  */
-export function executionProviders() {
-  if (process.platform === 'win32') {
-    return ['dml']
-  }
-
-  return []
-}
 
 /**
  * @param {import('onnxruntime-node').InferenceSession} session

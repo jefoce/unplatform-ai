@@ -67,6 +67,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `pnpm size:report` | Print the bundled app size report and check the budget |
 | `pnpm size:baseline` | Regenerate `scripts/size-baseline.json` from the current bundle |
 | `pnpm smoke` | Run the smoke test against the bundled app. `SMOKE_STAGED=1` runs the staged tree instead |
+| `pnpm engines:smoke` | Run every installed built-in ONNX model through its engine and a sanity check. Needs models, not in CI |
 | `pnpm tauri` | Pass a command to the Tauri CLI |
 
 ## 4. Mock modes
@@ -176,6 +177,12 @@ To record a model file:
 2. `shasum -a 256 <file>` and `wc -c <file>`.
 3. Add the file to `BUILTIN_MODELS` with `url`, `revision`, `sha256` and `bytes`. Put the source link and the date next to the values.
 4. Run `pnpm vitest run tests/models-store.test.ts tests/models-download.test.ts`.
+
+### Engine smoke run
+
+`pnpm engines:smoke` loads every installed built-in model through the engine function its tool runner calls and runs the fixtures in `tests/fixtures/engines`: `photo.jpg` (1360x768, one face, some noise), `gray.jpg` and `clip.mp4` (2 s, 24 fps, one hard cut). For each model it records the first and warm time, peak RSS, output size and one sanity check. Upscale checks the exact 2x or 4x size, matting checks the alpha has both 0 and 255 regions, segment checks the mask IoU against the SAM 2 fixture mask, clean up checks the pixels outside the mask, restore faces checks the face region changed and nothing else did, colorize checks saturation rose, denoise checks the noise std dropped, depth checks the bottom center is brighter than the top (DA3 orientation), blur checks the far region is softer than the near one, and RIFE checks the frame count and that the cut repeats instead of blending.
+
+Outputs go to `$TMPDIR/0.6.0-round7/engines/`. The exit code is 1 when any check fails. It needs the models installed and is not part of CI.
 
 ### Packaging model archives
 

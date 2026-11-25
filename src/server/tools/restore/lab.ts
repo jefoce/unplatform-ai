@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { clampByte } from '../onnx/tensors.mjs'
 import type { RgbaImage } from './image'
 
 const WHITE = { x: 0.95047, y: 1, z: 1.08883 }
@@ -51,10 +52,6 @@ function labF(t: number): number {
   }
 
   return t / (3 * delta * delta) + 4 / 29
-}
-
-function clampByte(value: number): number {
-  return Math.max(0, Math.min(255, Math.round(value)))
 }
 
 /**

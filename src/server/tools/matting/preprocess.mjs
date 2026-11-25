@@ -2,6 +2,7 @@
 import * as ort from 'onnxruntime-node'
 
 import { modelInputSize } from '../onnx/session.mjs'
+import { toTensor } from '../onnx/tensors.mjs'
 import { inputTensorData, maskFromTensor } from './input-tensor.mjs'
 
 const MIN_MASK_MAX = 0.01
@@ -41,17 +42,6 @@ const MIN_MASK_MAX = 0.01
 /**
  * @returns {string[]}
  */
-export function executionProviders() {
-  if (process.platform === 'darwin') {
-    return ['coreml']
-  }
-
-  if (process.platform === 'win32') {
-    return ['dml']
-  }
-
-  return []
-}
 
 /**
  * NCHW float32 input for the model.
@@ -59,8 +49,8 @@ export function executionProviders() {
  * @param {MaskRequest & { data: ArrayBuffer }} input
  * @returns {import('onnxruntime-node').Tensor}
  */
-function toTensor(input) {
-  return new ort.Tensor('float32', inputTensorData(input), [1, 3, input.height, input.width])
+function maskTensor(input) {
+  return toTensor(inputTensorData(input), [1, 3, input.height, input.width])
 }
 
 /**
@@ -147,7 +137,7 @@ async function inferMask(core, message, modelState) {
       throw new Error('The matting request sent no pixels')
     }
 
-    return toTensor(/** @type {MaskRequest & { data: ArrayBuffer }} */ ({ ...message }))
+    return maskTensor(/** @type {MaskRequest & { data: ArrayBuffer }} */ ({ ...message }))
   })
 
   const outputs = await modelState.session.run({ [inputName]: tensor })

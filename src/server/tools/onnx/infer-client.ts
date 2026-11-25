@@ -70,13 +70,11 @@ interface InferClientParams {
   spawn: () => Worker
   tool: string
   modelPath: string
-  idleMs: number
 }
 
 interface PostParams {
   worker: Worker
   modelPath: string
-  idleMs: number
   input: InferInput
   id: number
 }
@@ -90,7 +88,7 @@ function toError(value: unknown): Error {
 }
 
 function postInput(params: PostParams): void {
-  const { worker, modelPath, idleMs, input, id } = params
+  const { worker, modelPath, input, id } = params
   const bytes = new Uint8Array(input.data)
   const transfer = [bytes.buffer]
 
@@ -98,7 +96,6 @@ function postInput(params: PostParams): void {
     type: 'infer',
     id,
     modelPath,
-    idleMs,
     kind: input.kind,
     width: input.width,
     height: input.height,
@@ -130,11 +127,11 @@ function postInput(params: PostParams): void {
 }
 
 /**
- * One worker per model, cached across calls. The worker unloads the session
- * after `idleMs` and reports it as an error on the way out.
+ * One worker per model, cached across calls. The pool decides when to unload,
+ * and the worker reports an exit as an error on the way out.
  */
 export function createInferClient(params: InferClientParams): InferClient {
-  const { spawn, tool, modelPath, idleMs } = params
+  const { spawn, tool, modelPath } = params
   const state: InferState = { worker: null, pending: new Map(), nextId: 0 }
 
   function failAll(error: Error): void {
@@ -218,7 +215,7 @@ export function createInferClient(params: InferClientParams): InferClient {
       state.pending.set(id, { resolve, reject })
 
       try {
-        postInput({ worker, modelPath, idleMs, input, id })
+        postInput({ worker, modelPath, input, id })
       } catch (error) {
         state.pending.delete(id)
         reject(toError(error))

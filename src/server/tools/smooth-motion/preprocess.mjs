@@ -14,10 +14,6 @@ import * as ort from 'onnxruntime-node'
  * @property {number} [multipleOf]
  */
 
-export function executionProviders() {
-  return []
-}
-
 /**
  * @param {number} value
  * @param {number} multiple
@@ -83,9 +79,42 @@ function tensorNames(names) {
  * @param {RifeRequest} request
  * @param {number} padWidth
  * @param {number} padHeight
+ * @returns {Record<string, import('onnxruntime-node').Tensor>}
+ */
+function singleInput(session, request, padWidth, padHeight) {
+  const { width, height, timestep } = request
+  const name = session.inputNames[0] ?? ''
+  const plane = padWidth * padHeight
+  const data = new Float32Array(plane * 7)
+
+  data.set(toChw(new Uint8Array(request.data), width, height, padWidth, padHeight), 0)
+  data.set(toChw(new Uint8Array(request.data2), width, height, padWidth, padHeight), plane * 3)
+  data.fill(timestep, plane * 6)
+
+  return { [name]: new ort.Tensor('float32', data, [1, 7, padHeight, padWidth]) }
+}
+
+/**
+ * @param {import('onnxruntime-node').InferenceSession} session
+ * @param {RifeRequest} request
+ * @param {number} padWidth
+ * @param {number} padHeight
  * @returns {Promise<import('onnxruntime-node').Tensor>}
  */
 async function runModel(session, request, padWidth, padHeight) {
+  if (session.inputNames.length === 1) {
+    const single = singleInput(session, request, padWidth, padHeight)
+    const singleOutputs = await session.run(single)
+    const singleName = session.outputNames[0] ?? Object.keys(singleOutputs)[0] ?? ''
+    const singleOutput = singleOutputs[singleName]
+
+    if (!singleOutput) {
+      throw new Error('The RIFE model returned no output')
+    }
+
+    return singleOutput
+  }
+
   const { width, height, timestep } = request
   const names = tensorNames(session.inputNames)
   const inputs = {
@@ -171,7 +200,15 @@ async function inferRife(core, request) {
   const buffer = toFrame(tensor, request, padWidth)
 
   return {
-    result: { type: 'result', width, height, channels: 3, dtype: 'u8', data: buffer },
+    result: {
+      type: 'result',
+      id: request.id,
+      width,
+      height,
+      channels: 3,
+      dtype: 'u8',
+      data: buffer,
+    },
     transfer: [buffer],
   }
 }

@@ -3,6 +3,7 @@ import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
 
 import { modelInputSize } from '../onnx/session.mjs'
+import { toTensor, unitByte } from '../onnx/tensors.mjs'
 
 /**
  * @typedef {object} UpscaleRequest
@@ -37,13 +38,6 @@ export const MODEL_SCALE = 4
 /**
  * @returns {string[]}
  */
-export function executionProviders() {
-  if (process.platform === 'win32') {
-    return ['dml']
-  }
-
-  return []
-}
 
 /**
  * @param {UpscaleRequest} message
@@ -86,7 +80,7 @@ function tensorLayout(session, kind) {
  * @param {'nchw' | 'nhwc'} layout
  * @returns {import('onnxruntime-node').Tensor}
  */
-function toTensor(input, layout) {
+function tileTensor(input, layout) {
   const plane = input.width * input.height
   const data = new Float32Array(plane * 3)
 
@@ -110,7 +104,7 @@ function toTensor(input, layout) {
   const dims =
     layout === 'nhwc' ? [1, input.height, input.width, 3] : [1, 3, input.height, input.width]
 
-  return new ort.Tensor('float32', data, dims)
+  return toTensor(data, dims)
 }
 
 /**
@@ -137,14 +131,6 @@ function tensorShape(tensor) {
   }
 
   throw new Error('Upscale model returned an unexpected tensor shape')
-}
-
-/**
- * @param {number} value
- * @returns {number}
- */
-function clampByte(value) {
-  return Math.max(0, Math.min(255, Math.round(value * 255)))
 }
 
 /**
@@ -185,13 +171,13 @@ function composeBuffer(data, shape, channels, alpha) {
     const target = index * channels
 
     if (shape.layout === 'nhwc') {
-      pixels[target] = clampByte(data[index * 3] ?? 0)
-      pixels[target + 1] = clampByte(data[index * 3 + 1] ?? 0)
-      pixels[target + 2] = clampByte(data[index * 3 + 2] ?? 0)
+      pixels[target] = unitByte(data[index * 3] ?? 0)
+      pixels[target + 1] = unitByte(data[index * 3 + 1] ?? 0)
+      pixels[target + 2] = unitByte(data[index * 3 + 2] ?? 0)
     } else {
-      pixels[target] = clampByte(data[index] ?? 0)
-      pixels[target + 1] = clampByte(data[plane + index] ?? 0)
-      pixels[target + 2] = clampByte(data[plane * 2 + index] ?? 0)
+      pixels[target] = unitByte(data[index] ?? 0)
+      pixels[target + 1] = unitByte(data[plane + index] ?? 0)
+      pixels[target + 2] = unitByte(data[plane * 2 + index] ?? 0)
     }
 
     if (channels === 4) {
@@ -295,7 +281,7 @@ async function inferTile(input, modelState) {
   const modelWidth = fixed.width > 0 ? fixed.width : input.width
   const modelHeight = fixed.height > 0 ? fixed.height : input.height
   const padded = padBuffer(input, modelWidth, modelHeight)
-  const outputs = await modelState.session.run({ [inputName]: toTensor(padded, inputLayout) })
+  const outputs = await modelState.session.run({ [inputName]: tileTensor(padded, inputLayout) })
   const output = outputs[outputName]
 
   if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {

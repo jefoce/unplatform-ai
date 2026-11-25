@@ -1,22 +1,24 @@
 import 'server-only'
 
 import os from 'node:os'
+import path from 'node:path'
 import type { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
 
 import { MODEL_POOL_IDLE_MS, MODEL_POOL_MAX } from '@/core/constants'
 
+import { findBuiltinModel } from '../../models/manifest'
 import type { InferClient } from './infer-client'
 
-type TimeoutId = ReturnType<typeof setTimeout>
+const MB = 1024 * 1024
 
 /**
  * One loaded ONNX model. The pool keeps at most MODEL_POOL_MAX entries.
  */
-export interface ModelPoolEntry {
+export interface ModelPoolEntry<TClient = InferClient> {
   worker: Worker
-  client: InferClient
+  client: TClient
   lastUsedAt: number
   estimatedMb: number
   busy: boolean
@@ -28,220 +30,298 @@ export interface ModelPoolStats {
   estimatedMb: number
 }
 
-export interface LoadedModel {
-  worker: Worker
-  client: InferClient
-  estimatedMb: number
-  minFreeMemoryMb: number
+/**
+ * What the pool needs to open a model. The client gets the pool's worker,
+ * so the pool stays the only owner of workers and sessions.
+ */
+export interface ModelPoolSpec<TClient = InferClient> {
+  tool: string
+  modelPath: string
+  spawn: () => Worker
+  createClient: (spawn: () => Worker) => TClient
 }
-
-export type ModelLoader = (modelId: string) => Promise<LoadedModel>
 
 export interface ModelPool {
-  acquire(modelId: string): Promise<ModelPoolEntry>
+  register<TClient = InferClient>(spec: ModelPoolSpec<TClient>): string
+  acquire<TClient = InferClient>(modelId: string): Promise<ModelPoolEntry<TClient>>
   release(modelId: string): void
   stats(): ModelPoolStats
+  close(): void
 }
-
-interface PooledModel extends ModelPoolEntry {
-  modelId: string
-  minFreeMemoryMb: number
-  idleTimer: TimeoutId | null
-  waiters: Array<() => void>
-}
-
-const entries = new Map<string, PooledModel>()
-
-let loader: ModelLoader | null = null
 
 /**
- * The engines group registers the worker factory before the pool is used.
+ * Memory a model needs before the pool opens it.
  */
-export function setModelLoader(next: ModelLoader): void {
-  loader = next
+export interface ModelPoolMemory {
+  minFreeMemoryMb: number
+  estimatedMb: number
 }
 
-function freeMemoryMb(): number {
-  return Math.floor(os.freemem() / (1024 * 1024))
+export interface ModelPoolOptions {
+  freeMemory: () => number
+  modelMemory: (modelId: string) => ModelPoolMemory
 }
 
-function clearIdleTimer(entry: PooledModel): void {
+/**
+ * Id comes from the install folder, which is the built-in model id.
+ */
+export function modelIdFromPath(modelPath: string): string {
+  return path.basename(path.dirname(modelPath))
+}
+
+interface LoadedModel {
+  modelId: string
+  tool: string
+  worker: Worker
+  client: unknown
+  lastUsedAt: number
+  estimatedMb: number
+  busy: boolean
+  idleTimer: NodeJS.Timeout | null
+}
+
+interface LoadParams {
+  modelId: string
+  spec: ModelPoolSpec<unknown>
+  loaded: Map<string, LoadedModel>
+}
+
+function modelMemoryFromManifest(modelId: string): ModelPoolMemory {
+  const model = findBuiltinModel(modelId)
+
+  return {
+    minFreeMemoryMb: model?.minFreeMemoryMb ?? 0,
+    estimatedMb: Math.ceil((model?.archiveBytes ?? 0) / MB),
+  }
+}
+
+const DEFAULT_OPTIONS: ModelPoolOptions = {
+  freeMemory: () => {
+    return os.freemem()
+  },
+  modelMemory: modelMemoryFromManifest,
+}
+
+function clearIdle(entry: LoadedModel): void {
   if (!isNil(entry.idleTimer)) {
     clearTimeout(entry.idleTimer)
     entry.idleTimer = null
   }
 }
 
-function unload(entry: PooledModel): void {
-  clearIdleTimer(entry)
-  entries.delete(entry.modelId)
+function evict(entry: LoadedModel, loaded: Map<string, LoadedModel>): void {
+  if (entry.busy) {
+    return
+  }
+
+  clearIdle(entry)
+  loaded.delete(entry.modelId)
+
   void entry.worker.terminate()
 }
 
-function scheduleIdleUnload(entry: PooledModel): void {
-  clearIdleTimer(entry)
+function oldestIdle(loaded: Map<string, LoadedModel>): LoadedModel | null {
+  let oldest: LoadedModel | null = null
 
-  entry.idleTimer = setTimeout(() => {
-    if (!entry.busy && entries.get(entry.modelId) === entry) {
-      unload(entry)
-    }
-  }, MODEL_POOL_IDLE_MS)
-
-  entry.idleTimer.unref()
-}
-
-function leastRecentlyUsedIdle(): PooledModel | null {
-  let victim: PooledModel | null = null
-
-  for (const entry of entries.values()) {
+  for (const entry of loaded.values()) {
     if (entry.busy) {
       continue
     }
 
-    if (isNil(victim) || entry.lastUsedAt < victim.lastUsedAt) {
-      victim = entry
+    if (isNil(oldest) || entry.lastUsedAt < oldest.lastUsedAt) {
+      oldest = entry
     }
   }
 
-  return victim
+  return oldest
 }
 
-function evictIdle(): boolean {
-  const victim = leastRecentlyUsedIdle()
+/**
+ * Evicts the LRU idle model first, then models until the memory floor fits.
+ * A busy model is never evicted.
+ */
+function makeRoom(params: LoadParams, options: ModelPoolOptions): void {
+  const { modelId, spec, loaded } = params
 
-  if (isNil(victim)) {
-    return false
+  while (loaded.size >= MODEL_POOL_MAX) {
+    const victim = oldestIdle(loaded)
+
+    if (isNil(victim)) {
+      throw new Error(`The ${spec.tool} model pool is full and every model is busy`)
+    }
+
+    evict(victim, loaded)
   }
 
-  unload(victim)
+  const required = options.modelMemory(modelId).minFreeMemoryMb * MB
+  let free = options.freeMemory()
 
-  return true
+  while (free < required) {
+    const victim = oldestIdle(loaded)
+
+    if (isNil(victim)) {
+      throw new Error(
+        `Not enough free memory for ${spec.tool}. Close other apps or try a smaller option.`,
+      )
+    }
+
+    free += victim.estimatedMb * MB
+    evict(victim, loaded)
+  }
 }
 
-function waitForRelease(entry: PooledModel): Promise<void> {
-  return new Promise((resolve) => {
-    entry.waiters.push(resolve)
+function loadModel(params: LoadParams, options: ModelPoolOptions): LoadedModel {
+  const { modelId, spec, loaded } = params
+
+  const worker = spec.spawn()
+
+  worker.unref()
+
+  const client = spec.createClient(() => {
+    return worker
   })
-}
 
-function markBusy(entry: PooledModel): ModelPoolEntry {
-  clearIdleTimer(entry)
-  entry.busy = true
-  entry.lastUsedAt = Date.now()
+  const entry: LoadedModel = {
+    modelId,
+    tool: spec.tool,
+    worker,
+    client,
+    lastUsedAt: Date.now(),
+    estimatedMb: options.modelMemory(modelId).estimatedMb,
+    busy: false,
+    idleTimer: null,
+  }
+
+  worker.on('exit', () => {
+    if (loaded.get(modelId) === entry) {
+      clearIdle(entry)
+      loaded.delete(modelId)
+    }
+  })
+
+  loaded.set(modelId, entry)
 
   return entry
 }
 
-async function makeRoom(): Promise<void> {
-  while (entries.size >= MODEL_POOL_MAX) {
-    if (evictIdle()) {
-      continue
+export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): ModelPool {
+  const specs = new Map<string, ModelPoolSpec<unknown>>()
+  const loaded = new Map<string, LoadedModel>()
+  const loading = new Map<string, Promise<LoadedModel>>()
+
+  function register<TClient>(spec: ModelPoolSpec<TClient>): string {
+    const modelId = modelIdFromPath(spec.modelPath)
+
+    if (!loaded.has(modelId)) {
+      specs.set(modelId, spec)
     }
 
-    const busy = [...entries.values()].find((entry) => {
-      return entry.busy
-    })
+    return modelId
+  }
 
-    if (isNil(busy)) {
+  async function acquire<TClient>(modelId: string): Promise<ModelPoolEntry<TClient>> {
+    const existing = loaded.get(modelId)
+
+    if (!isNil(existing)) {
+      clearIdle(existing)
+
+      existing.busy = true
+      existing.lastUsedAt = Date.now()
+
+      return existing as ModelPoolEntry<TClient>
+    }
+
+    const spec = specs.get(modelId)
+
+    if (isNil(spec)) {
+      throw new Error(`No model registered for ${modelId}`)
+    }
+
+    let pending = loading.get(modelId)
+
+    if (isNil(pending)) {
+      makeRoom({ modelId, spec, loaded }, options)
+
+      pending = Promise.resolve(loadModel({ modelId, spec, loaded }, options))
+      loading.set(modelId, pending)
+
+      void pending.finally(() => {
+        loading.delete(modelId)
+      })
+    }
+
+    const entry = await pending
+
+    entry.busy = true
+    entry.lastUsedAt = Date.now()
+
+    return entry as ModelPoolEntry<TClient>
+  }
+
+  function release(modelId: string): void {
+    const entry = loaded.get(modelId)
+
+    if (isNil(entry)) {
       return
     }
 
-    await waitForRelease(busy)
-  }
-}
+    entry.busy = false
+    entry.lastUsedAt = Date.now()
 
-async function load(modelId: string): Promise<PooledModel> {
-  if (isNil(loader)) {
-    throw new Error('The model pool has no loader')
-  }
+    clearIdle(entry)
 
-  await makeRoom()
+    const timer = setTimeout(() => {
+      const current = loaded.get(modelId)
 
-  const loaded = await loader(modelId)
-
-  if (freeMemoryMb() < loaded.minFreeMemoryMb) {
-    while (evictIdle()) {
-      if (freeMemoryMb() >= loaded.minFreeMemoryMb) {
-        break
+      if (!isNil(current) && !current.busy) {
+        evict(current, loaded)
       }
+    }, MODEL_POOL_IDLE_MS)
+
+    timer.unref()
+    entry.idleTimer = timer
+  }
+
+  function stats(): ModelPoolStats {
+    let busy = 0
+    let estimatedMb = 0
+
+    for (const entry of loaded.values()) {
+      if (entry.busy) {
+        busy += 1
+      }
+
+      estimatedMb += entry.estimatedMb
+    }
+
+    return { loaded: loaded.size, busy, estimatedMb }
+  }
+
+  function close(): void {
+    for (const entry of [...loaded.values()]) {
+      loaded.delete(entry.modelId)
+      clearIdle(entry)
+      void entry.worker.terminate()
     }
   }
 
-  if (freeMemoryMb() < loaded.minFreeMemoryMb) {
-    void loaded.worker.terminate()
-
-    throw new Error(`Not enough free memory to load ${modelId}`)
-  }
-
-  return {
-    modelId,
-    worker: loaded.worker,
-    client: loaded.client,
-    estimatedMb: loaded.estimatedMb,
-    minFreeMemoryMb: loaded.minFreeMemoryMb,
-    lastUsedAt: Date.now(),
-    busy: false,
-    idleTimer: null,
-    waiters: [],
-  }
+  return { register, acquire, release, stats, close }
 }
 
-async function acquire(modelId: string): Promise<ModelPoolEntry> {
-  const existing = entries.get(modelId)
+export const modelPool = createModelPool()
 
-  if (!isNil(existing)) {
-    if (existing.busy) {
-      await waitForRelease(existing)
-    }
+/**
+ * Acquires the model, runs the callback and releases it even on failure.
+ */
+export async function withModel<TClient, TResult>(
+  modelId: string,
+  run: (client: TClient) => Promise<TResult>,
+): Promise<TResult> {
+  const entry = await modelPool.acquire<TClient>(modelId)
 
-    const current = entries.get(modelId)
-
-    if (!isNil(current)) {
-      return markBusy(current)
-    }
+  try {
+    return await run(entry.client)
+  } finally {
+    modelPool.release(modelId)
   }
-
-  const created = await load(modelId)
-
-  entries.set(modelId, created)
-
-  return markBusy(created)
 }
-
-function release(modelId: string): void {
-  const entry = entries.get(modelId)
-
-  if (isNil(entry)) {
-    return
-  }
-
-  entry.busy = false
-  entry.lastUsedAt = Date.now()
-
-  const waiter = entry.waiters.shift()
-
-  if (!isNil(waiter)) {
-    waiter()
-
-    return
-  }
-
-  scheduleIdleUnload(entry)
-}
-
-function stats(): ModelPoolStats {
-  let busy = 0
-  let estimatedMb = 0
-
-  for (const entry of entries.values()) {
-    if (entry.busy) {
-      busy += 1
-    }
-
-    estimatedMb += entry.estimatedMb
-  }
-
-  return { loaded: entries.size, busy, estimatedMb }
-}
-
-export const modelPool: ModelPool = { acquire, release, stats }

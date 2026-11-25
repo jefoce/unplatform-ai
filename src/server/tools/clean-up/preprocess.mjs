@@ -1,6 +1,8 @@
 // @ts-check
 import * as ort from 'onnxruntime-node'
 
+import { toTensor } from '../onnx/tensors.mjs'
+
 const SIDE = 512
 
 /**
@@ -14,21 +16,6 @@ const SIDE = 512
  * @property {ArrayBuffer} data
  * @property {ArrayBuffer} [mask]
  */
-
-export function executionProviders() {
-  return []
-}
-
-/**
- * @param {Float32Array | Uint8Array} data
- * @param {readonly number[]} dims
- * @returns {import('onnxruntime-node').Tensor}
- */
-function toTensor(data, dims) {
-  const type = data instanceof Uint8Array ? 'uint8' : 'float32'
-
-  return new ort.Tensor(type, data, dims)
-}
 
 /**
  * @typedef {object} InputInfo
