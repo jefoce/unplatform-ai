@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { filter } from 'lodash-es'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
@@ -11,6 +12,7 @@ import type * as ToolIdRoute from '@/app/api/tools/[id]/route'
 import type * as ToolAvailableRoute from '@/app/api/tools/available/route'
 import type * as ToolsRoute from '@/app/api/tools/route'
 import type * as ToolSegmentRoute from '@/app/api/tools/segment/route'
+import { BUILTIN_MODELS } from '@/core/models/builtin-models'
 import { type ToolRecord, ToolRecordSchema } from '@/core/schemas/tool-record'
 import type * as ToolQueueModule from '@/server/jobs/tool-queue'
 import type * as ToolsRepo from '@/server/repos/tools'
@@ -189,7 +191,7 @@ describe('tool lifecycle', () => {
 
     const body = await response.json()
 
-    expect(body).toHaveLength(2)
+    expect(body).toHaveLength(filter(BUILTIN_MODELS, { role: 'upscale' }).length)
 
     expect(body).toEqual(
       expect.arrayContaining([

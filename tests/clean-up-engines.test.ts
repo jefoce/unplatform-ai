@@ -40,8 +40,10 @@ describe('clean up engines', () => {
     expect(availability.reason).toStrictEqual(expect.any(String))
   })
 
-  it('hides a built-in whose id is absent from the manifest', async () => {
-    await expect(engines.resolveCleanUpBuiltin('fast')).rejects.toThrow('not available yet')
+  it('reports a built-in whose model is not installed', async () => {
+    await expect(engines.resolveCleanUpBuiltin('fast')).rejects.toThrow(
+      'Fast MI-GAN 512 Places2 is not installed',
+    )
   })
 
   it('lists custom engines after the empty built-in list', async () => {

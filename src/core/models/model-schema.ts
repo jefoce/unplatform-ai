@@ -26,7 +26,7 @@ const MODEL_DOWNLOAD_HOST_SET = new Set<string>(MODEL_DOWNLOAD_HOSTS)
 
 export const ModelIdSchema = z.string().regex(MODEL_ID_PATTERN)
 
-export const DepthInputSchema = z.object({
+const DepthInputSchema = z.object({
   size: z.number().int().positive(),
   divisor: z.number().int().positive(),
   mean: z.array(z.number()).length(3),
