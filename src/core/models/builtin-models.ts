@@ -55,8 +55,8 @@ export const BUILTIN_MODELS = [
     tier: 'fast',
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/realesr-x4v3-c6a9717.tar.zst',
-    archiveBytes: 4_535_150,
-    archiveSha256: '1b90f9d1f4ebd7fd3489829ba4f4d3749242fdbaa3b3a0bffb717e2ec17b52b9',
+    archiveBytes: 4_535_029,
+    archiveSha256: '1ca861192fd7d651906e6d8fc03c6c513084e8914063ef481fae38e96c238598',
     license: 'BSD-3-Clause',
     minFreeMemoryMb: 2048,
   },
@@ -66,8 +66,8 @@ export const BUILTIN_MODELS = [
     tier: 'balanced',
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-base-bab1859.tar.zst',
-    archiveBytes: 302_613_247,
-    archiveSha256: 'c934d7a64e75943dfcf708bb50e328c271b64e53b270bef481e77b037b37d26c',
+    archiveBytes: 302_607_926,
+    archiveSha256: '8940dce23f9b7749679c389661c03fa3ca22ae3233d583a777388d54757f9282',
     license: 'Apache-2.0',
     minFreeMemoryMb: 4096,
   },
@@ -77,8 +77,8 @@ export const BUILTIN_MODELS = [
     tier: 'fast',
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-tiny-814a066.tar.zst',
-    archiveBytes: 143_382_585,
-    archiveSha256: '96f328c4ea9e7c2a807a97dd0275c56455f3cc13192542e22ecfdc01e45424a3',
+    archiveBytes: 143_390_098,
+    archiveSha256: '781a612ad267d3cd605cbb590e87416aeda233908000e325e1b3d7dab898f723',
     license: 'Apache-2.0',
     minFreeMemoryMb: 2560,
   },
@@ -88,8 +88,8 @@ export const BUILTIN_MODELS = [
     tier: 'fast',
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/u2net-v0.0.0.tar.zst',
-    archiveBytes: 165_687_840,
-    archiveSha256: 'a87d8ef07471599f71eaf4c7b7c062cdaa3929ad7562378dbfd7e2fdfc092981',
+    archiveBytes: 165_683_607,
+    archiveSha256: 'e46bda52bbc060c2dfef94420e08862343a196e6545bbf96ff7619f0987bacd0',
     license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
     mattingNormalization: 'imagenet',
