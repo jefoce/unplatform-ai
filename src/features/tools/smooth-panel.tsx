@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { type KeyboardEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { formatSecondsShort } from '@/lib/format'
@@ -9,6 +9,7 @@ import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
 import { type SmoothMode, type SmoothModeInfo, SmoothModeRow } from './smooth-mode-row'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { handleToolPanelKey } from './tool-panel-keys'
 
 const SMOOTH_MAX_FPS = 120
 const SMOOTH_DEFAULT_FPS = 24
@@ -81,8 +82,12 @@ export function SmoothPanel(props: ToolPanelProps) {
       return row.mode === mode && outputFps(row, fps) > SMOOTH_MAX_FPS
     })
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handlePrimary })
+  }
+
   return (
-    <div data-smooth-panel className="space-y-3">
+    <div data-smooth-panel className="space-y-3" onKeyDown={handleKeyDown}>
       <p className="text-xs font-medium text-fg" title="Frame interpolation">
         Smooth motion
       </p>

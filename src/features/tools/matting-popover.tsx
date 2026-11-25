@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import type { KeyboardEvent } from 'react'
 
 import { Button } from '@/ui/Button'
 import { ProgressBar } from '@/ui/ProgressBar'
@@ -12,6 +13,7 @@ import { ModelDownloadDialog } from './model-download-dialog'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { handleToolPanelKey } from './tool-panel-keys'
 
 /**
  * Source, edge and result preview for one background removal.
@@ -22,6 +24,10 @@ export function MattingPopover(props: ToolPanelProps) {
   const { matting } = panel
   const isDone = !isNil(matting.versionId)
   const cancelLabel = isDone ? 'Close' : 'Cancel'
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: panel.onRun })
+  }
 
   const refineButton = panel.canRefine && (
     <Button size="footer" variant="soft" onClick={panel.onRefine}>
@@ -35,6 +41,7 @@ export function MattingPopover(props: ToolPanelProps) {
       aria-label="Remove background"
       data-matting-popover
       className="w-72 space-y-2"
+      onKeyDown={handleKeyDown}
     >
       <MattingOptions
         sources={panel.sources}

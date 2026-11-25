@@ -12,6 +12,7 @@ import { ModelSelect } from './model-select'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { handleToolPanelKey } from './tool-panel-keys'
 import { pickToolSource } from './tool-sources'
 import { type UpscaleRunSize, upscaleSourceSize } from './upscale-action'
 import { UpscaleSummary } from './upscale-summary'
@@ -33,34 +34,6 @@ interface ResultSizeParams {
   item: HistoryItem
   source: ToolAvailabilityEntry | null
   scale: UpscaleScale
-}
-
-interface ContentKeyParams {
-  event: KeyboardEvent<HTMLDivElement>
-  onClose: () => void
-  onRun: () => void
-}
-
-function handleContentKey(params: ContentKeyParams): void {
-  const { event, onClose, onRun } = params
-
-  if (event.key === 'Escape') {
-    event.preventDefault()
-    onClose()
-
-    return
-  }
-
-  if (event.key !== 'Enter') {
-    return
-  }
-
-  if (event.target instanceof HTMLElement && !isNil(event.target.closest('[data-tool-primary]'))) {
-    return
-  }
-
-  event.preventDefault()
-  onRun()
 }
 
 function resultSizeFor(params: ResultSizeParams): UpscaleRunSize | null {
@@ -119,7 +92,7 @@ export function UpscalePanel(props: ToolPanelProps) {
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    handleContentKey({ event, onClose: props.onClose, onRun: handleRun })
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
   }
 
   return (

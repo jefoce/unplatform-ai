@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { type KeyboardEvent, useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
@@ -16,6 +16,7 @@ import { isGrayPixels, RESTORE_COLOR_EXISTS_MESSAGE } from './restore/color-gate
 import { RestoreRow } from './restore-row'
 import { sizeOf } from './tool-item-meta'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { handleToolPanelKey } from './tool-panel-keys'
 import { useBuiltinModels } from './use-builtin-models'
 
 const RESTORE_CHOICE_KEY = 'tool.restore.kind'
@@ -148,15 +149,18 @@ export function RestorePanel(props: ToolPanelProps) {
   }
 
   const isPrimaryDisabled = isRunning || (selectedKind === 'colorize' && hasColor)
-  const resultLabel = resultLabelFor(resultSize)
 
   const handlePrimary = () => {
     handleRun(selectedKind)
     props.onClose()
   }
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handlePrimary })
+  }
+
   return (
-    <div data-restore-panel className="space-y-3">
+    <div data-restore-panel className="space-y-3" onKeyDown={handleKeyDown}>
       <div role="radiogroup" aria-label="Restore" className="space-y-1">
         {visibleKinds.map((rowKind) => {
           const row = RESTORE_ROWS[rowKind]
@@ -184,7 +188,7 @@ export function RestorePanel(props: ToolPanelProps) {
         })}
       </div>
 
-      <p className="text-xxs text-fg-3">Result {resultLabel}</p>
+      <p className="text-xxs text-fg-3">Result {resultLabelFor(resultSize)}</p>
 
       <ToolPanelFooter
         primaryLabel="Restore"
