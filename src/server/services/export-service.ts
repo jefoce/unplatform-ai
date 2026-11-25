@@ -15,11 +15,25 @@ interface ExportBody {
   dir: string
 }
 
+interface ExportPathBody {
+  path: string
+}
+
 interface ExportBatchParams<Body extends ExportBody, Item> {
   request: Request
   schema: ZodType<Body>
   items: (body: Body) => Item[]
   exportEntry: (item: Item, dir: string) => Promise<ExportEntry>
+}
+
+interface ExportOneParams<Body extends ExportPathBody> {
+  request: Request
+  schema: ZodType<Body>
+  exportEntry: (body: Body) => Promise<ExportEntry | null>
+}
+
+function isDesktopExport(): boolean {
+  return desktopMode() && isDesktopMode()
 }
 
 /**
@@ -31,7 +45,7 @@ export async function runExportBatch<Body extends ExportBody, Item>(
   const { request, schema, items, exportEntry } = params
 
   try {
-    if (!desktopMode() || !isDesktopMode()) {
+    if (!isDesktopExport()) {
       return jsonError({ status: 404, error: 'Not found' })
     }
 
@@ -69,6 +83,45 @@ export async function runExportBatch<Body extends ExportBody, Item>(
     }
 
     return jsonResponse({ saved, skipped, duplicates })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+/**
+ * Desktop-only single export: desktop gate, body parse and one file entry.
+ */
+export async function runExportOne<Body extends ExportPathBody>(
+  params: ExportOneParams<Body>,
+): Promise<Response> {
+  const { request, schema, exportEntry } = params
+
+  try {
+    if (!isDesktopExport()) {
+      return jsonError({ status: 404, error: 'Not found' })
+    }
+
+    const body = schema.safeParse(await readJsonBody(request))
+
+    if (!body.success) {
+      return zodError(body.error)
+    }
+
+    const entry = await exportEntry(body.data)
+
+    if (isNil(entry)) {
+      return jsonError({ status: 403, error: 'Forbidden' })
+    }
+
+    if ('saved' in entry) {
+      return jsonResponse({ path: entry.saved }, { status: 201 })
+    }
+
+    if ('duplicate' in entry) {
+      return jsonResponse({ path: entry.duplicate }, { status: 201 })
+    }
+
+    return jsonError({ status: 400, error: entry.skip.reason })
   } catch (error) {
     return errorResponse(error)
   }
