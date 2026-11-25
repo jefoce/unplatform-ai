@@ -361,8 +361,14 @@
       "role": "upscale",
       "tier": "quality",
       "minFreeMemoryMb": 4096,
+      "note": "4096 MB is an estimate",
       "resolved": false,
       "repo": "darktable-org/upscale-realplksr-onnx",
+      "files": [
+        {
+          "path": "onnx/model_x4.onnx"
+        }
+      ],
       "license": {
         "id": "mit",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
@@ -372,7 +378,15 @@
       "id": "depth-anything-3-small",
       "role": "depth",
       "resolved": false,
-      "repo": "SpatialHub/depth-anything-3-onnx",
+      "repo": "onnx-community/depth-anything-v3-small",
+      "files": [
+        {
+          "path": "onnx/model.onnx"
+        },
+        {
+          "path": "onnx/model.onnx_data"
+        }
+      ],
       "license": {
         "id": "apache-2.0",
         "url": "https://huggingface.co/depth-anything/da3-small/raw/main/LICENSE"

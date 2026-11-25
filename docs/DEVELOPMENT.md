@@ -183,7 +183,19 @@ To record a model file:
 
 `models-v1` is published and immutable, so new models go to `--tag models-v2`. The packer refuses the published tag until the release is reopened as a draft.
 
-`upscale-quality` and `depth-anything-3-small` stay unresolved and hidden from the tools. The `upscale-quality` floor of 4096 MB is an estimate. Run `node scripts/models/package-models.mjs --discover realplksr` and `node scripts/models/package-models.mjs --discover depth-anything-3` to find the file paths, copy them into `sources.json`, then run `node scripts/models/resolve-sources.mjs` before packing.
+The `upscale-quality` and `depth-anything-3-small` sources are pinned in `sources.json` and stay unresolved until `node scripts/models/resolve-sources.mjs` runs:
+
+- `upscale-quality`: `darktable-org/upscale-realplksr-onnx`, `onnx/model_x4.onnx`. The repo also has `onnx/model_x2.onnx`, not used because the runner does 4x then downscales. The 4096 MB floor is an estimate.
+- `depth-anything-3-small`: `onnx-community/depth-anything-v3-small`, `onnx/model.onnx` plus `onnx/model.onnx_data`. The `.onnx_data` is external weight data and must ship next to the `.onnx` in the archive.
+- `depth-anything-3-small` depth mode: expected metric depth, inverted so 1 is nearest. Unverified, confirm against the repo config at packaging time.
+
+Rejected candidates:
+
+- `SpatialHub/depth-anything-3-onnx`: CC-BY-NC-4.0, non-commercial.
+- `AXERA-TECH/Depth-Anything-3`: base NPU export.
+- `gggliuye`: base model with a fixed 504 input.
+- `en970`: fp16 only.
+- `Jens-Duttke`, `TillBeemelmanns`, `zerochocobo`, `yuvraj108c`, `jlampel`: large or unknown license.
 
 ## 6. Adding a video provider
 
