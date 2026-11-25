@@ -10,6 +10,7 @@ interface EditStripListProps {
   coverId: string
   currentId: string
   onOpen: (version: EditVersion) => void
+  onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
   onDetach: (version: EditVersion) => void
@@ -31,6 +32,7 @@ export function EditStripList(props: EditStripListProps) {
             isCover={row.version.id === coverId}
             isCurrent={row.version.id === props.currentId}
             onOpen={props.onOpen}
+            onPreview={props.onPreview}
             onSetCover={props.onSetCover}
             onDelete={props.onDelete}
             onDetach={props.onDetach}

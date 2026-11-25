@@ -54,7 +54,11 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.viewed
   })
 
-  const version = viewedVersionOf(stack, viewed)
+  const hovered = useHistoryVersionStore((state) => {
+    return state.hovered
+  })
+
+  const version = viewedVersionOf(stack, hovered) ?? viewedVersionOf(stack, viewed)
 
   const blurPreview = useBlurPreviewStore((state) => {
     if (state.recordId !== item.recordId) {
