@@ -74,10 +74,18 @@ function readPack(): PackSnapshot {
 }
 
 const PACK = readPack()
-const IS_SKIPPED = !isEmpty(PACK.error)
-const SUITE = IS_SKIPPED ? `vendored upai/1 tree (skipped: ${PACK.error})` : 'vendored upai/1 tree'
+const IS_CI = process.env.CI === '1' || process.env.CI === 'true'
+const HAS_PACK_ENV = isNonEmptyString(PACK_ENV)
+const IS_MISSING = !isEmpty(PACK.error)
+const SUITE = IS_MISSING ? `vendored upai/1 tree (skipped: ${PACK.error})` : 'vendored upai/1 tree'
 
-describe.skipIf(IS_SKIPPED)(SUITE, () => {
+describe.skipIf(!IS_CI || !HAS_PACK_ENV || !IS_MISSING)('vendored upai/1 tree in CI', () => {
+  it('has the pinned pack repo checked out', () => {
+    expect(PACK.error).toBe('')
+  })
+})
+
+describe.skipIf(IS_MISSING)(SUITE, () => {
   it('matches the pinned pack file list', () => {
     const vendored = filesUnder(VENDORED_ROOT).filter((name) => {
       return name !== 'SOURCE'
