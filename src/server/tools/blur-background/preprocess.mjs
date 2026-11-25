@@ -12,6 +12,13 @@ const IMAGENET_STD = [0.229, 0.224, 0.225]
 const RESAMPLE_KERNELS = ['nearest', 'lanczos3', 'linear', 'cubic', 'cubic', 'cubic']
 
 /**
+ * Measured DA3 input: pixel_values float32 with dims
+ * ['batch_size','num_images',3,'height','width']. Outputs are predicted_depth,
+ * confidence, extrinsics and intrinsics, and only predicted_depth is used.
+ */
+const DEPTH_OUTPUT_NAME = 'predicted_depth'
+
+/**
  * @typedef {object} DepthRequest
  * @property {number} [id]
  * @property {string} modelPath
@@ -138,6 +145,39 @@ function readOutput(output) {
 }
 
 /**
+ * Rank of the first tensor input, 0 when the model declares none.
+ * @param {import('onnxruntime-node').InferenceSession} session
+ * @returns {number}
+ */
+function inputRank(session) {
+  const metadata = session.inputMetadata?.[0]
+
+  if (metadata?.isTensor !== true) {
+    return 0
+  }
+
+  return metadata.shape.length
+}
+
+/**
+ * Rank 4 is NCHW. Rank 5 adds the num_images axis the DA3 export declares.
+ * @param {number} rank
+ * @param {number} size
+ * @returns {readonly number[]}
+ */
+function inputDims(rank, size) {
+  if (rank === 4) {
+    return [1, 3, size, size]
+  }
+
+  if (rank === 5) {
+    return [1, 1, 3, size, size]
+  }
+
+  throw new Error(`Depth model input rank ${rank} is not supported`)
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {DepthRequest} request
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
@@ -169,18 +209,18 @@ async function inferDepth(core, request) {
       }
 
       const inputName = model.session.inputNames[0]
-      const outputName = model.session.outputNames[0]
 
-      if (inputName === undefined || outputName === undefined) {
-        throw new Error('Depth model has no input or output')
+      if (inputName === undefined) {
+        throw new Error('Depth model has no input')
       }
 
-      const tensor = toTensor(planes(pixels, size, mean, std), [1, 3, size, size])
+      const dims = inputDims(inputRank(model.session), size)
+      const tensor = toTensor(planes(pixels, size, mean, std), dims)
       const outputs = await model.session.run({ [inputName]: tensor })
-      const first = outputs[outputName]
+      const first = outputs[DEPTH_OUTPUT_NAME]
 
       if (!first) {
-        throw new Error('Depth model returned no output')
+        throw new Error(`Depth model returned no ${DEPTH_OUTPUT_NAME} output`)
       }
 
       return readOutput(first)

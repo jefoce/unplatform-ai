@@ -31,6 +31,20 @@ const DA3_DEPTH_INPUT: DepthInput = {
   resample: 3,
 }
 
+let hasWarnedUnverifiedInput = false
+
+function warnUnverifiedInput(input: DepthInput): void {
+  if (hasWarnedUnverifiedInput) {
+    return
+  }
+
+  hasWarnedUnverifiedInput = true
+
+  console.warn(
+    `[unplatform-ai] depth input ${input.size}/${input.divisor} is unverified, using the DA3 defaults`,
+  )
+}
+
 const LongestEdgeConfigSchema = z
   .object({
     longest_edge: z.number().int().positive().optional(),
@@ -102,6 +116,11 @@ function toPreprocessor(
  */
 export async function readPreprocessor(model: BuiltinModel): Promise<DepthPreprocessor> {
   const fallback = model.depthInput ?? DA3_DEPTH_INPUT
+
+  if (isNil(model.depthInput)) {
+    warnUnverifiedInput(fallback)
+  }
+
   const file = path.join(modelDir(model), 'preprocessor_config.json')
 
   try {
