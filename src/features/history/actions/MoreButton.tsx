@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 
 import { COMPACT_ROUND_BUTTON_CLASSES } from './card-action-styles'
 
-export const MORE_BUTTON_CLASSES =
+const MORE_BUTTON_CLASSES =
   'inline-flex size-9 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
 
 interface MoreButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
