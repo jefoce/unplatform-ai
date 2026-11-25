@@ -4,6 +4,7 @@ import path from 'node:path'
 import { blurBackgroundCases } from './cases/blur-background.mjs'
 import { cardActionsCases } from './cases/card-actions.mjs'
 import { cleanUpCases } from './cases/clean-up.mjs'
+import { controlHeightCases } from './cases/control-heights.mjs'
 import { cspCases } from './cases/csp.mjs'
 import { creditsCases } from './cases/credits.mjs'
 import { customCases } from './cases/custom.mjs'
@@ -66,6 +67,7 @@ const CASES = [
   ...blurBackgroundCases,
   ...cardActionsCases,
   ...cleanUpCases,
+  ...controlHeightCases,
   ...cspCases,
   ...creditsCases,
   ...customCases,

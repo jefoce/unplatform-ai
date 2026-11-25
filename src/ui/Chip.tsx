@@ -4,7 +4,9 @@ import { forwardRef } from 'react'
 
 import { cn } from '@/lib/cn'
 
-export type ChipSize = 'sm' | 'bar'
+import { CONTROL_HEIGHT_CLASSES, type ControlSize } from './control-size'
+
+export type ChipSize = ControlSize | 'bar'
 
 type ChipVariant = 'default' | 'warning'
 
@@ -18,11 +20,13 @@ interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
  */
 export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 
+const BAR_SURFACE_CLASSES =
+  'rounded-lg glass-control [--glass-control-tint:var(--glass-tint)] text-sm font-semibold'
+
 /**
  * Height, radius, background and text shared by every bar control.
  */
-export const BAR_CONTROL_CLASSES =
-  'h-8 rounded-lg glass-control [--glass-control-tint:var(--glass-tint)] text-sm font-semibold'
+export const BAR_CONTROL_CLASSES = `h-8 ${BAR_SURFACE_CLASSES}`
 
 /**
  * Icon-only button that matches the bar controls.
@@ -36,7 +40,9 @@ const VARIANTS = {
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {
-  sm: 'h-6 gap-1.5 rounded-lg bg-page-2 px-1.5 text-xs/4 font-medium hover:bg-hover',
+  sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-lg bg-page-2 px-1.5 text-xs/4 font-medium hover:bg-hover`,
+  md: `${CONTROL_HEIGHT_CLASSES.md} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
+  lg: `${CONTROL_HEIGHT_CLASSES.lg} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
   bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
 } satisfies Record<ChipSize, string>
 
