@@ -86,7 +86,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
         isSelected && 'bg-white/6',
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg glass-control text-fg-2 [--glass-control-tint:var(--glass-tint)]">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex-1">

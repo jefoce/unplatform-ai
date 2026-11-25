@@ -13,7 +13,7 @@ export function ModelBadge(props: ModelBadgeProps) {
   return (
     <span
       aria-label={label}
-      className="inline-flex h-6 items-center gap-1 rounded-md glass-control px-1.5 text-xs text-fg-2 [--glass-control-tint:var(--glass-tint)]"
+      className="inline-flex h-6 items-center gap-1 rounded-md bg-white/5 px-1.5 text-xs text-fg-2"
     >
       <Icon size={12} aria-hidden />
       {text}
