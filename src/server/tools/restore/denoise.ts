@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { isNil } from 'lodash-es'
 
 import { axisWeights, blendTiles, type WeightedTile } from '@/core/tools/tiling/seam'

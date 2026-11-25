@@ -1,3 +1,5 @@
+import 'server-only'
+
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
 export interface RgbaImage {

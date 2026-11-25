@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { RgbaImage } from './image'
 
 export interface Point {
