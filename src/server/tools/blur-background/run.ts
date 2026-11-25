@@ -44,7 +44,6 @@ interface ReadDepthParams {
 interface DepthSetup {
   executor: DepthExecutor
   modelId: string
-  isFallback: boolean
   depthMode: DepthMode
 }
 
@@ -56,9 +55,8 @@ interface RunPreviewParams {
   request: BlurPreviewRequest
 }
 
-export interface BlurDepthResult {
+interface BlurDepthResult {
   modelId: string
-  isFallback: boolean
 }
 
 export interface BlurRunResult {
@@ -135,7 +133,6 @@ async function createDepth(): Promise<DepthSetup> {
     return {
       executor: mockDepthExecutor,
       modelId: 'mock',
-      isFallback: false,
       depthMode: 'inverse',
     }
   }
@@ -152,7 +149,6 @@ async function createDepth(): Promise<DepthSetup> {
       std: depth.preprocessor.std,
     }),
     modelId: depth.model.id,
-    isFallback: depth.isFallback,
     depthMode: depth.model.depthMode ?? 'inverse',
   }
 }
@@ -219,7 +215,7 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
 
   return {
     versionId,
-    depth: { modelId: depthSetup.modelId, isFallback: depthSetup.isFallback },
+    depth: { modelId: depthSetup.modelId },
   }
 }
 

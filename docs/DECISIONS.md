@@ -826,6 +826,14 @@ Why: one global blur either blurs the subject or leaves the background sharp. A 
 
 Rejected: a per-pixel Gaussian, a threshold cutout, and one radius for the whole frame.
 
+## 2026-11-25 - One depth model, no V2 fallback
+
+Decision: Depth Anything V3 Small is the only depth model. Blur background is disabled with the missing-model reason until its pack is installed, so the model stays in the model list for download.
+
+Why: the V2 fallback silently changed the depth scale and hid a missing pack. One model keeps the preprocessing and the expected depth mode honest.
+
+Rejected: keeping the V2 pack as a fallback, and inventing default preprocessing values.
+
 ## 2026-11-24 - Restore is three independent rows
 
 Decision: Restore exposes faces, denoise and colorize as separate rows, each with its own model, request and version. Faces uses YuNet and GFPGAN, denoise uses SIDD NAFNet, colorize uses DDColor. A row that cannot run is disabled with a reason, and a faces run that finds nothing adds no version.

@@ -38,7 +38,7 @@ afterAll(async () => {
 })
 
 describe('built-in model manifest', () => {
-  it('lists the fifteen published archives', () => {
+  it('lists the fourteen published archives', () => {
     const models = listBuiltinModels()
 
     expect(
@@ -48,7 +48,6 @@ describe('built-in model manifest', () => {
     ).toEqual([
       'birefnet-lite',
       'ddcolor-tiny',
-      'depth-anything-v2-small',
       'gfpgan-1-4',
       'isnet-general-use',
       'lama-fp32',

@@ -26,7 +26,6 @@ describe('model tier visibility', () => {
       { id: 'nafnet-sidd', role: 'restore' },
       { id: 'ddcolor-tiny', role: 'restore' },
       { id: 'yunet', role: 'face_detect' },
-      { id: 'depth-anything-v2-small', role: 'depth' },
       { id: 'rife-4', role: 'interpolate' },
     ]
 

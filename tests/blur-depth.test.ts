@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { BuiltinModel } from '@/core/models/model-schema'
 import {
-  FALLBACK_DEPTH_MODEL_ID,
+  depthAvailability,
   pickDepthModel,
   PREFERRED_DEPTH_MODEL_ID,
 } from '@/server/tools/blur-background/depth'
@@ -22,23 +22,23 @@ function depthModel(id: string, depthMode: BuiltinModel['depthMode']): BuiltinMo
 }
 
 describe('depth model choice', () => {
-  it('prefers DA3 when its built-in entry is present', () => {
+  it('uses DA3 when its built-in entry is present', () => {
     const da3 = depthModel(PREFERRED_DEPTH_MODEL_ID, 'metric')
-    const v2 = depthModel(FALLBACK_DEPTH_MODEL_ID, 'inverse')
-    const choice = pickDepthModel([da3, v2])
 
-    expect(choice).toEqual({ model: da3, isFallback: false })
-  })
-
-  it('falls back to V2 and marks the fallback', () => {
-    const v2 = depthModel(FALLBACK_DEPTH_MODEL_ID, 'inverse')
-    const choice = pickDepthModel([v2])
-
-    expect(choice).toEqual({ model: v2, isFallback: true })
+    expect(pickDepthModel([da3])).toEqual(da3)
   })
 
   it('returns null without a depth model', () => {
     expect(pickDepthModel([])).toBeNull()
+  })
+})
+
+describe('depth availability', () => {
+  it('disables Blur background without a depth model', async () => {
+    await expect(depthAvailability()).resolves.toEqual({
+      enabled: false,
+      reason: 'The depth model is not available yet',
+    })
   })
 })
 

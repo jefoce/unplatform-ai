@@ -315,27 +315,6 @@
       }
     },
     {
-      "id": "depth-anything-v2-small",
-      "role": "depth",
-      "minFreeMemoryMb": 2048,
-      "resolved": true,
-      "repo": "onnx-community/depth-anything-v2-small",
-      "commit": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
-      "revision": "4472b73",
-      "files": [
-        {
-          "path": "onnx/model.onnx",
-          "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx",
-          "bytes": 99060839,
-          "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
-        }
-      ],
-      "license": {
-        "id": "apache-2.0",
-        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
-      }
-    },
-    {
       "id": "rife-4",
       "role": "interpolate",
       "minFreeMemoryMb": 2048,

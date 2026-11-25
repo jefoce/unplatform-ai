@@ -629,7 +629,7 @@ Clean up is a crop, an inpaint and a paste. `cleanUpBbox` takes the integer box 
 
 ### Blur background
 
-`resolveDepth` gets a normalized depth map from Depth Anything V2 Small, cached for 10 minutes per source file. The focus point is the 90th depth percentile. For each pixel `d = |depth - focus|` and `step = smoothstep(0.05, 0.5, d)`, so the subject stays sharp and the radius grows with distance from it. The cap is `maxRadius = strength / 100 * 0.02 * longSide`, meaning 2% of the long side at strength 100.
+`resolveDepth` gets a normalized depth map from Depth Anything V3 Small, the only depth model, cached for 10 minutes per source file. The pack must be installed, otherwise Blur background is disabled with its reason. The focus point is the 90th depth percentile. For each pixel `d = |depth - focus|` and `step = smoothstep(0.05, 0.5, d)`, so the subject stays sharp and the radius grows with distance from it. The cap is `maxRadius = strength / 100 * 0.02 * longSide`, meaning 2% of the long side at strength 100.
 
 Six blur copies are rendered once, and each pixel mixes the two nearest copies by its radius. The source alpha is kept. The preview renders at `BLUR_PREVIEW_MAX_SIDE_PX` = 1024 and the full run pastes the blurred pixels under the original subject, so edges do not halo.
 
