@@ -1,5 +1,3 @@
-import { isNil } from 'lodash-es'
-
 import { type ToolAvailability, type ToolKind } from '@/core/edits/tool-availability'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { openCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
@@ -50,8 +48,12 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
     return state.viewed
   })
 
-  const { stack } = useEditStack(item.recordId, variant === 'panel' || isOpen)
-  const coverId = item.source.edits?.coverId ?? null
+  const shouldLoadStack = variant === 'panel' || isOpen
+
+  const { stack } = useEditStack(item.recordId, shouldLoadStack)
+
+  // No stack means no version id yet. The run seeds the root from the first output.
+  const coverId = stack?.coverId ?? item.source.edits?.coverId ?? null
   const viewedId = viewedVersionIdOf(item.recordId, viewed)
   const versionId = menuVersionId({ variant, viewedId, coverId })
   const availability = toolAvailabilityOf({ stack, versionId, isVideo: isVideoItem(item) })
@@ -66,10 +68,6 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
     if (tool === 'clean_up' && !isVideoItem(item)) {
       openCleanUpEditor(item)
 
-      return
-    }
-
-    if (isNil(versionId)) {
       return
     }
 
