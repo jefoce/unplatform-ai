@@ -56,10 +56,12 @@ const INTERNAL = new Set([
   'E2E_CHROME_MAJOR',
   'E2E_CDP_PORT',
   'E2E_KEEP_TMP',
+  'E2E_LOCK_DIR',
   'E2E_RECORD',
   'E2E_SKIP_BUILD',
   'E2E_TMPDIR',
   'PATH',
+  'TMPDIR',
 ])
 
 const CapabilitySchema = z.object({
