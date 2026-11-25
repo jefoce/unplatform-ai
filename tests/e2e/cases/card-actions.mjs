@@ -1,5 +1,5 @@
-import { gotoTab, openApp } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const VIEW_KEY = 'unplatform-ai:image-view'
 const MIN_ROW_HEIGHT = 150
@@ -339,9 +339,86 @@ async function compactActions(context) {
   )
 }
 
+async function likeButtonBox(driver, selector) {
+  await driver.hover(selector)
+  await driver.waitFor(
+    `(() => {
+      const tile = document.querySelector(${JSON.stringify(selector)})
+      if (tile === null) return false
+      const button = tile.querySelector('button[aria-label="Like"]')
+      return button !== null && Number(getComputedStyle(button).opacity) > 0.9
+    })()`,
+    10_000,
+    'the revealed Like button',
+  )
+
+  return driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(selector)})
+    if (tile === null) return null
+    const button = tile.querySelector('button[aria-label="Like"]')
+    if (button === null) return null
+    const rect = button.getBoundingClientRect()
+    return { width: rect.width, height: rect.height }
+  })()`)
+}
+
+async function videoRowActionSize(context) {
+  const { driver, server, width } = context
+  const query = `e2e video row size ${String(width)} ${String(Date.now())}`
+  const [video, image] = await Promise.all([
+    seedVideo(server, query, { resolution: '480p' }),
+    seedImage(server, `${query} image`),
+  ])
+  const imageOutput = image.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (imageOutput === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'List')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${video.id}`)})`,
+      20_000,
+      'the video row',
+    )
+    const videoBox = await likeButtonBox(driver, `#history-item-${video.id}`)
+
+    await gotoTab(driver, 'Image')
+    await setMasonryView(driver, { zoom: 5, filters: { q: query }, minTiles: 1 })
+    await gotoTab(driver, 'Image')
+    const imageBox = await likeButtonBox(driver, `#history-item-${imageOutput.id}`)
+
+    if (videoBox === null || imageBox === null) {
+      throw new Error('One card has no Like button')
+    }
+
+    if (!near(videoBox.width, imageBox.width) || !near(videoBox.height, imageBox.height)) {
+      throw new Error(
+        `Video row Like ${String(videoBox.width)}x${String(videoBox.height)} differs from image ${String(imageBox.width)}x${String(imageBox.height)}`,
+      )
+    }
+
+    console.log(`# video row and image card Like both ${String(videoBox.width)}`)
+  } finally {
+    await Promise.all([
+      server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null),
+      server.api(`/api/images/${image.id}`, { method: 'DELETE' }).catch(() => null),
+    ])
+  }
+}
+
 export const cardActionsCases = [
   {
     name: 'card-actions/compact',
     run: compactActions,
+  },
+  {
+    name: 'card-actions/video-row-size',
+    run: videoRowActionSize,
   },
 ]
