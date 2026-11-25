@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
@@ -39,10 +39,6 @@ interface SourceVersion {
   height: number
   durationSec: number
   hasAlpha: boolean
-}
-
-function isRecordSource(source: ToolSource): source is ToolRecordSource {
-  return 'recordKind' in source
 }
 
 /**
@@ -114,11 +110,6 @@ async function resolveRecordOutput(record: GenerationRecord): Promise<SourceVide
     hasAlpha: output.hasAlpha ?? version.hasAlpha,
     parentVersionId: null,
   }
-}
-
-interface ResolveToolSourceParams {
-  record: ToolRecord
-  fromVersionId: string | null
 }
 
 interface ResolveSourceParams {
@@ -202,13 +193,4 @@ export async function resolveSource(params: ResolveSourceParams): Promise<Source
   }
 
   return resolveRecordOutput(generation)
-}
-
-/**
- * Resolves the source of one stored tool record.
- */
-export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceVideo> {
-  const { record, fromVersionId } = params
-
-  return resolveSource({ source: record.source, fromVersionId })
 }

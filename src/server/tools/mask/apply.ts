@@ -168,6 +168,7 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
   const source = await resolveToolSource({
     record,
     fromVersionId: record.fromVersionId ?? null,
+    kind: 'image',
     action: 'Mask',
   })
 
