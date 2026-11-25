@@ -31,6 +31,7 @@ export interface FrameMode {
   scale: UpscaleScale
   edge: ToolEdgeMode
   tilePlan: TilePlan | null
+  tileSize: number
   upscaleExecutor: TileExecutor | null
   mattingExecutor: MattingExecutor | null
 }

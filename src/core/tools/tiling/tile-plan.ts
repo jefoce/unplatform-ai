@@ -49,21 +49,22 @@ export interface TilePlanParams {
   width: number
   height: number
   scale: TileScale
+  tileSize?: number
 }
 
-function axisSpans(length: number): TileSpan[] {
+function axisSpans(length: number, tileSize: number): TileSpan[] {
   if (!Number.isInteger(length) || length < 1) {
     throw new RangeError(`Image side must be a positive integer, got ${String(length)}`)
   }
 
-  const stride = UPSCALE_TILE_PX - UPSCALE_TILE_OVERLAP_PX
+  const stride = Math.max(1, tileSize - UPSCALE_TILE_OVERLAP_PX)
   const spans: TileSpan[] = []
   let previous: TileSpan | null = null
 
   for (let start = 0; ; start += stride) {
     const span: TileSpan = {
       start,
-      length: Math.min(UPSCALE_TILE_PX, length - start),
+      length: Math.min(tileSize, length - start),
       before: 0,
       after: 0,
     }
@@ -78,7 +79,7 @@ function axisSpans(length: number): TileSpan[] {
     spans.push(span)
     previous = span
 
-    if (start + UPSCALE_TILE_PX >= length) {
+    if (start + tileSize >= length) {
       break
     }
   }
@@ -87,9 +88,9 @@ function axisSpans(length: number): TileSpan[] {
 }
 
 export function planTiles(params: TilePlanParams): TilePlan {
-  const { width, height, scale } = params
-  const columns = axisSpans(width)
-  const rows = axisSpans(height)
+  const { width, height, scale, tileSize = UPSCALE_TILE_PX } = params
+  const columns = axisSpans(width, tileSize)
+  const rows = axisSpans(height, tileSize)
   const tiles: TilePlacement[] = []
 
   for (const [row, spanY] of rows.entries()) {

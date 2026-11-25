@@ -5,9 +5,10 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { UPSCALE_TILE_PX } from '@/core/constants'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
-import { planTiles, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import { planTiles, type TilePlan, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import {
   RemoveBackgroundToolInputSchema,
   type ToolEdgeMode,
@@ -20,9 +21,10 @@ import { STORAGE_TMP_DIR } from '../../paths'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
+import { executorTileSize } from '../upscale/engine'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
 import { createMattingExecutor, createUpscaleExecutor } from './executors'
-import { encodeFrames, extractFrames, probeVideo, removeTempDir } from './frames'
+import { encodeFrames, extractFrames, probeVideo, removeTempDir, type VideoInfo } from './frames'
 import { isVideoToolMockMode } from './mock'
 import {
   containerFor,
@@ -135,6 +137,7 @@ async function readMode(plan: ToolPlan, isMock: boolean): Promise<FrameMode> {
     scale: plan.scale,
     edge: plan.edge,
     tilePlan: null,
+    tileSize: UPSCALE_TILE_PX,
     upscaleExecutor: null,
     mattingExecutor: null,
   }
@@ -145,6 +148,7 @@ async function readMode(plan: ToolPlan, isMock: boolean): Promise<FrameMode> {
 
   if (plan.isUpscale) {
     mode.upscaleExecutor = await createUpscaleExecutor(plan.modelId)
+    mode.tileSize = await executorTileSize(mode.upscaleExecutor)
   }
 
   if (plan.isMatting) {
@@ -152,6 +156,23 @@ async function readMode(plan: ToolPlan, isMock: boolean): Promise<FrameMode> {
   }
 
   return mode
+}
+
+interface TilePlanForParams {
+  meta: VideoInfo
+  mode: FrameMode
+  plan: ToolPlan
+}
+
+function tilePlanFor(params: TilePlanForParams): TilePlan {
+  const { meta, mode, plan } = params
+
+  return planTiles({
+    width: meta.width,
+    height: meta.height,
+    scale: plan.scale,
+    tileSize: mode.tileSize,
+  })
 }
 
 /**
@@ -188,7 +209,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     const meta = await probeVideo(source.file)
 
     if (plan.isUpscale && !isMock) {
-      mode.tilePlan = planTiles({ width: meta.width, height: meta.height, scale: plan.scale })
+      mode.tilePlan = tilePlanFor({ meta, mode, plan })
     }
 
     const tempDir = path.join(STORAGE_TMP_DIR, id)

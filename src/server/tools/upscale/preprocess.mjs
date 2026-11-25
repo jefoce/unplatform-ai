@@ -2,6 +2,8 @@
 import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
 
+import { modelInputSize } from '../onnx/session.mjs'
+
 /**
  * @typedef {object} UpscaleRequest
  * @property {number} [id]
@@ -10,6 +12,14 @@ import sharp from 'sharp'
  * @property {number} channels
  * @property {ArrayBuffer} data
  * @property {number} scale
+ * @property {string} modelPath
+ * @property {number} [idleMs]
+ */
+
+/**
+ * @typedef {object} DescribeRequest
+ * @property {'describe'} type
+ * @property {number} [id]
  * @property {string} modelPath
  * @property {number} [idleMs]
  */
@@ -221,6 +231,54 @@ async function resizeBuffer(input, width, height) {
 
 /**
  * @param {PixelBuffer} input
+ * @param {number} width
+ * @param {number} height
+ * @returns {PixelBuffer}
+ */
+function padBuffer(input, width, height) {
+  if (input.width === width && input.height === height) {
+    return input
+  }
+
+  const { channels } = input
+  const data = new Uint8ClampedArray(width * height * channels)
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const sx = Math.min(x, input.width - 1)
+      const sy = Math.min(y, input.height - 1)
+      const from = (sy * input.width + sx) * channels
+      const to = (y * width + x) * channels
+
+      data.set(input.data.subarray(from, from + channels), to)
+    }
+  }
+
+  return { width, height, channels, data }
+}
+
+/**
+ * @param {PixelBuffer} source
+ * @param {number} width
+ * @param {number} height
+ * @returns {PixelBuffer}
+ */
+function cropBuffer(source, width, height) {
+  const { channels } = source
+  const data = new Uint8ClampedArray(width * height * channels)
+
+  for (let y = 0; y < height; y += 1) {
+    const from = y * source.width * channels
+    const to = y * width * channels
+
+    data.set(source.data.subarray(from, from + width * channels), to)
+  }
+
+  return { width, height, channels, data }
+}
+
+/**
+ * @param {PixelBuffer} input
  * @param {import('../onnx/worker-core.mjs').ModelSession} modelState
  * @returns {Promise<PixelBuffer>}
  */
@@ -233,7 +291,11 @@ async function inferTile(input, modelState) {
   }
 
   const inputLayout = tensorLayout(modelState.session, 'input')
-  const outputs = await modelState.session.run({ [inputName]: toTensor(input, inputLayout) })
+  const fixed = modelInputSize(modelState.session, 0)
+  const modelWidth = fixed.width > 0 ? fixed.width : input.width
+  const modelHeight = fixed.height > 0 ? fixed.height : input.height
+  const padded = padBuffer(input, modelWidth, modelHeight)
+  const outputs = await modelState.session.run({ [inputName]: toTensor(padded, inputLayout) })
   const output = outputs[outputName]
 
   if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
@@ -242,13 +304,16 @@ async function inferTile(input, modelState) {
 
   const shape = tensorShape(output)
 
-  if (shape.width !== input.width * MODEL_SCALE || shape.height !== input.height * MODEL_SCALE) {
+  if (shape.width !== modelWidth * MODEL_SCALE || shape.height !== modelHeight * MODEL_SCALE) {
     throw new Error('Upscale model is not a 4x model')
   }
 
-  const alpha = input.channels === 4 ? await resizeAlpha(input, shape.width, shape.height) : null
+  const width = input.width * MODEL_SCALE
+  const height = input.height * MODEL_SCALE
+  const alpha = input.channels === 4 ? await resizeAlpha(input, width, height) : null
+  const composed = composeBuffer(output.data, shape, input.channels, alpha)
 
-  return composeBuffer(output.data, shape, input.channels, alpha)
+  return cropBuffer(composed, width, height)
 }
 
 /**
@@ -286,10 +351,46 @@ async function runTile(core, message, input) {
 
 /**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {DescribeRequest} request
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+async function describeModel(core, request) {
+  core.clearIdle()
+
+  try {
+    const { value } = await core.run({
+      modelPath: request.modelPath,
+      models: [request.modelPath],
+      execute: async (sessions) => {
+        const [model] = sessions
+
+        if (!model) {
+          throw new Error('Upscale session is missing')
+        }
+
+        return modelInputSize(model.session, 0)
+      },
+    })
+    const size = /** @type {{ width: number, height: number }} */ (value)
+
+    return {
+      result: { type: 'describe', id: request.id, width: size.width, height: size.height },
+    }
+  } finally {
+    core.armIdle(request.idleMs)
+  }
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {unknown} message
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
  */
 export async function handle(core, message) {
+  if (/** @type {DescribeRequest} */ (message).type === 'describe') {
+    return describeModel(core, /** @type {DescribeRequest} */ (message))
+  }
+
   const request = /** @type {UpscaleRequest} */ (message)
   const input = preprocess(request)
   const output = await runTile(core, request, input)

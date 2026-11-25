@@ -21,7 +21,7 @@ import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
 import { resolveToolSource, type SourceImage } from '../source'
-import { type TileExecutor, upscaleImage } from './engine'
+import { executorTileSize, type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
 import { createRealEsrExecutor, ModelMissingError } from './realesr'
 
@@ -125,12 +125,14 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     }
 
     const executor = await createExecutor(inputs.data.modelId)
+    const tileSize = await executorTileSize(executor)
 
     const result = await upscaleImage({
       source: source.file,
       scale: inputs.data.scale,
       executor,
       plan: null,
+      tileSize,
     })
 
     const versionId = randomUUID()

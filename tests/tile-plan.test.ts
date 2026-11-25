@@ -105,6 +105,18 @@ describe('planTiles coverage', () => {
     expect(plan.tiles[0]?.dest).toEqual({ x: 0, y: 0, width: 600, height: 400 })
   })
 
+  it('uses a fixed model tile side when given', () => {
+    const plan = planTiles({ width: 1024, height: 768, scale: 4, tileSize: 256 })
+
+    for (const span of [...plan.columns, ...plan.rows]) {
+      expect(span.length).toBeLessThanOrEqual(256)
+    }
+
+    expect(plan.columns[0]?.length).toBe(256)
+    expect(plan.rows[0]?.length).toBe(256)
+    expect(plan.tiles.length).toBeGreaterThan(6)
+  })
+
   it('rejects an empty image', () => {
     expect(() => {
       return planTiles({ width: 0, height: 100, scale: 2 })

@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { UPSCALE_TILE_PX } from '@/core/constants'
 import {
   axisWeights,
   blendTiles,
@@ -19,6 +20,24 @@ import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
 export interface TileExecutor {
   runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer>
+  tileSize?: () => Promise<number>
+}
+
+/**
+ * Fixed model input side when the model declares one, else the shared tile size.
+ */
+export async function executorTileSize(executor: TileExecutor): Promise<number> {
+  if (isNil(executor.tileSize)) {
+    return UPSCALE_TILE_PX
+  }
+
+  const size = await executor.tileSize()
+
+  if (size <= 0) {
+    return UPSCALE_TILE_PX
+  }
+
+  return size
 }
 
 export interface UpscaleImageParams {
@@ -26,6 +45,7 @@ export interface UpscaleImageParams {
   scale: UpscaleScale
   executor: TileExecutor
   plan: TilePlan | null
+  tileSize?: number
 }
 
 export interface UpscaleImageResult {
@@ -136,10 +156,13 @@ async function encodeImage(params: EncodeImageParams): Promise<EncodedImage> {
 }
 
 export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-  const { source, scale, executor } = params
+  const { source, scale, executor, tileSize } = params
   const decoded = await decodeImage(source)
   const { buffer, hasAlpha } = decoded
-  const plan = params.plan ?? planTiles({ width: buffer.width, height: buffer.height, scale })
+
+  const plan =
+    params.plan ?? planTiles({ width: buffer.width, height: buffer.height, scale, tileSize })
+
   const weighted: WeightedTile[] = []
 
   for (const tile of plan.tiles) {

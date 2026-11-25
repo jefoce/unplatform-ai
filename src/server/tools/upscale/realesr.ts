@@ -22,29 +22,42 @@ const SessionResultSchema = z.object({
   data: z.instanceof(ArrayBuffer),
 })
 
+const SessionDescribeSchema = z.object({
+  type: z.literal('describe'),
+  id: z.number(),
+  width: z.number().int().nonnegative(),
+  height: z.number().int().nonnegative(),
+})
+
 const SessionErrorSchema = z.object({
   type: z.literal('error'),
   id: z.number().nullable(),
   message: z.string(),
 })
 
-const SessionReplySchema = z.union([SessionResultSchema, SessionErrorSchema])
+const SessionReplySchema = z.union([SessionResultSchema, SessionDescribeSchema, SessionErrorSchema])
 
 type SessionReply = z.infer<typeof SessionReplySchema>
 
-interface PendingTile {
-  resolve: (buffer: PixelBuffer) => void
+interface ModelSize {
+  width: number
+  height: number
+}
+
+interface PendingCall {
+  resolve: (value: PixelBuffer | ModelSize) => void
   reject: (error: Error) => void
 }
 
 interface SessionState {
   worker: Worker | null
-  pending: Map<number, PendingTile>
+  pending: Map<number, PendingCall>
   nextId: number
 }
 
 interface SessionClient {
   runTile: (input: PixelBuffer, scale: UpscaleScale) => Promise<PixelBuffer>
+  describe: () => Promise<ModelSize>
 }
 
 export interface RealEsrParams {
@@ -70,7 +83,7 @@ function toError(value: unknown): Error {
   return new Error(String(value))
 }
 
-function takePending(state: SessionState, id: number | null): PendingTile | undefined {
+function takePending(state: SessionState, id: number | null): PendingCall | undefined {
   if (isNil(id)) {
     return undefined
   }
@@ -86,80 +99,105 @@ function spawnSessionWorker(): Worker {
   return new Worker(new URL('./session-worker.mjs', import.meta.url))
 }
 
+function failAll(state: SessionState, error: Error): void {
+  state.worker = null
+
+  const pending = [...state.pending.values()]
+
+  state.pending.clear()
+
+  for (const entry of pending) {
+    entry.reject(error)
+  }
+}
+
+function resolveReply(state: SessionState, reply: SessionReply): void {
+  if (reply.type === 'error') {
+    takePending(state, reply.id)?.reject(new Error(reply.message))
+
+    return
+  }
+
+  if (reply.type === 'describe') {
+    takePending(state, reply.id)?.resolve({ width: reply.width, height: reply.height })
+
+    return
+  }
+
+  takePending(state, reply.id)?.resolve({
+    width: reply.width,
+    height: reply.height,
+    channels: reply.channels,
+    data: new Uint8ClampedArray(reply.data),
+  })
+}
+
+interface EnsureWorkerParams {
+  state: SessionState
+  spawn: () => Worker
+  handleMessage: (raw: unknown) => void
+}
+
+function ensureWorker(params: EnsureWorkerParams): Worker {
+  const { state, spawn, handleMessage } = params
+
+  if (!isNil(state.worker)) {
+    return state.worker
+  }
+
+  const worker = spawn()
+
+  worker.unref()
+  worker.on('message', handleMessage)
+
+  worker.on('error', (error) => {
+    failAll(state, toError(error))
+  })
+
+  worker.on('exit', (code) => {
+    failAll(state, new Error(`The upscale worker exited with code ${code}`))
+  })
+
+  state.worker = worker
+
+  return worker
+}
+
 function createSessionClient(spawn: () => Worker, modelPath: string): SessionClient {
   const state: SessionState = { worker: null, pending: new Map(), nextId: 0 }
-
-  function failAll(error: Error): void {
-    state.worker = null
-
-    const pending = [...state.pending.values()]
-
-    state.pending.clear()
-
-    for (const entry of pending) {
-      entry.reject(error)
-    }
-  }
-
-  function resolveReply(reply: SessionReply): void {
-    if (reply.type === 'error') {
-      takePending(state, reply.id)?.reject(new Error(reply.message))
-
-      return
-    }
-
-    takePending(state, reply.id)?.resolve({
-      width: reply.width,
-      height: reply.height,
-      channels: reply.channels,
-      data: new Uint8ClampedArray(reply.data),
-    })
-  }
 
   function handleMessage(raw: unknown): void {
     const parsed = SessionReplySchema.safeParse(raw)
 
     if (!parsed.success) {
-      failAll(new Error('The upscale worker sent an invalid message'))
+      failAll(state, new Error('The upscale worker sent an invalid message'))
 
       return
     }
 
-    resolveReply(parsed.data)
+    resolveReply(state, parsed.data)
   }
 
-  function ensureWorker(): Worker {
-    if (!isNil(state.worker)) {
-      return state.worker
-    }
-
-    const worker = spawn()
-
-    worker.unref()
-    worker.on('message', handleMessage)
-
-    worker.on('error', (error) => {
-      failAll(toError(error))
-    })
-
-    worker.on('exit', (code) => {
-      failAll(new Error(`The upscale worker exited with code ${code}`))
-    })
-
-    state.worker = worker
-
-    return worker
+  function openWorker(): Worker {
+    return ensureWorker({ state, spawn, handleMessage })
   }
 
   async function runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer> {
-    const worker = ensureWorker()
+    const worker = openWorker()
     const id = state.nextId
     const bytes = new Uint8Array(input.data)
 
     state.nextId += 1
 
     return new Promise<PixelBuffer>((resolve, reject) => {
-      state.pending.set(id, { resolve, reject })
+      state.pending.set(id, {
+        resolve: (value) => {
+          if ('data' in value) {
+            resolve(value)
+          }
+        },
+        reject,
+      })
 
       try {
         worker.postMessage(
@@ -183,7 +221,32 @@ function createSessionClient(spawn: () => Worker, modelPath: string): SessionCli
     })
   }
 
-  return { runTile }
+  async function describe(): Promise<ModelSize> {
+    const worker = openWorker()
+    const id = state.nextId
+
+    state.nextId += 1
+
+    return new Promise<ModelSize>((resolve, reject) => {
+      state.pending.set(id, {
+        resolve: (value) => {
+          if (!('data' in value)) {
+            resolve(value)
+          }
+        },
+        reject,
+      })
+
+      try {
+        worker.postMessage({ type: 'describe', id, modelPath, idleMs: UPSCALE_SESSION_IDLE_MS })
+      } catch (error) {
+        state.pending.delete(id)
+        reject(toError(error))
+      }
+    })
+  }
+
+  return { runTile, describe }
 }
 
 const modelClients = globalState<Map<string, SessionClient>>('upscaleSessionClients', () => {
@@ -200,6 +263,11 @@ export function createRealEsrExecutor(params: RealEsrParams): TileExecutor {
       async runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer> {
         return client.runTile(input, scale)
       },
+      async tileSize(): Promise<number> {
+        const size = await client.describe()
+
+        return size.width
+      },
     }
   }
 
@@ -215,6 +283,11 @@ export function createRealEsrExecutor(params: RealEsrParams): TileExecutor {
   return {
     async runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer> {
       return shared.runTile(input, scale)
+    },
+    async tileSize(): Promise<number> {
+      const size = await shared.describe()
+
+      return size.width
     },
   }
 }
