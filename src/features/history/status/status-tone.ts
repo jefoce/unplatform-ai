@@ -20,16 +20,10 @@ const TONES: Record<JobStatus, Tone> = {
 }
 
 export const TONE_TEXT: Record<Tone, string> = {
-  accent: 'text-accent',
-  gray: 'text-fg-2',
-  red: 'text-danger',
+  accent: 'text-[var(--status-active)]',
+  gray: 'text-[var(--status-waiting)]',
+  red: 'text-[var(--status-failed)]',
 }
-
-export const GLOW_CLASSES = {
-  accent: 'glow glow-accent',
-  gray: 'glow glow-gray',
-  red: 'glow glow-red',
-} satisfies Record<Tone, string>
 
 export const PILL_CLASSES =
   'inline-flex h-8 max-w-full items-center gap-0 whitespace-nowrap rounded-full bg-solid-pill px-2 text-xs font-semibold shadow-pill @min-[240px]:h-9 @min-[240px]:gap-2 @min-[240px]:px-3 @min-[240px]:text-sm'
