@@ -33,6 +33,9 @@ const DISCOVERY_ENTRIES = {
   'sam2.1': 'sam2-base',
 }
 const RELEASE_NOT_FOUND = 'release not found'
+// Roles with more than one model use the tier to pick one.
+// A single-model role has nothing to choose, so its source may omit the tier.
+const TIERED_ROLES = new Set(['upscale', 'matting', 'segment', 'clean_up', 'restore'])
 
 /**
  * Parses flags and environment.
@@ -261,7 +264,7 @@ async function loadSources() {
   return data.models
 }
 
-function validateSources(sources) {
+export function validateSources(sources) {
   const seen = new Set()
 
   for (const source of sources) {
@@ -279,9 +282,17 @@ function validateSources(sources) {
       continue
     }
 
-    for (const field of ['role', 'tier', 'repo', 'commit', 'revision']) {
+    for (const field of ['role', 'repo', 'commit', 'revision']) {
       if (typeof source[field] !== 'string' || source[field] === '') {
         throw new Error(`${source.id} needs ${field}`)
+      }
+    }
+
+    const hasTier = source.tier !== undefined && source.tier !== null
+
+    if (TIERED_ROLES.has(source.role) || hasTier) {
+      if (typeof source.tier !== 'string' || source.tier === '') {
+        throw new Error(`${source.id} needs tier`)
       }
     }
 
@@ -326,6 +337,18 @@ function assertHttps(value) {
   if (url.protocol !== 'https:') {
     throw new Error(`source is not HTTPS: ${value}`)
   }
+}
+
+/**
+ * Tier field for a manifest row.
+ * An untiered role keeps the key out, so no undefined or null reaches JSON.
+ */
+function tierField(role, tier) {
+  if (!TIERED_ROLES.has(role) || typeof tier !== 'string' || tier === '') {
+    return {}
+  }
+
+  return { tier }
 }
 
 /**
@@ -580,7 +603,7 @@ export async function packageModel(params) {
     manifest: {
       id: source.id,
       role: source.role,
-      tier: source.tier,
+      ...tierField(source.role, source.tier),
       revision: source.revision,
       source: { repo: source.repo, commit: source.commit },
       archive: archiveName,
@@ -687,7 +710,7 @@ function manifestFromAsset(params) {
   return {
     id: source.id,
     role: source.role,
-    tier: source.tier,
+    ...tierField(source.role, source.tier),
     revision: source.revision,
     source: { repo: source.repo, commit: source.commit },
     archive: asset.name,
@@ -818,8 +841,10 @@ export async function writeReleaseNote(params) {
   ]
 
   for (const model of models) {
+    const tier = model.tier ?? '-'
+
     lines.push(
-      `| ${model.id} | ${model.revision} | ${model.tier} | ${model.role} | ${model.archive} ${formatSize(model.bytes)} | ${model.license} |`,
+      `| ${model.id} | ${model.revision} | ${tier} | ${model.role} | ${model.archive} ${formatSize(model.bytes)} | ${model.license} |`,
     )
   }
 
@@ -951,7 +976,7 @@ export function buildAppManifest(params) {
     rows.push({
       id: model.id,
       role: model.role,
-      tier: model.tier,
+      ...tierField(model.role, model.tier),
       archiveUrl: `https://github.com/${repo}/releases/download/${tag}/${model.archive}`,
       archiveBytes: model.bytes,
       archiveSha256: model.sha256,
@@ -988,15 +1013,17 @@ async function emitAppManifest(params) {
 
 function listSources(sources) {
   for (const source of sources) {
+    const tier = source.tier ?? '-'
+
     if (!source.resolved) {
-      console.log(`[models] ${source.id} ${source.role} ${source.tier} unresolved, skipped`)
+      console.log(`[models] ${source.id} ${source.role} ${tier} unresolved, skipped`)
       continue
     }
 
     const total = source.files.reduce((sum, file) => sum + file.bytes, 0)
 
     console.log(
-      `[models] ${source.id} ${source.role} ${source.tier} ${source.files.length} file(s) ${total} bytes ${source.repo}@${source.revision}`,
+      `[models] ${source.id} ${source.role} ${tier} ${source.files.length} file(s) ${total} bytes ${source.repo}@${source.revision}`,
     )
   }
 }
