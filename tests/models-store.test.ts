@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { type BuiltinModel, MODEL_DOWNLOAD_HOSTS } from '@/core/models/model-schema'
+import { MODEL_TIER_IDS_BY_ROLE } from '@/core/models/model-types'
 import { findBuiltinModel, listBuiltinModels } from '@/server/models/manifest'
 import type * as StoreModule from '@/server/models/store'
 
@@ -37,7 +38,7 @@ afterAll(async () => {
 })
 
 describe('built-in model manifest', () => {
-  it('lists the eight published archives', () => {
+  it('lists the fifteen published archives', () => {
     const models = listBuiltinModels()
 
     expect(
@@ -46,13 +47,20 @@ describe('built-in model manifest', () => {
       }),
     ).toEqual([
       'birefnet-lite',
+      'ddcolor-tiny',
       'depth-anything-v2-small',
+      'gfpgan-1-4',
       'isnet-general-use',
+      'lama-fp32',
+      'migan-512',
+      'nafnet-sidd',
       'realesr-anime6b',
       'realesr-x4v3',
+      'rife-4',
       'sam2-base',
       'sam2-tiny',
       'u2net',
+      'yunet',
     ])
 
     expect(findBuiltinModel('missing-model')).toBeUndefined()
@@ -67,10 +75,13 @@ describe('built-in model manifest', () => {
       expect(model.archiveBytes).toBeGreaterThan(0)
       expect(model.license).not.toBe('')
       expect(model.minFreeMemoryMb).toBeGreaterThan(0)
-      expect(['upscale', 'matting', 'segment', 'depth']).toContain(model.role)
 
-      if (model.role !== 'depth') {
-        expect(['fast', 'balanced', 'anime', 'quality']).toContain(model.tier)
+      const tierIds = MODEL_TIER_IDS_BY_ROLE[model.role]
+
+      if (tierIds.length === 0) {
+        expect(model.tier).toBeUndefined()
+      } else {
+        expect(tierIds).toContain(model.tier)
       }
     }
   })

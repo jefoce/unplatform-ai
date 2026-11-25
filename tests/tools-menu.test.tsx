@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type MenuActions, menuEntries } from '@/features/history/actions/menu-entries'
-import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
 
 function actions(): MenuActions {
@@ -25,6 +25,29 @@ function actions(): MenuActions {
 }
 
 afterEach(cleanup)
+
+describe('tool menu source list', () => {
+  it('keeps the four round 6 tools in their media source list', () => {
+    const imageKinds = toolMenuItems({ isVideo: false }).map((item) => {
+      return item.kind
+    })
+
+    const videoKinds = toolMenuItems({ isVideo: true }).map((item) => {
+      return item.kind
+    })
+
+    expect(imageKinds).toEqual([
+      'upscale',
+      'remove_background',
+      'clean_up',
+      'restore',
+      'blur_background',
+      'mask',
+    ])
+
+    expect(videoKinds).toEqual(['upscale', 'remove_background', 'smooth_motion'])
+  })
+})
 
 describe('ToolsMenu', () => {
   it('offers only upscale, background removal and smooth motion for video', () => {

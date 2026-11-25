@@ -23,9 +23,32 @@ const TOOL_MODEL_ROLES = ['upscale', 'matting', 'segment'] as const
 
 export type ToolModelRole = (typeof TOOL_MODEL_ROLES)[number]
 
-export const MODEL_TIERS = ['fast', 'balanced', 'anime', 'quality'] as const
+export const MODEL_TIERS = [
+  'fast',
+  'balanced',
+  'anime',
+  'quality',
+  'faces',
+  'denoise',
+  'colorize',
+] as const
 
 export type ModelTier = (typeof MODEL_TIERS)[number]
+
+/**
+ * Tier ids each role accepts, in menu order.
+ * A role with no tiers runs one model.
+ */
+export const MODEL_TIER_IDS_BY_ROLE: Record<ModelRole, readonly ModelTier[]> = {
+  upscale: ['fast', 'quality', 'anime'],
+  matting: ['fast', 'balanced', 'quality'],
+  segment: ['fast', 'balanced'],
+  clean_up: ['fast', 'quality'],
+  restore: ['faces', 'denoise', 'colorize'],
+  face_detect: [],
+  depth: [],
+  interpolate: [],
+}
 
 export const DEPTH_MODES = ['inverse', 'metric'] as const
 

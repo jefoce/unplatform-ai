@@ -10,10 +10,21 @@ const MODEL_TIER_LABELS: Record<ModelTier, string> = {
   balanced: 'Balanced',
   anime: 'Anime',
   quality: 'Quality',
+  faces: 'Faces',
+  denoise: 'Denoise',
+  colorize: 'Colorize',
 }
 
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.
-const TIER_RANK: Record<ModelTier, number> = { fast: 0, balanced: 1, quality: 2, anime: 3 }
+const TIER_RANK: Record<ModelTier, number> = {
+  fast: 0,
+  balanced: 1,
+  quality: 2,
+  anime: 3,
+  faces: 4,
+  denoise: 5,
+  colorize: 6,
+}
 
 /**
  * Stable radio value for one availability entry.

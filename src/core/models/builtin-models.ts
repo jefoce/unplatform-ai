@@ -23,6 +23,18 @@ export const BUILTIN_MODELS = [
     mattingKernel: 'lanczos3',
   },
   {
+    id: 'ddcolor-tiny',
+    role: 'restore',
+    tier: 'colorize',
+    // edgetools/ddcolor at 4755ae9
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/ddcolor-tiny-4755ae9.tar.zst',
+    archiveBytes: 101_079_826,
+    archiveSha256: 'd91458efa79ac054cb0abfe6310d7ce7019d16c3102eb36882ad41d28ca7ac72',
+    license: 'apache-2.0',
+    minFreeMemoryMb: 2048,
+  },
+  {
     id: 'depth-anything-v2-small',
     role: 'depth',
     archiveUrl:
@@ -34,6 +46,18 @@ export const BUILTIN_MODELS = [
     // onnx-community/depth-anything-v2-small reports inverse depth, so near is high.
     // https://huggingface.co/onnx-community/depth-anything-v2-small
     depthMode: 'inverse',
+  },
+  {
+    id: 'gfpgan-1-4',
+    role: 'restore',
+    tier: 'faces',
+    // neurobytemind/GFPGANv1.4.onnx at e3fd467
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/gfpgan-1-4-e3fd467.tar.zst',
+    archiveBytes: 314_698_471,
+    archiveSha256: 'a999a58db3fdd0de4a1e2b1053d5eae4685d4fb2c7678c36ad934f37f81457d5',
+    license: 'apache-2.0',
+    minFreeMemoryMb: 3072,
   },
   {
     id: 'isnet-general-use',
@@ -50,6 +74,42 @@ export const BUILTIN_MODELS = [
     // https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
     mattingFit: 'stretch',
     mattingKernel: 'lanczos3',
+  },
+  {
+    id: 'lama-fp32',
+    role: 'clean_up',
+    tier: 'quality',
+    // Carve/LaMa-ONNX at c3c0c9e
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/lama-fp32-c3c0c9e.tar.zst',
+    archiveBytes: 189_677_926,
+    archiveSha256: '7af3db3fd96310846dc52f4c13d6c2972060c30f7f54eeace72d5258d352d0cd',
+    license: 'apache-2.0',
+    minFreeMemoryMb: 2048,
+  },
+  {
+    id: 'migan-512',
+    role: 'clean_up',
+    tier: 'fast',
+    // edgetools/migan at 9d6739f
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/migan-512-9d6739f.tar.zst',
+    archiveBytes: 24_520_467,
+    archiveSha256: '3692a745ea16444ca4c350001f1b5a65e108f302ad6971ac651c6de4247f3b3a',
+    license: 'mit',
+    minFreeMemoryMb: 1024,
+  },
+  {
+    id: 'nafnet-sidd',
+    role: 'restore',
+    tier: 'denoise',
+    // mlboydaisuke/NAFNet-SIDD-width32-OpenVINO at ccea658
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/nafnet-sidd-ccea658.tar.zst',
+    archiveBytes: 58_856_191,
+    archiveSha256: 'da77cb22c36598f7eedae0ec77f8933c21908738a3a117bb0df3f23e1eb23669',
+    license: 'mit',
+    minFreeMemoryMb: 2048,
   },
   {
     id: 'realesr-anime6b',
@@ -71,6 +131,17 @@ export const BUILTIN_MODELS = [
     archiveBytes: 4_535_029,
     archiveSha256: '1ca861192fd7d651906e6d8fc03c6c513084e8914063ef481fae38e96c238598',
     license: 'BSD-3-Clause',
+    minFreeMemoryMb: 2048,
+  },
+  {
+    id: 'rife-4',
+    role: 'interpolate',
+    // FuryTMP/RIFE_v4.9 at d30537a
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/rife-4-d30537a.tar.zst',
+    archiveBytes: 19_777_746,
+    archiveSha256: 'bd6f00a271d97e929b053c597c668f302f7ddeea5e9ac1c20843b3045c861166',
+    license: 'mit',
     minFreeMemoryMb: 2048,
   },
   {
@@ -110,5 +181,16 @@ export const BUILTIN_MODELS = [
     // https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
     mattingFit: 'stretch',
     mattingKernel: 'lanczos3',
+  },
+  {
+    id: 'yunet',
+    role: 'face_detect',
+    // pollen-robotics/face_detection_yunet_2023mar at cae5105
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/yunet-cae5105.tar.zst',
+    archiveBytes: 205_654,
+    archiveSha256: '6db0ddd025b6116ad1cc0566eb383e0ee3bb66a1d26ce431c24fa95b4b6ec7a6',
+    license: 'mit',
+    minFreeMemoryMb: 512,
   },
 ] satisfies readonly BuiltinModel[]

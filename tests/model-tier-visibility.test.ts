@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+
+import { MODEL_TIER_IDS_BY_ROLE, type ModelRole } from '@/core/models/model-types'
+import { findBuiltinModel } from '@/server/models/manifest'
+
+const UNTIERED_ROLES: ModelRole[] = ['face_detect', 'depth', 'interpolate']
+
+describe('model tier visibility', () => {
+  it('lists the tier ids each role shows', () => {
+    expect(MODEL_TIER_IDS_BY_ROLE.upscale).toEqual(['fast', 'quality', 'anime'])
+    expect(MODEL_TIER_IDS_BY_ROLE.matting).toEqual(['fast', 'balanced', 'quality'])
+    expect(MODEL_TIER_IDS_BY_ROLE.segment).toEqual(['fast', 'balanced'])
+    expect(MODEL_TIER_IDS_BY_ROLE.restore).toEqual(['faces', 'denoise', 'colorize'])
+    expect(MODEL_TIER_IDS_BY_ROLE.clean_up).toEqual(['fast', 'quality'])
+
+    for (const role of UNTIERED_ROLES) {
+      expect(MODEL_TIER_IDS_BY_ROLE[role]).toEqual([])
+    }
+  })
+
+  it('finds the built-in model behind each round 6 tool', () => {
+    const models = [
+      { id: 'migan-512', role: 'clean_up' },
+      { id: 'lama-fp32', role: 'clean_up' },
+      { id: 'gfpgan-1-4', role: 'restore' },
+      { id: 'nafnet-sidd', role: 'restore' },
+      { id: 'ddcolor-tiny', role: 'restore' },
+      { id: 'yunet', role: 'face_detect' },
+      { id: 'depth-anything-v2-small', role: 'depth' },
+      { id: 'rife-4', role: 'interpolate' },
+    ]
+
+    for (const entry of models) {
+      expect(findBuiltinModel(entry.id)?.role).toBe(entry.role)
+    }
+  })
+})

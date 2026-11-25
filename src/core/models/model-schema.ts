@@ -7,6 +7,7 @@ import {
   MATTING_KERNELS,
   MATTING_NORMALIZATIONS,
   MODEL_ROLES,
+  MODEL_TIER_IDS_BY_ROLE,
   MODEL_TIERS,
   type ModelLicense,
   type ModelTier,
@@ -42,6 +43,7 @@ export const BuiltinModelSchema = z
   })
   .superRefine((model, ctx) => {
     const archiveUrl = parseUrl(model.archiveUrl)
+    const tierIds = MODEL_TIER_IDS_BY_ROLE[model.role]
 
     if (
       isNil(archiveUrl) ||
@@ -53,6 +55,26 @@ export const BuiltinModelSchema = z
         code: 'custom',
         path: ['archiveUrl'],
         message: 'Archive URL must be an HTTPS .tar.zst on an allowed download host',
+      })
+    }
+
+    if (tierIds.length === 0) {
+      if (!isNil(model.tier)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['tier'],
+          message: `${model.role} has no tier`,
+        })
+      }
+
+      return
+    }
+
+    if (isNil(model.tier) || !tierIds.includes(model.tier)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['tier'],
+        message: `${model.role} needs one of ${tierIds.join(', ')}`,
       })
     }
   })
