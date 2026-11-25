@@ -126,10 +126,7 @@ pub async fn boot(app: &AppHandle<Wry>) -> Result<(), String> {
     let parent_secret = random_token()?;
     let boot_nonce = random_token()?;
     *app.state::<State>().parent_secret.lock().unwrap() = Some(parent_secret);
-    let resource_dir = app
-        .path()
-        .resource_dir()
-        .map_err(|error| format!("resolve resource dir: {error}"))?;
+    let resource_dir = resolve_resource_dir(app)?;
     let bundled_server = resource_dir.join("server.tar.zst");
     if !bundled_server.exists() {
         return Err("Missing bundled server archive. Run pnpm desktop:prepare first.".to_string());
@@ -629,6 +626,26 @@ fn is_current(runtime: &Path, build_id: &str) -> bool {
     fs::read_to_string(runtime.join(BUILD_STAMP))
         .map(|stamp| stamp.trim() == build_id)
         .unwrap_or(false)
+}
+
+/// Resource dir from Tauri, else a sibling `Resources` or the executable dir.
+fn resolve_resource_dir(app: &AppHandle<Wry>) -> Result<PathBuf, String> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(dir) = app.path().resource_dir() {
+        candidates.push(dir);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("../Resources"));
+            candidates.push(dir.to_path_buf());
+        }
+    }
+    for dir in candidates {
+        if dir.join("server.tar.zst").exists() {
+            return Ok(dir);
+        }
+    }
+    Err("resolve resource dir: unknown path".to_string())
 }
 
 /// The build id prepared beside the archive, from `.next/BUILD_ID`.
