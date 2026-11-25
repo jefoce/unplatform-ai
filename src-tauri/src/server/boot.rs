@@ -427,13 +427,11 @@ fn enable_linux_gpu(window: &WebviewWindow<Wry>) {
     }
 }
 
-/// Env names a release sidecar never receives.
-const MOCK_ENV_NAMES: [&str; 4] = [
-    "OPENROUTER_MOCK",
-    "REMOTE_MOCK",
-    "CUSTOM_ENDPOINT_MOCK",
-    "E2E",
-];
+/// Suffix on every mock switch, including the tool mocks, so new ones need no list entry.
+const MOCK_ENV_SUFFIX: &str = "_MOCK";
+
+/// Prefix on every e2e switch.
+const E2E_ENV_PREFIX: &str = "E2E";
 
 /// Secrets a release sidecar never inherits, so a debug override cannot leak out.
 const SECRET_ENV_NAMES: [&str; 2] = ["APP_TOKEN", "STORAGE_ROOT"];
@@ -454,8 +452,8 @@ where
         let name = name.as_ref().to_str().unwrap_or_default();
 
         !SECRET_ENV_NAMES.contains(&name)
-            && !MOCK_ENV_NAMES.contains(&name)
-            && !name.starts_with("E2E_")
+            && !name.ends_with(MOCK_ENV_SUFFIX)
+            && !name.starts_with(E2E_ENV_PREFIX)
     })
     .collect()
 }
@@ -996,6 +994,27 @@ mod tests {
         );
 
         assert_eq!(envs, vec![("PATH", "/usr/bin")]);
+    }
+
+    #[test]
+    fn strips_every_tool_mock_from_a_release_sidecar() {
+        let mocks = [
+            "UPSCALE_MOCK",
+            "MATTING_MOCK",
+            "VIDEO_TOOL_MOCK",
+            "SEGMENT_MOCK",
+            "RESTORE_MOCK",
+            "SMOOTH_MOTION_MOCK",
+            "CLEAN_UP_MOCK",
+            "BLUR_MOCK",
+        ];
+        let envs = sidecar_env(
+            mocks.iter().map(|name| (*name, "1")).collect::<Vec<_>>(),
+            true,
+            true,
+        );
+
+        assert!(envs.is_empty());
     }
 
     #[test]
