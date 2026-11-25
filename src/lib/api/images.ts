@@ -1,4 +1,4 @@
-import type { ExportResult } from '@/core/api/export'
+import type { ExportImageResult, ExportResult } from '@/core/api/export'
 import type { ImageBatchBody, ImageListResult, ImageSubmitBody } from '@/core/api/image'
 import type { BatchResult } from '@/core/api/video'
 import type { PriceQuote } from '@/core/pricing/types'
@@ -85,11 +85,9 @@ interface ExportImageParams {
   path: string
 }
 
-interface ExportImageResult {
-  path: string
-}
-
-/** Desktop: copies one saved image output to a path the save dialog returned. */
+/**
+ * Desktop: copies one saved image output to a path the save dialog returned.
+ */
 export function exportImage(params: ExportImageParams): Promise<ExportImageResult> {
   const { recordId, outputId, path } = params
 

@@ -1,4 +1,6 @@
 import type {
+  CleanUpResult,
+  SaveMaskSetResult,
   ToolAvailableQuery,
   ToolCreateBody,
   ToolSegmentBody,
@@ -52,19 +54,11 @@ export interface SaveMaskSetParams {
   masks: string[]
 }
 
-export interface SaveMaskSetResult {
-  maskRefs: string[]
-}
-
 /**
  * Attaches the mask set to its version without creating another version.
  */
 export function saveMaskSet(params: SaveMaskSetParams): Promise<SaveMaskSetResult> {
   return apiPost<SaveMaskSetResult>('/api/tools/mask', params)
-}
-
-export interface CleanUpResult {
-  versionId: string
 }
 
 /**

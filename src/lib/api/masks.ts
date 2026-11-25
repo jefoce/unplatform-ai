@@ -1,8 +1,5 @@
+import type { MaskFilesResult } from '@/core/api/masks'
 import { apiDelete, ApiError, apiPost } from '@/lib/fetcher'
-
-interface MaskFilesResult {
-  ids: string[]
-}
 
 /**
  * Saves the editor mask PNGs and returns the stored ids.
