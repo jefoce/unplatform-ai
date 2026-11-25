@@ -4,6 +4,7 @@ import { Worker } from 'node:worker_threads'
 
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
+import { rgbBytes } from '../onnx/tensors.mjs'
 import type { SmoothImage } from './smooth-frames'
 
 // Practical-RIFE pads to a multiple of 32 and feeds unit scale.
@@ -26,18 +27,6 @@ export interface RifeEngineParams {
 
 function spawnSessionWorker(): Worker {
   return new Worker(new URL('./session-worker.mjs', import.meta.url))
-}
-
-function rgbBytes(image: SmoothImage): Uint8Array {
-  const out = new Uint8Array(image.width * image.height * 3)
-
-  for (let index = 0; index < image.width * image.height; index += 1) {
-    out[index * 3] = image.data[index * 4] ?? 0
-    out[index * 3 + 1] = image.data[index * 4 + 1] ?? 0
-    out[index * 3 + 2] = image.data[index * 4 + 2] ?? 0
-  }
-
-  return out
 }
 
 function toImage(output: InferOutput): SmoothImage {

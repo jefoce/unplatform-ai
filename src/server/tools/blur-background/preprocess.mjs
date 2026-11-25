@@ -1,6 +1,7 @@
 // @ts-check
-import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
+
+import { toTensor } from '../onnx/tensors.mjs'
 
 const IMAGENET_MEAN = [0.485, 0.456, 0.406]
 const IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -44,19 +45,6 @@ const DEPTH_OUTPUT_NAME = 'predicted_depth'
  * @property {readonly number[]} mean
  * @property {readonly number[]} std
  */
-
-export function executionProviders() {
-  return []
-}
-
-/**
- * @param {Float32Array} data
- * @param {readonly number[]} dims
- * @returns {import('onnxruntime-node').Tensor}
- */
-function toTensor(data, dims) {
-  return new ort.Tensor('float32', data, dims)
-}
 
 /**
  * Resizes inside the square the model expects, both sides a multiple of 14.

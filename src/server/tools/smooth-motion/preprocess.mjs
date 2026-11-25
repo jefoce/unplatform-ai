@@ -14,9 +14,6 @@ import * as ort from 'onnxruntime-node'
  * @property {number} [multipleOf]
  */
 
-export function executionProviders() {
-  return []
-}
 
 /**
  * @param {number} value

@@ -21,9 +21,6 @@
 
 import * as ort from 'onnxruntime-node'
 
-export function executionProviders() {
-  return []
-}
 
 /**
  * @param {import('onnxruntime-node').Tensor} output

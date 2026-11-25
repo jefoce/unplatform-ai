@@ -3,6 +3,7 @@ import 'server-only'
 import { featherMask, growMask } from '@/core/tools/mask/mask-ops'
 
 import sharp, { sharpQueue } from '../../media/sharp'
+import { clampByte } from '../onnx/tensors.mjs'
 import type { CleanUpCrop, RawImage } from './geometry'
 
 /**
@@ -30,10 +31,6 @@ function indexes(length: number): number[] {
   return Array.from({ length }, (_value, index) => {
     return index
   })
-}
-
-function clampByte(value: number): number {
-  return Math.max(0, Math.min(255, Math.round(value)))
 }
 
 interface PasteParams {

@@ -6,6 +6,7 @@ import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
+import { rgbBytes } from '../onnx/tensors.mjs'
 import type { AbPlane, ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
 import type { DetectedFace, FaceDetector, FaceGenerator } from './faces'
@@ -31,18 +32,6 @@ function register(params: RestoreExecutorParams): string {
       return createInferClient({ spawn: workerSpawn, tool: 'restore', modelPath })
     },
   })
-}
-
-function rgbBytes(image: RgbaImage): Uint8Array {
-  const out = new Uint8Array(image.width * image.height * 3)
-
-  for (let index = 0; index < image.width * image.height; index += 1) {
-    out[index * 3] = image.data[index * 4] ?? 0
-    out[index * 3 + 1] = image.data[index * 4 + 1] ?? 0
-    out[index * 3 + 2] = image.data[index * 4 + 2] ?? 0
-  }
-
-  return out
 }
 
 function toRgba(output: InferOutput): RgbaImage {
