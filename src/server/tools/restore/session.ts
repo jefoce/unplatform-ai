@@ -192,26 +192,59 @@ function decodeFace(params: DecodeFaceParams): DetectedFace {
   }
 }
 
+const FACE_DETECT_SIDE_PX = 640
+
+interface FaceScale {
+  x: number
+  y: number
+}
+
+function scaledFace(face: DetectedFace, scale: FaceScale): DetectedFace {
+  return {
+    box: {
+      x: face.box.x * scale.x,
+      y: face.box.y * scale.y,
+      width: face.box.width * scale.x,
+      height: face.box.height * scale.y,
+    },
+    landmarks: face.landmarks.map((point) => {
+      return { x: point.x * scale.x, y: point.y * scale.y }
+    }),
+  }
+}
+
 export function createFaceDetector(params: RestoreExecutorParams): FaceDetector {
   const modelId = register(params)
 
   return {
     async detect(image) {
       return withModel(modelId, async (client: InferClient) => {
+        const square = await resizeRgba({
+          image,
+          width: FACE_DETECT_SIDE_PX,
+          height: FACE_DETECT_SIDE_PX,
+        })
+
         const output = await client.run({
           kind: 'yunet',
-          width: image.width,
-          height: image.height,
-          data: rgbBytes(image),
-          size: 640,
+          width: FACE_DETECT_SIDE_PX,
+          height: FACE_DETECT_SIDE_PX,
+          data: rgbBytes(square),
+          size: FACE_DETECT_SIDE_PX,
         })
 
         const data = new Float32Array(output.data)
         const count = output.height
+
+        const scale = {
+          x: image.width / FACE_DETECT_SIDE_PX,
+          y: image.height / FACE_DETECT_SIDE_PX,
+        }
+
         const faces: DetectedFace[] = []
 
         for (let index = 0; index < count; index += 1) {
-          faces.push(decodeFace({ data, index }))
+          faces.push(scaledFace(decodeFace({ data, index }), scale))
         }
 
         return faces

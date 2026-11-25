@@ -46,6 +46,7 @@ export interface ModelPool {
   acquire<TClient = InferClient>(modelId: string): Promise<ModelPoolEntry<TClient>>
   release(modelId: string): void
   stats(): ModelPoolStats
+  close(): void
 }
 
 /**
@@ -296,7 +297,15 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     return { loaded: loaded.size, busy, estimatedMb }
   }
 
-  return { register, acquire, release, stats }
+  function close(): void {
+    for (const entry of [...loaded.values()]) {
+      loaded.delete(entry.modelId)
+      clearIdle(entry)
+      void entry.worker.terminate()
+    }
+  }
+
+  return { register, acquire, release, stats, close }
 }
 
 export const modelPool = createModelPool()
