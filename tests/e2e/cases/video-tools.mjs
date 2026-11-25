@@ -154,6 +154,14 @@ async function runTool(driver, params) {
     WAIT_MS,
     `the ${label} panel`,
   )
+  await driver.waitFor(
+    `(() => {
+      const button = document.querySelector(${JSON.stringify(`${panel} ${runSelector}`)})
+      return button !== null && button.disabled === false
+    })()`,
+    WAIT_MS,
+    `the ${label} run button`,
+  )
   await driver.click(`${panel} ${runSelector}`)
 
   if (closeOnRun) {
