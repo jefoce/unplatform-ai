@@ -344,31 +344,6 @@ body {
 
 /* status:start */
 
-@utility glow {
-  background: radial-gradient(120% 70% at 50% -10%, var(--glow) 0%, transparent 60%);
-}
-@utility glow-accent {
-  --glow: rgb(168 255 62 / 0.22);
-  animation: glow-breathe 3.2s ease-in-out infinite;
-}
-@utility glow-gray {
-  --glow: rgb(255 255 255 / 0.07);
-  animation: glow-breathe 4.8s ease-in-out infinite;
-}
-@utility glow-red {
-  --glow: rgb(255 90 95 / 0.16);
-}
-@keyframes glow-breathe {
-  0%,
-  100% {
-    opacity: 0.65;
-    transform: translateY(-4%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(0) scale(1.06);
-  }
-}
 @utility grace-fade {
   animation: grace-fade 10s linear forwards;
 }
@@ -388,7 +363,7 @@ body {
   display: none;
 }
 
-/* Pending card effect: centered glow and a thin conic ring behind the status. */
+/* Pending card effect: centered glow and soft conic rings in the status tone. */
 @utility pending-effect {
   position: absolute;
   inset: 0;
@@ -397,17 +372,18 @@ body {
   pointer-events: none;
 }
 
+@utility pending-tone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+
 @utility pending-glow {
   position: absolute;
   inset: 0;
   pointer-events: none;
   will-change: transform, opacity;
-  opacity: 0.45;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--color-accent) 35%, transparent) 0%,
-    transparent 60%
-  );
 }
 
 @utility pending-ring {
@@ -415,20 +391,104 @@ body {
   inset: 0;
   pointer-events: none;
   will-change: transform;
+}
+
+@utility pending-halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0.35;
+}
+
+.pending-tone[data-tone='accent'] .pending-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--status-active) 32%, transparent) 0%,
+    transparent 60%
+  );
+  animation: pending-breathe 2.4s ease-in-out infinite alternate;
+}
+
+.pending-tone[data-tone='gray'] .pending-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--status-waiting) 18%, transparent) 0%,
+    transparent 60%
+  );
+  animation: pending-breathe 3.6s ease-in-out infinite alternate;
+}
+
+.pending-tone[data-tone='red'] .pending-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--status-failed) 22%, transparent) 0%,
+    transparent 60%
+  );
+  animation: none;
+}
+
+.pending-tone[data-tone='accent'] :is(.pending-ring, .pending-halo) {
   background: conic-gradient(from 0deg, var(--accent-ring-stops));
+}
+
+.pending-tone[data-tone='gray'] :is(.pending-ring, .pending-halo) {
+  background: conic-gradient(from 0deg, var(--status-waiting), #f9f8fa, var(--status-waiting));
+}
+
+.pending-tone[data-tone='gray'] .pending-ring {
+  opacity: 0.5;
+}
+
+/* Soft band mask. The mask is static and only the layer rotates. */
+.pending-ring {
   -webkit-mask-image: radial-gradient(
     circle closest-side at center,
-    transparent calc(60% - 0.75px),
+    transparent calc(60% - 7px),
+    #0006 calc(60% - 4.5px),
+    #000c calc(60% - 2.5px),
     #000 calc(60% - 0.75px),
     #000 calc(60% + 0.75px),
-    transparent calc(60% + 0.75px)
+    #000c calc(60% + 2.5px),
+    #0006 calc(60% + 4.5px),
+    transparent calc(60% + 7px)
   );
   mask-image: radial-gradient(
     circle closest-side at center,
-    transparent calc(60% - 0.75px),
+    transparent calc(60% - 7px),
+    #0006 calc(60% - 4.5px),
+    #000c calc(60% - 2.5px),
     #000 calc(60% - 0.75px),
     #000 calc(60% + 0.75px),
-    transparent calc(60% + 0.75px)
+    #000c calc(60% + 2.5px),
+    #0006 calc(60% + 4.5px),
+    transparent calc(60% + 7px)
+  );
+}
+
+/* Wider, fainter copy of the soft band. */
+.pending-halo {
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 14px),
+    #0006 calc(60% - 9px),
+    #000c calc(60% - 5px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    #000c calc(60% + 5px),
+    #0006 calc(60% + 9px),
+    transparent calc(60% + 14px)
+  );
+  mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 14px),
+    #0006 calc(60% - 9px),
+    #000c calc(60% - 5px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    #000c calc(60% + 5px),
+    #0006 calc(60% + 9px),
+    transparent calc(60% + 14px)
   );
 }
 
@@ -449,16 +509,16 @@ body {
   }
 }
 
-:root[data-glass='off'] .pending-ring {
+:root[data-glass='off'] :is(.pending-ring, .pending-halo) {
   display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pending-glow {
-    animation: pending-breathe 2.4s ease-in-out infinite alternate;
-  }
-  .pending-ring {
+  .pending-tone[data-tone='accent'] :is(.pending-ring, .pending-halo) {
     animation: pending-ring-spin 6s linear infinite;
+  }
+  .pending-tone[data-tone='gray'] :is(.pending-ring, .pending-halo) {
+    animation: pending-ring-spin 10s linear infinite;
   }
 }
 

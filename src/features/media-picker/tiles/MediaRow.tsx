@@ -12,7 +12,7 @@ interface MediaRowProps {
   items: UploadItem[]
   previewIndex: number
   actions: PreviewActions
-  slotNumber?: number
+  selectionNumber?: number
   isSelected: boolean
   disabledReason?: string
   onSelect: (item: UploadItem) => void
@@ -21,7 +21,7 @@ interface MediaRowProps {
 
 /** Upload grid row bridging selection state to the media tile. */
 export function MediaRow(props: MediaRowProps) {
-  const { item, items, previewIndex, actions, slotNumber, isSelected, disabledReason } = props
+  const { item, items, previewIndex, actions, selectionNumber, isSelected, disabledReason } = props
   const isDisabled = !isSelected && !isNil(disabledReason)
 
   const handlePreview = () => {
@@ -43,7 +43,7 @@ export function MediaRow(props: MediaRowProps) {
       item={item}
       mediaRef={`uploads/${item.id}`}
       selected={isSelected}
-      slotNumber={slotNumber}
+      selectionNumber={selectionNumber}
       disabled={isDisabled}
       disabledReason={disabledReason}
       missing={item.missing}

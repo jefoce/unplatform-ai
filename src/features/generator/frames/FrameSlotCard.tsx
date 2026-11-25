@@ -20,7 +20,9 @@ interface FrameSlotCardProps {
   onRemove: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-/** Visual frame slot with preview, replace and remove controls. */
+/**
+ * Visual frame slot with preview, replace and remove controls.
+ */
 export function FrameSlotCard(props: FrameSlotCardProps) {
   const { label, upload, hasFrame, isBroken, isPreviewable, isDisabled } = props
   const previewLabel = isPreviewable ? `Preview ${label.toLowerCase()}` : label
@@ -30,7 +32,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
       data-keep-panels
       className={cn(
         'group relative h-34 w-full rounded-2xl border border-line glass-control p-2',
-        isDisabled && 'pointer-events-none opacity-50',
+        isDisabled && 'opacity-50',
       )}
     >
       <div className="relative size-full overflow-hidden rounded-sm">
@@ -74,7 +76,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           <>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2">
               <span className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-fg-2 mix-blend-luminosity shadow-[0_128.852px_36.007px_rgba(0,0,0,0),0_82.429px_33.031px_rgba(0,0,0,0.01),0_46.422px_27.972px_rgba(0,0,0,0.05),0_20.533px_20.533px_rgba(0,0,0,0.09),0_5.059px_11.308px_rgba(0,0,0,0.1),inset_0_-0.298px_5.356px_rgba(185,185,185,0.35)]">
-                <ImageIcon size={16} />
+                <ImageIcon size={16} aria-hidden />
               </span>
               <span className="cursor-default text-sm font-medium text-fg-2">{label}</span>
             </div>
@@ -96,7 +98,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
             !isBroken && 'hidden group-hover:flex pointer-coarse:flex',
           )}
         >
-          <X size={12} />
+          <X size={12} aria-hidden />
         </button>
       )}
     </div>

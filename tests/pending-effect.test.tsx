@@ -35,10 +35,17 @@ afterEach(() => {
 describe('pending effect', () => {
   it('renders the glow and ring running on screen', () => {
     vi.stubGlobal('IntersectionObserver', TriggerObserver)
-    const { container } = render(<PendingEffect />)
+    const { container } = render(<PendingEffect tone="accent" />)
 
-    const glow = required(container.querySelector<HTMLElement>('.pending-glow'), 'glow')
-    const ring = required(container.querySelector<HTMLElement>('.pending-ring'), 'ring')
+    const glow = required(
+      container.querySelector<HTMLElement>('[data-tone="accent"] .pending-glow'),
+      'glow',
+    )
+
+    const ring = required(
+      container.querySelector<HTMLElement>('[data-tone="accent"] .pending-ring'),
+      'ring',
+    )
 
     expect(glow.style.animationPlayState).toBe('running')
     expect(ring.style.animationPlayState).toBe('running')
@@ -46,10 +53,17 @@ describe('pending effect', () => {
 
   it('pauses both layers off screen', () => {
     vi.stubGlobal('IntersectionObserver', TriggerObserver)
-    const { container } = render(<PendingEffect />)
+    const { container } = render(<PendingEffect tone="accent" />)
 
-    const glow = required(container.querySelector<HTMLElement>('.pending-glow'), 'glow')
-    const ring = required(container.querySelector<HTMLElement>('.pending-ring'), 'ring')
+    const glow = required(
+      container.querySelector<HTMLElement>('[data-tone="accent"] .pending-glow'),
+      'glow',
+    )
+
+    const ring = required(
+      container.querySelector<HTMLElement>('[data-tone="accent"] .pending-ring'),
+      'ring',
+    )
 
     emit(false)
 
@@ -59,5 +73,13 @@ describe('pending effect', () => {
     emit(true)
 
     expect(glow.style.animationPlayState).toBe('running')
+  })
+
+  it('renders the failed tone without a ring', () => {
+    vi.stubGlobal('IntersectionObserver', TriggerObserver)
+    const { container } = render(<PendingEffect tone="red" />)
+
+    expect(container.querySelector('[data-tone="red"] .pending-glow')).not.toBeNull()
+    expect(container.querySelector('[data-tone="red"] .pending-ring')).toBeNull()
   })
 })

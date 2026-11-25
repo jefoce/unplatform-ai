@@ -1,0 +1,166 @@
+import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { createImageRecord } from '../lib/server.mjs'
+
+const TRACE_MS = 2_500
+
+const sleep = (ms) => {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function shoot(driver, name) {
+  const file = await driver.captureScreenshot(name)
+
+  console.log(`# screenshot ${file}`)
+}
+
+/**
+ * Injects one card per status tone and leaves them for the screenshot.
+ */
+async function showThreeTones(driver) {
+  await driver.evaluate(`(() => {
+    const host = document.createElement('div')
+    host.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;gap:24px;padding:24px;background:#0b0b0d'
+    for (const tone of ['accent', 'gray', 'red']) {
+      const card = document.createElement('div')
+      card.style.cssText = 'position:relative;width:320px;height:220px;border:1px solid #333;border-radius:16px;overflow:hidden'
+      const rings = tone === 'red' ? '' : '<div class="pending-halo"></div><div class="pending-ring"></div>'
+      card.innerHTML = '<div class="pending-effect" aria-hidden><div class="pending-tone opacity-100" data-tone="' + tone + '"><div class="pending-glow"></div>' + rings + '</div></div>'
+      host.append(card)
+    }
+    document.body.append(host)
+  })()`)
+  await sleep(400)
+}
+
+/**
+ * Layout, style recalc and paint counts for four pending effects over 2.5 s.
+ */
+async function traceEffects(driver) {
+  const events = []
+  const offData = driver.on('Tracing.dataCollected', (params) => {
+    events.push(...params.value)
+  })
+  const complete = new Promise((resolve) => {
+    const offComplete = driver.on('Tracing.tracingComplete', () => {
+      offComplete()
+      resolve()
+    })
+  })
+
+  await driver.send('Performance.enable')
+
+  const readMetrics = async () => {
+    const { metrics } = await driver.send('Performance.getMetrics')
+    const named = {}
+
+    for (const entry of metrics) {
+      named[entry.name] = entry.value
+    }
+
+    return named
+  }
+
+  const before = await readMetrics()
+
+  await driver.send('Tracing.start', {
+    categories: 'devtools.timeline',
+    transferMode: 'ReportEvents',
+  })
+  await sleep(TRACE_MS)
+  await driver.send('Tracing.end')
+  await complete
+  offData()
+
+  const after = await readMetrics()
+  const counts = {}
+
+  for (const event of events) {
+    counts[event.name] = (counts[event.name] ?? 0) + 1
+  }
+
+  return {
+    layoutCount: after.LayoutCount - before.LayoutCount,
+    recalcStyleCount: after.RecalcStyleCount - before.RecalcStyleCount,
+    paintCount: counts.Paint ?? 0,
+    prepaintCount: counts.PrePaint ?? 0,
+    taskDuration: Number((after.TaskDuration - before.TaskDuration).toFixed(3)),
+  }
+}
+
+async function round7Case(context) {
+  const { driver, server } = context
+
+  for (let index = 0; index < 4; index += 1) {
+    await createImageRecord(server, `e2e round 7 pending ${String(index)} ${String(Date.now())}`)
+  }
+
+  await openApp(context)
+  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.all('[data-pending-effect]').length >= 4`,
+    15_000,
+    'four pending effects',
+  )
+
+  const trace = await traceEffects(driver)
+
+  console.log(`# round7 trace ${JSON.stringify(trace)}`)
+
+  await shoot(driver, 'C1-history-toolbar-1440')
+  await shoot(driver, 'C5-count-stepper-1440')
+
+  await showThreeTones(driver)
+  await shoot(driver, 'F2-three-tones-1440')
+
+  await driver.evaluate(`(() => {
+    const host = [...document.body.children].find((node) => node.querySelector !== undefined && node.querySelector('.pending-effect') !== null && node.tagName === 'DIV' && node.style.position === 'fixed')
+    if (host !== undefined) host.remove()
+  })()`)
+
+  await gotoTab(driver, 'Video')
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-generator-panel] [aria-label="Start frame"]')`,
+    15_000,
+    'the frames tab',
+  )
+
+  await driver.clickText('Frames')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="End frame"]')`,
+    10_000,
+    'the end frame slot',
+  )
+
+  const focused = await driver.evaluate(`(() => {
+    const label = document.querySelector('[aria-label="End frame"]')
+    const trigger = label === null ? null : label.closest('[data-frame-slot-trigger]')
+    if (trigger === null) return false
+    trigger.focus()
+    return document.activeElement === trigger
+  })()`)
+
+  if (!focused) {
+    throw new Error('The end frame slot could not take focus')
+  }
+
+  await driver.waitFor(
+    `window.__e2e.exists('[role="tooltip"]')`,
+    10_000,
+    'the disabled frame reason tooltip',
+  )
+
+  await shoot(driver, 'C15-frame-slot-1440')
+}
+
+export const round7Cases = [
+  {
+    name: 'status/round7-ui',
+    run: round7Case,
+    fresh: true,
+  },
+]

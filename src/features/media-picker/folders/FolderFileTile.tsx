@@ -20,7 +20,7 @@ interface FolderFileTileProps {
   audioSrc: string
   isBroken: boolean
   isSelected: boolean
-  slotNumber?: number
+  selectionNumber?: number
   isDisabled: boolean
   isBusy: boolean
   disabledReason?: string
@@ -93,7 +93,7 @@ export function FolderFileTile(props: FolderFileTileProps) {
     audioSrc,
     isBroken,
     isSelected,
-    slotNumber,
+    selectionNumber,
     isDisabled,
     isBusy,
     disabledReason,
@@ -132,7 +132,12 @@ export function FolderFileTile(props: FolderFileTileProps) {
           onPreview={handlePreview}
         />
 
-        <MediaTileBadges isMissing={false} isLink isSelected={isSelected} slotNumber={slotNumber} />
+        <MediaTileBadges
+          isMissing={false}
+          isLink
+          isSelected={isSelected}
+          selectionNumber={selectionNumber}
+        />
 
         {isBusy && (
           <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/40">

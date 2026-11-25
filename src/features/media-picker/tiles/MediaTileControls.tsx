@@ -6,6 +6,8 @@ import type { MouseEvent } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { TILE_ICON_BUTTON_CLASSES } from './tile-classes'
+
 interface MediaTileControlsProps {
   label: string
   selectLabel?: string
@@ -57,7 +59,7 @@ export function MediaTileControls(props: MediaTileControlsProps) {
           type="button"
           onClick={handlePreviewClick}
           aria-label={`Preview ${label}`}
-          className="absolute top-1/2 left-1/2 z-20 flex size-10 -translate-1/2 items-center justify-center rounded-full glass-control text-fg opacity-0 transition group-hover:opacity-100 hover:bg-hover-strong focus-visible:opacity-100 pointer-coarse:opacity-100"
+          className="absolute top-1/2 left-1/2 z-20 flex size-10 -translate-1/2 items-center justify-center rounded-full glass-control text-fg opacity-0 transition-colors [--glass-control-tint:var(--glass-tint)] group-hover:opacity-100 hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <Maximize2 size={16} aria-hidden />
         </button>
@@ -69,7 +71,10 @@ export function MediaTileControls(props: MediaTileControlsProps) {
           onClick={handleDeleteClick}
           onMouseDown={handleDeleteMouseDown}
           aria-label="Delete upload"
-          className="absolute top-1 right-1 z-30 flex size-6 items-center justify-center rounded-full glass-control text-fg opacity-0 transition group-hover:opacity-100 hover:bg-hover-strong focus-visible:opacity-100 pointer-coarse:opacity-100"
+          className={cn(
+            TILE_ICON_BUTTON_CLASSES,
+            'absolute top-1 right-1 z-30 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100',
+          )}
         >
           <Trash2 size={14} aria-hidden />
         </button>

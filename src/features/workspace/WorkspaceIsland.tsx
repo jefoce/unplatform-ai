@@ -111,6 +111,7 @@ export function WorkspaceIsland() {
             {provider.isKeyMissing && (
               <span
                 data-key-missing
+                aria-hidden
                 className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger"
               />
             )}
@@ -118,14 +119,9 @@ export function WorkspaceIsland() {
           <CreditsBadge />
         </div>
       </div>
-      <div className={cn(SURFACE_CLASSES, 'gap-2')} data-landmark="island-view-controls">
-        <div
-          className="flex h-9 shrink-0 items-center gap-2 rounded-control bg-page-2 px-1"
-          data-landmark="island-zoom-view"
-        >
-          <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
-          <ViewToggle views={IMAGE_VIEWS} view={view} onViewChange={handleViewChange} />
-        </div>
+      <div className="flex items-center gap-2" data-landmark="island-view-controls">
+        <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
+        <ViewToggle views={IMAGE_VIEWS} view={view} onViewChange={handleViewChange} />
         <FilterPopover activeCount={countImageFilters(filters)}>
           <ImageFilterForm />
         </FilterPopover>

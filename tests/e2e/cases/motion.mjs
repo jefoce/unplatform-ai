@@ -165,7 +165,7 @@ async function reducedMotionKeepsAnimations(context) {
   )
 
   const hasGlowAnimation = await driver.evaluate(`(() => {
-    const glow = window.__e2e.bySelector('.glow-gray')
+    const glow = window.__e2e.bySelector('[data-tone="gray"] .pending-glow')
     if (glow === null) return false
     return glow.getAnimations().length > 0
   })()`)

@@ -4,8 +4,10 @@ import { isNil } from 'lodash-es'
 
 import type { EndpointOverviewEntry } from '@/core/api/endpoints'
 import { CATALOG_MISSING_REASON, type CatalogEntry, catalogEntryReason } from '@/core/catalog'
+import { isNonEmptyString } from '@/core/guards'
 import type { HistoryFacetKind } from '@/core/history-facets'
 import { isCustomPresetId } from '@/core/presets/custom'
+import type { SecretStatus } from '@/core/types'
 import { useSecrets } from '@/features/settings/use-secrets'
 import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
 import { useCatalog } from '@/lib/api/catalog'
@@ -57,7 +59,25 @@ function readyReason(params: ReasonParams): string | null {
   return null
 }
 
-/** True while the selected custom endpoint is still in its boot probe. */
+/**
+ * Keychain read failures replace the generic ready reason.
+ */
+function providerReason(
+  readyMessage: string | null,
+  status: SecretStatus | undefined,
+): string | null {
+  const loadError = status?.loadError
+
+  if (isNonEmptyString(loadError)) {
+    return loadError
+  }
+
+  return readyMessage
+}
+
+/**
+ * True while the selected custom endpoint is still in its boot probe.
+ */
 function isSelectedEndpointChecking(
   entry: CatalogEntry | null,
   endpoints: readonly EndpointOverviewEntry[],
@@ -91,12 +111,14 @@ export function useProviderReady(
   const isCustomId = !isNil(presetId) && isCustomPresetId(presetId)
   const isEndpointChecking = isSelectedEndpointChecking(entry, endpoints)
 
-  const reason = readyReason({
+  const readyMessage = readyReason({
     entry,
     isKeyMissing,
     isCustomId,
     isCatalogLoading: isLoading,
   })
+
+  const reason = providerReason(readyMessage, status)
 
   return { isEndpointChecking, isKeyMissing, isReady: isReady && isNil(reason), reason }
 }
