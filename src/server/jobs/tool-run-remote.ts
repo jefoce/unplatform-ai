@@ -11,7 +11,7 @@ import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { UpaiCreatedJobSchema, type UpaiJob, UpaiJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
-import type { ToolStatus } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -223,6 +223,10 @@ async function runJob(params: ToolJobParams): Promise<void> {
   }
 
   const saving = await updateTool(record.id, (current) => {
+    if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+      return null
+    }
+
     return {
       ...current,
       status: 'saving',
@@ -240,11 +244,17 @@ async function runJob(params: ToolJobParams): Promise<void> {
 async function completeMockMaskRun(record: ToolRecord): Promise<void> {
   const outputs = await mockMaskRunOutputs(record)
 
-  await updateTool(record.id, (current) => {
+  const saving = await updateTool(record.id, (current) => {
+    if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+      return null
+    }
+
     return { ...current, status: 'saving', progress: 100, outputs }
   })
 
-  await completeSaving(record.id)
+  if (!isNil(saving)) {
+    await completeSaving(record.id)
+  }
 }
 
 /**
@@ -277,7 +287,17 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
     return 'done'
   }
 
+  if (signal.aborted) {
+    await setStatus({ id, status: 'cancelled' })
+
+    return 'done'
+  }
+
   const running = await updateTool(id, (current) => {
+    if (signal.aborted || !isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+      return null
+    }
+
     return { ...current, status: 'running', error: undefined }
   })
 

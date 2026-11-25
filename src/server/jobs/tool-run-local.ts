@@ -4,6 +4,8 @@ import { isNil } from 'lodash-es'
 
 import { TOOL_LOCAL_PARALLEL } from '@/core/constants'
 import { messageOf } from '@/core/errors'
+import { isOneOf } from '@/core/guards'
+import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
 
 import { loadTool, updateTool } from '../repos/tools'
 import { createLimiter } from '../sync/limiter'
@@ -40,7 +42,17 @@ export function runLocalTool(id: string, signal: AbortSignal): Promise<ToolOutco
       return 'done'
     }
 
+    if (signal.aborted) {
+      await markCancelled(id)
+
+      return 'done'
+    }
+
     const running = await updateTool(id, (current) => {
+      if (signal.aborted || !isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+        return null
+      }
+
       return {
         ...current,
         status: 'running',
@@ -64,6 +76,10 @@ export function runLocalTool(id: string, signal: AbortSignal): Promise<ToolOutco
       }
 
       const saving = await updateTool(id, (current) => {
+        if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+          return null
+        }
+
         return { ...current, status: 'saving', progress: 100, outputs }
       })
 
@@ -78,6 +94,10 @@ export function runLocalTool(id: string, signal: AbortSignal): Promise<ToolOutco
       }
 
       await updateTool(id, (current) => {
+        if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+          return null
+        }
+
         return { ...current, status: 'failed', error: messageOf(error, 'Tool failed') }
       })
     }
