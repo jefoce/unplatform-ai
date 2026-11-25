@@ -176,6 +176,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
           size="footer"
           variant="primary"
           data-upscale-run
+          className="min-w-20"
           disabled={isDisabled}
           loading={isRunning}
           onClick={handleRun}

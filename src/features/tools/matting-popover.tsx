@@ -90,14 +90,16 @@ export function MattingPopover(props: MattingPopoverProps) {
         <MattingPreview kind={kind} recordId={item.recordId} versionId={versionId} stamp={stamp} />
       )}
 
-      {isRunning && (
-        <>
-          <p key="matting-progress" className="w-20 px-2 text-xxs text-fg-2 tabular-nums">
-            {progressLabel}
-          </p>
-          <ProgressBar value={(progress ?? 0) / 100} label="Background removal progress" />
-        </>
-      )}
+      <div className="min-h-8">
+        {isRunning && (
+          <>
+            <p key="matting-progress" className="w-24 text-xxs text-fg-2 tabular-nums">
+              {progressLabel}
+            </p>
+            <ProgressBar value={(progress ?? 0) / 100} label="Background removal progress" />
+          </>
+        )}
+      </div>
 
       <div className="flex justify-end gap-2 pt-1">
         <ToolCancelButton key="tool-cancel" label={closeLabel} onCancel={handleCancel} />
@@ -111,6 +113,7 @@ export function MattingPopover(props: MattingPopoverProps) {
             size="footer"
             variant="primary"
             data-matting-run
+            className="min-w-20"
             disabled={isNil(props.source) || isRunning}
             loading={isRunning}
             onClick={props.onRun}
