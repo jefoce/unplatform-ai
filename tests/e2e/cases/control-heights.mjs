@@ -1,4 +1,7 @@
-import { gotoTab, openApp, openImagePicker } from '../lib/dom.mjs'
+import sharp from 'sharp'
+
+import { gotoTab, openApp, openImagePicker, setView } from '../lib/dom.mjs'
+import { seedVideo } from '../lib/server.mjs'
 
 const TOLERANCE = 0.5
 const SHELL_PADDING = 4
@@ -120,6 +123,138 @@ async function pickerHeader(context) {
   report('picker-header', await driver.evaluate(readSurface(PICKER_HEADER)))
 }
 
+async function forceHover(driver, selector) {
+  await driver.send('DOM.enable')
+  await driver.send('CSS.enable')
+  const { root } = await driver.send('DOM.getDocument', { depth: -1 })
+  const { nodeId } = await driver.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+
+  if (nodeId === 0) {
+    throw new Error(`No node for ${selector}`)
+  }
+
+  await driver.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['hover'] })
+}
+
+async function readRect(driver, selector) {
+  return driver.evaluate(`(() => {
+    const node = document.querySelector(${JSON.stringify(selector)})
+    if (node === null) return null
+    const rect = node.getBoundingClientRect()
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+  })()`)
+}
+
+async function captureClip(driver, rect) {
+  const { data } = await driver.send('Page.captureScreenshot', {
+    format: 'png',
+    clip: {
+      x: Math.max(0, rect.x - 2),
+      y: Math.max(0, rect.y - 2),
+      width: rect.width + 4,
+      height: rect.height + 4,
+      scale: 1,
+    },
+  })
+
+  return data
+}
+
+function differingPixels(rest, hover) {
+  const count = Math.floor(Math.min(rest.length, hover.length) / 4)
+  let differing = 0
+
+  for (let index = 0; index < count; index += 1) {
+    const offset = index * 4
+    const isDifferent =
+      rest[offset] !== hover[offset] ||
+      rest[offset + 1] !== hover[offset + 1] ||
+      rest[offset + 2] !== hover[offset + 2] ||
+      rest[offset + 3] !== hover[offset + 3]
+
+    if (isDifferent) {
+      differing += 1
+    }
+  }
+
+  return { count, differing }
+}
+
+/**
+ * Forces `:hover` on the card and button with CDP, then compares the icon rect
+ * and the button pixels before and after. Shared by the card icon check.
+ */
+export async function measureHoverIcon(params) {
+  const { driver, cardSelector, buttonSelector, iconSelector } = params
+
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(buttonSelector)})`,
+    15_000,
+    'the card action',
+  )
+
+  const buttonRect = await readRect(driver, buttonSelector)
+  const restRect = await readRect(driver, iconSelector)
+
+  if (buttonRect === null || restRect === null) {
+    throw new Error('The card action has no rect')
+  }
+
+  const restShot = await captureClip(driver, buttonRect)
+
+  await forceHover(driver, cardSelector)
+  await forceHover(driver, buttonSelector)
+  await new Promise((resolve) => {
+    setTimeout(resolve, 350)
+  })
+
+  const hoverRect = await readRect(driver, iconSelector)
+  const hoverShot = await captureClip(driver, buttonRect)
+
+  if (hoverRect === null) {
+    throw new Error('The card action icon disappeared on hover')
+  }
+
+  const restPixels = await sharp(Buffer.from(restShot, 'base64')).ensureAlpha().raw().toBuffer()
+  const hoverPixels = await sharp(Buffer.from(hoverShot, 'base64')).ensureAlpha().raw().toBuffer()
+  const pixels = differingPixels(restPixels, hoverPixels)
+
+  return {
+    restRect,
+    hoverRect,
+    dx: Math.round((hoverRect.x - restRect.x) * 100) / 100,
+    dy: Math.round((hoverRect.y - restRect.y) * 100) / 100,
+    pixels,
+  }
+}
+
+const HOVER_CARD = '[id^="history-item-"] .group\\/card'
+const HOVER_BUTTON = '[id^="history-item-"] [aria-label="More actions"]'
+const HOVER_ICON = '[id^="history-item-"] [aria-label="More actions"] svg'
+
+async function hoverIcons(context) {
+  const { driver, server } = context
+
+  await seedVideo(server, `e2e hover icons ${String(Date.now())}`)
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await driver.waitFor(`window.__e2e.exists('[id^="history-item-"]')`, 20_000, 'the history tile')
+
+  const result = await measureHoverIcon({
+    driver,
+    cardSelector: HOVER_CARD,
+    buttonSelector: HOVER_BUTTON,
+    iconSelector: HOVER_ICON,
+  })
+
+  console.log(`# hover-icons ${JSON.stringify(result)}`)
+
+  if (result.pixels.count === 0) {
+    throw new Error('The hover capture is empty')
+  }
+}
+
 export const controlHeightCases = [
   {
     name: 'control-heights/prompt-bar',
@@ -132,5 +267,9 @@ export const controlHeightCases = [
   {
     name: 'control-heights/picker-header',
     run: pickerHeader,
+  },
+  {
+    name: 'control-heights/hover-icons',
+    run: hoverIcons,
   },
 ]
