@@ -225,14 +225,15 @@ describe('island alignment', () => {
     expect(right.className).not.toContain('pt-3.5')
   })
 
-  it('insets the right surface so the last control sits 8 px inside the island edge', () => {
+  it('keeps the right group bare so only the control groups carry glass', () => {
     const { header } = renderIsland()
 
-    const right = required(header.children[1], 'right surface')
+    const right = required(header.children[1], 'right group')
 
-    expect(right.className).toContain('px-2')
-    expect(right.className).not.toContain('px-1.5')
-    expect(right.className).toContain('h-12')
+    expect(right.className).not.toContain('glass')
+    expect(right.className).not.toContain('border')
+    expect(right.className).not.toContain('shadow')
+    expect(right.className).not.toContain('px-2')
     expect(right.className).toContain('items-center')
     expect(right.className).toContain('gap-2')
     expect(header.className).toContain('justify-between')
