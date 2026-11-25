@@ -8,10 +8,10 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
 import { planImageCalls } from '@/core/plan-image-calls'
 import { primaryBinding } from '@/core/presets/common/bindings'
-import { endpointIdFromPresetId } from '@/core/presets/custom'
+import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imageQuoteContext, imageUnitOf, quoteWithFallback } from '@/core/pricing/quote'
-import type { SkuTable } from '@/core/pricing/types'
+import type { PriceQuote, SkuTable } from '@/core/pricing/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ImageCost, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
@@ -19,6 +19,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { HttpError } from '../errors'
 import { startImageSubmit } from '../jobs/image-submit-queue'
+import { resolveRunPricing } from '../pricing/endpoints'
 import { loadLivePricing } from '../pricing/live'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
@@ -31,6 +32,11 @@ import { uploadsSnapshot } from './upload-snapshot'
 interface ImagePriceParams {
   preset: ImagePreset
   input: ImageGenerationInput
+  promptChars?: number
+}
+
+interface ImagePrice extends Pick<ImageCost, 'estimatedUsd' | 'priceSource'> {
+  quote: PriceQuote
 }
 
 interface CreateImageParams {
@@ -67,54 +73,41 @@ async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem
   })
 }
 
-interface CustomImagePriceParams {
-  endpoint: CustomEndpoint
-  preset: ImagePreset
-  count: number
-}
+/**
+ * Price of one image call, computed before the active cap lock.
+ */
+export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> {
+  const { preset, input, promptChars } = params
+  const binding = primaryBinding(preset)
+  let skus: SkuTable | undefined
 
-/** A custom image bills one run per provider call, not per output. */
-function customImagePrice(params: CustomImagePriceParams): number {
-  const { endpoint, preset, count } = params
-  const runPrice = resolveCustomRunPrice({ endpoint, preset, duration: 1 })
+  if (!isCustomPresetId(preset.id)) {
+    const live = await loadLivePricing({
+      provider: binding.provider,
+      kind: 'image',
+      modelId: binding.modelId,
+      fallback: binding.pricing.fallback,
+      presetId: preset.id,
+    })
 
-  return runPrice * planImageCalls(count, preset).length
-}
-
-/** Price of one image call, computed before the active cap lock. */
-export async function priceImage(
-  params: ImagePriceParams,
-): Promise<Pick<ImageCost, 'estimatedUsd' | 'priceSource'>> {
-  const { preset, input } = params
-  const endpoint = await customEndpointOrNull(preset.id)
-
-  if (!isNil(endpoint)) {
-    return {
-      estimatedUsd: customImagePrice({ endpoint, preset, count: input.count }),
-      priceSource: 'fallback',
+    if (live.source === 'live') {
+      skus = live.skus
     }
   }
 
-  const binding = primaryBinding(preset)
-
-  const live = await loadLivePricing({
-    provider: binding.provider,
-    kind: 'image',
-    modelId: binding.modelId,
-    fallback: binding.pricing.fallback,
+  const pricing = await resolveRunPricing({
     presetId: preset.id,
+    pricing: binding.pricing,
+    seconds: 1,
   })
-
-  let skus: SkuTable | undefined
-
-  if (live.source === 'live') {
-    skus = live.skus
-  }
 
   const result = quoteWithFallback({
     preset,
-    binding,
-    ctx: imageQuoteContext(preset, { ...input, promptChars: input.prompt.length }),
+    binding: { ...binding, pricing },
+    ctx: imageQuoteContext(preset, {
+      ...input,
+      promptChars: promptChars ?? input.prompt.length,
+    }),
     skus,
   })
 
@@ -123,10 +116,37 @@ export async function priceImage(
     throw new HttpError(400, 'This model cannot be priced')
   }
 
-  return { estimatedUsd: result.total, priceSource: result.source }
+  return {
+    estimatedUsd: result.total,
+    priceSource: result.source,
+    quote: {
+      usd: result.total,
+      perImageUsd: result.perUnit,
+      unit: imageUnitOf(pricing),
+      isApproximate: result.isApproximate,
+    },
+  }
 }
 
-/** `custom.<endpointId>.<modelId>` is the only link from preset to endpoint. */
+interface CustomImagePriceParams {
+  endpoint: CustomEndpoint
+  preset: ImagePreset
+  count: number
+}
+
+/**
+ * A custom image bills one run per provider call, not per output.
+ */
+function customImagePrice(params: CustomImagePriceParams): number {
+  const { endpoint, preset, count } = params
+  const runPrice = resolveCustomRunPrice({ endpoint, preset, duration: 1 })
+
+  return runPrice * planImageCalls(count, preset).length
+}
+
+/**
+ * `custom.<endpointId>.<modelId>` is the only link from preset to endpoint.
+ */
 async function customEndpointOrNull(presetId: string): Promise<CustomEndpoint | null> {
   const endpointId = endpointIdFromPresetId(presetId)
 
