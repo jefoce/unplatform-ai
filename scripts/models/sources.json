@@ -247,8 +247,7 @@
       "license": {
         "id": "apache-2.0",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
-      },
-      "note": "Weights carry the GFPGAN and NVIDIA terms"
+      }
     },
     {
       "id": "yunet",
