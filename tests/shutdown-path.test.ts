@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SHUTDOWN_IMAGE_WAIT_MS } from '../src/core/constants'
 
@@ -59,14 +59,19 @@ vi.mock('@/server/providers/custom/image-jobs', () => {
   return { cancelActiveCustomImageJobs: mocks.cancelActiveCustomImageJobs }
 })
 
-const { shutdownServer } = await import('@/server/shutdown')
-
 const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
   return undefined as never
 })
 
+beforeEach(() => {
+  vi.resetModules()
+  vi.clearAllMocks()
+})
+
 describe('shutdown path', () => {
   it('stops queues, waits, releases the lock and exits once', async () => {
+    const { shutdownServer } = await import('@/server/shutdown')
+
     await shutdownServer()
     await shutdownServer()
 
@@ -78,6 +83,17 @@ describe('shutdown path', () => {
     expect(mocks.waitForImageSendingDone).toHaveBeenCalledWith(SHUTDOWN_IMAGE_WAIT_MS)
     expect(mocks.waitForDownloadsDone).toHaveBeenCalledTimes(1)
     expect(mocks.flagUnfinishedImageCharges).toHaveBeenCalledTimes(1)
+    expect(mocks.stopAllFfmpeg).toHaveBeenCalledTimes(1)
+    expect(mocks.releaseInstanceLock).toHaveBeenCalledTimes(1)
+    expect(exit).toHaveBeenCalledTimes(1)
+  })
+
+  it('still stops ffmpeg and releases the lock when an await rejects', async () => {
+    mocks.cancelActiveCustomImageJobs.mockRejectedValueOnce(new Error('cancel failed'))
+    const { shutdownServer } = await import('@/server/shutdown')
+
+    await expect(shutdownServer()).rejects.toThrow('cancel failed')
+
     expect(mocks.stopAllFfmpeg).toHaveBeenCalledTimes(1)
     expect(mocks.releaseInstanceLock).toHaveBeenCalledTimes(1)
     expect(exit).toHaveBeenCalledTimes(1)

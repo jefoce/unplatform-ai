@@ -29,21 +29,23 @@ export async function shutdownServer(): Promise<void> {
   stopSubmits()
   stopImageSubmits()
 
-  await cancelActiveCustomImageJobs()
+  try {
+    await cancelActiveCustomImageJobs()
 
-  const [isImageDone] = await Promise.all([
-    waitForImageSendingDone(SHUTDOWN_IMAGE_WAIT_MS),
-    waitForSendingDone(SHUTDOWN_SEND_WAIT_MS),
-    waitForDownloadsDone(SHUTDOWN_DOWNLOAD_WAIT_MS),
-  ])
+    const [isImageDone] = await Promise.all([
+      waitForImageSendingDone(SHUTDOWN_IMAGE_WAIT_MS),
+      waitForSendingDone(SHUTDOWN_SEND_WAIT_MS),
+      waitForDownloadsDone(SHUTDOWN_DOWNLOAD_WAIT_MS),
+    ])
 
-  if (!isImageDone) {
-    await flagUnfinishedImageCharges()
+    if (!isImageDone) {
+      await flagUnfinishedImageCharges()
+    }
+  } finally {
+    stopAllFfmpeg()
+    releaseInstanceLock()
+    process.exit(0)
   }
-
-  stopAllFfmpeg()
-  releaseInstanceLock()
-  process.exit(0)
 }
 
 /** SIGINT and SIGTERM take the same path as the shutdown route. */
