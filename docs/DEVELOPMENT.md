@@ -179,6 +179,8 @@ To record a model file:
 
 `node scripts/models/package-models.mjs --self-test` checks the deterministic packer. `--list` shows the source table. A maintainer run downloads each resolved model and license under `UPAI_MODELS_DIR`, writes one `<id>-<rev>.tar.zst` per model plus `manifest.json`, and with the default `--upload` creates or fills the draft `models-v1` release. See [scripts/models/README.md](../scripts/models/README.md) for the flags.
 
+`models-v1` is published and immutable, so new models go to `--tag models-v2`.
+
 ## 6. Adding a video provider
 
 1. Add the id to `VIDEO_PROVIDER_IDS` in `src/core/providers/types.ts`.

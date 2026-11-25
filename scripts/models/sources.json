@@ -167,19 +167,19 @@
       "tier": "fast",
       "minFreeMemoryMb": 1024,
       "resolved": false,
-      "repo": "Picsart-AI-Research/MI-GAN",
+      "repo": "edgetools/migan",
       "commit": null,
       "revision": null,
       "files": [
         {
-          "path": "migan_512_places2.onnx",
+          "path": "migan_pipeline_v2.onnx",
           "url": null,
           "bytes": null,
           "sha256": null
         }
       ],
       "license": {
-        "id": "MIT",
+        "id": "mit",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
       }
     },
@@ -201,7 +201,7 @@
         }
       ],
       "license": {
-        "id": "Apache-2.0",
+        "id": "apache-2.0",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
@@ -223,7 +223,7 @@
         }
       ],
       "license": {
-        "id": "MIT",
+        "id": "mit",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
       }
     },
@@ -233,7 +233,7 @@
       "tier": "faces",
       "minFreeMemoryMb": 3072,
       "resolved": false,
-      "repo": "TencentARC/GFPGAN",
+      "repo": "neurobytemind/GFPGANv1.4.onnx",
       "commit": null,
       "revision": null,
       "files": [
@@ -245,16 +245,17 @@
         }
       ],
       "license": {
-        "id": "Apache-2.0",
+        "id": "apache-2.0",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
-      }
+      },
+      "note": "Weights carry the GFPGAN and NVIDIA terms"
     },
     {
       "id": "yunet",
       "role": "face_detect",
       "minFreeMemoryMb": 512,
       "resolved": false,
-      "repo": "opencv/opencv_zoo",
+      "repo": "pollen-robotics/face_detection_yunet_2023mar",
       "commit": null,
       "revision": null,
       "files": [
@@ -266,7 +267,7 @@
         }
       ],
       "license": {
-        "id": "Apache-2.0",
+        "id": "mit",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
@@ -276,19 +277,19 @@
       "tier": "denoise",
       "minFreeMemoryMb": 2048,
       "resolved": false,
-      "repo": "megvii-research/NAFNet",
+      "repo": "mlboydaisuke/NAFNet-SIDD-width32-OpenVINO",
       "commit": null,
       "revision": null,
       "files": [
         {
-          "path": "NAFNet-SIDD-width32.onnx",
+          "path": "nafnet_sidd_width32_fp16.onnx",
           "url": null,
           "bytes": null,
           "sha256": null
         }
       ],
       "license": {
-        "id": "MIT",
+        "id": "mit",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
       }
     },
@@ -310,7 +311,7 @@
         }
       ],
       "license": {
-        "id": "Apache-2.0",
+        "id": "apache-2.0",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
@@ -331,7 +332,7 @@
         }
       ],
       "license": {
-        "id": "Apache-2.0",
+        "id": "apache-2.0",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
       }
     },
@@ -340,19 +341,19 @@
       "role": "interpolate",
       "minFreeMemoryMb": 2048,
       "resolved": false,
-      "repo": "hzwer/Practical-RIFE",
+      "repo": "FuryTMP/RIFE_v4.9",
       "commit": null,
       "revision": null,
       "files": [
         {
-          "path": "rife_v4.6.onnx",
+          "path": "rife_v4.9.onnx",
           "url": null,
           "bytes": null,
           "sha256": null
         }
       ],
       "license": {
-        "id": "MIT",
+        "id": "mit",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
       }
     }
