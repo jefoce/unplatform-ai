@@ -123,6 +123,7 @@ export async function resolveSources(params) {
   const { selected, missing } = selectSources({ sources, only })
   const changed = []
   const failed = []
+  const noFiles = []
 
   for (const id of missing) {
     failed.push(id)
@@ -130,6 +131,19 @@ export async function resolveSources(params) {
   }
 
   for (const source of selected) {
+    const files = Array.isArray(source.files) ? source.files : []
+
+    if (files.length === 0) {
+      log(noFilesMessage({ id: source.id, repo: source.repo }))
+      noFiles.push(source.id)
+
+      if (!isDryRun) {
+        failed.push(source.id)
+      }
+
+      continue
+    }
+
     try {
       const didChange = await resolveSource({
         source,
@@ -148,6 +162,10 @@ export async function resolveSources(params) {
       failed.push(source.id)
       log(`[resolve] ${source.id} FAILED ${messageOf(error)}`)
     }
+  }
+
+  if (isDryRun && noFiles.length > 0) {
+    log(`[resolve] ${noFiles.length} source(s) have no files pinned`)
   }
 
   if (!isDryRun && changed.length > 0) {
@@ -177,16 +195,29 @@ function selectSources(params) {
   return { selected, missing }
 }
 
+/**
+ * Builds the message for a source with no pinned files.
+ * The discover term is the repo name without the owner and `-onnx`.
+ */
+function noFilesMessage(params) {
+  const { id, repo } = params
+  const name = repo.slice(repo.indexOf('/') + 1)
+  const term = name.replace(/-onnx$/u, '')
+
+  return `[resolve] ${id} no files pinned. Run: node scripts/models/package-models.mjs --discover ${term} and add files[].path to sources.json`
+}
+
 async function resolveSource(params) {
   const { source, isDryRun, fetcher, download, tempPath, remove, log } = params
   const commit = await readCommit({ repo: source.repo, fetcher })
   const tree = await readTree({ repo: source.repo, commit, fetcher })
   const revision = commit.slice(0, REVISION_LENGTH)
   const resolved = []
+  const files = Array.isArray(source.files) ? source.files : []
 
   reportExtraSiblings({ id: source.id, source, tree, log })
 
-  for (const file of source.files) {
+  for (const file of files) {
     const entry = tree.get(file.path)
 
     if (entry === undefined) {
@@ -252,8 +283,9 @@ async function resolveSource(params) {
 
 function reportExtraSiblings(params) {
   const { id, source, tree, log } = params
+  const files = Array.isArray(source.files) ? source.files : []
   const listed = new Set(
-    source.files.map((file) => {
+    files.map((file) => {
       return file.path
     }),
   )
@@ -263,7 +295,7 @@ function reportExtraSiblings(params) {
       continue
     }
 
-    const isSibling = source.files.some((file) => {
+    const isSibling = files.some((file) => {
       return entryPath.startsWith(file.path)
     })
 

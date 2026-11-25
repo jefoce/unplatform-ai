@@ -82,6 +82,20 @@ export function makeSource(files: string[]): Source {
   }
 }
 
+export function makeSourceWithoutFiles(): Omit<Source, 'files'> {
+  return {
+    id: 'nofiles',
+    role: 'depth',
+    tier: 'fast',
+    minFreeMemoryMb: 2048,
+    resolved: false,
+    repo: 'owner/depth-anything-3-onnx',
+    commit: null,
+    revision: null,
+    license: { id: 'MIT', url: 'https://example.com/LICENSE' },
+  }
+}
+
 function requestUrl(input: RequestInfo | URL): string {
   if (input instanceof URL) {
     return input.toString()

@@ -9,6 +9,7 @@ import {
   HUB_URL,
   makeOptions,
   makeSource,
+  makeSourceWithoutFiles,
   REPO,
   REVISION,
   type Route,
@@ -142,5 +143,44 @@ describe('resolve source failures', () => {
     expect(result).toEqual({ changed: [], failed: [] })
     expect(fake.seen).toEqual([])
     expect(written).toHaveLength(0)
+  })
+})
+
+describe('resolve sources without files', () => {
+  const NO_FILES_LINE =
+    '[resolve] nofiles no files pinned. Run: node scripts/models/package-models.mjs --discover depth-anything-3 and add files[].path to sources.json'
+
+  it('reports the missing files and keeps resolving the other entries', async () => {
+    const body = Buffer.from('onnx')
+    const fileUrl = `${HUB_URL}/${REPO}/resolve/${COMMIT}/model.onnx`
+
+    const routes = new Map<string, Route>([
+      [COMMIT_URL, { json: { sha: COMMIT } }],
+      [TREE_URL, fileRoute('model.onnx', body.byteLength)],
+      [fileUrl, { body }],
+    ])
+
+    const fake = fakeFetch(routes)
+    const { options, lines, written } = makeOptions(fake)
+    const sources = [makeSourceWithoutFiles(), makeSource(['model.onnx'])]
+
+    const result = await resolveSources({ ...options, sources })
+
+    expect(result).toEqual({ changed: ['demo'], failed: ['nofiles'] })
+    expect(lines).toContain(NO_FILES_LINE)
+    expect(sources[1]).toMatchObject({ resolved: true })
+    expect(written).toHaveLength(1)
+  })
+
+  it('reports the count on a dry run without a hard failure', async () => {
+    const fake = fakeFetch(new Map())
+    const { options, lines } = makeOptions(fake)
+    const sources = [makeSourceWithoutFiles()]
+
+    const result = await resolveSources({ ...options, isDryRun: true, sources })
+
+    expect(result).toEqual({ changed: [], failed: [] })
+    expect(lines).toContain(NO_FILES_LINE)
+    expect(lines).toContain('[resolve] 1 source(s) have no files pinned')
   })
 })
