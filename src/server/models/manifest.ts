@@ -5,7 +5,11 @@ import { z } from 'zod'
 
 import { BUILTIN_MODELS } from '@/core/models/builtin-models'
 import { type BuiltinModel, BuiltinModelSchema } from '@/core/models/model-schema'
-import { DEFAULT_MODEL_ID_BY_ROLE, type ToolModelRole } from '@/core/models/model-types'
+import {
+  DEFAULT_MODEL_ID_BY_ROLE,
+  resolveModelId,
+  type ToolModelRole,
+} from '@/core/models/model-types'
 
 import { globalState } from '../global-state'
 
@@ -32,8 +36,10 @@ export function listBuiltinModels(): readonly BuiltinModel[] {
 }
 
 export function findBuiltinModel(id: string): BuiltinModel | undefined {
+  const resolved = resolveModelId(id)
+
   return listBuiltinModels().find((model) => {
-    return model.id === id
+    return model.id === resolved
   })
 }
 
