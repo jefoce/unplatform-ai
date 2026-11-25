@@ -15,6 +15,7 @@ import {
 import type { CustomEndpointLastHealth } from '@/core/schemas/custom-endpoint'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
+import { HttpError } from '../errors'
 import { globalState } from '../global-state'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { resetCustomProviders } from '../providers/registry'
@@ -23,7 +24,12 @@ import { secretsReady } from '../secrets'
 import { countActiveJobs } from './endpoint-active-jobs'
 import { recordHealthFailure, recordHealthOk } from './endpoint-health'
 import { writeEndpointModels } from './endpoint-model-cache'
-import { fetchJson, type TestFailure, testFailure } from './endpoint-test-http'
+import {
+  fetchJson,
+  isBlockedEndpointUrl,
+  type TestFailure,
+  testFailure,
+} from './endpoint-test-http'
 import { lastHealthOf, mockTestResult } from './endpoint-test-mock'
 import { testFailed, testSucceeded } from './endpoint-test-result'
 import { readEndpointToken } from './endpoint-tokens'
@@ -212,6 +218,12 @@ function isSavedUrl(params: EndpointTestBody, baseUrl: string): boolean {
 export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTestResult> {
   await secretsReady()
 
+  const baseUrl = normalizeBaseUrl(params.baseUrl)
+
+  if (isBlockedEndpointUrl(baseUrl)) {
+    throw new HttpError(400, 'Endpoint URL is not allowed')
+  }
+
   if (
     isCustomEndpointMockMode() &&
     !isNil(params.endpointId) &&
@@ -220,7 +232,6 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
     return mockTestResult(params.endpointId)
   }
 
-  const baseUrl = normalizeBaseUrl(params.baseUrl)
   const isSavedEndpoint = isSavedUrl(params, baseUrl)
   const token = resolveToken(params, isSavedEndpoint)
   const key = testKey({ baseUrl, token })
