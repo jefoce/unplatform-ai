@@ -198,7 +198,7 @@ async function cleanUpCase(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:view'])
+    await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:image-view'])
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')

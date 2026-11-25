@@ -143,13 +143,13 @@ async function openMaskMenu(driver) {
 
   await driver.hover('[data-e2e-submenu="tools"]')
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask…')`,
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
     WAIT_MS,
     'the Tools submenu mask item',
   )
 
   const taggedMask = await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask…')
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask')
     if (item === undefined) return false
     item.dataset.e2eMaskItem = 'true'
     return true
@@ -399,6 +399,16 @@ async function maskCase(context) {
       })()`,
       WAIT_MS,
       'the mask stage image',
+    )
+
+    // RetryImage fades in over 150ms. Wait it out so the stage pixels are the image.
+    await driver.waitFor(
+      `(() => {
+        const image = document.querySelector('[data-mask-image] img')
+        return image !== null && getComputedStyle(image).opacity === '1'
+      })()`,
+      WAIT_MS,
+      'the mask stage image to finish fading in',
     )
 
     const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
