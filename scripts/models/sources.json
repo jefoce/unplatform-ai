@@ -361,7 +361,6 @@
       "role": "upscale",
       "tier": "quality",
       "minFreeMemoryMb": 4096,
-      "note": "4096 MB is an estimate",
       "resolved": false,
       "repo": "darktable-org/upscale-realplksr-onnx",
       "files": [
