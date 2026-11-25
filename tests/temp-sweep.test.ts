@@ -10,27 +10,14 @@ const root = await mkdtemp(path.join(os.tmpdir(), 'cf-temp-sweep-'))
 process.env.STORAGE_ROOT = root
 delete process.env.APP_TOKEN
 
-const { sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
+const { MASKS_DIR, SWEEP_DIRS, sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
 
-const {
-  COMPAT_DIR,
-  DATA_DIR,
-  DOWNLOADS_DIR,
-  IMAGES_DIR,
-  STORAGE_TMP_DIR,
-  THUMBS_DIR,
-  UPLOADS_DIR,
-} = await import('@/server/paths')
+const { COMPAT_DIR, DATA_DIR, DOWNLOADS_DIR, EDITS_DIR, IMAGES_DIR, THUMBS_DIR, TOOLS_DIR } =
+  await import('@/server/paths')
 
-const ownedDirs = [
-  DOWNLOADS_DIR,
-  IMAGES_DIR,
-  UPLOADS_DIR,
-  STORAGE_TMP_DIR,
-  DATA_DIR,
-  THUMBS_DIR,
-  COMPAT_DIR,
-]
+const editStackDir = path.join(EDITS_DIR, randomUUID())
+
+const ownedDirs = [...SWEEP_DIRS, EDITS_DIR, editStackDir]
 
 const hash = (char: string): string => {
   return char.repeat(40)
@@ -43,7 +30,11 @@ const strayTemps = [
   path.join(THUMBS_DIR, `${hash('a')}.tmp-${randomUUID()}.png`),
   path.join(COMPAT_DIR, `${hash('b')}.tmp-${randomUUID()}.mp4`),
   path.join(DOWNLOADS_DIR, `${randomUUID()}.frame.tmp-${randomUUID()}.png`),
-  path.join(STORAGE_TMP_DIR, `upload-probe.tmp-${randomUUID()}.png`),
+  path.join(DATA_DIR, `endpoint-models.json.tmp-${randomUUID()}`),
+  path.join(TOOLS_DIR, `tool-out.tmp-${randomUUID()}.png`),
+  path.join(MASKS_DIR, `${randomUUID()}.png.tmp-${randomUUID()}`),
+  path.join(EDITS_DIR, `stack.tmp-${randomUUID()}`),
+  path.join(editStackDir, `${randomUUID()}-mask-0.png.tmp-${randomUUID()}`),
 ]
 
 const legacyTemps = [

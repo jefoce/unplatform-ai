@@ -4,15 +4,16 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import type { ExportEntry } from '@/core/api/export'
 import { isOneOf } from '@/core/guards'
 import type { ImageOutput } from '@/core/schemas/image-record'
 import { HttpError } from '@/server/errors'
 import { copyAtomic } from '@/server/fs/export-files'
-import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
+import { errorResponse } from '@/server/http'
 import { getImage, imageOutputFile } from '@/server/repos/images'
-import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { assertLocalRequest } from '@/server/request-guard'
+import { runExportOne } from '@/server/services/export-service'
 import { consumeExportPath } from '@/server/services/export-tokens'
-import { desktopMode, isDesktopMode } from '@/server/session'
 
 const BodySchema = z.object({
   path: z.string().trim().min(1),
@@ -36,19 +37,15 @@ export async function POST(request: Request, { params }: ExportRouteContext): Pr
   try {
     assertLocalRequest(request)
 
-    if (!desktopMode() || !isDesktopMode()) {
-      return jsonError({ status: 404, error: 'Not found' })
-    }
-
-    const body = BodySchema.safeParse(await readJsonBody(request))
-
-    if (!body.success) {
-      return zodError(body.error)
-    }
-
     const { id, 'output-id': outputId } = await params
 
-    return await exportImage({ id, outputId, target: body.data.path })
+    return await runExportOne({
+      request,
+      schema: BodySchema,
+      exportEntry: (body) => {
+        return exportImage({ id, outputId, target: body.path })
+      },
+    })
   } catch (error) {
     return errorResponse(error)
   }
@@ -141,7 +138,7 @@ async function resolveSource(params: ResolveSourceParams): Promise<ExportSource>
   return { file }
 }
 
-async function exportImage(params: ExportImageParams): Promise<Response> {
+async function exportImage(params: ExportImageParams): Promise<ExportEntry | null> {
   const { id, outputId, target } = params
   const targetExt = targetExtension(target)
   const { file } = await resolveSource({ id, outputId, targetExt })
@@ -155,10 +152,10 @@ async function exportImage(params: ExportImageParams): Promise<Response> {
   }
 
   if (!consumeExportPath(target)) {
-    throw new HttpError(403, 'Forbidden')
+    return null
   }
 
   await copyAtomic(file, target)
 
-  return jsonResponse({ path: target }, { status: 201 })
+  return { saved: target }
 }

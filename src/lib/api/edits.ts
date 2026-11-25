@@ -1,3 +1,4 @@
+import type { DetachEditVersionResult, EditVersionEdgeResult } from '@/core/api/edits'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
@@ -55,18 +56,9 @@ interface DetachEditVersionParams {
   versionId: string
 }
 
-export interface DetachEditVersionResult {
-  recordId: string
-}
-
 interface SetEditVersionEdgeParams {
   recordId: string
   versionId: string
-  edge: ToolEdgeMode
-}
-
-export interface EditVersionEdgeResult {
-  file: string
   edge: ToolEdgeMode
 }
 

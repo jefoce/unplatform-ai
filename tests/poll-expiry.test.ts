@@ -162,7 +162,7 @@ describe('failed polls at the age cutoff', () => {
     expect(await getActiveCount()).toBe(0)
   })
 
-  it('checks the age before the provider call', async () => {
+  it('polls once before expiring an aged record', async () => {
     const record = await agedRecord(MAX_JOB_AGE_MIN + 60)
 
     getJob.mockRejectedValue(providerFailure('auth'))
@@ -171,7 +171,7 @@ describe('failed polls at the age cutoff', () => {
 
     const saved = await getGeneration(ID)
 
-    expect(getJob).not.toHaveBeenCalled()
+    expect(getJob).toHaveBeenCalledTimes(1)
     expect(saved?.status).toBe('expired')
   })
 })

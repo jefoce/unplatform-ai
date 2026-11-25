@@ -9,7 +9,9 @@ import { type ImageOutput, type ImageRecord, ImageRecordSchema } from '@/core/sc
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
+import { removeMaskPng } from '../masks/files'
 import { imageRecordPath, IMAGES_DIR } from '../paths'
+import { deleteEditStack } from './edit-stacks'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'
 
 const store = jsonDirStore<ImageRecord>({
@@ -87,9 +89,17 @@ export async function deleteImageFiles(id: string): Promise<void> {
     return !isNil(file)
   })
 
+  const maskIds = (record?.input.maskMode?.regions ?? [])
+    .map((region) => {
+      return region.maskId
+    })
+    .filter(isUuid)
+
   try {
     await removeOwnedOrQueue(imageRecordPath(id))
     await Promise.all(files.map(removeOwnedOrQueue))
+    await deleteEditStack(id)
+    await Promise.all(maskIds.map(removeMaskPng))
   } finally {
     await store.forget(id)
   }

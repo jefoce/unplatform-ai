@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { RESTORE_COLOR_THUMB_PX, RESTORE_MODEL_SIDE_PX } from '@/core/constants'
 import { isGrayThumbnail } from '@/core/tools/restore-gate'
 

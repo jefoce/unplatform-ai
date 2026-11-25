@@ -1,3 +1,5 @@
+import 'server-only'
+
 import type { PixelSize } from '@/core/media/geometry'
 
 export interface ContentRect {

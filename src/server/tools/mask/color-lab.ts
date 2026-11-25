@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { clamp } from 'lodash-es'
 
 export interface Lab {

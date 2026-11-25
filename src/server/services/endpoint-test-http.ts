@@ -25,6 +25,32 @@ export interface TestFailure {
   message: string
 }
 
+const BLOCKED_HOSTS = new Set(['169.254.169.254', 'metadata.google.internal'])
+
+/**
+ * Rejects cloud metadata hosts and the sidecar's own origin.
+ */
+export function isBlockedEndpointUrl(baseUrl: string): boolean {
+  let url: URL
+
+  try {
+    url = new URL(baseUrl)
+  } catch {
+    return false
+  }
+
+  const host = url.hostname.toLowerCase()
+
+  if (BLOCKED_HOSTS.has(host)) {
+    return true
+  }
+
+  const isLoopback =
+    host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]'
+
+  return isLoopback && process.env.PORT === url.port
+}
+
 class EndpointTestError extends Error {
   readonly status: EndpointHealthStatus
 

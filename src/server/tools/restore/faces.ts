@@ -1,3 +1,5 @@
+import 'server-only'
+
 import {
   RESTORE_FACE_DETECT_MAX_SIDE_PX,
   RESTORE_FACE_ERODE_PX,

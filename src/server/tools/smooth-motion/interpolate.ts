@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { SMOOTH_MOTION_SCENE_CUT_LEVELS } from '@/core/constants'
 import { smoothModeRules, type SmoothMotionMode } from '@/core/tools/smooth-motion-rules'
 

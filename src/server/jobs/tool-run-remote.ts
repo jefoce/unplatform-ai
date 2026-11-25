@@ -12,6 +12,7 @@ import { UpaiCreatedJobSchema, type UpaiJob, UpaiJobSchema } from '@/core/protoc
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolStatus } from '@/core/tools/tool-types'
+import { TERMINAL_STATUSES } from '@/core/types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -27,8 +28,6 @@ import { completeSaving } from './tool-reconcile'
 const TOOL_JOBS_PATH = '/api/v1/tools/jobs'
 
 const TOOL_POLL_INTERVAL_MS = 2_000
-
-const FINAL_JOB_STATUSES = ['completed', 'failed', 'cancelled', 'expired'] as const
 
 const RETRY_KINDS = ['timeout', 'rate_limit', 'server'] as const
 
@@ -131,7 +130,7 @@ async function waitForJob(params: PollParams): Promise<UpaiJob> {
 
       recordHealthOk(endpoint.id)
 
-      if (isOneOf(FINAL_JOB_STATUSES, job.status)) {
+      if (isOneOf(TERMINAL_STATUSES, job.status)) {
         return job
       }
     } catch (error) {

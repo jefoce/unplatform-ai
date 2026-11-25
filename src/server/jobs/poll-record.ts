@@ -35,13 +35,6 @@ export async function processRecord(record: GenerationRecord): Promise<void> {
     return
   }
 
-  // A provider that keeps failing never returns a job, so the age check runs on the stored record.
-  if (isAgedOut(record, record.status)) {
-    await expireRecord(record.id)
-
-    return
-  }
-
   let job = await pollJob({ record, current })
 
   if (!job) {
@@ -118,11 +111,21 @@ async function pollJob(params: PollJobParams): Promise<JobSnapshot | null> {
     }
 
     if (await handleJobError(record, error)) {
+      await expireAged(record)
+
       return null
     }
 
     throw error
   }
+}
+
+async function expireAged(record: GenerationRecord): Promise<void> {
+  if (!isAgedOut(record, record.status)) {
+    return
+  }
+
+  await expireRecord(record.id)
 }
 
 async function failEndpointRemoved(id: string): Promise<void> {

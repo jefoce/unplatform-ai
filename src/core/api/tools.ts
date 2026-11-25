@@ -39,6 +39,14 @@ export const ToolSegmentResultSchema = z.object({ mask: z.string(), score: z.num
 
 export type ToolSegmentResult = z.infer<typeof ToolSegmentResultSchema>
 
+export interface SaveMaskSetResult {
+  maskRefs: string[]
+}
+
+export interface CleanUpResult {
+  versionId: string
+}
+
 export const MaskRunSchema = z
   .object({
     recordId: z.uuid(),
