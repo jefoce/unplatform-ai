@@ -29,6 +29,10 @@ const TOOL_LOOKS: Record<ToolKind, ToolLook> = {
   mask: { label: 'Mask', icon: <Paintbrush size={14} aria-hidden /> },
 }
 
+const IMAGE_KINDS = TOOL_KINDS.filter((kind) => {
+  return kind !== 'smooth_motion'
+})
+
 const VIDEO_KINDS: readonly ToolKind[] = ['upscale', 'remove_background', 'smooth_motion']
 
 interface ToolMenuItemsParams {
@@ -42,9 +46,9 @@ interface ToolMenuItemsParams {
 export function toolMenuItems(params: ToolMenuItemsParams): ToolMenuItem[] {
   const { isVideo } = params
 
-  return TOOL_KINDS.filter((kind) => {
-    return !isVideo || VIDEO_KINDS.includes(kind)
-  }).map((kind) => {
+  const kinds = isVideo ? VIDEO_KINDS : IMAGE_KINDS
+
+  return kinds.map((kind) => {
     const look = TOOL_LOOKS[kind]
 
     return { kind, label: look.label, icon: look.icon }
