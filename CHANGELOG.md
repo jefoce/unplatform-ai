@@ -7,7 +7,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 ### Added
 
 - Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.
-- Remove the background with RMBG-1.4 and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
+- Remove the background with u2net and ISNet as the Fast and Balanced matting models or BiRefNet Lite as Quality, and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
 - Clean up paints over an object on an image. The tool crops around the painted area, runs inpainting, and blends the result back, so pixels outside the stroke stay as they were. Pick Fast or Quality, or a custom ComfyUI workflow that includes UPAI Clean up.
 - Restore has three rows: Restore faces with GFPGAN, Denoise with NAFNet SIDD, and Colorize a black-and-white photo. Denoise appears once its model is installed. Each row shows why it cannot run and adds its result as a version.
@@ -39,7 +39,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Every border is solid. Dashed and dotted empty states are gone.
 - The preview keeps its zoom and pan when you switch versions, and each compare pane shows its own backdrop.
 - Full glass drops to Light when frames run slow, and Linux offers Light and Off only.
-- The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take about 321 MiB together once downloaded.
+- The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take 1,711.4 MB (1,794,581,943 bytes) across 16 built-in models. Each model downloads on first use.
 - The docs cover the tools, the model downloads and the version stack.
 
 ### Fixed
