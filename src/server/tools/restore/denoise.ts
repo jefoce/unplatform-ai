@@ -1,8 +1,7 @@
 import { isNil } from 'lodash-es'
 
-import { UPSCALE_TILE_OVERLAP_PX, UPSCALE_TILE_PX } from '@/core/constants'
 import { axisWeights, blendTiles, type WeightedTile } from '@/core/tools/tiling/seam'
-import type { TileRect, TileSpan } from '@/core/tools/tiling/tile-plan'
+import { planTiles, type TileRect } from '@/core/tools/tiling/tile-plan'
 
 import type { RgbaImage } from './image'
 
@@ -13,44 +12,6 @@ export interface DenoiseExecutor {
 export interface DenoiseImageParams {
   image: RgbaImage
   executor: DenoiseExecutor
-}
-
-interface DenoiseSpanParams {
-  start: number
-  length: number
-  before: number
-  after: number
-}
-
-function axisSpans(length: number): TileSpan[] {
-  const stride = UPSCALE_TILE_PX - UPSCALE_TILE_OVERLAP_PX
-  const spans: TileSpan[] = []
-
-  for (let start = 0; ; start += stride) {
-    const previous = spans.at(-1)
-
-    const span: DenoiseSpanParams = {
-      start,
-      length: Math.min(UPSCALE_TILE_PX, length - start),
-      before: 0,
-      after: 0,
-    }
-
-    if (!isNil(previous)) {
-      const overlap = Math.max(0, previous.start + previous.length - start)
-
-      previous.after = overlap
-      span.before = overlap
-    }
-
-    spans.push(span)
-
-    if (start + UPSCALE_TILE_PX >= length) {
-      break
-    }
-  }
-
-  return spans
 }
 
 interface CropRgbaParams {
@@ -76,38 +37,35 @@ function cropRgba(params: CropRgbaParams): RgbaImage {
 }
 
 /**
- * Denoise in 512 tiles with a 32 px linear overlap and keep the source size.
- * NAFNet SIDD trains at width 32, so the tile matches its native field.
+ * Denoise in 512 px tiles with a 32 px linear overlap.
+ * Each tile goes through the executor at the size it was cropped.
  */
 export async function denoiseImage(params: DenoiseImageParams): Promise<RgbaImage> {
   const { image, executor } = params
-  const columns = axisSpans(image.width)
-  const rows = axisSpans(image.height)
+  const plan = planTiles({ width: image.width, height: image.height, scale: 1 })
   const tiles: WeightedTile[] = []
 
-  for (const spanY of rows) {
-    for (const spanX of columns) {
-      const rect: TileRect = {
-        x: spanX.start,
-        y: spanY.start,
-        width: spanX.length,
-        height: spanY.length,
-      }
+  for (const tile of plan.tiles) {
+    const column = plan.columns[tile.column]
+    const row = plan.rows[tile.row]
 
-      const output = await executor.runTile(cropRgba({ image, rect }))
-
-      tiles.push({
-        buffer: { ...output, channels: 4 },
-        dest: rect,
-        weightsX: axisWeights(spanX, 1),
-        weightsY: axisWeights(spanY, 1),
-      })
+    if (isNil(column) || isNil(row)) {
+      throw new Error('Tile plan index out of range')
     }
+
+    const output = await executor.runTile(cropRgba({ image, rect: tile.source }))
+
+    tiles.push({
+      buffer: { ...output, channels: 4 },
+      dest: tile.dest,
+      weightsX: axisWeights(column, 1),
+      weightsY: axisWeights(row, 1),
+    })
   }
 
   const blended = blendTiles({
-    width: image.width,
-    height: image.height,
+    width: plan.sourceWidth,
+    height: plan.sourceHeight,
     channels: 4,
     tiles,
   })

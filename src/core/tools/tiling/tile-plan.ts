@@ -6,6 +6,11 @@ import type { UpscaleToolInput } from '../tool-inputs'
 
 export type UpscaleScale = UpscaleToolInput['scale']
 
+/**
+ * A plan scale of 1 keeps pixel dimensions, which non-upscale tools use.
+ */
+type TileScale = 1 | UpscaleScale
+
 export interface TileRect {
   x: number
   y: number
@@ -34,7 +39,7 @@ interface TilePlacement {
 export interface TilePlan {
   sourceWidth: number
   sourceHeight: number
-  scale: UpscaleScale
+  scale: TileScale
   columns: TileSpan[]
   rows: TileSpan[]
   tiles: TilePlacement[]
@@ -43,7 +48,7 @@ export interface TilePlan {
 export interface TilePlanParams {
   width: number
   height: number
-  scale: UpscaleScale
+  scale: TileScale
 }
 
 function axisSpans(length: number): TileSpan[] {

@@ -15,7 +15,7 @@ A custom ComfyUI workflow that includes **UPAI Clean up** appears in the same en
 Restore has three rows:
 
 - **Restore faces** finds faces and sharpens them with GFPGAN.
-- **Denoise** removes camera noise. It shows as unavailable until its model ships.
+- **Denoise** removes camera noise with NAFNet SIDD. The row appears once its model is installed.
 - **Colorize** adds color to a black-and-white photo. It is enabled only when the image reads as gray, and the row says so when the image already has color.
 
 Each model downloads on first use. Before a download starts, the app shows its size, and Settings > Storage lists the installed models with their sizes.

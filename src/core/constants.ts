@@ -153,6 +153,11 @@ export const BLUR_SESSION_IDLE_MS = 5 * 60_000
 export const RESTORE_MODEL_SIDE_PX = 512
 
 /**
+ * Fixed NAFNet SIDD input side, measured from the installed ONNX file.
+ */
+export const RESTORE_DENOISE_MODEL_SIDE_PX = 256
+
+/**
  * Long side cap for face detection in pixels.
  */
 export const RESTORE_FACE_DETECT_MAX_SIDE_PX = 1280

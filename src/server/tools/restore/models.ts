@@ -18,13 +18,6 @@ const RESTORE_MODEL_IDS = {
   colorize: 'ddcolor-tiny',
 } as const
 
-/**
- * Denoise has no packaged SIDD ONNX export.
- * The row stays disabled until one is published.
- */
-const DENOISE_UNAVAILABLE_REASON =
-  'Denoise needs a SIDD NAFNet ONNX export and none is published yet'
-
 const NOT_AVAILABLE = 'This Restore model is not available yet'
 
 export interface RestoreAvailability {
@@ -55,13 +48,19 @@ async function isInstalled(modelId: string): Promise<boolean> {
 export async function restoreAvailability(): Promise<RestoreAvailabilityRows> {
   const hasFaceModel = await isInstalled(RESTORE_MODEL_IDS.faces)
   const hasDetector = await isInstalled(RESTORE_MODEL_IDS.faceDetect)
+  const hasDenoiser = await isInstalled(RESTORE_MODEL_IDS.denoise)
   const hasColorizer = await isInstalled(RESTORE_MODEL_IDS.colorize)
   const hasFaces = hasFaceModel && hasDetector
   let facesReason: string | null = null
+  let denoiseReason: string | null = null
   let colorizeReason: string | null = null
 
   if (!hasFaces) {
     facesReason = 'GFPGAN 1.4 or YuNet is not installed'
+  }
+
+  if (!hasDenoiser) {
+    denoiseReason = 'NAFNet SIDD is not installed'
   }
 
   if (!hasColorizer) {
@@ -70,7 +69,7 @@ export async function restoreAvailability(): Promise<RestoreAvailabilityRows> {
 
   return {
     faces: { enabled: hasFaces, reason: facesReason },
-    denoise: { enabled: false, reason: DENOISE_UNAVAILABLE_REASON },
+    denoise: { enabled: hasDenoiser, reason: denoiseReason },
     colorize: { enabled: hasColorizer, reason: colorizeReason },
   }
 }
@@ -113,7 +112,7 @@ export async function resolveRestoreModels(kind: RestoreKind): Promise<RestoreMo
   }
 
   if (kind === 'denoise') {
-    throw new HttpError(409, DENOISE_UNAVAILABLE_REASON)
+    return { denoiserPath: await modelPathFor(RESTORE_MODEL_IDS.denoise) }
   }
 
   return { colorizerPath: await modelPathFor(RESTORE_MODEL_IDS.colorize) }
@@ -122,5 +121,6 @@ export async function resolveRestoreModels(kind: RestoreKind): Promise<RestoreMo
 export interface RestoreModels {
   faceDetectorPath?: string
   faceGeneratorPath?: string
+  denoiserPath?: string
   colorizerPath?: string
 }

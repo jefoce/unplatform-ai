@@ -46,8 +46,6 @@ const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
   },
 }
 
-const DENOISE_REASON = 'Denoise needs a SIDD NAFNet ONNX export and none is published yet'
-
 interface RestorePanelProps {
   imageSrc: string
   resultSize: PixelSize | null
@@ -101,10 +99,6 @@ function resultLabelFor(size: PixelSize | null): string {
 }
 
 function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
-  if (kind === 'denoise') {
-    return DENOISE_REASON
-  }
-
   if (kind === 'colorize' && hasColor) {
     return RESTORE_COLOR_EXISTS_MESSAGE
   }
@@ -121,6 +115,17 @@ export function RestorePanel(props: RestorePanelProps) {
   const [hasColor, setHasColor] = useState(false)
   const [isDownloading, setIsDownloading] = useState(false)
   const models = useBuiltinModels()
+
+  const isDenoiseInstalled = models.some((entry) => {
+    return entry.id === RESTORE_ROWS.denoise.modelId && entry.state === 'installed'
+  })
+
+  const visibleKinds = RESTORE_KINDS.filter((rowKind) => {
+    return rowKind !== 'denoise' || isDenoiseInstalled
+  })
+
+  const isKindVisible = visibleKinds.includes(kind)
+  const selectedKind = isKindVisible ? kind : 'faces'
 
   useEffect(() => {
     return grayFromImageSrc(imageSrc, (isGray) => {
@@ -146,7 +151,7 @@ export function RestorePanel(props: RestorePanelProps) {
     }
   }
 
-  const isPrimaryDisabled = isRunning || kind === 'denoise' || (kind === 'colorize' && hasColor)
+  const isPrimaryDisabled = isRunning || (selectedKind === 'colorize' && hasColor)
   const resultLabel = resultLabelFor(resultSize)
 
   const handleDownloadRow = (modelId: string) => {
@@ -154,14 +159,14 @@ export function RestorePanel(props: RestorePanelProps) {
   }
 
   const handlePrimary = () => {
-    props.onRun(kind)
+    props.onRun(selectedKind)
     props.onClose()
   }
 
   return (
     <div data-restore-panel className="space-y-3">
       <div role="radiogroup" aria-label="Restore" className="space-y-1">
-        {RESTORE_KINDS.map((rowKind) => {
+        {visibleKinds.map((rowKind) => {
           const row = RESTORE_ROWS[rowKind]
 
           const model = models.find((entry) => {
@@ -177,7 +182,7 @@ export function RestorePanel(props: RestorePanelProps) {
               row={row}
               model={model}
               reason={reason}
-              isSelected={kind === rowKind}
+              isSelected={selectedKind === rowKind}
               isDisabled={!isNil(reason) || isRunning}
               isDownloading={isDownloading}
               onSelect={handleSelect}

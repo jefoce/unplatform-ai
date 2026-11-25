@@ -458,6 +458,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `REMOTE_UNUSED_DAYS` | 30 | R2 retention after last use |
 | `REQUEST_RESERVE_MB` | 1 | Space kept for the JSON body and prompt |
 | `RESTORE_COLOR_THUMB_PX` | 64 | Thumbnail side the colorize gray gate reads |
+| `RESTORE_DENOISE_MODEL_SIDE_PX` | 256 | Fixed NAFNet SIDD input side |
 | `RESTORE_FACE_DETECT_MAX_SIDE_PX` | 1280 | Long side cap for face detection |
 | `RESTORE_FACE_ERODE_PX` | 8 | Mask shrink radius before a face paste |
 | `RESTORE_FACE_FEATHER_PX` | 12 | Mask blur radius after the face shrink |
@@ -638,7 +639,7 @@ Six blur copies are rendered once, and each pixel mixes the two nearest copies b
 Restore is three independent rows, each its own version and its own model.
 
 - Faces detects with YuNet at up to `RESTORE_FACE_DETECT_MAX_SIDE_PX` = 1280 and skips a face under `RESTORE_FACE_MIN_PX` = 32. Each face is cropped to `RESTORE_MODEL_SIDE_PX` = 512, aligned to the FFHQ template, restored by GFPGAN, and pasted back through a mask shrunk by `RESTORE_FACE_ERODE_PX` = 8 and feathered by `RESTORE_FACE_FEATHER_PX` = 12. A run that finds no face adds no version and reports `No faces found`.
-- Denoise is the SIDD NAFNet row. It stays disabled with a reason until its export is published.
+- Denoise is the SIDD NAFNet row. It runs NAFNet at its fixed `RESTORE_DENOISE_MODEL_SIDE_PX` = 256 input in 512 px tiles with a 32 px overlap, and the row appears only while NAFNet SIDD is installed.
 - Colorize is DDColor. It reads a 64 px thumbnail and enables only when the mean channel spread is under `RESTORE_COLOR_LEVELS` = 2, which reads as gray. A colored source shows `The image already has color`.
 
 ### Smooth motion

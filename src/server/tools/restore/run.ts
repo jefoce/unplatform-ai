@@ -28,7 +28,7 @@ import {
   mockRestoreDetector,
 } from './mock'
 import { resolveRestoreModels, type RestoreKind } from './models'
-import { createColorizer, createFaceDetector, createFaceGenerator } from './session'
+import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerator } from './session'
 
 export interface RunRestoreParams {
   request: RestoreRequest
@@ -60,6 +60,14 @@ async function realEngines(kind: RestoreKind): Promise<RestoreEngineSet> {
       detector: createFaceDetector({ modelPath: faceDetectorPath }),
       faceGenerator: createFaceGenerator({ modelPath: faceGeneratorPath }),
     }
+  }
+
+  if (kind === 'denoise') {
+    if (isNil(models.denoiserPath)) {
+      throw new HttpError(409, 'The denoiser is not installed')
+    }
+
+    return { denoiser: createDenoiser({ modelPath: models.denoiserPath }) }
   }
 
   if (isNil(models.colorizerPath)) {

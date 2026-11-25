@@ -10,7 +10,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Remove the background with RMBG-1.4 and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
 - Clean up paints over an object on an image. The tool crops around the painted area, runs inpainting, and blends the result back, so pixels outside the stroke stay as they were. Pick Fast or Quality, or a custom ComfyUI workflow that includes UPAI Clean up.
-- Restore has three rows: Restore faces with GFPGAN, Denoise, and Colorize a black-and-white photo. Each row shows why it cannot run and adds its result as a version.
+- Restore has three rows: Restore faces with GFPGAN, Denoise with NAFNet SIDD, and Colorize a black-and-white photo. Denoise appears once its model is installed. Each row shows why it cannot run and adds its result as a version.
 - Blur background keeps the subject sharp and blurs the rest by depth. A strength slider sets how far the focus falls, and a preview renders before the full run. Depth Anything V3 Small is its only depth model and must be installed first.
 - Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
 - Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.

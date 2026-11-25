@@ -43,7 +43,7 @@ export function RestoreRow(props: RestoreRowProps) {
   const { rowKind, row, model, reason, isSelected, isDisabled } = props
 
   const description = reason ?? row.description
-  const isDownloadable = isNil(model) && !props.isDownloading && rowKind !== 'denoise'
+  const isDownloadable = isNil(model) && !props.isDownloading
 
   const handleSelect = () => {
     props.onSelect(rowKind)

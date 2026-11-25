@@ -4,13 +4,14 @@ import { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
 
-import { RESTORE_SESSION_IDLE_MS } from '@/core/constants'
+import { RESTORE_DENOISE_MODEL_SIDE_PX, RESTORE_SESSION_IDLE_MS } from '@/core/constants'
 
 import { globalState } from '../../global-state'
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
 import type { AbPlane, ColorizeExecutor } from './colorize'
+import type { DenoiseExecutor } from './denoise'
 import type { DetectedFace, FaceDetector, FaceGenerator } from './faces'
-import type { RgbaImage } from './image'
+import { resizeRgba, type RgbaImage } from './image'
 
 export interface RestoreExecutorParams {
   modelPath: string
@@ -120,6 +121,74 @@ export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor
       }
 
       return plane
+    },
+  }
+}
+
+interface WithAlphaParams {
+  restored: RgbaImage
+  source: RgbaImage
+}
+
+/**
+ * Denoise leaves alpha alone, and the model output has none.
+ */
+function withSourceAlpha(params: WithAlphaParams): RgbaImage {
+  const { restored, source } = params
+  const data = new Uint8ClampedArray(restored.data)
+
+  for (let index = 0; index < source.width * source.height; index += 1) {
+    data[index * 4 + 3] = source.data[index * 4 + 3] ?? 255
+  }
+
+  return { width: restored.width, height: restored.height, data }
+}
+
+/**
+ * NAFNet SIDD has a fixed 256x256 input, so a 512 tile is resized for the pass
+ * and resized back before blending.
+ */
+export function createDenoiser(params: RestoreExecutorParams): DenoiseExecutor {
+  const client = clientFor({
+    modelPath: params.modelPath,
+    spawn: params.spawn ?? spawnSessionWorker,
+  })
+
+  return {
+    async runTile(crop) {
+      const isModelSize =
+        crop.width === RESTORE_DENOISE_MODEL_SIDE_PX &&
+        crop.height === RESTORE_DENOISE_MODEL_SIDE_PX
+
+      let modelCrop = crop
+
+      if (!isModelSize) {
+        modelCrop = await resizeRgba({
+          image: crop,
+          width: RESTORE_DENOISE_MODEL_SIDE_PX,
+          height: RESTORE_DENOISE_MODEL_SIDE_PX,
+        })
+      }
+
+      const output = await client.run({
+        kind: 'nafnet',
+        width: modelCrop.width,
+        height: modelCrop.height,
+        data: rgbBytes(modelCrop),
+        size: RESTORE_DENOISE_MODEL_SIDE_PX,
+      })
+
+      let restored = toRgba(output)
+
+      if (!isModelSize) {
+        restored = await resizeRgba({
+          image: restored,
+          width: crop.width,
+          height: crop.height,
+        })
+      }
+
+      return withSourceAlpha({ restored, source: crop })
     },
   }
 }
