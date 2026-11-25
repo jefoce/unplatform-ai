@@ -1023,7 +1023,7 @@ function listSources(sources) {
     const total = source.files.reduce((sum, file) => sum + file.bytes, 0)
 
     console.log(
-      `[models] ${source.id} ${source.role} ${tier} ${source.files.length} file(s) ${total} bytes ${source.repo}@${source.revision}`,
+      `[models] ${source.id} ${source.role} ${tier} ${source.files.length} file(s) ${total} bytes ${source.minFreeMemoryMb} MB ${source.repo}@${source.revision}`,
     )
   }
 }
