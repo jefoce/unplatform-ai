@@ -370,7 +370,7 @@
           "path": "onnx/model.onnx_data"
         },
         {
-          "path": "preprocessor_config.json"
+          "path": "onnx/preprocessor_config.json"
         }
       ],
       "license": {
