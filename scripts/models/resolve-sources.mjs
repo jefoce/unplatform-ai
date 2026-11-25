@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const HUB_URL = 'https://huggingface.co'
 const SOURCES_FILE = 'sources.json'
 const COMMIT_PATTERN = /^[0-9a-f]{40}$/u
+const LFS_OID_PATTERN = /^[0-9a-f]{64}$/u
 const REVISION_LENGTH = 7
 
 /**
@@ -186,16 +187,33 @@ async function resolveSource(params) {
   reportExtraSiblings({ id: source.id, source, tree, log })
 
   for (const file of source.files) {
-    const size = tree.get(file.path)
+    const entry = tree.get(file.path)
 
-    if (size === undefined) {
+    if (entry === undefined) {
       throw new Error(`unknown path ${file.path}`)
+    }
+
+    const { size, lfs } = entry
+
+    if (lfs !== null && lfs.size !== null && lfs.size !== size) {
+      throw new Error(`${file.path} has lfs size ${lfs.size}, tree lists ${size}`)
     }
 
     const url = `${HUB_URL}/${source.repo}/resolve/${commit}/${file.path}`
 
+    if (isDryRun && lfs !== null) {
+      log(`[resolve] ${source.id} would use lfs ${file.path} ${size} ${shortSha(lfs.oid)}`)
+      continue
+    }
+
     if (isDryRun) {
       log(`[resolve] ${source.id} would download ${file.path} ${size} bytes`)
+      continue
+    }
+
+    if (lfs !== null) {
+      resolved.push({ path: file.path, url, bytes: size, sha256: lfs.oid })
+      log(`[resolve] ${source.id} ${file.path} lfs ${size} ${shortSha(lfs.oid)}`)
       continue
     }
 
@@ -209,6 +227,9 @@ async function resolveSource(params) {
       }
 
       resolved.push({ path: file.path, url, bytes: result.bytes, sha256: result.sha256 })
+      log(
+        `[resolve] ${source.id} ${file.path} downloaded ${result.bytes} ${shortSha(result.sha256)}`,
+      )
     } finally {
       await remove(target)
     }
@@ -237,7 +258,7 @@ function reportExtraSiblings(params) {
     }),
   )
 
-  for (const [entryPath, size] of tree) {
+  for (const [entryPath, entry] of tree) {
     if (listed.has(entryPath)) {
       continue
     }
@@ -247,7 +268,7 @@ function reportExtraSiblings(params) {
     })
 
     if (isSibling) {
-      log(`[resolve] ${id} extra sibling ${entryPath} ${size}`)
+      log(`[resolve] ${id} extra sibling ${entryPath} ${entry.size}`)
     }
   }
 }
@@ -273,7 +294,7 @@ async function readTree(params) {
     throw new Error(`no tree listing for ${repo}`)
   }
 
-  const sizes = new Map()
+  const entries = new Map()
 
   for (const entry of data) {
     if (!isRecord(entry) || entry.type !== 'file') {
@@ -284,10 +305,28 @@ async function readTree(params) {
       throw new Error(`bad tree entry for ${repo}`)
     }
 
-    sizes.set(entry.path, entry.size)
+    entries.set(entry.path, { size: entry.size, lfs: readLfs(entry.lfs) })
   }
 
-  return sizes
+  return entries
+}
+
+/**
+ * Reads the LFS hash and size from a tree entry.
+ * A missing or malformed oid keeps the file on the download path.
+ */
+function readLfs(value) {
+  if (!isRecord(value)) {
+    return null
+  }
+
+  const { oid, size } = value
+
+  if (typeof oid !== 'string' || !LFS_OID_PATTERN.test(oid)) {
+    return null
+  }
+
+  return { oid, size: Number.isInteger(size) ? size : null }
 }
 
 async function readJson(params) {
@@ -367,6 +406,10 @@ function isRecord(value) {
 
 function messageOf(error) {
   return error instanceof Error ? error.message : String(error)
+}
+
+function shortSha(hash) {
+  return `${hash.slice(0, 8)}...`
 }
 
 async function main(params = {}) {
