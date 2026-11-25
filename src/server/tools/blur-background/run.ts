@@ -63,7 +63,7 @@ interface BlurDepthResult {
   modelId: string
 }
 
-export interface BlurRunResult {
+interface BlurRunResult {
   versionId: string
   depth: BlurDepthResult
 }
@@ -157,7 +157,7 @@ async function createDepth(): Promise<DepthSetup> {
   }
 }
 
-export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
+async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
   const { request } = params
 
   const source = await resolveToolSource({

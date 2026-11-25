@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const UPAI_TOOL_OPTION_KINDS = ['number', 'choice'] as const
+const UPAI_TOOL_OPTION_KINDS = ['number', 'choice'] as const
 
 export const UpaiToolOptionSchema = z
   .object({
@@ -35,9 +35,7 @@ export const UpaiJobOutputSchema = z
 
 export type UpaiJobOutput = z.infer<typeof UpaiJobOutputSchema>
 
-export const UpaiToolOptionValueSchema = z.union([z.string(), z.number()])
-
-export type UpaiToolOptionValue = z.infer<typeof UpaiToolOptionValueSchema>
+const UpaiToolOptionValueSchema = z.union([z.string(), z.number()])
 
 /**
  * One job request, as the create endpoints accept it.

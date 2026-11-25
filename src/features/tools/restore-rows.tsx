@@ -34,7 +34,7 @@ export const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
   },
 }
 
-export function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
+function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
   if (kind === 'colorize' && hasColor) {
     return RESTORE_COLOR_EXISTS_MESSAGE
   }

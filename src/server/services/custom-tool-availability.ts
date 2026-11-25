@@ -24,7 +24,7 @@ interface CustomToolCapabilities {
   fps?: number
 }
 
-export interface CustomToolModel {
+interface CustomToolModel {
   id: string
   name: string
   kind: string

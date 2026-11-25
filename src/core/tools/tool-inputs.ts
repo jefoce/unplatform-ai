@@ -79,25 +79,17 @@ export const CleanUpToolInputSchema = z.object({
   mask: CleanUpMaskSchema,
 })
 
-export type CleanUpToolInput = z.infer<typeof CleanUpToolInputSchema>
-
 export const RestoreToolInputSchema = z.object({
   kind: RestoreKindSchema,
 })
-
-export type RestoreToolInput = z.infer<typeof RestoreToolInputSchema>
 
 export const BlurBackgroundToolInputSchema = z.object({
   strength: BlurStrengthSchema,
 })
 
-export type BlurBackgroundToolInput = z.infer<typeof BlurBackgroundToolInputSchema>
-
 export const SmoothMotionToolInputSchema = z.object({
   mode: SmoothMotionModeSchema,
 })
-
-export type SmoothMotionToolInput = z.infer<typeof SmoothMotionToolInputSchema>
 
 export const ToolInputsSchema = z.union([
   UpscaleToolInputSchema,

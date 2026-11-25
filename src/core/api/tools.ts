@@ -42,17 +42,3 @@ export type ToolSegmentResult = z.infer<typeof ToolSegmentResultSchema>
 export interface SaveMaskSetResult {
   maskRefs: string[]
 }
-
-export interface CleanUpResult {
-  versionId: string
-}
-
-export const MaskRunSchema = z
-  .object({
-    recordId: z.uuid(),
-    versionId: z.uuid().nullable(),
-    endpointId: z.string().min(1),
-    modelId: z.string().min(1),
-    prompt: z.string().max(2000),
-  })
-  .strict()

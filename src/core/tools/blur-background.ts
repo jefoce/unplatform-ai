@@ -4,15 +4,11 @@ import { BLUR_PREVIEW_MAX_SIDE_PX } from '../constants'
 
 export const BlurStrengthSchema = z.number().min(0).max(100)
 
-export const BlurBackgroundRequestSchema = z
-  .object({
-    recordId: z.uuid(),
-    fromVersionId: z.uuid().optional(),
-    strength: BlurStrengthSchema,
-  })
-  .strict()
-
-export type BlurBackgroundRequest = z.infer<typeof BlurBackgroundRequestSchema>
+export interface BlurBackgroundRequest {
+  recordId: string
+  fromVersionId?: string
+  strength: number
+}
 
 export const BlurPreviewRequestSchema = z
   .object({

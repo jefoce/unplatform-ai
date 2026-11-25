@@ -31,12 +31,12 @@ import { resolveRifeModelPath } from './models'
 import { createRifeEngine, type RifeEngine } from './session'
 import { smoothFrames } from './smooth-frames'
 
-export interface RunSmoothMotionParams {
+interface RunSmoothMotionParams {
   request: SmoothMotionRequest
   signal: AbortSignal
 }
 
-export interface SmoothMotionRunResult {
+interface SmoothMotionRunResult {
   versionId: string
 }
 
@@ -51,9 +51,7 @@ async function engineFor(): Promise<RifeEngine> {
 /**
  * Runs one Smooth motion mode and appends the video as a new version.
  */
-export async function runSmoothMotion(
-  params: RunSmoothMotionParams,
-): Promise<SmoothMotionRunResult> {
+async function runSmoothMotion(params: RunSmoothMotionParams): Promise<SmoothMotionRunResult> {
   const { request, signal } = params
   const record: ToolRecordSource = { recordKind: 'video', recordId: request.recordId }
 

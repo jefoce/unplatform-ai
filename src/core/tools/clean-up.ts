@@ -12,13 +12,11 @@ export const CleanUpEngineSchema = z.union([z.enum(CLEAN_UP_ENGINES), CustomClea
 
 export const CleanUpMaskSchema = z.string().min(1)
 
-export const CleanUpRequestSchema = z
-  .object({
-    recordId: z.uuid(),
-    fromVersionId: z.uuid().optional(),
-    engine: CleanUpEngineSchema,
-    mask: CleanUpMaskSchema,
-  })
-  .strict()
+type CleanUpEngine = z.infer<typeof CleanUpEngineSchema>
 
-export type CleanUpRequest = z.infer<typeof CleanUpRequestSchema>
+export interface CleanUpRequest {
+  recordId: string
+  fromVersionId?: string
+  engine: CleanUpEngine
+  mask: string
+}

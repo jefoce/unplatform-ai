@@ -16,7 +16,7 @@ const MB = 1024 * 1024
 /**
  * One loaded ONNX model. The pool keeps at most MODEL_POOL_MAX entries.
  */
-export interface ModelPoolEntry<TClient = InferClient> {
+interface ModelPoolEntry<TClient = InferClient> {
   worker: Worker
   client: TClient
   lastUsedAt: number
@@ -24,7 +24,7 @@ export interface ModelPoolEntry<TClient = InferClient> {
   busy: boolean
 }
 
-export interface ModelPoolStats {
+interface ModelPoolStats {
   loaded: number
   busy: number
   estimatedMb: number
@@ -34,7 +34,7 @@ export interface ModelPoolStats {
  * What the pool needs to open a model. The client gets the pool's worker,
  * so the pool stays the only owner of workers and sessions.
  */
-export interface ModelPoolSpec<TClient = InferClient> {
+interface ModelPoolSpec<TClient = InferClient> {
   tool: string
   modelPath: string
   spawn: () => Worker
@@ -65,7 +65,7 @@ export interface ModelPoolOptions {
 /**
  * Id comes from the install folder, which is the built-in model id.
  */
-export function modelIdFromPath(modelPath: string): string {
+function modelIdFromPath(modelPath: string): string {
   return path.basename(path.dirname(modelPath))
 }
 

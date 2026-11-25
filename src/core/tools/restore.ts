@@ -4,12 +4,10 @@ export const RESTORE_KINDS = ['faces', 'denoise', 'colorize'] as const
 
 export const RestoreKindSchema = z.enum(RESTORE_KINDS)
 
-export const RestoreRequestSchema = z
-  .object({
-    recordId: z.uuid(),
-    fromVersionId: z.uuid().optional(),
-    kind: RestoreKindSchema,
-  })
-  .strict()
+type RestoreKind = (typeof RESTORE_KINDS)[number]
 
-export type RestoreRequest = z.infer<typeof RestoreRequestSchema>
+export interface RestoreRequest {
+  recordId: string
+  fromVersionId?: string
+  kind: RestoreKind
+}

@@ -27,11 +27,11 @@ import { type CleanUpEngineId, resolveCleanUpBuiltin } from './engines'
 import { isCleanUpMockMode, mockCleanUpExecutor } from './mock'
 import { type CleanUpModelKind, createCleanUpExecutor } from './session'
 
-export interface RunCleanUpParams {
+interface RunCleanUpParams {
   request: CleanUpRequest
 }
 
-export interface CleanUpRunResult {
+interface CleanUpRunResult {
   versionId: string
 }
 
@@ -67,7 +67,7 @@ async function builtinResult(params: BuiltinResultParams): Promise<CleanUpResult
   return cleanUpImage({ sourceFile, mask, executor })
 }
 
-export async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
+async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
   const { request } = params
 
   const source = await resolveToolSource({

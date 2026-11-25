@@ -1,6 +1,4 @@
-export const CONTROL_SIZES = ['sm', 'md', 'lg'] as const
-
-export type ControlSize = (typeof CONTROL_SIZES)[number]
+export type ControlSize = 'sm' | 'md' | 'lg'
 
 /**
  * Height class for every control. Tokens live in `globals.css`.
