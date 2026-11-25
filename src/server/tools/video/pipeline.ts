@@ -92,6 +92,7 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
       scale: mode.scale,
       executor: mode.upscaleExecutor,
       plan: mode.tilePlan,
+      format: 'png',
     })
 
     await fs.writeFile(target, result.data)

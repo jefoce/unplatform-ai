@@ -46,6 +46,7 @@ export interface UpscaleImageParams {
   executor: TileExecutor
   plan: TilePlan | null
   tileSize?: number
+  format?: 'auto' | 'png'
 }
 
 export interface UpscaleImageResult {
@@ -132,6 +133,7 @@ function assertTileOutput(params: TileOutputCheck): void {
 interface EncodeImageParams {
   buffer: PixelBuffer
   hasAlpha: boolean
+  format: 'auto' | 'png'
 }
 
 interface EncodedImage {
@@ -140,14 +142,14 @@ interface EncodedImage {
 }
 
 async function encodeImage(params: EncodeImageParams): Promise<EncodedImage> {
-  const { buffer, hasAlpha } = params
+  const { buffer, hasAlpha, format } = params
 
   const image = sharp(Buffer.from(buffer.data), {
     raw: { width: buffer.width, height: buffer.height, channels: buffer.channels },
   })
 
   return sharpQueue.run(async () => {
-    if (hasAlpha) {
+    if (format === 'png' || hasAlpha) {
       return { data: await image.png().toBuffer(), format: 'png' }
     }
 
@@ -156,7 +158,7 @@ async function encodeImage(params: EncodeImageParams): Promise<EncodedImage> {
 }
 
 export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-  const { source, scale, executor, tileSize } = params
+  const { source, scale, executor, tileSize, format = 'auto' } = params
   const decoded = await decodeImage(source)
   const { buffer, hasAlpha } = decoded
 
@@ -198,7 +200,7 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
     tiles: weighted,
   })
 
-  const encoded = await encodeImage({ buffer: blended, hasAlpha })
+  const encoded = await encodeImage({ buffer: blended, hasAlpha, format })
 
   return { ...encoded, width: blended.width, height: blended.height, hasAlpha }
 }
