@@ -4,13 +4,10 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/edits/tool-availability'
-import { closePreview } from '@/features/preview/preview-store'
-import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
-import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { type HistoryItem, isImageItem, recordCoverVersion } from '@/lib/feed/output-items'
 
-import { openCleanUpEditor, openMaskEditor } from './mask/mask-editor-store'
+import { openCleanUpEditor } from './mask/mask-editor-store'
+import { openMaskEditorForImage } from './mask/open-mask-editor-for-image'
 import { useToolPanelRequestStore } from './tool-panel-request'
 import { TOOLS_MENU, type ToolsMode } from './tools-pill-panel'
 
@@ -64,11 +61,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     handleClose()
 
     if (isImageItem(item)) {
-      requestMaskPrimary(item)
-      setWorkspaceTab('image')
-      useHistoryViewerStore.getState().close()
-      closePreview()
-      openMaskEditor(item)
+      openMaskEditorForImage(item)
     }
   }
 

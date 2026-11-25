@@ -80,7 +80,7 @@ export function RetryImage(props: RetryImageProps) {
         src={imageSrc}
         alt={alt}
         style={fade}
-        className={cn('transition-opacity duration-150', className)}
+        className={cn('relative transition-opacity duration-150', className)}
         loading={loading}
         decoding={decoding}
         draggable={isDraggable}

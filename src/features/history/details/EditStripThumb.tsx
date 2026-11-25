@@ -49,7 +49,7 @@ export function EditStripThumb(props: EditStripThumbProps) {
   }
 
   return (
-    <div data-version-thumb className="size-7 shrink-0 overflow-hidden rounded-md">
+    <div data-version-thumb className="relative size-7 shrink-0 overflow-hidden rounded-md">
       {content}
     </div>
   )

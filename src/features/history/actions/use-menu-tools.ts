@@ -2,10 +2,11 @@ import { isNil } from 'lodash-es'
 
 import { type ToolAvailability, type ToolKind } from '@/core/edits/tool-availability'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
-import { openCleanUpEditor, openMaskEditor } from '@/features/tools/mask/mask-editor-store'
+import { openCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
+import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
 import { toolAvailabilityOf } from '@/features/tools/tool-availability-view'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { useEditStack } from '../details/use-edit-stack'
 
@@ -56,8 +57,8 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
   const availability = toolAvailabilityOf({ stack, versionId, isVideo: isVideoItem(item) })
 
   const handleTool = (tool: ToolKind) => {
-    if (tool === 'mask' && !isVideoItem(item)) {
-      openMaskEditor(item)
+    if (tool === 'mask' && isImageItem(item)) {
+      openMaskEditorForImage(item)
 
       return
     }
