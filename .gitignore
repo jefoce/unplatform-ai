@@ -21,6 +21,7 @@
 
 # production
 /build
+dist/
 
 # misc
 .DS_Store
@@ -29,6 +30,7 @@
 project.txt
 review_v*.md
 diff.txt
+/index
 .ruff_cache/
 
 # debug
