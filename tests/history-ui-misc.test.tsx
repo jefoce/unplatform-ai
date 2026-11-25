@@ -176,7 +176,7 @@ describe('prompt chips', () => {
     ]
 
     for (const chip of chips) {
-      expect(chip.className).toContain('h-6')
+      expect(chip.className).toContain('h-[var(--control-sm)]')
       expect(chip.className).toContain('px-1.5')
       expect(chip.className).toContain('gap-1.5')
       expect(chip.className).toContain('text-xs/4')
