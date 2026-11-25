@@ -20,76 +20,153 @@ export function executionProviders() {
 }
 
 /**
- * @param {Float32Array} data
+ * @param {Float32Array | Uint8Array} data
  * @param {readonly number[]} dims
  * @returns {import('onnxruntime-node').Tensor}
  */
 function toTensor(data, dims) {
-  return new ort.Tensor('float32', data, dims)
+  const type = data instanceof Uint8Array ? 'uint8' : 'float32'
+
+  return new ort.Tensor(type, data, dims)
 }
 
 /**
- * @param {Uint8ClampedArray} image
- * @param {number} plane
- * @returns {Float32Array}
+ * @typedef {object} InputInfo
+ * @property {string} name
+ * @property {number} channels
+ * @property {'nchw' | 'nhwc'} layout
+ * @property {'float32' | 'uint8'} dtype
  */
-function imagePlanes(image, plane) {
-  const out = new Float32Array(plane * 3)
 
-  for (let index = 0; index < plane; index += 1) {
-    out[index] = (image[index * 3] ?? 0) / 255
-    out[plane + index] = (image[index * 3 + 1] ?? 0) / 255
-    out[plane * 2 + index] = (image[index * 3 + 2] ?? 0) / 255
+/**
+ * Reads name, channel count, layout and dtype from the session metadata.
+ * @param {import('../onnx/worker-core.mjs').ModelSession} model
+ * @returns {InputInfo[]}
+ */
+function inputInfos(model) {
+  return model.session.inputNames.map((name, index) => {
+    const metadata = model.session.inputMetadata?.[index]
+    const shape = metadata?.isTensor ? metadata.shape : []
+    const dtype = metadata?.isTensor && metadata.type === 'uint8' ? 'uint8' : 'float32'
+    const second = shape[1]
+    const fourth = shape[3]
+    const layout = typeof fourth === 'number' && typeof second !== 'number' ? 'nhwc' : 'nchw'
+    const declared = layout === 'nchw' ? second : fourth
+    const channels = typeof declared === 'number' && declared > 0 ? declared : 3
+
+    return { name, channels, layout, dtype }
+  })
+}
+
+/**
+ * @param {'nchw' | 'nhwc'} layout
+ * @param {number} channels
+ * @returns {[number, number, number, number]}
+ */
+function inputDims(layout, channels) {
+  return layout === 'nhwc' ? [1, SIDE, SIDE, channels] : [1, channels, SIDE, SIDE]
+}
+
+/**
+ * @param {Float32Array | Uint8Array} data
+ * @param {number} index
+ * @param {number} channel
+ * @param {number} plane
+ * @param {number} channels
+ * @param {'nchw' | 'nhwc'} layout
+ * @param {number} value
+ */
+function putPixel(data, index, channel, plane, channels, layout, value) {
+  if (layout === 'nhwc') {
+    data[index * channels + channel] = value
+
+    return
   }
 
-  return out
+  data[plane * channel + index] = value
 }
 
 /**
- * Planes in [-1, 1] for RGB plus a binary mask. The Picsart AI Research card
- * documents the export input as 1x4x512x512, image plus mask, so the mask is
- * the fourth channel: https://github.com/Picsart-AI-Research/MI-GAN
+ * Image planes: 0..1 for float models, raw bytes for uint8 models.
+ * @param {Uint8ClampedArray} image
+ * @param {number} plane
+ * @param {InputInfo} info
+ * @returns {Float32Array | Uint8Array}
+ */
+function imageData(image, plane, info) {
+  const data = info.dtype === 'uint8' ? new Uint8Array(plane * 3) : new Float32Array(plane * 3)
+
+  for (let index = 0; index < plane; index += 1) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      const byte = image[index * 3 + channel] ?? 0
+      const value = info.dtype === 'uint8' ? byte : byte / 255
+
+      putPixel(data, index, channel, plane, 3, info.layout, value)
+    }
+  }
+
+  return data
+}
+
+/**
+ * Mask plane: 0..1 for float models, 0 or 255 for uint8 models.
+ * MI-GAN keys the hole on a 0 byte, the engine mask uses 255 for the hole.
+ * @param {Uint8ClampedArray} mask
+ * @param {number} plane
+ * @param {InputInfo} info
+ * @param {boolean} isZeroHole
+ * @returns {Float32Array | Uint8Array}
+ */
+function maskData(mask, plane, info, isZeroHole) {
+  const data = info.dtype === 'uint8' ? new Uint8Array(plane) : new Float32Array(plane)
+
+  for (let index = 0; index < plane; index += 1) {
+    const hit = (mask[index] ?? 0) > 127
+    const filled = isZeroHole ? !hit : hit
+    const value = info.dtype === 'uint8' ? (filled ? 255 : 0) : filled ? 1 : 0
+
+    putPixel(data, index, 0, plane, 1, info.layout, value)
+  }
+
+  return data
+}
+
+/**
+ * One 4-channel input: RGB then the mask in the same tensor.
  * @param {Uint8ClampedArray} image
  * @param {Uint8ClampedArray} mask
  * @param {number} plane
- * @returns {Float32Array}
+ * @param {InputInfo} info
+ * @param {boolean} isZeroHole
+ * @returns {Float32Array | Uint8Array}
  */
-function miganPlanes(image, mask, plane) {
-  const out = new Float32Array(plane * 4)
+function stackedData(image, mask, plane, info, isZeroHole) {
+  const data = info.dtype === 'uint8' ? new Uint8Array(plane * 4) : new Float32Array(plane * 4)
 
   for (let index = 0; index < plane; index += 1) {
-    out[index] = (image[index * 3] ?? 0) / 127.5 - 1
-    out[plane + index] = (image[index * 3 + 1] ?? 0) / 127.5 - 1
-    out[plane * 2 + index] = (image[index * 3 + 2] ?? 0) / 127.5 - 1
-    out[plane * 3 + index] = (mask[index] ?? 0) > 127 ? 1 : 0
+    for (let channel = 0; channel < 3; channel += 1) {
+      const byte = image[index * 3 + channel] ?? 0
+      const value = info.dtype === 'uint8' ? byte : byte / 255
+
+      putPixel(data, index, channel, plane, 4, info.layout, value)
+    }
+
+    const hit = (mask[index] ?? 0) > 127
+    const filled = isZeroHole ? !hit : hit
+    const value = info.dtype === 'uint8' ? (filled ? 255 : 0) : filled ? 1 : 0
+
+    putPixel(data, index, 3, plane, 4, info.layout, value)
   }
 
-  return out
-}
-
-/**
- * @param {Uint8ClampedArray} mask
- * @returns {Float32Array}
- */
-function maskPlane(mask) {
-  const out = new Float32Array(mask.length)
-
-  for (let index = 0; index < mask.length; index += 1) {
-    out[index] = (mask[index] ?? 0) > 127 ? 1 : 0
-  }
-
-  return out
+  return data
 }
 
 /**
  * @param {import('onnxruntime-node').Tensor} output
- * @returns {{ data: Float32Array, width: number, height: number }}
+ * @returns {Uint8ClampedArray}
  */
 function readOutput(output) {
-  if (!(output.data instanceof Float32Array)) {
-    throw new Error('Clean up model returned no float tensor')
-  }
-
+  const data = output.data
   const dims = output.dims
   const height = dims[dims.length - 2]
   const width = dims[dims.length - 1]
@@ -98,12 +175,29 @@ function readOutput(output) {
     throw new Error('Clean up model returned a bad shape')
   }
 
-  return { data: output.data, width, height }
+  const isBytes = data instanceof Uint8Array
+  const isNchw = dims[dims.length - 3] === 3
+  const plane = width * height
+  const range = isBytes
+    ? { offset: 0, scale: 1 }
+    : outputRange(/** @type {ArrayLike<number>} */ (data))
+  const pixels = new Uint8ClampedArray(plane * 3)
+
+  for (let index = 0; index < plane; index += 1) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      const at = isNchw ? plane * channel + index : index * 3 + channel
+      const value = data[at] ?? 0
+
+      pixels[index * 3 + channel] = Math.round((Number(value) + range.offset) * range.scale)
+    }
+  }
+
+  return pixels
 }
 
 /**
  * Maps the model range to bytes. Inpaint exports use [-1, 1], [0, 1] or [0, 255].
- * @param {Float32Array} data
+ * @param {ArrayLike<number>} data
  * @returns {{ offset: number, scale: number }}
  */
 function outputRange(data) {
@@ -124,6 +218,7 @@ function outputRange(data) {
 }
 
 /**
+ * Feeds exactly the inputs the session declares, in its declared dtype.
  * @param {CleanUpRequest} request
  * @param {import('../onnx/worker-core.mjs').ModelSession} model
  * @returns {Promise<Uint8ClampedArray>}
@@ -134,6 +229,8 @@ async function infer(request, model) {
   const mask =
     request.mask === undefined ? new Uint8ClampedArray(plane) : new Uint8ClampedArray(request.mask)
   const outputName = model.session.outputNames[0]
+  const infos = inputInfos(model)
+  const isZeroHole = request.kind === 'migan'
 
   if (!outputName) {
     throw new Error('Clean up model has no output name')
@@ -142,31 +239,37 @@ async function infer(request, model) {
   /** @type {Record<string, import('onnxruntime-node').Tensor>} */
   const feeds = {}
 
-  if (request.kind === 'migan') {
-    // The MI-GAN ONNX export takes one tensor, 1x4x512x512: RGB then mask.
-    // https://github.com/Picsart-AI-Research/MI-GAN
-    const inputName = model.session.inputNames[0]
+  if (infos.length === 1) {
+    const [info] = infos
 
-    if (!inputName) {
+    if (!info) {
       throw new Error('Clean up model has no input name')
     }
 
-    feeds[inputName] = toTensor(miganPlanes(image, mask, plane), [1, 4, SIDE, SIDE])
-  } else {
-    const inputNames = model.session.inputNames
-    const imageName = inputNames.find((name) => {
-      return !name.toLowerCase().includes('mask')
-    })
-    const maskName = inputNames.find((name) => {
-      return name.toLowerCase().includes('mask')
-    })
-
-    if (!imageName || !maskName) {
-      throw new Error('Clean up model needs image and mask inputs')
+    if (info.channels === 4) {
+      feeds[info.name] = toTensor(
+        stackedData(image, mask, plane, info, isZeroHole),
+        inputDims(info.layout, 4),
+      )
+    } else if (info.channels === 1) {
+      feeds[info.name] = toTensor(
+        maskData(mask, plane, info, isZeroHole),
+        inputDims(info.layout, 1),
+      )
+    } else {
+      feeds[info.name] = toTensor(imageData(image, plane, info), inputDims(info.layout, 3))
     }
-
-    feeds[imageName] = toTensor(imagePlanes(image, plane), [1, 3, SIDE, SIDE])
-    feeds[maskName] = toTensor(maskPlane(mask), [1, 1, SIDE, SIDE])
+  } else {
+    for (const info of infos) {
+      if (info.channels === 1) {
+        feeds[info.name] = toTensor(
+          maskData(mask, plane, info, isZeroHole),
+          inputDims(info.layout, 1),
+        )
+      } else {
+        feeds[info.name] = toTensor(imageData(image, plane, info), inputDims(info.layout, 3))
+      }
+    }
   }
 
   const outputs = await model.session.run(feeds)
@@ -176,21 +279,7 @@ async function infer(request, model) {
     throw new Error('Clean up model returned no tensor')
   }
 
-  const { data, width, height } = readOutput(output)
-  const range = outputRange(data)
-  const pixels = new Uint8ClampedArray(width * height * 3)
-
-  for (let index = 0; index < width * height; index += 1) {
-    pixels[index * 3] = Math.round(((data[index] ?? 0) + range.offset) * range.scale)
-    pixels[index * 3 + 1] = Math.round(
-      ((data[width * height + index] ?? 0) + range.offset) * range.scale,
-    )
-    pixels[index * 3 + 2] = Math.round(
-      ((data[width * height * 2 + index] ?? 0) + range.offset) * range.scale,
-    )
-  }
-
-  return pixels
+  return readOutput(output)
 }
 
 /**
