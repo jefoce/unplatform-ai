@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import {
+  DEPTH_MODES,
   MATTING_FITS,
   MATTING_KERNELS,
   MATTING_NORMALIZATIONS,
@@ -28,7 +29,7 @@ export const BuiltinModelSchema = z
   .object({
     id: ModelIdSchema,
     role: z.enum(MODEL_ROLES),
-    tier: z.enum(MODEL_TIERS) satisfies z.ZodType<ModelTier>,
+    tier: z.enum(MODEL_TIERS).optional() satisfies z.ZodType<ModelTier | undefined>,
     archiveUrl: z.url(),
     archiveBytes: z.number().int().positive(),
     archiveSha256: z.string().regex(SHA256_PATTERN),
@@ -37,6 +38,7 @@ export const BuiltinModelSchema = z
     mattingNormalization: z.enum(MATTING_NORMALIZATIONS).optional(),
     mattingFit: z.enum(MATTING_FITS).optional(),
     mattingKernel: z.enum(MATTING_KERNELS).optional(),
+    depthMode: z.enum(DEPTH_MODES).optional(),
   })
   .superRefine((model, ctx) => {
     const archiveUrl = parseUrl(model.archiveUrl)

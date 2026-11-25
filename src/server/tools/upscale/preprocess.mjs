@@ -49,36 +49,84 @@ function preprocess(message) {
 }
 
 /**
+ * Reads the channel position from the session metadata, not from a guess.
+ * @param {import('onnxruntime-node').InferenceSession} session
+ * @param {'input' | 'output'} kind
+ * @returns {'nchw' | 'nhwc'}
+ */
+function tensorLayout(session, kind) {
+  const metadata = kind === 'input' ? session.inputMetadata?.[0] : session.outputMetadata?.[0]
+  const shape = metadata && metadata.isTensor ? metadata.shape : []
+
+  if (shape[1] === 3) {
+    return 'nchw'
+  }
+
+  if (shape[3] === 3) {
+    return 'nhwc'
+  }
+
+  return 'nchw'
+}
+
+/**
+ * Input stays 0..1 unless the model card says otherwise.
+ * The RealPLKSR card uses 0..1. Unverified against a live session.
  * @param {PixelBuffer} input
+ * @param {'nchw' | 'nhwc'} layout
  * @returns {import('onnxruntime-node').Tensor}
  */
-function toTensor(input) {
+function toTensor(input, layout) {
   const plane = input.width * input.height
   const data = new Float32Array(plane * 3)
 
   for (let index = 0; index < plane; index += 1) {
     const base = index * input.channels
+    const red = (input.data[base] ?? 0) / 255
+    const green = (input.data[base + 1] ?? 0) / 255
+    const blue = (input.data[base + 2] ?? 0) / 255
 
-    data[index] = (input.data[base] ?? 0) / 255
-    data[plane + index] = (input.data[base + 1] ?? 0) / 255
-    data[plane * 2 + index] = (input.data[base + 2] ?? 0) / 255
+    if (layout === 'nhwc') {
+      data[index * 3] = red
+      data[index * 3 + 1] = green
+      data[index * 3 + 2] = blue
+    } else {
+      data[index] = red
+      data[plane + index] = green
+      data[plane * 2 + index] = blue
+    }
   }
 
-  return new ort.Tensor('float32', data, [1, 3, input.height, input.width])
+  const dims =
+    layout === 'nhwc' ? [1, input.height, input.width, 3] : [1, 3, input.height, input.width]
+
+  return new ort.Tensor('float32', data, dims)
 }
 
 /**
  * @param {import('onnxruntime-node').Tensor} tensor
- * @returns {{ width: number, height: number }}
+ * @returns {{ width: number, height: number, layout: 'nchw' | 'nhwc' }}
  */
 function tensorShape(tensor) {
-  const [batch, channels, height, width] = tensor.dims
+  const dims = tensor.dims
+  const first = dims[0]
+  const second = dims[1]
+  const third = dims[2]
+  const fourth = dims[3]
 
-  if (batch !== 1 || channels !== 3 || height === undefined || width === undefined) {
+  if (dims.length !== 4 || first !== 1) {
     throw new Error('Upscale model returned an unexpected tensor shape')
   }
 
-  return { width, height }
+  if (second === 3 && typeof third === 'number' && typeof fourth === 'number') {
+    return { width: fourth, height: third, layout: 'nchw' }
+  }
+
+  if (fourth === 3 && typeof second === 'number' && typeof third === 'number') {
+    return { width: third, height: second, layout: 'nhwc' }
+  }
+
+  throw new Error('Upscale model returned an unexpected tensor shape')
 }
 
 /**
@@ -114,7 +162,7 @@ async function resizeAlpha(input, width, height) {
 
 /**
  * @param {Float32Array} data
- * @param {{ width: number, height: number }} shape
+ * @param {{ width: number, height: number, layout: 'nchw' | 'nhwc' }} shape
  * @param {number} channels
  * @param {Uint8ClampedArray | null} alpha
  * @returns {PixelBuffer}
@@ -126,9 +174,15 @@ function composeBuffer(data, shape, channels, alpha) {
   for (let index = 0; index < plane; index += 1) {
     const target = index * channels
 
-    pixels[target] = clampByte(data[index] ?? 0)
-    pixels[target + 1] = clampByte(data[plane + index] ?? 0)
-    pixels[target + 2] = clampByte(data[plane * 2 + index] ?? 0)
+    if (shape.layout === 'nhwc') {
+      pixels[target] = clampByte(data[index * 3] ?? 0)
+      pixels[target + 1] = clampByte(data[index * 3 + 1] ?? 0)
+      pixels[target + 2] = clampByte(data[index * 3 + 2] ?? 0)
+    } else {
+      pixels[target] = clampByte(data[index] ?? 0)
+      pixels[target + 1] = clampByte(data[plane + index] ?? 0)
+      pixels[target + 2] = clampByte(data[plane * 2 + index] ?? 0)
+    }
 
     if (channels === 4) {
       pixels[target + 3] = alpha?.[index] ?? 255
@@ -152,7 +206,8 @@ async function resizeBuffer(input, width, height) {
       channels: /** @type {1 | 2 | 3 | 4} */ (input.channels),
     },
   })
-    .resize(width, height, { kernel: 'cubic' })
+    // 2x is the 4x model output downscaled with Lanczos.
+    .resize(width, height, { kernel: 'lanczos3' })
     .raw()
     .toBuffer({ resolveWithObject: true })
 
@@ -177,7 +232,8 @@ async function inferTile(input, modelState) {
     throw new Error('Upscale model has no input or output name')
   }
 
-  const outputs = await modelState.session.run({ [inputName]: toTensor(input) })
+  const inputLayout = tensorLayout(modelState.session, 'input')
+  const outputs = await modelState.session.run({ [inputName]: toTensor(input, inputLayout) })
   const output = outputs[outputName]
 
   if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {

@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
+import type { DepthMode } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecordSource } from '@/core/schemas/tool-record'
 import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blur-background'
@@ -20,7 +21,7 @@ import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { resolveSource, rootVersion } from '../source'
 import { resolveDepth } from './depth'
-import { blurPixels, type DepthMap, normalizeDepth, type RgbaImage } from './engine'
+import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
 import { createDepthExecutor, type DepthExecutor } from './session'
 
@@ -37,6 +38,14 @@ interface ResizeParams {
 interface ReadDepthParams {
   image: RgbaImage
   executor: DepthExecutor
+  depthMode: DepthMode
+}
+
+interface DepthSetup {
+  executor: DepthExecutor
+  modelId: string
+  isFallback: boolean
+  depthMode: DepthMode
 }
 
 interface RunBlurParams {
@@ -47,8 +56,14 @@ interface RunPreviewParams {
   request: BlurPreviewRequest
 }
 
+export interface BlurDepthResult {
+  modelId: string
+  isFallback: boolean
+}
+
 export interface BlurRunResult {
   versionId: string
+  depth: BlurDepthResult
 }
 
 export interface BlurPreviewResult {
@@ -104,25 +119,42 @@ function resized(params: ResizeParams): Promise<RgbaImage> {
 }
 
 async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
-  const { image, executor } = params
+  const { image, executor, depthMode } = params
   const small = await resized({ image, maxSide: BLUR_PREVIEW_MAX_SIDE_PX })
   const map = await executor.run(small)
 
-  return { data: normalizeDepth(map.data), width: map.width, height: map.height }
+  return {
+    data: orientDepth(normalizeDepth(map.data), depthMode),
+    width: map.width,
+    height: map.height,
+  }
 }
 
-async function createExecutor(): Promise<DepthExecutor> {
+async function createDepth(): Promise<DepthSetup> {
   if (isBlurMockMode()) {
-    return mockDepthExecutor
+    return {
+      executor: mockDepthExecutor,
+      modelId: 'mock',
+      isFallback: false,
+      depthMode: 'inverse',
+    }
   }
 
   const depth = await resolveDepth()
 
-  return createDepthExecutor({
-    modelPath: depth.modelPath,
-    size: depth.preprocessor.size,
-    multipleOf: depth.preprocessor.multipleOf,
-  })
+  return {
+    executor: createDepthExecutor({
+      modelPath: depth.modelPath,
+      size: depth.preprocessor.size,
+      multipleOf: depth.preprocessor.multipleOf,
+      resample: depth.preprocessor.resample,
+      mean: depth.preprocessor.mean,
+      std: depth.preprocessor.std,
+    }),
+    modelId: depth.model.id,
+    isFallback: depth.isFallback,
+    depthMode: depth.model.depthMode ?? 'inverse',
+  }
 }
 
 export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
@@ -135,8 +167,14 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
 
   const source = await resolveSource(record, 'Blur background')
   const image = await readSource(source.file)
-  const executor = await createExecutor()
-  const depth = await loadDepth({ image, executor })
+  const depthSetup = await createDepth()
+
+  const depth = await loadDepth({
+    image,
+    executor: depthSetup.executor,
+    depthMode: depthSetup.depthMode,
+  })
+
   const pixels = await blurPixels({ image, depth, strength: request.strength })
 
   const encoded = await encodeResult({
@@ -179,7 +217,10 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
     },
   })
 
-  return { versionId }
+  return {
+    versionId,
+    depth: { modelId: depthSetup.modelId, isFallback: depthSetup.isFallback },
+  }
 }
 
 export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
@@ -193,10 +234,14 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
 
   const source = await resolveSource(record, 'Blur preview')
   const image = await readSource(source.file)
-  const executor = await createExecutor()
+  const depthSetup = await createDepth()
 
   const depth = await depthCache.get(`${request.recordId}:${request.versionId}`, async () => {
-    const value = await loadDepth({ image, executor })
+    const value = await loadDepth({
+      image,
+      executor: depthSetup.executor,
+      depthMode: depthSetup.depthMode,
+    })
 
     return { value, isOk: true } satisfies TtlLoadResult<DepthMap>
   })

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
     const result = await runBlurBackground({ request: body.data })
 
-    return jsonResponse({ versionId: result.versionId })
+    return jsonResponse({ versionId: result.versionId, depth: result.depth })
   } catch (error) {
     return errorResponse(error)
   }

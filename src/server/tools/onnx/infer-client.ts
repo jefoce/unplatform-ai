@@ -36,6 +36,9 @@ interface InferInput {
   data2?: Uint8Array
   size?: number
   multipleOf?: number
+  resample?: number
+  mean?: readonly number[]
+  std?: readonly number[]
   scale?: number
   timestep?: number
 }
@@ -101,6 +104,9 @@ function postInput(params: PostParams): void {
     height: input.height,
     size: input.size,
     multipleOf: input.multipleOf,
+    resample: input.resample,
+    mean: input.mean,
+    std: input.std,
     scale: input.scale,
     timestep: input.timestep,
     data: bytes.buffer,

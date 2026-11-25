@@ -52,7 +52,7 @@ export async function getModelView(model: BuiltinModel): Promise<ModelInstallVie
     id: model.id,
     toolRole: TOOL_ROLE_BY_MODEL_ROLE[model.role],
     title: model.id,
-    tier: model.tier,
+    tier: model.tier ?? null,
     floor: model.minFreeMemoryMb,
     license: modelLicense(model.license),
     state,

@@ -37,7 +37,7 @@ afterAll(async () => {
 })
 
 describe('built-in model manifest', () => {
-  it('lists the seven published archives', () => {
+  it('lists the eight published archives', () => {
     const models = listBuiltinModels()
 
     expect(
@@ -46,6 +46,7 @@ describe('built-in model manifest', () => {
       }),
     ).toEqual([
       'birefnet-lite',
+      'depth-anything-v2-small',
       'isnet-general-use',
       'realesr-anime6b',
       'realesr-x4v3',
@@ -66,8 +67,11 @@ describe('built-in model manifest', () => {
       expect(model.archiveBytes).toBeGreaterThan(0)
       expect(model.license).not.toBe('')
       expect(model.minFreeMemoryMb).toBeGreaterThan(0)
-      expect(['upscale', 'matting', 'segment']).toContain(model.role)
-      expect(['fast', 'balanced', 'anime', 'quality']).toContain(model.tier)
+      expect(['upscale', 'matting', 'segment', 'depth']).toContain(model.role)
+
+      if (model.role !== 'depth') {
+        expect(['fast', 'balanced', 'anime', 'quality']).toContain(model.tier)
+      }
     }
   })
 

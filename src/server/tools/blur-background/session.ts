@@ -18,6 +18,9 @@ export interface DepthExecutorParams {
   modelPath: string
   size: number
   multipleOf: number
+  resample: number
+  mean: readonly number[]
+  std: readonly number[]
   spawn?: () => Worker
 }
 
@@ -65,7 +68,7 @@ function rgbBytes(image: RgbaImage): Uint8Array {
 }
 
 export function createDepthExecutor(params: DepthExecutorParams): DepthExecutor {
-  const { modelPath, size, multipleOf, spawn } = params
+  const { modelPath, size, multipleOf, resample, mean, std, spawn } = params
   const client = clientFor({ modelPath, spawn: spawn ?? spawnSessionWorker })
 
   return {
@@ -77,6 +80,9 @@ export function createDepthExecutor(params: DepthExecutorParams): DepthExecutor 
         data: rgbBytes(image),
         size,
         multipleOf,
+        resample,
+        mean,
+        std,
       })
 
       return {

@@ -5,6 +5,12 @@ import sharp from 'sharp'
 const IMAGENET_MEAN = [0.485, 0.456, 0.406]
 const IMAGENET_STD = [0.229, 0.224, 0.225]
 
+// Hugging Face resample values follow the PIL enum: 0 nearest, 1 lanczos,
+// 2 bilinear, 3 bicubic, 4 box, 5 hamming. Sharp has no box or hamming,
+// so those two use cubic.
+/** @type {readonly ['nearest', 'lanczos3', 'linear', 'cubic', 'cubic', 'cubic']} */
+const RESAMPLE_KERNELS = ['nearest', 'lanczos3', 'linear', 'cubic', 'cubic', 'cubic']
+
 /**
  * @typedef {object} DepthRequest
  * @property {number} [id]
@@ -15,6 +21,21 @@ const IMAGENET_STD = [0.229, 0.224, 0.225]
  * @property {ArrayBuffer} data
  * @property {number} [size]
  * @property {number} [multipleOf]
+ * @property {number} [resample]
+ * @property {readonly number[]} [mean]
+ * @property {readonly number[]} [std]
+ */
+
+/**
+ * @typedef {object} PreprocessParams
+ * @property {Uint8Array} data
+ * @property {number} width
+ * @property {number} height
+ * @property {number} size
+ * @property {number} multipleOf
+ * @property {number} resample
+ * @property {readonly number[]} mean
+ * @property {readonly number[]} std
  */
 
 export function executionProviders() {
@@ -50,20 +71,18 @@ function targetSize(width, height, size, multipleOf) {
 }
 
 /**
- * @param {Uint8Array} data
- * @param {number} width
- * @param {number} height
- * @param {number} size
- * @param {number} multipleOf
+ * @param {PreprocessParams} params
  * @returns {Promise<Uint8ClampedArray>}
  */
-async function prepare(data, width, height, size, multipleOf) {
+async function prepare(params) {
+  const { data, width, height, size, multipleOf, resample } = params
   const target = targetSize(width, height, size, multipleOf)
+  const kernel = RESAMPLE_KERNELS[resample] ?? 'lanczos3'
 
   const { data: pixels } = await sharp(data, {
     raw: { width, height, channels: 3 },
   })
-    .resize(target.width, target.height, { kernel: 'lanczos3' })
+    .resize(target.width, target.height, { kernel })
     .extend({
       top: Math.floor((size - target.height) / 2),
       bottom: Math.ceil((size - target.height) / 2),
@@ -80,17 +99,18 @@ async function prepare(data, width, height, size, multipleOf) {
 /**
  * @param {Uint8ClampedArray} pixels
  * @param {number} size
+ * @param {readonly number[]} mean
+ * @param {readonly number[]} std
  * @returns {Float32Array}
  */
-function planes(pixels, size) {
+function planes(pixels, size, mean, std) {
   const out = new Float32Array(3 * size * size)
   const plane = size * size
 
   for (let index = 0; index < plane; index += 1) {
     for (let channel = 0; channel < 3; channel += 1) {
       const value = (pixels[index * 3 + channel] ?? 0) / 255
-      out[channel * plane + index] =
-        (value - (IMAGENET_MEAN[channel] ?? 0)) / (IMAGENET_STD[channel] ?? 1)
+      out[channel * plane + index] = (value - (mean[channel] ?? 0)) / (std[channel] ?? 1)
     }
   }
 
@@ -125,13 +145,18 @@ function readOutput(output) {
 async function inferDepth(core, request) {
   const size = request.size ?? 518
   const multipleOf = request.multipleOf ?? 14
-  const pixels = await prepare(
-    new Uint8Array(request.data),
-    request.width,
-    request.height,
+  const mean = request.mean ?? IMAGENET_MEAN
+  const std = request.std ?? IMAGENET_STD
+  const pixels = await prepare({
+    data: new Uint8Array(request.data),
+    width: request.width,
+    height: request.height,
     size,
     multipleOf,
-  )
+    resample: request.resample ?? 3,
+    mean,
+    std,
+  })
 
   const { value } = await core.run({
     modelPath: request.modelPath,
@@ -150,7 +175,7 @@ async function inferDepth(core, request) {
         throw new Error('Depth model has no input or output')
       }
 
-      const tensor = toTensor(planes(pixels, size), [1, 3, size, size])
+      const tensor = toTensor(planes(pixels, size, mean, std), [1, 3, size, size])
       const outputs = await model.session.run({ [inputName]: tensor })
       const first = outputs[outputName]
 

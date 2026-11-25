@@ -27,6 +27,10 @@ export const MODEL_TIERS = ['fast', 'balanced', 'anime', 'quality'] as const
 
 export type ModelTier = (typeof MODEL_TIERS)[number]
 
+export const DEPTH_MODES = ['inverse', 'metric'] as const
+
+export type DepthMode = (typeof DEPTH_MODES)[number]
+
 export const MATTING_NORMALIZATIONS = ['half', 'imagenet'] as const
 
 export type MattingNormalization = (typeof MATTING_NORMALIZATIONS)[number]
@@ -107,7 +111,7 @@ export interface ModelInstallView {
   id: string
   toolRole: ToolRole | null
   title: string
-  tier: ModelTier
+  tier: ModelTier | null
   floor: number
   license: ModelLicense
   state: ModelInstallState

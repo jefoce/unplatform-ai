@@ -181,7 +181,9 @@ To record a model file:
 
 `node scripts/models/package-models.mjs --self-test` checks the deterministic packer. `--list` shows the source table. A maintainer run downloads each resolved model and license under `UPAI_MODELS_DIR`, writes one `<id>-<rev>.tar.zst` per model plus `manifest.json`, and with the default `--upload` creates or fills the draft `models-v1` release. See [scripts/models/README.md](../scripts/models/README.md) for the flags.
 
-`models-v1` is published and immutable, so new models go to `--tag models-v2`.
+`models-v1` is published and immutable, so new models go to `--tag models-v2`. The packer refuses the published tag until the release is reopened as a draft.
+
+`upscale-quality` and `depth-anything-3-small` stay unresolved and hidden from the tools. The `upscale-quality` floor of 4096 MB is an estimate. Run `node scripts/models/package-models.mjs --discover realplksr` and `node scripts/models/package-models.mjs --discover depth-anything-3` to find the file paths, copy them into `sources.json`, then run `node scripts/models/resolve-sources.mjs` before packing.
 
 ## 6. Adding a video provider
 

@@ -23,6 +23,19 @@ export const BUILTIN_MODELS = [
     mattingKernel: 'lanczos3',
   },
   {
+    id: 'depth-anything-v2-small',
+    role: 'depth',
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/depth-anything-v2-small-4472b73.tar.zst',
+    archiveBytes: 91_733_649,
+    archiveSha256: '548de4fbcdfe68d279558efbb6851e86b90b04a341b796b3bcbfbf02f7ca7e08',
+    license: 'apache-2.0',
+    minFreeMemoryMb: 2048,
+    // onnx-community/depth-anything-v2-small reports inverse depth, so near is high.
+    // https://huggingface.co/onnx-community/depth-anything-v2-small
+    depthMode: 'inverse',
+  },
+  {
     id: 'isnet-general-use',
     role: 'matting',
     tier: 'balanced',

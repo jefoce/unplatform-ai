@@ -2,6 +2,8 @@ import 'server-only'
 
 import sharp from 'sharp'
 
+import type { DepthMode } from '@/core/models/model-types'
+
 import { sharpQueue } from '../../media/sharp'
 
 /**
@@ -88,6 +90,24 @@ export function normalizeDepth(data: Float32Array): Float32Array {
     }
 
     out[index] = (value - min) * scale
+  }
+
+  return out
+}
+
+/**
+ * Turns a depth map into near-is-1 values.
+ * Inverse depth already reports near as high. Metric depth reports near as low.
+ */
+export function orientDepth(data: Float32Array, mode: DepthMode): Float32Array {
+  if (mode === 'inverse') {
+    return data
+  }
+
+  const out = new Float32Array(data.length)
+
+  for (const [index, value] of data.entries()) {
+    out[index] = 1 - value
   }
 
   return out
