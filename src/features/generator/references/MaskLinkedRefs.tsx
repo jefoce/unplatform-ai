@@ -34,7 +34,7 @@ export function MaskLinkedRefs(props: MaskLinkedRefsProps) {
   return (
     <div
       data-mask-linked-refs
-      className="grid size-16 shrink-0 grid-cols-2 content-center justify-center gap-0.5"
+      className="grid size-16 shrink-0 grid-cols-2 content-start justify-center gap-0.5"
     >
       {visible.map((upload) => {
         return <MaskLinkedQuarter key={upload.id} upload={upload} uploads={uploads} />
