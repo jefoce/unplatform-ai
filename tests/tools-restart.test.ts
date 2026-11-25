@@ -44,8 +44,14 @@ describe('restart rules', () => {
     )
 
     expect(reconcile.restartActionOf(makeTool({ status: 'running', engine: 'custom' }))).toBe(
-      'resume',
+      'fail',
     )
+
+    expect(
+      reconcile.restartActionOf(
+        makeTool({ status: 'running', engine: 'custom', sessionId: 'session-one' }),
+      ),
+    ).toBe('resume')
 
     expect(reconcile.restartActionOf(makeTool({ status: 'saving' }))).toBe('recheck')
     expect(reconcile.restartActionOf(makeTool({ status: 'completed' }))).toBe('none')
@@ -63,7 +69,7 @@ describe('restart rules', () => {
   })
 
   it('resumes polling a remote job in place', async () => {
-    const tool = makeTool({ status: 'running', engine: 'custom' })
+    const tool = makeTool({ status: 'running', engine: 'custom', sessionId: 'session-one' })
     const seen: string[] = []
 
     await repo.saveTool(tool)
@@ -71,6 +77,21 @@ describe('restart rules', () => {
     await reconcile.resumeTools()
 
     expect(seen).toEqual(['running'])
+  })
+
+  it('fails a custom job that never recorded its submit', async () => {
+    const tool = makeTool({ status: 'running', engine: 'custom' })
+    const seen: string[] = []
+
+    await repo.saveTool(tool)
+    queue.configureToolQueue(runner(seen))
+    await reconcile.resumeTools()
+
+    const result = await repo.getTool(tool.id)
+
+    expect(seen).toEqual([])
+    expect(result?.status).toBe('failed')
+    expect(result?.error).toBe(reconcile.TOOL_STOPPED_MESSAGE)
   })
 
   it('fails a saving record whose file is missing', async () => {
