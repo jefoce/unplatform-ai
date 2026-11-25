@@ -128,26 +128,18 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(7)
+    expect(tools.entries).toHaveLength(6)
 
     expect(
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual([
-      'Upscale',
-      'Remove background',
-      'Clean up',
-      'Restore',
-      'Blur background',
-      'Smooth motion',
-      'Mask',
-    ])
+    ).toEqual(['Upscale', 'Remove background', 'Clean up', 'Restore', 'Blur background', 'Mask'])
   })
 })
 
 describe('video menuEntries', () => {
-  it('keeps every tool for a completed video and disables it with the core reason', () => {
+  it('keeps only the tools a completed video supports', () => {
     const entries = menuEntries({
       isVideo: true,
       isImage: false,
@@ -180,21 +172,12 @@ describe('video menuEntries', () => {
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual([
-      'Upscale',
-      'Remove background',
-      'Clean up',
-      'Restore',
-      'Blur background',
-      'Smooth motion',
-      'Mask',
-    ])
+    ).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
 
-    const cleanUp = tools.entries.find((entry) => {
-      return entry.key === 'clean_up'
-    })
-
-    expect(cleanUp?.isDisabled).toBe(true)
-    expect(cleanUp?.reason).toBe('Clean up is for images')
+    expect(
+      tools.entries.some((entry) => {
+        return entry.key === 'clean_up'
+      }),
+    ).toBe(false)
   })
 })

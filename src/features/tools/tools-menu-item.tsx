@@ -1,6 +1,9 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
+import { isNil } from 'lodash-es'
+
+import { Tooltip } from '@/ui/Tooltip'
 
 const ITEM_CLASSES =
   'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-fg transition hover:bg-hover disabled:text-fg-3'
@@ -19,19 +22,34 @@ interface ToolsMenuItemProps {
  */
 export function ToolsMenuItem(props: ToolsMenuItemProps) {
   const { icon, label, isDisabled, reason } = props
+  const reasonId = useId()
 
-  return (
+  const button = (
     <button
       type="button"
       role="menuitem"
       data-tools-entry={props.value}
       className={ITEM_CLASSES}
       disabled={isDisabled}
-      title={reason ?? undefined}
       onClick={props.onSelect}
     >
       {icon}
       {label}
     </button>
+  )
+
+  if (!isDisabled || isNil(reason)) {
+    return button
+  }
+
+  return (
+    <Tooltip content={reason}>
+      <span tabIndex={0} aria-describedby={reasonId} className="block outline-none">
+        <span id={reasonId} className="sr-only">
+          {reason}
+        </span>
+        {button}
+      </span>
+    </Tooltip>
   )
 }

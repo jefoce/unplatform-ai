@@ -13,6 +13,7 @@ import { EditStripThumb } from './EditStripThumb'
 interface EditStripOpenButtonProps {
   row: EditTreeRow
   onOpen: (version: EditVersion) => void
+  onPreview: (version: EditVersion | null) => void
 }
 
 /**
@@ -55,6 +56,16 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
     handleOpen()
   }
 
+  const handlePreview = () => {
+    if (isCompleted) {
+      props.onPreview(version)
+    }
+  }
+
+  const handlePreviewEnd = () => {
+    props.onPreview(null)
+  }
+
   return (
     <button
       type="button"
@@ -62,8 +73,8 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       aria-label={`View ${row.label}`}
       disabled={!isCompleted}
       onClick={handleOpen}
-      onMouseEnter={handleOpen}
-      onFocus={handleOpen}
+      onMouseEnter={handlePreview}
+      onMouseLeave={handlePreviewEnd}
       onKeyDown={handleOpenKeyDown}
       className="flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-default"
     >

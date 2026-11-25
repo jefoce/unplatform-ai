@@ -1,43 +1,31 @@
-import { Blend, Eraser, History, Paintbrush, Scissors, Sparkles, Wind } from 'lucide-react'
-import type { ReactNode } from 'react'
-
-import { TOOL_KINDS, type ToolAvailability, type ToolKind } from '@/core/edits/tool-availability'
+import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
+import { toolMenuItems } from '@/features/tools/tool-menu-items'
 
 import type { MenuRow } from './MoreMenuContent'
 
-interface ToolLook {
-  label: string
-  icon: ReactNode
-}
-
-const TOOL_LOOKS: Record<ToolKind, ToolLook> = {
-  upscale: { label: 'Upscale', icon: <Sparkles size={14} aria-hidden /> },
-  remove_background: { label: 'Remove background', icon: <Scissors size={14} aria-hidden /> },
-  clean_up: { label: 'Clean up', icon: <Eraser size={14} aria-hidden /> },
-  restore: { label: 'Restore', icon: <History size={14} aria-hidden /> },
-  blur_background: { label: 'Blur background', icon: <Blend size={14} aria-hidden /> },
-  smooth_motion: { label: 'Smooth motion', icon: <Wind size={14} aria-hidden /> },
-  mask: { label: 'Mask', icon: <Paintbrush size={14} aria-hidden /> },
+interface ToolMenuRowsParams {
+  availability: ToolAvailability
+  onTool: (tool: ToolKind) => void
+  isVideo: boolean
 }
 
 /**
- * Every tool as a menu row, disabled with its reason instead of hidden.
+ * Tools the current media kind supports, disabled with a reason when it applies.
+ * Kinds that never apply are not listed at all.
  */
-export function toolMenuRows(
-  availability: ToolAvailability,
-  onTool: (tool: ToolKind) => void,
-): MenuRow[] {
-  return TOOL_KINDS.map((tool) => {
-    const look = TOOL_LOOKS[tool]
-    const state = availability[tool]
+export function toolMenuRows(params: ToolMenuRowsParams): MenuRow[] {
+  const { availability, onTool, isVideo } = params
+
+  return toolMenuItems({ isVideo }).map((item) => {
+    const state = availability[item.kind]
 
     return {
-      key: tool,
-      label: look.label,
-      icon: look.icon,
+      key: item.kind,
+      label: item.label,
+      icon: item.icon,
       isDisabled: !state.enabled,
       reason: state.reason,
-      onSelect: onTool.bind(null, tool),
+      onSelect: onTool.bind(null, item.kind),
     }
   })
 }

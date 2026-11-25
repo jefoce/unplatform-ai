@@ -57,9 +57,54 @@ async function captureDetailsChips(context) {
   }
 }
 
+async function detailsMoreButton(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e details more ${String(Date.now())}`, {
+    resolution: '480p',
+  })
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, ['unplatform-ai:view'])
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'Grid')
+    await openDetails(context, record.id)
+
+    const box = await driver.evaluate(`(() => {
+      const button = document.querySelector('[role="dialog"] [aria-label="More actions"]')
+      if (button === null) return null
+      const rect = button.getBoundingClientRect()
+      const style = getComputedStyle(button)
+      return {
+        width: rect.width,
+        height: rect.height,
+        radius: parseFloat(style.borderTopLeftRadius),
+      }
+    })()`)
+
+    if (box === null) {
+      throw new Error('The details panel has no More button')
+    }
+
+    if (Math.abs(box.width - 36) > 1 || Math.abs(box.height - 36) > 1) {
+      throw new Error(`The details More button is ${String(box.width)}x${String(box.height)}`)
+    }
+
+    if (box.radius < 18) {
+      throw new Error(`The details More button radius is ${String(box.radius)}`)
+    }
+  } finally {
+    await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const detailsCases = [
   {
     name: 'history/chip-icons',
     run: captureDetailsChips,
+  },
+  {
+    name: 'history/details-more-button',
+    run: detailsMoreButton,
   },
 ]

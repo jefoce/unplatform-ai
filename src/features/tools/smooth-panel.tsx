@@ -1,12 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { type KeyboardEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { formatSecondsShort } from '@/lib/format'
 
+import type { ToolPanelProps } from './panels/types'
+import { useSmoothPanel } from './panels/use-smooth-panel'
 import { type SmoothMode, type SmoothModeInfo, SmoothModeRow } from './smooth-mode-row'
 import { ToolPanelFooter } from './tool-panel-footer'
+import { handleToolPanelKey } from './tool-panel-keys'
 
 const SMOOTH_MAX_FPS = 120
 const SMOOTH_DEFAULT_FPS = 24
@@ -26,14 +29,6 @@ const SMOOTH_ROWS: readonly SmoothModeInfo[] = [
 ]
 
 const SMOOTH_DEFAULT_ROW = SMOOTH_2X
-
-interface SmoothPanelProps {
-  sourceFps: number | null
-  durationSec: number | null
-  isRunning: boolean
-  onRun: (mode: SmoothMode) => void
-  onClose: () => void
-}
 
 function outputFps(row: SmoothModeInfo, sourceFps: number): number {
   if (row.mode === 'slow') {
@@ -58,8 +53,9 @@ function outputDuration(row: SmoothModeInfo, durationSec: number | null): number
 /**
  * Frame-rate rows with the real output figures for the current video.
  */
-export function SmoothPanel(props: SmoothPanelProps) {
-  const { sourceFps, durationSec, isRunning } = props
+export function SmoothPanel(props: ToolPanelProps) {
+  const { item, versionId } = props
+  const { sourceFps, durationSec, isRunning, handleRun } = useSmoothPanel({ item, versionId })
   const [mode, setMode] = useState<SmoothMode>('2x')
   const fps = sourceFps ?? SMOOTH_DEFAULT_FPS
 
@@ -76,7 +72,7 @@ export function SmoothPanel(props: SmoothPanelProps) {
   }
 
   const handlePrimary = () => {
-    props.onRun(mode)
+    handleRun(mode)
     props.onClose()
   }
 
@@ -86,8 +82,12 @@ export function SmoothPanel(props: SmoothPanelProps) {
       return row.mode === mode && outputFps(row, fps) > SMOOTH_MAX_FPS
     })
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handlePrimary })
+  }
+
   return (
-    <div data-smooth-panel className="space-y-3">
+    <div data-smooth-panel className="space-y-3" onKeyDown={handleKeyDown}>
       <p className="text-xs font-medium text-fg" title="Frame interpolation">
         Smooth motion
       </p>

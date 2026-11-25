@@ -1,5 +1,5 @@
 export const ROUND_BUTTON_CLASSES =
-  'inline-flex h-8 w-8 items-center justify-center rounded-full glass-control @min-[240px]:size-9 @min-[486px]:size-8 [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
+  'inline-flex size-9 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
 
 export const COMPACT_ROUND_BUTTON_CLASSES =
   'inline-flex size-6 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'

@@ -125,6 +125,7 @@ describe('model pool capacity', () => {
     const held = await pool.acquire<TestClient>(busy)
 
     expect(held.worker).toBe(busyEntry.worker)
+
     expect(
       states.filter((state) => {
         return state.terminated

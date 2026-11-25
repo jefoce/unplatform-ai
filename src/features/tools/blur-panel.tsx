@@ -1,36 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import type { KeyboardEvent } from 'react'
 
 import { Slider } from '@/ui/Slider'
 
+import type { ToolPanelProps } from './panels/types'
+import { useBlurPanel } from './panels/use-blur-panel'
 import { ToolPanelFooter } from './tool-panel-footer'
-import { type BlurPreviewState } from './use-blur-preview'
-
-const BLUR_DEFAULT_STRENGTH = 40
-
-interface BlurPanelProps {
-  preview: BlurPreviewState
-  isRunning: boolean
-  onStrengthChange: (strength: number) => void
-  onRun: () => void
-  onClose: () => void
-}
+import { handleToolPanelKey } from './tool-panel-keys'
 
 /**
  * Blur background strength row. The stage paints the preview behind the panel.
  */
-export function BlurPanel(props: BlurPanelProps) {
-  const { preview, isRunning } = props
-  const [strength, setStrength] = useState(BLUR_DEFAULT_STRENGTH)
+export function BlurPanel(props: ToolPanelProps) {
+  const { item, versionId } = props
 
-  const handleStrengthChange = (next: number) => {
-    setStrength(next)
-    props.onStrengthChange(next)
+  const { strength, setStrength, preview, isRunning, handleRun } = useBlurPanel({
+    item,
+    versionId,
+  })
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
   }
 
   return (
-    <div data-blur-panel className="space-y-3">
+    <div data-blur-panel className="space-y-3" onKeyDown={handleKeyDown}>
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-fg">Blur</span>
@@ -43,7 +38,7 @@ export function BlurPanel(props: BlurPanelProps) {
           max={100}
           step={1}
           ariaLabel="Blur"
-          onValueChange={handleStrengthChange}
+          onValueChange={setStrength}
         />
 
         {preview.isRunning && <p className="text-xxs text-fg-3">Rendering preview…</p>}
@@ -53,7 +48,7 @@ export function BlurPanel(props: BlurPanelProps) {
         primaryLabel="Apply"
         isPrimaryDisabled={isRunning}
         onCancel={props.onClose}
-        onPrimary={props.onRun}
+        onPrimary={handleRun}
       />
     </div>
   )

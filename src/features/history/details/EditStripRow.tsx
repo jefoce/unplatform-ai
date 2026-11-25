@@ -14,6 +14,7 @@ interface EditStripRowProps {
   isCover: boolean
   isCurrent: boolean
   onOpen: (version: EditVersion) => void
+  onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
   onDetach: (version: EditVersion) => void
@@ -52,7 +53,7 @@ export function EditStripRow(props: EditStripRowProps) {
         isCurrent && 'bg-white/10',
       )}
     >
-      <EditStripOpenButton row={row} onOpen={props.onOpen} />
+      <EditStripOpenButton row={row} onOpen={props.onOpen} onPreview={props.onPreview} />
       {isCover && <span className="text-xxs text-fg-2">Cover</span>}
       <Button
         size="sm"

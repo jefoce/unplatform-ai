@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
@@ -50,6 +51,16 @@ export function EditStrip(props: EditStripProps) {
     })
   }
 
+  const handlePreview = (version: EditVersion | null) => {
+    if (isNil(version)) {
+      useHistoryVersionStore.getState().previewVersion(null)
+
+      return
+    }
+
+    useHistoryVersionStore.getState().previewVersion({ recordId, versionId: version.id })
+  }
+
   const viewedVersion = viewedVersionOf(stack, viewed)
   const currentId = viewedVersion?.id ?? stack.coverId
 
@@ -74,6 +85,7 @@ export function EditStrip(props: EditStripProps) {
         coverId={stack.coverId}
         currentId={currentId}
         onOpen={actions.handleOpen}
+        onPreview={handlePreview}
         onSetCover={actions.handleSetCover}
         onDelete={actions.handleDelete}
         onDetach={actions.handleDetach}

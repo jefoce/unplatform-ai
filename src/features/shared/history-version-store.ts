@@ -19,9 +19,11 @@ const TOOLS_RUN_WINDOW_MS = 5000
 
 interface HistoryVersionState {
   viewed: ViewedVersion | null
+  hovered: ViewedVersion | null
   toolsRun: ToolsRunRequest | null
   toolsRunDeadline: number | null
   openVersion: (viewed: ViewedVersion) => void
+  previewVersion: (hovered: ViewedVersion | null) => void
   requestToolsRun: (recordId: string, versionId: string | null) => void
   startToolsRunWindow: () => void
   takeToolsRun: (recordId?: string) => ToolsRunRequest | null
@@ -35,10 +37,14 @@ interface HistoryVersionState {
 export const useHistoryVersionStore = create<HistoryVersionState>((set, get) => {
   return {
     viewed: null,
+    hovered: null,
     toolsRun: null,
     toolsRunDeadline: null,
     openVersion: (viewed) => {
-      set({ viewed })
+      set({ viewed, hovered: null })
+    },
+    previewVersion: (hovered) => {
+      set({ hovered })
     },
     requestToolsRun: (recordId, versionId) => {
       set({ toolsRun: { recordId, versionId }, toolsRunDeadline: null })
@@ -70,7 +76,7 @@ export const useHistoryVersionStore = create<HistoryVersionState>((set, get) => 
       return toolsRun
     },
     clear: () => {
-      set({ viewed: null, toolsRun: null, toolsRunDeadline: null })
+      set({ viewed: null, hovered: null, toolsRun: null, toolsRunDeadline: null })
     },
   }
 })

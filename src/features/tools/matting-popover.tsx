@@ -1,72 +1,39 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import type { KeyboardEvent } from 'react'
 
-import type { RecordKind } from '@/core/feed/grid-item'
-import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { Button } from '@/ui/Button'
 import { ProgressBar } from '@/ui/ProgressBar'
 
-import { openMaskEditor } from './mask/mask-editor-store'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
 import { MattingVideoNote } from './matting-video-note'
-import { ToolCancelButton } from './tool-cancel-button'
-
-interface MattingPopoverProps {
-  kind: RecordKind
-  item: HistoryItem
-  sources: ToolAvailabilityEntry[]
-  source: ToolAvailabilityEntry | null
-  edge: ToolEdgeMode
-  isRunning: boolean
-  progress: number | null
-  versionId: string | null
-  stamp: number
-  onSourceChange: (source: ToolAvailabilityEntry) => void
-  onEdgeChange: (edge: ToolEdgeMode) => void
-  onDownload: (modelId: string) => void
-  onRun: () => void
-  onCancel: () => void
-  onClose: () => void
-}
+import { ModelDownloadDialog } from './model-download-dialog'
+import type { ToolPanelProps } from './panels/types'
+import { useMattingPanel } from './panels/use-matting-panel'
+import { ToolPanelFooter } from './tool-panel-footer'
+import { handleToolPanelKey } from './tool-panel-keys'
 
 /**
  * Source, edge and result preview for one background removal.
  */
-export function MattingPopover(props: MattingPopoverProps) {
-  const { item, kind, edge, isRunning, progress, versionId, stamp } = props
-  const isDone = !isNil(versionId)
-  const canRefine = isDone && kind === 'image'
-  let closeLabel = 'Cancel'
-  let progressLabel = 'Working…'
+export function MattingPopover(props: ToolPanelProps) {
+  const { item, versionId } = props
+  const panel = useMattingPanel({ item, versionId, onClose: props.onClose })
+  const { matting } = panel
+  const isDone = !isNil(matting.versionId)
+  const cancelLabel = isDone ? 'Close' : 'Cancel'
 
-  if (isDone) {
-    closeLabel = 'Close'
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: panel.onRun })
   }
 
-  if (!isNil(progress)) {
-    progressLabel = `Working ${String(progress)}%`
-  }
-
-  const handleRefine = () => {
-    if (!canRefine || isNil(versionId) || !isImageItem(item)) {
-      return
-    }
-
-    openMaskEditor(item, versionId)
-    props.onClose()
-  }
-
-  const handleCancel = () => {
-    if (isRunning) {
-      props.onCancel()
-    }
-
-    props.onClose()
-  }
+  const refineButton = panel.canRefine && (
+    <Button size="footer" variant="soft" onClick={panel.onRefine}>
+      Refine
+    </Button>
+  )
 
   return (
     <div
@@ -74,51 +41,62 @@ export function MattingPopover(props: MattingPopoverProps) {
       aria-label="Remove background"
       data-matting-popover
       className="w-72 space-y-2"
+      onKeyDown={handleKeyDown}
     >
       <MattingOptions
-        sources={props.sources}
-        source={props.source}
-        edge={edge}
-        onSourceChange={props.onSourceChange}
-        onEdgeChange={props.onEdgeChange}
-        onDownload={props.onDownload}
+        sources={panel.sources}
+        source={panel.source}
+        edge={matting.edge}
+        onSourceChange={panel.onSourceChange}
+        onEdgeChange={panel.onEdgeChange}
+        onDownload={panel.onDownload}
       />
 
-      <MattingVideoNote kind={kind} />
+      <MattingVideoNote kind={item.recordKind} />
 
-      {!isNil(versionId) && (
-        <MattingPreview kind={kind} recordId={item.recordId} versionId={versionId} stamp={stamp} />
+      {!isNil(matting.versionId) && (
+        <MattingPreview
+          kind={item.recordKind}
+          recordId={item.recordId}
+          versionId={matting.versionId}
+          stamp={matting.stamp}
+        />
       )}
 
-      {isRunning && (
-        <>
-          <p key="matting-progress" className="w-20 px-2 text-xxs text-fg-2 tabular-nums">
-            {progressLabel}
-          </p>
-          <ProgressBar value={(progress ?? 0) / 100} label="Background removal progress" />
-        </>
-      )}
-
-      <div className="flex justify-end gap-2 pt-1">
-        <ToolCancelButton key="tool-cancel" label={closeLabel} onCancel={handleCancel} />
-        {canRefine && (
-          <Button size="footer" variant="soft" onClick={handleRefine}>
-            Refine
-          </Button>
-        )}
-        {!isDone && (
-          <Button
-            size="footer"
-            variant="primary"
-            data-matting-run
-            disabled={isNil(props.source) || isRunning}
-            loading={isRunning}
-            onClick={props.onRun}
-          >
-            Remove
-          </Button>
+      <div className="min-h-8">
+        {matting.isRunning && (
+          <>
+            <p key="matting-progress" className="w-24 text-xxs text-fg-2 tabular-nums">
+              {panel.progressLabel}
+            </p>
+            <ProgressBar
+              value={(matting.progress ?? 0) / 100}
+              label="Background removal progress"
+            />
+          </>
         )}
       </div>
+
+      <ToolPanelFooter
+        primaryLabel="Remove"
+        isPrimaryDisabled={isNil(panel.source) || matting.isRunning}
+        isPrimaryLoading={matting.isRunning}
+        isPrimaryHidden={isDone}
+        primaryDataAttr="data-matting-run"
+        cancelLabel={cancelLabel}
+        onCancel={panel.onCancel}
+        onPrimary={panel.onRun}
+        extra={refineButton}
+      />
+
+      {matting.isDialogOpen && (
+        <ModelDownloadDialog
+          role={panel.role}
+          modelId={matting.dialogModelId}
+          onOpenChange={matting.onDialogOpenChange}
+          onReady={matting.onModelReady}
+        />
+      )}
     </div>
   )
 }

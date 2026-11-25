@@ -42,6 +42,8 @@ const useToolRunStore = create<ToolRunState>()(
   }),
 )
 
+const NOOP = () => {}
+
 export type ToolProgressHandler = (progress: number | null) => void
 
 export interface ToolRunTracker {
@@ -183,6 +185,7 @@ export function trackToolRun(id: string, onProgress?: ToolProgressHandler): Tool
     onComplete: (handler) => {
       return new Promise<ToolRecord>((resolve, reject) => {
         let isSettled = false
+        let unsubscribe = NOOP
 
         const settle = (entry: ToolRunEntry): void => {
           if (isSettled) {
@@ -215,7 +218,7 @@ export function trackToolRun(id: string, onProgress?: ToolProgressHandler): Tool
           resolve(record)
         }
 
-        const unsubscribe = useToolRunStore.subscribe(
+        unsubscribe = useToolRunStore.subscribe(
           (state) => {
             return state.runs[id]
           },
@@ -226,6 +229,11 @@ export function trackToolRun(id: string, onProgress?: ToolProgressHandler): Tool
           },
           { fireImmediately: true },
         )
+
+        // fireImmediately can settle during subscribe, before the handle exists.
+        if (isSettled) {
+          unsubscribe()
+        }
       })
     },
   }

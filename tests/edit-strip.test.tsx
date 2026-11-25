@@ -222,16 +222,40 @@ describe('edit version row preview', () => {
     expect(meta?.textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('1360×768 · 5 s')
   })
 
-  it('previews a version on hover without changing the cover', async () => {
+  it('previews a version on hover without selecting it', async () => {
     renderStrip()
 
-    fireEvent.mouseEnter(await screen.findByRole('button', { name: 'View V2 · Upscale 4x' }))
+    const open = await screen.findByRole('button', { name: 'View V3 · Remove background' })
+
+    fireEvent.mouseEnter(open)
+
+    expect(useHistoryVersionStore.getState().hovered).toEqual({
+      recordId: 'record-1',
+      versionId: THIRD_ID,
+    })
+
+    fireEvent.mouseLeave(open)
+
+    const state = useHistoryVersionStore.getState()
+
+    expect(state.viewed).toBeNull()
+    expect(state.hovered).toBeNull()
+    expect(setCover).not.toHaveBeenCalled()
+  })
+
+  it('keeps the clicked version selected after the pointer leaves', async () => {
+    renderStrip()
+
+    const open = await screen.findByRole('button', { name: 'View V3 · Remove background' })
+
+    fireEvent.click(open)
+    fireEvent.mouseLeave(open)
 
     expect(useHistoryVersionStore.getState().viewed).toEqual({
       recordId: 'record-1',
-      versionId: SECOND_ID,
+      versionId: THIRD_ID,
     })
 
-    expect(setCover).not.toHaveBeenCalled()
+    expect(useHistoryVersionStore.getState().hovered).toBeNull()
   })
 })
