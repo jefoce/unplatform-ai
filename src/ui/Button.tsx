@@ -5,11 +5,15 @@ import { forwardRef } from 'react'
 import { cn } from '@/lib/cn'
 
 import { ACCENT_BUTTON_CLASSES } from './accent-button'
+import { CONTROL_HEIGHT_CLASSES, CONTROL_SQUARE_CLASSES, type ControlSize } from './control-size'
 import { Spinner } from './Spinner'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline' | 'soft' | 'danger'
 
-type ButtonSize = 'sm' | 'footer' | 'md' | 'lg' | 'icon'
+/**
+ * `footer` and `icon` are legacy aliases that resolve to `md`.
+ */
+type ButtonSize = ControlSize | 'footer' | 'icon'
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
@@ -27,11 +31,11 @@ const VARIANTS = {
 } satisfies Record<ButtonVariant, string>
 
 const SIZES = {
-  sm: 'h-8 px-3 text-xs',
-  footer: 'h-9 px-3 text-xs',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-12 px-4 text-sm',
-  icon: 'h-10 w-10 p-0',
+  sm: `${CONTROL_HEIGHT_CLASSES.sm} px-3 text-xs`,
+  md: `${CONTROL_HEIGHT_CLASSES.md} px-4 text-sm`,
+  lg: `${CONTROL_HEIGHT_CLASSES.lg} px-4 text-sm`,
+  footer: `${CONTROL_HEIGHT_CLASSES.md} px-3 text-xs`,
+  icon: `${CONTROL_SQUARE_CLASSES.md} p-0`,
 } satisfies Record<ButtonSize, string>
 
 /** Native button with variant, size and loading states. */

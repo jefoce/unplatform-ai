@@ -415,14 +415,7 @@ body {
   inset: 0;
   pointer-events: none;
   will-change: transform;
-  background: conic-gradient(
-    from 0deg,
-    #f9f8fa,
-    var(--color-accent-hi),
-    #5cffb0,
-    var(--color-accent),
-    #f9f8fa
-  );
+  background: conic-gradient(from 0deg, var(--accent-ring-stops));
   -webkit-mask-image: radial-gradient(
     circle closest-side at center,
     transparent calc(60% - 0.75px),

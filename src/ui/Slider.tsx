@@ -5,6 +5,8 @@ import { Slider as SliderPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/cn'
 
+import { CONTROL_HEIGHT_CLASSES, type ControlSize } from './control-size'
+
 type SliderTone = 'default' | 'glass'
 
 interface SliderProps {
@@ -17,6 +19,7 @@ interface SliderProps {
   ariaLabel?: string
   name?: string
   tone?: SliderTone
+  size?: ControlSize
 }
 
 const TRACK_CLASSES = {
@@ -38,7 +41,17 @@ const THUMB_CLASSES = {
  * Single-value ranged slider with a neutral or glass track.
  */
 export function Slider(props: SliderProps) {
-  const { value, min, max, step = 1, className, ariaLabel, name, tone = 'default' } = props
+  const {
+    value,
+    min,
+    max,
+    step = 1,
+    className,
+    ariaLabel,
+    name,
+    tone = 'default',
+    size = 'md',
+  } = props
 
   const handleValueChange = ([nextValue]: number[]) => {
     if (isNil(nextValue)) {
@@ -56,7 +69,11 @@ export function Slider(props: SliderProps) {
       max={max}
       step={step}
       name={name}
-      className={cn('relative flex h-5 w-full touch-none items-center select-none', className)}
+      className={cn(
+        'relative flex w-full touch-none items-center select-none',
+        CONTROL_HEIGHT_CLASSES[size],
+        className,
+      )}
     >
       <SliderPrimitive.Track
         className={cn(
