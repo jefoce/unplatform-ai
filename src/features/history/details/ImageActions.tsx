@@ -10,8 +10,6 @@ import { MoreMenu } from '../actions/MoreMenu'
 import { useCardActions } from '../actions/use-card-actions'
 import { DetailsActionIconButton } from './DetailsActionIconButton'
 
-const MENU_CLASSES = 'ml-auto h-6 w-7.5 rounded-lg border-0 bg-transparent text-fg-2'
-
 interface ImageActionsProps {
   item: ImageGridItem
   onDeleted?: () => void
@@ -47,7 +45,7 @@ export function ImageActions(props: ImageActionsProps) {
               <DetailsActionIconButton key={action.key} action={action} onSelect={handleSelect} />
             )
           })}
-          <MoreMenu item={item} onDeleted={props.onDeleted} className={MENU_CLASSES} />
+          <MoreMenu item={item} onDeleted={props.onDeleted} className="ml-auto" />
         </div>
       </div>
       {confirmDialog}
