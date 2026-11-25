@@ -4,21 +4,24 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil, isString } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolRecordSource } from '@/core/schemas/tool-record'
-import type { CleanUpRequest } from '@/core/tools/clean-up'
+import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
+import { CLEAN_UP_ENGINES, type CleanUpRequest } from '@/core/tools/clean-up'
+import { CleanUpToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { readEditStack } from '../../repos/edit-stacks'
+import { loadTool } from '../../repos/tools'
+import { recordSourceId, versionOutputs } from '../common'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
-import { resolveSource, rootVersion } from '../source'
-import { runCustomCleanUp } from './custom'
+import { resolveToolSource, rootVersion } from '../source'
 import { cleanUpImage, type CleanUpResult } from './engine'
 import { type CleanUpEngineId, resolveCleanUpBuiltin } from './engines'
 import { isCleanUpMockMode, mockCleanUpExecutor } from './mock'
@@ -67,28 +70,21 @@ async function builtinResult(params: BuiltinResultParams): Promise<CleanUpResult
 export async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
   const { request } = params
 
-  const record: ToolRecordSource = { recordKind: 'image', recordId: request.recordId }
-
-  if (!isNil(request.fromVersionId)) {
-    record.outputId = request.fromVersionId
-  }
-
-  const source = await resolveSource(record, 'Clean up')
+  const source = await resolveToolSource({
+    record: { source: { recordKind: 'image', recordId: request.recordId } },
+    fromVersionId: request.fromVersionId ?? null,
+    kind: 'image',
+    action: 'Clean up',
+  })
 
   const maskPng = decodeMaskDataUrl(request.mask)
   const mask = await readMaskRaw({ png: maskPng, width: source.width, height: source.height })
 
-  let result: CleanUpResult
-
-  if (isString(request.engine)) {
-    result = await builtinResult({ sourceFile: source.file, mask, engine: request.engine })
-  } else {
-    result = await runCustomCleanUp({
-      sourceFile: source.file,
-      maskPng,
-      modelId: request.engine.custom,
-    })
+  if (!isOneOf(CLEAN_UP_ENGINES, request.engine)) {
+    throw new HttpError(400, 'A custom Clean up runs as a custom tool')
   }
+
+  const result = await builtinResult({ sourceFile: source.file, mask, engine: request.engine })
 
   const stack = await readEditStack(source.recordId)
   let root: EditVersion | null = null
@@ -124,4 +120,37 @@ export async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunRe
   })
 
   return { versionId }
+}
+
+export interface RunCleanUpToolParams {
+  id: string
+}
+
+/**
+ * Clean up runner for the tool queue.
+ */
+export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<ToolOutput[]> {
+  const { id } = params
+  const record = await loadTool(id)
+
+  if (isNil(record)) {
+    throw new HttpError(404, 'Tool not found')
+  }
+
+  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
+    throw new HttpError(400, 'Clean up works on images only')
+  }
+
+  const inputs = CleanUpToolInputSchema.parse(record.inputs)
+
+  const result = await runCleanUp({
+    request: {
+      recordId: recordSourceId(record),
+      fromVersionId: record.fromVersionId ?? undefined,
+      engine: inputs.engine,
+      mask: inputs.mask,
+    },
+  })
+
+  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
 }

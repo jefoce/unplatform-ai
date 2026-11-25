@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { MediaKind } from '../media/media-types'
 import type { ModelTier } from '../models/model-types'
 import type { ProviderKindId } from '../providers/types'
@@ -42,10 +44,20 @@ export const TOOL_ACTIVE_STATUSES = ['queued', 'running', 'saving'] as const
 export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
 
 /**
+ * Non-error end states a tool reports to the panel.
+ * Restore uses them when a run adds no version.
+ */
+export const TOOL_RECORD_OUTCOMES = ['restored', 'no-faces'] as const
+
+export type ToolRecordOutcome = (typeof TOOL_RECORD_OUTCOMES)[number]
+
+/**
  * Capability an endpoint advertises in its health payload.
  * It gates the custom tool catalog.
  */
-export const TOOL_FEATURE = 'tools.v1'
+export const TOOL_FEATURES = ['tools.v1', 'tools.v2'] as const
+
+export const TOOL_FEATURE = TOOL_FEATURES[0]
 
 /**
  * Endpoint capability required for video tools that stream ranged uploads.
@@ -78,6 +90,28 @@ export function isModelMissingError(error: string | null | undefined): boolean {
   }
 
   return error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) === true
+}
+
+/**
+ * Protocol tool roles that map onto an app role.
+ * `interpolate` is the pack name for the Smooth motion role.
+ */
+export const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
+  upscale: 'upscale',
+  matting: 'remove_background',
+  segment: 'segment',
+  clean_up: 'clean_up',
+  restore: 'restore',
+  blur_background: 'blur_background',
+  interpolate: 'smooth_motion',
+}
+
+export function toolRoleFromProtocol(role: string | undefined): ToolRole | null {
+  if (isNil(role) || !Object.hasOwn(PROTOCOL_TOOL_ROLES, role)) {
+    return null
+  }
+
+  return PROTOCOL_TOOL_ROLES[role] ?? null
 }
 
 export interface ToolAvailabilityEntry {
