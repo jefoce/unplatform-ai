@@ -65,7 +65,7 @@ export function MediaStage(props: MediaStageProps) {
       <div
         data-stage-clip
         style={{ containerType: 'size' }}
-        className="relative flex size-full min-h-0 items-center justify-center rounded-2xl p-4"
+        className="relative flex size-full min-h-0 items-center justify-center rounded-2xl p-6"
       >
         {children}
       </div>
