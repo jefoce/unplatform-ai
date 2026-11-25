@@ -136,13 +136,17 @@ async function round7Case(context) {
     'the end frame slot',
   )
 
-  await driver.evaluate(`(() => {
-    const slots = [...document.querySelectorAll('[data-keep-panels]')]
-    const end = slots[1]
-    if (end === undefined) return false
-    end.focus()
-    return true
+  const focused = await driver.evaluate(`(() => {
+    const label = document.querySelector('[aria-label="End frame"]')
+    const trigger = label === null ? null : label.closest('[data-frame-slot-trigger]')
+    if (trigger === null) return false
+    trigger.focus()
+    return document.activeElement === trigger
   })()`)
+
+  if (!focused) {
+    throw new Error('The end frame slot could not take focus')
+  }
 
   await driver.waitFor(
     `window.__e2e.exists('[role="tooltip"]')`,
