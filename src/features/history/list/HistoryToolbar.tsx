@@ -36,11 +36,9 @@ export function HistoryToolbar() {
         <Folder size={16} className="text-fg-2" aria-hidden />
         History
       </span>
-      <div className="flex items-center gap-3">
-        <div className="flex h-9 items-center gap-2 rounded-control px-1">
-          <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
-          <ViewToggle view={view} onViewChange={setView} />
-        </div>
+      <div className="flex items-center gap-2">
+        <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
+        <ViewToggle view={view} onViewChange={setView} />
         <FilterPopover activeCount={countActiveFilters(filters)}>
           <HistoryFilterForm />
         </FilterPopover>

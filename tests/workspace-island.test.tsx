@@ -207,7 +207,7 @@ describe('image and video stores', () => {
 })
 
 describe('island layout', () => {
-  it('renders two independent glass surfaces inside a split header', () => {
+  it('renders the tabs island and the bare control groups', () => {
     render(<WorkspaceIsland />)
 
     const header = required(
@@ -219,12 +219,11 @@ describe('island layout', () => {
     expect(header.children).toHaveLength(2)
 
     const left = required(header.children[0], 'left surface')
-    const right = required(header.children[1], 'right surface')
+    const right = required(header.children[1], 'right group')
 
-    for (const surface of [left, right]) {
-      expect(surface.className).toContain('glass')
-      expect(surface.className).toContain('rounded-2xl')
-    }
+    expect(left.className).toContain('glass')
+    expect(left.className).toContain('rounded-2xl')
+    expect(right.className).not.toContain('glass')
 
     expect(left.getAttribute('data-glass-refract')).not.toBeNull()
     expect(right.getAttribute('data-glass-refract')).toBeNull()
