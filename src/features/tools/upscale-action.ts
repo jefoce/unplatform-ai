@@ -5,7 +5,11 @@ import { isNil } from 'lodash-es'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import { isModelMissingError, type ToolRole } from '@/core/tools/tool-types'
+import {
+  isModelMissingError,
+  type ToolAvailabilityEntry,
+  type ToolRole,
+} from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 
 import { startToolRun, trackToolRun } from './tool-run'
@@ -15,6 +19,7 @@ export interface UpscaleRunRequest {
   item: HistoryItem
   scale: UpscaleScale
   modelId: string
+  source: ToolAvailabilityEntry
   fromVersionId?: string | null
 }
 
@@ -62,20 +67,31 @@ export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
 }
 
 /**
- * Payload for one built-in upscale of a saved image or video output.
+ * Payload for one upscale of a saved image or video output.
  */
 export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
-  const { item, scale, modelId, fromVersionId } = request
+  const { item, scale, modelId, source, fromVersionId } = request
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
 
-  return {
+  const body: ToolCreateBody = {
     role,
-    engine: 'builtin',
+    engine: source.engine,
     source: recordSource(item),
     fromVersionId: toolParentVersion({ item, fromVersionId }),
     inputs: { scale, modelId },
   }
+
+  if (source.engine === 'custom' && !isNil(source.endpointId)) {
+    body.binding = {
+      provider: 'custom',
+      endpointId: source.endpointId,
+      modelId: source.modelId,
+      pricing: { mode: 'model', usd: 0 },
+    }
+  }
+
+  return body
 }
 
 interface WaitParams {

@@ -1,18 +1,34 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { isNil } from 'lodash-es'
 
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { useBlurPreviewStore } from '../blur-preview-store'
+import {
+  pickToolSource,
+  sortToolSources,
+  toolSourceKey,
+  toolSourceKeyOrNull,
+} from '../tool-sources'
 import { useBlurPreview } from '../use-blur-preview'
 import { useToolRuns } from '../use-tool-runs'
+import { useToolSources } from '../use-tool-sources'
+import { builtinToolSource, customSourceOf, numberOptionRange, toolOptionOf } from './tool-options'
+import { useToolOptionValues } from './use-tool-option-values'
 
-const BLUR_DEFAULT_STRENGTH = 40
+const STRENGTH_FALLBACK = { min: 0, max: 100, step: 1, value: 40 }
 
 interface UseBlurPanelParams {
   item: HistoryItem
   versionId: string | null
+}
+
+interface StrengthState {
+  sourceKey: string
+  value: number
 }
 
 /**
@@ -20,13 +36,46 @@ interface UseBlurPanelParams {
  */
 export function useBlurPanel(params: UseBlurPanelParams) {
   const { item, versionId } = params
-  const [strength, setStrength] = useState(BLUR_DEFAULT_STRENGTH)
+  const { blurSources } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+
+  const sources = sortToolSources([
+    builtinToolSource({ role: 'blur_background', kind: item.recordKind }),
+    ...blurSources,
+  ])
+
+  const selected = pickToolSource({
+    sources,
+    sourceKey: selectedKey,
+    defaultModelId: 'builtin',
+  })
+
+  const customSource = customSourceOf(selected)
+  const strengthOption = toolOptionOf(customSource, 'strength')
+
+  let range = STRENGTH_FALLBACK
+
+  if (!isNil(strengthOption)) {
+    range = numberOptionRange(strengthOption, STRENGTH_FALLBACK)
+  }
+
+  const sourceKey = toolSourceKeyOrNull(selected) ?? 'builtin'
+  const optionValues = useToolOptionValues(customSource, ['strength'])
+
+  const [strengthState, setStrengthState] = useState<StrengthState>({
+    sourceKey,
+    value: range.value,
+  })
+
+  if (strengthState.sourceKey !== sourceKey) {
+    setStrengthState({ sourceKey, value: range.value })
+  }
 
   const preview = useBlurPreview({
     recordId: item.recordId,
     versionId,
-    strength,
+    strength: strengthState.value,
     isOpen: true,
   })
 
@@ -36,9 +85,30 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     }
   }, [])
 
-  const handleRun = () => {
-    void runs.runBlur(strength, null)
+  const setStrength = (value: number) => {
+    setStrengthState({ sourceKey, value })
   }
 
-  return { strength, setStrength, preview, isRunning: runs.isBlurRunning, handleRun }
+  const handleSourceSelect = (source: ToolAvailabilityEntry) => {
+    setSelectedKey(toolSourceKey(source))
+  }
+
+  const handleRun = () => {
+    void runs.runBlur(strengthState.value, customSource)
+  }
+
+  return {
+    strength: strengthState.value,
+    setStrength,
+    range,
+    preview,
+    isRunning: runs.isBlurRunning,
+    handleRun,
+    sources,
+    selectedKey: toolSourceKeyOrNull(selected),
+    handleSourceSelect,
+    extraOptions: optionValues.options,
+    optionValues: optionValues.values,
+    handleOptionChange: optionValues.onChange,
+  }
 }

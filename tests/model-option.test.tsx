@@ -18,6 +18,9 @@ const SOURCE: ToolAvailabilityEntry = {
   tier: 'fast',
   installed: false,
   sizeBytes: 3_500_000,
+  toolOptions: [],
+  restore: null,
+  fps: null,
   minFreeMemoryMb: 20,
 }
 

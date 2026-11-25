@@ -25,6 +25,9 @@ const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
     installed: true,
     minFreeMemoryMb: null,
     sizeBytes: null,
+    toolOptions: [],
+    restore: null,
+    fps: null,
   },
   {
     role: 'inpaint',
@@ -39,6 +42,9 @@ const CLEAN_UP_BUILTIN_ENTRIES: ToolAvailabilityEntry[] = [
     installed: true,
     minFreeMemoryMb: null,
     sizeBytes: null,
+    toolOptions: [],
+    restore: null,
+    fps: null,
   },
 ]
 

@@ -50,11 +50,12 @@ function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
   return images
 }
 
-function toUpscaleRequest(item: ImageGridItem): UpscaleRunRequest {
+function toUpscaleRequest(item: ImageGridItem, source: ToolAvailabilityEntry): UpscaleRunRequest {
   return {
     item,
     scale: 4,
-    modelId: DEFAULT_MODEL_ID_BY_ROLE.upscale,
+    modelId: source.modelId,
+    source,
     fromVersionId: item.source.edits?.coverId ?? null,
   }
 }
@@ -69,12 +70,18 @@ function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): M
 export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const upscale = useUpscaleRun()
   const matting = useMattingRun()
-  const { mattingSources } = useToolSources('image')
+  const { mattingSources, upscaleSources } = useToolSources('image')
 
   // The selection bar owns a card request only until its first mount.
   useEffect(() => {
     useHistoryVersionStore.getState().takeToolsRun()
   }, [])
+
+  const upscaleSource = pickToolSource({
+    sources: upscaleSources,
+    sourceKey: null,
+    defaultModelId: DEFAULT_MODEL_ID_BY_ROLE.upscale,
+  })
 
   const mattingSource = pickToolSource({
     sources: mattingSources,
@@ -87,15 +94,20 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   })
 
   const targets = upscaleTargets(items)
-  const canUpscale = targets.length > 0
+  const canUpscale = targets.length > 0 && !isNil(upscaleSource)
   const canRemoveBackground = canUpscale && !isNil(mattingSource)
 
   const handleUpscale = () => {
-    if (targets.length === 0) {
+    if (targets.length === 0 || isNil(upscaleSource)) {
       return
     }
 
-    void upscale.run(targets.map(toUpscaleRequest))
+    void upscale.run(
+      targets.map((item) => {
+        return toUpscaleRequest(item, upscaleSource)
+      }),
+    )
+
     clearSelection()
   }
 

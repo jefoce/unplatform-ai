@@ -25,6 +25,9 @@ const SOURCE: ToolAvailabilityEntry = {
   installed: true,
   minFreeMemoryMb: 2048,
   sizeBytes: 4_535_150,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 const MATTING: ToolAvailabilityEntry = {
@@ -38,6 +41,20 @@ interface UpscaleHookState {
   sources: ToolAvailabilityEntry[]
   role: ToolRole
   defaultModelId: string
+  sourceId: string | null
+  setSourceId: (value: string) => void
+  selectedScale: 2 | 4
+  scales: readonly (2 | 4)[]
+  isTargetVisible: boolean
+  extraOptions: []
+  optionValues: Record<string, never>
+  handleOptionChange: () => void
+  resultSize: { width: number; height: number }
+  isRunning: boolean
+  isDisabled: boolean
+  handleSelectScale: (value: string) => void
+  handleRun: () => void
+  handleDownload: (modelId: string) => void
   handleCancel: () => void
   upscale: {
     isRunning: boolean
@@ -99,6 +116,20 @@ function upscaleState(isRunning: boolean): UpscaleHookState {
     sources: [SOURCE],
     role: 'upscale_video',
     defaultModelId: 'realesr-x4v3',
+    sourceId: null,
+    setSourceId: vi.fn(),
+    selectedScale: 2,
+    scales: [2, 4],
+    isTargetVisible: true,
+    extraOptions: [],
+    optionValues: {},
+    handleOptionChange: vi.fn(),
+    resultSize: { width: 640, height: 480 },
+    isRunning,
+    isDisabled: isRunning,
+    handleSelectScale: vi.fn(),
+    handleRun: vi.fn(),
+    handleDownload: vi.fn(),
     handleCancel: () => {
       upscale.cancel()
     },

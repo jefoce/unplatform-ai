@@ -5,16 +5,15 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import type { PixelSize } from '@/core/media/geometry'
+import type { ModelInstallView } from '@/core/models/model-types'
 import { RESTORE_KINDS } from '@/core/tools/restore'
-import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
-import { startModelDownload } from '@/lib/api/models'
 import { readLocal, writeLocal } from '@/lib/local-store'
-import { toastError } from '@/lib/notify'
 
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
 import { isGrayPixels } from './restore/color-gate'
-import { RESTORE_ROWS, type RestoreKind,RestoreRows } from './restore-rows'
+import { RestoreCustomRows } from './restore-custom-rows'
+import { RESTORE_ROWS, type RestoreKind, RestoreRows } from './restore-rows'
 import { sizeOf } from './tool-item-meta'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
@@ -67,26 +66,43 @@ function resultLabelFor(size: PixelSize | null): string {
   return `${String(size.width)} × ${String(size.height)}`
 }
 
+function visibleKindsOf(models: ModelInstallView[]): RestoreKind[] {
+  const isDenoiseInstalled = models.some((entry) => {
+    return entry.id === RESTORE_ROWS.denoise.modelId && entry.state === 'installed'
+  })
+
+  return RESTORE_KINDS.filter((rowKind) => {
+    return rowKind !== 'denoise' || isDenoiseInstalled
+  })
+}
+
 /**
  * One Restore row per engine, each with a title and one-line description.
  */
 export function RestorePanel(props: ToolPanelProps) {
   const { item, versionId } = props
-  const { isRunning, handleRun, handleModelDownloaded } = useRestorePanel({ item, versionId })
+
+  const {
+    isRunning,
+    runRestore,
+    handleDownload,
+    isDownloading,
+    runMessage,
+    sources,
+    customSource,
+    handleCustomSelect,
+    handleBuiltinSelect,
+    extraOptions,
+    optionValues,
+    handleOptionChange,
+  } = useRestorePanel({ item, versionId, onClose: props.onClose })
+
   const resultSize = sizeOf(item)
   const [kind, setKind] = useState<RestoreKind>(initialKind)
   const [hasColor, setHasColor] = useState(false)
-  const [isDownloading, setIsDownloading] = useState(false)
-  const [runMessage, setRunMessage] = useState<string | null>(null)
   const models = useBuiltinModels()
 
-  const isDenoiseInstalled = models.some((entry) => {
-    return entry.id === RESTORE_ROWS.denoise.modelId && entry.state === 'installed'
-  })
-
-  const visibleKinds = RESTORE_KINDS.filter((rowKind) => {
-    return rowKind !== 'denoise' || isDenoiseInstalled
-  })
+  const visibleKinds = visibleKindsOf(models)
 
   const isKindVisible = visibleKinds.includes(kind)
   const selectedKind = isKindVisible ? kind : 'faces'
@@ -98,39 +114,16 @@ export function RestorePanel(props: ToolPanelProps) {
   }, [item.mediaSrc])
 
   const handleSelect = (next: RestoreKind) => {
+    handleBuiltinSelect()
     setKind(next)
     writeLocal(RESTORE_CHOICE_KEY, next)
   }
 
-  const handleDownload = async (modelId: string) => {
-    setIsDownloading(true)
-
-    try {
-      await startModelDownload(modelId)
-      handleModelDownloaded()
-    } catch (error) {
-      toastError(error)
-    } finally {
-      setIsDownloading(false)
-    }
-  }
-
-  const isPrimaryDisabled = isRunning || (selectedKind === 'colorize' && hasColor)
+  const isPrimaryDisabled =
+    isRunning || (isNil(customSource) && selectedKind === 'colorize' && hasColor)
 
   const handlePrimary = () => {
-    void handleRun(selectedKind, null).then((result) => {
-      if (isNil(result)) {
-        return
-      }
-
-      if (result.record.outcome === 'no-faces') {
-        setRunMessage(result.record.message ?? RESTORE_NO_FACES_MESSAGE)
-
-        return
-      }
-
-      props.onClose()
-    })
+    runRestore(selectedKind)
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -143,11 +136,21 @@ export function RestorePanel(props: ToolPanelProps) {
         kinds={visibleKinds}
         models={models}
         selectedKind={selectedKind}
+        hasCustomSelection={!isNil(customSource)}
         hasColor={hasColor}
         isRunning={isRunning}
         isDownloading={isDownloading}
         onSelect={handleSelect}
         onDownload={handleDownload}
+      />
+
+      <RestoreCustomRows
+        sources={sources}
+        selectedSource={customSource}
+        onSelect={handleCustomSelect}
+        extraOptions={extraOptions}
+        optionValues={optionValues}
+        onOptionChange={handleOptionChange}
       />
 
       {!isNil(runMessage) && (

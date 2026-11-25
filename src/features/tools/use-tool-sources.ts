@@ -13,6 +13,9 @@ export interface ToolSources {
   upscaleSources: ToolAvailabilityEntry[]
   mattingSources: ToolAvailabilityEntry[]
   segmentSources: ToolAvailabilityEntry[]
+  restoreSources: ToolAvailabilityEntry[]
+  blurSources: ToolAvailabilityEntry[]
+  smoothSources: ToolAvailabilityEntry[]
 }
 
 interface ToolRoles {
@@ -38,7 +41,7 @@ async function loadSources(params: LoadSourcesParams): Promise<ToolAvailabilityE
 }
 
 /**
- * Both stage tool catalogs, from the same availability endpoint.
+ * Every stage tool catalog, from the same availability endpoint.
  */
 export function useToolSources(kind: RecordKind): ToolSources {
   const roles = rolesFor(kind)
@@ -58,9 +61,27 @@ export function useToolSources(kind: RecordKind): ToolSources {
     },
   )
 
+  const { data: restoreSources } = useSWR(
+    toolsAvailableKey({ role: 'restore', kind: 'image' }),
+    () => {
+      return loadSources({ role: 'restore', kind: 'image' })
+    },
+  )
+
+  const { data: blurSources } = useSWR(toolsAvailableKey({ role: 'blur_background', kind }), () => {
+    return loadSources({ role: 'blur_background', kind })
+  })
+
+  const { data: smoothSources } = useSWR(toolsAvailableKey({ role: 'smooth_motion', kind }), () => {
+    return loadSources({ role: 'smooth_motion', kind })
+  })
+
   return {
     upscaleSources: sortToolSources(upscaleSources ?? []),
     mattingSources: sortToolSources(mattingSources ?? []),
     segmentSources: sortToolSources(segmentSources ?? []),
+    restoreSources: sortToolSources(restoreSources ?? []),
+    blurSources: sortToolSources(blurSources ?? []),
+    smoothSources: sortToolSources(smoothSources ?? []),
   }
 }

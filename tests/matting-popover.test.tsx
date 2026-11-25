@@ -21,6 +21,9 @@ const BUILTIN: ToolAvailabilityEntry = {
   installed: true,
   minFreeMemoryMb: 2048,
   sizeBytes: 165_687_840,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 const CUSTOM: ToolAvailabilityEntry = {
@@ -36,6 +39,9 @@ const CUSTOM: ToolAvailabilityEntry = {
   installed: true,
   minFreeMemoryMb: null,
   sizeBytes: null,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 const hook = vi.hoisted(() => {

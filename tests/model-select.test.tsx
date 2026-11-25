@@ -19,6 +19,9 @@ const FAST: ToolAvailabilityEntry = {
   installed: true,
   minFreeMemoryMb: 2048,
   sizeBytes: 4_535_150,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 const ANIME: ToolAvailabilityEntry = {
@@ -28,6 +31,9 @@ const ANIME: ToolAvailabilityEntry = {
   tier: 'anime',
   installed: false,
   sizeBytes: 16_624_110,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 const BALANCED: ToolAvailabilityEntry = {
@@ -38,6 +44,9 @@ const BALANCED: ToolAvailabilityEntry = {
   tier: 'balanced',
   minFreeMemoryMb: 4096,
   sizeBytes: 164_015_130,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 const CUSTOM: ToolAvailabilityEntry = {
@@ -53,6 +62,9 @@ const CUSTOM: ToolAvailabilityEntry = {
   installed: true,
   minFreeMemoryMb: null,
   sizeBytes: null,
+  toolOptions: [],
+  restore: null,
+  fps: null,
 }
 
 interface HarnessProps {

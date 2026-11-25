@@ -1,56 +1,16 @@
 'use client'
 
-import { type KeyboardEvent, useState } from 'react'
-import { isNil } from 'lodash-es'
-
-import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { KeyboardEvent } from 'react'
 
 import { ModelDownloadDialog } from './model-download-dialog'
 import { ModelSelect } from './model-select'
+import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
-import { pickToolSource } from './tool-sources'
-import { type UpscaleRunSize, upscaleSourceSize } from './upscale-action'
 import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
-
-function scaleFor(value: string): UpscaleScale | null {
-  if (value === '2') {
-    return 2
-  }
-
-  if (value === '4') {
-    return 4
-  }
-
-  return null
-}
-
-interface ResultSizeParams {
-  item: HistoryItem
-  source: ToolAvailabilityEntry | null
-  scale: UpscaleScale
-}
-
-function resultSizeFor(params: ResultSizeParams): UpscaleRunSize | null {
-  const { item, source, scale } = params
-
-  if (source?.engine !== 'builtin') {
-    return null
-  }
-
-  const size = upscaleSourceSize(item)
-
-  if (isNil(size)) {
-    return null
-  }
-
-  return { width: size.width * scale, height: size.height * scale }
-}
 
 /**
  * Target scale and source picker body in the stage Tools panel.
@@ -58,38 +18,27 @@ function resultSizeFor(params: ResultSizeParams): UpscaleRunSize | null {
 export function UpscalePanel(props: ToolPanelProps) {
   const { item, versionId } = props
 
-  const { sources, upscale, role, defaultModelId, handleCancel } = useUpscalePanel({
-    item,
-    onClose: props.onClose,
-  })
-
-  const [sourceId, setSourceId] = useState<string | null>(null)
-  const [scale, setScale] = useState<UpscaleScale>(2)
-  const selectedSource = pickToolSource({ sources, sourceKey: sourceId, defaultModelId })
-  const resultSize = resultSizeFor({ item, source: selectedSource, scale })
-  const isRunning = upscale.isRunning
-  const isDisabled = isNil(selectedSource) || isNil(resultSize) || isRunning
-
-  const handleSelectScale = (value: string) => {
-    const nextScale = scaleFor(value)
-
-    if (!isNil(nextScale)) {
-      setScale(nextScale)
-    }
-  }
-
-  const handleRun = () => {
-    if (isDisabled || isNil(selectedSource)) {
-      return
-    }
-
-    void upscale.run([{ item, scale, modelId: selectedSource.modelId, fromVersionId: versionId }])
-    props.onClose()
-  }
-
-  const handleDownload = (modelId: string) => {
-    upscale.openDownload(modelId)
-  }
+  const {
+    sources,
+    upscale,
+    role,
+    defaultModelId,
+    sourceId,
+    setSourceId,
+    selectedScale,
+    scales,
+    isTargetVisible,
+    extraOptions,
+    optionValues,
+    handleOptionChange,
+    resultSize,
+    isRunning,
+    isDisabled,
+    handleSelectScale,
+    handleRun,
+    handleDownload,
+    handleCancel,
+  } = useUpscalePanel({ item, versionId, onClose: props.onClose })
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
@@ -113,12 +62,18 @@ export function UpscalePanel(props: ToolPanelProps) {
         onDownload={handleDownload}
       />
 
-      {selectedSource?.engine === 'builtin' && (
+      {isTargetVisible && (
         <>
           <p className="px-2 pt-1 text-xs font-medium text-fg-2">Target</p>
-          <UpscaleTargets scale={scale} onSelect={handleSelectScale} />
+          <UpscaleTargets scales={scales} scale={selectedScale} onSelect={handleSelectScale} />
         </>
       )}
+
+      <PanelToolOptions
+        options={extraOptions}
+        values={optionValues}
+        onChange={handleOptionChange}
+      />
 
       <UpscaleSummary
         resultSize={resultSize}

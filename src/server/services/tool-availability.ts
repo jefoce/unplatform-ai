@@ -3,18 +3,11 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
-import { isOneOf } from '@/core/guards'
-import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
+import type { MediaKind } from '@/core/media/media-types'
 import { type ModelTier, TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-types'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import {
-  TOOL_FEATURES,
-  TOOL_RANGE_FEATURE,
-  type ToolAvailabilityEntry,
-  type ToolRole,
-  toolRoleFromProtocol,
-} from '@/core/tools/tool-types'
+import { type ToolAvailabilityEntry, type ToolRole } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { listBuiltinModels } from '../models/manifest'
@@ -22,6 +15,7 @@ import { isModelInstalled } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
 import { runHealthProbe } from '../providers/custom/health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
+import { customToolEntries, hasToolFeature } from './custom-tool-availability'
 import { recordHealthFromError } from './endpoint-health'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'
@@ -41,30 +35,6 @@ export interface BuiltinToolModel {
   installed?: boolean
   minFreeMemoryMb?: number
   sizeBytes?: number
-}
-
-interface CustomToolMasks {
-  max?: number
-}
-
-interface CustomToolCapabilities {
-  masks?: CustomToolMasks
-}
-
-interface CustomToolModel {
-  id: string
-  name: string
-  kind: string
-  status: string
-  role?: string
-  input_kind?: string
-  capabilities?: CustomToolCapabilities
-}
-
-export interface CustomToolParams {
-  endpointId: string
-  features: readonly string[]
-  models: readonly CustomToolModel[]
 }
 
 /**
@@ -91,86 +61,11 @@ export function availableBuiltinTools(
         installed: model.installed ?? model.pack.installed,
         minFreeMemoryMb: model.minFreeMemoryMb ?? null,
         sizeBytes: model.sizeBytes ?? null,
+        toolOptions: [],
+        restore: null,
+        fps: null,
       }
     })
-}
-
-function hasToolFeature(features: readonly string[]): boolean {
-  return features.some((feature) => {
-    return isOneOf(TOOL_FEATURES, feature)
-  })
-}
-
-interface ToolEntryParams {
-  endpointId: string
-  features: readonly string[]
-  model: CustomToolModel
-}
-
-interface RangeReadyParams {
-  model: CustomToolModel
-  role: ToolRole
-  features: readonly string[]
-}
-
-function isRangeReady(params: RangeReadyParams): boolean {
-  const { model, role, features } = params
-
-  if (role !== 'upscale' || model.kind !== 'video') {
-    return true
-  }
-
-  return model.input_kind === 'video' && features.includes(TOOL_RANGE_FEATURE)
-}
-
-function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
-  const { endpointId, features, model } = params
-  const role = toolRoleFromProtocol(model.role)
-
-  if (isNil(role) || model.status !== 'ready' || !isOneOf(MEDIA_KINDS, model.kind)) {
-    return null
-  }
-
-  if (!isRangeReady({ model, role, features })) {
-    return null
-  }
-
-  return {
-    role,
-    engine: 'custom',
-    provider: 'custom',
-    endpointId,
-    modelId: model.id,
-    title: model.name,
-    kind: model.kind,
-    maskMax: model.capabilities?.masks?.max ?? 0,
-    tier: null,
-    installed: true,
-    minFreeMemoryMb: null,
-    sizeBytes: null,
-  }
-}
-
-/**
- * Picks the tool models of one endpoint.
- * An endpoint without the tools feature yields nothing.
- */
-export function customToolEntries(params: CustomToolParams): ToolAvailabilityEntry[] {
-  const { endpointId, features, models } = params
-
-  if (!hasToolFeature(features)) {
-    return []
-  }
-
-  return models.flatMap((model) => {
-    const entry = toolEntryFor({ endpointId, features, model })
-
-    if (isNil(entry)) {
-      return []
-    }
-
-    return [entry]
-  })
 }
 
 async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailabilityEntry[]> {
@@ -282,6 +177,9 @@ async function customTools(): Promise<ToolAvailabilityEntry[]> {
         installed: true,
         minFreeMemoryMb: null,
         sizeBytes: null,
+        toolOptions: [],
+        restore: null,
+        fps: null,
       },
     ]
   }

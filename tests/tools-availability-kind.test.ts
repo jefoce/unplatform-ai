@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { availableBuiltinTools, customToolEntries } from '@/server/services/tool-availability'
+import { customToolEntries } from '@/server/services/custom-tool-availability'
+import { availableBuiltinTools } from '@/server/services/tool-availability'
 
 const VIDEO_UPSCALER = {
   id: 'upscale-video-x',
@@ -56,6 +57,9 @@ describe('tool availability by kind', () => {
         installed: true,
         minFreeMemoryMb: null,
         sizeBytes: null,
+        toolOptions: [],
+        restore: null,
+        fps: null,
       },
     ])
   })

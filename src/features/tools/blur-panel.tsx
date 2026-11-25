@@ -4,10 +4,12 @@ import type { KeyboardEvent } from 'react'
 
 import { Slider } from '@/ui/Slider'
 
+import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useBlurPanel } from './panels/use-blur-panel'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
+import { ToolSourceRows } from './tool-source-rows'
 
 /**
  * Blur background strength row. The stage paints the preview behind the panel.
@@ -15,10 +17,20 @@ import { handleToolPanelKey } from './tool-panel-keys'
 export function BlurPanel(props: ToolPanelProps) {
   const { item, versionId } = props
 
-  const { strength, setStrength, preview, isRunning, handleRun } = useBlurPanel({
-    item,
-    versionId,
-  })
+  const {
+    strength,
+    setStrength,
+    range,
+    preview,
+    isRunning,
+    handleRun,
+    sources,
+    selectedKey,
+    handleSourceSelect,
+    extraOptions,
+    optionValues,
+    handleOptionChange,
+  } = useBlurPanel({ item, versionId })
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
@@ -26,6 +38,8 @@ export function BlurPanel(props: ToolPanelProps) {
 
   return (
     <div data-blur-panel className="space-y-3" onKeyDown={handleKeyDown}>
+      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
+
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-fg">Blur</span>
@@ -34,15 +48,21 @@ export function BlurPanel(props: ToolPanelProps) {
 
         <Slider
           value={strength}
-          min={0}
-          max={100}
-          step={1}
+          min={range.min}
+          max={range.max}
+          step={range.step}
           ariaLabel="Blur"
           onValueChange={setStrength}
         />
 
         {preview.isRunning && <p className="text-xxs text-fg-3">Rendering preview…</p>}
       </div>
+
+      <PanelToolOptions
+        options={extraOptions}
+        values={optionValues}
+        onChange={handleOptionChange}
+      />
 
       <ToolPanelFooter
         primaryLabel="Apply"

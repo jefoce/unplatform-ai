@@ -106,6 +106,10 @@ export function sortToolSources(
 
 function tierRank(source: ToolAvailabilityEntry): number {
   if (isNil(source.tier)) {
+    if (source.engine === 'builtin') {
+      return 98
+    }
+
     return 99
   }
 

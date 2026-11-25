@@ -23,11 +23,8 @@ import {
   type UpscaleToolInput,
   UpscaleToolInputSchema,
 } from '@/core/tools/tool-inputs'
-import {
-  availableBuiltinTools,
-  customToolEntries,
-  listAvailableTools,
-} from '@/server/services/tool-availability'
+import { customToolEntries } from '@/server/services/custom-tool-availability'
+import { availableBuiltinTools, listAvailableTools } from '@/server/services/tool-availability'
 
 describe('tool schemas', () => {
   it('parses each input shape', () => {

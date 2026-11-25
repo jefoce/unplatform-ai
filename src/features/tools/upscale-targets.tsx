@@ -3,9 +3,8 @@
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { CheckItem } from '@/ui/CheckItem'
 
-const TARGETS = [2, 4] as const
-
 interface UpscaleTargetsProps {
+  scales: readonly UpscaleScale[]
   scale: UpscaleScale
   onSelect: (value: string) => void
 }
@@ -18,7 +17,7 @@ export function UpscaleTargets(props: UpscaleTargetsProps) {
 
   return (
     <div role="radiogroup" aria-label="Upscale target" className="space-y-1">
-      {TARGETS.map((target) => {
+      {props.scales.map((target) => {
         return (
           <CheckItem
             key={target}

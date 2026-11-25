@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 
 import type { MediaKind } from '../media/media-types'
 import type { ModelTier } from '../models/model-types'
+import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
 import type { ProviderKindId } from '../providers/types'
 
 export const TOOL_ROLES = [
@@ -127,4 +128,7 @@ export interface ToolAvailabilityEntry {
   installed: boolean
   minFreeMemoryMb: number | null
   sizeBytes: number | null
+  toolOptions: UpaiToolOption[]
+  restore: UpaiRestoreLabel | null
+  fps: number | null
 }

@@ -27,6 +27,9 @@ function source(params: SourceParams): ToolAvailabilityEntry {
     installed: true,
     minFreeMemoryMb: null,
     sizeBytes: null,
+    toolOptions: [],
+    restore: null,
+    fps: null,
   }
 }
 

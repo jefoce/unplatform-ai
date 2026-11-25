@@ -62,6 +62,29 @@ function mattingSource(): ToolAvailabilityEntry {
     installed: true,
     minFreeMemoryMb: 2048,
     sizeBytes: 165_687_840,
+    toolOptions: [],
+    restore: null,
+    fps: null,
+  }
+}
+
+function upscaleSource(): ToolAvailabilityEntry {
+  return {
+    role: 'upscale',
+    engine: 'builtin',
+    provider: null,
+    endpointId: null,
+    modelId: 'realesr-anime6b',
+    title: 'realesr-anime6b',
+    kind: 'image',
+    maskMax: 0,
+    tier: 'quality',
+    installed: true,
+    minFreeMemoryMb: 4096,
+    sizeBytes: 16_624_110,
+    toolOptions: [],
+    restore: null,
+    fps: null,
   }
 }
 
@@ -73,7 +96,12 @@ beforeEach(() => {
 
 describe('tool run payloads', () => {
   it('sends the selected upscale tier', () => {
-    const body = upscaleBody({ item: imageItem(), scale: 2, modelId: 'realesr-anime6b' })
+    const body = upscaleBody({
+      item: imageItem(),
+      scale: 2,
+      modelId: 'realesr-anime6b',
+      source: upscaleSource(),
+    })
 
     expect(body).toMatchObject({
       engine: 'builtin',
@@ -86,6 +114,7 @@ describe('tool run payloads', () => {
       item: imageItem(),
       scale: 4,
       modelId: 'realesr-x4v3',
+      source: upscaleSource(),
       fromVersionId: null,
     })
 
@@ -100,7 +129,13 @@ describe('tool run payloads', () => {
     const item = imageItem()
     const versionId = '3f2504e0-4f89-41d3-9a0c-0305e82c3303'
 
-    await startUpscale({ item, scale: 2, modelId: 'realesr-anime6b', fromVersionId: versionId })
+    await startUpscale({
+      item,
+      scale: 2,
+      modelId: 'realesr-anime6b',
+      source: upscaleSource(),
+      fromVersionId: versionId,
+    })
 
     expect(createTool).toHaveBeenCalledWith(expect.objectContaining({ fromVersionId: versionId }))
   })
@@ -141,7 +176,10 @@ describe('tool run tracking', () => {
       .mockResolvedValueOnce({ ...queuedRecord(), status: 'running', progress: 40 })
       .mockResolvedValue({ ...queuedRecord(), status: 'completed', progress: 100 })
 
-    const tool = await startToolRun(upscaleBody({ item: imageItem(), scale: 2, modelId: 'x' }))
+    const tool = await startToolRun(
+      upscaleBody({ item: imageItem(), scale: 2, modelId: 'x', source: upscaleSource() }),
+    )
+
     const handler = vi.fn()
 
     const [first, second] = await Promise.all([

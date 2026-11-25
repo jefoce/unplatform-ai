@@ -171,7 +171,9 @@ function outputsOf(record: ToolRecord, job: UpaiJob): ToolOutput[] {
     const isExtraMattingOutput = record.role === 'remove_background' && index > 0
     const role = isExtraMattingOutput ? 'mask' : 'primary'
 
-    return { index, kind, file, role }
+    const fps = job.outputs?.[index]?.fps
+
+    return { index, kind, file, role, fps }
   })
 }
 
