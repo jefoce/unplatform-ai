@@ -3,6 +3,10 @@
 import { isNil } from 'lodash-es'
 import { Link2 } from 'lucide-react'
 
+import { cn } from '@/lib/cn'
+
+import { TILE_ICON_BUTTON_CLASSES } from './tile-classes'
+
 interface MediaTileBadgesProps {
   isMissing: boolean
   isLink: boolean
@@ -25,7 +29,9 @@ export function MediaTileBadges(props: MediaTileBadgesProps) {
       )}
 
       {!isMissing && isLink && (
-        <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 flex size-5 items-center justify-center rounded-sm bg-black/60 text-fg">
+        <span
+          className={cn(TILE_ICON_BUTTON_CLASSES, 'pointer-events-none absolute top-1 left-1 z-20')}
+        >
           <Link2 className="size-3" aria-hidden />
         </span>
       )}

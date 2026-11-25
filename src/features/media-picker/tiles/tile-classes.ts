@@ -25,6 +25,14 @@ export function pickerColumns(width: number): number {
   return Math.max(1, Math.floor((width + PICKER_GRID_GAP) / (PICKER_TILE_PX + PICKER_GRID_GAP)))
 }
 
-/** Square tile shared by picker uploads and generation outputs. */
+/**
+ * Square tile shared by picker uploads and generation outputs.
+ */
 export const PICKER_TILE_CLASSES =
   'group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface'
+
+/**
+ * Card icon button surface for the tile overlay controls, at the small size.
+ */
+export const TILE_ICON_BUTTON_CLASSES =
+  'inline-flex size-6 items-center justify-center rounded-full glass-control [--glass-control-tint:var(--glass-tint)] text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)]'
