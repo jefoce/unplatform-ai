@@ -5,11 +5,10 @@ import { isEmpty } from 'lodash-es'
 import type { FolderDir, FolderFile } from '@/core/api/folders'
 import type { UploadsById } from '@/core/api/uploads'
 import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
-import type { MediaKind } from '@/core/media/media-types'
-import { referenceSlots } from '@/core/prompt-tokens'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 
 import type { PickerMode } from '../picker/store'
+import { selectionNumbers } from '../tiles/selection-order'
 import { PICKER_GRID_CLASSES, PICKER_GRID_STYLE } from '../tiles/tile-classes'
 import { FolderDirTile } from './FolderDirTile'
 import { FolderGridTile } from './FolderGridTile'
@@ -39,11 +38,7 @@ export function FolderGrid(props: FolderGridProps) {
   const isEmptyList = isEmpty(dirs) && isEmpty(files)
   const isInitialLoading = props.isLoading && isEmptyList
 
-  const kindOfUpload = (id: string): MediaKind | undefined => {
-    return uploadsById[id]?.kind
-  }
-
-  const slots = referenceSlots(selectedIds, kindOfUpload).slots
+  const numbers = selectionNumbers(selectedIds)
 
   return (
     <div className="min-h-0 flex-1 scrollbar-gutter-stable overflow-y-auto overscroll-contain">
@@ -68,7 +63,7 @@ export function FolderGrid(props: FolderGridProps) {
               mode={mode}
               selectedIds={selectedIds}
               uploadsById={uploadsById}
-              slots={slots}
+              selectionNumbers={numbers}
               linkingRel={linkingRel}
               isBroken={props.broken.includes(src)}
               onSelect={props.onSelect}

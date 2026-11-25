@@ -45,7 +45,7 @@ function renderFolderTile(params: FolderTileParams = {}) {
       audioSrc="/media/clip"
       isBroken={false}
       isSelected
-      slotNumber={1}
+      selectionNumber={1}
       isDisabled={false}
       isBusy={false}
       onSelect={params.onSelect ?? vi.fn()}
@@ -61,7 +61,7 @@ function renderUploadTile() {
       item={upload('clip', 'image')}
       mediaRef="uploads/clip"
       selected
-      slotNumber={1}
+      selectionNumber={1}
       onSelect={vi.fn()}
       onPreview={vi.fn()}
     />,

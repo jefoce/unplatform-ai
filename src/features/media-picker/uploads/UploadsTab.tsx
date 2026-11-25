@@ -3,10 +3,8 @@
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
-import type { UploadsById } from '@/core/api/uploads'
 import { extensionAllowed, type KindExtensions } from '@/core/media/media-kinds'
 import type { MediaKind } from '@/core/media/media-types'
-import { referenceSlots, type RefSlot } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ActionKey, PreviewActions } from '@/features/preview/preview-store'
 import { fetchUploads } from '@/lib/api/uploads'
@@ -14,6 +12,7 @@ import { getPlatform } from '@/lib/platform'
 import { useLatest } from '@/lib/use-latest'
 
 import { closeMediaPicker, type PickerMode } from '../picker/store'
+import { selectionNumbers } from '../tiles/selection-order'
 import { DeleteUploadDialog } from './DeleteUploadDialog'
 import type { UploadProgressItem } from './UploadProgressTile'
 import { UploadsGrid } from './UploadsGrid'
@@ -31,22 +30,11 @@ export interface UploadsTabProps {
   onDismiss?: (id: string) => void
 }
 
-const NO_UPLOADS_BY_ID: UploadsById = {}
-
-/** Pick mode has no local selection, toggle mode supplies its own ids. */
+/**
+ * Pick mode has no local selection, toggle mode supplies its own ids.
+ */
 function useNoSelectedIds(): string[] {
   return []
-}
-
-function useNoUploadsById(): UploadsById {
-  return NO_UPLOADS_BY_ID
-}
-
-/** Slot per selected upload id, numbered per kind. */
-function uploadSlots(selectedIds: string[], uploadsById: UploadsById): Map<string, RefSlot> {
-  return referenceSlots(selectedIds, (id) => {
-    return uploadsById[id]?.kind
-  }).slots
 }
 
 function isUploadSelected(item: UploadItem, selectedIds: string[]): boolean {
@@ -153,15 +141,13 @@ export function UploadsTab(props: UploadsTabProps) {
 
   // Mode is fixed for the mount, so the hook choice stays stable.
   const useSelectedIds = mode.kind === 'toggle' ? mode.useSelectedIds : useNoSelectedIds
-  const useUploadsById = mode.kind === 'toggle' ? mode.useUploadsById : useNoUploadsById
   const selectedIds = useSelectedIds()
-  const uploadsById = useUploadsById()
   const selectedIdsRef = useLatest(selectedIds)
 
-  let slots: Map<string, RefSlot> | undefined
+  let numbers: Map<string, number> | undefined
 
   if (mode.kind === 'toggle') {
-    slots = uploadSlots(selectedIds, uploadsById)
+    numbers = selectionNumbers(selectedIds)
   }
 
   const uploadMax = uploadMaxFor({ mode, isSingle })
@@ -216,7 +202,7 @@ export function UploadsTab(props: UploadsTabProps) {
         max={uploadMax}
         extensions={extensions}
         actions={actions}
-        slots={slots}
+        selectionNumbers={numbers}
         isSelected={handleIsSelected}
         disabledReason={handleDisabledReason}
         onUploaded={props.onUploaded}

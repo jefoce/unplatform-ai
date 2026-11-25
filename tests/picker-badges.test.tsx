@@ -203,7 +203,7 @@ describe('picker slot badges', () => {
     expect(badgeOf('c.png')).toBe('2')
   })
 
-  it('numbers one image and one video as slot 1 for each kind', () => {
+  it('numbers one image and one video in attach order across kinds', () => {
     const items = [upload('a', 'image'), upload('clip', 'video')]
 
     mocks.data = items
@@ -214,7 +214,7 @@ describe('picker slot badges', () => {
     fireEvent.click(screen.getByRole('button', { name: 'clip.mp4' }))
 
     expect(badgeOf('a.png')).toBe('1')
-    expect(badgeOf('clip.mp4')).toBe('1')
+    expect(badgeOf('clip.mp4')).toBe('2')
   })
 
   it('shows a folder file attached at video slot 2 as badge 2', () => {

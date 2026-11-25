@@ -7,12 +7,14 @@ interface MediaTileBadgesProps {
   isMissing: boolean
   isLink: boolean
   isSelected: boolean
-  slotNumber?: number
+  selectionNumber?: number
 }
 
-/** Missing, linked and selection badges for a media tile. */
+/**
+ * Missing, linked and selection badges for a media tile.
+ */
 export function MediaTileBadges(props: MediaTileBadgesProps) {
-  const { isMissing, isLink, isSelected, slotNumber } = props
+  const { isMissing, isLink, isSelected, selectionNumber } = props
 
   return (
     <>
@@ -28,9 +30,9 @@ export function MediaTileBadges(props: MediaTileBadgesProps) {
         </span>
       )}
 
-      {isSelected && !isNil(slotNumber) && (
+      {isSelected && !isNil(selectionNumber) && (
         <span className="pointer-events-none absolute bottom-1.5 left-1.5 z-20 flex size-5 items-center justify-center rounded-full bg-accent text-xxs font-semibold text-on-accent">
-          {slotNumber}
+          {selectionNumber}
         </span>
       )}
     </>
