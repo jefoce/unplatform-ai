@@ -2,8 +2,8 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
 import { useToolPanelRequestStore } from '@/features/tools/tool-panel-request'
 import { useToolMode } from '@/features/tools/use-tool-mode'
