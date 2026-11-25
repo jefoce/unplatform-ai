@@ -9,7 +9,7 @@ import type { ToolBox } from '@/core/tools/tool-inputs'
 import type { MaskMagicOutlineState } from './mask-area-model'
 import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
 import { closeMaskEditor, type MaskEditorRequest } from './mask-editor-store'
-import { type MaskEditTool } from './mask-editor-types'
+import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
 import { useMaskApply } from './use-mask-apply'
 import { useMaskAreas } from './use-mask-areas'
 import { useMaskCancelGuard } from './use-mask-cancel-guard'
@@ -105,6 +105,14 @@ function magicCommitter(params: MagicCommitParams): (mask: Uint8Array) => void {
   }
 }
 
+function allowedTool(mode: MaskEditorMode, tool: MaskEditTool): MaskEditTool {
+  if (mode === 'clean-up' && tool === 'segment') {
+    return 'brush'
+  }
+
+  return tool
+}
+
 /**
  * Full-resolution mask state, undo, keys, segment prompts and the apply request.
  */
@@ -136,6 +144,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   const operations = useMaskOperations({ history, target })
   const isSpaceDown = useSpacePan(!isNil(request))
   const view = maskViewOf(target)
+  const activeTool = allowedTool(view.mode, tool)
 
   const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
     useMaskEditorSettings(request)
@@ -184,12 +193,12 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     segment,
     maskExport,
     operations,
-    tool,
+    tool: activeTool,
     radius,
     hardness,
     isLoading,
     versions,
-    isPanMode: tool === 'hand' || isSpaceDown,
+    isPanMode: activeTool === 'hand' || isSpaceDown,
     apply,
     cancelGuard,
     onToolChange: selectTool,

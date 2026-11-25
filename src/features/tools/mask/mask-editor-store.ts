@@ -1,5 +1,6 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
 import type {
@@ -26,6 +27,7 @@ export interface MaskEditorRequest {
 
 interface MaskEditorStore {
   request: MaskEditorRequest | null
+  sessionId: number
   open: (request: MaskEditorRequest) => void
   close: () => void
 }
@@ -33,8 +35,14 @@ interface MaskEditorStore {
 export const useMaskEditorStore = create<MaskEditorStore>((set) => {
   return {
     request: null,
+    sessionId: 0,
     open: (request) => {
-      set({ request })
+      set((state) => {
+        const isNewSession = isNil(state.request) || state.request.mode !== request.mode
+        const sessionId = isNewSession ? state.sessionId + 1 : state.sessionId
+
+        return { request, sessionId }
+      })
     },
     close: () => {
       set({ request: null })
