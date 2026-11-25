@@ -28,7 +28,6 @@ use tauri::{
     WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-#[cfg(target_os = "macos")]
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_shell::{process::CommandEvent, ShellExt};
 #[cfg(target_os = "linux")]
@@ -300,7 +299,7 @@ fn create_window(
     enable_linux_gpu(&window);
     let handle = window.clone();
     window.on_window_event(move |event| match event {
-        #[cfg(target_os = "macos")]
+        // Closing hides the window on every platform, so an exit the user cancels still has a window.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = handle.hide();
@@ -878,6 +877,31 @@ pub(crate) fn session_url(port: u16, token: &str) -> String {
     format!("http://127.0.0.1:{port}/session#t={token}")
 }
 
+/// Shows the main window, rebuilding it from the last session when it was destroyed.
+pub fn show_main(app: &AppHandle<Wry>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let launch = app.state::<State>().launch.lock().unwrap().clone();
+    let Some(launch) = launch else {
+        return;
+    };
+    let Ok(url) = launch.session_url.parse::<tauri::Url>() else {
+        return;
+    };
+    let allowed_port = app.state::<State>().allowed_port.clone();
+    if let Err(error) = create_window(
+        app,
+        WebviewUrl::External(url),
+        &settings::load(),
+        allowed_port,
+    ) {
+        append_log(format!("[unplatform-ai] reopen window: {error}").as_bytes());
+    }
+}
+
 fn random_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::getrandom(&mut bytes).map_err(|error| format!("generate session token: {error}"))?;
@@ -1405,14 +1429,18 @@ mod tests {
     }
 }
 
-/// One-time macOS hint: the close button only hides the window.
-#[cfg(target_os = "macos")]
+/// One-time hint: the close button hides the window, it does not quit.
 fn notify_close_hint(app: &AppHandle<Wry>) {
+    let body = if cfg!(target_os = "macos") {
+        "Videos keep generating and download in the background. Quit from the menu or with Cmd+Q."
+    } else {
+        "Videos keep generating and download in the background. Open the app again to get back."
+    };
     let _ = app
         .notification()
         .builder()
         .title("Unplatform AI is still running")
-        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
+        .body(body)
         .show();
 }
 
