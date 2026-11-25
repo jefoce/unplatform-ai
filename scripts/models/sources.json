@@ -166,16 +166,16 @@
       "role": "clean_up",
       "tier": "fast",
       "minFreeMemoryMb": 1024,
-      "resolved": false,
+      "resolved": true,
       "repo": "edgetools/migan",
-      "commit": null,
-      "revision": null,
+      "commit": "9d6739f43236827151267aa44b71b930de5edf19",
+      "revision": "9d6739f",
       "files": [
         {
           "path": "migan_pipeline_v2.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/edgetools/migan/resolve/9d6739f43236827151267aa44b71b930de5edf19/migan_pipeline_v2.onnx",
+          "bytes": 28079181,
+          "sha256": "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b"
         }
       ],
       "license": {
@@ -188,16 +188,16 @@
       "role": "clean_up",
       "tier": "quality",
       "minFreeMemoryMb": 2048,
-      "resolved": false,
+      "resolved": true,
       "repo": "Carve/LaMa-ONNX",
-      "commit": null,
-      "revision": null,
+      "commit": "c3c0c9e468934d62e79c329e35d82dd09ff8c444",
+      "revision": "c3c0c9e",
       "files": [
         {
           "path": "lama_fp32.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+          "bytes": 208044816,
+          "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6"
         }
       ],
       "license": {
@@ -210,16 +210,16 @@
       "role": "matting",
       "tier": "quality",
       "minFreeMemoryMb": 4096,
-      "resolved": false,
+      "resolved": true,
       "repo": "onnx-community/BiRefNet_lite-ONNX",
-      "commit": null,
-      "revision": null,
+      "commit": "de15b22ba131738a16dff04aab8bdf8dc32e3ac1",
+      "revision": "de15b22",
       "files": [
         {
           "path": "onnx/model.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx",
+          "bytes": 224005088,
+          "sha256": "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333"
         }
       ],
       "license": {
@@ -232,16 +232,16 @@
       "role": "restore",
       "tier": "faces",
       "minFreeMemoryMb": 3072,
-      "resolved": false,
+      "resolved": true,
       "repo": "neurobytemind/GFPGANv1.4.onnx",
-      "commit": null,
-      "revision": null,
+      "commit": "e3fd467e3a83420614abb9bf0b1c2c3addd359bc",
+      "revision": "e3fd467",
       "files": [
         {
           "path": "GFPGANv1.4.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/neurobytemind/GFPGANv1.4.onnx/resolve/e3fd467e3a83420614abb9bf0b1c2c3addd359bc/GFPGANv1.4.onnx",
+          "bytes": 340256686,
+          "sha256": "cd7311b8d9e13cdb1e208b12363182da58c7bf45e26d1aa67bbeac4751aae92e"
         }
       ],
       "license": {
@@ -253,16 +253,16 @@
       "id": "yunet",
       "role": "face_detect",
       "minFreeMemoryMb": 512,
-      "resolved": false,
+      "resolved": true,
       "repo": "pollen-robotics/face_detection_yunet_2023mar",
-      "commit": null,
-      "revision": null,
+      "commit": "cae5105442f526e640c80d47b86e1e492e9dd08a",
+      "revision": "cae5105",
       "files": [
         {
           "path": "face_detection_yunet_2023mar.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/pollen-robotics/face_detection_yunet_2023mar/resolve/cae5105442f526e640c80d47b86e1e492e9dd08a/face_detection_yunet_2023mar.onnx",
+          "bytes": 232589,
+          "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
         }
       ],
       "license": {
@@ -275,16 +275,16 @@
       "role": "restore",
       "tier": "denoise",
       "minFreeMemoryMb": 2048,
-      "resolved": false,
+      "resolved": true,
       "repo": "mlboydaisuke/NAFNet-SIDD-width32-OpenVINO",
-      "commit": null,
-      "revision": null,
+      "commit": "ccea65867e9e54460335054c81eea25524edac4d",
+      "revision": "ccea658",
       "files": [
         {
           "path": "nafnet_sidd_width32_fp16.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/mlboydaisuke/NAFNet-SIDD-width32-OpenVINO/resolve/ccea65867e9e54460335054c81eea25524edac4d/nafnet_sidd_width32_fp16.onnx",
+          "bytes": 123972868,
+          "sha256": "a9ca266868fad47ce1d19ae2677809e8e69a3c131afbe54ba24c431fe0dc069a"
         }
       ],
       "license": {
@@ -297,16 +297,16 @@
       "role": "restore",
       "tier": "colorize",
       "minFreeMemoryMb": 2048,
-      "resolved": false,
+      "resolved": true,
       "repo": "edgetools/ddcolor",
-      "commit": null,
-      "revision": null,
+      "commit": "4755ae9f1f7a35a9e7693b96c2a88f3432cb6ab0",
+      "revision": "4755ae9",
       "files": [
         {
           "path": "ddcolor-tiny-fp16.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/edgetools/ddcolor/resolve/4755ae9f1f7a35a9e7693b96c2a88f3432cb6ab0/ddcolor-tiny-fp16.onnx",
+          "bytes": 135444402,
+          "sha256": "2653da00dc15e54a45e5200b61dbf82ee9ceaf56b02bb9b9657569ac775e82e6"
         }
       ],
       "license": {
@@ -318,16 +318,16 @@
       "id": "depth-anything-v2-small",
       "role": "depth",
       "minFreeMemoryMb": 2048,
-      "resolved": false,
+      "resolved": true,
       "repo": "onnx-community/depth-anything-v2-small",
-      "commit": null,
-      "revision": null,
+      "commit": "4472b7362082ad9968fee890ca0f1e5aca36b93d",
+      "revision": "4472b73",
       "files": [
         {
           "path": "onnx/model.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx",
+          "bytes": 99060839,
+          "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
         }
       ],
       "license": {
@@ -339,16 +339,16 @@
       "id": "rife-4",
       "role": "interpolate",
       "minFreeMemoryMb": 2048,
-      "resolved": false,
+      "resolved": true,
       "repo": "FuryTMP/RIFE_v4.9",
-      "commit": null,
-      "revision": null,
+      "commit": "d30537a6f5e71f1baac6c2d5a03e74b650f916fe",
+      "revision": "d30537a",
       "files": [
         {
           "path": "rife_v4.9.onnx",
-          "url": null,
-          "bytes": null,
-          "sha256": null
+          "url": "https://huggingface.co/FuryTMP/RIFE_v4.9/resolve/d30537a6f5e71f1baac6c2d5a03e74b650f916fe/rife_v4.9.onnx",
+          "bytes": 21367656,
+          "sha256": "b53f43b0853f73c055b1ba56dced48296d48a0ab76ce123bb7b492bf6c2ae57a"
         }
       ],
       "license": {
