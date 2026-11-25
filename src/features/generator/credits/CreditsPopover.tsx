@@ -134,7 +134,7 @@ export function CreditsPopover() {
             disabled={manualRefresh.isRunning}
             className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-subtle px-2 text-xs text-fg hover:bg-hover disabled:opacity-40"
           >
-            <RefreshCw size={12} className={refreshIconClass} />
+            <RefreshCw size={12} className={refreshIconClass} aria-hidden />
             Refresh
           </button>
           {!isNil(credits) && (
@@ -147,7 +147,7 @@ export function CreditsPopover() {
           className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
         >
           Top up
-          <ExternalLink size={11} />
+          <ExternalLink size={11} aria-hidden />
         </button>
       </div>
     </div>
