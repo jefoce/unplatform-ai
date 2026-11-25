@@ -36,11 +36,6 @@ export const SEGMENT_MODEL_SIDE_PX = 1024
 export const SEGMENT_EMBEDDING_CACHE_SIZE = 3
 
 /**
- * Idle time after which both SAM sessions unload.
- */
-export const SEGMENT_SESSION_IDLE_MS = 5 * 60_000
-
-/**
  * Brush radius bounds in image pixels.
  */
 export const MASK_BRUSH_MIN_RADIUS_PX = 1
@@ -106,11 +101,6 @@ export const UPSCALE_TILE_PX = 512
 export const UPSCALE_TILE_OVERLAP_PX = 32
 
 /**
- * Idle time after which the upscale ONNX session unloads.
- */
-export const UPSCALE_SESSION_IDLE_MS = 5 * 60_000
-
-/**
  * Matting input side for a model whose input height or width is symbolic.
  * A fixed input shape comes from the session.
  */
@@ -122,30 +112,9 @@ export const MATTING_DYNAMIC_SIDE_PX = 1024
 export const MATTING_ALPHA_THRESHOLD = 0.5
 
 /**
- * CoreML keeps about 2.7 GB for a warm matting session.
- * Drop it when idle.
- */
-export const MATTING_SESSION_IDLE_MS = 5 * 60_000
-
-/**
- * Drop the clean up ONNX session when idle.
- */
-export const CLEAN_UP_SESSION_IDLE_MS = 5 * 60_000
-
-/**
- * Drop the depth ONNX session when idle.
- */
-export const DEPTH_SESSION_IDLE_MS = 5 * 60_000
-
-/**
  * Long side cap for a blur preview render in pixels.
  */
 export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
-
-/**
- * Drop the blur session after this idle period.
- */
-export const BLUR_SESSION_IDLE_MS = 5 * 60_000
 
 /**
  * Side of the face restorer and colorizer crops in pixels.
@@ -183,11 +152,6 @@ export const RESTORE_FACE_FEATHER_PX = 12
 export const RESTORE_COLOR_THUMB_PX = 64
 
 /**
- * Idle time after which a restore ONNX session unloads.
- */
-export const RESTORE_SESSION_IDLE_MS = 5 * 60_000
-
-/**
  * Highest output frame rate a smooth motion row offers.
  */
 export const SMOOTH_MOTION_MAX_FPS = 120
@@ -206,11 +170,6 @@ export const SMOOTH_MOTION_SCENE_CUT_LEVELS = 40
  * Long side above which in-betweens process at half size.
  */
 export const SMOOTH_MOTION_HD_LONG_SIDE_PX = 1920
-
-/**
- * Idle time after which a smooth motion ONNX session unloads.
- */
-export const SMOOTH_MOTION_SESSION_IDLE_MS = 5 * 60_000
 
 /**
  * Loaded ONNX models kept in the pool. Supported range is 2 to 5.

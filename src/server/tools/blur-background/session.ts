@@ -2,12 +2,8 @@ import 'server-only'
 
 import { Worker } from 'node:worker_threads'
 
-import { isNil } from 'lodash-es'
-
-import { BLUR_SESSION_IDLE_MS } from '@/core/constants'
-
-import { globalState } from '../../global-state'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
+import { modelPool, withModel } from '../onnx/model-pool'
 import type { DepthMap, RgbaImage } from './engine'
 
 export interface DepthExecutor {
@@ -24,35 +20,8 @@ export interface DepthExecutorParams {
   spawn?: () => Worker
 }
 
-interface ClientParams {
-  modelPath: string
-  spawn: () => Worker
-}
-
 function spawnSessionWorker(): Worker {
   return new Worker(new URL('./session-worker.mjs', import.meta.url))
-}
-
-const clients = globalState<Map<string, InferClient>>('blurSessionClients', () => {
-  return new Map()
-})
-
-function clientFor(params: ClientParams): InferClient {
-  const { modelPath, spawn } = params
-  let client = clients.get(modelPath)
-
-  if (isNil(client)) {
-    client = createInferClient({
-      spawn,
-      tool: 'blur-background',
-      modelPath,
-      idleMs: BLUR_SESSION_IDLE_MS,
-    })
-
-    clients.set(modelPath, client)
-  }
-
-  return client
 }
 
 function rgbBytes(image: RgbaImage): Uint8Array {
@@ -69,27 +38,37 @@ function rgbBytes(image: RgbaImage): Uint8Array {
 
 export function createDepthExecutor(params: DepthExecutorParams): DepthExecutor {
   const { modelPath, size, multipleOf, resample, mean, std, spawn } = params
-  const client = clientFor({ modelPath, spawn: spawn ?? spawnSessionWorker })
+
+  const modelId = modelPool.register<InferClient>({
+    tool: 'blur-background',
+    modelPath,
+    spawn: spawn ?? spawnSessionWorker,
+    createClient: (workerSpawn) => {
+      return createInferClient({ spawn: workerSpawn, tool: 'blur-background', modelPath })
+    },
+  })
 
   return {
     async run(image) {
-      const output = await client.run({
-        kind: 'depth',
-        width: image.width,
-        height: image.height,
-        data: rgbBytes(image),
-        size,
-        multipleOf,
-        resample,
-        mean,
-        std,
-      })
+      return withModel(modelId, async (client: InferClient) => {
+        const output = await client.run({
+          kind: 'depth',
+          width: image.width,
+          height: image.height,
+          data: rgbBytes(image),
+          size,
+          multipleOf,
+          resample,
+          mean,
+          std,
+        })
 
-      return {
-        data: new Float32Array(output.data),
-        width: output.width,
-        height: output.height,
-      }
+        return {
+          data: new Float32Array(output.data),
+          width: output.width,
+          height: output.height,
+        }
+      })
     },
   }
 }

@@ -5,9 +5,9 @@ import { type Transferable, Worker } from 'node:worker_threads'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { SEGMENT_MODEL_SIDE_PX, SEGMENT_SESSION_IDLE_MS } from '@/core/constants'
+import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 
-import { globalState } from '../../global-state'
+import { modelPool, withModel } from '../onnx/model-pool'
 
 const EmbeddingReplySchema = z.object({
   dims: z.array(z.number().int().positive()).length(4),
@@ -211,13 +211,13 @@ function trackWorker(worker: Worker): SendRequest {
   return request
 }
 
+function defaultWorker(): Worker {
+  return new Worker(new URL('./session-worker.mjs', import.meta.url))
+}
+
 export function createSam2Client(params: Sam2ClientParams): Sam2Client {
   const { encoderPath, decoderPath, spawn } = params
-  let worker = new Worker(new URL('./session-worker.mjs', import.meta.url))
-
-  if (!isNil(spawn)) {
-    worker = spawn()
-  }
+  const worker = spawn?.() ?? defaultWorker()
 
   const request = trackWorker(worker)
 
@@ -235,7 +235,6 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
         type: 'encode',
         encoderPath,
         decoderPath,
-        idleMs: SEGMENT_SESSION_IDLE_MS,
         data,
       },
       [data],
@@ -268,7 +267,6 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
         type: 'decode',
         encoderPath,
         decoderPath,
-        idleMs: SEGMENT_SESSION_IDLE_MS,
         pointCount: points.length,
         points: pointBuffer,
         labels: labelBuffer,
@@ -291,18 +289,30 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
   return { encode, decode }
 }
 
-const clients = globalState<Map<string, Sam2Client>>('segmentSam2Clients', () => {
-  return new Map()
-})
-
 export function getSam2Client(paths: Sam2ClientParams): Sam2Client {
-  const key = `${paths.encoderPath}\0${paths.decoderPath}`
-  let client = clients.get(key)
+  const modelId = modelPool.register<Sam2Client>({
+    tool: 'segment',
+    modelPath: paths.encoderPath,
+    spawn: paths.spawn ?? defaultWorker,
+    createClient: (workerSpawn) => {
+      return createSam2Client({
+        encoderPath: paths.encoderPath,
+        decoderPath: paths.decoderPath,
+        spawn: workerSpawn,
+      })
+    },
+  })
 
-  if (isNil(client)) {
-    client = createSam2Client(paths)
-    clients.set(key, client)
+  return {
+    encode: (data) => {
+      return withModel(modelId, (client: Sam2Client) => {
+        return client.encode(data)
+      })
+    },
+    decode: (params) => {
+      return withModel(modelId, (client: Sam2Client) => {
+        return client.decode(params)
+      })
+    },
   }
-
-  return client
 }

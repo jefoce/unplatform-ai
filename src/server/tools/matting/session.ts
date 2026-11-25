@@ -4,12 +4,12 @@ import { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
 
-import { MATTING_DYNAMIC_SIDE_PX, MATTING_SESSION_IDLE_MS } from '@/core/constants'
+import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
 import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { modelMissingError } from '@/core/tools/tool-types'
 
-import { globalState } from '../../global-state'
+import { modelPool, withModel } from '../onnx/model-pool'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
 import { createWorkerChannel, SessionReplyError } from './wire'
 
@@ -94,7 +94,6 @@ function createSessionClient(params: SessionClientParams): SessionClient {
         {
           type: 'describe',
           modelPath,
-          idleMs: MATTING_SESSION_IDLE_MS,
           fallbackSide: MATTING_DYNAMIC_SIDE_PX,
         },
         [],
@@ -120,7 +119,6 @@ function createSessionClient(params: SessionClientParams): SessionClient {
       type: 'mask',
       modelPath,
       normalization,
-      idleMs: MATTING_SESSION_IDLE_MS,
       inputKey,
       width: input.width,
       height: input.height,
@@ -174,43 +172,30 @@ function createSessionClient(params: SessionClientParams): SessionClient {
   return { modelInfo, runMask }
 }
 
-const modelClients = globalState<Map<string, SessionClient>>('mattingSessionClients', () => {
-  return new Map()
-})
-
-function executorFor(client: SessionClient): MattingExecutor {
-  return {
-    async modelInfo(): Promise<MattingModelInfo> {
-      return client.modelInfo()
-    },
-    async runMask(input: PixelBuffer, inputKey?: string): Promise<MattingMask> {
-      return client.runMask(input, inputKey)
-    },
-  }
-}
-
 export function createMattingSessionExecutor(
   params: MattingSessionExecutorParams,
 ): MattingExecutor {
   const { modelPath, normalization, fit, kernel, spawn } = params
 
-  if (!isNil(spawn)) {
-    return executorFor(createSessionClient({ spawn, modelPath, normalization, fit, kernel }))
+  const modelId = modelPool.register<SessionClient>({
+    tool: 'matting',
+    modelPath,
+    spawn: spawn ?? spawnSessionWorker,
+    createClient: (workerSpawn) => {
+      return createSessionClient({ spawn: workerSpawn, modelPath, normalization, fit, kernel })
+    },
+  })
+
+  return {
+    async modelInfo(): Promise<MattingModelInfo> {
+      return withModel(modelId, (client: SessionClient) => {
+        return client.modelInfo()
+      })
+    },
+    async runMask(input: PixelBuffer, inputKey?: string): Promise<MattingMask> {
+      return withModel(modelId, (client: SessionClient) => {
+        return client.runMask(input, inputKey)
+      })
+    },
   }
-
-  let client = modelClients.get(modelPath)
-
-  if (isNil(client)) {
-    client = createSessionClient({
-      spawn: spawnSessionWorker,
-      modelPath,
-      normalization,
-      fit,
-      kernel,
-    })
-
-    modelClients.set(modelPath, client)
-  }
-
-  return executorFor(client)
 }

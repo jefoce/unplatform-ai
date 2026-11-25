@@ -335,11 +335,9 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `AUTOPLAY_DELAY_MS` | 500 | Pause before a viewer autoplays |
 | `BLUR_PREVIEW_MAX_SIDE_PX` | 1024 | Long side cap for a blur preview render |
 | `BLUR_SATURATION` | 1.5 | Saturation applied to the pre-blurred stage backdrop |
-| `BLUR_SESSION_IDLE_MS` | 300000 | Idle time before the blur background session unloads |
 | `BLUR_SIGMA` | 8 | Gaussian sigma of the pre-blurred stage backdrop |
 | `BLUR_WIDTH` | 96 | Pre-blurred stage backdrop width |
 | `CARD_COMPACT_HEIGHT` | 220 | Tiles shorter than this use compact card actions |
-| `CLEAN_UP_SESSION_IDLE_MS` | 300000 | Idle time before the clean up session unloads |
 | `CREDITS_FOCUS_STALE_MS` | 30000 | Focus refresh when the last credits fetch is older |
 | `CREDITS_POLL_MS` | 60000 | Credit balance refresh interval |
 | `CREDITS_SETTLE_MS` | 15000 | Follow-up credits refresh after a job finishes |
@@ -354,7 +352,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CUSTOM_MISSING_KEEP_DAYS` | 30 | Days a missing custom model stays in the cache |
 | `CUSTOM_REF_TOTAL_SEC` | 30 | Combined reference seconds custom presets advertise |
 | `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912 | Largest video download accepted from a custom endpoint |
-| `DEPTH_SESSION_IDLE_MS` | 300000 | Idle time before the depth session unloads |
 | `DETAILS_MIN_WIDTH` | 240 | Minimum details panel width |
 | `DOCKED_PANEL_EDGE_GAP` | 16 | Gap between a docked panel and the viewport edges |
 | `DOCKED_PANEL_WIDTH` | 560 | Default docked panel width, the video picker size |
@@ -433,10 +430,11 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_UNDO_STEPS` | 50 | Mask region deltas kept for undo |
 | `MATTING_ALPHA_THRESHOLD` | 0.5 | Alpha cut point for the hard edge mode |
 | `MATTING_DYNAMIC_SIDE_PX` | 1024 | Matting input side when the model shape is symbolic |
-| `MATTING_SESSION_IDLE_MS` | 300000 | Idle time before the matting session unloads |
 | `MEDIA_WIDTH_RETRY_FRAMES` | 30 | Frames the media width hook retries a zero measurement |
 | `MODEL_CATALOG_TTL_MS` | 60000 | Model catalog cache lifetime |
 | `MODEL_LIST_MAX_PAGES` | 20 | Model list pages followed before the list is incomplete |
+| `MODEL_POOL_IDLE_MS` | 300000 | Idle time before a pooled ONNX model unloads |
+| `MODEL_POOL_MAX` | 3 | Loaded ONNX models kept at once |
 | `MOCK_GENERATE_MS` | 6000 | Mock generation duration |
 | `MOCK_QUEUE_MS` | 3000 | Mock queue duration |
 | `OPENROUTER_VIDEO_MAX_BYTES` | 2147483648 | Largest video download accepted from OpenRouter |
@@ -464,12 +462,10 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `RESTORE_FACE_FEATHER_PX` | 12 | Mask blur radius after the face shrink |
 | `RESTORE_FACE_MIN_PX` | 32 | Faces smaller than this side stay untouched |
 | `RESTORE_MODEL_SIDE_PX` | 512 | Side of the face restorer and colorizer crops |
-| `RESTORE_SESSION_IDLE_MS` | 300000 | Idle time before a restore session unloads |
 | `ROW_MIN_HEIGHT` | 280 | Minimum list row height |
 | `SEED_MAX` | 2147483647 | Maximum seed value |
 | `SEGMENT_EMBEDDING_CACHE_SIZE` | 3 | Image embeddings kept for repeated clicks |
 | `SEGMENT_MODEL_SIDE_PX` | 1024 | SAM 2.1 tiny input side |
-| `SEGMENT_SESSION_IDLE_MS` | 300000 | Idle time before both SAM sessions unload |
 | `SHUTDOWN_DOWNLOAD_WAIT_MS` | 630000 | Shutdown wait for a download |
 | `SHUTDOWN_EXIT_DELAY_MS` | 100 | Delay between shutdown steps |
 | `SHUTDOWN_IMAGE_WAIT_MS` | 1220000 | Shutdown wait for every queued image record's waves |
@@ -477,7 +473,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `SMOOTH_MOTION_HD_LONG_SIDE_PX` | 1920 | Long side above which in-betweens process at half size |
 | `SMOOTH_MOTION_MAX_FPS` | 120 | Highest output frame rate a smooth motion row offers |
 | `SMOOTH_MOTION_SCENE_CUT_LEVELS` | 40 | Mean gray level difference that starts a new scene |
-| `SMOOTH_MOTION_SESSION_IDLE_MS` | 300000 | Idle time before a smooth motion session unloads |
 | `SMOOTH_MOTION_THUMB_PX` | 64 | Thumbnail side the scene cut compares |
 | `SUBMIT_GRACE_MS` | 10000 | Cancel window before upload starts |
 | `SUBMIT_QUEUE_CONCURRENCY` | 2 | Records one submit queue runs at once |
@@ -496,7 +491,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `UPDATE_CHECK_DELAY_MS` | 15000 | Delay before the first automatic update check |
 | `UPDATE_CHECK_INTERVAL_MS` | 43200000 | Automatic update check interval |
 | `UPLOAD_CLEANUP_MS` | 3600000 | Age before stale temp files are deleted |
-| `UPSCALE_SESSION_IDLE_MS` | 300000 | Idle time before the upscale session unloads |
 | `UPSCALE_TILE_OVERLAP_PX` | 32 | Overlap between neighbouring upscale tiles |
 | `UPSCALE_TILE_PX` | 512 | Upscale input tile side |
 | `ZOOM_DEFAULT` | 5 | Default zoom step |
@@ -572,7 +566,7 @@ A kind outside its media column stays in the list with `Not available for images
 
 ### ONNX workers
 
-Matting, segment and upscale share `src/server/tools/onnx/worker-core.mjs`. `startWorker` opens the role's sessions, reuses them while the model list is unchanged, posts each reply with its transferable buffer and releases every session after `DEFAULT_IDLE_MS` = 300000 ms idle. A create or first-run failure retries once on CPU. Each role owns only `preprocess.mjs`: the input tensor, the message types and the result decode. Matting handles `describe` and `mask`, segment `encode` and `decode`, and upscale `run`. `session-worker.mjs` is a one-line `startWorker` call, and `session.mjs` holds the shared session options and `modelInputSize`.
+Every ONNX tool loads through `src/server/tools/onnx/model-pool.ts`, the only owner of workers and sessions. It keys entries by model id, keeps at most `MODEL_POOL_MAX` = 3, evicts the least recently used idle model when full or when `os.freemem()` cannot cover the model's `minFreeMemoryMb`, and unloads a model after `MODEL_POOL_IDLE_MS` = 300000 ms idle. A busy model is never evicted. `startWorker` in `src/server/tools/onnx/worker-core.mjs` opens the role's sessions, reuses them while the model list is unchanged, posts each reply with its transferable buffer and releases every session after `DEFAULT_IDLE_MS` = 300000 ms idle. A create or first-run failure retries once on CPU. Each role owns only `preprocess.mjs`: the input tensor, the message types and the result decode. Matting handles `describe` and `mask`, segment `encode` and `decode`, and upscale `run`. `session-worker.mjs` is a one-line `startWorker` call, and `session.mjs` holds the shared session options and `modelInputSize`.
 
 ### Model store and the download state machine
 
@@ -592,7 +586,7 @@ The toolbar offers segment, brush, erase and hand. Hand pans the canvas without 
 
 The brush paints on a display-size canvas during the stroke, with dabs every quarter of the radius and the stamp capped at 512 screen px. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask before the canvas swaps and redraws.
 
-Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `SEGMENT_SESSION_IDLE_MS` = 5 min.
+Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `MODEL_POOL_IDLE_MS` = 5 min.
 
 ### Mask drag payload
 
@@ -646,4 +640,4 @@ Restore is three independent rows, each its own version and its own model.
 
 RIFE adds frames between the existing ones. `MODE_RULES` sets the factor and the output rate: `2x` and `4x` multiply the frame rate and keep the audio, `slow` keeps the source rate with two frames per source frame, so the clip gets twice as long and the audio is dropped. `smoothModeOptions` disables a row whose output rate passes `SMOOTH_MOTION_MAX_FPS` = 120 and gives the reason.
 
-`timestepsFor` asks for the middle point in `2x` and `slow`, and for 0.25, 0.5 and 0.75 in `4x`. `isSceneCut` compares 64 px gray thumbnails and repeats the first frame across a cut instead of blending it, so a cut stays a cut. Above `SMOOTH_MOTION_HD_LONG_SIDE_PX` = 1920 the in-betweens run at half size and are scaled back, which keeps memory bounded. Both sessions unload after `SMOOTH_MOTION_SESSION_IDLE_MS` = 5 min.
+`timestepsFor` asks for the middle point in `2x` and `slow`, and for 0.25, 0.5 and 0.75 in `4x`. `isSceneCut` compares 64 px gray thumbnails and repeats the first frame across a cut instead of blending it, so a cut stays a cut. Above `SMOOTH_MOTION_HD_LONG_SIDE_PX` = 1920 the in-betweens run at half size and are scaled back, which keeps memory bounded. Both sessions unload after `MODEL_POOL_IDLE_MS` = 5 min.

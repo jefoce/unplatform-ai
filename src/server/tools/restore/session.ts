@@ -2,12 +2,10 @@ import 'server-only'
 
 import { Worker } from 'node:worker_threads'
 
-import { isNil } from 'lodash-es'
+import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
-import { RESTORE_DENOISE_MODEL_SIDE_PX, RESTORE_SESSION_IDLE_MS } from '@/core/constants'
-
-import { globalState } from '../../global-state'
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
+import { modelPool, withModel } from '../onnx/model-pool'
 import type { AbPlane, ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
 import type { DetectedFace, FaceDetector, FaceGenerator } from './faces'
@@ -18,35 +16,21 @@ export interface RestoreExecutorParams {
   spawn?: () => Worker
 }
 
-interface ClientParams {
-  modelPath: string
-  spawn: () => Worker
-}
-
-const clients = globalState<Map<string, InferClient>>('restoreSessionClients', () => {
-  return new Map()
-})
-
 function spawnSessionWorker(): Worker {
   return new Worker(new URL('./session-worker.mjs', import.meta.url))
 }
 
-function clientFor(params: ClientParams): InferClient {
+function register(params: RestoreExecutorParams): string {
   const { modelPath, spawn } = params
-  let client = clients.get(modelPath)
 
-  if (isNil(client)) {
-    client = createInferClient({
-      spawn,
-      tool: 'restore',
-      modelPath,
-      idleMs: RESTORE_SESSION_IDLE_MS,
-    })
-
-    clients.set(modelPath, client)
-  }
-
-  return client
+  return modelPool.register<InferClient>({
+    tool: 'restore',
+    modelPath,
+    spawn: spawn ?? spawnSessionWorker,
+    createClient: (workerSpawn) => {
+      return createInferClient({ spawn: workerSpawn, tool: 'restore', modelPath })
+    },
+  })
 }
 
 function rgbBytes(image: RgbaImage): Uint8Array {
@@ -76,51 +60,49 @@ function toRgba(output: InferOutput): RgbaImage {
 }
 
 export function createFaceGenerator(params: RestoreExecutorParams): FaceGenerator {
-  const client = clientFor({
-    modelPath: params.modelPath,
-    spawn: params.spawn ?? spawnSessionWorker,
-  })
+  const modelId = register(params)
 
   return {
     async run(crop) {
-      const output = await client.run({
-        kind: 'gfpgan',
-        width: crop.width,
-        height: crop.height,
-        data: rgbBytes(crop),
-        size: crop.width,
-      })
+      return withModel(modelId, async (client: InferClient) => {
+        const output = await client.run({
+          kind: 'gfpgan',
+          width: crop.width,
+          height: crop.height,
+          data: rgbBytes(crop),
+          size: crop.width,
+        })
 
-      return toRgba(output)
+        return toRgba(output)
+      })
     },
   }
 }
 
 export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor {
-  const client = clientFor({
-    modelPath: params.modelPath,
-    spawn: params.spawn ?? spawnSessionWorker,
-  })
+  const modelId = register(params)
 
   return {
     async run(gray) {
-      const output = await client.run({
-        kind: 'ddcolor',
-        width: gray.width,
-        height: gray.height,
-        data: rgbBytes(gray),
-        size: gray.width,
+      return withModel(modelId, async (client: InferClient) => {
+        const output = await client.run({
+          kind: 'ddcolor',
+          width: gray.width,
+          height: gray.height,
+          data: rgbBytes(gray),
+          size: gray.width,
+        })
+
+        const data = new Uint8Array(output.data)
+
+        const plane: AbPlane = {
+          width: output.width,
+          height: output.height,
+          data,
+        }
+
+        return plane
       })
-
-      const data = new Uint8Array(output.data)
-
-      const plane: AbPlane = {
-        width: output.width,
-        height: output.height,
-        data,
-      }
-
-      return plane
     },
   }
 }
@@ -149,10 +131,7 @@ function withSourceAlpha(params: WithAlphaParams): RgbaImage {
  * and resized back before blending.
  */
 export function createDenoiser(params: RestoreExecutorParams): DenoiseExecutor {
-  const client = clientFor({
-    modelPath: params.modelPath,
-    spawn: params.spawn ?? spawnSessionWorker,
-  })
+  const modelId = register(params)
 
   return {
     async runTile(crop) {
@@ -170,25 +149,29 @@ export function createDenoiser(params: RestoreExecutorParams): DenoiseExecutor {
         })
       }
 
-      const output = await client.run({
-        kind: 'nafnet',
-        width: modelCrop.width,
-        height: modelCrop.height,
-        data: rgbBytes(modelCrop),
-        size: RESTORE_DENOISE_MODEL_SIDE_PX,
+      const restored = await withModel(modelId, async (client: InferClient) => {
+        const output = await client.run({
+          kind: 'nafnet',
+          width: modelCrop.width,
+          height: modelCrop.height,
+          data: rgbBytes(modelCrop),
+          size: RESTORE_DENOISE_MODEL_SIDE_PX,
+        })
+
+        return toRgba(output)
       })
 
-      let restored = toRgba(output)
-
-      if (!isModelSize) {
-        restored = await resizeRgba({
-          image: restored,
-          width: crop.width,
-          height: crop.height,
-        })
+      if (isModelSize) {
+        return withSourceAlpha({ restored, source: crop })
       }
 
-      return withSourceAlpha({ restored, source: crop })
+      const resized = await resizeRgba({
+        image: restored,
+        width: crop.width,
+        height: crop.height,
+      })
+
+      return withSourceAlpha({ restored: resized, source: crop })
     },
   }
 }
@@ -221,30 +204,29 @@ function decodeFace(params: DecodeFaceParams): DetectedFace {
 }
 
 export function createFaceDetector(params: RestoreExecutorParams): FaceDetector {
-  const client = clientFor({
-    modelPath: params.modelPath,
-    spawn: params.spawn ?? spawnSessionWorker,
-  })
+  const modelId = register(params)
 
   return {
     async detect(image) {
-      const output = await client.run({
-        kind: 'yunet',
-        width: image.width,
-        height: image.height,
-        data: rgbBytes(image),
-        size: 640,
+      return withModel(modelId, async (client: InferClient) => {
+        const output = await client.run({
+          kind: 'yunet',
+          width: image.width,
+          height: image.height,
+          data: rgbBytes(image),
+          size: 640,
+        })
+
+        const data = new Float32Array(output.data)
+        const count = output.height
+        const faces: DetectedFace[] = []
+
+        for (let index = 0; index < count; index += 1) {
+          faces.push(decodeFace({ data, index }))
+        }
+
+        return faces
       })
-
-      const data = new Float32Array(output.data)
-      const count = output.height
-      const faces: DetectedFace[] = []
-
-      for (let index = 0; index < count; index += 1) {
-        faces.push(decodeFace({ data, index }))
-      }
-
-      return faces
     },
   }
 }

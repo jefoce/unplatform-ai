@@ -5,12 +5,11 @@ import { Worker } from 'node:worker_threads'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { UPSCALE_SESSION_IDLE_MS } from '@/core/constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { modelMissingError } from '@/core/tools/tool-types'
 
-import { globalState } from '../../global-state'
+import { modelPool, withModel } from '../onnx/model-pool'
 import type { TileExecutor } from './engine'
 
 const SessionResultSchema = z.object({
@@ -205,7 +204,6 @@ function createSessionClient(spawn: () => Worker, modelPath: string): SessionCli
             type: 'tile',
             id,
             modelPath,
-            idleMs: UPSCALE_SESSION_IDLE_MS,
             width: input.width,
             height: input.height,
             channels: input.channels,
@@ -238,7 +236,7 @@ function createSessionClient(spawn: () => Worker, modelPath: string): SessionCli
       })
 
       try {
-        worker.postMessage({ type: 'describe', id, modelPath, idleMs: UPSCALE_SESSION_IDLE_MS })
+        worker.postMessage({ type: 'describe', id, modelPath })
       } catch (error) {
         state.pending.delete(id)
         reject(toError(error))
@@ -249,43 +247,28 @@ function createSessionClient(spawn: () => Worker, modelPath: string): SessionCli
   return { runTile, describe }
 }
 
-const modelClients = globalState<Map<string, SessionClient>>('upscaleSessionClients', () => {
-  return new Map()
-})
-
 export function createRealEsrExecutor(params: RealEsrParams): TileExecutor {
   const { modelPath, spawn } = params
 
-  if (!isNil(spawn)) {
-    const client = createSessionClient(spawn, modelPath)
-
-    return {
-      async runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer> {
-        return client.runTile(input, scale)
-      },
-      async tileSize(): Promise<number> {
-        const size = await client.describe()
-
-        return size.width
-      },
-    }
-  }
-
-  let client = modelClients.get(modelPath)
-
-  if (isNil(client)) {
-    client = createSessionClient(spawnSessionWorker, modelPath)
-    modelClients.set(modelPath, client)
-  }
-
-  const shared = client
+  const modelId = modelPool.register<SessionClient>({
+    tool: 'upscale',
+    modelPath,
+    spawn: spawn ?? spawnSessionWorker,
+    createClient: (workerSpawn) => {
+      return createSessionClient(workerSpawn, modelPath)
+    },
+  })
 
   return {
     async runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer> {
-      return shared.runTile(input, scale)
+      return withModel(modelId, (client: SessionClient) => {
+        return client.runTile(input, scale)
+      })
     },
     async tileSize(): Promise<number> {
-      const size = await shared.describe()
+      const size = await withModel(modelId, (client: SessionClient) => {
+        return client.describe()
+      })
 
       return size.width
     },
