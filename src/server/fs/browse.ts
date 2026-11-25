@@ -9,12 +9,65 @@ import { isNil, orderBy } from 'lodash-es'
 import type { BrowseResult } from '@/core/api/folders'
 
 import { HttpError } from '../errors'
+import { isInside } from './safe-path'
 
 class BrowseError extends HttpError {}
 
 export interface BrowseInput {
   path?: string
   hidden?: boolean
+}
+
+const VOLUMES_ROOT = '/Volumes'
+
+const DARWIN_SYSTEM_DIRS = [
+  '/System',
+  '/Library',
+  '/usr',
+  '/bin',
+  '/sbin',
+  '/private',
+  '/dev',
+  '/cores',
+  '/opt',
+]
+
+const WINDOWS_SYSTEM_NAMES = ['Windows', 'Program Files', 'Program Files (x86)', 'ProgramData']
+
+/**
+ * Clamps browsing to the home folder, mounted volumes and Windows drives.
+ */
+function isBrowsablePath(real: string): boolean {
+  if (
+    process.platform === 'darwin' &&
+    DARWIN_SYSTEM_DIRS.some((dir) => {
+      return isInside(dir, real)
+    })
+  ) {
+    return false
+  }
+
+  if (process.platform === 'win32' && isWindowsSystemPath(real)) {
+    return false
+  }
+
+  if (isInside(os.homedir(), real)) {
+    return true
+  }
+
+  if (process.platform === 'darwin') {
+    return isInside(VOLUMES_ROOT, real)
+  }
+
+  return process.platform === 'win32'
+}
+
+function isWindowsSystemPath(real: string): boolean {
+  const root = path.parse(real).root
+
+  return WINDOWS_SYSTEM_NAMES.some((name) => {
+    return isInside(path.join(root, name), real)
+  })
 }
 
 export async function browseDirectories(input: BrowseInput): Promise<BrowseResult> {
@@ -43,6 +96,10 @@ export async function browseDirectories(input: BrowseInput): Promise<BrowseResul
     throw new BrowseError(400, 'Not a directory')
   }
 
+  if (!isBrowsablePath(real)) {
+    throw new BrowseError(403, 'Path is outside the allowed folders')
+  }
+
   const entries = await fs.readdir(real, { withFileTypes: true })
 
   const dirs = orderBy(
@@ -62,7 +119,7 @@ export async function browseDirectories(input: BrowseInput): Promise<BrowseResul
 
   let parent: string | null = path.dirname(real)
 
-  if (real === path.parse(real).root) {
+  if (real === path.parse(real).root || !isBrowsablePath(parent)) {
     parent = null
   }
 
