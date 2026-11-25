@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { installBuiltinModel, seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 
@@ -29,6 +29,8 @@ async function openRestore(driver) {
 
 async function restoreCase(context) {
   const { driver, server } = context
+  await installBuiltinModel(server, 'nafnet-sidd')
+
   const record = await seedImage(server, `e2e restore ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -52,6 +54,14 @@ async function restoreCase(context) {
     await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
     await openRestore(driver)
 
+    await driver.waitFor(
+      `[...document.querySelectorAll('[data-restore-panel] [data-model-option]')].some((node) => {
+        return node.innerText.trim().startsWith('Denoise')
+      })`,
+      WAIT_MS,
+      'the Denoise row',
+    )
+
     const rows = await driver.evaluate(
       `window.__e2e.all('[data-restore-panel] [data-model-option]').map((node) => {
         return { text: node.innerText.trim(), isDisabled: node.disabled }
@@ -68,8 +78,8 @@ async function restoreCase(context) {
       return row.text.startsWith('Denoise')
     })
 
-    if (denoise === undefined || !denoise.isDisabled) {
-      throw new Error('The Denoise row is not disabled')
+    if (denoise === undefined || denoise.isDisabled) {
+      throw new Error('The Denoise row is not enabled after its marker is installed')
     }
 
     await driver.waitFor(

@@ -290,6 +290,32 @@ export async function createImageRecord(server, prompt) {
   })
 }
 
+/** Marker values for installed built-in packs used by the e2e cases. */
+const MODEL_MARKERS = {
+  'nafnet-sidd': {
+    archiveSha256: 'da77cb22c36598f7eedae0ec77f8933c21908738a3a117bb0df3f23e1eb23669',
+    bytes: 58_856_191,
+  },
+}
+
+/** Writes the installed marker so a built-in tool pack shows as available. */
+export async function installBuiltinModel(server, modelId) {
+  const marker = MODEL_MARKERS[modelId]
+
+  if (marker === undefined) {
+    throw new Error(`No e2e marker for the ${modelId} model`)
+  }
+
+  const dir = path.join(server.storageRoot, 'models', modelId)
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(
+    path.join(dir, '.installed.json'),
+    `${JSON.stringify({ ...marker, license: 'mit', installedAt: new Date().toISOString() })}\n`,
+    { mode: 0o600 },
+  )
+}
+
 /** Saved image record, created through the real submit route and polled to `saved`. */
 export async function seedImage(server, prompt, extra) {
   const created = await server.api('/api/images', {
