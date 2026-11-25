@@ -105,8 +105,15 @@ function stopEntries(stop: () => void): MenuEntry[] {
   ]
 }
 
-function toolEntries(availability: ToolAvailability, actions: MenuActions): MenuEntry[] {
-  const entries: MenuRow[] = toolMenuRows(availability, actions.onTool)
+interface ToolEntriesParams {
+  availability: ToolAvailability
+  actions: MenuActions
+  isVideo: boolean
+}
+
+function toolEntries(params: ToolEntriesParams): MenuEntry[] {
+  const { availability, actions, isVideo } = params
+  const entries: MenuRow[] = toolMenuRows({ availability, onTool: actions.onTool, isVideo })
 
   return [
     {
@@ -157,7 +164,9 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...downloadEntries(isVideo, actions))
     entries.push(...exportVersionEntries(versionCount, actions))
 
-    entries.push(...toolEntries(availability ?? ALL_ENABLED_TOOLS, actions))
+    entries.push(
+      ...toolEntries({ availability: availability ?? ALL_ENABLED_TOOLS, actions, isVideo }),
+    )
   }
 
   entries.push({
