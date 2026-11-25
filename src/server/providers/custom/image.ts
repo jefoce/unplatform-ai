@@ -20,7 +20,7 @@ import {
   UpaiModelListSchema,
 } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type { TestResult } from '@/core/types'
+import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
 import { maskWireFromPngs } from '../../tools/mask/upload'
@@ -56,7 +56,6 @@ import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { resolveCustomRunPrice } from './pricing'
 
 const IMAGE_POLL_INTERVAL_MS = 1000
-const FINAL_STATUSES: readonly UpaiJobStatus[] = ['completed', 'failed', 'cancelled', 'expired']
 
 interface ImageJobParams {
   endpoint: CustomEndpoint
@@ -70,7 +69,9 @@ interface ImageItemsParams {
 }
 
 function isFinalStatus(status: UpaiJobStatus): boolean {
-  return FINAL_STATUSES.includes(status)
+  return TERMINAL_STATUSES.some((value) => {
+    return value === status
+  })
 }
 
 function jobPath(params: ImageJobParams, suffix = ''): string {
