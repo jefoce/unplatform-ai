@@ -186,8 +186,7 @@ export const UpaiModelSchema = z
     name: z.string(),
     description: z.string(),
     kind: z.enum(UPAI_JOB_KINDS),
-    // A forward status stays stale, so a new value cannot hide a model as ready.
-    status: z.enum(UPAI_MODEL_STATUSES).catch('stale'),
+    status: z.enum(UPAI_MODEL_STATUSES),
     status_reason: z.string().nullable(),
     updated_at: z.string(),
     pricing: UpaiPricingSchema,
@@ -200,11 +199,25 @@ export const UpaiModelSchema = z
 
 export type UpaiModel = z.infer<typeof UpaiModelSchema>
 
+// An entry with an unknown status is dropped, so one bad model cannot hide the rest.
 export const UpaiModelListSchema = z
   .object({
-    data: z.array(UpaiModelSchema),
+    data: z.array(z.unknown()),
   })
   .loose()
+  .transform((list) => {
+    const models = list.data.flatMap((entry) => {
+      const parsed = UpaiModelSchema.safeParse(entry)
+
+      if (!parsed.success) {
+        return []
+      }
+
+      return [parsed.data]
+    })
+
+    return { ...list, data: models }
+  })
 
 export type UpaiModelList = z.infer<typeof UpaiModelListSchema>
 
