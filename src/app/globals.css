@@ -445,23 +445,23 @@ body {
   -webkit-mask-image: radial-gradient(
     circle closest-side at center,
     transparent calc(60% - 7px),
-    rgb(0 0 0 / 0.4) calc(60% - 4.5px),
-    rgb(0 0 0 / 0.8) calc(60% - 2.5px),
+    #0006 calc(60% - 4.5px),
+    #000c calc(60% - 2.5px),
     #000 calc(60% - 0.75px),
     #000 calc(60% + 0.75px),
-    rgb(0 0 0 / 0.8) calc(60% + 2.5px),
-    rgb(0 0 0 / 0.4) calc(60% + 4.5px),
+    #000c calc(60% + 2.5px),
+    #0006 calc(60% + 4.5px),
     transparent calc(60% + 7px)
   );
   mask-image: radial-gradient(
     circle closest-side at center,
     transparent calc(60% - 7px),
-    rgb(0 0 0 / 0.4) calc(60% - 4.5px),
-    rgb(0 0 0 / 0.8) calc(60% - 2.5px),
+    #0006 calc(60% - 4.5px),
+    #000c calc(60% - 2.5px),
     #000 calc(60% - 0.75px),
     #000 calc(60% + 0.75px),
-    rgb(0 0 0 / 0.8) calc(60% + 2.5px),
-    rgb(0 0 0 / 0.4) calc(60% + 4.5px),
+    #000c calc(60% + 2.5px),
+    #0006 calc(60% + 4.5px),
     transparent calc(60% + 7px)
   );
 }
@@ -471,23 +471,23 @@ body {
   -webkit-mask-image: radial-gradient(
     circle closest-side at center,
     transparent calc(60% - 14px),
-    rgb(0 0 0 / 0.4) calc(60% - 9px),
-    rgb(0 0 0 / 0.8) calc(60% - 5px),
+    #0006 calc(60% - 9px),
+    #000c calc(60% - 5px),
     #000 calc(60% - 0.75px),
     #000 calc(60% + 0.75px),
-    rgb(0 0 0 / 0.8) calc(60% + 5px),
-    rgb(0 0 0 / 0.4) calc(60% + 9px),
+    #000c calc(60% + 5px),
+    #0006 calc(60% + 9px),
     transparent calc(60% + 14px)
   );
   mask-image: radial-gradient(
     circle closest-side at center,
     transparent calc(60% - 14px),
-    rgb(0 0 0 / 0.4) calc(60% - 9px),
-    rgb(0 0 0 / 0.8) calc(60% - 5px),
+    #0006 calc(60% - 9px),
+    #000c calc(60% - 5px),
     #000 calc(60% - 0.75px),
     #000 calc(60% + 0.75px),
-    rgb(0 0 0 / 0.8) calc(60% + 5px),
-    rgb(0 0 0 / 0.4) calc(60% + 9px),
+    #000c calc(60% + 5px),
+    #0006 calc(60% + 9px),
     transparent calc(60% + 14px)
   );
 }
