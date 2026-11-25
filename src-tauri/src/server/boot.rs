@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::{
     collections::HashSet,
-    ffi::{OsStr, OsString},
+    ffi::OsString,
     fs::{self, File},
     io::{self, ErrorKind, Write},
     net::TcpListener,
@@ -28,7 +28,6 @@ use tauri::{
     WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-#[cfg(target_os = "macos")]
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_shell::{process::CommandEvent, ShellExt};
 #[cfg(target_os = "linux")]
@@ -300,7 +299,7 @@ fn create_window(
     enable_linux_gpu(&window);
     let handle = window.clone();
     window.on_window_event(move |event| match event {
-        #[cfg(target_os = "macos")]
+        // Closing hides the window on every platform, so an exit the user cancels still has a window.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = handle.hide();
@@ -427,32 +426,43 @@ fn enable_linux_gpu(window: &WebviewWindow<Wry>) {
     }
 }
 
-/// Env names a release sidecar never receives.
-const MOCK_ENV_NAMES: [&str; 4] = [
-    "OPENROUTER_MOCK",
-    "REMOTE_MOCK",
-    "CUSTOM_ENDPOINT_MOCK",
-    "E2E",
+/// Env names a release sidecar inherits from the desktop process. Everything else stays behind.
+const INHERITED_ENV_NAMES: [&str; 12] = [
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "LANG",
+    "LC_ALL",
+    "SystemRoot",
+    "ComSpec",
+    "APPDATA",
+    "LOCALAPPDATA",
 ];
 
-/// Drops the mock and e2e switches unless the build enables the `e2e` feature.
-fn sidecar_env<I, S>(envs: I, strip_mocks: bool) -> Vec<(S, S)>
-where
-    I: IntoIterator<Item = (S, S)>,
-    S: AsRef<OsStr>,
-{
-    let envs = envs.into_iter();
+/// Builds the sidecar env. A release build inherits only allowlisted names, so secrets,
+/// node hooks and mock switches never reach it. An explicit value wins over an inherited one.
+fn sidecar_env(
+    inherited: impl IntoIterator<Item = (OsString, OsString)>,
+    explicit: impl IntoIterator<Item = (OsString, OsString)>,
+    is_release: bool,
+) -> Vec<(OsString, OsString)> {
+    let explicit: Vec<(OsString, OsString)> = explicit.into_iter().collect();
+    let mut envs: Vec<(OsString, OsString)> = inherited
+        .into_iter()
+        .filter(|(name, _)| {
+            if explicit.iter().any(|(key, _)| key == name) {
+                return false;
+            }
+            let allowed = INHERITED_ENV_NAMES.contains(&name.to_str().unwrap_or_default());
 
-    if !strip_mocks {
-        return envs.collect();
-    }
-
-    envs.filter(|(name, _)| {
-        let name = name.as_ref().to_str().unwrap_or_default();
-
-        !MOCK_ENV_NAMES.contains(&name) && !name.starts_with("E2E_")
-    })
-    .collect()
+            !is_release || allowed
+        })
+        .collect();
+    envs.extend(explicit);
+    envs
 }
 
 pub(crate) fn spawn_child(
@@ -472,29 +482,23 @@ pub(crate) fn spawn_child(
         &parent_secret,
         &launch.boot_nonce,
     )?;
-    let explicit = vec![
-        ("PORT".to_string(), launch.port.to_string()),
-        ("HOSTNAME".to_string(), "127.0.0.1".to_string()),
+    let explicit: Vec<(OsString, OsString)> = vec![
+        ("PORT".into(), launch.port.to_string().into()),
+        ("HOSTNAME".into(), "127.0.0.1".into()),
         (
-            "APP_TOKEN_FILE".to_string(),
-            session_file.to_string_lossy().into_owned(),
+            "APP_TOKEN_FILE".into(),
+            session_file.to_string_lossy().into_owned().into(),
         ),
-        ("PARENT_PID".to_string(), std::process::id().to_string()),
-        ("NODE_ENV".to_string(), "production".to_string()),
+        ("PARENT_PID".into(), std::process::id().to_string().into()),
+        ("NODE_ENV".into(), "production".into()),
         (
-            "FFMPEG_PATH".to_string(),
-            ffmpeg_path()?.to_string_lossy().into_owned(),
+            "FFMPEG_PATH".into(),
+            ffmpeg_path()?.to_string_lossy().into_owned().into(),
         ),
     ];
-    // The inherited env is forwarded by hand so the release build can drop mock switches.
-    let envs = sidecar_env(
-        std::env::vars_os().chain(
-            explicit
-                .into_iter()
-                .map(|(key, value)| (OsString::from(key), OsString::from(value))),
-        ),
-        !cfg!(feature = "e2e"),
-    );
+    // An e2e build is the one release that inherits the developer env, so its mocks and data root work.
+    let is_release = cfg!(not(debug_assertions)) && !cfg!(feature = "e2e");
+    let envs = sidecar_env(std::env::vars_os(), explicit, is_release);
     let state = app.state::<State>();
     state.spawn_count.fetch_add(1, Ordering::SeqCst);
     let (receiver, child) = app
@@ -873,6 +877,31 @@ pub(crate) fn session_url(port: u16, token: &str) -> String {
     format!("http://127.0.0.1:{port}/session#t={token}")
 }
 
+/// Shows the main window, rebuilding it from the last session when it was destroyed.
+pub fn show_main(app: &AppHandle<Wry>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let launch = app.state::<State>().launch.lock().unwrap().clone();
+    let Some(launch) = launch else {
+        return;
+    };
+    let Ok(url) = launch.session_url.parse::<tauri::Url>() else {
+        return;
+    };
+    let allowed_port = app.state::<State>().allowed_port.clone();
+    if let Err(error) = create_window(
+        app,
+        WebviewUrl::External(url),
+        &settings::load(),
+        allowed_port,
+    ) {
+        append_log(format!("[unplatform-ai] reopen window: {error}").as_bytes());
+    }
+}
+
 fn random_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::getrandom(&mut bytes).map_err(|error| format!("generate session token: {error}"))?;
@@ -910,6 +939,7 @@ mod tests {
     use crate::settings::WindowBounds;
     use std::{
         collections::HashSet,
+        ffi::OsString,
         fs,
         io::{self, ErrorKind},
         path::Path,
@@ -974,40 +1004,79 @@ mod tests {
         assert!(bounds.y.is_none());
     }
 
-    #[test]
-    fn strips_mock_and_e2e_env_from_a_release_sidecar() {
-        let envs = sidecar_env(
-            vec![
-                ("OPENROUTER_MOCK", "1"),
-                ("REMOTE_MOCK", "1"),
-                ("CUSTOM_ENDPOINT_MOCK", "1"),
-                ("E2E", "1"),
-                ("E2E_BASE_URL", "http://127.0.0.1:3000"),
-                ("STORAGE_ROOT", "/data"),
-            ],
-            true,
-        );
-
-        assert_eq!(envs, vec![("STORAGE_ROOT", "/data")]);
+    fn env_pairs(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+        pairs
+            .iter()
+            .map(|(key, value)| (OsString::from(key), OsString::from(value)))
+            .collect()
     }
 
     #[test]
-    fn keeps_mock_and_e2e_env_for_an_e2e_sidecar() {
-        let envs = sidecar_env(
-            vec![
-                ("OPENROUTER_MOCK", "1"),
-                ("REMOTE_MOCK", "1"),
-                ("CUSTOM_ENDPOINT_MOCK", "1"),
-                ("E2E", "1"),
-                ("E2E_BASE_URL", "http://127.0.0.1:3000"),
-                ("STORAGE_ROOT", "/data"),
-            ],
-            false,
-        );
+    fn release_sidecar_inherits_only_allowlisted_names() {
+        let inherited = env_pairs(&[
+            ("PATH", "/usr/bin"),
+            ("HOME", "/Users/test"),
+            ("APP_TOKEN", "dev-token"),
+            ("STORAGE_ROOT", "/data"),
+            ("NODE_OPTIONS", "--require /tmp/hook.js"),
+            ("NODE_TLS_REJECT_UNAUTHORIZED", "0"),
+            ("NODE_EXTRA_CA_CERTS", "/tmp/ca.pem"),
+            ("OPENROUTER_MOCK", "1"),
+            ("UPSCALE_MOCK", "1"),
+            ("E2E_BASE_URL", "http://127.0.0.1:3000"),
+        ]);
+        let explicit = env_pairs(&[("PORT", "47821"), ("NODE_ENV", "production")]);
+
+        let envs = sidecar_env(inherited, explicit, true);
+
+        assert_eq!(envs.len(), 4);
+        for (name, _) in &envs {
+            let name = name.to_str().unwrap_or_default();
+
+            assert!(
+                matches!(name, "PATH" | "HOME" | "PORT" | "NODE_ENV"),
+                "unexpected {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn release_sidecar_keeps_every_explicit_value() {
+        let explicit = env_pairs(&[
+            ("PORT", "47821"),
+            ("HOSTNAME", "127.0.0.1"),
+            ("APP_TOKEN_FILE", "/tmp/.session"),
+            ("PARENT_PID", "4242"),
+            ("NODE_ENV", "production"),
+            ("FFMPEG_PATH", "/app/ffmpeg"),
+        ]);
+
+        let envs = sidecar_env(env_pairs(&[]), explicit, true);
 
         assert_eq!(envs.len(), 6);
-        assert!(envs.contains(&("E2E_BASE_URL", "http://127.0.0.1:3000")));
-        assert!(envs.contains(&("STORAGE_ROOT", "/data")));
+    }
+
+    #[test]
+    fn explicit_value_overrides_an_inherited_one() {
+        let inherited = env_pairs(&[("PORT", "3000"), ("PATH", "/usr/bin")]);
+        let explicit = env_pairs(&[("PORT", "47821")]);
+
+        let envs = sidecar_env(inherited, explicit, true);
+
+        assert_eq!(envs, env_pairs(&[("PATH", "/usr/bin"), ("PORT", "47821")]));
+    }
+
+    #[test]
+    fn debug_sidecar_keeps_the_developer_env() {
+        let inherited = env_pairs(&[
+            ("APP_TOKEN", "dev-token"),
+            ("STORAGE_ROOT", "/data"),
+            ("OPENROUTER_MOCK", "1"),
+        ]);
+
+        let envs = sidecar_env(inherited, env_pairs(&[]), false);
+
+        assert_eq!(envs.len(), 3);
     }
 
     #[test]
@@ -1360,14 +1429,18 @@ mod tests {
     }
 }
 
-/// One-time macOS hint: the close button only hides the window.
-#[cfg(target_os = "macos")]
+/// One-time hint: the close button hides the window, it does not quit.
 fn notify_close_hint(app: &AppHandle<Wry>) {
+    let body = if cfg!(target_os = "macos") {
+        "Videos keep generating and download in the background. Quit from the menu or with Cmd+Q."
+    } else {
+        "Videos keep generating and download in the background. Open the app again to get back."
+    };
     let _ = app
         .notification()
         .builder()
         .title("Unplatform AI is still running")
-        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
+        .body(body)
         .show();
 }
 
