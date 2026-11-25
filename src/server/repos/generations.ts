@@ -10,6 +10,7 @@ import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { downloadPaths, DOWNLOADS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
+import { deleteEditStack } from './edit-stacks'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'
 
 const store = jsonDirStore<GenerationRecord>({
@@ -67,15 +68,19 @@ export async function deleteGenerationFiles(id: string): Promise<void> {
 
   const paths = downloadPaths(id)
 
-  await Promise.all([
-    removeOwnedOrQueue(paths.json),
-    removeOwnedOrQueue(paths.video),
-    removeOwnedOrQueue(paths.preview),
-    removeOwnedOrQueue(paths.preview.replace(/\.webp$/, '.png')),
-    removeOwnedOrQueue(paths.part),
-  ])
+  try {
+    await Promise.all([
+      removeOwnedOrQueue(paths.json),
+      removeOwnedOrQueue(paths.video),
+      removeOwnedOrQueue(paths.preview),
+      removeOwnedOrQueue(paths.preview.replace(/\.webp$/, '.png')),
+      removeOwnedOrQueue(paths.part),
+    ])
 
-  await store.forget(id)
+    await deleteEditStack(id)
+  } finally {
+    await store.forget(id)
+  }
 }
 
 /** Reads, patches and saves one record under its lock. */
