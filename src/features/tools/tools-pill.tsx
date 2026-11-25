@@ -15,6 +15,11 @@ interface ToolsPillProps {
   kind: RecordKind
 }
 
+// The viewer dialog takes focus when it opens. Keep the requested panel open.
+const handleFocusOutside = (event: Event) => {
+  event.preventDefault()
+}
+
 /**
  * Stage pill that opens the tool menu, then the chosen tool panel.
  */
@@ -34,7 +39,7 @@ export function ToolsPill(props: ToolsPillProps) {
           Tools
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto p-2">
+      <PopoverContent align="end" className="w-auto p-2" onFocusOutside={handleFocusOutside}>
         <ToolsPillPanel {...state.panelProps} />
       </PopoverContent>
     </Popover>

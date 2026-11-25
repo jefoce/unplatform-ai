@@ -26,6 +26,11 @@ export function openToolPanel(params: OpenToolPanelParams): void {
   }
 
   versions.requestToolsRun(recordId, versionId)
-  useToolPanelRequestStore.getState().open({ recordId, tool })
   useHistoryViewerStore.getState().open(itemId)
+
+  // The viewer dialog takes focus on open. Deliver the request after that
+  // focus move so the popover does not treat it as an outside interaction.
+  window.setTimeout(() => {
+    useToolPanelRequestStore.getState().open({ recordId, tool })
+  }, 0)
 }

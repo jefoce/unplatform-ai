@@ -74,16 +74,18 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
       nav={props.nav}
       toolbar={props.toolbar}
     >
-      {isNil(version) && <HistoryModalContent item={item} onCancel={props.onCancel} />}
-      {!isNil(version) && (
-        <div data-version-stage={version.id} className="contents">
-          <HistoryModalVersion
-            recordId={item.recordId}
-            recordKind={item.recordKind}
-            version={version}
-          />
-        </div>
-      )}
+      <div data-viewer-item={item.id} className="contents">
+        {isNil(version) && <HistoryModalContent item={item} onCancel={props.onCancel} />}
+        {!isNil(version) && (
+          <div data-version-stage={version.id} className="contents">
+            <HistoryModalVersion
+              recordId={item.recordId}
+              recordKind={item.recordKind}
+              version={version}
+            />
+          </div>
+        )}
+      </div>
       {!isNil(blurPreview) && (
         // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
         <img
