@@ -159,6 +159,9 @@ Everything is in `.unplatform-ai` in your home folder (hidden, on macOS press Cm
 
 - `downloads`: your videos with a preview and settings for each.
 - `images`: your generated images with a record and file for each.
+- `models`: built-in models downloaded on first use.
+- `edits`: the saved version stack and mask edits for each card.
+- `masks`: mask PNGs and drafts.
 - `uploads`: pictures and clips you pasted or dropped. Files picked from your disk are not copied, only linked.
 - `data`: the folders you connected for linked files.
 - `.cache`: thumbnails. Safe to delete while the app is closed.
