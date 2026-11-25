@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::{
-    fs,
-    path::PathBuf,
+    fs::{self, File},
+    io::Write,
+    path::{Path, PathBuf},
     sync::{Condvar, Mutex, MutexGuard, Once},
     thread,
     time::Duration,
@@ -134,17 +135,39 @@ pub fn update(change: impl FnOnce(&mut DesktopSettings)) -> Result<(), String> {
     save(&settings)
 }
 
-/// Writes desktop.json atomically through a temp file and rename.
+/// Writes desktop.json atomically through a temp file, then makes the rename durable.
 fn save(settings: &DesktopSettings) -> Result<(), String> {
     let path = settings_path()?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| format!("create data dir: {error}"))?;
-    }
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("settings path {} has no parent", path.display()))?;
+    fs::create_dir_all(parent).map_err(|error| format!("create data dir: {error}"))?;
     let data =
         serde_json::to_vec_pretty(settings).map_err(|error| format!("encode settings: {error}"))?;
     let temp = path.with_extension("json.tmp");
-    fs::write(&temp, data).map_err(|error| format!("write {}: {error}", temp.display()))?;
-    fs::rename(&temp, &path).map_err(|error| format!("replace {}: {error}", path.display()))
+    let mut file =
+        File::create(&temp).map_err(|error| format!("write {}: {error}", temp.display()))?;
+    file.write_all(&data)
+        .map_err(|error| format!("write {}: {error}", temp.display()))?;
+    file.sync_all()
+        .map_err(|error| format!("sync {}: {error}", temp.display()))?;
+    drop(file);
+    fs::rename(&temp, &path).map_err(|error| format!("replace {}: {error}", path.display()))?;
+    sync_dir(parent)
+}
+
+/// Makes a rename durable. Windows has no directory handle to sync.
+#[cfg(unix)]
+fn sync_dir(dir: &Path) -> Result<(), String> {
+    let handle = File::open(dir).map_err(|error| format!("open dir {}: {error}", dir.display()))?;
+    handle
+        .sync_all()
+        .map_err(|error| format!("sync dir {}: {error}", dir.display()))
+}
+
+#[cfg(not(unix))]
+fn sync_dir(_dir: &Path) -> Result<(), String> {
+    Ok(())
 }
 
 /// Saves the newest logical bounds after 500 ms without another move or resize.
@@ -254,6 +277,20 @@ mod tests {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         *current = Some(path.clone());
         path
+    }
+
+    /// The durable write leaves the finished file and no temp file behind.
+    #[test]
+    fn save_replaces_the_temp_file() {
+        let path = use_temp_settings();
+
+        update(|settings| settings.port = 47822).expect("save");
+
+        assert!(path.exists());
+        assert!(!path.with_extension("json.tmp").exists());
+        let settings: DesktopSettings =
+            serde_json::from_slice(&fs::read(&path).expect("read settings")).expect("parse");
+        assert_eq!(settings.port, 47822);
     }
 
     /// 50 threads write at once, then every field must still hold a written value.
