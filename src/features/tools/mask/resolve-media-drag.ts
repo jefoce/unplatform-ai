@@ -1,5 +1,8 @@
+import { isNil } from 'lodash-es'
+
 import type { MediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { fetchUploadsByIds } from '@/lib/api/generations'
 import { createImageOutputUpload } from '@/lib/api/images'
 
@@ -12,6 +15,15 @@ export async function resolveMediaDrag(payload: MediaDragPayload): Promise<Uploa
   }
 
   const uploads = await fetchUploadsByIds([payload.uploadId])
+  const upload = uploads[0]
 
-  return uploads[0] ?? null
+  if (!isNil(upload)) {
+    return upload
+  }
+
+  const local = useMaskRefsStore.getState().items.find((item) => {
+    return item.id === payload.uploadId
+  })
+
+  return local?.upload ?? null
 }

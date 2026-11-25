@@ -14,6 +14,7 @@ export interface MaskRefRow {
   label: string
   index: number
   usageCount: number
+  areaNumbers: number[]
   upload: UploadItem
 }
 
@@ -23,7 +24,7 @@ interface MaskRefRowTileProps {
 }
 
 /**
- * One reference in the mask editor refs row, with its usage count.
+ * One reference in the mask editor refs row, with its area numbers.
  */
 export function MaskRefRowTile(props: MaskRefRowTileProps) {
   const { row } = props
@@ -51,9 +52,12 @@ export function MaskRefRowTile(props: MaskRefRowTileProps) {
         className="size-full object-cover"
       />
 
-      {row.usageCount > 1 && (
-        <span className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-accent px-1.5 text-xxs font-semibold text-on-accent">
-          {`×${String(row.usageCount)}`}
+      {row.areaNumbers.length > 0 && (
+        <span
+          data-mask-ref-area-numbers
+          className="pointer-events-none absolute bottom-1 left-1 rounded-full bg-accent px-1.5 text-xxs font-semibold text-on-accent"
+        >
+          {row.areaNumbers.join(' · ')}
         </span>
       )}
 

@@ -16,6 +16,7 @@ import type { MaskEditorRefs } from './use-mask-editor-refs'
 
 interface UseMaskEditorPickerParams {
   refs: MaskEditorRefs
+  onAdd: (item: UploadItem) => void
   onUnassign: (refId: string) => void
 }
 
@@ -23,7 +24,7 @@ interface UseMaskEditorPickerParams {
  * Embedded picker request whose toggles add and remove mask refs.
  */
 export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRequest {
-  const { refs, onUnassign } = params
+  const { refs, onAdd, onUnassign } = params
 
   const canAdd = (item: PickerCandidate): string | null => {
     if (item.kind !== 'image') {
@@ -61,7 +62,7 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
       return
     }
 
-    refs.add({ item })
+    onAdd(item)
   }
 
   const canAddOutput = (): string | null => {
@@ -79,7 +80,7 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
 
     createImageOutputUpload({ recordId: item.recordId, outputId: item.outputId })
       .then((upload) => {
-        refs.add({ item: upload })
+        onAdd(upload)
       })
       .catch(toastError)
   }
