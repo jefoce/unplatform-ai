@@ -3,8 +3,12 @@ import 'server-only'
 import type { ToolOutput } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 
+import { runBlurBackgroundTool } from '../tools/blur-background/run'
+import { runCleanUpTool } from '../tools/clean-up/run'
 import { runMaskApplyTool } from '../tools/mask/apply'
 import { runRemoveBackgroundTool } from '../tools/matting/run'
+import { runRestoreTool } from '../tools/restore/run'
+import { runSmoothMotionTool } from '../tools/smooth-motion/run'
 import { runUpscaleTool } from '../tools/upscale/run'
 import { runVideoTool } from '../tools/video/run-video'
 
@@ -33,8 +37,8 @@ export const LOCAL_TOOL_RUNNERS = {
   segment: unsupportedRunner('segment'),
   mask_apply: runMaskApplyTool,
   inpaint: unsupportedRunner('inpaint'),
-  clean_up: unsupportedRunner('clean_up'),
-  restore: unsupportedRunner('restore'),
-  blur_background: unsupportedRunner('blur_background'),
-  smooth_motion: unsupportedRunner('smooth_motion'),
+  clean_up: runCleanUpTool,
+  restore: runRestoreTool,
+  blur_background: runBlurBackgroundTool,
+  smooth_motion: runSmoothMotionTool,
 } satisfies Record<ToolRole, LocalToolRunner>

@@ -7,7 +7,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
-import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord, type ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../errors'
 import { resolveMediaRef } from '../fs/media-ref'
@@ -15,6 +15,7 @@ import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { readEditStack } from '../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
+import { resolveSource as resolveVideoSource, type SourceVideo } from './video/source'
 
 export interface SourceImage {
   recordId: string
@@ -38,10 +39,6 @@ export interface UploadSourceImage {
 interface SavedOutputParams {
   outputs: ImageOutput[]
   outputId: string | undefined
-}
-
-function isRecordSource(source: ToolSource): source is ToolRecordSource {
-  return 'recordKind' in source
 }
 
 function findSavedOutput(params: SavedOutputParams): ImageSavedOutput {
@@ -146,9 +143,16 @@ export async function resolveSource(
 }
 
 interface ResolveToolSourceParams {
-  record: ToolRecord
+  record: Pick<ToolRecord, 'source'>
   fromVersionId: string | null
+  kind: 'image'
   action?: string
+}
+
+interface ResolveVideoToolSourceParams {
+  record: Pick<ToolRecord, 'source'>
+  fromVersionId: string | null
+  kind: 'video'
 }
 
 async function versionSource(recordId: string, version: EditVersion): Promise<SourceImage> {
@@ -169,8 +173,20 @@ async function versionSource(recordId: string, version: EditVersion): Promise<So
  * Reads the version the tool runs on: the explicit selection, then the cover.
  * Without a stack it falls back to the saved output behind `source.outputId`.
  */
-export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceImage> {
-  const { record, fromVersionId, action = 'Remove background' } = params
+export async function resolveToolSource(params: ResolveVideoToolSourceParams): Promise<SourceVideo>
+
+export async function resolveToolSource(params: ResolveToolSourceParams): Promise<SourceImage>
+
+export async function resolveToolSource(
+  params: ResolveToolSourceParams | ResolveVideoToolSourceParams,
+): Promise<SourceImage | SourceVideo> {
+  const { record, fromVersionId } = params
+
+  if (params.kind === 'video') {
+    return resolveVideoSource({ source: record.source, fromVersionId })
+  }
+
+  const { action = 'Remove background' } = params
   const source = record.source
 
   if (!isRecordSource(source)) {

@@ -42,7 +42,11 @@ describe('resolveToolSource', () => {
       inputs: { edge: 'soft' },
     })
 
-    const resolved = await source.resolveToolSource({ record, fromVersionId: upscaled.id })
+    const resolved = await source.resolveToolSource({
+      record,
+      kind: 'image',
+      fromVersionId: upscaled.id,
+    })
 
     expect(resolved.width).toBe(240)
     expect(resolved.height).toBe(160)
@@ -60,7 +64,7 @@ describe('resolveToolSource', () => {
       inputs: { edge: 'soft' },
     })
 
-    const resolved = await source.resolveToolSource({ record, fromVersionId: null })
+    const resolved = await source.resolveToolSource({ record, kind: 'image', fromVersionId: null })
 
     expect(resolved.parentVersionId).toBe(removed.id)
     expect(resolved.width).toBe(240)
@@ -77,7 +81,11 @@ describe('resolveToolSource', () => {
     })
 
     await expect(
-      source.resolveToolSource({ record, fromVersionId: record.fromVersionId ?? null }),
+      source.resolveToolSource({
+        record,
+        kind: 'image',
+        fromVersionId: record.fromVersionId ?? null,
+      }),
     ).rejects.toMatchObject({ status: 400, message: 'This version no longer exists.' })
   })
 
@@ -91,7 +99,7 @@ describe('resolveToolSource', () => {
       inputs: { edge: 'soft' },
     })
 
-    const resolved = await source.resolveToolSource({ record, fromVersionId: null })
+    const resolved = await source.resolveToolSource({ record, kind: 'image', fromVersionId: null })
 
     expect(isNil(resolved.parentVersionId)).toBe(true)
     expect(resolved.width).toBe(60)

@@ -7,16 +7,19 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolRecordSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
 import type { RestoreRequest } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE, RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
+import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { readEditStack } from '../../repos/edit-stacks'
-import { resolveSource, rootVersion, type SourceImage } from '../source'
+import { loadTool, updateTool } from '../../repos/tools'
+import { recordSourceId, versionOutputs } from '../common'
+import { resolveToolSource, rootVersion, type SourceImage } from '../source'
 import { isGrayImage } from './colorize'
 import { type RestoreEngineSet, restoreImage, type RestoreResult } from './engine'
 import { decodeRgba } from './image'
@@ -157,13 +160,13 @@ interface VersionParams {
  */
 export async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
   const { request } = params
-  const record: ToolRecordSource = { recordKind: 'image', recordId: request.recordId }
 
-  if (!isNil(request.fromVersionId)) {
-    record.outputId = request.fromVersionId
-  }
-
-  const source = await resolveSource(record, 'Restore')
+  const source = await resolveToolSource({
+    record: { source: { recordKind: 'image', recordId: request.recordId } },
+    fromVersionId: request.fromVersionId ?? null,
+    kind: 'image',
+    action: 'Restore',
+  })
 
   if (request.kind === 'colorize') {
     await assertColorizable(source.file)
@@ -185,4 +188,45 @@ export async function runRestore(params: RunRestoreParams): Promise<RestoreRunRe
   const versionId = await version({ source, result, kind: request.kind })
 
   return { versionId, outcome: 'restored', message: null }
+}
+
+export interface RunRestoreToolParams {
+  id: string
+}
+
+/**
+ * Restore runner for the tool queue.
+ * Stores the panel outcome on the record, including a faces run that finds nothing.
+ */
+export async function runRestoreTool(params: RunRestoreToolParams): Promise<ToolOutput[]> {
+  const { id } = params
+  const record = await loadTool(id)
+
+  if (isNil(record)) {
+    throw new HttpError(404, 'Tool not found')
+  }
+
+  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
+    throw new HttpError(400, 'Restore works on images only')
+  }
+
+  const inputs = RestoreToolInputSchema.parse(record.inputs)
+
+  const result = await runRestore({
+    request: {
+      recordId: recordSourceId(record),
+      fromVersionId: record.fromVersionId ?? undefined,
+      kind: inputs.kind,
+    },
+  })
+
+  await updateTool(id, (current) => {
+    return { ...current, outcome: result.outcome, message: result.message ?? undefined }
+  })
+
+  if (isNil(result.versionId)) {
+    return []
+  }
+
+  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
 }

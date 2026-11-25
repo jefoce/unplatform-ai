@@ -7,13 +7,16 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolRecordSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolOutput, type ToolRecordSource } from '@/core/schemas/tool-record'
 import type { SmoothMotionRequest } from '@/core/tools/smooth-motion'
 import { smoothModeOptions, smoothModeRules } from '@/core/tools/smooth-motion-rules'
+import { SmoothMotionToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { HttpError } from '../../errors'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { readEditStack } from '../../repos/edit-stacks'
+import { loadTool } from '../../repos/tools'
+import { recordSourceId, versionOutputs } from '../common'
 import {
   encodeFrames,
   extractFrames,
@@ -143,4 +146,40 @@ export async function runSmoothMotion(
   } finally {
     await removeTempDir(tempDir)
   }
+}
+
+export interface RunSmoothMotionToolParams {
+  id: string
+  signal: AbortSignal
+}
+
+/**
+ * Smooth motion runner for the tool queue.
+ */
+export async function runSmoothMotionTool(
+  params: RunSmoothMotionToolParams,
+): Promise<ToolOutput[]> {
+  const { id, signal } = params
+  const record = await loadTool(id)
+
+  if (isNil(record)) {
+    throw new HttpError(404, 'Tool not found')
+  }
+
+  if (!isRecordSource(record.source) || record.source.recordKind !== 'video') {
+    throw new HttpError(400, 'Smooth motion works on videos only')
+  }
+
+  const inputs = SmoothMotionToolInputSchema.parse(record.inputs)
+
+  const result = await runSmoothMotion({
+    request: {
+      recordId: recordSourceId(record),
+      fromVersionId: record.fromVersionId ?? undefined,
+      mode: inputs.mode,
+    },
+    signal,
+  })
+
+  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
 }

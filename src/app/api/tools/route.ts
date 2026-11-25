@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { ToolCreateSchema } from '@/core/api/tools'
 import type { ToolKind } from '@/core/edits/tool-availability'
-import type { ToolRecord, ToolRecordSource, ToolSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
@@ -29,10 +29,6 @@ const ROLE_TOOL_KIND: Partial<Record<ToolRole, ToolKind>> = {
 }
 
 const VIDEO_ROLES: readonly ToolRole[] = ['upscale_video', 'remove_background_video']
-
-function isRecordSource(source: ToolSource): source is ToolRecordSource {
-  return 'recordKind' in source
-}
 
 export async function GET(request: Request) {
   try {

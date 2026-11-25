@@ -10,7 +10,12 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import { getTool, listTools, updateTool } from '../repos/tools'
 import { startTool } from './tool-queue'
 
-export type ToolRestartAction = 'start' | 'requeue' | 'resume' | 'recheck' | 'none'
+export type ToolRestartAction = 'start' | 'requeue' | 'resume' | 'recheck' | 'fail' | 'none'
+
+/**
+ * Error shown when a custom tool cannot resume after a restart.
+ */
+export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed. Run it again.'
 
 /**
  * What boot must do with a record left behind by the last process.
@@ -31,6 +36,11 @@ export function restartActionOf(record: ToolRecord): ToolRestartAction {
 
   if (record.engine === 'builtin') {
     return 'requeue'
+  }
+
+  // A custom job without a session id never recorded its submit, so resuming submits twice.
+  if (isNil(record.sessionId)) {
+    return 'fail'
   }
 
   return 'resume'
@@ -121,6 +131,18 @@ export async function resumeTools(): Promise<void> {
 
     if (action === 'recheck') {
       await completeSaving(record.id)
+      continue
+    }
+
+    if (action === 'fail') {
+      await updateTool(record.id, (current) => {
+        if (current.status !== 'running') {
+          return null
+        }
+
+        return { ...current, status: 'failed', error: TOOL_STOPPED_MESSAGE }
+      })
+
       continue
     }
 

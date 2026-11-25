@@ -9,17 +9,21 @@ import { isNil } from 'lodash-es'
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 import type { DepthMode } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolRecordSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
 import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blur-background'
+import { BlurBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
+import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { readEditStack } from '../../repos/edit-stacks'
+import { loadTool } from '../../repos/tools'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
-import { resolveSource, rootVersion } from '../source'
+import { recordSourceId, versionOutputs } from '../common'
+import { resolveToolSource, rootVersion } from '../source'
 import { resolveDepth } from './depth'
 import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
@@ -155,13 +159,14 @@ async function createDepth(): Promise<DepthSetup> {
 
 export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
   const { request } = params
-  const record: ToolRecordSource = { recordKind: 'image', recordId: request.recordId }
 
-  if (!isNil(request.fromVersionId)) {
-    record.outputId = request.fromVersionId
-  }
+  const source = await resolveToolSource({
+    record: { source: { recordKind: 'image', recordId: request.recordId } },
+    fromVersionId: request.fromVersionId ?? null,
+    kind: 'image',
+    action: 'Blur background',
+  })
 
-  const source = await resolveSource(record, 'Blur background')
   const image = await readSource(source.file)
   const depthSetup = await createDepth()
 
@@ -222,13 +227,13 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
 export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request } = params
 
-  const record: ToolRecordSource = {
-    recordKind: 'image',
-    recordId: request.recordId,
-    outputId: request.versionId,
-  }
+  const source = await resolveToolSource({
+    record: { source: { recordKind: 'image', recordId: request.recordId } },
+    fromVersionId: request.versionId,
+    kind: 'image',
+    action: 'Blur preview',
+  })
 
-  const source = await resolveSource(record, 'Blur preview')
   const image = await readSource(source.file)
   const depthSetup = await createDepth()
 
@@ -253,4 +258,38 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
   })
 
   return { image: `data:image/png;base64,${encoded.data.toString('base64')}` }
+}
+
+export interface RunBlurBackgroundToolParams {
+  id: string
+}
+
+/**
+ * Blur background runner for the tool queue.
+ */
+export async function runBlurBackgroundTool(
+  params: RunBlurBackgroundToolParams,
+): Promise<ToolOutput[]> {
+  const { id } = params
+  const record = await loadTool(id)
+
+  if (isNil(record)) {
+    throw new HttpError(404, 'Tool not found')
+  }
+
+  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
+    throw new HttpError(400, 'Blur background works on images only')
+  }
+
+  const inputs = BlurBackgroundToolInputSchema.parse(record.inputs)
+
+  const result = await runBlurBackground({
+    request: {
+      recordId: recordSourceId(record),
+      fromVersionId: record.fromVersionId ?? undefined,
+      strength: inputs.strength,
+    },
+  })
+
+  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
 }

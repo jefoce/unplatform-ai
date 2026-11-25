@@ -19,9 +19,11 @@ import { createRealEsrExecutor } from '@/server/tools/upscale/realesr'
 const ROOT = path.join(os.tmpdir(), `cf-tools-runner-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const PREVIOUS_MOCK = process.env.UPSCALE_MOCK
+const PREVIOUS_RESTORE_MOCK = process.env.RESTORE_MOCK
 
 process.env.STORAGE_ROOT = ROOT
 process.env.UPSCALE_MOCK = '1'
+process.env.RESTORE_MOCK = '1'
 
 let runLocalTool: typeof RunLocalModule.runLocalTool
 let images: typeof ImagesModule
@@ -144,6 +146,7 @@ beforeAll(async () => {
 afterAll(async () => {
   process.env.STORAGE_ROOT = PREVIOUS_ROOT
   process.env.UPSCALE_MOCK = PREVIOUS_MOCK
+  process.env.RESTORE_MOCK = PREVIOUS_RESTORE_MOCK
   await fs.rm(ROOT, { recursive: true, force: true })
 })
 
@@ -173,6 +176,57 @@ describe('runLocalTool', () => {
       })
 
     expect(hasFile).toBe(true)
+  })
+
+  it('runs Restore through the queue and stores its outcome', async () => {
+    const card = await createCard()
+    const toolId = randomUUID()
+
+    await tools.saveTool(
+      toolRecord({ toolId, role: 'restore', ...card, inputs: { kind: 'faces' } }),
+    )
+
+    await runLocalTool(toolId, new AbortController().signal)
+
+    const saved = await tools.getTool(toolId)
+
+    expect(saved?.status).toBe('completed')
+    expect(saved?.outcome).toBe('restored')
+    expect(saved?.outputs).toHaveLength(1)
+  })
+
+  it('skips a job cancelled before it started', async () => {
+    const card = await createCard()
+    const toolId = randomUUID()
+    const controller = new AbortController()
+
+    await tools.saveTool(toolRecord({ toolId, role: 'upscale', ...card, inputs: { scale: 2 } }))
+    controller.abort()
+
+    await runLocalTool(toolId, controller.signal)
+
+    const saved = await tools.getTool(toolId)
+
+    expect(saved?.status).toBe('cancelled')
+    expect(saved?.outputs).toEqual([])
+  })
+
+  it('leaves a record that is no longer active alone', async () => {
+    const card = await createCard()
+    const toolId = randomUUID()
+
+    await tools.saveTool(toolRecord({ toolId, role: 'upscale', ...card, inputs: { scale: 2 } }))
+
+    await tools.updateTool(toolId, (current) => {
+      return { ...current, status: 'cancelled' }
+    })
+
+    await runLocalTool(toolId, new AbortController().signal)
+
+    const saved = await tools.getTool(toolId)
+
+    expect(saved?.status).toBe('cancelled')
+    expect(saved?.outputs).toEqual([])
   })
 
   it('fails an unimplemented role with a clear message', async () => {

@@ -14,13 +14,14 @@ import {
   type ToolEdgeMode,
   UpscaleToolInputSchema,
 } from '@/core/tools/tool-inputs'
-import { modelMissingError } from '@/core/tools/tool-types'
 
 import { HttpError } from '../../errors'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
+import { failModelMissing } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
+import { resolveToolSource } from '../source'
 import { executorTileSize } from '../upscale/engine'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
 import { createMattingExecutor, createUpscaleExecutor } from './executors'
@@ -34,7 +35,7 @@ import {
   type ToolPlan,
   versionLabel,
 } from './pipeline'
-import { resolveToolSource, rootVersion } from './source'
+import { rootVersion } from './source'
 import { publishVersion } from './version'
 
 export interface RunVideoToolParams {
@@ -46,16 +47,6 @@ function requireAbort(signal: AbortSignal): void {
   if (signal.aborted) {
     throw new Error('Tool cancelled')
   }
-}
-
-async function failModelMissing(id: string, modelId: string): Promise<void> {
-  await updateTool(id, (current) => {
-    if (current.status !== 'running') {
-      return null
-    }
-
-    return { ...current, status: 'failed', error: modelMissingError(modelId) }
-  })
 }
 
 async function setProgress(id: string, progress: number): Promise<void> {
@@ -194,6 +185,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
+      kind: 'video',
     })
 
     const stack = await readEditStack(source.recordId)

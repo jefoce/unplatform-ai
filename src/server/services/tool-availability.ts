@@ -9,11 +9,11 @@ import { type ModelTier, TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-typ
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import {
-  TOOL_FEATURE,
+  TOOL_FEATURES,
   TOOL_RANGE_FEATURE,
-  TOOL_ROLES,
   type ToolAvailabilityEntry,
   type ToolRole,
+  toolRoleFromProtocol,
 } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
@@ -95,66 +95,81 @@ export function availableBuiltinTools(
     })
 }
 
-/**
- * Picks the tool models of one endpoint.
- * An endpoint without the tools feature yields nothing.
- */
-interface CustomToolModelReady extends CustomToolModel {
-  role: ToolRole
-  kind: MediaKind
+function hasToolFeature(features: readonly string[]): boolean {
+  return features.some((feature) => {
+    return isOneOf(TOOL_FEATURES, feature)
+  })
 }
 
-function isToolModel(
-  model: CustomToolModel,
-  features: readonly string[],
-): model is CustomToolModelReady {
-  if (model.status !== 'ready') {
-    return false
-  }
+interface ToolEntryParams {
+  endpointId: string
+  features: readonly string[]
+  model: CustomToolModel
+}
 
-  if (!isOneOf(TOOL_ROLES, model.role)) {
-    return false
-  }
+interface RangeReadyParams {
+  model: CustomToolModel
+  role: ToolRole
+  features: readonly string[]
+}
 
-  if (!isOneOf(MEDIA_KINDS, model.kind)) {
-    return false
-  }
+function isRangeReady(params: RangeReadyParams): boolean {
+  const { model, role, features } = params
 
-  if (model.role !== 'upscale' || model.kind !== 'video') {
+  if (role !== 'upscale' || model.kind !== 'video') {
     return true
   }
 
   return model.input_kind === 'video' && features.includes(TOOL_RANGE_FEATURE)
 }
 
+function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
+  const { endpointId, features, model } = params
+  const role = toolRoleFromProtocol(model.role)
+
+  if (isNil(role) || model.status !== 'ready' || !isOneOf(MEDIA_KINDS, model.kind)) {
+    return null
+  }
+
+  if (!isRangeReady({ model, role, features })) {
+    return null
+  }
+
+  return {
+    role,
+    engine: 'custom',
+    provider: 'custom',
+    endpointId,
+    modelId: model.id,
+    title: model.name,
+    kind: model.kind,
+    maskMax: model.capabilities?.masks?.max ?? 0,
+    tier: null,
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: null,
+  }
+}
+
+/**
+ * Picks the tool models of one endpoint.
+ * An endpoint without the tools feature yields nothing.
+ */
 export function customToolEntries(params: CustomToolParams): ToolAvailabilityEntry[] {
   const { endpointId, features, models } = params
 
-  if (!features.includes(TOOL_FEATURE)) {
+  if (!hasToolFeature(features)) {
     return []
   }
 
   return models.flatMap((model) => {
-    if (!isToolModel(model, features)) {
+    const entry = toolEntryFor({ endpointId, features, model })
+
+    if (isNil(entry)) {
       return []
     }
 
-    return [
-      {
-        role: model.role,
-        engine: 'custom',
-        provider: 'custom',
-        endpointId,
-        modelId: model.id,
-        title: model.name,
-        kind: model.kind,
-        maskMax: model.capabilities?.masks?.max ?? 0,
-        tier: null,
-        installed: true,
-        minFreeMemoryMb: null,
-        sizeBytes: null,
-      },
-    ]
+    return [entry]
   })
 }
 
@@ -167,7 +182,7 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
 
   const features = probe.health.features ?? []
 
-  if (!features.includes(TOOL_FEATURE)) {
+  if (!hasToolFeature(features)) {
     return []
   }
 

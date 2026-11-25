@@ -5,7 +5,13 @@ import { MEDIA_KINDS } from '../media/media-types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { MASK_LIMIT } from '../tools/mask/masks'
 import { ToolInputsSchema } from '../tools/tool-inputs'
-import { TOOL_ENGINES, TOOL_OUTPUT_ROLES, TOOL_ROLES, TOOL_STATUSES } from '../tools/tool-types'
+import {
+  TOOL_ENGINES,
+  TOOL_OUTPUT_ROLES,
+  TOOL_RECORD_OUTCOMES,
+  TOOL_ROLES,
+  TOOL_STATUSES,
+} from '../tools/tool-types'
 import { CustomEndpointPricingSchema } from './custom-endpoint'
 import { PRICE_SOURCES } from './generation-record'
 
@@ -84,9 +90,15 @@ export const ToolRecordSchema = z
     error: z.string().optional(),
     cost: ToolCostSchema,
     outputs: z.array(ToolOutputSchema),
+    outcome: z.enum(TOOL_RECORD_OUTCOMES).optional(),
+    message: z.string().optional(),
     sessionId: z.string().optional(),
     savedAs: z.string().optional(),
   })
   .loose()
 
 export type ToolRecord = z.infer<typeof ToolRecordSchema>
+
+export function isRecordSource(source: ToolSource): source is ToolRecordSource {
+  return 'recordKind' in source
+}

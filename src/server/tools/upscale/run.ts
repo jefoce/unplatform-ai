@@ -10,7 +10,6 @@ import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
 import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
-import { modelMissingError } from '@/core/tools/tool-types'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
@@ -20,6 +19,7 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
+import { failModelMissing, primaryOutput } from '../common'
 import { resolveToolSource, type SourceImage } from '../source'
 import { executorTileSize, type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
@@ -65,33 +65,6 @@ async function createExecutor(modelId: string | undefined): Promise<TileExecutor
   })
 }
 
-async function failModelMissing(id: string, modelId: string): Promise<void> {
-  await updateTool(id, (current) => {
-    if (current.status !== 'running') {
-      return null
-    }
-
-    return { ...current, status: 'failed', error: modelMissingError(modelId) }
-  })
-}
-
-interface PrimaryOutputParams {
-  file: string
-  width: number
-  height: number
-}
-
-function primaryOutput(params: PrimaryOutputParams): ToolOutput {
-  return {
-    index: 0,
-    kind: 'image',
-    file: params.file,
-    role: 'primary',
-    width: params.width,
-    height: params.height,
-  }
-}
-
 export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutput[]> {
   const { id } = params
   const record = await loadTool(id)
@@ -114,6 +87,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
+      kind: 'image',
       action: 'Upscale',
     })
 

@@ -1,0 +1,88 @@
+import 'server-only'
+
+import { isNil } from 'lodash-es'
+
+import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
+import { modelMissingError } from '@/core/tools/tool-types'
+
+import { HttpError } from '../errors'
+import { resolveMediaRef } from '../fs/media-ref'
+import { readEditStack } from '../repos/edit-stacks'
+import { updateTool } from '../repos/tools'
+
+export interface PrimaryOutputParams {
+  file: string
+  width: number
+  height: number
+  durationSec?: number
+}
+
+/**
+ * One primary output for a tool record.
+ */
+export function primaryOutput(params: PrimaryOutputParams): ToolOutput {
+  const { file, width, height, durationSec } = params
+  const output: ToolOutput = { index: 0, kind: 'image', file, role: 'primary', width, height }
+
+  if (isNil(durationSec)) {
+    return output
+  }
+
+  return { ...output, kind: 'video', durationSec }
+}
+
+/**
+ * Record id a tool reads its source from, rejecting upload sources.
+ */
+export function recordSourceId(record: ToolRecord): string {
+  if (!isRecordSource(record.source)) {
+    throw new HttpError(400, 'This tool works on history records only')
+  }
+
+  return record.source.recordId
+}
+
+/**
+ * Marks a running tool failed because its model pack is missing.
+ */
+export async function failModelMissing(id: string, modelId: string): Promise<void> {
+  await updateTool(id, (current) => {
+    if (current.status !== 'running') {
+      return null
+    }
+
+    return { ...current, status: 'failed', error: modelMissingError(modelId) }
+  })
+}
+
+export interface VersionOutputsParams {
+  recordId: string
+  versionId: string
+}
+
+/**
+ * Outputs of a version a tool just appended.
+ */
+export async function versionOutputs(params: VersionOutputsParams): Promise<ToolOutput[]> {
+  const { recordId, versionId } = params
+  const stack = await readEditStack(recordId)
+
+  const version = stack?.versions.find((candidate) => {
+    return candidate.id === versionId
+  })
+
+  if (isNil(version)) {
+    throw new Error('The tool version was not stored')
+  }
+
+  const resolved = await resolveMediaRef(version.file.split('/'))
+
+  return [
+    primaryOutput({
+      file: resolved.absolutePath,
+      width: version.width,
+      height: version.height,
+      durationSec: version.durationSec,
+    }),
+  ]
+}
