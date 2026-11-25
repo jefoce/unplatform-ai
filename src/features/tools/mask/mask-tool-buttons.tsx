@@ -5,12 +5,12 @@ import { Circle, Eraser, Hand, Paintbrush, Scan, Square } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { MASK_CONTROL_CLASSES } from './mask-control'
+import type { MaskEditorState } from './mask-editor-state'
 import type { MaskEditTool } from './mask-editor-types'
 
 interface MaskToolButtonsProps {
-  tool: MaskEditTool
-  isMaskMode: boolean
-  onToolChange: (tool: MaskEditTool) => void
+  editor: MaskEditorState
 }
 
 interface ToolButtonEntry {
@@ -21,16 +21,17 @@ interface ToolButtonEntry {
 }
 
 const TOOL_BUTTONS = [
+  { tool: 'segment', label: 'Segment', key: 'S', icon: Scan },
   { tool: 'brush', label: 'Brush', key: 'B', icon: Paintbrush },
   { tool: 'circle', label: 'Circle', key: 'O', icon: Circle },
   { tool: 'rectangle', label: 'Rectangle', key: 'R', icon: Square },
   { tool: 'erase', label: 'Erase', key: 'E', icon: Eraser },
   { tool: 'hand', label: 'Hand', key: 'H', icon: Hand },
-  { tool: 'segment', label: 'Segment', key: 'S', icon: Scan },
 ] as const satisfies readonly ToolButtonEntry[]
 
 export function MaskToolButtons(props: MaskToolButtonsProps) {
-  const { tool, isMaskMode } = props
+  const { editor } = props
+  const isMaskMode = editor.mode === 'mask'
 
   const entries = TOOL_BUTTONS.filter((entry) => {
     return isMaskMode || entry.tool !== 'segment'
@@ -40,10 +41,10 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
     <div className="flex items-center gap-1">
       {entries.map((entry) => {
         const Icon = entry.icon
-        const variant = entry.tool === tool ? 'primary' : 'ghost'
+        const variant = entry.tool === editor.tool ? 'primary' : 'ghost'
 
         const handleSelect = () => {
-          props.onToolChange(entry.tool)
+          editor.onToolChange(entry.tool)
         }
 
         return (
@@ -51,8 +52,9 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
             <Button
               size="sm"
               variant={variant}
+              className={MASK_CONTROL_CLASSES}
               aria-label={entry.label}
-              aria-pressed={entry.tool === tool}
+              aria-pressed={entry.tool === editor.tool}
               onClick={handleSelect}
             >
               <Icon size={14} aria-hidden />

@@ -2,6 +2,8 @@
 
 import { Button } from '@/ui/Button'
 
+import { MASK_CONTROL_CLASSES } from './mask-control'
+
 interface MaskEditActionsProps {
   width: number
   height: number
@@ -27,15 +29,27 @@ export function MaskEditActions(props: MaskEditActionsProps) {
         {hint ?? `${String(width)} × ${String(height)} px · editing ${label}`}
       </p>
       <div className="flex items-center gap-2">
-        <Button variant="soft" size="footer" onClick={props.onCancel}>
+        <Button
+          variant="soft"
+          size="footer"
+          className={MASK_CONTROL_CLASSES}
+          onClick={props.onCancel}
+        >
           Cancel
         </Button>
-        <Button variant="soft" size="footer" disabled={!canExport} onClick={props.onExport}>
+        <Button
+          variant="soft"
+          size="footer"
+          className={MASK_CONTROL_CLASSES}
+          disabled={!canExport}
+          onClick={props.onExport}
+        >
           Export mask
         </Button>
         <Button
           variant="primary"
           size="footer"
+          className={MASK_CONTROL_CLASSES}
           loading={isApplying}
           disabled={!canApply}
           onClick={props.onApply}

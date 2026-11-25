@@ -143,6 +143,26 @@ export function refUsageOf(areas: MaskAreaItem[]): Record<string, number> {
   return usage
 }
 
+/**
+ * Area numbers per reference, in the order the areas are drawn.
+ */
+export function refAreaNumbersOf(areas: MaskAreaItem[]): Record<string, number[]> {
+  const numbers: Record<string, number[]> = {}
+
+  for (const [index, area] of areas.entries()) {
+    if (isNil(area.refId)) {
+      continue
+    }
+
+    const list = numbers[area.refId] ?? []
+
+    list.push(index + 1)
+    numbers[area.refId] = list
+  }
+
+  return numbers
+}
+
 interface NextMaskParams {
   area: MaskAreaItem | undefined
   width: number

@@ -5,6 +5,8 @@ import {
   pickerTab,
   resetLocal,
   setPrompt,
+  setView,
+  tileClick,
   waitPicker,
 } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
@@ -331,6 +333,10 @@ async function maskDragCase(context) {
       WAIT_MS,
       'the mask editor',
     )
+    const emptyHeight = await driver.evaluate(
+      `document.querySelector('[data-mask-refs-area]')?.getBoundingClientRect().height ?? 0`,
+    )
+
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-picker] [data-media-drag]')`,
@@ -348,6 +354,16 @@ async function maskDragCase(context) {
       'the dropped reference in the references area',
     )
 
+    const filledHeight = await driver.evaluate(
+      `document.querySelector('[data-mask-refs-area]')?.getBoundingClientRect().height ?? 0`,
+    )
+
+    if (Math.abs(emptyHeight - filledHeight) > 0.5) {
+      throw new Error(
+        `The refs row changed height from ${String(emptyHeight)} to ${String(filledHeight)}`,
+      )
+    }
+
     await driver.clickText('Cancel')
     await driver.waitFor(
       `window.__e2e.all('[data-image-references] [data-mask-linked-quarter]').length === 1`,
@@ -364,6 +380,359 @@ async function maskDragCase(context) {
   }
 }
 
+async function areaRect(driver) {
+  return driver.evaluate(`(() => {
+    const node = document.querySelector('[data-mask-area-rect]')
+    if (node === null) return null
+    const left = parseFloat(node.style.left)
+    const top = parseFloat(node.style.top)
+    const width = parseFloat(node.style.width)
+    const height = parseFloat(node.style.height)
+    return { left, top, width, height, centerX: left + width / 2, centerY: top + height / 2 }
+  })()`)
+}
+
+async function dropPickerTileAt(driver, fx, fy) {
+  const dropped = await driver.evaluate(`(() => {
+    const tile = document.querySelector('[data-mask-picker] [data-media-drag]')
+    const stage = document.querySelector('[data-mask-stage]')
+    const image = document.querySelector('[data-mask-image-box]')
+    if (tile === null || stage === null || image === null) return false
+    const payload = tile.getAttribute('data-media-drag')
+    if (payload === null) return false
+    const transfer = new DataTransfer()
+    transfer.setData('application/x-upai-media', payload)
+    const rect = image.getBoundingClientRect()
+    const clientX = rect.left + rect.width * ${String(fx)}
+    const clientY = rect.top + rect.height * ${String(fy)}
+    stage.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }))
+    stage.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }))
+    return true
+  })()`)
+
+  if (!dropped) {
+    throw new Error('The picker tile could not be dropped on the image')
+  }
+}
+
+async function dragRowTileAt(driver, fx, fy) {
+  const dropped = await driver.evaluate(`(() => {
+    const tile = document.querySelector('[data-mask-ref-row]')
+    const stage = document.querySelector('[data-mask-stage]')
+    const image = document.querySelector('[data-mask-image-box]')
+    if (tile === null || stage === null || image === null) return false
+    const uploadId = tile.getAttribute('data-ref-id')
+    if (uploadId === null) return false
+    const transfer = new DataTransfer()
+    tile.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: transfer }))
+    transfer.setData('application/x-upai-media', JSON.stringify({ kind: 'upload', uploadId }))
+    const rect = image.getBoundingClientRect()
+    const clientX = rect.left + rect.width * ${String(fx)}
+    const clientY = rect.top + rect.height * ${String(fy)}
+    stage.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }))
+    return true
+  })()`)
+
+  if (!dropped) {
+    throw new Error('The row tile could not be dragged onto the image')
+  }
+}
+
+async function removeFirstRef(driver) {
+  await driver.click('[data-mask-ref-row] button[aria-label^="Remove"]')
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Remove')`,
+    WAIT_MS,
+    'the remove reference dialog',
+  )
+  await driver.clickText('Remove')
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-ref-row]').length === 0`,
+    WAIT_MS,
+    'the references row to clear',
+  )
+}
+
+async function refAreasCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask ref areas')
+
+  try {
+    await openMaskOnGeneration(context, 'place references on the mask')
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-picker] [data-media-drag] button[aria-pressed]')`,
+      15_000,
+      'a picker tile to click',
+    )
+
+    await driver.click('[data-mask-picker] [data-media-drag] button[aria-pressed]')
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
+      15_000,
+      'a centered area for the clicked reference',
+    )
+
+    const clicked = await areaRect(driver)
+    const numbers = await driver.evaluate(`(() => {
+      return {
+        tile: document.querySelector('[data-mask-ref-area-numbers]')?.innerText ?? '',
+        area: document.querySelector('[data-mask-area-rect] [data-mask-area-number]')?.innerText ?? '',
+      }
+    })()`)
+
+    if (clicked === null || Math.abs(clicked.centerX - 50) > 2) {
+      throw new Error(`The clicked ref area is ${JSON.stringify(clicked)}`)
+    }
+
+    if (numbers.tile === '' || numbers.tile.trim() !== numbers.area.trim()) {
+      throw new Error(`The ref tile shows ${JSON.stringify(numbers)}`)
+    }
+
+    await dragRowTileAt(driver, 0.2, 0.2)
+    await driver.waitFor(
+      `(() => {
+        const node = document.querySelector('[data-mask-area-rect]')
+        return node !== null && parseFloat(node.style.left) < 30
+      })()`,
+      15_000,
+      'the moved area',
+    )
+
+    const moved = await areaRect(driver)
+
+    if (
+      moved === null ||
+      Math.abs(moved.centerX - 0.2 * 100) > 2 ||
+      Math.abs(moved.centerY - 0.2 * 100) > 2
+    ) {
+      throw new Error(`The row drag moved the area to ${JSON.stringify(moved)}`)
+    }
+
+    await removeFirstRef(driver)
+
+    await dragPickerTileToStage(
+      driver,
+      '[data-mask-picker] [data-media-drag]',
+      '[data-mask-refs-area]',
+    )
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
+      15_000,
+      'a centered area for the dropped reference',
+    )
+
+    const rowDropped = await areaRect(driver)
+
+    if (rowDropped === null || Math.abs(rowDropped.centerX - 50) > 2) {
+      throw new Error(`The refs row drop placed the area at ${JSON.stringify(rowDropped)}`)
+    }
+
+    await removeFirstRef(driver)
+
+    await dropPickerTileAt(driver, 0.2, 0.2)
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
+      15_000,
+      'an area for the image drop',
+    )
+
+    const imageDropped = await areaRect(driver)
+
+    if (imageDropped === null || Math.abs(imageDropped.centerX - 0.2 * 100) > 2) {
+      throw new Error(`The image drop placed the area at ${JSON.stringify(imageDropped)}`)
+    }
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
+async function openMaskOnGeneration(context, prompt) {
+  const { driver } = context
+
+  await openApp(context)
+  await resetLocal(driver, ['unplatform-ai:image-draft'])
+  await gotoTab(driver, 'Image')
+  await selectCustomModel(driver)
+  await setPrompt(driver, prompt)
+
+  await driver.clickLabel('Mask')
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    15_000,
+    'a generation tile for the mask primary',
+  )
+  await clickFirstGeneration(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    10_000,
+    'the mask reference card',
+  )
+
+  await driver.clickLabel('Open mask')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the mask editor',
+  )
+}
+
+async function closeMaskEditor(driver) {
+  await driver.clickText('Cancel')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-discard]') || !window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the discard dialog or a closed editor',
+  )
+
+  if (await driver.evaluate(`window.__e2e.exists('[data-mask-discard]')`)) {
+    await driver.clickText('Discard')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the closed mask editor',
+  )
+}
+
+async function openCleanUpFromHistory(context) {
+  const { driver } = context
+
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await tileClick(driver, 'Open image details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await driver.evaluate(`(() => {
+    const button = document.querySelector('[role="dialog"] [aria-label="Tools"]')
+    if (button !== null) button.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Clean up')`,
+    WAIT_MS,
+    'the clean up menu item',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const items = window.__e2e.all('[role="menuitem"]').filter((node) => {
+      return node.innerText.trim() === 'Clean up'
+    })
+    const item = items.find((node) => {
+      const rect = node.getBoundingClientRect()
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return top !== null && top.closest('[role="menuitem"]') === node
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('The Tools menu has no clean up item')
+  }
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-clean-up-editor]')`,
+    WAIT_MS,
+    'the clean up editor',
+  )
+}
+
+async function toolOrder(driver) {
+  return driver.evaluate(`(() => {
+    const group = document.querySelector('[data-mask-bar] [data-mask-group]')
+    if (group === null) return []
+    return Array.from(group.querySelectorAll('button[aria-label]')).map((node) => {
+      return node.getAttribute('aria-label')
+    })
+  })()`)
+}
+
+async function maskControlHeights(driver) {
+  return driver.evaluate(`(() => {
+    const heights = (nodes) => Array.from(nodes).map((node) => node.getBoundingClientRect().height)
+    return {
+      groups: heights(document.querySelectorAll('[data-mask-bar] [data-mask-group]')),
+      buttons: heights(document.querySelectorAll('[data-mask-bar] [data-mask-group] button')),
+    }
+  })()`)
+}
+
+async function expectMaskToolbarHeights(driver) {
+  const heights = await maskControlHeights(driver)
+  const badButton = heights.buttons.find((height) => Math.abs(height - 36) > 0.5)
+  const badGroup = heights.groups.find((height) => Math.abs(height - 40) > 0.5)
+
+  if (badButton !== undefined) {
+    throw new Error(`A mask toolbar control is ${String(badButton)} px high`)
+  }
+
+  if (badGroup !== undefined) {
+    throw new Error(`A mask toolbar group is ${String(badGroup)} px high`)
+  }
+}
+
+async function maskSessionCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask session')
+
+  try {
+    await openMaskOnGeneration(context, 'keep the subject')
+
+    const maskOrder = await toolOrder(driver)
+
+    if (maskOrder.join(',') !== 'Segment,Brush,Circle,Rectangle,Erase,Hand') {
+      throw new Error(`The mask toolbar order is ${JSON.stringify(maskOrder)}`)
+    }
+
+    await expectMaskToolbarHeights(driver)
+    await driver.clickLabel('Segment')
+    await driver.waitFor(
+      `document.querySelector('[data-mask-bar] [aria-label="Segment"]')?.getAttribute('aria-pressed') === 'true'`,
+      WAIT_MS,
+      'the segment tool selected',
+    )
+
+    await closeMaskEditor(driver)
+    await openCleanUpFromHistory(context)
+
+    const cleanOrder = await toolOrder(driver)
+
+    if (cleanOrder.join(',') !== 'Brush,Circle,Rectangle,Erase,Hand') {
+      throw new Error(`The clean up toolbar order is ${JSON.stringify(cleanOrder)}`)
+    }
+
+    await expectMaskToolbarHeights(driver)
+
+    const state = await driver.evaluate(`(() => {
+      const bar = document.querySelector('[data-mask-bar]')
+      const brush = bar?.querySelector('[aria-label="Brush"]')
+      return {
+        hasSegment: bar !== null && bar.querySelector('[aria-label="Segment"]') !== null,
+        isBrush: brush?.getAttribute('aria-pressed') ?? null,
+        hasMagic: window.__e2e.exists('[data-mask-magic]'),
+        hasOutline: window.__e2e.exists('[data-mask-magic-path]'),
+      }
+    })()`)
+
+    if (state.hasSegment !== false) {
+      throw new Error('Clean up still shows the Segment tool')
+    }
+
+    if (state.isBrush !== 'true') {
+      throw new Error(`Clean up tool state is ${JSON.stringify(state.isBrush)}`)
+    }
+
+    if (state.hasMagic || state.hasOutline) {
+      throw new Error(`Clean up kept segment state ${JSON.stringify(state)}`)
+    }
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
 export const maskModeCases = [
   {
     name: 'mask-mode/reference-card',
@@ -372,5 +741,13 @@ export const maskModeCases = [
   {
     name: 'mask-mode/drag-to-refs',
     run: maskDragCase,
+  },
+  {
+    name: 'mask-mode/ref-areas',
+    run: refAreasCase,
+  },
+  {
+    name: 'mask-mode/session-state',
+    run: maskSessionCase,
   },
 ]
