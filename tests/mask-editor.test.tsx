@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { MASK_OPERATIONS } from '@/features/tools/mask/mask-editor-operations'
+import type { MaskEditorState } from '@/features/tools/mask/mask-editor-state'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MASK_EDIT_TOOLS } from '@/features/tools/mask/mask-editor-types'
 import { createRenderer, releaseRenderer } from '@/features/tools/mask/mask-renderer'
@@ -127,32 +128,32 @@ describe('mask editor', () => {
     const onInvert = vi.fn()
     const onClear = vi.fn()
 
-    render(
-      <MaskToolbar
-        mode="mask"
-        tool="brush"
-        radius={16}
-        hardness={0.8}
-        growStep={2}
-        featherStep={4}
-        canUndo={false}
-        canRedo={false}
-        segmentSources={[]}
-        segmentSelectedKey={null}
-        onSelectSegmentModel={vi.fn()}
-        onSegmentDownload={vi.fn()}
-        onToolChange={vi.fn()}
-        onRadiusChange={vi.fn()}
-        onHardnessChange={vi.fn()}
-        onInvert={onInvert}
-        onGrow={vi.fn()}
-        onShrink={vi.fn()}
-        onFeather={vi.fn()}
-        onClear={onClear}
-        onUndo={vi.fn()}
-        onRedo={vi.fn()}
-      />,
-    )
+    const editor: Partial<MaskEditorState> = {
+      mode: 'mask',
+      tool: 'brush',
+      radius: 16,
+      hardness: 0.8,
+      growStep: 2,
+      featherStep: 4,
+      canUndo: false,
+      canRedo: false,
+      segmentSources: [],
+      segmentSelectedKey: null,
+      onSelectSegmentModel: vi.fn(),
+      onSegmentDownload: vi.fn(),
+      onToolChange: vi.fn(),
+      onRadiusChange: vi.fn(),
+      onHardnessChange: vi.fn(),
+      onInvert,
+      onGrow: vi.fn(),
+      onShrink: vi.fn(),
+      onFeather: vi.fn(),
+      onClear,
+      onUndo: vi.fn(),
+      onRedo: vi.fn(),
+    }
+
+    render(<MaskToolbar editor={editor as MaskEditorState} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Invert mask' }))
     fireEvent.click(screen.getByRole('button', { name: 'Clear mask' }))
