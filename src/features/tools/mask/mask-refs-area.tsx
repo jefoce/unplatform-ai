@@ -1,30 +1,68 @@
 'use client'
 
-import { useState } from 'react'
+import { type DragEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { readMediaDrag } from '@/core/media/drag-payload'
+import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskRefItem } from '@/features/shared/mask-refs-store'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
-import { Button } from '@/ui/Button'
-import { Modal } from '@/ui/Modal'
+import { toastError } from '@/lib/notify'
 
+import { allowMediaDrop } from './drag-drop'
 import { EditorDropHighlight } from './editor-drop-highlight'
+import { MaskRefRemoveDialog } from './mask-ref-remove-dialog'
 import { type MaskRefRow, MaskRefRowTile } from './mask-ref-row-tile'
+import { resolveMediaDrag } from './resolve-media-drag'
 import { useEditorDropTarget } from './use-editor-drop-target'
 
 interface MaskRefsAreaProps {
   refs: MaskRefItem[]
   refUsage: Record<string, number>
+  areaNumbers: Record<string, number[]>
+  onAddRef: (item: UploadItem) => void
   onRemove: (id: string) => void
 }
 
+interface DroppedRefParams {
+  event: DragEvent<HTMLDivElement>
+  onAddRef: (item: UploadItem) => void
+}
+
+function addDroppedRef(params: DroppedRefParams): void {
+  const { event, onAddRef } = params
+
+  allowMediaDrop(event)
+
+  const payload = readMediaDrag(event.dataTransfer)
+
+  if (isNil(payload)) {
+    return
+  }
+
+  resolveMediaDrag(payload)
+    .then((item) => {
+      if (!isNil(item)) {
+        onAddRef(item)
+      }
+    })
+    .catch((error) => {
+      toastError(error, 'Could not add this reference')
+    })
+}
+
 /**
- * References in the open mask editor, with their area usage.
+ * References in the open mask editor, with their area numbers.
  */
 export function MaskRefsArea(props: MaskRefsAreaProps) {
-  const { refs, refUsage: usage } = props
+  const { refs, refUsage: usage, areaNumbers } = props
   const [pendingId, setPendingId] = useState<string | null>(null)
-  const dropTarget = useEditorDropTarget({})
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
+    addDroppedRef({ event, onAddRef: props.onAddRef })
+  }
+
+  const dropTarget = useEditorDropTarget({ onDrop: handleDrop })
 
   let pendingCount = 0
 
@@ -38,6 +76,7 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
       label: item.label,
       index,
       usageCount: usage[item.id] ?? 0,
+      areaNumbers: areaNumbers[item.id] ?? [],
       upload: item.upload,
     }
   })
@@ -73,15 +112,12 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
       onDragOver={dropTarget.handleDragOver}
       onDragLeave={dropTarget.handleDragLeave}
       onDrop={dropTarget.handleDrop}
-      className="relative flex min-h-16 items-center gap-2 px-1"
+      className="relative flex h-18 items-center gap-2 px-1"
     >
       <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
       {refs.length === 0 && (
-        <div
-          className="flex min-h-20 flex-1 items-center justify-center rounded-lg px-3 text-center"
-          style={{ outline: '1px dashed var(--color-line-strong)', outlineOffset: '-1px' }}
-        >
-          <p className="text-xs text-fg-3">Drag images onto the image to place them</p>
+        <div className="flex h-full flex-1 items-center justify-center rounded-lg border border-line-strong px-3 text-center">
+          <p className="text-xs text-fg-3">Drag a reference here or onto the image</p>
         </div>
       )}
 
@@ -89,27 +125,13 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
         <ReferenceTileList layout="row" items={rows} renderTile={handleRenderTile} />
       )}
 
-      <Modal
-        open={!isNil(pendingId)}
+      <MaskRefRemoveDialog
+        isOpen={!isNil(pendingId)}
+        areaCount={pendingCount}
         onOpenChange={handleOpenChange}
-        label="Remove reference"
-        className="w-100"
-      >
-        <div className="p-5">
-          <h2 className="text-sm font-semibold text-fg">Remove reference</h2>
-          <p className="mt-2 text-sm text-fg-2">
-            {`Remove this reference and its ${String(pendingCount)} areas?`}
-          </p>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button size="footer" variant="soft" onClick={handleCancel}>
-              Cancel
-            </Button>
-            <Button size="footer" variant="danger" onClick={handleConfirm}>
-              Remove
-            </Button>
-          </div>
-        </div>
-      </Modal>
+        onCancel={handleCancel}
+        onConfirm={handleConfirm}
+      />
     </div>
   )
 }
