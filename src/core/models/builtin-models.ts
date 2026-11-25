@@ -35,6 +35,29 @@ export const BUILTIN_MODELS = [
     minFreeMemoryMb: 2048,
   },
   {
+    id: 'depth-anything-3-small',
+    role: 'depth',
+    // onnx-community/depth-anything-v3-small at 0b6a7f3
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/depth-anything-3-small-0b6a7f3.tar.zst',
+    archiveBytes: 97_129_454,
+    archiveSha256: '74c88459ec8e90491a4c5d3ab88dcce359266dd840f3fcc0b53583831765d19f',
+    license: 'apache-2.0',
+    minFreeMemoryMb: 2048,
+    // DA3 outputs metric distance, so the engine inverts it to 1 = nearest.
+    depthMode: 'metric',
+    // Unverified: the pack ships no preprocessor_config.json. These values come
+    // from the measured rank-5 pixel_values input (batch_size, num_images, 3,
+    // height, width) and the V2-era defaults, so confirm them at packaging time.
+    depthInput: {
+      size: 518,
+      divisor: 14,
+      mean: [0.485, 0.456, 0.406],
+      std: [0.229, 0.224, 0.225],
+      resample: 3,
+    },
+  },
+  {
     id: 'gfpgan-1-4',
     role: 'restore',
     tier: 'faces',
@@ -168,6 +191,18 @@ export const BUILTIN_MODELS = [
     // https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
     mattingFit: 'stretch',
     mattingKernel: 'lanczos3',
+  },
+  {
+    id: 'upscale-quality',
+    role: 'upscale',
+    tier: 'quality',
+    // darktable-org/upscale-realplksr-onnx at 0bb636e
+    archiveUrl:
+      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/upscale-quality-0bb636e.tar.zst',
+    archiveBytes: 27_490_969,
+    archiveSha256: '307f3d2a12295423bd5da3df0b38720e60322e1a206a3efe70a0424e6ee85572',
+    license: 'mit',
+    minFreeMemoryMb: 4096,
   },
   {
     id: 'yunet',

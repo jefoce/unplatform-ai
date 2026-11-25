@@ -142,6 +142,8 @@ describe('tool availability', () => {
       'segment',
       'upscale',
       'upscale',
+      'upscale',
+      'upscale_video',
       'upscale_video',
       'upscale_video',
     ])

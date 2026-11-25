@@ -27,6 +27,8 @@ describe('model tier visibility', () => {
       { id: 'ddcolor-tiny', role: 'restore' },
       { id: 'yunet', role: 'face_detect' },
       { id: 'rife-4', role: 'interpolate' },
+      { id: 'upscale-quality', role: 'upscale' },
+      { id: 'depth-anything-3-small', role: 'depth' },
     ]
 
     for (const entry of models) {

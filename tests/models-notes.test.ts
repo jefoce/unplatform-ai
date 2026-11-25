@@ -40,14 +40,14 @@ function idsInSection(lines: string[], label: string): string[] {
   const ids: string[] = []
 
   for (let index = start + 1; index < lines.length; index += 1) {
-    const line = lines[index]
+    const line = lines[index] ?? ''
 
     if (line.startsWith('**')) {
       break
     }
 
     if (line.startsWith('| ') && !line.startsWith('| Model') && !line.startsWith('|---')) {
-      ids.push(line.slice('| '.length).split(' | ')[0])
+      ids.push(line.slice('| '.length).split(' | ')[0] ?? '')
     }
   }
 

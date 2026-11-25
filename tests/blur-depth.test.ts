@@ -34,10 +34,10 @@ describe('depth model choice', () => {
 })
 
 describe('depth availability', () => {
-  it('disables Blur background without a depth model', async () => {
+  it('resolves the DA3 pack and offers it as a download', async () => {
     await expect(depthAvailability()).resolves.toEqual({
       enabled: false,
-      reason: 'The depth model is not available yet',
+      reason: 'Depth Anything V3 Small is not installed',
     })
   })
 })
