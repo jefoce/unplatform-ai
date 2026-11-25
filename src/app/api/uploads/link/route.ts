@@ -1,7 +1,11 @@
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
+import { folderForPath } from '@/server/repos/folders'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { consumeNativePick } from '@/server/services/native-picks'
 import { createGenerationLinkUpload, createLinkUpload } from '@/server/services/uploads'
 
 const FolderLinkSchema = z.object({ folderId: z.string().min(1), relPath: z.string().min(1) })
@@ -28,6 +32,12 @@ export async function POST(request: Request) {
     }
 
     if ('absPath' in input) {
+      const match = await folderForPath(input.absPath)
+
+      if (isNil(match) && !consumeNativePick(input.absPath)) {
+        throw new HttpError(403, 'Path is not in a connected folder')
+      }
+
       return jsonResponse(await createLinkUpload({ absPath: input.absPath }), { status: 201 })
     }
 
