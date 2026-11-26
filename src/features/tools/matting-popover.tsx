@@ -67,6 +67,7 @@ export function MattingPopover(props: ToolPanelProps) {
         isPrimaryDisabled={isNil(panel.source) || matting.isRunning}
         isPrimaryLoading={matting.isRunning}
         isPrimaryHidden={isDone}
+        shouldCloseOnSuccess={false}
         primaryDataAttr="data-matting-run"
         cancelLabel={cancelLabel}
         onCancel={panel.onCancel}

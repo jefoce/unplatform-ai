@@ -27,6 +27,7 @@ interface ToolPanelFooterProps {
   isPrimaryDisabled: boolean
   isPrimaryLoading?: boolean
   isPrimaryHidden?: boolean
+  shouldCloseOnSuccess?: boolean
   primaryDataAttr?: ToolPrimaryDataAttr
   cancelLabel?: string
   extra?: ReactNode
@@ -65,7 +66,13 @@ function primaryAttrsOf(dataAttr: ToolPrimaryDataAttr | undefined): PrimaryAttrs
  * While a run is tracked for this item, the row becomes its progress or error.
  */
 export function ToolPanelFooter(props: ToolPanelFooterProps) {
-  const { primaryLabel, isPrimaryDisabled, isPrimaryLoading = false } = props
+  const {
+    primaryLabel,
+    isPrimaryDisabled,
+    isPrimaryLoading = false,
+    shouldCloseOnSuccess = true,
+  } = props
+
   const target = useToolRunTarget()
 
   useToolRunTick()
@@ -74,7 +81,10 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
 
   if (!isNil(target)) {
     run = latestToolRunFor(target.recordId, target.itemId)
-    closePanel = target.onClose
+
+    if (shouldCloseOnSuccess) {
+      closePanel = target.onClose
+    }
   }
 
   const didSeeActive = useRef(false)
