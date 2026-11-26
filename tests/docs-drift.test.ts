@@ -284,10 +284,16 @@ describe('0.5.0 documentation drift', () => {
     expect(architecture).not.toContain('| `version` | File format version')
     expect(decisions).not.toContain('holds `version`, `endpoints`')
 
-    expect(architecture).toContain('| `presetSnapshot` | Loose preset copy: id, title, family |')
+    expect(architecture).toMatch(
+      /\| `presetSnapshot`\s*\| Loose preset copy: id, title, family\s*\|/,
+    )
+
     expect(decisions).toContain('`presetSnapshot` stores only `id`, `title`, `family`')
 
-    expect(architecture).toContain('| `progress` | Percent, queue position and waiting reason |')
+    expect(architecture).toMatch(
+      /\| `progress`\s*\| Percent, queue position and waiting reason\s*\|/,
+    )
+
     expect(architecture).not.toMatch(/\| `progress` \|[^\n]*node/)
   })
 
