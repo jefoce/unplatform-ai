@@ -1,18 +1,44 @@
+import dynamic from 'next/dynamic'
 import type { ComponentType } from 'react'
 
 import type { ToolKind } from '@/core/edits/tool-availability'
 
-import { BlurPanel } from '../blur-panel'
-import { MattingPopover } from '../matting-popover'
-import { RestorePanel } from '../restore-panel'
-import { SmoothPanel } from '../smooth-panel'
-import { UpscalePanel } from '../upscale-panel'
 import type { ToolPanelProps } from './types'
 
 export interface ToolPanelEntry {
   title: string
   Panel: ComponentType<ToolPanelProps>
 }
+
+const UpscalePanel = dynamic(() => {
+  return import('../upscale-panel').then((module) => {
+    return module.UpscalePanel
+  })
+})
+
+const MattingPopover = dynamic(() => {
+  return import('../matting-popover').then((module) => {
+    return module.MattingPopover
+  })
+})
+
+const RestorePanel = dynamic(() => {
+  return import('../restore-panel').then((module) => {
+    return module.RestorePanel
+  })
+})
+
+const BlurPanel = dynamic(() => {
+  return import('../blur-panel').then((module) => {
+    return module.BlurPanel
+  })
+})
+
+const SmoothPanel = dynamic(() => {
+  return import('../smooth-panel').then((module) => {
+    return module.SmoothPanel
+  })
+})
 
 /**
  * Tool panel per kind. Mask and Clean up open editors and have no panel.
