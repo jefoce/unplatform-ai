@@ -21,13 +21,39 @@ interface WorkerState {
 }
 
 function fakeWorker(state: WorkerState): Worker {
+  const exitListeners: Array<() => void> = []
+
+  function finish(): void {
+    state.terminated = true
+
+    for (const listener of exitListeners.splice(0)) {
+      listener()
+    }
+  }
+
   const worker = {
     unref: () => {},
-    on: () => {
+    on: (event: string, listener: () => void) => {
+      if (event === 'exit') {
+        exitListeners.push(listener)
+      }
+
       return worker
     },
+    once: (event: string, listener: () => void) => {
+      if (event === 'exit') {
+        exitListeners.push(listener)
+      }
+
+      return worker
+    },
+    postMessage: (message: { type?: string }) => {
+      if (message.type === 'close') {
+        finish()
+      }
+    },
     terminate: async () => {
-      state.terminated = true
+      finish()
 
       return 0
     },

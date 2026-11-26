@@ -134,7 +134,18 @@ export function startWorker(params) {
    * @param {unknown} message
    */
   function handleMessage(message) {
+    const type = /** @type {{ type?: string } | null | undefined} */ (message)?.type
     const id = /** @type {{ id?: number | null } | null | undefined} */ (message)?.id ?? null
+
+    if (type === 'close') {
+      dispose()
+        .catch(() => {})
+        .finally(() => {
+          parentPort?.close()
+        })
+
+      return
+    }
 
     handle(core, message)
       .then((reply) => {

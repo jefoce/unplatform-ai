@@ -10,6 +10,7 @@ import { MODEL_POOL_IDLE_MS, MODEL_POOL_MAX } from '@/core/constants'
 
 import { findBuiltinModel } from '../../models/manifest'
 import type { InferClient } from './infer-client'
+import { clearIdle, evict } from './worker-lifecycle'
 
 const MB = 1024 * 1024
 
@@ -77,6 +78,7 @@ interface LoadedModel {
   lastUsedAt: number
   estimatedMb: number
   busy: boolean
+  exited: boolean
   idleTimer: NodeJS.Timeout | null
 }
 
@@ -95,9 +97,7 @@ function modelMemoryFromManifest(modelId: string): ModelPoolMemory {
   }
 }
 
-let freeMemoryProbe: () => number = () => {
-  return os.freemem()
-}
+let freeMemoryProbe: () => number = os.freemem
 
 /**
  * Replaces the live free-memory probe. Tests inject a fixed value so the
@@ -112,24 +112,6 @@ const DEFAULT_OPTIONS: ModelPoolOptions = {
     return freeMemoryProbe()
   },
   modelMemory: modelMemoryFromManifest,
-}
-
-function clearIdle(entry: LoadedModel): void {
-  if (!isNil(entry.idleTimer)) {
-    clearTimeout(entry.idleTimer)
-    entry.idleTimer = null
-  }
-}
-
-function evict(entry: LoadedModel, loaded: Map<string, LoadedModel>): void {
-  if (entry.busy) {
-    return
-  }
-
-  clearIdle(entry)
-  loaded.delete(entry.modelId)
-
-  void entry.worker.terminate()
 }
 
 function oldestIdle(loaded: Map<string, LoadedModel>): LoadedModel | null {
@@ -152,7 +134,7 @@ function oldestIdle(loaded: Map<string, LoadedModel>): LoadedModel | null {
  * Evicts the LRU idle model first, then models until the memory floor fits.
  * A busy model is never evicted.
  */
-function makeRoom(params: LoadParams, options: ModelPoolOptions): void {
+async function makeRoom(params: LoadParams, options: ModelPoolOptions): Promise<void> {
   const { modelId, spec, loaded } = params
 
   while (loaded.size >= MODEL_POOL_MAX) {
@@ -162,7 +144,7 @@ function makeRoom(params: LoadParams, options: ModelPoolOptions): void {
       throw new Error(`The ${spec.tool} model pool is full and every model is busy`)
     }
 
-    evict(victim, loaded)
+    await evict(victim, loaded)
   }
 
   const required = options.modelMemory(modelId).minFreeMemoryMb * MB
@@ -178,7 +160,19 @@ function makeRoom(params: LoadParams, options: ModelPoolOptions): void {
     }
 
     free += victim.estimatedMb * MB
-    evict(victim, loaded)
+    await evict(victim, loaded)
+  }
+}
+
+/**
+ * Drops idle models while the pool holds more than the cap.
+ */
+async function unloadAboveCap(loaded: Map<string, LoadedModel>): Promise<void> {
+  let victim = oldestIdle(loaded)
+
+  while (loaded.size > MODEL_POOL_MAX && !isNil(victim)) {
+    await evict(victim, loaded)
+    victim = oldestIdle(loaded)
   }
 }
 
@@ -201,10 +195,13 @@ function loadModel(params: LoadParams, options: ModelPoolOptions): LoadedModel {
     lastUsedAt: Date.now(),
     estimatedMb: options.modelMemory(modelId).estimatedMb,
     busy: false,
+    exited: false,
     idleTimer: null,
   }
 
   worker.on('exit', () => {
+    entry.exited = true
+
     if (loaded.get(modelId) === entry) {
       clearIdle(entry)
       loaded.delete(modelId)
@@ -252,14 +249,20 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     let pending = loading.get(modelId)
 
     if (isNil(pending)) {
-      makeRoom({ modelId, spec, loaded }, options)
+      const task = (async () => {
+        await makeRoom({ modelId, spec, loaded }, options)
 
-      pending = Promise.resolve(loadModel({ modelId, spec, loaded }, options))
-      loading.set(modelId, pending)
+        return loadModel({ modelId, spec, loaded }, options)
+      })()
 
-      void pending.finally(() => {
-        loading.delete(modelId)
-      })
+      pending = task
+      loading.set(modelId, task)
+
+      void task
+        .catch(() => {})
+        .finally(() => {
+          loading.delete(modelId)
+        })
     }
 
     const entry = await pending
@@ -281,12 +284,13 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     entry.lastUsedAt = Date.now()
 
     clearIdle(entry)
+    void unloadAboveCap(loaded)
 
     const timer = setTimeout(() => {
       const current = loaded.get(modelId)
 
       if (!isNil(current) && !current.busy) {
-        evict(current, loaded)
+        void evict(current, loaded)
       }
     }, MODEL_POOL_IDLE_MS)
 
@@ -311,9 +315,7 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
 
   function close(): void {
     for (const entry of [...loaded.values()]) {
-      loaded.delete(entry.modelId)
-      clearIdle(entry)
-      void entry.worker.terminate()
+      void evict(entry, loaded)
     }
   }
 
