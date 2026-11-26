@@ -72,7 +72,7 @@ export function FolderBrowser(props: FolderBrowserProps) {
             onClick={props.onNavigateParent}
             className="flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-2 transition hover:bg-white/5 hover:text-fg"
           >
-            <ArrowUp className="size-4" />
+            <ArrowUp className="size-4" aria-hidden />
             ..
           </button>
         )}
