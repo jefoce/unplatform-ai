@@ -21,6 +21,7 @@ import { requestHeaders, requestJson } from '../providers/custom/http'
 import { ProviderError } from '../providers/provider-error'
 import { loadTool, updateTool } from '../repos/tools'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
+import { instanceLimiter } from '../sync/instance-limiter'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
@@ -74,22 +75,26 @@ async function submitJob(params: ToolJobParams): Promise<string> {
   }
 
   const masks = await maskWireFor({ record, endpoint, signal })
+  const limiter = instanceLimiter(endpoint.id)
 
-  const payload = await requestJson({
-    endpoint,
-    path: TOOL_JOBS_PATH,
-    init: {
-      method: 'POST',
-      headers: requestHeaders(true),
-      body: JSON.stringify({
-        model: binding.modelId,
-        inputs: record.inputs,
-        source: record.source,
-        masks,
-      }),
-      signal,
-    },
-    timeoutMs: FETCH_TIMEOUTS.submit,
+  const payload = await limiter.run(() => {
+    return requestJson({
+      endpoint,
+      path: TOOL_JOBS_PATH,
+      init: {
+        method: 'POST',
+        headers: requestHeaders(true),
+        body: JSON.stringify({
+          model: binding.modelId,
+          inputs: record.inputs,
+          source: record.source,
+          masks,
+          tool_options: record.toolOptions,
+        }),
+        signal,
+      },
+      timeoutMs: FETCH_TIMEOUTS.submit,
+    })
   })
 
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
