@@ -1,11 +1,8 @@
 import type { GridItemStatus } from '@/core/feed/grid-item'
 import { isNonEmptyString, isOneOf } from '@/core/guards'
 import { videoRecordAspect } from '@/core/media/aspect'
-import { fallbackErrorRules } from '@/core/presets/custom/errors'
-import { findImagePreset } from '@/core/presets/image'
-import { friendlyError } from '@/core/provider-errors'
+import { recordFriendlyError } from '@/core/provider-errors'
 import type { FriendlyError } from '@/core/provider-errors/types'
-import { providerDescriptor } from '@/core/providers/registry'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
@@ -145,11 +142,12 @@ interface ImageFriendlyErrorParams {
 function imageFriendlyError(params: ImageFriendlyErrorParams): FriendlyError {
   const { record, raw, httpCode } = params
 
-  return friendlyError({
+  return recordFriendlyError({
+    kind: 'image',
+    presetId: record.input.presetId,
+    provider: record.provider,
     raw,
-    rules: findImagePreset(record.input.presetId)?.errors ?? fallbackErrorRules(record.provider),
     httpCode,
-    httpRules: providerDescriptor(record.provider).httpRules,
   })
 }
 
