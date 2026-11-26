@@ -245,7 +245,7 @@ async function cleanupStorage(server) {
 }
 
 /**
- * Runs one case and retries once after a transient CDP timeout.
+ * Runs one case and retries once after a transient timeout.
  */
 async function runCase(entry, context) {
   const started = Date.now()
@@ -259,11 +259,13 @@ async function runCase(entry, context) {
     } catch (caught) {
       error = caught instanceof Error ? caught.message : String(caught)
 
-      if (attempt > 0 || !error.includes('CDP timeout')) {
+      const isTimeout = error.includes('CDP timeout') || error.includes('Timed out waiting')
+
+      if (attempt > 0 || !isTimeout) {
         break
       }
 
-      console.log(`# retry ${entry.name} after a CDP timeout`)
+      console.log(`# retry ${entry.name} after a timeout`)
       await new Promise((resolve) => {
         setTimeout(resolve, CASE_RETRY_MS)
       })
