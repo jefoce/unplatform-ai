@@ -407,7 +407,6 @@ body {
     color-mix(in oklab, var(--status-active) 32%, transparent) 0%,
     transparent 60%
   );
-  animation: pending-breathe 2.4s ease-in-out infinite alternate;
 }
 
 .pending-tone[data-tone='gray'] .pending-glow {
@@ -416,7 +415,6 @@ body {
     color-mix(in oklab, var(--status-waiting) 18%, transparent) 0%,
     transparent 60%
   );
-  animation: pending-breathe 3.6s ease-in-out infinite alternate;
 }
 
 .pending-tone[data-tone='red'] .pending-glow {
@@ -514,6 +512,12 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .pending-tone[data-tone='accent'] .pending-glow {
+    animation: pending-breathe 2.4s ease-in-out infinite alternate;
+  }
+  .pending-tone[data-tone='gray'] .pending-glow {
+    animation: pending-breathe 3.6s ease-in-out infinite alternate;
+  }
   .pending-tone[data-tone='accent'] :is(.pending-ring, .pending-halo) {
     animation: pending-ring-spin 6s linear infinite;
   }
