@@ -17,6 +17,7 @@ import { feedCases } from './cases/feed.mjs'
 import { folderTileCases } from './cases/folder-tile.mjs'
 import { glassCases } from './cases/glass.mjs'
 import { imageFirstCases } from './cases/image-first.mjs'
+import { imageReloadCases } from './cases/image-reload.mjs'
 import { landmarkCases } from './cases/landmarks.mjs'
 import { layoutCases } from './cases/layout.mjs'
 import { likeCases } from './cases/like.mjs'
@@ -72,6 +73,7 @@ let outbound = 0
 
 const CASES = [
   ...imageFirstCases,
+  ...imageReloadCases,
   ...landmarkCases,
   ...blurBackgroundCases,
   ...cardActionsCases,

@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MediaKind } from '@/core/media/media-types'
@@ -41,7 +41,7 @@ export function RetryImage(props: RetryImageProps) {
   const { imageSrc, isLoaded, isFailed, handleLoad, handleError } = useImageSource(src)
   const imageRef = useRef<HTMLImageElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const image = imageRef.current
 
     if (isLoaded || isNil(image) || !image.complete || image.naturalWidth === 0) {
@@ -73,7 +73,7 @@ export function RetryImage(props: RetryImageProps) {
 
   return (
     <>
-      {cover}
+      {!isLoaded && cover}
       {/* eslint-disable-next-line @next/next/no-img-element -- posters are pre-sized thumbs */}
       <img
         ref={imageRef}
