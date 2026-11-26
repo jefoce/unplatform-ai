@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Plus, X } from 'lucide-react'
 
 import type { FolderItem } from '@/core/schemas/folder-item'
+import { IconButton } from '@/ui/IconButton'
 
 import { FolderTabButton } from '../folders/FolderTabButton'
 import type { PickerTabItem } from './picker-tab-list'
@@ -63,14 +64,9 @@ export function PickerTabs(props: PickerTabsProps) {
       </div>
 
       {!isNil(props.onClose) && (
-        <button
-          type="button"
-          onClick={props.onClose}
-          aria-label="Close picker"
-          className="flex size-7 shrink-0 items-center justify-center rounded-full text-fg-2 transition hover:bg-white/5 hover:text-fg"
-        >
+        <IconButton label="Close picker" size="md" onClick={props.onClose} className="rounded-full">
           <X className="size-3.5" />
-        </button>
+        </IconButton>
       )}
     </div>
   )

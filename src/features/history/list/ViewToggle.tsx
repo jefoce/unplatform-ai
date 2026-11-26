@@ -45,7 +45,7 @@ export function ViewToggle(props: ViewToggleProps) {
     <div
       role="tablist"
       aria-label="View"
-      className="flex h-9 shrink-0 items-center gap-1 rounded-lg glass-control p-0.5"
+      className="flex h-10 shrink-0 items-center gap-1 rounded-lg glass-control p-0.5"
     >
       {OPTIONS.filter((option) => {
         return views.includes(option.value)
@@ -62,7 +62,7 @@ export function ViewToggle(props: ViewToggleProps) {
             value={option.value}
             onClick={handleSelect}
             className={cn(
-              'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-2.5 text-xs font-semibold transition',
+              'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-transparent px-2.5 text-xs font-semibold transition',
               isActive && 'bg-hover-strong text-fg',
               !isActive && 'text-fg-2 hover:text-fg',
             )}
