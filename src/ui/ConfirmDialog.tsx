@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import { Button } from './Button'
-import type { ConfirmActionOptions } from './confirm'
+import type { ConfirmActionOptions } from './confirm-types'
 import { Modal } from './Modal'
 
 interface ConfirmDialogProps {

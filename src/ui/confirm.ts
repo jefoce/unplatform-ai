@@ -4,15 +4,8 @@ import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { isNil } from 'lodash-es'
 
+import type { ConfirmActionOptions } from './confirm-types'
 import { ConfirmDialog } from './ConfirmDialog'
-
-export interface ConfirmActionOptions {
-  title: string
-  message?: string
-  confirmLabel: string
-  cancelLabel: string
-  tone?: 'default' | 'danger'
-}
 
 interface PendingConfirm {
   options: ConfirmActionOptions
