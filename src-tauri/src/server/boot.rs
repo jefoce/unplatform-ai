@@ -28,6 +28,7 @@ use tauri::{
     WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+#[cfg(target_os = "macos")]
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_shell::{process::CommandEvent, ShellExt};
 #[cfg(target_os = "linux")]
@@ -299,13 +300,21 @@ fn create_window(
     enable_linux_gpu(&window);
     let handle = window.clone();
     window.on_window_event(move |event| match event {
-        // Closing hides the window on every platform, so an exit the user cancels still has a window.
+        // macOS hides the window so Reopen restores it. Windows and Linux close quits.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            let _ = handle.hide();
-            if !settings::load().close_hint_shown {
-                notify_close_hint(handle.app_handle());
-                let _ = settings::update(|current| current.close_hint_shown = true);
+            #[cfg(target_os = "macos")]
+            {
+                let _ = handle.hide();
+                if !settings::load().close_hint_shown {
+                    notify_close_hint(handle.app_handle());
+                    let _ = settings::update(|current| current.close_hint_shown = true);
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                // ExitRequested runs the work guard before the sidecar stops.
+                handle.app_handle().exit(0);
             }
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
@@ -1430,17 +1439,13 @@ mod tests {
 }
 
 /// One-time hint: the close button hides the window, it does not quit.
+#[cfg(target_os = "macos")]
 fn notify_close_hint(app: &AppHandle<Wry>) {
-    let body = if cfg!(target_os = "macos") {
-        "Videos keep generating and download in the background. Quit from the menu or with Cmd+Q."
-    } else {
-        "Videos keep generating and download in the background. Open the app again to get back."
-    };
     let _ = app
         .notification()
         .builder()
         .title("Unplatform AI is still running")
-        .body(body)
+        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
         .show();
 }
 

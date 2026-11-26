@@ -132,7 +132,7 @@ All three guides are also linked in the app: gear icon → **Setup guide**.
 The one thing to remember: the video is made on OpenRouter, but the app brings it to your computer. OpenRouter keeps finished videos only for a while (about a day for some models).
 
 - **macOS:** the red close button only hides the window. Quit with Cmd+Q.
-- **Windows and Linux:** closing the window quits.
+- **Windows and Linux:** closing the window quits. If a job or upload is still running, it warns you before it quits.
 - Quit anyway? Videos keep generating, and the app downloads them when you open it again. Do that within a few hours.
 - Don't let the computer sleep for long during a generation.
 
