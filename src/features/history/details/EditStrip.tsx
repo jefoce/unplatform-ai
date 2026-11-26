@@ -6,6 +6,7 @@ import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
 
@@ -33,7 +34,14 @@ export function EditStrip(props: EditStripProps) {
   const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
   const showFull = useBoolean(false)
 
-  if (isNil(stack) || stack.versions.length < 2) {
+  useToolRunTick()
+  const runs = activeToolRunsFor(recordId)
+
+  if (isNil(stack)) {
+    return null
+  }
+
+  if (stack.versions.length < 2 && runs.length === 0) {
     return null
   }
 
@@ -82,6 +90,8 @@ export function EditStrip(props: EditStripProps) {
       </div>
       <EditStripList
         rows={rows}
+        runs={runs}
+        fromNumber={stack.versions.length}
         coverId={stack.coverId}
         currentId={currentId}
         onOpen={actions.handleOpen}
@@ -89,6 +99,7 @@ export function EditStrip(props: EditStripProps) {
         onSetCover={actions.handleSetCover}
         onDelete={actions.handleDelete}
         onDetach={actions.handleDetach}
+        onCancelRun={cancelToolRun}
       />
       <DeleteConfirm
         open={!isNil(actions.pendingDelete)}

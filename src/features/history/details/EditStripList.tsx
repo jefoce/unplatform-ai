@@ -2,11 +2,15 @@
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import { EditStripRow } from './EditStripRow'
+import { EditStripRunRow } from './EditStripRunRow'
 
 interface EditStripListProps {
   rows: EditTreeRow[]
+  runs: ToolRunView[]
+  fromNumber: number
   coverId: string
   currentId: string
   onOpen: (version: EditVersion) => void
@@ -14,13 +18,14 @@ interface EditStripListProps {
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
   onDetach: (version: EditVersion) => void
+  onCancelRun: (id: string) => void
 }
 
 /**
- * Rows in strip order with their callbacks.
+ * Rows in strip order with their callbacks, then one row per running tool.
  */
 export function EditStripList(props: EditStripListProps) {
-  const { rows, coverId } = props
+  const { rows, runs, coverId } = props
 
   return (
     <ul className="flex flex-col gap-0.5">
@@ -36,6 +41,17 @@ export function EditStripList(props: EditStripListProps) {
             onSetCover={props.onSetCover}
             onDelete={props.onDelete}
             onDetach={props.onDetach}
+          />
+        )
+      })}
+
+      {runs.map((run) => {
+        return (
+          <EditStripRunRow
+            key={run.id}
+            run={run}
+            fromNumber={props.fromNumber}
+            onCancel={props.onCancelRun}
           />
         )
       })}

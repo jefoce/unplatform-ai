@@ -171,6 +171,16 @@ function entryOf(record: ToolRecord, isDone: boolean): ToolRunEntry {
   return { record, error: null, isDone }
 }
 
+async function refreshRunStack(record: ToolRecord): Promise<void> {
+  const recordId = sourceRecordId(record)
+
+  if (isNil(recordId)) {
+    return
+  }
+
+  await mutate(editStackKey(recordId))
+}
+
 async function pollRun(id: string): Promise<void> {
   const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
 
@@ -182,6 +192,7 @@ async function pollRun(id: string): Promise<void> {
 
       if (isFinished(record)) {
         await selectCompletedVersion(record)
+        await refreshRunStack(record)
         await Promise.all([refreshHistoryFeeds(), refreshImages()])
         useToolRunStore.getState().update(id, entryOf(record, true))
 
