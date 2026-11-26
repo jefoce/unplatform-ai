@@ -1,9 +1,8 @@
 import { BlurPreviewRequestSchema } from '@/core/tools/blur-background'
-import { HttpError } from '@/server/errors'
-import { errorResponse, jsonResponse, zodError } from '@/server/http'
+import { jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
-import { depthAvailability } from '@/server/tools/blur-background/depth'
 import { runBlurPreview } from '@/server/tools/blur-background/run'
+import { toolErrorResponse } from '@/server/tools/common'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,16 +15,10 @@ export async function POST(request: Request) {
       return zodError(body.error)
     }
 
-    const availability = await depthAvailability()
-
-    if (!availability.enabled) {
-      throw new HttpError(409, availability.reason ?? 'Blur background is unavailable')
-    }
-
     const result = await runBlurPreview({ request: body.data })
 
     return jsonResponse(result)
   } catch (error) {
-    return errorResponse(error)
+    return toolErrorResponse(error)
   }
 }

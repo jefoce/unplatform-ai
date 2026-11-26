@@ -7,6 +7,7 @@ import type { Worker } from 'node:worker_threads'
 import { isNil } from 'lodash-es'
 
 import { MODEL_POOL_IDLE_MS, MODEL_POOL_MAX } from '@/core/constants'
+import { LowMemoryError } from '@/core/tools/tool-types'
 
 import { findBuiltinModel } from '../../models/manifest'
 import type { InferClient } from './infer-client'
@@ -154,9 +155,11 @@ async function makeRoom(params: LoadParams, options: ModelPoolOptions): Promise<
     const victim = oldestIdle(loaded)
 
     if (isNil(victim)) {
-      throw new Error(
-        `Not enough free memory for ${spec.tool}. Close other apps or try a smaller option.`,
-      )
+      throw new LowMemoryError({
+        requiredMb: Math.round(required / MB),
+        availableMb: Math.round(free / MB),
+        totalMb: Math.round(os.totalmem() / MB),
+      })
     }
 
     free += victim.estimatedMb * MB

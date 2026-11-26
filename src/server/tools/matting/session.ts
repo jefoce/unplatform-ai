@@ -7,7 +7,7 @@ import { isNil } from 'lodash-es'
 import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
 import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
-import { modelMissingError } from '@/core/tools/tool-types'
+import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-types'
 
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
@@ -33,13 +33,13 @@ export interface MattingSessionExecutorParams {
   spawn?: () => Worker
 }
 
-export class ModelMissingError extends Error {
-  readonly modelId: string
-
+export class ModelMissingError extends CoreModelMissingError {
   constructor(modelId: string) {
-    super(modelMissingError(modelId))
-    this.name = 'ModelMissingError'
-    this.modelId = modelId
+    super([modelId])
+  }
+
+  get modelId(): string {
+    return this.models[0]?.id ?? ''
   }
 }
 

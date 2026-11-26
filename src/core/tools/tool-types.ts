@@ -2,6 +2,7 @@ import { isNil, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import type { MediaKind } from '../media/media-types'
+import { BUILTIN_MODELS } from '../models/builtin-models'
 import type { ModelTier } from '../models/model-types'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
 import type { ProviderKindId } from '../providers/types'
@@ -137,6 +138,101 @@ export type LowMemoryBody = z.infer<typeof LowMemoryBodySchema>
 export const ToolErrorBodySchema = z.union([ModelMissingBodySchema, LowMemoryBodySchema])
 
 export type ToolErrorBody = z.infer<typeof ToolErrorBodySchema>
+
+/**
+ * One missing model entry from the built-in manifest.
+ * Ids absent from the manifest still produce a usable entry.
+ */
+export function missingModelEntry(modelId: string): ToolMissingModel {
+  const model = BUILTIN_MODELS.find((entry) => {
+    return entry.id === modelId
+  })
+
+  return {
+    id: modelId,
+    title: model?.id ?? modelId,
+    bytes: model?.archiveBytes ?? 0,
+  }
+}
+
+/**
+ * Error raised when a tool pack is not installed.
+ * Routes return its body as 409 and the runner stores it on the record.
+ */
+export class ModelMissingError extends Error {
+  readonly code = TOOL_MODEL_MISSING_ERROR
+  readonly models: ToolMissingModel[]
+
+  constructor(modelIds: readonly string[]) {
+    const models = modelIds.map((id) => {
+      return missingModelEntry(id)
+    })
+
+    super(
+      models
+        .map((model) => {
+          return modelMissingError(model.id)
+        })
+        .join(', '),
+    )
+
+    this.name = 'ModelMissingError'
+    this.models = models
+  }
+
+  get body(): ModelMissingBody {
+    return { code: this.code, models: this.models }
+  }
+}
+
+interface LowMemoryParams {
+  requiredMb: number
+  availableMb: number
+  totalMb: number
+}
+
+/**
+ * Error raised when the machine lacks the memory a tool needs.
+ */
+export class LowMemoryError extends Error {
+  readonly code = 'low_memory'
+  readonly requiredMb: number
+  readonly availableMb: number
+  readonly totalMb: number
+
+  constructor(params: LowMemoryParams) {
+    const { requiredMb, availableMb, totalMb } = params
+
+    super(
+      `Not enough memory: ${String(requiredMb)} MB needed, ${String(availableMb)} MB available.`,
+    )
+
+    this.name = 'LowMemoryError'
+    this.requiredMb = requiredMb
+    this.availableMb = availableMb
+    this.totalMb = totalMb
+  }
+
+  get body(): LowMemoryBody {
+    return {
+      code: this.code,
+      requiredMb: this.requiredMb,
+      availableMb: this.availableMb,
+      totalMb: this.totalMb,
+    }
+  }
+}
+
+/**
+ * Typed body for a caught tool error, or null for an unrelated error.
+ */
+export function toolErrorBody(error: unknown): ToolErrorBody | null {
+  if (error instanceof ModelMissingError || error instanceof LowMemoryError) {
+    return error.body
+  }
+
+  return null
+}
 
 /**
  * Plain text for a stored tool error.

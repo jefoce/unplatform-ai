@@ -1,8 +1,9 @@
 import { ToolSegmentResultSchema, ToolSegmentSchema } from '@/core/api/tools'
 import { TOOL_SEGMENT_TIMEOUT_MS } from '@/core/constants'
 import { HttpError } from '@/server/errors'
-import { errorResponse, jsonResponse, zodError } from '@/server/http'
+import { jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { toolErrorResponse } from '@/server/tools/common'
 import { runToolSegmenter } from '@/server/tools/segmenter'
 
 export const dynamic = 'force-dynamic'
@@ -32,6 +33,6 @@ export async function POST(request: Request) {
 
     return jsonResponse(ToolSegmentResultSchema.parse(result))
   } catch (error) {
-    return errorResponse(error)
+    return toolErrorResponse(error)
   }
 }

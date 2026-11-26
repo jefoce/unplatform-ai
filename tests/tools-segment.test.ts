@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolSource } from '@/core/schemas/tool-record'
-import { modelMissingError } from '@/core/tools/tool-types'
+import { ModelMissingError } from '@/core/tools/tool-types'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as Sam2Module from '@/server/tools/segment/sam2'
 import type * as SegmenterModule from '@/server/tools/segment/segmenter'
@@ -208,13 +208,22 @@ describe('segment mock', () => {
 
 describe('segment model', () => {
   it('returns the shared model missing error without the pack', async () => {
-    await expect(
-      segmenter.segmentImage({
+    const error = await segmenter
+      .segmentImage({
         source,
         inputs: { points: [{ x: 32, y: 24, label: 1 }] },
         signal: new AbortController().signal,
-      }),
-    ).rejects.toMatchObject({ status: 409, message: modelMissingError('sam2-tiny') })
+      })
+      .catch((thrown: unknown) => {
+        return thrown
+      })
+
+    expect(error).toBeInstanceOf(ModelMissingError)
+
+    expect((error as ModelMissingError).body).toEqual({
+      code: 'model_missing',
+      models: [expect.objectContaining({ id: 'sam2-tiny' })],
+    })
   })
 })
 

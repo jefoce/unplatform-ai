@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import { modelMissingError } from '@/core/tools/tool-types'
+import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-types'
 
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { TileExecutor } from './engine'
@@ -64,13 +64,13 @@ export interface RealEsrParams {
   spawn?: () => Worker
 }
 
-export class ModelMissingError extends Error {
-  readonly modelId: string
-
+export class ModelMissingError extends CoreModelMissingError {
   constructor(modelId: string) {
-    super(modelMissingError(modelId))
-    this.name = 'ModelMissingError'
-    this.modelId = modelId
+    super([modelId])
+  }
+
+  get modelId(): string {
+    return this.models[0]?.id ?? ''
   }
 }
 
