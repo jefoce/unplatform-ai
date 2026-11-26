@@ -262,27 +262,76 @@ pub fn ensure_dirs() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{update, DesktopSettings, WindowBounds, TEST_SETTINGS_PATH};
-    use std::{env, fs, path::PathBuf, thread};
+    use std::{
+        env, fs,
+        path::PathBuf,
+        sync::{
+            atomic::{AtomicUsize, Ordering},
+            Mutex, MutexGuard,
+        },
+        thread,
+    };
 
     const WRITERS: usize = 50;
+    static TEST_COUNTER: AtomicUsize = AtomicUsize::new(0);
+    // One test at a time owns the global override, so a cleanup never clears another test's file.
+    static TEST_SERIAL: Mutex<()> = Mutex::new(());
 
-    /// Points desktop.json at a throwaway folder and returns the file path.
-    fn use_temp_settings() -> PathBuf {
-        let dir = env::temp_dir().join(format!("cf-settings-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+    /// Owns the global override and this test's temp dir until it drops.
+    struct TempSettings {
+        path: PathBuf,
+        _guard: MutexGuard<'static, ()>,
+    }
+
+    impl Drop for TempSettings {
+        fn drop(&mut self) {
+            let mut current = TEST_SETTINGS_PATH
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+
+            if current.as_deref() == Some(self.path.as_path()) {
+                *current = None;
+            }
+
+            if let Some(dir) = self.path.parent() {
+                let _ = fs::remove_dir_all(dir);
+            }
+        }
+    }
+
+    /// Points desktop.json at a temp file unique to this test and returns its owner.
+    fn use_temp_settings(name: &str) -> TempSettings {
+        let guard = TEST_SERIAL
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let serial = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = env::temp_dir().join(format!(
+            "cf-settings-{}-{}-{}",
+            std::process::id(),
+            serial,
+            name
+        ));
+
         fs::create_dir_all(&dir).expect("create temp dir");
+
         let path = dir.join("desktop.json");
         let mut current = TEST_SETTINGS_PATH
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         *current = Some(path.clone());
-        path
+        drop(current);
+
+        TempSettings {
+            path,
+            _guard: guard,
+        }
     }
 
     /// The durable write leaves the finished file and no temp file behind.
     #[test]
     fn save_replaces_the_temp_file() {
-        let path = use_temp_settings();
+        let temp = use_temp_settings("save_replaces_the_temp_file");
+        let path = temp.path.clone();
 
         update(|settings| settings.port = 47822).expect("save");
 
@@ -296,7 +345,8 @@ mod tests {
     /// 50 threads write at once, then every field must still hold a written value.
     #[test]
     fn concurrent_updates_keep_every_field() {
-        let path = use_temp_settings();
+        let temp = use_temp_settings("concurrent_updates_keep_every_field");
+        let path = temp.path.clone();
         let ports: Vec<u16> = (0..10).map(|index| 40000 + index as u16).collect();
         let sizes: Vec<f64> = (10..20).map(|index| index as f64).collect();
         let stamps: Vec<String> = (41..WRITERS)
@@ -353,12 +403,6 @@ mod tests {
         assert!(settings.close_hint_shown);
         assert!(!settings.auto_check_updates);
         assert!(stamps.contains(&settings.last_update_check.expect("last check")));
-
-        let mut current = TEST_SETTINGS_PATH
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *current = None;
-        let _ = fs::remove_dir_all(path.parent().expect("settings dir"));
     }
 
     #[test]
