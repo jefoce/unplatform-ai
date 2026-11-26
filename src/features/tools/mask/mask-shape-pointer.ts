@@ -4,7 +4,7 @@ import type { PointerEvent } from 'react'
 import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
 
 import type { PointerContext } from './mask-pointer-context'
-import { rasterizeShape, shapeBox } from './mask-shape'
+import { rasterizeShape, shapeBox, shapeClickBox } from './mask-shape'
 
 interface ShapeMoveParams {
   context: PointerContext
@@ -72,10 +72,12 @@ export function endShape(params: ShapeEndParams): boolean {
     return true
   }
 
-  const box = shapeBox({ start, last, isShift: event.shiftKey, isAlt: event.altKey })
+  const dragged = shapeBox({ start, last, isShift: event.shiftKey, isAlt: event.altKey })
 
-  if (box.width < 1 || box.height < 1) {
-    return true
+  let box = dragged
+
+  if (dragged.width < 1 || dragged.height < 1) {
+    box = shapeClickBox({ point: start, radius: context.radius })
   }
 
   context.onStrokeMask(

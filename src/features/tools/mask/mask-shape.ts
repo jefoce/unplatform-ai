@@ -56,6 +56,26 @@ export function shapeBox(params: ShapeBoxParams): MaskShapeBox {
   }
 }
 
+export interface ShapeClickBoxParams {
+  point: MaskPoint
+  radius: number
+}
+
+/**
+ * Circle or square with the brush footprint, centred on a click point.
+ */
+export function shapeClickBox(params: ShapeClickBoxParams): MaskShapeBox {
+  const { point, radius } = params
+  const diameter = Math.max(2, radius * 2)
+
+  return {
+    x: point.x - diameter / 2,
+    y: point.y - diameter / 2,
+    width: diameter,
+    height: diameter,
+  }
+}
+
 interface RasterizeShapeParams {
   mask: Uint8Array
   width: number
