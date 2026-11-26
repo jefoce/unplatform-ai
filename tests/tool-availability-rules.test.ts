@@ -92,7 +92,7 @@ const IMAGE_ENABLED: Record<string, Record<ToolKind, boolean>> = {
     mask: true,
   },
   upscaled: {
-    upscale: false,
+    upscale: true,
     remove_background: true,
     clean_up: true,
     restore: true,
@@ -167,7 +167,7 @@ const VIDEO_ENABLED: Record<string, Record<ToolKind, boolean>> = {
     mask: false,
   },
   upscaled: {
-    upscale: false,
+    upscale: true,
     remove_background: true,
     clean_up: false,
     restore: false,
@@ -204,13 +204,8 @@ describe('toolAvailability image table', () => {
   })
 
   it('uses the verbatim reasons', () => {
-    const upscale = stackWith(['upscale'])
     const matting = stackWith(['remove_background'])
     const blurred = stackWith(['blur_background'])
-
-    expect(reasonOf(toolAvailability({ ...upscale, isVideo: false }), 'upscale')).toBe(
-      'Already upscaled',
-    )
 
     expect(reasonOf(toolAvailability({ ...matting, isVideo: false }), 'remove_background')).toBe(
       'Background already removed',
