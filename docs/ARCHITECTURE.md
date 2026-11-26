@@ -433,7 +433,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_UNDO_STEPS`                 | 50                                                   | Mask region deltas kept for undo                                               |
 | `MATTING_ALPHA_THRESHOLD`         | 0.5                                                  | Alpha cut point for the hard edge mode                                         |
 | `MATTING_DYNAMIC_SIDE_PX`         | 1024                                                 | Matting input side when the model shape is symbolic                            |
-| `MASK_LIMIT` | 8 | Most masks one image version stores |
+| `MASK_LIMIT`                      | 8                                                    | Most masks one image version stores                                            |
 | `MEDIA_WIDTH_RETRY_FRAMES`        | 30                                                   | Frames the media width hook retries a zero measurement                         |
 | `MODEL_CATALOG_TTL_MS`            | 60000                                                | Model catalog cache lifetime                                                   |
 | `MODEL_LIST_MAX_PAGES`            | 20                                                   | Model list pages followed before the list is incomplete                        |
@@ -461,6 +461,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `REQUEST_RESERVE_MB`              | 1                                                    | Space kept for the JSON body and prompt                                        |
 | `RESTORE_COLOR_THUMB_PX`          | 64                                                   | Thumbnail side the colorize gray gate reads                                    |
 | `RESTORE_DENOISE_MODEL_SIDE_PX`   | 256                                                  | Fixed NAFNet SIDD input side                                                   |
+| `RESTORE_DENOISE_OVERLAP_PX`      | 16                                                   | Overlap between neighbouring denoise tiles                                     |
 | `RESTORE_FACE_DETECT_MAX_SIDE_PX` | 1280                                                 | Long side cap for face detection                                               |
 | `RESTORE_FACE_ERODE_PX`           | 8                                                    | Mask shrink radius before a face paste                                         |
 | `RESTORE_FACE_FEATHER_PX`         | 12                                                   | Mask blur radius after the face shrink                                         |
@@ -497,7 +498,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `UPLOAD_CLEANUP_MS`               | 3600000                                              | Age before stale temp files are deleted                                        |
 | `UPSCALE_TILE_OVERLAP_PX`         | 32                                                   | Overlap between neighbouring upscale tiles                                     |
 | `UPSCALE_TILE_PX`                 | 512                                                  | Upscale input tile side                                                        |
-| `UPSCALE_TOTAL_MAX` | 4 | Largest total upscale factor one version may reach |
+| `UPSCALE_TOTAL_MAX`               | 4                                                    | Largest total upscale factor one version may reach                              |
 | `ZOOM_DEFAULT`                    | 5                                                    | Default zoom step                                                              |
 | `ZOOM_MAX`                        | 5                                                    | Maximum zoom step                                                              |
 | `ZOOM_MIN`                        | 0                                                    | Minimum zoom step                                                              |

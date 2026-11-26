@@ -137,6 +137,11 @@ export const RESTORE_MODEL_SIDE_PX = 512
 export const RESTORE_DENOISE_MODEL_SIDE_PX = 256
 
 /**
+ * Overlap between neighbouring denoise tiles in pixels.
+ */
+export const RESTORE_DENOISE_OVERLAP_PX = 16
+
+/**
  * Long side cap for face detection in pixels.
  */
 export const RESTORE_FACE_DETECT_MAX_SIDE_PX = 1280

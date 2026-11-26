@@ -9,6 +9,54 @@ import { createOnnxSessionServer } from './session-server.mjs'
 const DEFAULT_IDLE_MS = 300_000
 
 /**
+ * A worker thread talks over parentPort. A forked engine process talks over
+ * the IPC channel. The role code stays the same for both.
+ */
+const isChildProcess = typeof process.send === 'function'
+
+/**
+ * @param {unknown} message
+ * @param {import('node:worker_threads').Transferable[]} [transfer]
+ */
+function postMessage(message, transfer) {
+  if (isChildProcess) {
+    if (!process.connected) {
+      process.exit(0)
+    }
+
+    try {
+      process.send?.(message)
+    } catch {
+      process.exit(0)
+    }
+
+    return
+  }
+
+  parentPort?.postMessage(message, transfer)
+}
+/**
+ * @param {(message: unknown) => void} handler
+ */
+function listen(handler) {
+  if (isChildProcess) {
+    process.on('message', handler)
+    return
+  }
+
+  parentPort?.on('message', handler)
+}
+
+function closeChannel() {
+  if (isChildProcess) {
+    process.disconnect?.()
+    return
+  }
+
+  parentPort?.close()
+}
+
+/**
  * @typedef {{ session: import('onnxruntime-node').InferenceSession, epUsed: string }} ModelSession
  */
 
@@ -141,7 +189,7 @@ export function startWorker(params) {
       dispose()
         .catch(() => {})
         .finally(() => {
-          parentPort?.close()
+          closeChannel()
         })
 
       return
@@ -149,14 +197,26 @@ export function startWorker(params) {
 
     handle(core, message)
       .then((reply) => {
-        parentPort?.postMessage(reply.result, reply.transfer)
+        postMessage({ ...reply.result, rss: process.memoryUsage().rss }, reply.transfer)
       })
       .catch((error) => {
         const code = /** @type {{ code?: string }} */ (error).code
 
-        parentPort?.postMessage({ type: 'error', id, message: messageOf(error), code })
+        postMessage({
+          type: 'error',
+          id,
+          message: messageOf(error),
+          code,
+          rss: process.memoryUsage().rss,
+        })
       })
   }
 
-  parentPort?.on('message', handleMessage)
+  listen(handleMessage)
+
+  if (isChildProcess) {
+    process.on('disconnect', () => {
+      process.exit(0)
+    })
+  }
 }

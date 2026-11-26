@@ -1,9 +1,8 @@
 import 'server-only'
 
-import { Worker } from 'node:worker_threads'
-
 import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
+import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
@@ -14,11 +13,11 @@ import { resizeRgba, type RgbaImage } from './image'
 
 export interface RestoreExecutorParams {
   modelPath: string
-  spawn?: () => Worker
+  spawn?: () => EngineWorker
 }
 
-function spawnSessionWorker(): Worker {
-  return new Worker(new URL('./session-worker.mjs', import.meta.url))
+function spawnSessionWorker(): EngineWorker {
+  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
 }
 
 function register(params: RestoreExecutorParams): string {
@@ -116,51 +115,27 @@ function withSourceAlpha(params: WithAlphaParams): RgbaImage {
 }
 
 /**
- * NAFNet SIDD has a fixed 256x256 input, so a 512 tile is resized for the pass
- * and resized back before blending.
+ * NAFNet SIDD has a fixed 256x256 input. The denoise plan pads every edge
+ * tile to that size, so the crop goes in and comes back without scaling.
  */
 export function createDenoiser(params: RestoreExecutorParams): DenoiseExecutor {
   const modelId = register(params)
 
   return {
     async runTile(crop) {
-      const isModelSize =
-        crop.width === RESTORE_DENOISE_MODEL_SIDE_PX &&
-        crop.height === RESTORE_DENOISE_MODEL_SIDE_PX
-
-      let modelCrop = crop
-
-      if (!isModelSize) {
-        modelCrop = await resizeRgba({
-          image: crop,
-          width: RESTORE_DENOISE_MODEL_SIDE_PX,
-          height: RESTORE_DENOISE_MODEL_SIDE_PX,
-        })
-      }
-
       const restored = await withModel(modelId, async (client: InferClient) => {
         const output = await client.run({
           kind: 'nafnet',
-          width: modelCrop.width,
-          height: modelCrop.height,
-          data: rgbBytes(modelCrop),
+          width: crop.width,
+          height: crop.height,
+          data: rgbBytes(crop),
           size: RESTORE_DENOISE_MODEL_SIDE_PX,
         })
 
         return toRgba(output)
       })
 
-      if (isModelSize) {
-        return withSourceAlpha({ restored, source: crop })
-      }
-
-      const resized = await resizeRgba({
-        image: restored,
-        width: crop.width,
-        height: crop.height,
-      })
-
-      return withSourceAlpha({ restored: resized, source: crop })
+      return withSourceAlpha({ restored, source: crop })
     },
   }
 }

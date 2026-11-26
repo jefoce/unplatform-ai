@@ -1,13 +1,10 @@
-import type { Worker } from 'node:worker_threads'
-
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MODEL_POOL_IDLE_MS } from '@/core/constants'
-import {
-  createModelPool,
-  type ModelPool,
-  type ModelPoolMemory,
-} from '@/server/tools/onnx/model-pool'
+import { isRecord } from '@/core/guards'
+import type { EngineWorker } from '@/server/tools/onnx/engine-process'
+import { createModelPool, type ModelPool } from '@/server/tools/onnx/model-pool'
+import type { ModelPoolMemory } from '@/server/tools/onnx/model-pool-memory'
 
 const MB = 1024 * 1024
 const HUGE = 64 * 1024 * MB
@@ -20,46 +17,52 @@ interface WorkerState {
   terminated: boolean
 }
 
-function fakeWorker(state: WorkerState): Worker {
-  const exitListeners: Array<() => void> = []
+class FakeWorker implements EngineWorker {
+  readonly pid = undefined
+  rssBytes = 0
 
-  function finish(): void {
-    state.terminated = true
+  private readonly exitListeners: Array<(code: number | null) => void> = []
+  private readonly workerState: WorkerState
 
-    for (const listener of exitListeners.splice(0)) {
-      listener()
+  constructor(state: WorkerState) {
+    this.workerState = state
+  }
+
+  unref(): void {}
+
+  onMessage(): void {}
+
+  onError(): void {}
+
+  onExit(listener: (code: number | null) => void): void {
+    this.exitListeners.push(listener)
+  }
+
+  onceExit(listener: (code: number | null) => void): void {
+    this.exitListeners.push(listener)
+  }
+
+  postMessage(message: unknown): void {
+    if (isRecord(message) && message.type === 'close') {
+      this.finish()
     }
   }
 
-  const worker = {
-    unref: () => {},
-    on: (event: string, listener: () => void) => {
-      if (event === 'exit') {
-        exitListeners.push(listener)
-      }
-
-      return worker
-    },
-    once: (event: string, listener: () => void) => {
-      if (event === 'exit') {
-        exitListeners.push(listener)
-      }
-
-      return worker
-    },
-    postMessage: (message: { type?: string }) => {
-      if (message.type === 'close') {
-        finish()
-      }
-    },
-    terminate: async () => {
-      finish()
-
-      return 0
-    },
+  async terminate(): Promise<void> {
+    this.finish()
   }
 
-  return worker as unknown as Worker
+  private finish(): void {
+    this.workerState.terminated = true
+
+    for (const listener of this.exitListeners.splice(0)) {
+      listener(null)
+    }
+  }
+}
+
+function fakeWorker(state: WorkerState): EngineWorker {
+  return new FakeWorker(state)
 }
 
 interface RegisterParams {
@@ -218,13 +221,16 @@ describe('model pool memory floor', () => {
     expect(again.worker).not.toBe(warmEntry.worker)
   })
 
-  it('refuses when the floor still does not fit after every eviction', async () => {
+  it('refuses when the machine has less total memory than the floor', async () => {
     const states: WorkerState[] = []
     let free = HUGE
 
     const pool = createModelPool({
       freeMemory: () => {
         return free
+      },
+      totalMemory: () => {
+        return 2048 * MB
       },
       modelMemory: () => {
         return memoryOf(4096, 500)
@@ -244,5 +250,38 @@ describe('model pool memory floor', () => {
     )
 
     expect(pool.stats().loaded).toBe(0)
+  })
+
+  it('runs with a warning when available memory is low but total memory fits', async () => {
+    const states: WorkerState[] = []
+    let free = HUGE
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const pool = createModelPool({
+      freeMemory: () => {
+        return free
+      },
+      totalMemory: () => {
+        return HUGE
+      },
+      modelMemory: () => {
+        return memoryOf(4096, 500)
+      },
+    })
+
+    const warm = register({ pool, modelId: 'warm', states })
+    const cold = register({ pool, modelId: 'cold', states })
+
+    await pool.acquire(warm)
+    pool.release(warm)
+
+    free = 3000 * MB
+
+    await pool.acquire(cold)
+
+    expect(pool.stats().loaded).toBe(1)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('running anyway'))
+
+    warn.mockRestore()
   })
 })

@@ -1,7 +1,6 @@
 import 'server-only'
 
-import { Worker } from 'node:worker_threads'
-
+import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
@@ -18,11 +17,11 @@ export interface DepthExecutorParams {
   resample: number
   mean: readonly number[]
   std: readonly number[]
-  spawn?: () => Worker
+  spawn?: () => EngineWorker
 }
 
-function spawnSessionWorker(): Worker {
-  return new Worker(new URL('./session-worker.mjs', import.meta.url))
+function spawnSessionWorker(): EngineWorker {
+  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
 }
 
 export function createDepthExecutor(params: DepthExecutorParams): DepthExecutor {

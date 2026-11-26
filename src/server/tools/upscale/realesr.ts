@@ -1,7 +1,5 @@
 import 'server-only'
 
-import { Worker } from 'node:worker_threads'
-
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
@@ -9,6 +7,7 @@ import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 
+import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { TileExecutor } from './engine'
 
@@ -49,7 +48,7 @@ interface PendingCall {
 }
 
 interface SessionState {
-  worker: Worker | null
+  worker: EngineWorker | null
   pending: Map<number, PendingCall>
   nextId: number
 }
@@ -61,7 +60,7 @@ interface SessionClient {
 
 export interface RealEsrParams {
   modelPath: string
-  spawn?: () => Worker
+  spawn?: () => EngineWorker
 }
 
 export class ModelMissingError extends CoreModelMissingError {
@@ -94,8 +93,8 @@ function takePending(state: SessionState, id: number | null): PendingCall | unde
   return pending
 }
 
-function spawnSessionWorker(): Worker {
-  return new Worker(new URL('./session-worker.mjs', import.meta.url))
+function spawnSessionWorker(): EngineWorker {
+  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
 }
 
 function failAll(state: SessionState, error: Error): void {
@@ -133,11 +132,11 @@ function resolveReply(state: SessionState, reply: SessionReply): void {
 
 interface EnsureWorkerParams {
   state: SessionState
-  spawn: () => Worker
+  spawn: () => EngineWorker
   handleMessage: (raw: unknown) => void
 }
 
-function ensureWorker(params: EnsureWorkerParams): Worker {
+function ensureWorker(params: EnsureWorkerParams): EngineWorker {
   const { state, spawn, handleMessage } = params
 
   if (!isNil(state.worker)) {
@@ -147,13 +146,13 @@ function ensureWorker(params: EnsureWorkerParams): Worker {
   const worker = spawn()
 
   worker.unref()
-  worker.on('message', handleMessage)
+  worker.onMessage(handleMessage)
 
-  worker.on('error', (error) => {
+  worker.onError((error) => {
     failAll(state, toError(error))
   })
 
-  worker.on('exit', (code) => {
+  worker.onExit((code) => {
     failAll(state, new Error(`The upscale worker exited with code ${code}`))
   })
 
@@ -162,7 +161,7 @@ function ensureWorker(params: EnsureWorkerParams): Worker {
   return worker
 }
 
-function createSessionClient(spawn: () => Worker, modelPath: string): SessionClient {
+function createSessionClient(spawn: () => EngineWorker, modelPath: string): SessionClient {
   const state: SessionState = { worker: null, pending: new Map(), nextId: 0 }
 
   function handleMessage(raw: unknown): void {
@@ -177,7 +176,7 @@ function createSessionClient(spawn: () => Worker, modelPath: string): SessionCli
     resolveReply(state, parsed.data)
   }
 
-  function openWorker(): Worker {
+  function openWorker(): EngineWorker {
     return ensureWorker({ state, spawn, handleMessage })
   }
 

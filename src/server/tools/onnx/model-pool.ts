@@ -1,16 +1,19 @@
 import 'server-only'
 
-import os from 'node:os'
 import path from 'node:path'
-import type { Worker } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
 
-import { MODEL_POOL_IDLE_MS, MODEL_POOL_MAX } from '@/core/constants'
-import { LowMemoryError } from '@/core/tools/tool-types'
+import { MODEL_POOL_IDLE_MS } from '@/core/constants'
 
-import { findBuiltinModel } from '../../models/manifest'
+import type { EngineWorker } from './engine-process'
 import type { InferClient } from './infer-client'
+import {
+  DEFAULT_OPTIONS,
+  makeRoom,
+  type ModelPoolOptions,
+  unloadAboveCap,
+} from './model-pool-memory'
 import { clearIdle, evict } from './worker-lifecycle'
 
 const MB = 1024 * 1024
@@ -19,7 +22,7 @@ const MB = 1024 * 1024
  * One loaded ONNX model. The pool keeps at most MODEL_POOL_MAX entries.
  */
 interface ModelPoolEntry<TClient = InferClient> {
-  worker: Worker
+  worker: EngineWorker
   client: TClient
   lastUsedAt: number
   estimatedMb: number
@@ -30,6 +33,7 @@ interface ModelPoolStats {
   loaded: number
   busy: number
   estimatedMb: number
+  childRssMb: number
 }
 
 /**
@@ -39,8 +43,8 @@ interface ModelPoolStats {
 interface ModelPoolSpec<TClient = InferClient> {
   tool: string
   modelPath: string
-  spawn: () => Worker
-  createClient: (spawn: () => Worker) => TClient
+  spawn: () => EngineWorker
+  createClient: (spawn: () => EngineWorker) => TClient
 }
 
 export interface ModelPool {
@@ -49,19 +53,6 @@ export interface ModelPool {
   release(modelId: string): void
   stats(): ModelPoolStats
   close(): void
-}
-
-/**
- * Memory a model needs before the pool opens it.
- */
-export interface ModelPoolMemory {
-  minFreeMemoryMb: number
-  estimatedMb: number
-}
-
-export interface ModelPoolOptions {
-  freeMemory: () => number
-  modelMemory: (modelId: string) => ModelPoolMemory
 }
 
 /**
@@ -74,7 +65,7 @@ function modelIdFromPath(modelPath: string): string {
 interface LoadedModel {
   modelId: string
   tool: string
-  worker: Worker
+  worker: EngineWorker
   client: unknown
   lastUsedAt: number
   estimatedMb: number
@@ -89,99 +80,10 @@ interface LoadParams {
   loaded: Map<string, LoadedModel>
 }
 
-function modelMemoryFromManifest(modelId: string): ModelPoolMemory {
-  const model = findBuiltinModel(modelId)
-
-  return {
-    minFreeMemoryMb: model?.minFreeMemoryMb ?? 0,
-    estimatedMb: Math.ceil((model?.archiveBytes ?? 0) / MB),
-  }
-}
-
-let freeMemoryProbe: () => number = os.freemem
-
-/**
- * Replaces the live free-memory probe. Tests inject a fixed value so the
- * suite does not race the real machine memory.
- */
-export function setFreeMemoryProbe(probe: () => number): void {
-  freeMemoryProbe = probe
-}
-
-const DEFAULT_OPTIONS: ModelPoolOptions = {
-  freeMemory: () => {
-    return freeMemoryProbe()
-  },
-  modelMemory: modelMemoryFromManifest,
-}
-
-function oldestIdle(loaded: Map<string, LoadedModel>): LoadedModel | null {
-  let oldest: LoadedModel | null = null
-
-  for (const entry of loaded.values()) {
-    if (entry.busy) {
-      continue
-    }
-
-    if (isNil(oldest) || entry.lastUsedAt < oldest.lastUsedAt) {
-      oldest = entry
-    }
-  }
-
-  return oldest
-}
-
-/**
- * Evicts the LRU idle model first, then models until the memory floor fits.
- * A busy model is never evicted.
- */
-async function makeRoom(params: LoadParams, options: ModelPoolOptions): Promise<void> {
+async function loadModel(params: LoadParams, options: ModelPoolOptions): Promise<LoadedModel> {
   const { modelId, spec, loaded } = params
 
-  while (loaded.size >= MODEL_POOL_MAX) {
-    const victim = oldestIdle(loaded)
-
-    if (isNil(victim)) {
-      throw new Error(`The ${spec.tool} model pool is full and every model is busy`)
-    }
-
-    await evict(victim, loaded)
-  }
-
-  const required = options.modelMemory(modelId).minFreeMemoryMb * MB
-  let free = options.freeMemory()
-
-  while (free < required) {
-    const victim = oldestIdle(loaded)
-
-    if (isNil(victim)) {
-      throw new LowMemoryError({
-        requiredMb: Math.round(required / MB),
-        availableMb: Math.round(free / MB),
-        totalMb: Math.round(os.totalmem() / MB),
-      })
-    }
-
-    free += victim.estimatedMb * MB
-    await evict(victim, loaded)
-  }
-}
-
-/**
- * Drops idle models while the pool holds more than the cap.
- */
-async function unloadAboveCap(loaded: Map<string, LoadedModel>): Promise<void> {
-  let victim = oldestIdle(loaded)
-
-  while (loaded.size > MODEL_POOL_MAX && !isNil(victim)) {
-    await evict(victim, loaded)
-    victim = oldestIdle(loaded)
-  }
-}
-
-function loadModel(params: LoadParams, options: ModelPoolOptions): LoadedModel {
-  const { modelId, spec, loaded } = params
-
+  const memory = await options.modelMemory(modelId)
   const worker = spec.spawn()
 
   worker.unref()
@@ -196,13 +98,13 @@ function loadModel(params: LoadParams, options: ModelPoolOptions): LoadedModel {
     worker,
     client,
     lastUsedAt: Date.now(),
-    estimatedMb: options.modelMemory(modelId).estimatedMb,
+    estimatedMb: memory.estimatedMb,
     busy: false,
     exited: false,
     idleTimer: null,
   }
 
-  worker.on('exit', () => {
+  worker.onExit(() => {
     entry.exited = true
 
     if (loaded.get(modelId) === entry) {
@@ -216,10 +118,49 @@ function loadModel(params: LoadParams, options: ModelPoolOptions): LoadedModel {
   return entry
 }
 
+function poolStats(loaded: Map<string, LoadedModel>): ModelPoolStats {
+  let busy = 0
+  let estimatedMb = 0
+  let childRssMb = 0
+
+  for (const entry of loaded.values()) {
+    if (entry.busy) {
+      busy += 1
+    }
+
+    estimatedMb += entry.estimatedMb
+    childRssMb += Math.round(entry.worker.rssBytes / MB)
+  }
+
+  return { loaded: loaded.size, busy, estimatedMb, childRssMb }
+}
+
+function closePool(loaded: Map<string, LoadedModel>): void {
+  for (const entry of [...loaded.values()]) {
+    clearIdle(entry)
+    loaded.delete(entry.modelId)
+    void entry.worker.terminate()
+  }
+}
+
 export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): ModelPool {
   const specs = new Map<string, ModelPoolSpec<unknown>>()
   const loaded = new Map<string, LoadedModel>()
   const loading = new Map<string, Promise<LoadedModel>>()
+
+  // One gate around making room plus loading, so parallel acquires cannot both pass the cap.
+  let loadGate: Promise<void> = Promise.resolve()
+
+  function withLoadLock<T>(task: () => Promise<T>): Promise<T> {
+    const result = loadGate.then(task, task)
+
+    loadGate = result.then(
+      () => {},
+      () => {},
+    )
+
+    return result
+  }
 
   function register<TClient>(spec: ModelPoolSpec<TClient>): string {
     const modelId = modelIdFromPath(spec.modelPath)
@@ -252,11 +193,11 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     let pending = loading.get(modelId)
 
     if (isNil(pending)) {
-      const task = (async () => {
-        await makeRoom({ modelId, spec, loaded }, options)
+      const task = withLoadLock(async () => {
+        await makeRoom({ modelId, tool: spec.tool, loaded }, options)
 
         return loadModel({ modelId, spec, loaded }, options)
-      })()
+      })
 
       pending = task
       loading.set(modelId, task)
@@ -302,24 +243,11 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
   }
 
   function stats(): ModelPoolStats {
-    let busy = 0
-    let estimatedMb = 0
-
-    for (const entry of loaded.values()) {
-      if (entry.busy) {
-        busy += 1
-      }
-
-      estimatedMb += entry.estimatedMb
-    }
-
-    return { loaded: loaded.size, busy, estimatedMb }
+    return poolStats(loaded)
   }
 
   function close(): void {
-    for (const entry of [...loaded.values()]) {
-      void evict(entry, loaded)
-    }
+    closePool(loaded)
   }
 
   return { register, acquire, release, stats, close }

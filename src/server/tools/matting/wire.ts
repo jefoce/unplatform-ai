@@ -1,9 +1,9 @@
 import 'server-only'
 
-import type { Worker } from 'node:worker_threads'
-
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
+
+import type { EngineWorker } from '../onnx/engine-process'
 
 const SessionResultSchema = z.object({
   type: z.literal('result'),
@@ -64,11 +64,11 @@ function toError(value: unknown): Error {
 }
 
 export function createWorkerChannel(
-  spawn: () => Worker,
+  spawn: () => EngineWorker,
   onReply: (reply: SessionReply) => void,
 ): SessionChannel {
   const pending = new Map<number, PendingReply>()
-  let worker: Worker | null = null
+  let worker: EngineWorker | null = null
   let nextId = 1
 
   function failAll(error: Error): void {
@@ -107,7 +107,7 @@ export function createWorkerChannel(
     request.resolve(reply)
   }
 
-  function ensureWorker(): Worker {
+  function ensureWorker(): EngineWorker {
     if (!isNil(worker)) {
       return worker
     }
@@ -115,13 +115,13 @@ export function createWorkerChannel(
     const created = spawn()
 
     created.unref()
-    created.on('message', handleMessage)
+    created.onMessage(handleMessage)
 
-    created.on('error', (error) => {
+    created.onError((error) => {
       failAll(toError(error))
     })
 
-    created.on('exit', (code) => {
+    created.onExit((code) => {
       failAll(new Error(`The matting worker exited with code ${code}`))
     })
 

@@ -1,12 +1,11 @@
 import 'server-only'
 
-import { type Transferable, Worker } from 'node:worker_threads'
-
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 
+import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 
 const EmbeddingReplySchema = z.object({
@@ -80,7 +79,7 @@ export interface Sam2DecodeParams {
 export interface Sam2ClientParams {
   encoderPath: string
   decoderPath: string
-  spawn?: () => Worker
+  spawn?: () => EngineWorker
 }
 
 export interface Sam2Client {
@@ -148,9 +147,9 @@ function parseMask(reply: SessionReply): Sam2Mask {
   return { width, height, score: reply.score, logits }
 }
 
-type SendRequest = (message: RequestMessage, transfer: Transferable[]) => Promise<SessionReply>
+type SendRequest = (message: RequestMessage, transfer: ArrayBuffer[]) => Promise<SessionReply>
 
-function trackWorker(worker: Worker): SendRequest {
+function trackWorker(worker: EngineWorker): SendRequest {
   const pending = new Map<number, PendingReply>()
   let nextId = 1
 
@@ -162,7 +161,7 @@ function trackWorker(worker: Worker): SendRequest {
     pending.clear()
   }
 
-  function request(message: RequestMessage, transfer: Transferable[]): Promise<SessionReply> {
+  function request(message: RequestMessage, transfer: ArrayBuffer[]): Promise<SessionReply> {
     const id = nextId
 
     nextId += 1
@@ -173,7 +172,7 @@ function trackWorker(worker: Worker): SendRequest {
     })
   }
 
-  worker.on('message', (message: unknown) => {
+  worker.onMessage((message) => {
     const parsed = ReplySchema.safeParse(message)
 
     if (!parsed.success) {
@@ -200,19 +199,19 @@ function trackWorker(worker: Worker): SendRequest {
     waiter.resolve(reply)
   })
 
-  worker.on('error', (error: Error) => {
+  worker.onError((error) => {
     rejectAll(error)
   })
 
-  worker.on('exit', (code) => {
+  worker.onExit((code) => {
     rejectAll(new Error(`Segmentation worker exited with code ${code}`))
   })
 
   return request
 }
 
-function defaultWorker(): Worker {
-  return new Worker(new URL('./session-worker.mjs', import.meta.url))
+function defaultWorker(): EngineWorker {
+  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
 }
 
 export function createSam2Client(params: Sam2ClientParams): Sam2Client {

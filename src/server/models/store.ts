@@ -6,6 +6,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { isNonEmptyString } from '@/core/guards'
 import type { BuiltinModel } from '@/core/models/model-schema'
 
 import { commitFile } from '../fs/atomic-file'
@@ -21,8 +22,21 @@ const InstalledMarkerSchema = z.object({
 
 export type InstalledMarker = z.infer<typeof InstalledMarkerSchema>
 
+/**
+ * Root of the installed model folders. The smoke run points it at a reduced set.
+ */
+export function modelsRoot(): string {
+  const override = process.env.UNPLATFORM_MODELS_DIR?.trim()
+
+  if (isNonEmptyString(override)) {
+    return override
+  }
+
+  return MODELS_DIR
+}
+
 export function modelDir(model: BuiltinModel): string {
-  return path.join(MODELS_DIR, model.id)
+  return path.join(modelsRoot(), model.id)
 }
 
 export function modelMarkerPath(model: BuiltinModel): string {
@@ -30,7 +44,7 @@ export function modelMarkerPath(model: BuiltinModel): string {
 }
 
 export function modelPartPath(model: BuiltinModel): string {
-  return path.join(MODELS_DIR, `${model.id}.tar.zst.part`)
+  return path.join(modelsRoot(), `${model.id}.tar.zst.part`)
 }
 
 export function totalModelBytes(model: BuiltinModel): number {
@@ -38,17 +52,23 @@ export function totalModelBytes(model: BuiltinModel): number {
 }
 
 export async function ensureModelsDir(): Promise<void> {
-  await fs.mkdir(MODELS_DIR, { recursive: true, mode: 0o700 })
+  await fs.mkdir(modelsRoot(), { recursive: true, mode: 0o700 })
 }
 
 export async function readInstalledMarker(model: BuiltinModel): Promise<InstalledMarker | null> {
-  const raw = await fs.readFile(modelMarkerPath(model), 'utf8').catch((error: unknown) => {
-    if (isMissing(error)) {
-      return null
-    }
+  return readMarkerAt(modelDir(model))
+}
 
-    throw error
-  })
+export async function readMarkerAt(dir: string): Promise<InstalledMarker | null> {
+  const raw = await fs
+    .readFile(path.join(dir, '.installed.json'), 'utf8')
+    .catch((error: unknown) => {
+      if (isMissing(error)) {
+        return null
+      }
+
+      throw error
+    })
 
   if (isNil(raw)) {
     return null
@@ -84,7 +104,7 @@ export async function modelBytesOnDisk(model: BuiltinModel): Promise<number> {
     return part
   }
 
-  return directoryBytes(modelDir(model))
+  return folderBytes(modelDir(model))
 }
 
 interface WriteInstalledMarkerParams {
@@ -195,7 +215,7 @@ export async function unlinkIfPresent(file: string): Promise<void> {
   })
 }
 
-async function directoryBytes(dir: string): Promise<number> {
+export async function folderBytes(dir: string): Promise<number> {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
     return []
   })
@@ -210,7 +230,7 @@ async function directoryBytes(dir: string): Promise<number> {
     const full = path.join(dir, entry.name)
 
     if (entry.isDirectory()) {
-      bytes += await directoryBytes(full)
+      bytes += await folderBytes(full)
       continue
     }
 
@@ -258,7 +278,7 @@ export async function removeTree(dir: string): Promise<void> {
 }
 
 function assertInsideModels(dir: string): void {
-  const relative = path.relative(MODELS_DIR, dir)
+  const relative = path.relative(modelsRoot(), dir)
 
   if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
     throw new ModelError('file', 'Model path left the models folder')
