@@ -41,7 +41,7 @@ Prices come live from OpenRouter.
 
 ## Install
 
-Download the file for your computer from the [Releases page](https://github.com/jefoce/unplatform-ai/releases/latest). On macOS, the download is about 34 MiB, and the app takes about 184 MiB after the first launch.
+Download the file for your computer from the [Releases page](https://github.com/jefoce/unplatform-ai/releases/latest). On macOS, the download is about 43.4 MiB, and the app takes about 184 MiB after the first launch.
 
 ### macOS
 
