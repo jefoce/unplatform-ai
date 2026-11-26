@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import type { GridItem } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
-import { mediaDragJson, type MediaDragPayload, setMediaDrag } from '@/core/media/drag-payload'
+import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
 import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/features/media-picker/tiles/tile-classes'
 import { openPreview, type PreviewItem } from '@/features/preview/preview-store'
 import { cn } from '@/lib/cn'
+import { setMediaDrag } from '@/lib/media-drag'
 import { Tooltip } from '@/ui/Tooltip'
 
 import {

@@ -3,10 +3,11 @@
 import { type DragEvent, useId } from 'react'
 import { isNil } from 'lodash-es'
 
-import { mediaDragJson, type MediaDragPayload, setMediaDrag } from '@/core/media/drag-payload'
+import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
+import { setMediaDrag } from '@/lib/media-drag'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { MediaTileAudio } from './MediaTileAudio'

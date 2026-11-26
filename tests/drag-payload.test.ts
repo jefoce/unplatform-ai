@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { currentMediaDragPayload, MEDIA_DRAG_TYPE, setMediaDrag } from '@/core/media/drag-payload'
+import { MEDIA_DRAG_TYPE } from '@/core/media/drag-payload'
+import { currentMediaDragPayload, setMediaDrag } from '@/lib/media-drag'
 
 function fakeTransfer(): DataTransfer {
   return { setData: vi.fn(), effectAllowed: 'none' } as unknown as DataTransfer

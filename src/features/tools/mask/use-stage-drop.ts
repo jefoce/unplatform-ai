@@ -3,8 +3,9 @@
 import { type DragEvent, type RefObject, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { currentMediaDragPayload, readMediaDrag } from '@/core/media/drag-payload'
+import { readMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { currentMediaDragPayload } from '@/lib/media-drag'
 import { toastError } from '@/lib/notify'
 
 import { allowMediaDrop } from './drag-drop'

@@ -3,10 +3,10 @@
 import { X } from 'lucide-react'
 import type { DragEvent } from 'react'
 
-import { setMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
+import { setMediaDrag } from '@/lib/media-drag'
 import { RetryImage } from '@/ui/RetryImage'
 
 export interface MaskRefRow {
