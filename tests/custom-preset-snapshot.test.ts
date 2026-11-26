@@ -11,6 +11,8 @@ import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { GenerationInput, GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 
+import { STUB_IMAGE_PRICE } from './helpers/image-price'
+
 const ENDPOINT: CustomEndpoint = {
   id: 'ep-snap',
   label: 'Snapshot',
@@ -206,7 +208,7 @@ describe('custom record preset snapshot', () => {
     const record = await createImage({
       preset,
       input: imageInput(preset),
-      price: { estimatedUsd: 0, priceSource: 'fallback' },
+      price: STUB_IMAGE_PRICE,
     })
 
     expect(record.presetSnapshot).toMatchObject({
@@ -264,7 +266,7 @@ describe('custom create endpoint health', () => {
       createImage({
         preset,
         input: imageInput(preset),
-        price: { estimatedUsd: 0, priceSource: 'fallback' },
+        price: STUB_IMAGE_PRICE,
       }),
     ).rejects.toMatchObject({ status: 400, message: 'ComfyUI is not reachable.' })
 
