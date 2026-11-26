@@ -103,7 +103,13 @@ export function PreviewBody(props: PreviewBodyProps) {
   return (
     <ZoomLayer resetKey={item.id} stateKey={previewZoomKey(item.id)} aspect={aspect}>
       <MediaBox aspect={aspect}>
-        <MediaImage src={src} alt={item.originalName} fit="contain" onLoad={handleImageLoad} />
+        <MediaImage
+          src={src}
+          alt={item.originalName}
+          fit="contain"
+          previewSrc={thumbUrl({ ref, w: 960 })}
+          onLoad={handleImageLoad}
+        />
       </MediaBox>
     </ZoomLayer>
   )

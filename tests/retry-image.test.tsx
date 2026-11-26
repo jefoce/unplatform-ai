@@ -72,6 +72,27 @@ describe('RetryImage', () => {
     expect(imageOf(container).style.opacity).toBe('')
   })
 
+  it('drops the cover once the image loads', () => {
+    const { container } = render(<RetryImage src="/api/thumbs/cover-drop?w=32" alt="" />)
+
+    fireEvent.load(imageOf(container))
+
+    expect(container.querySelector('[data-media-placeholder="image"]')).toBeNull()
+  })
+
+  it('paints a cached URL at once when it mounts again', () => {
+    const src = '/api/thumbs/cached?w=64'
+    const first = render(<RetryImage src={src} alt="" />)
+
+    fireEvent.load(imageOf(first.container))
+    first.unmount()
+
+    const second = render(<RetryImage src={src} alt="" />)
+
+    expect(second.container.querySelector('[data-media-placeholder="image"]')).toBeNull()
+    expect(imageOf(second.container).style.opacity).toBe('')
+  })
+
   it('resets the retry after a source change', () => {
     const { container, rerender } = render(<RetryImage src="/first.jpg" alt="" />)
 

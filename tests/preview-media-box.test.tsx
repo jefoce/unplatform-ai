@@ -97,12 +97,13 @@ describe('preview image box', () => {
     expect(boxOf(container).style.aspectRatio).toBe(ratioOf(640, 480))
   })
 
-  it('fades the full image in after it loads, with no thumb', () => {
+  it('shows the cached thumb while the full image loads', () => {
     const item = upload('faded', 'image')
     const { container } = render(<PreviewBody item={item} playerId="preview:faded" />)
     const image = imageOf(container)
+    const thumb = container.querySelector('img[aria-hidden="true"]')
 
-    expect(container.querySelector('img[aria-hidden="true"]')).toBeNull()
+    expect(thumb?.getAttribute('src')).toBe('/api/thumbs/uploads/faded?w=960')
     expect(image.getAttribute('decoding')).toBe('async')
     expect(image.style.opacity).toBe('0')
 

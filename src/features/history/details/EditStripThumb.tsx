@@ -3,9 +3,8 @@
 import { isOneOf } from '@/core/guards'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { thumbUrl } from '@/lib/api/media-urls'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
-
-import { AlphaChecker } from '../list/AlphaChecker'
 
 const MASK_RESULT_LABELS = ['Mask edit', 'Remove background'] as const
 

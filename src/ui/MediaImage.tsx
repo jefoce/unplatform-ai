@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, type SyntheticEvent, useEffect, useRef } from 'react'
+import { type CSSProperties, type SyntheticEvent, useLayoutEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
@@ -14,6 +14,7 @@ interface MediaImageProps {
   src: string
   alt: string
   fit: ImageFit
+  previewSrc?: string
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void
 }
 
@@ -23,20 +24,15 @@ const FIT_CLASSES = {
 } satisfies Record<ImageFit, string>
 
 /**
- * Full image over a neutral cover, faded in once the browser loads it.
+ * Full image over the cached thumb or a neutral cover, faded in once it loads.
  */
 export function MediaImage(props: MediaImageProps) {
-  const { src, alt, fit } = props
+  const { src, alt, fit, previewSrc } = props
   const { imageSrc, isLoaded, isFailed, handleLoad, handleError } = useImageSource(src)
   const imageRef = useRef<HTMLImageElement>(null)
   const fitClass = FIT_CLASSES[fit]
-  let fade: CSSProperties | undefined
 
-  if (!isLoaded) {
-    fade = { opacity: 0 }
-  }
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     const image = imageRef.current
 
     if (isLoaded || isNil(image) || !image.complete || image.naturalWidth === 0) {
@@ -55,9 +51,28 @@ export function MediaImage(props: MediaImageProps) {
     props.onLoad?.(event)
   }
 
+  let fade: CSSProperties | undefined
+
+  if (!isLoaded) {
+    fade = { opacity: 0 }
+  }
+
   return (
     <>
-      <MediaPlaceholder kind="image" isFailed={false} />
+      {!isLoaded && isNil(previewSrc) && <MediaPlaceholder kind="image" isFailed={false} />}
+      {!isLoaded && !isNil(previewSrc) && (
+        // eslint-disable-next-line @next/next/no-img-element -- cached thumb shown while the original loads
+        <img
+          src={previewSrc}
+          alt=""
+          aria-hidden
+          draggable={false}
+          className={cn(
+            'pointer-events-none absolute inset-0 size-full rounded-[inherit]',
+            fitClass,
+          )}
+        />
+      )}
       {/* eslint-disable-next-line @next/next/no-img-element -- full original, not a thumb */}
       <img
         ref={imageRef}
