@@ -9,6 +9,7 @@ import { isNil } from 'lodash-es'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
 import { combineMasks } from '@/core/tools/mask/masks'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { type MaskApplyToolInput, MaskApplyToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -169,7 +170,7 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
     record,
     fromVersionId: record.fromVersionId ?? null,
     kind: 'image',
-    action: 'Mask',
+    action: TOOL_CATALOG.mask.verb,
   })
 
   const size = { width: source.width, height: source.height }
@@ -186,7 +187,7 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
     source,
     mask,
     alpha: mask,
-    label: 'Mask edit',
+    label: TOOL_CATALOG.mask.label,
     ...size,
   })
 

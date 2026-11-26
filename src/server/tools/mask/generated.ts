@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { appendEditVersion } from '../../edits/append-version'
 import {
@@ -135,7 +136,7 @@ export async function appendMaskResultVersion(
       height: upload.height,
       hasAlpha: true,
       masks: visible.maskRefs,
-      label: 'Mask edit',
+      label: TOOL_CATALOG.mask.label,
       createdAt: new Date().toISOString(),
       status: 'completed',
     },

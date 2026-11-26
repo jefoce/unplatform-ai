@@ -10,6 +10,7 @@ import { isOneOf } from '@/core/guards'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
 import { CLEAN_UP_ENGINES, type CleanUpRequest } from '@/core/tools/clean-up'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { CleanUpToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -74,7 +75,7 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
     record: { source: { recordKind: 'image', recordId: request.recordId } },
     fromVersionId: request.fromVersionId ?? null,
     kind: 'image',
-    action: 'Clean up',
+    action: TOOL_CATALOG.clean_up.verb,
   })
 
   const maskPng = decodeMaskDataUrl(request.mask)
@@ -113,7 +114,7 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
       height: result.height,
       hasAlpha: result.hasAlpha,
       masks: [],
-      label: 'Clean up',
+      label: TOOL_CATALOG.clean_up.label,
       createdAt: new Date().toISOString(),
       status: 'completed',
     },
