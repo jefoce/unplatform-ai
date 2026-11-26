@@ -33,6 +33,10 @@ function detailOf(model: ModelInstallView | undefined): string {
     return 'Not installed'
   }
 
+  if (model.state !== 'installed') {
+    return `Download ${formatBytes(model.totalBytes)}`
+  }
+
   return formatBytes(model.bytesOnDisk)
 }
 
@@ -43,7 +47,7 @@ export function RestoreRow(props: RestoreRowProps) {
   const { rowKind, row, model, reason, isSelected, isDisabled } = props
 
   const description = reason ?? row.description
-  const isDownloadable = isNil(model) && !props.isDownloading
+  const isDownloadable = (isNil(model) || model.state !== 'installed') && !props.isDownloading
 
   const handleSelect = () => {
     props.onSelect(rowKind)

@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import type { PixelSize } from '@/core/media/geometry'
-import type { ModelInstallView } from '@/core/models/model-types'
 import { RESTORE_KINDS } from '@/core/tools/restore'
 import { readLocal, writeLocal } from '@/lib/local-store'
 
@@ -13,7 +12,7 @@ import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
 import { isGrayPixels } from './restore/color-gate'
 import { RestoreCustomRows } from './restore-custom-rows'
-import { RESTORE_ROWS, type RestoreKind, RestoreRows } from './restore-rows'
+import { type RestoreKind, RestoreRows } from './restore-rows'
 import { sizeOf } from './tool-item-meta'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
@@ -66,16 +65,6 @@ function resultLabelFor(size: PixelSize | null): string {
   return `${String(size.width)} × ${String(size.height)}`
 }
 
-function visibleKindsOf(models: ModelInstallView[]): RestoreKind[] {
-  const isDenoiseInstalled = models.some((entry) => {
-    return entry.id === RESTORE_ROWS.denoise.modelId && entry.state === 'installed'
-  })
-
-  return RESTORE_KINDS.filter((rowKind) => {
-    return rowKind !== 'denoise' || isDenoiseInstalled
-  })
-}
-
 /**
  * One Restore row per engine, each with a title and one-line description.
  */
@@ -102,8 +91,7 @@ export function RestorePanel(props: ToolPanelProps) {
   const [hasColor, setHasColor] = useState(false)
   const models = useBuiltinModels()
 
-  const visibleKinds = visibleKindsOf(models)
-
+  const visibleKinds = RESTORE_KINDS
   const isKindVisible = visibleKinds.includes(kind)
   const selectedKind = isKindVisible ? kind : 'faces'
 

@@ -43,7 +43,7 @@ function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
 }
 
 interface RestoreRowsProps {
-  kinds: RestoreKind[]
+  kinds: readonly RestoreKind[]
   models: ModelInstallView[]
   selectedKind: RestoreKind
   hasCustomSelection: boolean
