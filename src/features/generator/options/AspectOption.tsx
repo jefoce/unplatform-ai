@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 
 import { aspectAllowed } from '@/core/media/output-size'
 import type { AspectChoice, VideoPreset } from '@/core/presets/video/types'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { cn } from '@/lib/cn'
 import { PopoverClose } from '@/ui/Popover'
 import { RatioIcon } from '@/ui/RatioIcon'
@@ -29,15 +30,9 @@ function unavailableFor(option: AspectChoice, preset: VideoPreset): string[] {
   })
 }
 
-function aspectLabel(option: AspectChoice): string {
-  if (option === 'auto') {
-    return 'Auto'
-  }
-
-  return option
-}
-
-/** One aspect choice with its price availability and tooltip. */
+/**
+ * One aspect choice with its price availability and tooltip.
+ */
 export function AspectOption(props: AspectOptionProps) {
   const { option, selected, preset, resolution } = props
   const isAllowed = option === 'auto' || aspectAllowed({ preset, resolution, aspect: option })

@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 
-import type { UploadsById } from '@/core/api/uploads'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { REFERENCE_ONLY_IMAGES, referenceBlockReason } from '@/features/generator/reference-rules'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
@@ -13,6 +12,7 @@ import {
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
@@ -30,10 +30,8 @@ function getReferenceIds(): string[] {
   return useImageGeneratorStore.getState().references
 }
 
-function useUploadsById(): UploadsById {
-  return useImageGeneratorStore((state) => {
-    return state.uploadsById
-  })
+const usePickerUploadsById = () => {
+  return useUploadsById(useImageGeneratorStore)
 }
 
 export function imageCanAdd(item: PickerCandidate): string | null {
@@ -192,7 +190,7 @@ export function openReferencePicker(): void {
       kind: 'toggle',
       useSelectedIds: useReferenceIds,
       getSelectedIds: getReferenceIds,
-      useUploadsById,
+      useUploadsById: usePickerUploadsById,
       canAdd: imageCanAdd,
       onToggle: toggleReference,
       onAdd: addReference,

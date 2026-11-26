@@ -11,6 +11,7 @@ import type {
   ImageOption,
   ImagePreset,
 } from '@/core/presets/image/types'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { OptionPopover } from '@/ui/OptionPopover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
@@ -37,14 +38,6 @@ function labelsOf<T extends string>(
 
     return labels
   }, {})
-}
-
-function aspectLabel(value: ImageAspectChoice): string {
-  if (value === 'auto') {
-    return 'Auto'
-  }
-
-  return value
 }
 
 function aspectIcon(value: ImageAspectChoice): ReactNode {

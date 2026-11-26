@@ -2,7 +2,6 @@
 
 import { isNil } from 'lodash-es'
 
-import type { UploadsById } from '@/core/api/uploads'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { REFERENCE_ONLY_IMAGES, referenceBlockReason } from '@/features/generator/reference-rules'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
@@ -13,6 +12,7 @@ import {
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
@@ -55,10 +55,8 @@ function getMaskRefIds(): string[] {
   return maskRefIdsOf(useImageGeneratorStore.getState().maskDoc)
 }
 
-function useUploadsById(): UploadsById {
-  return useImageGeneratorStore((state) => {
-    return state.uploadsById
-  })
+const useMaskPickerUploadsById = () => {
+  return useUploadsById(useImageGeneratorStore)
 }
 
 function maskRefCanAdd(item: PickerCandidate): string | null {
@@ -257,7 +255,7 @@ export function openMaskRefPicker(): void {
       kind: 'toggle',
       useSelectedIds: useMaskRefIds,
       getSelectedIds: getMaskRefIds,
-      useUploadsById,
+      useUploadsById: useMaskPickerUploadsById,
       canAdd: maskRefCanAdd,
       onToggle: toggleMaskRef,
       onAdd: addMaskRef,

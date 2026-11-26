@@ -3,7 +3,7 @@ import { find, isNil } from 'lodash-es'
 import { isNonEmptyString } from '@/core/guards'
 import { imageResolutionDisplay } from '@/core/presets/common/display'
 import { findImagePreset } from '@/core/presets/image'
-import type { ImageAspectChoice, ImageOption, ImagePreset } from '@/core/presets/image/types'
+import type { ImageOption, ImagePreset } from '@/core/presets/image/types'
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import {
@@ -12,6 +12,7 @@ import {
   isImageActive,
 } from '@/core/schemas/image-record'
 import { ACTIVE_STATUSES } from '@/core/types'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { type ImageGridItem, imageShareCount } from '@/lib/feed/output-items'
 import { formatClock } from '@/lib/format'
 
@@ -124,14 +125,6 @@ function optionLabel<T extends string>(
   })
 
   return match?.label ?? null
-}
-
-function aspectLabel(value: ImageAspectChoice): string {
-  if (value === 'auto') {
-    return 'Auto'
-  }
-
-  return value
 }
 
 function aspectSetting(preset: ImagePreset, input: ImageGenerationInput): string | null {
