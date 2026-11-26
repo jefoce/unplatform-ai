@@ -754,6 +754,20 @@ async function expectMaskToolbarHeights(driver) {
   }
 }
 
+async function maskEngineRow(driver) {
+  return driver.evaluate(`(() => {
+    const row = document.querySelector('[data-mask-engine-row]')
+    if (row === null) return null
+    const group = document.querySelector('[data-mask-bar] [data-mask-group]')
+    return {
+      disabled: row.getAttribute('aria-disabled'),
+      belowToolbar:
+        group !== null && row.getBoundingClientRect().top >= group.getBoundingClientRect().bottom,
+      hasSelect: row.querySelector('[data-model-select]') !== null,
+    }
+  })()`)
+}
+
 async function maskSessionCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, 'e2e mask session')
@@ -769,12 +783,43 @@ async function maskSessionCase(context) {
 
     await expectMaskToolbarHeights(driver)
 
+    const engine = await maskEngineRow(driver)
+
+    if (
+      engine === null ||
+      !engine.hasSelect ||
+      engine.disabled !== 'true' ||
+      !engine.belowToolbar
+    ) {
+      throw new Error(`The segment engine row is ${JSON.stringify(engine)}`)
+    }
+
+    for (const label of ['Segment', 'Circle', 'Rectangle', 'Erase', 'Hand', 'Brush']) {
+      await driver.clickLabel(label)
+      await driver.waitFor(
+        `document.querySelector('[data-mask-bar] [aria-label="${label}"]')?.getAttribute('aria-pressed') === 'true'`,
+        WAIT_MS,
+        `the ${label} tool selected`,
+      )
+
+      const current = await maskEngineRow(driver)
+
+      if (current === null || current.disabled !== String(label !== 'Segment')) {
+        throw new Error(`The segment engine row is ${JSON.stringify(current)} with ${label}`)
+      }
+    }
+
     await driver.clickLabel('Segment')
     await driver.waitFor(
       `document.querySelector('[data-mask-bar] [aria-label="Segment"]')?.getAttribute('aria-pressed') === 'true'`,
       WAIT_MS,
       'the segment tool selected',
     )
+
+    if (process.env.E2E_MASK_SHOT === '1') {
+      const file = await driver.captureScreenshot('mask-engine-row')
+      console.log(`# screenshot ${file}`)
+    }
 
     await closeMaskEditor(driver)
     await openCleanUpFromHistory(context)
