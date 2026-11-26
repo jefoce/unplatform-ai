@@ -5,8 +5,8 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { ModelError } from './errors'
 import { renameDir } from '../fs/atomic-file'
+import { ModelError } from './errors'
 import { findBuiltinModel, listBuiltinModels } from './manifest'
 import { folderBytes, modelsRoot, readMarkerAt, removeTree } from './store'
 
