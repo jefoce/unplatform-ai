@@ -157,6 +157,14 @@ export interface ModelInstallView {
   errorKind: ModelErrorKind | null
 }
 
+/**
+ * A model folder left behind under an id no preset uses anymore.
+ */
+export interface OldModelFile {
+  id: string
+  bytes: number
+}
+
 export interface StorageSection {
   files: number
   bytes: number

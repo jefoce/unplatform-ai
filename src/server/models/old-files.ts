@@ -5,15 +5,12 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import type { OldModelFile } from '@/core/models/model-types'
+
 import { renameDir } from '../fs/atomic-file'
 import { ModelError } from './errors'
 import { findBuiltinModel, listBuiltinModels } from './manifest'
 import { folderBytes, modelsRoot, readMarkerAt, removeTree } from './store'
-
-export interface OldModelFile {
-  id: string
-  bytes: number
-}
 
 async function modelFolders(): Promise<string[]> {
   const entries = await fs.readdir(modelsRoot(), { withFileTypes: true }).catch(() => {
