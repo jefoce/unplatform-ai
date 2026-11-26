@@ -111,7 +111,11 @@ export async function bootServer(): Promise<void> {
   startPoller()
   startParentWatch()
   await reconcileImages()
-  await resumeTools()
+
+  // Tool runs can take minutes, so schedule the resume and return.
+  void resumeTools().catch((error) => {
+    console.error('[unplatform-ai] tool resume failed', error)
+  })
 
   const ffmpeg = assertFfmpeg()
 
