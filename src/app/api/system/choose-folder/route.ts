@@ -4,6 +4,7 @@ import { isNonEmptyString } from '@/core/guards'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { addFolder } from '@/server/repos/folders'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { rememberNativePick } from '@/server/services/native-picks'
 import { getSystem } from '@/server/system'
 
 const BodySchema = z.object({})
@@ -24,6 +25,8 @@ export async function POST(request: Request) {
     if (!isNonEmptyString(path)) {
       return jsonResponse(null, { status: 201 })
     }
+
+    rememberNativePick(path)
 
     return jsonResponse(await addFolder({ path }), { status: 201 })
   } catch (error) {
