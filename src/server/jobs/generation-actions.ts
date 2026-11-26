@@ -16,7 +16,7 @@ import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
-import { isDownloadQueued, queueDownload } from './download-queue'
+import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
 import { cancelScheduledSubmit } from './submit-queue'
 
 export type DeleteResult = 'deleted' | 'not_found' | 'active'
@@ -31,7 +31,12 @@ interface RunningCancel {
 type CancelLockedResult = CancelGenerationResult | RunningCancel
 
 export type RetryDownloadResult =
-  'queued' | 'not_found' | 'not_failed' | 'not_download_failure' | 'no_job' | 'expired'
+  | 'queued'
+  | 'not_found'
+  | 'not_failed'
+  | 'not_download_failure'
+  | 'no_job'
+  | 'expired'
 
 /** Sets one record's favorite flag under its lock. */
 export function setFavorite(id: string, isFavorite: boolean): Promise<GenerationRecord | null> {
@@ -73,6 +78,8 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
 
     await deleteGenerationFiles(id)
 
+    forgetDownload(id)
+
     return 'deleted'
   })
 }
@@ -89,6 +96,7 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     if (canCancelInGrace(record)) {
       cancelScheduledSubmit(id)
       await deleteGenerationFiles(id)
+      forgetDownload(id)
 
       return 'cancelled'
     }
