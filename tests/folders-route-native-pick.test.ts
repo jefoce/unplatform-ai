@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
@@ -12,7 +13,7 @@ vi.mock('@/server/session', () => {
   }
 })
 
-const ROOT = path.join(process.cwd(), '.cache', `folders-route-pick-${process.pid}`)
+const ROOT = path.join(os.tmpdir(), `folders-route-pick-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
@@ -76,6 +77,6 @@ describe('POST /api/folders native pick', () => {
     const body = (await response.json()) as { path: string }
 
     expect(response.status).toBe(201)
-    expect(body.path).toBe(folder)
+    expect(body.path).toBe(await fs.realpath(folder))
   })
 })
