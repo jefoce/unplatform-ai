@@ -130,7 +130,7 @@ An image record carries the same `source` and `presetSnapshot` fields as a video
 | Field | Meaning | Writer |
 |---|---|---|
 | `id`, `createdAt`, `updatedAt` | Identity and clock | create route, queue |
-| `role`, `engine` | `upscale`, `remove_background`, `upscale_video`, `remove_background_video`, `segment`, `mask_apply` or `inpaint`, and `builtin` or `custom` | create route |
+| `role`, `engine` | `upscale`, `remove_background`, `segment`, `mask_apply`, `inpaint`, `upscale_video`, `remove_background_video`, `clean_up`, `restore`, `blur_background` or `smooth_motion`, and `builtin` or `custom` | create route |
 | `source` | Record output or upload the tool reads | create route |
 | `inputs`, `masks` | Role inputs and up to `MASK_LIMIT` mask refs | create route |
 | `status` | `queued`, `running`, `saving`, `completed`, `failed` or `cancelled` | queue and runners |
