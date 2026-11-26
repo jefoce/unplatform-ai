@@ -96,6 +96,22 @@ function childRssMb() {
   return poolModule.modelPool.stats().childRssMb
 }
 
+/**
+ * Gives IPC copies time to free and runs the collector when --expose-gc is on.
+ * macOS can keep the freed pages in its malloc cache, so this cannot force RSS down.
+ */
+async function settle() {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (typeof globalThis.gc === 'function') {
+      globalThis.gc()
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250)
+    })
+  }
+}
+
 async function peakRss(run) {
   let peak = process.memoryUsage().rss
   let peakChildren = childRssMb()
@@ -922,14 +938,12 @@ async function main() {
     }
   }
 
-  const stats = poolModule.modelPool.stats()
   const peakMain = Math.round(process.memoryUsage().rss / MB)
 
-  poolModule.modelPool.close()
-  await new Promise((resolve) => {
-    setTimeout(resolve, 2000)
-  })
+  await poolModule.modelPool.close()
+  await settle()
 
+  const afterStats = poolModule.modelPool.stats()
   const afterUnload = Math.round(process.memoryUsage().rss / MB)
   const afterChildren = childRssMb()
   const peakChildren = rows.reduce((peak, row) => {
@@ -946,7 +960,7 @@ async function main() {
   console.log(
     `\nbase RSS ${baseRss} MB, peak main ${peakMain} MB, peak children ${peakChildren} MB, ` +
       `after unload main ${afterUnload} MB, children ${afterChildren} MB, ` +
-      `pool ${stats.loaded} models ${stats.estimatedMb} MB, failures ${failed}\n`,
+      `pool ${afterStats.loaded} models ${afterStats.estimatedMb} MB, failures ${failed}\n`,
   )
   console.log(`after unload main is ${isClose ? 'within' : 'over'} 300 MB of base\n`)
 

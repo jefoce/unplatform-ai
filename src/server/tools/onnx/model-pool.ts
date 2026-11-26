@@ -52,7 +52,7 @@ export interface ModelPool {
   acquire<TClient = InferClient>(modelId: string): Promise<ModelPoolEntry<TClient>>
   release(modelId: string): void
   stats(): ModelPoolStats
-  close(): void
+  close(): Promise<void>
 }
 
 /**
@@ -135,12 +135,16 @@ function poolStats(loaded: Map<string, LoadedModel>): ModelPoolStats {
   return { loaded: loaded.size, busy, estimatedMb, childRssMb }
 }
 
-function closePool(loaded: Map<string, LoadedModel>): void {
+async function closePool(loaded: Map<string, LoadedModel>): Promise<void> {
+  const closing = []
+
   for (const entry of [...loaded.values()]) {
     clearIdle(entry)
     loaded.delete(entry.modelId)
-    void entry.worker.terminate()
+    closing.push(entry.worker.terminate())
   }
+
+  await Promise.all(closing)
 }
 
 export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): ModelPool {
@@ -246,8 +250,8 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     return poolStats(loaded)
   }
 
-  function close(): void {
-    closePool(loaded)
+  function close(): Promise<void> {
+    return closePool(loaded)
   }
 
   return { register, acquire, release, stats, close }

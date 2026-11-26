@@ -76,15 +76,17 @@ class EngineProcess implements EngineWorker {
       return
     }
 
-    const exited = new Promise<void>((resolve) => {
-      this.child.once('exit', () => {
+    const closed = new Promise<void>((resolve) => {
+      this.child.once('close', () => {
         resolve()
       })
     })
 
     this.child.kill('SIGKILL')
 
-    await exited
+    // 'close' follows 'exit' and the IPC channel drain, so no message buffer outlives the worker.
+    await closed
+    this.child.removeAllListeners()
   }
 
   private recordRss(message: unknown): void {

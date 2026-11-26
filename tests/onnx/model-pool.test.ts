@@ -285,3 +285,27 @@ describe('model pool memory floor', () => {
     warn.mockRestore()
   })
 })
+
+describe('model pool close', () => {
+  it('close terminates every loaded worker and empties the pool', async () => {
+    const states: WorkerState[] = []
+    const pool = roomyPool()
+    const warm = register({ pool, modelId: 'warm', states })
+    const cold = register({ pool, modelId: 'cold', states })
+
+    await pool.acquire(warm)
+    await pool.acquire(cold)
+
+    expect(pool.stats().loaded).toBe(2)
+
+    await pool.close()
+
+    expect(pool.stats().loaded).toBe(0)
+
+    expect(
+      states.every((state) => {
+        return state.terminated
+      }),
+    ).toBe(true)
+  })
+})

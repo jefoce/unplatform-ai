@@ -45,7 +45,7 @@ export async function shutdownServer(): Promise<void> {
     }
   } finally {
     stopToolQueue()
-    modelPool.close()
+    await modelPool.close()
     stopAllFfmpeg()
     releaseInstanceLock()
     process.exit(0)
