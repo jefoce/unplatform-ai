@@ -12,6 +12,7 @@ import { startTool } from '@/server/jobs/tool-queue'
 import { listTools, saveTool } from '@/server/repos/tools'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { assertToolAvailable } from '@/server/tools/availability'
+import { toolErrorResponse } from '@/server/tools/common'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,11 @@ const ROLE_TOOL_KIND: Partial<Record<ToolRole, ToolKind>> = {
   smooth_motion: 'smooth_motion',
 }
 
-const VIDEO_ROLES: readonly ToolRole[] = ['upscale_video', 'remove_background_video']
+const VIDEO_ROLES: readonly ToolRole[] = [
+  'upscale_video',
+  'remove_background_video',
+  'smooth_motion',
+]
 
 export async function GET(request: Request) {
   try {
@@ -49,7 +54,8 @@ export async function POST(request: Request) {
       return zodError(body.error)
     }
 
-    const { role, engine, source, fromVersionId, inputs, binding, sessionId } = body.data
+    const { role, engine, source, fromVersionId, inputs, toolOptions, binding, sessionId } =
+      body.data
 
     if (engine === 'custom' && isNil(binding)) {
       throw new HttpError(400, 'A custom tool needs a binding')
@@ -79,6 +85,7 @@ export async function POST(request: Request) {
       source,
       fromVersionId,
       inputs,
+      toolOptions,
       binding,
       status: 'queued',
       cost: {
@@ -99,6 +106,6 @@ export async function POST(request: Request) {
 
     return jsonResponse(saved, { status: 201 })
   } catch (error) {
-    return errorResponse(error)
+    return toolErrorResponse(error)
   }
 }
