@@ -1,6 +1,6 @@
 'use client'
 
-import { ModelOptionRow } from './model-option-row'
+import { OptionRow } from './option-row'
 
 interface PanelToolChoiceProps {
   label: string
@@ -17,16 +17,5 @@ export function PanelToolChoice(props: PanelToolChoiceProps) {
     props.onSelect(props.value)
   }
 
-  return (
-    <ModelOptionRow
-      title={props.label}
-      description={null}
-      detail=""
-      isSelected={props.isSelected}
-      isDisabled={false}
-      isDownloadable={false}
-      onSelect={handleSelect}
-      onDownload={null}
-    />
-  )
+  return <OptionRow selected={props.isSelected} title={props.label} onSelect={handleSelect} />
 }
