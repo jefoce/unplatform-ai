@@ -6,6 +6,7 @@ import {
   DISABLED_MASK_WARNING,
   imageMaskRefMax,
   maskCardWarning,
+  maskTransportForPreset,
 } from '@/features/image-generator/preset'
 
 describe('mask transport contract', () => {
@@ -45,6 +46,30 @@ describe('mask transport contract', () => {
   it('chooses guide without mask support', () => {
     expect(maskTransportFor({ areaCount: 2 })).toBe('guide')
     expect(maskTransportFor({ maskMax: 0, areaCount: 2 })).toBe('guide')
+  })
+})
+
+describe('preset mask transport', () => {
+  const masked = {
+    ...GEMINI_31_FLASH_IMAGE,
+    maskMax: 4,
+    maskPrompts: true,
+  }
+
+  it('reads maskMax and maskPrompts from the preset', () => {
+    expect(maskTransportForPreset(masked, 2)).toBe('native-areas')
+    expect(maskTransportForPreset({ ...masked, maskPrompts: false }, 2)).toBe('native-union')
+  })
+
+  it('stays on the guide without input references', () => {
+    const preset = {
+      ...masked,
+      params: masked.params.filter((param) => {
+        return param !== 'input_references'
+      }),
+    }
+
+    expect(maskTransportForPreset(preset, 2)).toBe('guide')
   })
 })
 

@@ -25,7 +25,7 @@ interface PromptWarningsProps {
  * Hidden when there are none.
  */
 export function PromptWarnings(props: PromptWarningsProps) {
-  const { warnings, size = 'lg' } = props
+  const { warnings, size = 'sm' } = props
   const warningsPopover = useBoolean()
   const occurrences = useRef<Dict<number>>({})
 

@@ -51,7 +51,7 @@ export function FolderTabButton(props: FolderTabButtonProps) {
           iconClass,
         )}
       >
-        <X className="size-4" />
+        <X className="size-4" aria-hidden />
       </button>
     </div>
   )

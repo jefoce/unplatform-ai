@@ -6,6 +6,7 @@ import type { FolderFile } from '@/core/api/folders'
 import { FolderFileTile } from '@/features/media-picker/folders/FolderFileTile'
 import { MediaTile } from '@/features/media-picker/tiles/MediaTile'
 
+import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
 
 class Observer {
@@ -98,6 +99,31 @@ describe('folder file tile', () => {
 
     expect(onExpand).toHaveBeenCalledWith(FILE)
     expect(onSelect).toHaveBeenCalledWith('clip.png')
+  })
+
+  it('hands a disabled reason to the focusable wrapper', () => {
+    render(
+      <FolderFileTile
+        file={FILE}
+        src="/thumb"
+        audioSrc="/media/clip"
+        isBroken={false}
+        isSelected={false}
+        isDisabled
+        isBusy={false}
+        disabledReason="This folder is read only"
+        onSelect={vi.fn()}
+        onExpand={vi.fn()}
+        onBroken={vi.fn()}
+      />,
+    )
+
+    const tile = screen.getByRole('button', { name: 'Select clip.png' })
+    const trigger = required(tile.closest<HTMLElement>('[aria-describedby]'), 'reason trigger')
+    const reasonId = required(trigger.getAttribute('aria-describedby'), 'reason id')
+
+    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(document.getElementById(reasonId)?.textContent).toBe('This folder is read only')
   })
 
   it('uses the same control layers as an upload tile', () => {

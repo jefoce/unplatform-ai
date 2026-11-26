@@ -16,6 +16,7 @@ import { refreshImages } from '@/lib/image-feed-refresh'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 import type { ImageSaveRef, SaveResult } from '@/lib/platform/types'
+import { confirmAction } from '@/ui/confirm'
 
 import { batchAction, batchImageAction } from './batch-actions'
 
@@ -207,9 +208,13 @@ export function confirmDelete(items: HistoryItem[]): Promise<boolean> {
   const isImageSelection = images.length > 0 && videos.length === 0
   const noun = isImageSelection ? 'image' : 'video'
 
-  return platform.confirm(
-    `Delete ${count} ${noun}${suffix}? The files are removed from your computer.`,
-  )
+  return confirmAction({
+    title: `Delete ${count} ${noun}${suffix}?`,
+    message: 'The files are removed from your computer.',
+    confirmLabel: 'Delete',
+    cancelLabel: 'Cancel',
+    tone: 'danger',
+  })
 }
 
 export async function deleteSelected(items: HistoryItem[]): Promise<void> {

@@ -51,6 +51,10 @@ vi.mock('@/lib/platform', () => {
   }
 })
 
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: confirm }
+})
+
 vi.mock('sonner', () => {
   return { toast: { success: vi.fn(), error: vi.fn() } }
 })

@@ -128,8 +128,11 @@ async function generateAccentFrames(context) {
   }
 }
 
-/** Grace pill fades linearly over its 10 s window, glow keeps its breathe animation. */
-async function reducedMotionKeepsAnimations(context) {
+/**
+ * The grace pill still fades on its transition.
+ * The glow stops breathing under reduce.
+ */
+async function reducedMotionStillsGlow(context) {
   const { driver, server } = context
   const startedAt = Date.now()
 
@@ -170,15 +173,15 @@ async function reducedMotionKeepsAnimations(context) {
     return glow.getAnimations().length > 0
   })()`)
 
-  if (!hasGlowAnimation) {
-    throw new Error('The active card glow has no animation under reduced motion')
+  if (hasGlowAnimation) {
+    throw new Error('The active card glow keeps its breath under reduced motion')
   }
 }
 
 export const motionCases = [
   {
-    name: 'motion/reduced-motion-keeps-animations',
-    run: reducedMotionKeepsAnimations,
+    name: 'motion/reduced-motion-stills-glow',
+    run: reducedMotionStillsGlow,
   },
   {
     name: 'motion/generate-accent-frames',

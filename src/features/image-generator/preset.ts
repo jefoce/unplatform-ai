@@ -1,8 +1,6 @@
-import { isNil } from 'lodash-es'
-
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
 import { maskImageCount } from '@/core/mask/images'
-import { maskTransportFor } from '@/core/mask/transport'
+import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 
@@ -28,6 +26,24 @@ export function isImageMaskCapable(preset: ImagePreset): boolean {
 }
 
 /**
+ * The one place that reads a preset's mask fields.
+ * A mask is an input reference, so a model without them stays on the guide.
+ */
+export function maskTransportForPreset(preset: ImagePreset, areaCount: number): MaskTransport {
+  if (!preset.params.includes('input_references')) {
+    return 'guide'
+  }
+
+  return maskTransportFor({
+    maskMax: preset.maskMax,
+    maskPrompts: preset.maskPrompts,
+    apiTransport: preset.maskTransport,
+    areaCount,
+    hasMasksV2Feature: preset.maskPrompts,
+  })
+}
+
+/**
  * Extra mask refs sit next to the primary image inside the same cap. A guide
  * image takes one more slot.
  */
@@ -36,11 +52,7 @@ export function imageMaskRefMax(preset: ImagePreset): number {
     return 0
   }
 
-  const transport = maskTransportFor({
-    maskMax: preset.maskMax,
-    apiTransport: preset.maskTransport,
-    areaCount: 0,
-  })
+  const transport = maskTransportForPreset(preset, 0)
 
   const reserved = transport === 'guide' ? 2 : 1
 
@@ -62,13 +74,7 @@ export function imageCountBlockReason(params: ImageCountBlockParams): string | n
   const limit = imageReferenceMax(preset)
 
   const { isAllowed } = maskImageCount({
-    transport: maskTransportFor({
-      maskMax: preset.maskMax,
-      maskPrompts: preset.params.includes('input_references'),
-      apiTransport: preset.maskTransport,
-      areaCount,
-      hasMasksV2Feature: !isNil(preset.maskMax),
-    }),
+    transport: maskTransportForPreset(preset, areaCount),
     refCount,
     referenceMax: limit,
   })
@@ -95,13 +101,7 @@ export function maskCardWarning(preset: ImagePreset, areaCount: number): string 
     return DISABLED_MASK_WARNING
   }
 
-  const transport = maskTransportFor({
-    maskMax: preset.maskMax,
-    maskPrompts: preset.params.includes('input_references'),
-    apiTransport: preset.maskTransport,
-    areaCount,
-    hasMasksV2Feature: !isNil(preset.maskMax),
-  })
+  const transport = maskTransportForPreset(preset, areaCount)
 
   if (transport === 'guide') {
     return GUIDE_MASK_WARNING

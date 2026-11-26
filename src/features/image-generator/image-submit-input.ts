@@ -4,13 +4,12 @@ import type { ImageSubmitBody } from '@/core/api/image'
 import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import type { MaskDoc } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
-import { maskTransportFor } from '@/core/mask/transport'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { maskRefIdsOf } from './mask-doc'
-import { isImageMaskCapable } from './preset'
+import { isImageMaskCapable, maskTransportForPreset } from './preset'
 
 interface MaskInputState extends ImageGenerationInput {
   maskDoc?: MaskDoc | null
@@ -60,13 +59,7 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
   const stored = maskRegionsOf(state.maskDoc ?? null)
 
   return {
-    transport: maskTransportFor({
-      maskMax: preset.maskMax,
-      maskPrompts: preset.maskPrompts,
-      hasMasksV2Feature: preset.maskPrompts,
-      apiTransport: preset.maskTransport,
-      areaCount: stored.length,
-    }),
+    transport: maskTransportForPreset(preset, stored.length),
     feather: MASK_COMPOSITE_FEATHER_PX,
     regions: stored,
   }

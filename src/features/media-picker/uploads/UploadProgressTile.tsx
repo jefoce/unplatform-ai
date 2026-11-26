@@ -56,7 +56,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
                 aria-label="Dismiss upload"
                 className="rounded-sm p-0.5 text-fg-2 transition hover:bg-white/10 hover:text-fg"
               >
-                <X className="size-3" />
+                <X className="size-3" aria-hidden />
               </button>
             )}
           </div>

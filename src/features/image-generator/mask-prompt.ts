@@ -10,8 +10,9 @@ import {
   type MaskPromptRef,
   type MaskPromptResult,
 } from '@/core/mask/prompt'
-import { maskTransportFor } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
+
+import { maskTransportForPreset } from './preset'
 
 interface MaskPromptSource {
   preset: ImagePreset
@@ -64,13 +65,7 @@ function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
   const areas = promptAreas(doc)
 
   return buildMaskPrompt({
-    transport: maskTransportFor({
-      maskMax: preset.maskMax,
-      maskPrompts: preset.params.includes('input_references'),
-      apiTransport: preset.maskTransport,
-      areaCount: areas.length,
-      hasMasksV2Feature: !isNil(preset.maskMax),
-    }),
+    transport: maskTransportForPreset(preset, areas.length),
     areas,
     refs: promptRefs(doc, uploads),
     labelTemplate: preset.refLabel,

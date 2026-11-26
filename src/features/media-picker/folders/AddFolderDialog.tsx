@@ -55,7 +55,7 @@ export function AddFolderDialog(props: AddFolderDialogProps) {
           aria-label="Close"
           className="flex size-8 items-center justify-center rounded-full text-fg-2 transition hover:bg-white/5 hover:text-fg"
         >
-          <X className="size-4" />
+          <X className="size-4" aria-hidden />
         </button>
       </div>
 

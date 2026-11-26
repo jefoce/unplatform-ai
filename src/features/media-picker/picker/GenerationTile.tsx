@@ -94,6 +94,7 @@ export function GenerationTile(props: GenerationTileProps) {
   const reason = blockedReason(item, output)
   const isDisabled = !isNil(reason)
   const reasonId = useId()
+  const tabIndexValue = isDisabled ? 0 : undefined
   const describedById = isDisabled ? reasonId : undefined
 
   const candidate = candidateOf(item)
@@ -142,35 +143,36 @@ export function GenerationTile(props: GenerationTileProps) {
 
   return (
     <Tooltip content={reason}>
-      <div
-        data-media-drag={dragAttr}
-        draggable={!isNil(dragPayload)}
-        onDragStart={handleDragStart}
-        className={cn(
-          PICKER_TILE_CLASSES,
-          isDisabled && 'opacity-40',
-          isSelected && SELECTED_TILE_CLASSES,
-        )}
-      >
-        <MediaTilePreview kind={item.recordKind} thumbSrc={item.thumbSrc} />
+      <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
+        <div
+          data-media-drag={dragAttr}
+          draggable={!isNil(dragPayload)}
+          onDragStart={handleDragStart}
+          className={cn(
+            PICKER_TILE_CLASSES,
+            isDisabled && 'opacity-40',
+            isSelected && SELECTED_TILE_CLASSES,
+          )}
+        >
+          <MediaTilePreview kind={item.recordKind} thumbSrc={item.thumbSrc} />
 
-        <MediaTileControls
-          label={`${item.modelTitle} generation`}
-          selectLabel={`Use ${item.modelTitle} generation`}
-          isBlocked={isDisabled}
-          isSelected={isSelected}
-          isMissing={false}
-          describedById={describedById}
-          onSelect={handleSelect}
-          onPreview={previewAction}
-        />
+          <MediaTileControls
+            label={`${item.modelTitle} generation`}
+            selectLabel={`Use ${item.modelTitle} generation`}
+            isBlocked={isDisabled}
+            isSelected={isSelected}
+            isMissing={false}
+            onSelect={handleSelect}
+            onPreview={previewAction}
+          />
 
-        {isDisabled && (
-          <span id={reasonId} className="sr-only">
-            {reason}
-          </span>
-        )}
-      </div>
+          {isDisabled && (
+            <span id={reasonId} className="sr-only">
+              {reason}
+            </span>
+          )}
+        </div>
+      </span>
     </Tooltip>
   )
 }
