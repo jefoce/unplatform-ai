@@ -112,7 +112,7 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
       onDragOver={dropTarget.handleDragOver}
       onDragLeave={dropTarget.handleDragLeave}
       onDrop={dropTarget.handleDrop}
-      className="relative flex h-18 items-center gap-2 px-1"
+      className="relative flex h-18 items-start gap-2 px-1"
     >
       <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
       {refs.length === 0 && (
