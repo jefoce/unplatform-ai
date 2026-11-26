@@ -436,8 +436,9 @@ fn enable_linux_gpu(window: &WebviewWindow<Wry>) {
 }
 
 /// Env names a release sidecar inherits from the desktop process. Everything else stays behind.
-const INHERITED_ENV_NAMES: [&str; 12] = [
+const INHERITED_ENV_NAMES: &[&str] = &[
     "PATH",
+    "PATHEXT",
     "HOME",
     "USERPROFILE",
     "TMPDIR",
@@ -450,6 +451,17 @@ const INHERITED_ENV_NAMES: [&str; 12] = [
     "APPDATA",
     "LOCALAPPDATA",
 ];
+
+/// Windows env names are case-insensitive, so allow `Path` and friends there.
+fn env_name_allowed(name: &str, is_windows: bool) -> bool {
+    INHERITED_ENV_NAMES.iter().any(|allowed| {
+        if is_windows {
+            allowed.eq_ignore_ascii_case(name)
+        } else {
+            *allowed == name
+        }
+    })
+}
 
 /// Builds the sidecar env. A release build inherits only allowlisted names, so secrets,
 /// node hooks and mock switches never reach it. An explicit value wins over an inherited one.
@@ -465,7 +477,7 @@ fn sidecar_env(
             if explicit.iter().any(|(key, _)| key == name) {
                 return false;
             }
-            let allowed = INHERITED_ENV_NAMES.contains(&name.to_str().unwrap_or_default());
+            let allowed = env_name_allowed(name.to_str().unwrap_or_default(), cfg!(windows));
 
             !is_release || allowed
         })
@@ -942,8 +954,8 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 #[cfg(test)]
 mod tests {
     use super::{
-        clamp_bounds, extract_failure, ffmpeg_sidecar, free_port, is_ours, next_port, session_url,
-        sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
+        clamp_bounds, env_name_allowed, extract_failure, ffmpeg_sidecar, free_port, is_ours,
+        next_port, session_url, sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
@@ -1100,6 +1112,14 @@ mod tests {
             ffmpeg_sidecar(Path::new("/app")),
             Path::new("/app").join(expected)
         );
+    }
+
+    #[test]
+    fn windows_env_names_match_ignoring_case() {
+        assert!(env_name_allowed("Path", true));
+        assert!(env_name_allowed("PATHEXT", true));
+        assert!(env_name_allowed("systemroot", true));
+        assert!(!env_name_allowed("Path", false));
     }
 
     #[test]
