@@ -6,7 +6,7 @@ import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
 import { isToolKindForMedia, TOOL_CATALOG } from '../tools/tool-catalog'
 
-export const TOOL_KINDS = [
+const TOOL_KINDS = [
   'upscale',
   'remove_background',
   'clean_up',

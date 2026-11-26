@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 
-import { type Tone,TONE_NAMES } from './status-tone'
+import { type Tone, TONE_NAMES } from './status-tone'
 
 interface PendingEffectProps {
   tone: Tone
