@@ -10,13 +10,13 @@ import { RestoreRow } from './restore-row'
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
-export interface RestoreRowSpec {
+interface RestoreRowSpec {
   title: string
   description: string
   modelId: string
 }
 
-export const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
+const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
   faces: {
     title: 'Faces',
     description: 'Repair soft or damaged faces',
@@ -43,7 +43,7 @@ function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
 }
 
 interface RestoreRowsProps {
-  kinds: RestoreKind[]
+  kinds: readonly RestoreKind[]
   models: ModelInstallView[]
   selectedKind: RestoreKind
   hasCustomSelection: boolean

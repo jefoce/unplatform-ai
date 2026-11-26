@@ -5,9 +5,9 @@ import { isNil } from 'lodash-es'
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { CheckItem } from '@/ui/CheckItem'
 
 import { ModelSelect } from './model-select'
+import { OptionRow } from './option-row'
 import { pickToolSource, toolSourceKeyOrNull } from './tool-sources'
 
 const EDGE_OPTIONS = [
@@ -76,14 +76,17 @@ export function MattingOptions(props: MattingOptionsProps) {
 
       <div role="radiogroup" aria-label="Edge" className="space-y-1">
         {EDGE_OPTIONS.map((option) => {
+          const handleSelect = () => {
+            handleSelectEdge(option.value)
+          }
+
           return (
-            <CheckItem
+            <OptionRow
               key={option.value}
-              value={option.value}
-              label={option.label}
-              detail={option.detail}
-              isChecked={option.value === edge}
-              onSelect={handleSelectEdge}
+              selected={option.value === edge}
+              title={option.label}
+              subtitle={option.detail}
+              onSelect={handleSelect}
             />
           )
         })}

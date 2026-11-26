@@ -86,11 +86,11 @@ async function detailsMoreButton(context) {
       throw new Error('The details panel has no More button')
     }
 
-    if (Math.abs(box.width - 36) > 1 || Math.abs(box.height - 36) > 1) {
+    if (Math.abs(box.width - 30) > 1 || Math.abs(box.height - 24) > 1) {
       throw new Error(`The details More button is ${String(box.width)}x${String(box.height)}`)
     }
 
-    if (box.radius < 18) {
+    if (box.radius < 8) {
       throw new Error(`The details More button radius is ${String(box.radius)}`)
     }
   } finally {

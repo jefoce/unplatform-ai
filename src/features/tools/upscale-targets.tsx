@@ -1,7 +1,8 @@
 'use client'
 
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import { CheckItem } from '@/ui/CheckItem'
+
+import { OptionRow } from './option-row'
 
 interface UpscaleTargetsProps {
   scales: readonly UpscaleScale[]
@@ -18,14 +19,19 @@ export function UpscaleTargets(props: UpscaleTargetsProps) {
   return (
     <div role="radiogroup" aria-label="Upscale target" className="space-y-1">
       {props.scales.map((target) => {
+        const value = String(target)
+
+        const handleSelect = () => {
+          props.onSelect(value)
+        }
+
         return (
-          <CheckItem
-            key={target}
-            value={String(target)}
-            label={`${String(target)}x`}
-            detail={`${String(target)} times the source size`}
-            isChecked={target === scale}
-            onSelect={props.onSelect}
+          <OptionRow
+            key={value}
+            selected={target === scale}
+            title={`${value}x`}
+            subtitle={`${value} times the source size`}
+            onSelect={handleSelect}
           />
         )
       })}

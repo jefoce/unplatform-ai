@@ -31,19 +31,9 @@ interface ReportedFps {
   fps: number
 }
 
-interface ReportedFps {
-  sourceKey: string
-  fps: number
-}
-
 interface UseSmoothPanelParams {
   item: HistoryItem
   versionId: string | null
-}
-
-interface ReportedFps {
-  sourceKey: string
-  fps: number
 }
 
 function reportedFpsFor(state: ReportedFps | null, sourceKey: string): number | null {
