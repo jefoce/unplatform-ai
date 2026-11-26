@@ -40,6 +40,13 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The preview keeps its zoom and pan when you switch versions, and each compare pane shows its own backdrop.
 - Full glass drops to Light when frames run slow, and Linux offers Light and Off only.
 - The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take 1,711.4 MB (1,794,581,943 bytes) across 16 built-in models. Each model downloads on first use.
+- Every tool runs through one queue, so restore, blur, smooth motion and clean up take turns.
+- Tool models share one pool that keeps at most 3 loaded and frees a model after 5 idle minutes.
+- The stage fills edge to edge at every zoom above fit.
+- Adding or removing an area keeps each mask reference on its area.
+- The status palette and the pending glow are rebuilt so each state reads by color alone.
+- Every control in the prompt bar, history toolbar, tool footer and picker header uses one height per size.
+- An engine smoke script checks the built local engines before a release.
 - The docs cover the tools, the model downloads and the version stack.
 
 ### Fixed
@@ -59,6 +66,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A pending card stays still when you turn on reduced motion.
 - Version rows stay compact, and a tile shows one delete control.
 - The prompt bar, model picker and layout toggle share the glass style, and toasts sit in the top right.
+- Disabled tools and frame slots show their reason on keyboard focus, and reduced motion drops the pending glow.
 
 ## 0.5.2 - 2026-11-19
 
