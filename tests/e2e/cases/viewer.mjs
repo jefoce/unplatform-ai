@@ -315,7 +315,7 @@ async function previousArrow(context) {
   await closeViewer(driver)
 }
 
-async function previewNoThumbFirstPaint(context) {
+async function previewThumbFirstPaint(context) {
   const { driver } = context
 
   await context.fixture('savedImage')
@@ -343,8 +343,24 @@ async function previewNoThumbFirstPaint(context) {
     requestAnimationFrame(check)
   })`)
 
-  if (hasThumb) {
-    throw new Error('Viewer stage painted a thumbnail on the first frame')
+  if (!hasThumb) {
+    throw new Error('Viewer stage painted no thumbnail on the first frame')
+  }
+
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"] img')].some((node) => node.getAttribute('aria-hidden') !== 'true' && node.complete && node.naturalWidth > 0)`,
+    20_000,
+    'the viewer image',
+  )
+
+  const hasThumbAfter = await driver.evaluate(`(() => {
+    const stage = document.querySelector('[role="dialog"] [style*="aspect-ratio"]')
+    if (stage === null) return false
+    return [...stage.querySelectorAll('img')].some((img) => (img.getAttribute('src') ?? '').includes('/api/thumbs'))
+  })()`)
+
+  if (hasThumbAfter) {
+    throw new Error('Viewer kept the thumbnail after the full image loaded')
   }
 
   await closeViewer(driver)
@@ -482,7 +498,7 @@ export const viewerCases = [
     run: zoomClipCorner,
   },
   {
-    name: 'viewer/preview-no-thumb-first-paint',
-    run: previewNoThumbFirstPaint,
+    name: 'viewer/preview-thumb-first-paint',
+    run: previewThumbFirstPaint,
   },
 ]

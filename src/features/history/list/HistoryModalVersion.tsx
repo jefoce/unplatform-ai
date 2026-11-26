@@ -1,17 +1,17 @@
 'use client'
 
+import { THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaBox } from '@/ui/MediaBox'
 import { MediaImage } from '@/ui/MediaImage'
 import { recordZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
-
-import { AlphaChecker } from './AlphaChecker'
 
 interface HistoryModalVersionProps {
   recordId: string
@@ -55,6 +55,8 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
     )
   }
 
+  const previewSrc = thumbUrl({ ref: version.file, w: THUMB_WIDTH })
+
   return (
     <ZoomLayer
       resetKey={version.id}
@@ -64,10 +66,17 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
       <MediaBox aspect={versionAspect(version)}>
         {version.hasAlpha && (
           <AlphaChecker className="absolute inset-0">
-            <MediaImage src={mediaUrl(ref)} alt={version.label} fit="cover" />
+            <MediaImage
+              src={mediaUrl(ref)}
+              alt={version.label}
+              fit="cover"
+              previewSrc={previewSrc}
+            />
           </AlphaChecker>
         )}
-        {!version.hasAlpha && <MediaImage src={mediaUrl(ref)} alt={version.label} fit="cover" />}
+        {!version.hasAlpha && (
+          <MediaImage src={mediaUrl(ref)} alt={version.label} fit="cover" previewSrc={previewSrc} />
+        )}
       </MediaBox>
     </ZoomLayer>
   )

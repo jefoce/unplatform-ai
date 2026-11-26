@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { videoRecordAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
@@ -10,12 +10,12 @@ import {
   posterSrc,
   type VideoGridItem,
 } from '@/lib/feed/output-items'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaBox } from '@/ui/MediaBox'
 import { MediaImage } from '@/ui/MediaImage'
 import { recordZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
-import { AlphaChecker } from './AlphaChecker'
 import { HistoryModalStatus } from './HistoryModalStatus'
 
 interface HistoryModalContentProps {
@@ -87,15 +87,23 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
     )
   }
 
+  let previewSrc: string | undefined
+
+  if (!isEmpty(item.thumbSrc)) {
+    previewSrc = item.thumbSrc
+  }
+
   return (
     <ZoomLayer resetKey={item.id} stateKey={recordZoomKey(item.recordId)} aspect={aspectOf(item)}>
       <MediaBox aspect={aspectOf(item)}>
         {item.hasAlpha && (
           <AlphaChecker className="absolute inset-0">
-            <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" />
+            <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" previewSrc={previewSrc} />
           </AlphaChecker>
         )}
-        {!item.hasAlpha && <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" />}
+        {!item.hasAlpha && (
+          <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" previewSrc={previewSrc} />
+        )}
       </MediaBox>
     </ZoomLayer>
   )
