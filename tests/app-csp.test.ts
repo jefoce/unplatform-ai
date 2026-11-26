@@ -109,6 +109,12 @@ describe('standalone trace includes', () => {
 
     expect(includes).toContain('.next/server/chunks/**')
   })
+
+  it('copies every engine worker the pool forks by path', () => {
+    const includes = nextConfig.outputFileTracingIncludes?.['/*'] ?? []
+
+    expect(includes).toContain('src/server/tools/**/*.mjs')
+  })
 })
 
 describe('desktop shell policy', () => {

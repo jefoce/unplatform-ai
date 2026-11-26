@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { isKeptSrcPath } from '../scripts/kept-src.mjs'
 import { packArchive, stageSidecar, unpackArchive } from '../scripts/prepare-desktop.mjs'
 
 const roots: string[] = []
@@ -175,5 +176,20 @@ describe('packArchive', () => {
     await unpackArchive(archive, out)
 
     expect(await readTree(out)).toEqual(await readTree(source))
+  })
+})
+
+describe('isKeptSrcPath', () => {
+  it('keeps every engine worker and its sibling modules', () => {
+    expect(isKeptSrcPath('src/server/tools/upscale/session-worker.mjs')).toBe(true)
+    expect(isKeptSrcPath('src/server/tools/matting/preprocess.mjs')).toBe(true)
+    expect(isKeptSrcPath('src/server/tools/onnx/session.mjs')).toBe(true)
+    expect(isKeptSrcPath('src/server/tools/onnx/tensors.mjs')).toBe(true)
+  })
+
+  it('drops source files and unrelated trees', () => {
+    expect(isKeptSrcPath('src/server/tools/upscale/realesr.ts')).toBe(false)
+    expect(isKeptSrcPath('src/server/boot.ts')).toBe(false)
+    expect(isKeptSrcPath('docs/DEVELOPMENT.md')).toBe(false)
   })
 })

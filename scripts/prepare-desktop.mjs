@@ -7,6 +7,8 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
+import { isKeptSrcPath } from './kept-src.mjs'
+
 const MIB = 1024 * 1024
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -401,10 +403,6 @@ async function copyServerResources() {
     'uploads',
   ])
 
-  // The session worker is spawned from this path at runtime, so keep it under the excluded src tree.
-  const keptSrcFiles = new Set(['src/server/tools/upscale/session-worker.mjs'])
-  const keptSrcDirs = new Set(['src', 'src/server', 'src/server/tools', 'src/server/tools/upscale'])
-
   /**
    * Keeps traced dev files and env secrets out of the bundled server.
    */
@@ -412,7 +410,7 @@ async function copyServerResources() {
     const base = path.basename(source)
     if (base.startsWith('.env')) return false
     const relative = path.relative(standalone, source).split(path.sep).join('/')
-    if (keptSrcFiles.has(relative) || keptSrcDirs.has(relative)) return true
+    if (isKeptSrcPath(relative)) return true
     const [top] = relative.split('/')
     if (excluded.has(top)) return false
     return !(top.endsWith('.md') || top === 'project.txt' || top.endsWith('.tsbuildinfo'))

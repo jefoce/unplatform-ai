@@ -13,9 +13,9 @@ const nextConfig: NextConfig = {
   },
   serverExternalPackages: ['sharp', '@napi-rs/keyring'],
   // Next skips chunks under .next/server/chunks when it traces a route, so list them again.
-  // The upscale session worker is spawned by path at runtime, so trace it into the standalone tree.
+  // Every engine worker and its sibling modules are spawned by path at runtime, so trace them.
   outputFileTracingIncludes: {
-    '/*': ['.next/server/chunks/**', 'src/server/tools/upscale/session-worker.mjs'],
+    '/*': ['.next/server/chunks/**', 'src/server/tools/**/*.mjs'],
   },
   outputFileTracingExcludes: {
     '*': [
