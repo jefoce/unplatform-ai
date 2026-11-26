@@ -2,6 +2,8 @@ import { mkdirSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { setFreeMemoryProbe } from '@/server/tools/onnx/model-pool'
+
 const realHome = os.homedir()
 
 const root = path.join(
@@ -16,3 +18,7 @@ process.env.STORAGE_ROOT = root
 process.env.HOME = root
 process.env.USERPROFILE = root
 process.env.UPAI_REAL_HOME = realHome
+
+setFreeMemoryProbe(() => {
+  return Number.MAX_SAFE_INTEGER
+})

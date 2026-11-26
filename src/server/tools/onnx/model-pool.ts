@@ -95,9 +95,21 @@ function modelMemoryFromManifest(modelId: string): ModelPoolMemory {
   }
 }
 
+let freeMemoryProbe: () => number = () => {
+  return os.freemem()
+}
+
+/**
+ * Replaces the live free-memory probe. Tests inject a fixed value so the
+ * suite does not race the real machine memory.
+ */
+export function setFreeMemoryProbe(probe: () => number): void {
+  freeMemoryProbe = probe
+}
+
 const DEFAULT_OPTIONS: ModelPoolOptions = {
   freeMemory: () => {
-    return os.freemem()
+    return freeMemoryProbe()
   },
   modelMemory: modelMemoryFromManifest,
 }
