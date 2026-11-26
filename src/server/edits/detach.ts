@@ -21,6 +21,7 @@ import { IMAGES_DIR } from '../paths'
 import { readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { getGeneration } from '../repos/generations'
 import { getImage, saveImage } from '../repos/images'
+import { withLock } from '../sync/lock'
 import { syncRecordEditSummary } from './record-summary'
 
 export interface DetachEditVersionParams {
@@ -192,25 +193,28 @@ async function buildRecord(params: DetachRecordParams): Promise<DetachedRecordFi
  */
 export async function detachEditVersion(params: DetachEditVersionParams): Promise<string> {
   const { recordId, versionId } = params
-  const stack = await readEditStack(recordId)
 
-  if (isNil(stack)) {
-    throw new HttpError(404, 'Edit stack not found')
-  }
+  const { record, file, version } = await withLock(recordId, async () => {
+    const stack = await readEditStack(recordId)
 
-  const version = stack.versions.find((entry) => {
-    return entry.id === versionId
+    if (isNil(stack)) {
+      throw new HttpError(404, 'Edit stack not found')
+    }
+
+    const version = stack.versions.find((entry) => {
+      return entry.id === versionId
+    })
+
+    if (isNil(version)) {
+      throw new HttpError(404, 'Version not found')
+    }
+
+    if (version.status !== 'completed') {
+      throw new HttpError(400, 'Only a completed version can be saved')
+    }
+
+    return { ...(await buildRecord({ recordId, version })), version }
   })
-
-  if (isNil(version)) {
-    throw new HttpError(404, 'Version not found')
-  }
-
-  if (version.status !== 'completed') {
-    throw new HttpError(400, 'Only a completed version can be saved')
-  }
-
-  const { record, file } = await buildRecord({ recordId, version })
 
   await saveImage(record)
   await saveEditStack(detachedStack({ recordId: record.id, version, file }))
