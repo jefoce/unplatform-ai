@@ -53,11 +53,19 @@ import {
   TEMP_BASE,
 } from './lib/cdp.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
-import { buildApp, seedFailedImage, seedImage, seedVideo, startServer } from './lib/server.mjs'
+import {
+  buildApp,
+  seedFailedImage,
+  seedImage,
+  seedVideo,
+  settleGenerations,
+  startServer,
+} from './lib/server.mjs'
 
 const WIDTHS = [1280, 1728, 2560]
 const HEIGHT = 900
 const OUTBOUND_MARKER = '[e2e-outbound] blocked'
+const CASE_RETRY_MS = 2_000
 
 let outbound = 0
 
@@ -184,6 +192,17 @@ function outboundBlocked(logs) {
   return logs.join('').match(/\[e2e-outbound\] blocked \S+/g) ?? []
 }
 
+/**
+ * Clears the image draft so a heavy mask or model does not carry into the next case.
+ */
+async function clearImageDraft(driver) {
+  try {
+    await driver.evaluate(`localStorage.removeItem('unplatform-ai:image-draft')`)
+  } catch {
+    // The page may already be gone.
+  }
+}
+
 function printRow(row) {
   const result = row.isPass ? 'PASS' : 'FAIL'
   const width = String(row.width).padEnd(5)
@@ -209,6 +228,35 @@ async function cleanupStorage(server) {
   await fs.rm(resolved, { recursive: true, force: true })
 }
 
+/**
+ * Runs one case and retries once after a transient CDP timeout.
+ */
+async function runCase(entry, context) {
+  const started = Date.now()
+  let error
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await entry.run(context)
+      error = undefined
+      break
+    } catch (caught) {
+      error = caught instanceof Error ? caught.message : String(caught)
+
+      if (attempt > 0 || !error.includes('CDP timeout')) {
+        break
+      }
+
+      console.log(`# retry ${entry.name} after a CDP timeout`)
+      await new Promise((resolve) => {
+        setTimeout(resolve, CASE_RETRY_MS)
+      })
+    }
+  }
+
+  return { ms: Date.now() - started, error }
+}
+
 async function runWidth(params) {
   const { width, height, rows } = params
   console.log(`\n# width ${String(width)}`)
@@ -230,14 +278,8 @@ async function runWidth(params) {
         logIndex = 0
       }
 
-      const started = Date.now()
-      let error
-
-      try {
-        await entry.run(context)
-      } catch (caught) {
-        error = caught instanceof Error ? caught.message : String(caught)
-      }
+      const outcome = await runCase(entry, context)
+      let error = outcome.error
 
       const blocked = outboundBlocked(server.logs.slice(logIndex))
       logIndex = server.logs.length
@@ -253,10 +295,13 @@ async function runWidth(params) {
         width,
         name: entry.name,
         isPass: error === undefined,
-        ms: Date.now() - started,
+        ms: outcome.ms,
         error,
       })
       printRow(rows.at(-1))
+
+      await clearImageDraft(context.driver)
+      await settleGenerations(server)
     }
   } finally {
     if (browser !== null) {

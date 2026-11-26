@@ -282,12 +282,33 @@ function videoBody(prompt, extra = {}) {
   }
 }
 
-/** Creates an image record without waiting for it to finish. */
+/**
+ * Creates an image record without waiting for it to finish.
+ */
 export async function createImageRecord(server, prompt) {
   return server.api('/api/images', {
     method: 'POST',
     body: JSON.stringify(imageBody(prompt)),
   })
+}
+
+/**
+ * Waits until no image generation is submitting or saving.
+ */
+export async function settleGenerations(server) {
+  const deadline = Date.now() + RECORD_TIMEOUT_MS
+
+  while (Date.now() < deadline) {
+    const { activeCount } = await server.api('/api/images?active=1')
+
+    if (activeCount === 0) {
+      return
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error('Timed out waiting for image generations to settle')
 }
 
 /** Marker values for installed built-in packs used by the e2e cases. */
