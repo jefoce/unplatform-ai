@@ -231,7 +231,7 @@ async function cleanUpCase(context) {
 
     await driver.evaluate(`(() => {
       const row = window.__e2e.all('[role="radiogroup"] [data-model-option]').find((node) => {
-        return (node.textContent ?? '').includes('Mock Inpaint')
+        return (node.textContent ?? '').includes('Demo Clean Up')
       })
       if (row !== undefined) row.dataset.e2eMockEngine = 'true'
     })()`)

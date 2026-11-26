@@ -9,7 +9,7 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
 
-import { toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
+import { CLEAN_UP_ENGINES_KEY, toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
 export const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
 
@@ -35,6 +35,10 @@ export function cancelTool(id: string): Promise<void> {
 
 export function availableTools(query: ToolAvailableQuery = {}): Promise<ToolAvailabilityEntry[]> {
   return fetcher<ToolAvailabilityEntry[]>(toolsAvailableKey(query))
+}
+
+export function cleanUpEngines(): Promise<ToolAvailabilityEntry[]> {
+  return fetcher<ToolAvailabilityEntry[]>(CLEAN_UP_ENGINES_KEY)
 }
 
 export function segmentTool(body: ToolSegmentBody): Promise<ToolSegmentResult> {

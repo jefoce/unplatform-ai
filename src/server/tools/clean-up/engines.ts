@@ -4,11 +4,14 @@ import { isNil } from 'lodash-es'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { BuiltinModel } from '@/core/models/model-schema'
-import { UpaiModelListSchema } from '@/core/protocol/upai'
+import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { type CLEAN_UP_ENGINES } from '@/core/tools/clean-up'
 import { ModelMissingError } from '@/core/tools/tool-errors'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
+import cleanUpModelsFixture from '../../../../docs/protocol/upai-1/fixtures/tools-models-clean-up.json'
+import { isCustomEndpointMockMode } from '../../config/mock-mode'
 import { HttpError } from '../../errors'
 import { findBuiltinModel } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
@@ -70,6 +73,30 @@ interface CustomCleanUpModelParams {
   endpoint: CustomEndpoint
 }
 
+interface CleanUpModelsParams {
+  endpoint: CustomEndpoint
+  models: readonly UpaiModel[]
+}
+
+function cleanUpOptionsOf(params: CleanUpModelsParams): CleanUpCustomOption[] {
+  const { endpoint, models } = params
+
+  return models.flatMap((model) => {
+    if (model.role !== 'clean_up' || model.kind !== 'image' || model.status !== 'ready') {
+      return []
+    }
+
+    return [
+      {
+        engine: 'custom' as const,
+        modelId: model.id,
+        endpointId: endpoint.id,
+        title: model.name,
+      },
+    ]
+  })
+}
+
 async function customCleanUpModels(
   params: CustomCleanUpModelParams,
 ): Promise<CleanUpCustomOption[]> {
@@ -89,24 +116,23 @@ async function customCleanUpModels(
       return []
     }
 
-    return parsed.data.data.flatMap((model) => {
-      if (model.role !== 'clean_up' || model.kind !== 'image' || model.status !== 'ready') {
-        return []
-      }
-
-      return [
-        {
-          engine: 'custom' as const,
-          modelId: model.id,
-          endpointId: endpoint.id,
-          title: model.name,
-        },
-      ]
-    })
+    return cleanUpOptionsOf({ endpoint, models: parsed.data.data })
   } catch {
     // One failing endpoint must not hide the tools of the others.
     return []
   }
+}
+
+function mockCleanUpModels(params: CustomCleanUpModelParams): CleanUpCustomOption[] {
+  const parsed = UpaiModelListSchema.safeParse(cleanUpModelsFixture)
+
+  if (!parsed.success) {
+    return []
+  }
+
+  const { endpoint } = params
+
+  return cleanUpOptionsOf({ endpoint, models: parsed.data.data })
 }
 
 /**
@@ -116,6 +142,16 @@ async function customCleanUpEngines(): Promise<CleanUpCustomOption[]> {
   const endpoints = getEndpointsSync().filter((endpoint) => {
     return endpoint.enabled
   })
+
+  if (isCustomEndpointMockMode()) {
+    const [endpoint] = endpoints
+
+    if (isNil(endpoint)) {
+      return []
+    }
+
+    return mockCleanUpModels({ endpoint })
+  }
 
   const lists = await Promise.all(
     endpoints.map((endpoint) => {
@@ -177,6 +213,55 @@ export async function listCleanUpEngines(): Promise<CleanUpOption[]> {
   const [builtin, custom] = await Promise.all([enabledCleanUpBuiltins(), customCleanUpEngines()])
 
   return [...builtin, ...custom]
+}
+
+function engineEntryOf(option: CleanUpOption): ToolAvailabilityEntry {
+  if (option.engine === 'custom') {
+    return {
+      role: 'clean_up',
+      engine: 'custom',
+      provider: 'custom',
+      endpointId: option.endpointId,
+      modelId: option.modelId,
+      title: option.title,
+      kind: 'image',
+      maskMax: 1,
+      tier: null,
+      installed: true,
+      minFreeMemoryMb: null,
+      sizeBytes: null,
+      toolOptions: [],
+      restore: null,
+      fps: null,
+    }
+  }
+
+  return {
+    role: 'clean_up',
+    engine: 'builtin',
+    provider: null,
+    endpointId: null,
+    modelId: option.modelId,
+    title: option.title,
+    kind: 'image',
+    maskMax: 1,
+    tier: option.engine,
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: option.bytesEstimate,
+    toolOptions: [],
+    restore: null,
+    fps: null,
+  }
+}
+
+/**
+ * Clean up engines as availability entries for the editor picker.
+ */
+export async function listCleanUpToolEntries(): Promise<ToolAvailabilityEntry[]> {
+  const options = await listCleanUpEngines()
+
+  return options.map(engineEntryOf)
 }
 
 /**

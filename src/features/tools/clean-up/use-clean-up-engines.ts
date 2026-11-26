@@ -1,14 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isNil, uniqBy } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { pickToolSource, sortToolSources } from '@/features/tools/tool-sources'
+import { pickToolSource, sortToolSources, toolSourceKey } from '@/features/tools/tool-sources'
 import { useBuiltinModels } from '@/features/tools/use-builtin-models'
-import { toolsAvailableKey } from '@/lib/api/swr-keys'
-import { availableTools } from '@/lib/api/tools'
+import { CLEAN_UP_ENGINES_KEY, toolsAvailableKey } from '@/lib/api/swr-keys'
+import { availableTools, cleanUpEngines } from '@/lib/api/tools'
 
 /**
  * Built-in clean up engines, the server fetches the model pack on first run.
@@ -68,9 +68,14 @@ export function useCleanUpEngines(): CleanUpEnginesState {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const models = useBuiltinModels()
 
-  const { data } = useSWR(toolsAvailableKey({ role: 'inpaint', kind: 'image' }), () => {
-    return availableTools({ role: 'inpaint', kind: 'image' })
-  })
+  const { data: customEngines } = useSWR(CLEAN_UP_ENGINES_KEY, cleanUpEngines)
+
+  const { data: legacyEngines } = useSWR(
+    toolsAvailableKey({ role: 'inpaint', kind: 'image' }),
+    () => {
+      return availableTools({ role: 'inpaint', kind: 'image' })
+    },
+  )
 
   const builtins = CLEAN_UP_BUILTIN_ENTRIES.map((entry) => {
     const model = models.find((candidate) => {
@@ -84,7 +89,11 @@ export function useCleanUpEngines(): CleanUpEnginesState {
     return { ...entry, installed: model.state === 'installed', sizeBytes: model.totalBytes }
   })
 
-  const custom = (data ?? []).filter(isCustom)
+  const custom = uniqBy(
+    [...(customEngines ?? []), ...(legacyEngines ?? [])].filter(isCustom),
+    toolSourceKey,
+  )
+
   const sources = sortToolSources([...builtins, ...custom])
 
   const selected = pickToolSource({

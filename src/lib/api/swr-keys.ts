@@ -15,6 +15,7 @@ export const IMAGES_KEY = '/api/images'
 export const ACTIVE_IMAGES_KEY = withQuery(IMAGES_KEY, { active: '1' })
 export const TOOLS_KEY = '/api/tools'
 export const TOOLS_AVAILABLE_PREFIX = '/api/tools/available'
+export const CLEAN_UP_ENGINES_KEY = '/api/tools/clean-up/engines'
 const EDITS_KEY = '/api/edits'
 
 const GENERATION_ESTIMATE_URL = '/api/generations/estimate'
