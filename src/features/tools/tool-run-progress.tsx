@@ -35,7 +35,7 @@ export function ToolRunProgress(props: ToolRunProgressProps) {
         <ToolRunBar run={run} />
       </div>
 
-      <ToolCancelButton label="Cancel" onCancel={props.onCancel} />
+      <ToolCancelButton label="Cancel" isDisabled={!run.canCancel} onCancel={props.onCancel} />
     </div>
   )
 }

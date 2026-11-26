@@ -4,6 +4,7 @@ import { Button } from '@/ui/Button'
 
 interface ToolCancelButtonProps {
   label: string
+  isDisabled?: boolean
   onCancel: () => void
 }
 
@@ -19,6 +20,7 @@ export function ToolCancelButton(props: ToolCancelButtonProps) {
       variant="soft"
       className="w-20 tabular-nums"
       data-tool-cancel
+      disabled={props.isDisabled}
       onClick={props.onCancel}
     >
       {label}
