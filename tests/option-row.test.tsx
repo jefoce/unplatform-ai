@@ -4,13 +4,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { OptionRow } from '@/features/tools/option-row'
 
+function handleNothing(): void {}
+
 afterEach(() => {
   cleanup()
 })
 
 describe('OptionRow', () => {
   it('marks the selected row and shows a check', () => {
-    const { container } = render(<OptionRow selected title="Faces" onSelect={() => undefined} />)
+    const { container } = render(<OptionRow selected title="Faces" onSelect={handleNothing} />)
 
     const row = screen.getByRole('radio', { name: 'Faces' })
 
@@ -24,7 +26,7 @@ describe('OptionRow', () => {
 
     render(
       <div role="radiogroup">
-        <OptionRow selected title="Faces" onSelect={() => undefined} />
+        <OptionRow selected title="Faces" onSelect={handleNothing} />
         <OptionRow selected={false} title="Denoise" onSelect={onSecond} />
       </div>,
     )
