@@ -2,13 +2,13 @@
 
 ## 1. Requirements
 
-| Tool | Version |
-|---|---|
-| Node | 24 (repo pins 24.22.1 in the desktop build) |
-| pnpm | 10 or newer (repo pins 12.14.0) |
-| Rust | stable via [rustup](https://rustup.rs), 1.90 or newer for the desktop app |
-| Xcode Command Line Tools | macOS desktop builds |
-| zstd | 1.5 or newer, packs the desktop server archive |
+| Tool                     | Version                                                                   |
+| ------------------------ | ------------------------------------------------------------------------- |
+| Node                     | 24 (repo pins 24.22.1 in the desktop build)                               |
+| pnpm                     | 10 or newer (repo pins 12.14.0)                                           |
+| Rust                     | stable via [rustup](https://rustup.rs), 1.90 or newer for the desktop app |
+| Xcode Command Line Tools | macOS desktop builds                                                      |
+| zstd                     | 1.5 or newer, packs the desktop server archive                            |
 
 ## 2. First run
 
@@ -45,47 +45,47 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 
 ## 3. Scripts
 
-| Script | Action |
-|---|---|
-| `pnpm dev` | Next dev server on 127.0.0.1 |
-| `pnpm build` | Production build, standalone output |
-| `pnpm start` | Run the production build |
-| `pnpm lint` | ESLint |
-| `pnpm format` | Prettier, writes |
-| `pnpm format:check` | Prettier, check only |
-| `pnpm test` | Vitest, all suites, once |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm deps` | dependency-cruiser over `src` |
-| `pnpm deps:graph` | Write the dependency graph to `docs/deps.mmd` |
-| `pnpm knip` | Unused files, exports and dependencies |
-| `pnpm desktop:prepare` | Build and stage the server, Node and ffmpeg sidecars |
-| `pnpm desktop:dev` | Tauri window against the dev server, no sidecar |
-| `pnpm desktop:build` | Installers for the current platform: dmg on macOS, NSIS on Windows, AppImage, deb and rpm on Linux |
-| `pnpm ffmpeg:build` | Build the pinned GPL ffmpeg into the local cache |
-| `pnpm node:build` | Build the small-ICU Node sidecar into the local cache |
-| `pnpm notices` | Regenerate the notices and `THIRD_PARTY_LICENSES.txt.gz`, copy them and LICENSE into resources |
-| `pnpm size:report` | Print the bundled app size report and check the budget |
-| `pnpm size:baseline` | Regenerate `scripts/size-baseline.json` from the current bundle |
-| `pnpm smoke` | Run the smoke test against the bundled app. `SMOKE_STAGED=1` runs the staged tree instead |
-| `pnpm engines:smoke` | Run every installed built-in ONNX model through its engine and a sanity check. Needs models, not in CI |
-| `pnpm tauri` | Pass a command to the Tauri CLI |
+| Script                 | Action                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`             | Next dev server on 127.0.0.1                                                                           |
+| `pnpm build`           | Production build, standalone output                                                                    |
+| `pnpm start`           | Run the production build                                                                               |
+| `pnpm lint`            | ESLint                                                                                                 |
+| `pnpm format`          | Prettier, writes                                                                                       |
+| `pnpm format:check`    | Prettier, check only                                                                                   |
+| `pnpm test`            | Vitest, all suites, once                                                                               |
+| `pnpm typecheck`       | `tsc --noEmit`                                                                                         |
+| `pnpm deps`            | dependency-cruiser over `src`                                                                          |
+| `pnpm deps:graph`      | Write the dependency graph to `docs/deps.mmd`                                                          |
+| `pnpm knip`            | Unused files, exports and dependencies                                                                 |
+| `pnpm desktop:prepare` | Build and stage the server, Node and ffmpeg sidecars                                                   |
+| `pnpm desktop:dev`     | Tauri window against the dev server, no sidecar                                                        |
+| `pnpm desktop:build`   | Installers for the current platform: dmg on macOS, NSIS on Windows, AppImage, deb and rpm on Linux     |
+| `pnpm ffmpeg:build`    | Build the pinned GPL ffmpeg into the local cache                                                       |
+| `pnpm node:build`      | Build the small-ICU Node sidecar into the local cache                                                  |
+| `pnpm notices`         | Regenerate the notices and `THIRD_PARTY_LICENSES.txt.gz`, copy them and LICENSE into resources         |
+| `pnpm size:report`     | Print the bundled app size report and check the budget                                                 |
+| `pnpm size:baseline`   | Regenerate `scripts/size-baseline.json` from the current bundle                                        |
+| `pnpm smoke`           | Run the smoke test against the bundled app. `SMOKE_STAGED=1` runs the staged tree instead              |
+| `pnpm engines:smoke`   | Run every installed built-in ONNX model through its engine and a sanity check. Needs models, not in CI |
+| `pnpm tauri`           | Pass a command to the Tauri CLI                                                                        |
 
 ## 4. Mock modes
 
-| Variable | Effect |
-|---|---|
-| `OPENROUTER_MOCK=1` | Local timeline. Pending for 3 s (`MOCK_QUEUE_MS`), in progress for 6 s (`MOCK_GENERATE_MS`), then a locally generated video. No API key needed and no cost. |
-| `CUSTOM_ENDPOINT_MOCK=1` | In-process upai/1 endpoint mock read from `docs/protocol/upai-1/fixtures`, and it skips the custom endpoint upload network. No ComfyUI or Python. |
-| `REMOTE_MOCK=1` | Local R2 replacement, only honored together with mock OpenRouter. Links point at the local server. |
-| `REMOTE_MOCK_MBPS` | Throttles mock uploads, default 20. |
-| `REMOTE_MOCK=fail` | Every mock upload fails. |
-| `[fail]` in the prompt | Mock job ends as failed. |
-| `UPSCALE_MOCK=1` | Upscaling resizes each tile with sharp cubic and needs no model pack. |
-| `MATTING_MOCK=1` | Background removal returns the same soft mask on every run, bright center and fading border. No model pack. |
-| `VIDEO_TOOL_MOCK=1` | Video upscale copies each frame without a model. Background removal uses the deterministic matting mask, composites over green and encodes H.264, so the container, frame rate, frame count and audio still round trip. |
-| `SEGMENT_MOCK=1` | Click segmentation returns a circle around the first positive point. The mask editor works without the pack. |
-| `RESTORE_MOCK=1` | Restore runs with stub faces, denoise and colorize engines. No model pack. |
-| `SMOOTH_MOTION_MOCK=1` | Smooth motion copies the first frame of each pair. No model pack. |
+| Variable                 | Effect                                                                                                                                                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_MOCK=1`      | Local timeline. Pending for 3 s (`MOCK_QUEUE_MS`), in progress for 6 s (`MOCK_GENERATE_MS`), then a locally generated video. No API key needed and no cost.                                                             |
+| `CUSTOM_ENDPOINT_MOCK=1` | In-process upai/1 endpoint mock read from `docs/protocol/upai-1/fixtures`, and it skips the custom endpoint upload network. No ComfyUI or Python.                                                                       |
+| `REMOTE_MOCK=1`          | Local R2 replacement, only honored together with mock OpenRouter. Links point at the local server.                                                                                                                      |
+| `REMOTE_MOCK_MBPS`       | Throttles mock uploads, default 20.                                                                                                                                                                                     |
+| `REMOTE_MOCK=fail`       | Every mock upload fails.                                                                                                                                                                                                |
+| `[fail]` in the prompt   | Mock job ends as failed.                                                                                                                                                                                                |
+| `UPSCALE_MOCK=1`         | Upscaling resizes each tile with sharp cubic and needs no model pack.                                                                                                                                                   |
+| `MATTING_MOCK=1`         | Background removal returns the same soft mask on every run, bright center and fading border. No model pack.                                                                                                             |
+| `VIDEO_TOOL_MOCK=1`      | Video upscale copies each frame without a model. Background removal uses the deterministic matting mask, composites over green and encodes H.264, so the container, frame rate, frame count and audio still round trip. |
+| `SEGMENT_MOCK=1`         | Click segmentation returns a circle around the first positive point. The mask editor works without the pack.                                                                                                            |
+| `RESTORE_MOCK=1`         | Restore runs with stub faces, denoise and colorize engines. No model pack.                                                                                                                                              |
+| `SMOOTH_MOTION_MOCK=1`   | Smooth motion copies the first frame of each pair. No model pack.                                                                                                                                                       |
 
 Mock mode keeps the Test button enabled without stored keys.
 
@@ -182,7 +182,9 @@ To record a model file:
 
 `pnpm engines:smoke` loads every installed built-in model through the engine function its tool runner calls and runs the fixtures in `tests/fixtures/engines`: `photo.jpg` (1360x768, one face, some noise), `gray.jpg` and `clip.mp4` (2 s, 24 fps, one hard cut). For each model it records the first and warm time, peak RSS, output size and one sanity check. Upscale checks the exact 2x or 4x size, matting checks the alpha has both 0 and 255 regions, segment checks the mask IoU against the SAM 2 fixture mask, clean up checks the pixels outside the mask, restore faces checks the face region changed and nothing else did, colorize checks saturation rose, denoise checks the noise std dropped, depth checks the bottom center is brighter than the top (DA3 orientation), blur checks the far region is softer than the near one, and RIFE checks the frame count and that the cut repeats instead of blending.
 
-Outputs go to `$TMPDIR/0.6.0-round7/engines/`. The exit code is 1 when any check fails. It needs the models installed and is not part of CI.
+ffmpeg comes from `UNPLATFORM_FFMPEG`, then `FFMPEG_PATH`, and the run stops with a clear error when neither points at an executable. Outputs go to `UNPLATFORM_ENGINES_OUT`, default `$TMPDIR/unplatform-engines-smoke/`. The summary prints the base main RSS, the peak main and child RSS, and the main and child RSS after every model unloads. The code fails when the main process stays more than 300 MB above its base after the unloads.
+
+Every built-in model is reported. One that is not installed shows `model_missing` instead of being skipped, and only a missing `--only=<id>` target counts as a failure. `UNPLATFORM_MODELS_DIR` points the run at another models root, so a reduced set (u2net and sam2-tiny only) still lists the rest as `model_missing`. The exit code is 1 when any check fails. It needs the models installed and is not part of CI.
 
 ### Packaging model archives
 
@@ -236,47 +238,50 @@ Rejected candidates:
 
 ## 8. Environment variables
 
-| Variable | Purpose |
-|---|---|
-| `OPENROUTER_API_KEY` | Required for real generation |
-| `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill |
-| `OPENROUTER_MOCK` | `1` turns on the mock provider |
-| `CUSTOM_ENDPOINT_MOCK` | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network |
-| `STORAGE_ROOT` | Data folder, default `~/.unplatform-ai` |
-| `R2_ACCOUNT_ID` | Cloudflare account ID |
-| `R2_ACCESS_KEY_ID` | R2 token access key |
-| `R2_SECRET_ACCESS_KEY` | R2 token secret |
-| `R2_BUCKET` | Bucket name |
-| `CUSTOM_ENDPOINT_TOKENS` | Custom endpoint auth tokens, stored as JSON |
-| `REMOTE_MOCK` | Local R2 mock, `1` or `fail` |
-| `REMOTE_MOCK_MBPS` | Mock upload speed |
-| `UPSCALE_MOCK` | `1` runs the upscaler with a sharp resize instead of the model pack |
-| `MATTING_MOCK` | `1` runs background removal with a deterministic mask instead of the model pack |
-| `VIDEO_TOOL_MOCK` | `1` copies video frames without a model, so the encode path can be tested |
-| `SEGMENT_MOCK` | `1` runs click segmentation with a deterministic circle instead of the model pack |
-| `CLEAN_UP_MOCK` | `1` runs clean up with a deterministic eraser instead of the model pack |
-| `BLUR_MOCK` | `1` blurs the background with a box blur instead of the depth model |
-| `RESTORE_MOCK` | `1` runs Restore with stub engines instead of the model pack |
-| `SMOOTH_MOTION_MOCK` | `1` copies the first frame of each pair instead of running RIFE |
-| `APP_TOKEN` | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL. |
-| `APP_TOKEN_FILE` | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it. |
-| `UPAI_DESKTOP` | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |
-| `PARENT_PID` | Tauri process id, set by Tauri. The server exits when it disappears. |
-| `PORT`, `HOSTNAME` | Server bind address |
-| `UPAI_SECRETS_BACKEND` | `file` forces the file backend, for debugging keychain issues |
-| `UPAI_UPDATE_ENDPOINT` | Updater manifest URL, for packaged rc tests |
-| `LIVE_CATALOG` | `1` runs the live OpenRouter catalog test |
-| `MEASURE_FACETS` | `1` runs the 4000-record history facets measurement |
-| `E2E_SLOW_MEDIA_MS` | Holds `/api/media` responses for the thumb-first paint e2e check |
-| `E2E_MASK_SHOT` | `1` writes the mask editor screenshots during the mask-mode e2e run |
-| `E2E` | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs |
-| `E2E_LOCK_DIR` | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR` |
-| `TMPDIR` | Temp root for scratch files, including the `pnpm engines:smoke` output |
-| `WRITE_IMAGE_PRICE_FIXTURE` | `1` rewrites the image price fixture during the drift test |
-| `FFMPEG_PATH` | ffmpeg binary for the dev server, smoke runs and sandbox test runs |
-| `SMOKE_APP` | Built app the smoke test extracts, default the newest `src-tauri/target/{release,cargo/release}/bundle/macos` app |
-| `SMOKE_STAGED` | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app |
-| `APP_ORIGIN` | Origin used by mock remote links |
+| Variable                    | Purpose                                                                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`        | Required for real generation                                                                                                           |
+| `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill                                                                                             |
+| `OPENROUTER_MOCK`           | `1` turns on the mock provider                                                                                                         |
+| `CUSTOM_ENDPOINT_MOCK`      | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network                                          |
+| `STORAGE_ROOT`              | Data folder, default `~/.unplatform-ai`                                                                                                |
+| `R2_ACCOUNT_ID`             | Cloudflare account ID                                                                                                                  |
+| `R2_ACCESS_KEY_ID`          | R2 token access key                                                                                                                    |
+| `R2_SECRET_ACCESS_KEY`      | R2 token secret                                                                                                                        |
+| `R2_BUCKET`                 | Bucket name                                                                                                                            |
+| `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
+| `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
+| `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
+| `UPSCALE_MOCK`              | `1` runs the upscaler with a sharp resize instead of the model pack                                                                    |
+| `MATTING_MOCK`              | `1` runs background removal with a deterministic mask instead of the model pack                                                        |
+| `VIDEO_TOOL_MOCK`           | `1` copies video frames without a model, so the encode path can be tested                                                              |
+| `SEGMENT_MOCK`              | `1` runs click segmentation with a deterministic circle instead of the model pack                                                      |
+| `CLEAN_UP_MOCK`             | `1` runs clean up with a deterministic eraser instead of the model pack                                                                |
+| `BLUR_MOCK`                 | `1` blurs the background with a box blur instead of the depth model                                                                    |
+| `RESTORE_MOCK`              | `1` runs Restore with stub engines instead of the model pack                                                                           |
+| `SMOOTH_MOTION_MOCK`        | `1` copies the first frame of each pair instead of running RIFE                                                                        |
+| `APP_TOKEN`                 | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL.  |
+| `APP_TOKEN_FILE`            | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it.       |
+| `UPAI_DESKTOP`              | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |
+| `PARENT_PID`                | Tauri process id, set by Tauri. The server exits when it disappears.                                                                   |
+| `PORT`, `HOSTNAME`          | Server bind address                                                                                                                    |
+| `UPAI_SECRETS_BACKEND`      | `file` forces the file backend, for debugging keychain issues                                                                          |
+| `UPAI_UPDATE_ENDPOINT`      | Updater manifest URL, for packaged rc tests                                                                                            |
+| `LIVE_CATALOG`              | `1` runs the live OpenRouter catalog test                                                                                              |
+| `MEASURE_FACETS`            | `1` runs the 4000-record history facets measurement                                                                                    |
+| `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
+| `E2E_MASK_SHOT`             | `1` writes the mask editor screenshots during the mask-mode e2e run                                                                    |
+| `E2E`                       | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs                                                       |
+| `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
+| `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
+| `UNPLATFORM_ENGINES_OUT`    | Output directory for `pnpm engines:smoke`, default `$TMPDIR/unplatform-engines-smoke`                                                  |
+| `UNPLATFORM_MODELS_DIR`     | Models root for `pnpm engines:smoke`, used to run against a reduced set                                                                |
+| `UNPLATFORM_FFMPEG`         | ffmpeg binary for `pnpm engines:smoke`, preferred over `FFMPEG_PATH`                                                                   |
+| `WRITE_IMAGE_PRICE_FIXTURE` | `1` rewrites the image price fixture during the drift test                                                                             |
+| `FFMPEG_PATH`               | ffmpeg binary for the dev server, smoke runs and sandbox test runs                                                                     |
+| `SMOKE_APP`                 | Built app the smoke test extracts, default the newest `src-tauri/target/{release,cargo/release}/bundle/macos` app                      |
+| `SMOKE_STAGED`              | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app                                                      |
+| `APP_ORIGIN`                | Origin used by mock remote links                                                                                                       |
 
 Env values override stored keys and are read-only in Settings.
 
@@ -388,11 +393,11 @@ The private API is direct-distribution only. It is not App Store safe.
 
 Entitlements in `src-tauri/Entitlements.plist`:
 
-| Entitlement | Why |
-|---|---|
-| `allow-jit` | JavaScriptCore needs JIT for the webview |
-| `allow-unsigned-executable-memory` | JIT code pages on hardened runtime |
-| `disable-library-validation` | Loads the staged server and native modules signed ad hoc |
+| Entitlement                        | Why                                                      |
+| ---------------------------------- | -------------------------------------------------------- |
+| `allow-jit`                        | JavaScriptCore needs JIT for the webview                 |
+| `allow-unsigned-executable-memory` | JIT code pages on hardened runtime                       |
+| `disable-library-validation`       | Loads the staged server and native modules signed ad hoc |
 
 Signing is ad hoc (`signingIdentity: "-"`). Rebuilds count as a new program to macOS, so Keychain prompts can return.
 
@@ -477,17 +482,17 @@ rm -rf src-tauri/target/*/release/bundle
 
 If `bundle_dmg.sh` was interrupted, delete the leftover `rw.*.dmg` next to the bundle.
 
-| Task | How |
-|---|---|
-| Server log | `~/.unplatform-ai/logs/server.log`, rotated at 5 MB into `.log.1` to `.log.3` |
-| Health | `curl http://127.0.0.1:47821/api/health` shows app, pid, desktop and ready |
-| Run the packaged server by hand | See below |
-| Open a desktop session | Open `http://127.0.0.1:47821/session#t=test` |
-| Kill a stuck sidecar | Quit the app, then `pkill -f unplatform-ai-server` |
-| Reset the instance lock | Quit every instance, then delete `~/.unplatform-ai/server.lock` |
-| Force the file keychain backend | Start the server with `UPAI_SECRETS_BACKEND=file` |
-| Linux UI looks transparent or ghosted | WebKitGTK blur, see the `data-os` rule in `globals.css` |
-| Port | `desktop.json`, default 47821. A busy port falls back to a free one. |
+| Task                                  | How                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| Server log                            | `~/.unplatform-ai/logs/server.log`, rotated at 5 MB into `.log.1` to `.log.3` |
+| Health                                | `curl http://127.0.0.1:47821/api/health` shows app, pid, desktop and ready    |
+| Run the packaged server by hand       | See below                                                                     |
+| Open a desktop session                | Open `http://127.0.0.1:47821/session#t=test`                                  |
+| Kill a stuck sidecar                  | Quit the app, then `pkill -f unplatform-ai-server`                            |
+| Reset the instance lock               | Quit every instance, then delete `~/.unplatform-ai/server.lock`               |
+| Force the file keychain backend       | Start the server with `UPAI_SECRETS_BACKEND=file`                             |
+| Linux UI looks transparent or ghosted | WebKitGTK blur, see the `data-os` rule in `globals.css`                       |
+| Port                                  | `desktop.json`, default 47821. A busy port falls back to a free one.          |
 
 Run the packaged server without Tauri:
 
@@ -528,11 +533,11 @@ After the installers are built, macOS smokes the app under `src-tauri/target/<ta
 
 The ffmpeg job runs "Plan ffmpeg build" (`ffmpeg-plan.sh`) after the GHCR restore and the Linux sources pull. It writes `build` and `out`:
 
-| Restored sidecar | Linux sources | `build` | `out` |
-| --- | --- | --- | --- |
-| no | any | `true` | `ffmpeg-out` |
-| yes | no | `true` | `ffmpeg-rebuild` |
-| yes | yes | `false` | `ffmpeg-out` |
+| Restored sidecar | Linux sources | `build` | `out`            |
+| ---------------- | ------------- | ------- | ---------------- |
+| no               | any           | `true`  | `ffmpeg-out`     |
+| yes              | no            | `true`  | `ffmpeg-rebuild` |
+| yes              | yes           | `false` | `ffmpeg-out`     |
 
 A sources-only rebuild writes to `ffmpeg-rebuild`, never over the verified binary and manifest restored from GHCR. "macOS toolchain", "Cache ffmpeg downloads and build", "Linux packages", "Windows buildconf tool" and "Build ffmpeg" run only when `build` is `true`.
 
@@ -544,11 +549,11 @@ The build job has a 120-minute timeout, sized for a cold `rust-cache` on Windows
 
 ### Composite actions
 
-| Action | Inputs | Does |
-| --- | --- | --- |
-| `.github/actions/setup-pnpm` | `install` (`true`, `prod`, `false`) | pnpm, Node 24 with the pnpm cache, then a frozen install |
-| `.github/actions/sidecar-restore` | `name`, `target`, `runner`, `profile`, `force`, `token` | setup-oras, GHCR login, key, guarded pull, manifest check, `<name>-out`. Outputs `key` and `found` |
-| `.github/actions/sidecar-publish` | `name`, `target`, `version`, `profile`, `key`, `force`, `token`, `files` | manifest, guarded push, tar, artifact upload |
+| Action                            | Inputs                                                                   | Does                                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `.github/actions/setup-pnpm`      | `install` (`true`, `prod`, `false`)                                      | pnpm, Node 24 with the pnpm cache, then a frozen install                                           |
+| `.github/actions/sidecar-restore` | `name`, `target`, `runner`, `profile`, `force`, `token`                  | setup-oras, GHCR login, key, guarded pull, manifest check, `<name>-out`. Outputs `key` and `found` |
+| `.github/actions/sidecar-publish` | `name`, `target`, `version`, `profile`, `key`, `force`, `token`, `files` | manifest, guarded push, tar, artifact upload                                                       |
 
 Composite actions cannot read secrets, so the token is an input. The build step stays in the job because ffmpeg, Node Unix and Node Windows differ.
 
@@ -556,24 +561,24 @@ Composite actions cannot read secrets, so the token is an input. The build step 
 
 Each script takes arguments and runs with `set -euo pipefail`. Expressions reach it through `env:`.
 
-| Script | Arguments |
-| --- | --- |
-| `checksums.sh` | `build <target> <dist>` or `merge <dist> <sources>` |
-| `ffmpeg-plan.sh` | none (`RESTORE_FOUND`, `SOURCES_FOUND`, `TARGET` in the environment) |
-| `ffmpeg-sources-tag.sh` | none |
-| `ghcr-pull.sh` | `<ref> <dir> <required-file>...` |
-| `ghcr-push.sh` | `<ref> <dir> <file>...` (`FORCE` in the environment) |
-| `release-draft.sh` | `TAG` and `PRERELEASE` in the environment |
-| `release-version.sh` | `TAG_INPUT` (leading `v` optional, the `tag` output always has it) and the `GITHUB_*` environment |
-| `rename-installers.sh` | `<bundle> <version> <target> <dist>` |
-| `sidecar-binary.sh` | `<name> <target> [exe]` |
-| `sidecar-key.sh` | `<name> <target> <runner> [profile]` |
-| `sidecar-manifest.mjs` | `write <binary> <out> <name> <target> <version> [profile]` or `verify <binary> <manifest>` |
-| `sources-manifest.mjs` | `<dir> <tag>` |
-| `stage-sidecar.sh` | `<name> <target> <artifact-dir> <out-dir>` |
-| `target-runners.sh` | `<target>` |
-| `updater-manifest.mjs` | `--version --tag --repo --changelog --pub-date --signatures --out` |
-| `upload-release-assets.sh` | `<release-id> <file>...` |
+| Script                     | Arguments                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `checksums.sh`             | `build <target> <dist>` or `merge <dist> <sources>`                                               |
+| `ffmpeg-plan.sh`           | none (`RESTORE_FOUND`, `SOURCES_FOUND`, `TARGET` in the environment)                              |
+| `ffmpeg-sources-tag.sh`    | none                                                                                              |
+| `ghcr-pull.sh`             | `<ref> <dir> <required-file>...`                                                                  |
+| `ghcr-push.sh`             | `<ref> <dir> <file>...` (`FORCE` in the environment)                                              |
+| `release-draft.sh`         | `TAG` and `PRERELEASE` in the environment                                                         |
+| `release-version.sh`       | `TAG_INPUT` (leading `v` optional, the `tag` output always has it) and the `GITHUB_*` environment |
+| `rename-installers.sh`     | `<bundle> <version> <target> <dist>`                                                              |
+| `sidecar-binary.sh`        | `<name> <target> [exe]`                                                                           |
+| `sidecar-key.sh`           | `<name> <target> <runner> [profile]`                                                              |
+| `sidecar-manifest.mjs`     | `write <binary> <out> <name> <target> <version> [profile]` or `verify <binary> <manifest>`        |
+| `sources-manifest.mjs`     | `<dir> <tag>`                                                                                     |
+| `stage-sidecar.sh`         | `<name> <target> <artifact-dir> <out-dir>`                                                        |
+| `target-runners.sh`        | `<target>`                                                                                        |
+| `updater-manifest.mjs`     | `--version --tag --repo --changelog --pub-date --signatures --out`                                |
+| `upload-release-assets.sh` | `<release-id> <file>...`                                                                          |
 
 `tests/ci-scripts.test.ts` covers the rename, version, sources tag and ffmpeg plan scripts, plus the GHCR pull flattening, with a fake `oras`. The ffmpeg and Node builds under `scripts/ffmpeg` and `scripts/node` do not change. Any byte there changes a GHCR key.
 

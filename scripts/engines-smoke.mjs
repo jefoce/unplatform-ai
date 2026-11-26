@@ -1,5 +1,6 @@
 // @ts-check
 import { execFile } from 'node:child_process'
+import { constants as fsConstants } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -14,6 +15,9 @@ const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
 
+// Keep the fixture decode out of the measured model memory.
+sharp.cache(false)
+
 const ROOT = new URL('..', import.meta.url).pathname
 const FIXTURES = path.join(ROOT, 'tests/fixtures/engines')
 const PHOTO = path.join(FIXTURES, 'photo.jpg')
@@ -21,8 +25,10 @@ const GRAY = path.join(FIXTURES, 'gray.jpg')
 const CLIP = path.join(FIXTURES, 'clip.mp4')
 const SEGMENT_IMAGE = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768.png')
 const SEGMENT_MASK = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768-mask.png')
-const FFMPEG = process.env.FFMPEG_PATH ?? '/opt/homebrew/bin/ffmpeg'
-const OUT_ROOT = path.join(process.env.TMPDIR ?? os.tmpdir(), '0.6.0-round7', 'engines')
+const FFMPEG = process.env.UNPLATFORM_FFMPEG?.trim() || process.env.FFMPEG_PATH?.trim() || ''
+const OUT_ROOT =
+  process.env.UNPLATFORM_ENGINES_OUT?.trim() ??
+  path.join(process.env.TMPDIR ?? os.tmpdir(), 'unplatform-engines-smoke')
 
 const jiti = createJiti(import.meta.url, {
   alias: {
@@ -58,6 +64,7 @@ const smoothFramesModule = await load('src/server/tools/smooth-motion/smooth-fra
 const smoothSession = await load('src/server/tools/smooth-motion/session.ts')
 const smoothModels = await load('src/server/tools/smooth-motion/models.ts')
 const poolModule = await load('src/server/tools/onnx/model-pool.ts')
+const toolTypes = await load('src/core/tools/tool-types.ts')
 
 const MB = 1024 * 1024
 
@@ -85,10 +92,16 @@ async function pngOfRaw(data, width, height, channels) {
   return sharp(Buffer.from(data), { raw: { width, height, channels } }).png().toBuffer()
 }
 
+function childRssMb() {
+  return poolModule.modelPool.stats().childRssMb
+}
+
 async function peakRss(run) {
   let peak = process.memoryUsage().rss
+  let peakChildren = childRssMb()
   const timer = setInterval(() => {
     peak = Math.max(peak, process.memoryUsage().rss)
+    peakChildren = Math.max(peakChildren, childRssMb())
   }, 50)
 
   timer.unref()
@@ -99,8 +112,9 @@ async function peakRss(run) {
     const value = await run()
 
     peak = Math.max(peak, process.memoryUsage().rss)
+    peakChildren = Math.max(peakChildren, childRssMb())
 
-    return { value, ms: performance.now() - start, peak }
+    return { value, ms: performance.now() - start, peak, peakChildren }
   } finally {
     clearInterval(timer)
   }
@@ -127,6 +141,7 @@ async function measure(run) {
     firstMs: Math.round(first.ms),
     warmMs: Math.round(warm.ms),
     peakMb: Math.round(Math.max(first.peak, warm.peak) / MB),
+    peakChildrenMb: Math.max(first.peakChildren, warm.peakChildren),
     first: first.value,
   }
 }
@@ -806,9 +821,31 @@ function restoreRunner(model) {
 }
 
 async function main() {
+  if (FFMPEG === '') {
+    throw new Error('Set UNPLATFORM_FFMPEG or FFMPEG_PATH to the ffmpeg binary')
+  }
+
+  const ffmpegOk = await fs.access(FFMPEG, fsConstants.X_OK).then(
+    () => {
+      return true
+    },
+    () => {
+      return false
+    },
+  )
+
+  if (!ffmpegOk) {
+    throw new Error(`ffmpeg is not executable at ${FFMPEG}`)
+  }
+
   await fs.mkdir(OUT_ROOT, { recursive: true })
 
   const only = process.argv.find((arg) => arg.startsWith('--only='))?.split('=')[1]
+
+  // Warm the codec so its native pool is part of the base, not the model run.
+  await sharp(PHOTO).removeAlpha().raw().toBuffer()
+  await sharp(GRAY).greyscale().raw().toBuffer()
+
   const baseRss = Math.round(process.memoryUsage().rss / MB)
   const models = manifest.listBuiltinModels()
   const rows = []
@@ -822,6 +859,22 @@ async function main() {
     const installed = await store.isModelInstalled(model)
 
     if (!installed) {
+      if (!isNil(only)) {
+        failed += 1
+      }
+
+      rows.push({
+        model: model.id,
+        tool: model.role,
+        'first ms': 0,
+        'warm ms': 0,
+        'main MB': 0,
+        'child MB': 0,
+        output: '-',
+        bytes: 0,
+        check: toolTypes.TOOL_MODEL_MISSING_ERROR,
+      })
+
       continue
     }
 
@@ -839,7 +892,8 @@ async function main() {
         tool: model.role,
         'first ms': result.firstMs,
         'warm ms': result.warmMs,
-        'peak MB': result.peakMb,
+        'main MB': result.peakMb,
+        'child MB': result.peakChildrenMb,
         output: result.first.output,
         bytes: result.first.bytes,
         check: checkRow(result.first.check),
@@ -848,6 +902,10 @@ async function main() {
       if (!result.first.check.pass) {
         failed += 1
       }
+
+      if (VERBOSE) {
+        console.error(`${model.id} after ${Math.round(process.memoryUsage().rss / MB)} MB`)
+      }
     } catch (error) {
       failed += 1
       rows.push({
@@ -855,7 +913,8 @@ async function main() {
         tool: model.role,
         'first ms': 0,
         'warm ms': 0,
-        'peak MB': 0,
+        'main MB': 0,
+        'child MB': 0,
         output: 'error',
         bytes: 0,
         check: `FAIL ${error instanceof Error ? error.message : String(error)}`,
@@ -864,15 +923,32 @@ async function main() {
   }
 
   const stats = poolModule.modelPool.stats()
-  const peak = Math.round(process.memoryUsage().rss / MB)
+  const peakMain = Math.round(process.memoryUsage().rss / MB)
+
+  poolModule.modelPool.close()
+  await new Promise((resolve) => {
+    setTimeout(resolve, 2000)
+  })
+
+  const afterUnload = Math.round(process.memoryUsage().rss / MB)
+  const afterChildren = childRssMb()
+  const peakChildren = rows.reduce((peak, row) => {
+    return Math.max(peak, row['child MB'])
+  }, 0)
+  const isClose = afterUnload - baseRss <= 300
+
+  if (!isClose) {
+    failed += 1
+  }
 
   console.log(`\nOutput: ${OUT_ROOT}\n`)
   console.table(rows)
   console.log(
-    `\nbase RSS ${baseRss} MB, end RSS ${peak} MB, pool ${stats.loaded} models ${stats.estimatedMb} MB, failures ${failed}\n`,
+    `\nbase RSS ${baseRss} MB, peak main ${peakMain} MB, peak children ${peakChildren} MB, ` +
+      `after unload main ${afterUnload} MB, children ${afterChildren} MB, ` +
+      `pool ${stats.loaded} models ${stats.estimatedMb} MB, failures ${failed}\n`,
   )
-
-  poolModule.modelPool.close()
+  console.log(`after unload main is ${isClose ? 'within' : 'over'} 300 MB of base\n`)
 
   return failed
 }
