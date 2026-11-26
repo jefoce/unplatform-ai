@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, isImageItem, recordCoverVersion } from '@/lib/feed/output-items'
 

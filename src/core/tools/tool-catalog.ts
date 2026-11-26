@@ -1,8 +1,8 @@
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '../edits/tool-availability'
 import type { MediaKind } from '../media/media-types'
 import type { UpaiToolOption } from '../protocol/upai-tools'
+import type { ToolKind } from './tool-kind'
 import type { ToolRole } from './tool-types'
 
 interface ToolCatalogEntry {

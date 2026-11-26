@@ -2,7 +2,8 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
+import type { ToolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { TOOL_PANELS } from './panels/registry'

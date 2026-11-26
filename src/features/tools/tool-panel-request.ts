@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
-import type { ToolKind } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 
 interface ToolPanelRequest {
   recordId: string

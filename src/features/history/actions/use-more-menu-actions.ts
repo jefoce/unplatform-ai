@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
 import { exportEditVersions } from './edit-version-actions'

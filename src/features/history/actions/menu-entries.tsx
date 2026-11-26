@@ -14,7 +14,8 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
+import type { ToolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 
 import type { MenuEntry, MenuRow } from './MoreMenuContent'

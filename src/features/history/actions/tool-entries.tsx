@@ -1,4 +1,5 @@
-import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
+import type { ToolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { toolMenuItems } from '@/features/tools/tool-menu-items'
 
 import type { MenuRow } from './MoreMenuContent'

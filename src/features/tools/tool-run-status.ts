@@ -2,8 +2,8 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '@/core/edits/tool-availability'
 import { isOneOf } from '@/core/guards'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { TOOL_CANCELLABLE_STATUSES, toolErrorText, type ToolStatus } from '@/core/tools/tool-types'
 import { cancelTool } from '@/lib/api/tools'
 

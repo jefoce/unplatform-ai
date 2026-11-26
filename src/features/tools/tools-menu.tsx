@@ -1,6 +1,7 @@
 'use client'
 
-import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
+import type { ToolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 
 import { toolMenuItems } from './tool-menu-items'
 import { ToolsMenuRow } from './tools-menu-row'

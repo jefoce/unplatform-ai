@@ -5,18 +5,7 @@ import { isOneOf } from '../guards'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
 import { isToolKindForMedia, TOOL_CATALOG } from '../tools/tool-catalog'
-
-const TOOL_KINDS = [
-  'upscale',
-  'remove_background',
-  'clean_up',
-  'restore',
-  'blur_background',
-  'smooth_motion',
-  'mask',
-] as const
-
-export type ToolKind = (typeof TOOL_KINDS)[number]
+import { TOOL_KINDS, type ToolKind } from '../tools/tool-kind'
 
 const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
 

@@ -1,12 +1,9 @@
 import { Aperture, Eraser, Gauge, Paintbrush, Scissors, Sparkles, Wand2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import {
-  type ToolAvailability,
-  type ToolAvailabilityState,
-  type ToolKind,
-} from '@/core/edits/tool-availability'
+import { type ToolAvailability, type ToolAvailabilityState } from '@/core/edits/tool-availability'
 import { TOOL_CATALOG, toolKindsForMedia } from '@/core/tools/tool-catalog'
+import type { ToolKind } from '@/core/tools/tool-kind'
 
 export interface ToolMenuItem {
   kind: ToolKind

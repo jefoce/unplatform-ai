@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 

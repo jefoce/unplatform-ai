@@ -1,4 +1,5 @@
-import { type ToolAvailability, type ToolKind } from '@/core/edits/tool-availability'
+import { type ToolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { openCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
 import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'

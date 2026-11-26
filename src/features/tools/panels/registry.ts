@@ -1,8 +1,8 @@
 import dynamic from 'next/dynamic'
 import type { ComponentType } from 'react'
 
-import type { ToolKind } from '@/core/edits/tool-availability'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import type { ToolKind } from '@/core/tools/tool-kind'
 
 import type { ToolPanelProps } from './types'
 

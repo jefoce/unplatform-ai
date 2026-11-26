@@ -2,7 +2,8 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { toolAvailability, type ToolKind } from '@/core/edits/tool-availability'
+import { toolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
 
 import { HttpError } from '../errors'
 import { readEditStack } from '../repos/edit-stacks'

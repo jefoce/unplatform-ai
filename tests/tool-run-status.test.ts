@@ -66,6 +66,7 @@ function seedRun(entry: { record: ToolRecord | null; error: Error | null; isDone
     label: 'Upscale',
     body: body(),
   })
+
   runEntries.set('run-one', entry)
 }
 

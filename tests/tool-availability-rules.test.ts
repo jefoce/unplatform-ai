@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  type ToolAvailability,
-  toolAvailability,
-  type ToolKind,
-} from '@/core/edits/tool-availability'
+import { type ToolAvailability, toolAvailability } from '@/core/edits/tool-availability'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import type { ToolKind } from '@/core/tools/tool-kind'
 
 interface Case {
   label: string
