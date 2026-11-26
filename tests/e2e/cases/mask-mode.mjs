@@ -754,6 +754,31 @@ async function expectMaskToolbarHeights(driver) {
   }
 }
 
+async function toolButtonRects(driver) {
+  return driver.evaluate(`(() => {
+    const group = document.querySelector('[data-mask-bar] [data-mask-group]')
+    if (group === null) return []
+    return Array.from(group.querySelectorAll('button[aria-label]')).map((node) => {
+      const rect = node.getBoundingClientRect()
+      return {
+        label: node.getAttribute('aria-label'),
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      }
+    })
+  })()`)
+}
+
+async function maskBarWidths(driver) {
+  return driver.evaluate(`(() => {
+    return Array.from(document.querySelectorAll('[data-mask-bar] [data-mask-group]')).map((node) => {
+      return Math.round(node.getBoundingClientRect().width)
+    })
+  })()`)
+}
+
 async function maskEngineRow(driver) {
   return driver.evaluate(`(() => {
     const row = document.querySelector('[data-mask-engine-row]')
@@ -783,6 +808,8 @@ async function maskSessionCase(context) {
 
     await expectMaskToolbarHeights(driver)
 
+    const rectsBefore = await toolButtonRects(driver)
+    const widthsBefore = await maskBarWidths(driver)
     const engine = await maskEngineRow(driver)
 
     if (
@@ -794,6 +821,14 @@ async function maskSessionCase(context) {
       throw new Error(`The segment engine row is ${JSON.stringify(engine)}`)
     }
 
+    const offSquare = rectsBefore.find((rect) => {
+      return Math.abs(rect.width - rect.height) > 0.5 || Math.abs(rect.width - 36) > 0.5
+    })
+
+    if (offSquare !== undefined) {
+      throw new Error(`A tool button is not square: ${JSON.stringify(offSquare)}`)
+    }
+
     for (const label of ['Segment', 'Circle', 'Rectangle', 'Erase', 'Hand', 'Brush']) {
       await driver.clickLabel(label)
       await driver.waitFor(
@@ -802,7 +837,17 @@ async function maskSessionCase(context) {
         `the ${label} tool selected`,
       )
 
+      const rects = await toolButtonRects(driver)
+      const widths = await maskBarWidths(driver)
       const current = await maskEngineRow(driver)
+
+      if (JSON.stringify(rects) !== JSON.stringify(rectsBefore)) {
+        throw new Error(`The tool buttons moved when ${label} was selected`)
+      }
+
+      if (JSON.stringify(widths) !== JSON.stringify(widthsBefore)) {
+        throw new Error(`The toolbar resized when ${label} was selected: ${JSON.stringify(widths)}`)
+      }
 
       if (current === null || current.disabled !== String(label !== 'Segment')) {
         throw new Error(`The segment engine row is ${JSON.stringify(current)} with ${label}`)

@@ -5,7 +5,6 @@ import { Circle, Eraser, Hand, Paintbrush, Scan, Square } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { MASK_CONTROL_CLASSES } from './mask-control'
 import type { MaskEditorState } from './mask-editor-state'
 import type { MaskEditTool } from './mask-editor-types'
 
@@ -50,9 +49,8 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
         return (
           <Tooltip key={entry.tool} content={`${entry.label} (${entry.key})`}>
             <Button
-              size="sm"
+              size="icon"
               variant={variant}
-              className={MASK_CONTROL_CLASSES}
               aria-label={entry.label}
               aria-pressed={entry.tool === editor.tool}
               onClick={handleSelect}
