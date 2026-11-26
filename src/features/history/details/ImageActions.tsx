@@ -45,7 +45,11 @@ export function ImageActions(props: ImageActionsProps) {
               <DetailsActionIconButton key={action.key} action={action} onSelect={handleSelect} />
             )
           })}
-          <MoreMenu item={item} onDeleted={props.onDeleted} className="ml-auto" />
+          <MoreMenu
+            item={item}
+            onDeleted={props.onDeleted}
+            className="ml-auto h-6 w-7.5 rounded-lg border-0"
+          />
         </div>
       </div>
       {confirmDialog}
