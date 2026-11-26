@@ -113,12 +113,9 @@ function morphPixel(params: MorphPixelParams): number {
     const sampleX = x + offset.dx
     const sampleY = y + offset.dy
     const isOutside = sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height
-
-    if (isOutside) {
-      continue
-    }
-
-    const value = mask[sampleY * width + sampleX] ?? 0
+    // Outside the canvas counts as empty, so shrink erodes a mask that touches the border.
+    const inside = mask[sampleY * width + sampleX] ?? 0
+    const value = isOutside ? 0 : inside
 
     if (isGrow) {
       best = Math.max(best, value)
