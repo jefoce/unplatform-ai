@@ -25,5 +25,5 @@ export function SeedChip() {
     return null
   }
 
-  return <SeedControl size="lg" seed={seed} onChange={setSeed} />
+  return <SeedControl size="sm" seed={seed} onChange={setSeed} />
 }
