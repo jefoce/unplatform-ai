@@ -1,5 +1,4 @@
 import {
-  dragPickerTileToStage,
   gotoTab,
   openApp,
   pickerTab,
@@ -344,7 +343,13 @@ async function maskDragCase(context) {
       'a draggable picker tile',
     )
 
-    await dragPickerTileToStage(driver, '[data-mask-picker] [data-media-drag]', '[data-mask-stage]')
+    await realDragTo(
+      driver,
+      '[data-mask-picker] [data-media-drag]',
+      '[data-mask-image-box]',
+      0.5,
+      0.5,
+    )
     await driver.waitFor(
       `(() => {
         const area = document.querySelector('[data-mask-refs-area]')
@@ -392,49 +397,111 @@ async function areaRect(driver) {
   })()`)
 }
 
-async function dropPickerTileAt(driver, fx, fy) {
-  const dropped = await driver.evaluate(`(() => {
-    const tile = document.querySelector('[data-mask-picker] [data-media-drag]')
-    const stage = document.querySelector('[data-mask-stage]')
-    const image = document.querySelector('[data-mask-image-box]')
-    if (tile === null || stage === null || image === null) return false
-    const payload = tile.getAttribute('data-media-drag')
-    if (payload === null) return false
-    const transfer = new DataTransfer()
-    transfer.setData('application/x-upai-media', payload)
-    const rect = image.getBoundingClientRect()
-    const clientX = rect.left + rect.width * ${String(fx)}
-    const clientY = rect.top + rect.height * ${String(fy)}
-    stage.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }))
-    stage.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }))
-    return true
+async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, options = {}) {
+  const points = await driver.evaluate(`(() => {
+    const source = document.querySelector(${JSON.stringify(sourceSelector)})
+    const target = document.querySelector(${JSON.stringify(targetSelector)})
+    if (source === null || target === null) return null
+    const from = source.getBoundingClientRect()
+    const to = target.getBoundingClientRect()
+    return {
+      fromX: from.left + from.width / 2,
+      fromY: from.top + from.height / 2,
+      toX: to.left + to.width * ${String(fx)},
+      toY: to.top + to.height * ${String(fy)},
+    }
   })()`)
 
-  if (!dropped) {
-    throw new Error('The picker tile could not be dropped on the image')
+  if (points === null) {
+    throw new Error(`The drag source ${sourceSelector} or target ${targetSelector} is missing`)
   }
-}
 
-async function dragRowTileAt(driver, fx, fy) {
-  const dropped = await driver.evaluate(`(() => {
-    const tile = document.querySelector('[data-mask-ref-row]')
-    const stage = document.querySelector('[data-mask-stage]')
-    const image = document.querySelector('[data-mask-image-box]')
-    if (tile === null || stage === null || image === null) return false
-    const uploadId = tile.getAttribute('data-ref-id')
-    if (uploadId === null) return false
-    const transfer = new DataTransfer()
-    tile.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: transfer }))
-    transfer.setData('application/x-upai-media', JSON.stringify({ kind: 'upload', uploadId }))
-    const rect = image.getBoundingClientRect()
-    const clientX = rect.left + rect.width * ${String(fx)}
-    const clientY = rect.top + rect.height * ${String(fy)}
-    stage.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }))
-    return true
-  })()`)
+  let dragData = null
+  const off = driver.on('Input.dragIntercepted', (params) => {
+    dragData = params.data
+  })
 
-  if (!dropped) {
-    throw new Error('The row tile could not be dragged onto the image')
+  await driver.send('Input.setInterceptDrags', { enabled: true })
+
+  try {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: points.fromX,
+      y: points.fromY,
+    })
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x: points.fromX,
+      y: points.fromY,
+      button: 'left',
+      buttons: 1,
+      clickCount: 1,
+    })
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: points.fromX + 20,
+      y: points.fromY + 20,
+      button: 'left',
+      buttons: 1,
+    })
+
+    const deadline = Date.now() + 5_000
+
+    while (dragData === null && Date.now() < deadline) {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 25)
+      })
+    }
+
+    if (dragData === null) {
+      throw new Error('The media drag was not intercepted')
+    }
+
+    const data = {
+      items: dragData.items.map((item) => {
+        return { mimeType: item.mimeType, data: item.data }
+      }),
+      dragOperationsMask: 1,
+    }
+
+    await driver.send('Input.dispatchDragEvent', {
+      type: 'dragEnter',
+      x: points.toX,
+      y: points.toY,
+      data,
+    })
+    await driver.send('Input.dispatchDragEvent', {
+      type: 'dragOver',
+      x: points.toX,
+      y: points.toY,
+      data,
+    })
+
+    if (options.expectGhost === true) {
+      await driver.waitFor(
+        `window.__e2e.exists('[data-mask-drop-ghost]')`,
+        5_000,
+        'the drop ghost during a real drag',
+      )
+    }
+
+    await driver.send('Input.dispatchDragEvent', {
+      type: 'drop',
+      x: points.toX,
+      y: points.toY,
+      data,
+    })
+  } finally {
+    off()
+    await driver.send('Input.setInterceptDrags', { enabled: false })
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: points.toX,
+      y: points.toY,
+      button: 'left',
+      buttons: 0,
+      clickCount: 1,
+    })
   }
 }
 
@@ -489,7 +556,7 @@ async function refAreasCase(context) {
       throw new Error(`The ref tile shows ${JSON.stringify(numbers)}`)
     }
 
-    await dragRowTileAt(driver, 0.2, 0.2)
+    await realDragTo(driver, '[data-mask-ref-row]', '[data-mask-image-box]', 0.2, 0.2)
     await driver.waitFor(
       `(() => {
         const node = document.querySelector('[data-mask-area-rect]')
@@ -511,10 +578,12 @@ async function refAreasCase(context) {
 
     await removeFirstRef(driver)
 
-    await dragPickerTileToStage(
+    await realDragTo(
       driver,
       '[data-mask-picker] [data-media-drag]',
       '[data-mask-refs-area]',
+      0.5,
+      0.5,
     )
     await driver.waitFor(
       `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
@@ -530,7 +599,14 @@ async function refAreasCase(context) {
 
     await removeFirstRef(driver)
 
-    await dropPickerTileAt(driver, 0.2, 0.2)
+    await realDragTo(
+      driver,
+      '[data-mask-picker] [data-media-drag]',
+      '[data-mask-image-box]',
+      0.5,
+      0.5,
+      { expectGhost: true },
+    )
     await driver.waitFor(
       `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
       15_000,
@@ -539,7 +615,11 @@ async function refAreasCase(context) {
 
     const imageDropped = await areaRect(driver)
 
-    if (imageDropped === null || Math.abs(imageDropped.centerX - 0.2 * 100) > 2) {
+    if (
+      imageDropped === null ||
+      Math.abs(imageDropped.centerX - 50) > 2 ||
+      Math.abs(imageDropped.centerY - 50) > 2
+    ) {
       throw new Error(`The image drop placed the area at ${JSON.stringify(imageDropped)}`)
     }
   } finally {
@@ -674,6 +754,45 @@ async function expectMaskToolbarHeights(driver) {
   }
 }
 
+async function toolButtonRects(driver) {
+  return driver.evaluate(`(() => {
+    const group = document.querySelector('[data-mask-bar] [data-mask-group]')
+    if (group === null) return []
+    return Array.from(group.querySelectorAll('button[aria-label]')).map((node) => {
+      const rect = node.getBoundingClientRect()
+      return {
+        label: node.getAttribute('aria-label'),
+        x: Math.round(rect.x),
+        y: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      }
+    })
+  })()`)
+}
+
+async function maskBarWidths(driver) {
+  return driver.evaluate(`(() => {
+    return Array.from(document.querySelectorAll('[data-mask-bar] [data-mask-group]')).map((node) => {
+      return Math.round(node.getBoundingClientRect().width)
+    })
+  })()`)
+}
+
+async function maskEngineRow(driver) {
+  return driver.evaluate(`(() => {
+    const row = document.querySelector('[data-mask-engine-row]')
+    if (row === null) return null
+    const group = document.querySelector('[data-mask-bar] [data-mask-group]')
+    return {
+      disabled: row.getAttribute('aria-disabled'),
+      belowToolbar:
+        group !== null && row.getBoundingClientRect().top >= group.getBoundingClientRect().bottom,
+      hasSelect: row.querySelector('[data-model-select]') !== null,
+    }
+  })()`)
+}
+
 async function maskSessionCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, 'e2e mask session')
@@ -688,12 +807,64 @@ async function maskSessionCase(context) {
     }
 
     await expectMaskToolbarHeights(driver)
+
+    const rectsBefore = await toolButtonRects(driver)
+    const widthsBefore = await maskBarWidths(driver)
+    const engine = await maskEngineRow(driver)
+
+    if (
+      engine === null ||
+      !engine.hasSelect ||
+      engine.disabled !== 'true' ||
+      !engine.belowToolbar
+    ) {
+      throw new Error(`The segment engine row is ${JSON.stringify(engine)}`)
+    }
+
+    const offSquare = rectsBefore.find((rect) => {
+      return Math.abs(rect.width - rect.height) > 0.5 || Math.abs(rect.width - 36) > 0.5
+    })
+
+    if (offSquare !== undefined) {
+      throw new Error(`A tool button is not square: ${JSON.stringify(offSquare)}`)
+    }
+
+    for (const label of ['Segment', 'Circle', 'Rectangle', 'Erase', 'Hand', 'Brush']) {
+      await driver.clickLabel(label)
+      await driver.waitFor(
+        `document.querySelector('[data-mask-bar] [aria-label="${label}"]')?.getAttribute('aria-pressed') === 'true'`,
+        WAIT_MS,
+        `the ${label} tool selected`,
+      )
+
+      const rects = await toolButtonRects(driver)
+      const widths = await maskBarWidths(driver)
+      const current = await maskEngineRow(driver)
+
+      if (JSON.stringify(rects) !== JSON.stringify(rectsBefore)) {
+        throw new Error(`The tool buttons moved when ${label} was selected`)
+      }
+
+      if (JSON.stringify(widths) !== JSON.stringify(widthsBefore)) {
+        throw new Error(`The toolbar resized when ${label} was selected: ${JSON.stringify(widths)}`)
+      }
+
+      if (current === null || current.disabled !== String(label !== 'Segment')) {
+        throw new Error(`The segment engine row is ${JSON.stringify(current)} with ${label}`)
+      }
+    }
+
     await driver.clickLabel('Segment')
     await driver.waitFor(
       `document.querySelector('[data-mask-bar] [aria-label="Segment"]')?.getAttribute('aria-pressed') === 'true'`,
       WAIT_MS,
       'the segment tool selected',
     )
+
+    if (process.env.E2E_MASK_SHOT === '1') {
+      const file = await driver.captureScreenshot('mask-engine-row')
+      console.log(`# screenshot ${file}`)
+    }
 
     await closeMaskEditor(driver)
     await openCleanUpFromHistory(context)

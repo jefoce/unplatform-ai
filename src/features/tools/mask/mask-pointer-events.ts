@@ -7,8 +7,9 @@ import { toastError } from '@/lib/notify'
 import { createLiveStroke, type LiveStrokeSession } from './mask-display-stroke'
 import { rasterizeMaskStroke } from './mask-op-worker'
 import type { PointerContext } from './mask-pointer-context'
-import { imagePoint, segmentBoxPreview, segmentPrompt } from './mask-segment-preview'
+import { segmentBoxPreview, segmentPrompt } from './mask-segment-preview'
 import { beginShape, endShape, moveShape } from './mask-shape-pointer'
+import { pointerPixel } from './mask-stage-box'
 
 const PAINT_MEASURE = 'mask-paint'
 
@@ -20,20 +21,23 @@ interface PointLike {
 interface PointOfParams {
   event: PointLike
   canvas: HTMLCanvasElement
+  width: number
+  height: number
 }
 
+/**
+ * Image pixel under a client point, one mapping for brush, shapes and segment.
+ */
 function pointOf(params: PointOfParams): MaskPoint | null {
-  const { event, canvas } = params
-  const rect = canvas.getBoundingClientRect()
+  const { event, canvas, width, height } = params
 
-  if (rect.width <= 0 || rect.height <= 0) {
-    return null
-  }
-
-  return {
-    x: ((event.clientX - rect.left) / rect.width) * canvas.width,
-    y: ((event.clientY - rect.top) / rect.height) * canvas.height,
-  }
+  return pointerPixel({
+    box: canvas.getBoundingClientRect(),
+    imageWidth: width,
+    imageHeight: height,
+    clientX: event.clientX,
+    clientY: event.clientY,
+  })
 }
 
 function recordPaint(started: number): void {
@@ -69,7 +73,7 @@ export function beginPointer(
   event: PointerEvent<HTMLCanvasElement>,
 ): void {
   const canvas = event.currentTarget
-  const point = pointOf({ event, canvas })
+  const point = pointOf({ event, canvas, width: context.width, height: context.height })
 
   if (event.button !== 0 || isNil(point) || context.isPanMode) {
     return
@@ -94,8 +98,6 @@ export function beginPointer(
     return
   }
 
-  // Convert before the live canvas resizes, or the ratio changes under the point.
-  const imagePosition = imagePoint({ point, canvas, width: context.width, height: context.height })
   const live = openLiveStroke(context)
 
   if (isNil(live)) {
@@ -104,7 +106,7 @@ export function beginPointer(
 
   const started = performance.now()
 
-  live.dab(imagePosition)
+  live.dab(point)
 
   canvas.setPointerCapture(event.pointerId)
   context.liveRefState.current = live
@@ -130,7 +132,12 @@ function extendPointer(context: PointerContext, sample: PointLike): void {
     return
   }
 
-  const point = pointOf({ event: sample, canvas })
+  const point = pointOf({
+    event: sample,
+    canvas,
+    width: context.width,
+    height: context.height,
+  })
 
   if (isNil(point)) {
     return
@@ -138,7 +145,7 @@ function extendPointer(context: PointerContext, sample: PointLike): void {
 
   const started = performance.now()
 
-  live.extend(imagePoint({ point, canvas, width: context.width, height: context.height }))
+  live.extend(point)
 
   recordPaint(started)
 }
@@ -146,7 +153,13 @@ function extendPointer(context: PointerContext, sample: PointLike): void {
 export function movePointer(context: PointerContext, event: PointerEvent<HTMLCanvasElement>): void {
   if (!isNil(context.shape)) {
     const start = context.shapeStartRef.current
-    const last = pointOf({ event, canvas: event.currentTarget })
+
+    const last = pointOf({
+      event,
+      canvas: event.currentTarget,
+      width: context.width,
+      height: context.height,
+    })
 
     if (!isNil(start) && !isNil(last)) {
       moveShape({ context, event, start, last })
@@ -159,20 +172,17 @@ export function movePointer(context: PointerContext, event: PointerEvent<HTMLCan
     const start = context.segmentStartRef.current
 
     if (!isNil(start)) {
-      const last = pointOf({ event, canvas: event.currentTarget })
+      const last = pointOf({
+        event,
+        canvas: event.currentTarget,
+        width: context.width,
+        height: context.height,
+      })
 
       context.segmentLastRef.current = last
 
       if (!isNil(last)) {
-        context.onBoxPreview(
-          segmentBoxPreview({
-            start,
-            last,
-            canvas: event.currentTarget,
-            width: context.width,
-            height: context.height,
-          }),
-        )
+        context.onBoxPreview(segmentBoxPreview({ start, last }))
       }
     }
 
@@ -241,7 +251,12 @@ export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanv
       context,
       event,
       start: context.shapeStartRef.current,
-      last: pointOf({ event, canvas }),
+      last: pointOf({
+        event,
+        canvas,
+        width: context.width,
+        height: context.height,
+      }),
     })
 
     return
@@ -259,9 +274,6 @@ export function endPointer(context: PointerContext, event: PointerEvent<HTMLCanv
       segmentPrompt({
         start,
         last,
-        canvas,
-        width: context.width,
-        height: context.height,
         isAlt: event.altKey,
         onSegmentPoint: context.onSegmentPoint,
         onSegmentBox: context.onSegmentBox,

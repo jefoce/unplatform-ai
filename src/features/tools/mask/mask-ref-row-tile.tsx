@@ -70,11 +70,14 @@ export function MaskRefRowTile(props: MaskRefRowTileProps) {
         aria-label={`Remove ${row.label}`}
         onClick={handleRemove}
         className={cn(
-          'absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full',
-          'bg-black/60 text-fg opacity-0 group-hover/ref:opacity-100 focus-visible:opacity-100',
+          'absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full',
+          'pointer-events-none bg-black/60 text-fg opacity-0',
+          'group-hover/ref:pointer-events-auto group-hover/ref:opacity-100',
+          'focus-visible:pointer-events-auto focus-visible:opacity-100',
+          'pointer-coarse:pointer-events-auto pointer-coarse:opacity-100',
         )}
       >
-        <X size={10} aria-hidden />
+        <X size={12} aria-hidden />
       </button>
     </div>
   )
