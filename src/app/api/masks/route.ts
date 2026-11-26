@@ -11,7 +11,7 @@ const MaskSaveSchema = z.object({
 })
 
 const MaskDeleteSchema = z.object({
-  ids: z.array(z.string().min(1)).max(MASK_LIMIT),
+  ids: z.array(z.uuid()).max(MASK_LIMIT),
 })
 
 export async function POST(request: Request) {

@@ -116,6 +116,8 @@ async function pollJob(params: PollJobParams): Promise<JobSnapshot | null> {
       return null
     }
 
+    await expireAged(record)
+
     throw error
   }
 }

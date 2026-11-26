@@ -174,4 +174,16 @@ describe('failed polls at the age cutoff', () => {
     expect(getJob).toHaveBeenCalledTimes(1)
     expect(saved?.status).toBe('expired')
   })
+
+  it('expires an aged record before rethrowing a non-retryable error', async () => {
+    const record = await agedRecord(MAX_JOB_AGE_MIN + 60)
+
+    getJob.mockRejectedValue(providerFailure('input'))
+
+    await expect(processRecord(record)).rejects.toThrow('poll failed: input')
+
+    const saved = await getGeneration(ID)
+
+    expect(saved?.status).toBe('expired')
+  })
 })

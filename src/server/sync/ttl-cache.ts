@@ -97,8 +97,22 @@ export function createTtlCache<T>(options: TtlCacheOptions): TtlCache<T> {
     const ttlMs = result.isOk ? okTtlMs : failTtlMs
 
     state.entries.set(id, { value: result.value, expiresAt: Date.now() + ttlMs })
+    pruneExpired()
 
     return result.value
+  }
+
+  /**
+   * Drops entries that were never asked for again. The fresh entry stays.
+   */
+  function pruneExpired(): void {
+    const now = Date.now()
+
+    for (const [entryId, entry] of state.entries) {
+      if (entry.expiresAt <= now) {
+        state.entries.delete(entryId)
+      }
+    }
   }
 
   function clear(): void {

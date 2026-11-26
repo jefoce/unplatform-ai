@@ -26,6 +26,7 @@ import { getObjectStore } from '../storage/registry'
 import { withLock } from '../sync/lock'
 import {
   forgetUpload,
+  forgetUploadPathHashes,
   hashPathCached,
   hasSizeCandidate,
   matchByHash,
@@ -223,6 +224,7 @@ export async function removeUpload(id: string): Promise<void> {
 
     if (record) {
       forgetUpload({ id, size: record.sizeBytes })
+      forgetUploadPathHashes(record)
     }
 
     if (record?.remote && !isShared) {

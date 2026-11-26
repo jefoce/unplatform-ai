@@ -40,6 +40,21 @@ import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
 import { registerSegmentTool } from './tools/segment/segmenter'
 
+const LOG_METHODS = ['log', 'info', 'warn', 'error', 'debug'] as const
+
+/**
+ * Prefixes every console line with an ISO timestamp once per process.
+ */
+function installLogTimestamps(): void {
+  for (const method of LOG_METHODS) {
+    const original = console[method].bind(console)
+
+    console[method] = (...args: unknown[]) => {
+      original(`[${new Date().toISOString()}]`, ...args)
+    }
+  }
+}
+
 async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
   const record = await loadTool(id)
 
@@ -72,6 +87,7 @@ export function logBrowserSession(): void {
 
 /** Composition root: wires every server dependency in one place. */
 export async function bootServer(): Promise<void> {
+  installLogTimestamps()
   await acquireInstanceLock()
   registerShutdownSignals()
 
@@ -111,7 +127,11 @@ export async function bootServer(): Promise<void> {
   startPoller()
   startParentWatch()
   await reconcileImages()
-  await resumeTools()
+
+  // Tool runs can take minutes, so schedule the resume and return.
+  void resumeTools().catch((error) => {
+    console.error('[unplatform-ai] tool resume failed', error)
+  })
 
   const ffmpeg = assertFfmpeg()
 

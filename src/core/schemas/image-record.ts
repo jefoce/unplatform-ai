@@ -106,8 +106,12 @@ const ImageCostSchema = z.object({
   actualUsd: z.number().nullable(),
   priceSource: z.enum(PRICE_SOURCES),
   billed: z.boolean().nullable(),
+  perImageUsd: z.number().optional(),
+  isApproximate: z.boolean().optional(),
 
-  /** True when an uncertain call may have reached the provider. */
+  /**
+   * True when an uncertain call may have reached the provider.
+   */
   mayHaveBeenCharged: z.boolean().optional(),
 })
 

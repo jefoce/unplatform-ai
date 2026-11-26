@@ -42,7 +42,7 @@ interface ImagePrice extends Pick<ImageCost, 'estimatedUsd' | 'priceSource'> {
 interface CreateImageParams {
   preset: ImagePreset
   input: ImageGenerationInput
-  price: Pick<ImageCost, 'estimatedUsd' | 'priceSource'>
+  price: ImagePrice
 }
 
 async function referenceUploads(input: ImageGenerationInput): Promise<UploadItem[]> {
@@ -194,7 +194,10 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
   const cost: ImageCost = {
     currency: 'USD',
     unit: imageUnitOf(binding.pricing),
-    ...price,
+    estimatedUsd: price.estimatedUsd,
+    priceSource: price.priceSource,
+    perImageUsd: price.quote.perImageUsd,
+    isApproximate: price.quote.isApproximate,
     actualUsd: null,
     billed: null,
   }
@@ -202,6 +205,7 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
   if (!isNil(endpoint)) {
     cost.estimatedUsd = customImagePrice({ endpoint, preset, count: input.count })
     cost.priceSource = 'fallback'
+    cost.perImageUsd = cost.estimatedUsd / input.count
   }
 
   const record: ImageRecord = {

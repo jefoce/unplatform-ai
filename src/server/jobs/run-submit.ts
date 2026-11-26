@@ -233,7 +233,9 @@ async function fail(id: string, error: unknown): Promise<void> {
 /** A send that may have reached the provider keeps the job-may-exist warning. */
 function failText(record: GenerationRecord, error: unknown): string {
   const isUncertain =
-    error instanceof TypeError || (error instanceof ProviderError && error.kind === 'timeout')
+    error instanceof TypeError ||
+    (error instanceof ProviderError &&
+      (error.kind === 'timeout' || error.kind === 'charged_unknown'))
 
   if (record.submit?.stage === 'sending' && isUncertain) {
     return INTERRUPT_SENDING_TEXT

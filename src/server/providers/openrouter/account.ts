@@ -162,8 +162,6 @@ function logAccount(account: ProviderAccount): void {
   console.log(
     `[credits] account ${JSON.stringify({
       source: account.source,
-      balance: account.balance,
-      keyLimitRemaining: account.keyLimitRemaining,
       fetchedAt: account.fetchedAt,
     })}`,
   )

@@ -82,11 +82,7 @@ export function isUncertain(error: unknown): boolean {
 
 export function errorText(error: unknown): string {
   if (error instanceof ProviderError) {
-    if (error.message === '') {
-      return `HTTP ${error.status}`
-    }
-
-    return error.message
+    return error.displayText
   }
 
   if (error instanceof Error) {

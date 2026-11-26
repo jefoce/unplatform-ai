@@ -27,6 +27,7 @@ import { pruneEndpointCaches } from './endpoint-cache-prune'
 import { forgetEndpointHealth, probeEnabledEndpoints, setEndpointHealth } from './endpoint-health'
 import { getEndpointOverview } from './endpoint-overview'
 import { clearEndpointTests, lastTestAt, lastTestFor } from './endpoint-test'
+import { isBlockedEndpointUrl } from './endpoint-test-http'
 import {
   planEndpointTokens,
   readTokenMap,
@@ -247,11 +248,17 @@ function toEntry(input: EndpointInput): EndpointEntry {
     id = input.id
   }
 
+  const baseUrl = normalizeBaseUrl(input.baseUrl)
+
+  if (isBlockedEndpointUrl(baseUrl)) {
+    throw new HttpError(400, 'Endpoint URL is not allowed')
+  }
+
   return {
     id,
     label: input.label,
     badge: input.badge ?? undefined,
-    baseUrl: normalizeBaseUrl(input.baseUrl),
+    baseUrl,
     enabled: input.enabled,
     pricing: input.pricing,
     instanceId: input.instanceId,

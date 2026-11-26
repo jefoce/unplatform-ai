@@ -214,6 +214,7 @@ export const POLL_INTERVAL_MS = 8000
 export const POLL_PARALLEL = 3
 export const MAX_JOB_AGE_MIN = 360
 export const MAX_DOWNLOAD_RETRIES = 5
+export const MAX_DOWNLOADS = 2
 
 /** Pause before a viewer autoplays the current item, so quick switches load nothing. */
 export const AUTOPLAY_DELAY_MS = 500
