@@ -160,6 +160,9 @@ export async function resumeTools(): Promise<void> {
       }
     }
 
-    await startTool(record.id)
+    // A run can take minutes, so schedule it and return to the caller.
+    void startTool(record.id).catch((error: unknown) => {
+      console.error('[unplatform-ai] tool resume start failed', error)
+    })
   }
 }

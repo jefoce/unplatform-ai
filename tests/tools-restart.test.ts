@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as ToolQueue from '@/server/jobs/tool-queue'
 import type * as ToolReconcile from '@/server/jobs/tool-reconcile'
@@ -35,7 +35,7 @@ function runner(seen: string[]): ToolQueue.ToolRunner {
   }
 }
 
-describe('restart rules', () => {
+describe('restart actions', () => {
   it('picks the action for each status and engine', () => {
     expect(reconcile.restartActionOf(makeTool({ status: 'queued' }))).toBe('start')
 
@@ -56,7 +56,9 @@ describe('restart rules', () => {
     expect(reconcile.restartActionOf(makeTool({ status: 'saving' }))).toBe('recheck')
     expect(reconcile.restartActionOf(makeTool({ status: 'completed' }))).toBe('none')
   })
+})
 
+describe('resume tools', () => {
   it('restarts a local job from queued', async () => {
     const tool = makeTool({ status: 'running', engine: 'builtin' })
     const seen: string[] = []
@@ -64,6 +66,10 @@ describe('restart rules', () => {
     await repo.saveTool(tool)
     queue.configureToolQueue(runner(seen))
     await reconcile.resumeTools()
+
+    await vi.waitFor(async () => {
+      expect((await repo.getTool(tool.id))?.status).toBe('completed')
+    })
 
     expect(seen).toEqual(['queued'])
   })
@@ -76,7 +82,56 @@ describe('restart rules', () => {
     queue.configureToolQueue(runner(seen))
     await reconcile.resumeTools()
 
+    await vi.waitFor(async () => {
+      expect((await repo.getTool(tool.id))?.status).toBe('completed')
+    })
+
     expect(seen).toEqual(['running'])
+  })
+
+  it('returns while a resumed run is still running', async () => {
+    const tool = makeTool({ status: 'running', engine: 'builtin' })
+
+    await repo.saveTool(tool)
+
+    const gateControl: { release: (() => void) | null } = { release: null }
+
+    const gate = new Promise<void>((resolve) => {
+      gateControl.release = resolve
+    })
+
+    let hasStarted = false
+    let hasEnded = false
+
+    queue.configureToolQueue(async (id) => {
+      hasStarted = true
+      await gate
+      await markStatus({ repo, id, status: 'completed' })
+      hasEnded = true
+
+      return 'done'
+    })
+
+    let hasResolved = false
+
+    const resuming = reconcile.resumeTools().then(() => {
+      hasResolved = true
+    })
+
+    await vi.waitFor(() => {
+      expect(hasStarted).toBe(true)
+      expect(hasResolved).toBe(true)
+    })
+
+    expect(hasEnded).toBe(false)
+
+    gateControl.release?.()
+    await resuming
+
+    await vi.waitFor(() => {
+      expect(hasEnded).toBe(true)
+      expect(queue.isToolOwned(tool.id)).toBe(false)
+    })
   })
 
   it('fails a custom job that never recorded its submit', async () => {
@@ -93,7 +148,9 @@ describe('restart rules', () => {
     expect(result?.status).toBe('failed')
     expect(result?.error).toBe(reconcile.TOOL_STOPPED_MESSAGE)
   })
+})
 
+describe('resume saving records', () => {
   it('fails a saving record whose file is missing', async () => {
     const tool = makeTool({
       status: 'saving',
