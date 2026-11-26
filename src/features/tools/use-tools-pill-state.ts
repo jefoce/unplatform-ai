@@ -26,10 +26,13 @@ export interface ToolsPillState {
 export function useToolsPillState(params: UseToolsPillStateParams): ToolsPillState {
   const { item } = params
 
-  // The first render consumes the request so a later reopen has no target.
-  const toolsRun = useMemo(() => {
-    return useHistoryVersionStore.getState().takeToolsRun(item.recordId)
-  }, [item.recordId])
+  const toolsRun = useHistoryVersionStore((state) => {
+    if (state.toolsRun?.recordId !== item.recordId) {
+      return null
+    }
+
+    return state.toolsRun
+  })
 
   const targetVersionId = toolsRun?.versionId ?? recordCoverVersion(item)
   const toolMode = useToolMode({ item })

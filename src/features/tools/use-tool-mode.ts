@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/edits/tool-availability'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, isImageItem, recordCoverVersion } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
@@ -39,6 +40,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
 
   const reset = () => {
     useToolPanelRequestStore.getState().take(item.recordId)
+    useHistoryVersionStore.getState().takeToolsRun(item.recordId)
     setUserMode(TOOLS_MENU)
   }
 
