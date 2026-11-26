@@ -53,6 +53,10 @@ vi.mock('@/lib/platform', () => {
   return { platform: platformMock }
 })
 
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: platformMock.confirm }
+})
+
 const stack = () => {
   return screen.getByTestId('selection-stack').querySelectorAll('img')
 }

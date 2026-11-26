@@ -79,13 +79,11 @@ vi.mock('@/features/settings/use-secret-actions', () => {
   }
 })
 
-vi.mock('@/lib/platform', () => {
+vi.mock('@/ui/confirm', () => {
   return {
-    platform: {
-      confirm: vi.fn(async () => {
-        return true
-      }),
-    },
+    confirmAction: vi.fn(async () => {
+      return true
+    }),
   }
 })
 

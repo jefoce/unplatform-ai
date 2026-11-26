@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock(`@/lib/platform`, () => {
-  return { platform: { confirm: mocks.confirm } }
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirm }
 })
 
 vi.mock('@/core/mask/areas', async (importOriginal) => {
@@ -47,9 +47,6 @@ vi.mock('@/core/mask/prompt', () => {
     },
   }
 })
-
-const REPLACE_MESSAGE =
-  'Replace the current mask? Its areas, references and prompt will be cleared.'
 
 function upload(id: string): UploadItem {
   return {
@@ -102,7 +99,13 @@ describe('mask primary replace', () => {
   it('asks before replacing the mask image', async () => {
     await chooseMaskPrimary(upload('next'))
 
-    expect(mocks.confirm).toHaveBeenCalledWith(REPLACE_MESSAGE)
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace the current mask?',
+      message: 'Its areas, references and prompt will be cleared.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
   })
 
   it('clears the doc, refs and prompt then starts from the saved user text', async () => {

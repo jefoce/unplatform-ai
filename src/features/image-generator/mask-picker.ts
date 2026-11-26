@@ -15,14 +15,11 @@ import {
 import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
-import { platform } from '@/lib/platform'
+import { confirmAction } from '@/ui/confirm'
 
 import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset, imageMaskRefMax, isImageMaskCapable } from './preset'
 import { useImageGeneratorStore } from './store'
-
-const REPLACE_MASK_MESSAGE =
-  'Replace the current mask? Its areas, references and prompt will be cleared.'
 
 /**
  * Sets the mask image, asking first when one is already active.
@@ -31,7 +28,13 @@ export async function chooseMaskPrimary(item: UploadItem, recordId?: string): Pr
   const state = useImageGeneratorStore.getState()
 
   if (!isNil(state.maskPrimaryImageId) && state.maskPrimaryImageId !== item.id) {
-    const isReplaced = await platform.confirm(REPLACE_MASK_MESSAGE)
+    const isReplaced = await confirmAction({
+      title: 'Replace the current mask?',
+      message: 'Its areas, references and prompt will be cleared.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
 
     if (!isReplaced) {
       return false

@@ -55,6 +55,10 @@ vi.mock('@/lib/platform', () => {
   return { platform: platformMock }
 })
 
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: platformMock.confirm }
+})
+
 const items = mixedImageItems()
 
 const SELECTABLE_IDS = items

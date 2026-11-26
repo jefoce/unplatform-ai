@@ -16,8 +16,8 @@ import { refreshRemoteStatus } from '@/lib/api/remote'
 import { saveSecrets } from '@/lib/api/settings'
 import { isEstimateKey } from '@/lib/api/swr-keys'
 import { toastError } from '@/lib/notify'
-import { platform } from '@/lib/platform'
 import { useAsyncAction } from '@/lib/use-async-action'
+import { confirmAction } from '@/ui/confirm'
 
 import { type EndpointsDraft } from './endpoint-draft'
 import type { SettingsSection } from './settings-store'
@@ -166,7 +166,22 @@ function getDraftFlags(params: DraftFlagsParams): DraftFlags {
   return { isDirty, canSave, sectionReady, storageValid }
 }
 
-/** Draft edits, test results and save/close actions for the settings modal. */
+/**
+ * Asks before dropping unsaved settings edits.
+ */
+async function confirmDiscard(): Promise<boolean> {
+  return confirmAction({
+    title: 'Discard changes?',
+    message: 'Your unsaved changes will be lost.',
+    confirmLabel: 'Discard',
+    cancelLabel: 'Cancel',
+    tone: 'danger',
+  })
+}
+
+/**
+ * Draft edits, test results and save/close actions for the settings modal.
+ */
 export function useSettingsDraft(params: UseSettingsDraftParams): SettingsDraft {
   const { status, mock: isMock, isOpen, closeSettings } = params
   const [edits, setEdits] = useState<Edits>({})
@@ -224,7 +239,7 @@ export function useSettingsDraft(params: UseSettingsDraftParams): SettingsDraft 
       return
     }
 
-    if (isDirty && !(await platform.confirm('Discard changes?'))) {
+    if (isDirty && !(await confirmDiscard())) {
       return
     }
 
