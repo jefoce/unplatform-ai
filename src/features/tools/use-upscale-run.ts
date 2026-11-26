@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { find, isNil } from 'lodash-es'
+import { find, isEmpty, isNil } from 'lodash-es'
 
+import { toolErrorText } from '@/core/tools/tool-types'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -48,7 +49,11 @@ export function useUpscaleRun(): UpscaleRunController {
       const failed = find(records, { status: 'failed' })
 
       if (!isNil(failed)) {
-        toastError(failed.error ?? 'Upscale failed')
+        const errorText = toolErrorText(failed.error)
+        const hasErrorText = !isEmpty(errorText)
+        const message = hasErrorText ? errorText : 'Upscale failed'
+
+        toastError(null, message)
       }
     },
     [handleMissing],

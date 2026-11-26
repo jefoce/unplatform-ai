@@ -1,9 +1,10 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { find, isNil } from 'lodash-es'
+import { find, isEmpty, isNil } from 'lodash-es'
 
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
+import { toolErrorText } from '@/core/tools/tool-types'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -57,7 +58,11 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
       })
 
       if (!isNil(failed)) {
-        toastError(failed.error ?? 'Background removal failed')
+        const errorText = toolErrorText(failed.error)
+        const hasErrorText = !isEmpty(errorText)
+        const message = hasErrorText ? errorText : 'Background removal failed'
+
+        toastError(null, message)
 
         return
       }

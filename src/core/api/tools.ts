@@ -3,7 +3,22 @@ import { z } from 'zod'
 import { MEDIA_KINDS } from '../media/media-types'
 import { ToolBindingSchema, ToolSourceSchema } from '../schemas/tool-record'
 import { SegmentToolInputSchema, ToolInputsSchema } from '../tools/tool-inputs'
-import { TOOL_ENGINES, TOOL_ROLES } from '../tools/tool-types'
+import {
+  type LowMemoryBody,
+  LowMemoryBodySchema,
+  type ModelMissingBody,
+  ModelMissingBodySchema,
+  TOOL_ENGINES,
+  TOOL_ROLES,
+  type ToolErrorBody,
+  ToolErrorBodySchema,
+  type ToolMissingModel,
+  ToolMissingModelSchema,
+} from '../tools/tool-types'
+
+export { LowMemoryBodySchema, ModelMissingBodySchema, ToolErrorBodySchema, ToolMissingModelSchema }
+
+export type { LowMemoryBody, ModelMissingBody, ToolErrorBody, ToolMissingModel }
 
 export const ToolCreateSchema = z
   .object({

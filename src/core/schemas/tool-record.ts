@@ -11,6 +11,7 @@ import {
   TOOL_RECORD_OUTCOMES,
   TOOL_ROLES,
   TOOL_STATUSES,
+  ToolErrorBodySchema,
 } from '../tools/tool-types'
 import { CustomEndpointPricingSchema } from './custom-endpoint'
 import { PRICE_SOURCES } from './generation-record'
@@ -88,7 +89,7 @@ export const ToolRecordSchema = z
     binding: ToolBindingSchema.optional(),
     status: z.enum(TOOL_STATUSES),
     progress: z.number().min(0).max(100).optional(),
-    error: z.string().optional(),
+    error: z.union([z.string(), ToolErrorBodySchema]).optional(),
     cost: ToolCostSchema,
     outputs: z.array(ToolOutputSchema),
     outcome: z.enum(TOOL_RECORD_OUTCOMES).optional(),

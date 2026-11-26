@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/tool-types'
 
 import { globalState } from '../global-state'
 import { getTool, listTools, updateTool } from '../repos/tools'
@@ -107,7 +107,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     state.controllers.get(id)?.abort()
 
     await updateTool(id, (record) => {
-      if (!isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+      if (!isOneOf(TOOL_CANCELLABLE_STATUSES, record.status)) {
         return null
       }
 

@@ -1,4 +1,5 @@
-import { isNil } from 'lodash-es'
+import { isNil, isString } from 'lodash-es'
+import { z } from 'zod'
 
 import type { MediaKind } from '../media/media-types'
 import type { ModelTier } from '../models/model-types'
@@ -28,6 +29,8 @@ type ToolEngine = (typeof TOOL_ENGINES)[number]
 export const TOOL_STATUSES = [
   'queued',
   'running',
+  'waiting',
+  'downloading',
   'saving',
   'completed',
   'failed',
@@ -40,7 +43,19 @@ export type ToolStatus = (typeof TOOL_STATUSES)[number]
  * Statuses a record still runs in.
  * Terminal records never start again.
  */
-export const TOOL_ACTIVE_STATUSES = ['queued', 'running', 'saving'] as const
+export const TOOL_ACTIVE_STATUSES = [
+  'queued',
+  'running',
+  'waiting',
+  'downloading',
+  'saving',
+] as const
+
+/**
+ * Statuses the engine can still abort.
+ * A download keeps running so its output lands complete.
+ */
+export const TOOL_CANCELLABLE_STATUSES = ['queued', 'running', 'waiting', 'saving'] as const
 
 export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
 
@@ -87,6 +102,66 @@ export function isModelMissingError(error: string | null | undefined): boolean {
   }
 
   return error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) === true
+}
+
+export const ToolMissingModelSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    bytes: z.number(),
+  })
+  .loose()
+
+export type ToolMissingModel = z.infer<typeof ToolMissingModelSchema>
+
+export const ModelMissingBodySchema = z
+  .object({
+    code: z.literal(TOOL_MODEL_MISSING_ERROR),
+    models: z.array(ToolMissingModelSchema),
+  })
+  .loose()
+
+export type ModelMissingBody = z.infer<typeof ModelMissingBodySchema>
+
+export const LowMemoryBodySchema = z
+  .object({
+    code: z.literal('low_memory'),
+    requiredMb: z.number(),
+    availableMb: z.number(),
+    totalMb: z.number(),
+  })
+  .loose()
+
+export type LowMemoryBody = z.infer<typeof LowMemoryBodySchema>
+
+export const ToolErrorBodySchema = z.union([ModelMissingBodySchema, LowMemoryBodySchema])
+
+export type ToolErrorBody = z.infer<typeof ToolErrorBodySchema>
+
+/**
+ * Plain text for a stored tool error.
+ * Old records hold a string, new ones hold a typed body.
+ */
+export function toolErrorText(error: string | ToolErrorBody | null | undefined): string {
+  if (isNil(error)) {
+    return ''
+  }
+
+  if (isString(error)) {
+    return error
+  }
+
+  if (error.code === TOOL_MODEL_MISSING_ERROR) {
+    const [first] = error.models
+
+    if (isNil(first)) {
+      return TOOL_MODEL_MISSING_ERROR
+    }
+
+    return modelMissingError(first.id)
+  }
+
+  return `Not enough memory: ${String(error.requiredMb)} MB needed, ${String(error.availableMb)} MB available.`
 }
 
 /**

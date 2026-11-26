@@ -8,6 +8,7 @@ import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import {
   isModelMissingError,
   type ToolAvailabilityEntry,
+  toolErrorText,
   type ToolRole,
 } from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
@@ -80,7 +81,7 @@ export function startRemoveBackground(request: MattingRunRequest): Promise<ToolR
  * True when the queue stopped because the pack is not installed.
  */
 export function isMattingModelMissing(record: ToolRecord): boolean {
-  return record.status === 'failed' && isModelMissingError(record.error)
+  return record.status === 'failed' && isModelMissingError(toolErrorText(record.error))
 }
 
 /**
