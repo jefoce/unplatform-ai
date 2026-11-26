@@ -2,11 +2,13 @@ import 'server-only'
 
 import { filter, isNil, sumBy } from 'lodash-es'
 
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { CreditsInfo } from '@/core/types'
 
 import { getVideoProvider } from '../providers/registry'
 import { listGenerations } from '../repos/generations'
 import { listImages } from '../repos/images'
+import { listTools } from '../repos/tools'
 
 interface GetCreditsParams {
   fresh?: boolean
@@ -27,16 +29,37 @@ interface LocalSpend {
 }
 
 async function spentLocally(): Promise<LocalSpend> {
-  const [records, images] = await Promise.all([listGenerations(), listImages()])
+  const [records, images, tools] = await Promise.all([listGenerations(), listImages(), listTools()])
+
   const all = [...records, ...images]
+  const pricedTools = filter(tools, isPricedCustomTool)
 
-  const localSpent = sumBy(all, (record) => {
-    return record.cost.actualUsd ?? 0
-  })
+  const localSpent =
+    sumBy(all, (record) => {
+      return record.cost.actualUsd ?? 0
+    }) +
+    sumBy(pricedTools, (tool) => {
+      return tool.cost.actualUsd ?? 0
+    })
 
-  const localSpentUnknown = filter(all, (record) => {
-    return isNil(record.cost.actualUsd)
-  }).length
+  const localSpentUnknown =
+    filter(all, (record) => {
+      return isNil(record.cost.actualUsd)
+    }).length +
+    filter(pricedTools, (tool) => {
+      return isNil(tool.cost.actualUsd)
+    }).length
 
   return { localSpent, localSpentUnknown }
+}
+
+/**
+ * A finished custom run that has a price worth adding to local spend.
+ */
+function isPricedCustomTool(tool: ToolRecord): boolean {
+  if (tool.engine !== 'custom' || tool.status !== 'completed') {
+    return false
+  }
+
+  return tool.cost.estimatedUsd > 0 || !isNil(tool.cost.actualUsd)
 }
