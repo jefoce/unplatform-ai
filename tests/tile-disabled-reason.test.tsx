@@ -7,6 +7,7 @@ import { useMediaPickerStore } from '@/features/media-picker/picker/store'
 import { MediaTile } from '@/features/media-picker/tiles/MediaTile'
 
 import type { GridItem } from '../src/core/feed/grid-item'
+import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
 
 class Observer {
@@ -72,9 +73,10 @@ describe('disabled tile reason', () => {
     )
 
     const tile = screen.getByRole('button', { name: /Use Fixture generation/ })
+    const trigger = required(tile.closest<HTMLElement>('[aria-describedby]'), 'reason trigger')
 
-    expect(tile.getAttribute('aria-describedby')).not.toBeNull()
-    expect(describedText(tile)).toBe('Reference limit reached')
+    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(describedText(trigger)).toBe('Reference limit reached')
   })
 
   it('points a disabled upload tile at its reason', () => {
@@ -91,8 +93,9 @@ describe('disabled tile reason', () => {
     )
 
     const tile = screen.getByRole('button', { name: 'a.png' })
+    const trigger = required(tile.closest<HTMLElement>('[aria-describedby]'), 'reason trigger')
 
-    expect(tile.getAttribute('aria-describedby')).not.toBeNull()
-    expect(describedText(tile)).toBe('Audio only')
+    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(describedText(trigger)).toBe('Audio only')
   })
 })

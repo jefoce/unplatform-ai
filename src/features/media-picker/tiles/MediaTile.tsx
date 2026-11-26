@@ -56,6 +56,7 @@ export function MediaTile(props: MediaTileProps) {
   const tooltip = isDisabled === true ? disabledReason : undefined
   const reasonId = useId()
   const hasReason = isDisabled === true && !isNil(disabledReason)
+  const tabIndexValue = hasReason ? 0 : undefined
   const describedById = hasReason ? reasonId : undefined
   const isAudio = item.kind === 'audio'
   const thumbSrc = thumbUrl({ ref: mediaRef })
@@ -69,44 +70,45 @@ export function MediaTile(props: MediaTileProps) {
 
   return (
     <Tooltip content={tooltip}>
-      <div
-        draggable
-        onDragStart={handleDragStart}
-        data-upload-id={item.id}
-        data-media-drag={mediaDragJson(dragPayload)}
-        className={cn(
-          PICKER_TILE_CLASSES,
-          isMissing === true && 'bg-danger/10',
-          isDisabled === true && 'opacity-40',
-          isSelected === true && SELECTED_TILE_CLASSES,
-        )}
-      >
-        <MediaTilePreview kind={item.kind} thumbSrc={thumbSrc} durationSec={item.durationSec} />
+      <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
+        <div
+          draggable
+          onDragStart={handleDragStart}
+          data-upload-id={item.id}
+          data-media-drag={mediaDragJson(dragPayload)}
+          className={cn(
+            PICKER_TILE_CLASSES,
+            isMissing === true && 'bg-danger/10',
+            isDisabled === true && 'opacity-40',
+            isSelected === true && SELECTED_TILE_CLASSES,
+          )}
+        >
+          <MediaTilePreview kind={item.kind} thumbSrc={thumbSrc} durationSec={item.durationSec} />
 
-        {isAudio && (
-          <MediaTileAudio item={item} audioSrc={mediaSrc} isMissing={isMissing === true} />
-        )}
+          {isAudio && (
+            <MediaTileAudio item={item} audioSrc={mediaSrc} isMissing={isMissing === true} />
+          )}
 
-        <MediaTileControls
-          label={item.originalName}
-          isBlocked={isBlocked}
-          isSelected={isSelected === true}
-          isMissing={isMissing === true}
-          describedById={describedById}
-          onSelect={props.onSelect}
-          onPreview={props.onPreview}
-          onDelete={props.onDelete}
-        />
+          <MediaTileControls
+            label={item.originalName}
+            isBlocked={isBlocked}
+            isSelected={isSelected === true}
+            isMissing={isMissing === true}
+            onSelect={props.onSelect}
+            onPreview={props.onPreview}
+            onDelete={props.onDelete}
+          />
 
-        <MediaTileBadges
-          isMissing={isMissing === true}
-          isLink={item.source === 'link'}
-          isSelected={isSelected === true}
-          selectionNumber={selectionNumber}
-        />
+          <MediaTileBadges
+            isMissing={isMissing === true}
+            isLink={item.source === 'link'}
+            isSelected={isSelected === true}
+            selectionNumber={selectionNumber}
+          />
 
-        {reasonElement(disabledReason, reasonId)}
-      </div>
+          {reasonElement(disabledReason, reasonId)}
+        </div>
+      </span>
     </Tooltip>
   )
 }

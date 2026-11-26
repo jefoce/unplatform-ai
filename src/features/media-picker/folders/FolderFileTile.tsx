@@ -1,7 +1,8 @@
 'use client'
 
+import { type ReactNode, useId } from 'react'
+import { isNil } from 'lodash-es'
 import { Film, Image as ImageIcon, Play } from 'lucide-react'
-import type { ReactNode } from 'react'
 
 import type { FolderFile } from '@/core/api/folders'
 import { cn } from '@/lib/cn'
@@ -100,6 +101,10 @@ export function FolderFileTile(props: FolderFileTileProps) {
   } = props
 
   const isBlocked = isDisabled || isBusy
+  const reasonId = useId()
+  const hasReason = isDisabled && !isNil(disabledReason)
+  const tabIndexValue = hasReason ? 0 : undefined
+  const describedById = hasReason ? reasonId : undefined
 
   const handleSelect = () => {
     props.onSelect(file.rel)
@@ -111,40 +116,48 @@ export function FolderFileTile(props: FolderFileTileProps) {
 
   return (
     <Tooltip content={disabledReason}>
-      <div
-        title={file.name}
-        className={cn(
-          PICKER_TILE_CLASSES,
-          'text-left',
-          isSelected && SELECTED_TILE_CLASSES,
-          isDisabled && 'opacity-40',
-        )}
-      >
-        {folderFileBody({ file, src, audioSrc, isBroken })}
+      <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
+        <div
+          title={file.name}
+          className={cn(
+            PICKER_TILE_CLASSES,
+            'text-left',
+            isSelected && SELECTED_TILE_CLASSES,
+            isDisabled && 'opacity-40',
+          )}
+        >
+          {folderFileBody({ file, src, audioSrc, isBroken })}
 
-        <MediaTileControls
-          label={file.name}
-          selectLabel={`Select ${file.name}`}
-          isBlocked={isBlocked}
-          isSelected={isSelected}
-          isMissing={false}
-          onSelect={handleSelect}
-          onPreview={handlePreview}
-        />
+          <MediaTileControls
+            label={file.name}
+            selectLabel={`Select ${file.name}`}
+            isBlocked={isBlocked}
+            isSelected={isSelected}
+            isMissing={false}
+            onSelect={handleSelect}
+            onPreview={handlePreview}
+          />
 
-        <MediaTileBadges
-          isMissing={false}
-          isLink
-          isSelected={isSelected}
-          selectionNumber={selectionNumber}
-        />
+          <MediaTileBadges
+            isMissing={false}
+            isLink
+            isSelected={isSelected}
+            selectionNumber={selectionNumber}
+          />
 
-        {isBusy && (
-          <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/40">
-            <Spinner />
-          </span>
-        )}
-      </div>
+          {hasReason && (
+            <span id={reasonId} className="sr-only">
+              {disabledReason}
+            </span>
+          )}
+
+          {isBusy && (
+            <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/40">
+              <Spinner />
+            </span>
+          )}
+        </div>
+      </span>
     </Tooltip>
   )
 }
