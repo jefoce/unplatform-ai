@@ -7,7 +7,9 @@ import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-reco
 import { STATUS_HELP, type StatusHelpKey, statusHelpKey } from '@/core/status-help'
 import { ACTIVE_STATUSES } from '@/core/types'
 
-export type Tone = 'accent' | 'gray' | 'red'
+export const TONE_NAMES = ['accent', 'gray', 'red'] as const
+
+export type Tone = (typeof TONE_NAMES)[number]
 
 const TONES: Record<JobStatus, Tone> = {
   submitting: 'gray',

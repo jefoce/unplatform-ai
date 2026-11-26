@@ -44,6 +44,38 @@ export function toolLabelForRole(role: ToolRole): string {
   return TOOL_CATALOG[kind].label
 }
 
+type ToolMedia = 'image' | 'video'
+
+/**
+ * True when one tool runs on the given media, through its main kind or a video role.
+ */
+export function isToolKindForMedia(kind: ToolKind, media: ToolMedia): boolean {
+  const entry = TOOL_CATALOG[kind]
+
+  if (entry.media === media) {
+    return true
+  }
+
+  if (media !== 'video') {
+    return false
+  }
+
+  return entry.roles.some((role) => {
+    return role.endsWith('_video')
+  })
+}
+
+/**
+ * Every tool kind for one media, in catalog order.
+ */
+export function toolKindsForMedia(media: ToolMedia): ToolKind[] {
+  const kinds = Object.keys(TOOL_CATALOG) as ToolKind[]
+
+  return kinds.filter((kind) => {
+    return isToolKindForMedia(kind, media)
+  })
+}
+
 /**
  * Display and protocol data for every tool kind.
  * Availability reads the label and the server runs read the verb.

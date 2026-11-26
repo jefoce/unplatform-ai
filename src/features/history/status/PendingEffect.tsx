@@ -5,9 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 
-import type { Tone } from './status-tone'
-
-const TONES = ['accent', 'gray', 'red'] as const
+import { type Tone,TONE_NAMES } from './status-tone'
 
 interface PendingEffectProps {
   tone: Tone
@@ -46,7 +44,7 @@ export function PendingEffect(props: PendingEffectProps) {
 
   return (
     <div ref={ref} aria-hidden className="pending-effect" data-pending-effect="">
-      {TONES.map((name) => {
+      {TONE_NAMES.map((name) => {
         const isActive = name === tone
         const layerState = isActive ? playState : 'paused'
         const layerClass = isActive ? 'opacity-100' : 'opacity-0'

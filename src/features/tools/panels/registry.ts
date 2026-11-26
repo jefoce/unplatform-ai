@@ -2,6 +2,7 @@ import dynamic from 'next/dynamic'
 import type { ComponentType } from 'react'
 
 import type { ToolKind } from '@/core/edits/tool-availability'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import type { ToolPanelProps } from './types'
 
@@ -44,9 +45,9 @@ const SmoothPanel = dynamic(() => {
  * Tool panel per kind. Mask and Clean up open editors and have no panel.
  */
 export const TOOL_PANELS: Partial<Record<ToolKind, ToolPanelEntry>> = {
-  upscale: { title: 'Upscale', Panel: UpscalePanel },
-  remove_background: { title: 'Remove background', Panel: MattingPopover },
-  restore: { title: 'Restore', Panel: RestorePanel },
-  blur_background: { title: 'Blur background', Panel: BlurPanel },
-  smooth_motion: { title: 'Smooth motion', Panel: SmoothPanel },
+  upscale: { title: TOOL_CATALOG.upscale.label, Panel: UpscalePanel },
+  remove_background: { title: TOOL_CATALOG.remove_background.label, Panel: MattingPopover },
+  restore: { title: TOOL_CATALOG.restore.label, Panel: RestorePanel },
+  blur_background: { title: TOOL_CATALOG.blur_background.label, Panel: BlurPanel },
+  smooth_motion: { title: TOOL_CATALOG.smooth_motion.label, Panel: SmoothPanel },
 }

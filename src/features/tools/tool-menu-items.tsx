@@ -2,11 +2,11 @@ import { Aperture, Eraser, Gauge, Paintbrush, Scissors, Sparkles, Wand2 } from '
 import type { ReactNode } from 'react'
 
 import {
-  TOOL_KINDS,
   type ToolAvailability,
   type ToolAvailabilityState,
   type ToolKind,
 } from '@/core/edits/tool-availability'
+import { TOOL_CATALOG, toolKindsForMedia } from '@/core/tools/tool-catalog'
 
 export interface ToolMenuItem {
   kind: ToolKind
@@ -14,44 +14,30 @@ export interface ToolMenuItem {
   icon: ReactNode
 }
 
-interface ToolLook {
-  label: string
-  icon: ReactNode
+const TOOL_ICONS: Record<ToolKind, ReactNode> = {
+  upscale: <Sparkles size={14} aria-hidden />,
+  remove_background: <Scissors size={14} aria-hidden />,
+  clean_up: <Eraser size={14} aria-hidden />,
+  restore: <Wand2 size={14} aria-hidden />,
+  blur_background: <Aperture size={14} aria-hidden />,
+  smooth_motion: <Gauge size={14} aria-hidden />,
+  mask: <Paintbrush size={14} aria-hidden />,
 }
-
-const TOOL_LOOKS: Record<ToolKind, ToolLook> = {
-  upscale: { label: 'Upscale', icon: <Sparkles size={14} aria-hidden /> },
-  remove_background: { label: 'Remove background', icon: <Scissors size={14} aria-hidden /> },
-  clean_up: { label: 'Clean up', icon: <Eraser size={14} aria-hidden /> },
-  restore: { label: 'Restore', icon: <Wand2 size={14} aria-hidden /> },
-  blur_background: { label: 'Blur background', icon: <Aperture size={14} aria-hidden /> },
-  smooth_motion: { label: 'Smooth motion', icon: <Gauge size={14} aria-hidden /> },
-  mask: { label: 'Mask', icon: <Paintbrush size={14} aria-hidden /> },
-}
-
-const IMAGE_KINDS = TOOL_KINDS.filter((kind) => {
-  return kind !== 'smooth_motion'
-})
-
-const VIDEO_KINDS: readonly ToolKind[] = ['upscale', 'remove_background', 'smooth_motion']
 
 interface ToolMenuItemsParams {
   isVideo: boolean
 }
 
 /**
- * Menu rows in display order for one media kind.
- * Video keeps only the kinds it supports.
+ * Menu rows in catalog order for one media kind.
+ * The verb keeps Mask short, the one tool whose catalog label is longer.
  */
 export function toolMenuItems(params: ToolMenuItemsParams): ToolMenuItem[] {
-  const { isVideo } = params
-
-  const kinds = isVideo ? VIDEO_KINDS : IMAGE_KINDS
+  const media = params.isVideo ? 'video' : 'image'
+  const kinds = toolKindsForMedia(media)
 
   return kinds.map((kind) => {
-    const look = TOOL_LOOKS[kind]
-
-    return { kind, label: look.label, icon: look.icon }
+    return { kind, label: TOOL_CATALOG[kind].verb, icon: TOOL_ICONS[kind] }
   })
 }
 

@@ -4,6 +4,7 @@ import { UPSCALE_TOTAL_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
+import { isToolKindForMedia, TOOL_CATALOG } from '../tools/tool-catalog'
 
 export const TOOL_KINDS = [
   'upscale',
@@ -40,22 +41,6 @@ interface ToolAvailabilityParams {
   isVideo: boolean
 }
 
-const IMAGE_TOOL_KINDS: readonly ToolKind[] = [
-  'upscale',
-  'remove_background',
-  'clean_up',
-  'restore',
-  'blur_background',
-  'mask',
-]
-
-const VIDEO_TOOL_KINDS: readonly ToolKind[] = ['upscale', 'remove_background', 'smooth_motion']
-
-const TOOL_KINDS_BY_MEDIA: Record<'image' | 'video', readonly ToolKind[]> = {
-  image: IMAGE_TOOL_KINDS,
-  video: VIDEO_TOOL_KINDS,
-}
-
 const UNSUPPORTED_REASON = {
   image: 'Not available for images',
   video: 'Not available for videos',
@@ -68,31 +53,22 @@ const ANCESTRY_REASON: Partial<Record<ToolKind, string>> = {
   smooth_motion: 'Motion already smoothed',
 }
 
-interface LabelToolKind {
-  prefix: string
-  kind: ToolKind
-}
+function kindFromLabel(label: string): ToolKind | null {
+  for (const kind of TOOL_KINDS) {
+    if (label.startsWith(TOOL_CATALOG[kind].label)) {
+      return kind
+    }
+  }
 
-const LABEL_TOOL_KINDS: readonly LabelToolKind[] = [
-  { prefix: 'Upscale', kind: 'upscale' },
-  { prefix: 'Remove background', kind: 'remove_background' },
-  { prefix: 'Blur background', kind: 'blur_background' },
-  { prefix: 'Smooth motion', kind: 'smooth_motion' },
-  { prefix: 'Clean up', kind: 'clean_up' },
-  { prefix: 'Restore', kind: 'restore' },
-  { prefix: 'Mask edit', kind: 'mask' },
-]
+  return null
+}
 
 function versionKind(version: EditVersion): ToolKind | null {
   if (isOneOf(TOOL_KINDS, version.toolId)) {
     return version.toolId
   }
 
-  const byLabel = LABEL_TOOL_KINDS.find((entry) => {
-    return version.label.startsWith(entry.prefix)
-  })
-
-  return byLabel?.kind ?? null
+  return kindFromLabel(version.label)
 }
 
 interface Ancestry {
@@ -192,7 +168,7 @@ interface AvailabilityContext {
 
 function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilityState {
   const { ancestry, media } = context
-  const isSupported = TOOL_KINDS_BY_MEDIA[media].includes(kind)
+  const isSupported = isToolKindForMedia(kind, media)
 
   if (!isSupported) {
     return { enabled: false, reason: UNSUPPORTED_REASON[media] }
