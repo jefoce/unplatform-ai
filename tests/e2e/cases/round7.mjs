@@ -3,6 +3,16 @@ import { createImageRecord } from '../lib/server.mjs'
 
 const TRACE_MS = 2_500
 
+/**
+ * Pending effect budget from the measured v90 trace.
+ * Layout 0-1, recalc 233-238, paint 36-38, task 0.079-0.100 s.
+ */
+const TRACE_LIMITS = {
+  layoutCount: 1,
+  paintCount: 60,
+  recalcStyleCount: 400,
+}
+
 const sleep = (ms) => {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
@@ -109,6 +119,14 @@ async function round7Case(context) {
   const trace = await traceEffects(driver)
 
   console.log(`# round7 trace ${JSON.stringify(trace)}`)
+
+  const exceeded = Object.entries(TRACE_LIMITS)
+    .filter(([name, limit]) => trace[name] > limit)
+    .map(([name, limit]) => `${name} ${String(trace[name])} > ${String(limit)}`)
+
+  if (exceeded.length > 0) {
+    throw new Error(`Pending effect trace over budget: ${exceeded.join(', ')}`)
+  }
 
   await shoot(driver, 'C1-history-toolbar-1440')
   await shoot(driver, 'C5-count-stepper-1440')
