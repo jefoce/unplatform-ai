@@ -6,7 +6,8 @@ import path from 'node:path'
 
 import type { StorageCacheEntry, StorageScan, StorageSection } from '@/core/models/model-types'
 
-import { CACHE_DIR, EDITS_DIR, MODELS_DIR } from '../paths'
+import { modelsRoot } from '../models/store'
+import { CACHE_DIR, EDITS_DIR } from '../paths'
 
 /**
  * Read-only byte totals for the model manager.
@@ -14,7 +15,7 @@ import { CACHE_DIR, EDITS_DIR, MODELS_DIR } from '../paths'
  */
 export async function scanStorage(): Promise<StorageScan> {
   const [models, edits, cacheEntries] = await Promise.all([
-    scanDir(MODELS_DIR),
+    scanDir(modelsRoot()),
     scanDir(EDITS_DIR),
     scanCaches(),
   ])

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type * as ScanModule from '@/server/services/storage-scan'
@@ -93,5 +94,26 @@ describe('storage scan', () => {
     expect(result.edits).toEqual({ files: 0, bytes: 0 })
     expect(result.caches).toEqual({ files: 0, bytes: 0 })
     expect(result.cacheEntries).toEqual([])
+  })
+
+  it('scans the UNPLATFORM_MODELS_DIR override', async () => {
+    const override = path.join(ROOT, 'override-models')
+    const previous = process.env.UNPLATFORM_MODELS_DIR
+
+    await fs.mkdir(override, { recursive: true })
+    await fs.writeFile(path.join(override, 'old.onnx'), 'abc')
+    process.env.UNPLATFORM_MODELS_DIR = override
+
+    try {
+      const result = await scan.scanStorage()
+
+      expect(result.models).toEqual({ files: 1, bytes: 3 })
+    } finally {
+      if (isNil(previous)) {
+        delete process.env.UNPLATFORM_MODELS_DIR
+      } else {
+        process.env.UNPLATFORM_MODELS_DIR = previous
+      }
+    }
   })
 })

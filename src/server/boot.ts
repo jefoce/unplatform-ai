@@ -18,6 +18,7 @@ import { resumeTools } from './jobs/tool-reconcile'
 import { runLocalTool } from './jobs/tool-run-local'
 import { runRemoteTool } from './jobs/tool-run-remote'
 import { assertFfmpeg } from './media/ffmpeg'
+import { migrateOldModelFolders } from './models/old-files'
 import { startParentWatch } from './parent-watch'
 import { STORAGE_ROOT } from './paths'
 import { registerCustomImageShutdown } from './providers/custom/image-jobs'
@@ -136,4 +137,9 @@ export async function bootServer(): Promise<void> {
   const ffmpeg = assertFfmpeg()
 
   console.log('[unplatform-ai] storage', STORAGE_ROOT, 'ffmpeg', ffmpeg.path, ffmpeg.exists)
+
+  // Readiness already happened. Rename old model folders in the background so boot never waits on disk.
+  void migrateOldModelFolders().catch((error) => {
+    console.error('[unplatform-ai] old model folder migration failed', error)
+  })
 }
