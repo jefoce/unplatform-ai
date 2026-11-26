@@ -17,6 +17,7 @@ import { configureToolQueue, type ToolOutcome } from './jobs/tool-queue'
 import { resumeTools } from './jobs/tool-reconcile'
 import { runLocalTool } from './jobs/tool-run-local'
 import { runRemoteTool } from './jobs/tool-run-remote'
+import { installLogTimestamps } from './log-timestamps'
 import { assertFfmpeg } from './media/ffmpeg'
 import { migrateOldModelFolders } from './models/old-files'
 import { startParentWatch } from './parent-watch'
@@ -40,21 +41,6 @@ import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
 import { registerSegmentTool } from './tools/segment/segmenter'
-
-const LOG_METHODS = ['log', 'info', 'warn', 'error', 'debug'] as const
-
-/**
- * Prefixes every console line with an ISO timestamp once per process.
- */
-function installLogTimestamps(): void {
-  for (const method of LOG_METHODS) {
-    const original = console[method].bind(console)
-
-    console[method] = (...args: unknown[]) => {
-      original(`[${new Date().toISOString()}]`, ...args)
-    }
-  }
-}
 
 async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
   const record = await loadTool(id)
