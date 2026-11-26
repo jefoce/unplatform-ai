@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
@@ -13,15 +13,22 @@ import { useRestorePanel } from './panels/use-restore-panel'
 import { isGrayPixels } from './restore/color-gate'
 import { RestoreCustomRows } from './restore-custom-rows'
 import { type RestoreKind, RestoreRows } from './restore-rows'
+import { ToolDownloadSection } from './tool-download-section'
 import { sizeOf } from './tool-item-meta'
 import { ToolPanelFooter } from './tool-panel-footer'
-import { handleToolPanelKey } from './tool-panel-keys'
 import { useBuiltinModels } from './use-builtin-models'
+import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const RESTORE_CHOICE_KEY = 'tool.restore.kind'
 const RestoreChoiceSchema = z.enum(RESTORE_KINDS)
 const RESTORE_THUMB_PX = 64
 const RGBA_CHANNELS = 4
+
+const RESTORE_TITLES: Record<RestoreKind, string> = {
+  faces: 'Faces',
+  denoise: 'Denoise',
+  colorize: 'Colorize',
+}
 
 function initialKind(): RestoreKind {
   const stored = readLocal(RESTORE_CHOICE_KEY, RestoreChoiceSchema)
@@ -74,6 +81,7 @@ export function RestorePanel(props: ToolPanelProps) {
   const {
     isRunning,
     runRestore,
+    download,
     handleDownload,
     isDownloading,
     runMessage,
@@ -114,9 +122,7 @@ export function RestorePanel(props: ToolPanelProps) {
     runRestore(selectedKind)
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handlePrimary })
-  }
+  const handleKeyDown = useToolPanelKeyDown(props.onClose, handlePrimary)
 
   return (
     <div data-restore-panel className="space-y-3" onKeyDown={handleKeyDown}>
@@ -146,6 +152,11 @@ export function RestorePanel(props: ToolPanelProps) {
           {runMessage}
         </p>
       )}
+
+      <ToolDownloadSection
+        title={`Download ${RESTORE_TITLES[selectedKind]} model?`}
+        download={download}
+      />
 
       <p className="text-xxs text-fg-3">Result {resultLabelFor(resultSize)}</p>
 

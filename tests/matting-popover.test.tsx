@@ -5,8 +5,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { MattingPopover } from '@/features/tools/matting-popover'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
 import { imageItem } from './helpers/image-details-fixture'
+
+function downloadStub(): ToolModelDownload {
+  return {
+    isDialogOpen: false,
+    isDownloading: false,
+    models: [],
+    check: vi.fn(),
+    openFor: vi.fn(),
+    close: vi.fn(),
+    confirm: vi.fn(),
+    cancel: vi.fn(),
+  }
+}
 
 const BUILTIN: ToolAvailabilityEntry = {
   role: 'remove_background',
@@ -86,6 +100,7 @@ function renderPanel(props: HarnessProps = {}) {
     role: 'remove_background',
     sources: props.sources ?? [BUILTIN],
     source: props.source === undefined ? BUILTIN : props.source,
+    download: downloadStub(),
     canRefine: Boolean(props.versionId),
     progressLabel: 'Working…',
     onSourceChange: props.onSourceChange ?? vi.fn(),

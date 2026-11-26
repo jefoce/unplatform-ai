@@ -11,6 +11,7 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { pickToolSource } from '../tool-sources'
 import { type UpscaleRunSize, upscaleSourceSize } from '../upscale-action'
+import { useToolRunGate } from '../use-tool-run-gate'
 import { useToolSources } from '../use-tool-sources'
 import { useUpscaleRun } from '../use-upscale-run'
 import { choiceValuesOf, customSourceOf, toolOptionOf, upscaleScaleOfChoice } from './tool-options'
@@ -119,7 +120,13 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
     }
   }
 
-  const handleRun = () => {
+  let modelIds: string[] = []
+
+  if (selectedSource?.engine === 'builtin') {
+    modelIds = [selectedSource.modelId]
+  }
+
+  const gate = useToolRunGate(modelIds, () => {
     if (isDisabled || isNil(selectedSource)) {
       return
     }
@@ -131,11 +138,12 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
         modelId: selectedSource.modelId,
         source: selectedSource,
         fromVersionId: versionId,
+        toolOptions: optionValues.values,
       },
     ])
 
     onClose()
-  }
+  })
 
   const handleCancel = () => {
     if (upscale.isRunning) {
@@ -148,6 +156,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   return {
     sources: upscaleSources,
     upscale,
+    download: gate.download,
     role,
     defaultModelId,
     sourceId,
@@ -162,8 +171,8 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
     isRunning,
     isDisabled,
     handleSelectScale,
-    handleRun,
-    handleDownload: upscale.openDownload,
+    handleRun: gate.handleRun,
+    handleDownload: gate.handleDownload,
     handleCancel,
   }
 }

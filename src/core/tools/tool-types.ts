@@ -203,6 +203,34 @@ export function toolErrorText(error: string | ToolErrorBody | null | undefined):
 }
 
 /**
+ * Every model id a typed model_missing error names.
+ * An old string error yields the one id it carries.
+ */
+export function missingModelIdsOf(error: string | ToolErrorBody | null | undefined): string[] {
+  if (isNil(error)) {
+    return []
+  }
+
+  if (isString(error)) {
+    const id = missingModelId(error)
+
+    if (isNil(id)) {
+      return []
+    }
+
+    return [id]
+  }
+
+  if (error.code !== TOOL_MODEL_MISSING_ERROR) {
+    return []
+  }
+
+  return error.models.map((model) => {
+    return model.id
+  })
+}
+
+/**
  * Protocol tool roles that map onto an app role.
  * `interpolate` is the pack name for the Smooth motion role.
  */

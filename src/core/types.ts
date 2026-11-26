@@ -60,11 +60,14 @@ export interface CreditsInfo {
   error?: string
 }
 
-/** OS dialog support for the current server. */
+/**
+ * OS dialog support for the current server.
+ */
 export interface SystemCapabilities {
   chooseFiles: boolean
   chooseFolder: boolean
   platform: string
+  mockTools: boolean
 }
 
 export const SECRET_SOURCES = ['env', 'keychain', 'file'] as const

@@ -2,16 +2,13 @@
 
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
-import { useSWRConfig } from 'swr'
 
-import { type RESTORE_KINDS } from '@/core/tools/restore'
+import { type RESTORE_KINDS, RESTORE_MODEL_IDS } from '@/core/tools/restore'
 import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { startModelDownload } from '@/lib/api/models'
-import { BUILTIN_MODELS_KEY } from '@/lib/api/swr-keys'
+import { missingModelIdsOf, type ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
-import { toastError } from '@/lib/notify'
 
+import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
 import { useToolOptionValues } from './use-tool-option-values'
@@ -24,46 +21,64 @@ interface UseRestorePanelParams {
   onClose: () => void
 }
 
+function downloadIdsFor(modelId: string): string[] {
+  if (modelId === 'gfpgan-1-4') {
+    return [...RESTORE_MODEL_IDS.faces]
+  }
+
+  return [modelId]
+}
+
 /**
  * Restore runner, custom engines and built-in model refresh.
  */
 export function useRestorePanel(params: UseRestorePanelParams) {
   const { item, versionId, onClose } = params
-  const { mutate } = useSWRConfig()
   const runs = useToolRuns({ item, versionId })
+  const download = useToolModelDownload()
   const { restoreSources } = useToolSources(item.recordKind)
   const [customSource, setCustomSource] = useState<ToolAvailabilityEntry | null>(null)
-  const [isDownloading, setIsDownloading] = useState(false)
   const [runMessage, setRunMessage] = useState<string | null>(null)
   const optionValues = useToolOptionValues(customSource, [])
 
   const runRestore = (kind: RestoreKind) => {
-    void runs.runRestore(kind, customSource).then((result) => {
-      if (isNil(result)) {
-        return
-      }
+    const run = () => {
+      void runs
+        .runRestore(kind, { source: customSource, toolOptions: optionValues.values })
+        .then((result) => {
+          if (isNil(result)) {
+            return
+          }
 
-      if (result.record.outcome === 'no-faces') {
-        setRunMessage(result.record.message ?? RESTORE_NO_FACES_MESSAGE)
+          const missingIds = missingModelIdsOf(result.record.error)
 
-        return
-      }
+          if (missingIds.length > 0) {
+            download.openFor(missingIds)
 
-      onClose()
-    })
+            return
+          }
+
+          if (result.record.outcome === 'no-faces') {
+            setRunMessage(result.record.message ?? RESTORE_NO_FACES_MESSAGE)
+
+            return
+          }
+
+          onClose()
+        })
+    }
+
+    let modelIds: string[] = []
+
+    if (isNil(customSource)) {
+      modelIds = [...RESTORE_MODEL_IDS[kind]]
+    }
+
+    download.check({ modelIds, onReady: run })
   }
 
-  const handleDownload = async (modelId: string) => {
-    setIsDownloading(true)
-
-    try {
-      await startModelDownload(modelId)
-      void mutate(BUILTIN_MODELS_KEY)
-    } catch (error) {
-      toastError(error)
-    } finally {
-      setIsDownloading(false)
-    }
+  const handleDownload = (modelId: string) => {
+    download.openFor(downloadIdsFor(modelId))
   }
 
   const handleCustomSelect = (source: ToolAvailabilityEntry) => {
@@ -77,8 +92,9 @@ export function useRestorePanel(params: UseRestorePanelParams) {
   return {
     isRunning: runs.isRestoreRunning,
     runRestore,
+    download,
     handleDownload,
-    isDownloading,
+    isDownloading: download.isDownloading,
     runMessage,
     sources: restoreSources,
     customSource,

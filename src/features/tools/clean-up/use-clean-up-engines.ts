@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { pickToolSource, sortToolSources } from '@/features/tools/tool-sources'
+import { useBuiltinModels } from '@/features/tools/use-builtin-models'
 import { toolsAvailableKey } from '@/lib/api/swr-keys'
 import { availableTools } from '@/lib/api/tools'
 
@@ -64,13 +66,26 @@ function isCustom(source: ToolAvailabilityEntry): boolean {
  */
 export function useCleanUpEngines(): CleanUpEnginesState {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const models = useBuiltinModels()
 
   const { data } = useSWR(toolsAvailableKey({ role: 'inpaint', kind: 'image' }), () => {
     return availableTools({ role: 'inpaint', kind: 'image' })
   })
 
+  const builtins = CLEAN_UP_BUILTIN_ENTRIES.map((entry) => {
+    const model = models.find((candidate) => {
+      return candidate.id === entry.modelId
+    })
+
+    if (isNil(model)) {
+      return entry
+    }
+
+    return { ...entry, installed: model.state === 'installed', sizeBytes: model.totalBytes }
+  })
+
   const custom = (data ?? []).filter(isCustom)
-  const sources = sortToolSources([...CLEAN_UP_BUILTIN_ENTRIES, ...custom])
+  const sources = sortToolSources([...builtins, ...custom])
 
   const selected = pickToolSource({
     sources,

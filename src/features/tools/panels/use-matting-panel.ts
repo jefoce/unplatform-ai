@@ -11,6 +11,7 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { openMaskEditor } from '../mask/mask-editor-store'
 import { pickToolSource } from '../tool-sources'
 import { useMattingRun } from '../use-matting-run'
+import { useToolRunGate } from '../use-tool-run-gate'
 import { useToolSources } from '../use-tool-sources'
 
 interface UseMattingPanelParams {
@@ -45,13 +46,19 @@ export function useMattingPanel(params: UseMattingPanelParams) {
 
   const canRefine = !isVideo && !isNil(matting.versionId)
 
-  const handleRun = () => {
+  let modelIds: string[] = []
+
+  if (source?.engine === 'builtin') {
+    modelIds = [source.modelId]
+  }
+
+  const gate = useToolRunGate(modelIds, () => {
     if (isNil(source)) {
       return
     }
 
     void matting.run([{ item, source, edge: matting.edge, fromVersionId: versionId }])
-  }
+  })
 
   const handleEdgeChange = (edge: ToolEdgeMode) => {
     if (!isNil(matting.versionId)) {
@@ -80,22 +87,19 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     onClose()
   }
 
-  const handleDownload = (modelId: string) => {
-    matting.openDownload(modelId)
-  }
-
   return {
     matting,
+    download: gate.download,
     role,
     sources: mattingSources,
     source,
     canRefine,
     progressLabel,
     onSourceChange: setSelectedSource,
-    onRun: handleRun,
+    onRun: gate.handleRun,
     onEdgeChange: handleEdgeChange,
     onRefine: handleRefine,
     onCancel: handleCancel,
-    onDownload: handleDownload,
+    onDownload: gate.handleDownload,
   }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, useState } from 'react'
+import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { formatSecondsShort } from '@/lib/format'
@@ -9,9 +9,10 @@ import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
 import { type SmoothMode, type SmoothModeInfo, SmoothModeRow } from './smooth-mode-row'
+import { ToolDownloadSection } from './tool-download-section'
 import { ToolPanelFooter } from './tool-panel-footer'
-import { handleToolPanelKey } from './tool-panel-keys'
 import { ToolSourceRows } from './tool-source-rows'
+import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const SMOOTH_MAX_FPS = 120
 const SMOOTH_DEFAULT_FPS = 24
@@ -72,6 +73,7 @@ export function SmoothPanel(props: ToolPanelProps) {
     durationSec,
     isRunning,
     handleRun,
+    download,
     sources,
     selectedKey,
     handleSourceSelect,
@@ -110,9 +112,7 @@ export function SmoothPanel(props: ToolPanelProps) {
   const isPrimaryDisabled =
     isRunning || outputFps(selected ?? SMOOTH_DEFAULT_ROW, fps) > SMOOTH_MAX_FPS
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handlePrimary })
-  }
+  const handleKeyDown = useToolPanelKeyDown(props.onClose, handlePrimary)
 
   return (
     <div data-smooth-panel className="space-y-3" onKeyDown={handleKeyDown}>
@@ -150,6 +150,8 @@ export function SmoothPanel(props: ToolPanelProps) {
       <p className="text-xxs text-fg-3 tabular-nums">
         Result {resultFps} fps · {resultDurationLabel}
       </p>
+
+      <ToolDownloadSection title="Download Smooth motion model?" download={download} />
 
       <ToolPanelFooter
         primaryLabel="Smooth"

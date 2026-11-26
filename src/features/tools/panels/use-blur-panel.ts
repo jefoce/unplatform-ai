@@ -14,6 +14,7 @@ import {
   toolSourceKeyOrNull,
 } from '../tool-sources'
 import { useBlurPreview } from '../use-blur-preview'
+import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
 import { builtinToolSource, customSourceOf, numberOptionRange, toolOptionOf } from './tool-options'
@@ -38,6 +39,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   const { item, versionId } = params
   const { blurSources } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
+  const download = useToolModelDownload()
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   const sources = sortToolSources([
@@ -94,7 +96,21 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   }
 
   const handleRun = () => {
-    void runs.runBlur(strengthState.value, customSource)
+    let modelIds: string[] = []
+
+    if (selected?.engine !== 'custom') {
+      modelIds = ['depth-anything-3-small']
+    }
+
+    download.check({
+      modelIds,
+      onReady: () => {
+        void runs.runBlur(strengthState.value, {
+          source: customSource,
+          toolOptions: optionValues.values,
+        })
+      },
+    })
   }
 
   return {
@@ -102,6 +118,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     setStrength,
     range,
     preview,
+    download,
     isRunning: runs.isBlurRunning,
     handleRun,
     sources,

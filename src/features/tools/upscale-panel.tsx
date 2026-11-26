@@ -1,16 +1,15 @@
 'use client'
 
-import type { KeyboardEvent } from 'react'
-
 import { ModelDownloadDialog } from './model-download-dialog'
 import { ModelSelect } from './model-select'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
+import { ToolDownloadSection } from './tool-download-section'
 import { ToolPanelFooter } from './tool-panel-footer'
-import { handleToolPanelKey } from './tool-panel-keys'
 import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
+import { useToolPanelKeyDown } from './use-panel-keydown'
 
 /**
  * Target scale and source picker body in the stage Tools panel.
@@ -21,6 +20,7 @@ export function UpscalePanel(props: ToolPanelProps) {
   const {
     sources,
     upscale,
+    download,
     role,
     defaultModelId,
     sourceId,
@@ -40,9 +40,7 @@ export function UpscalePanel(props: ToolPanelProps) {
     handleCancel,
   } = useUpscalePanel({ item, versionId, onClose: props.onClose })
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
-  }
+  const handleKeyDown = useToolPanelKeyDown(props.onClose, handleRun)
 
   return (
     <div
@@ -99,6 +97,8 @@ export function UpscalePanel(props: ToolPanelProps) {
           onReady={upscale.onModelReady}
         />
       )}
+
+      <ToolDownloadSection title="Download upscale model?" download={download} />
     </div>
   )
 }

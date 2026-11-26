@@ -9,6 +9,7 @@ import type { CleanUpRunState } from './use-clean-up-run'
 interface CleanUpFooterProps {
   engines: CleanUpEnginesState
   run: CleanUpRunState
+  onRun: () => void
   onCancel: () => void
   onDownload: (modelId: string) => void
 }
@@ -40,7 +41,7 @@ export function CleanUpFooter(props: CleanUpFooterProps) {
           data-clean-up-submit
           loading={run.isRunning}
           disabled={!run.canRun}
-          onClick={run.onRun}
+          onClick={props.onRun}
         >
           {confirmLabel}
         </Button>

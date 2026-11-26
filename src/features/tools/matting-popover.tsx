@@ -12,6 +12,7 @@ import { MattingVideoNote } from './matting-video-note'
 import { ModelDownloadDialog } from './model-download-dialog'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
+import { ToolDownloadSection } from './tool-download-section'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
 
@@ -97,6 +98,8 @@ export function MattingPopover(props: ToolPanelProps) {
           onReady={matting.onModelReady}
         />
       )}
+
+      <ToolDownloadSection title="Download Remove background model?" download={panel.download} />
     </div>
   )
 }

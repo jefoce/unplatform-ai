@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
@@ -22,6 +22,7 @@ export interface UpscaleRunRequest {
   modelId: string
   source: ToolAvailabilityEntry
   fromVersionId?: string | null
+  toolOptions?: Record<string, string | number>
 }
 
 export interface UpscaleRunSize {
@@ -71,7 +72,7 @@ export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
  * Payload for one upscale of a saved image or video output.
  */
 export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
-  const { item, scale, modelId, source, fromVersionId } = request
+  const { item, scale, modelId, source, fromVersionId, toolOptions } = request
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
 
@@ -81,6 +82,10 @@ export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
     source: recordSource(item),
     fromVersionId: toolParentVersion({ item, fromVersionId }),
     inputs: { scale, modelId },
+  }
+
+  if (!isEmpty(toolOptions)) {
+    body.toolOptions = toolOptions
   }
 
   if (source.engine === 'custom' && !isNil(source.endpointId)) {

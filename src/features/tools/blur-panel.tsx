@@ -7,6 +7,7 @@ import { Slider } from '@/ui/Slider'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useBlurPanel } from './panels/use-blur-panel'
+import { ToolDownloadSection } from './tool-download-section'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
 import { ToolSourceRows } from './tool-source-rows'
@@ -22,6 +23,7 @@ export function BlurPanel(props: ToolPanelProps) {
     setStrength,
     range,
     preview,
+    download,
     isRunning,
     handleRun,
     sources,
@@ -63,6 +65,8 @@ export function BlurPanel(props: ToolPanelProps) {
         values={optionValues}
         onChange={handleOptionChange}
       />
+
+      <ToolDownloadSection title="Download Blur background model?" download={download} />
 
       <ToolPanelFooter
         primaryLabel="Apply"

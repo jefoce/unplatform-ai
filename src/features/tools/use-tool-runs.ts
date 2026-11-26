@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
@@ -31,10 +31,18 @@ interface ToolRunsParams {
   versionId: string | null
 }
 
+type ToolOptionValues = Record<string, string | number>
+
 interface RunBodyParams {
   role: ToolRole
   inputs: ToolInputs
   source: ToolAvailabilityEntry | null
+  toolOptions: ToolOptionValues
+}
+
+interface RunToolParams {
+  source: ToolAvailabilityEntry | null
+  toolOptions: ToolOptionValues
 }
 
 function bindingOf(source: ToolAvailabilityEntry | null) {
@@ -81,7 +89,7 @@ export function useToolRuns(params: ToolRunsParams) {
   }
 
   const bodyFor = (body: RunBodyParams): ToolCreateBody => {
-    const { role, inputs, source } = body
+    const { role, inputs, source, toolOptions } = body
     const engine = source?.engine ?? 'builtin'
     const binding = bindingOf(source)
 
@@ -97,19 +105,32 @@ export function useToolRuns(params: ToolRunsParams) {
       request.binding = binding
     }
 
+    if (!isEmpty(toolOptions)) {
+      request.toolOptions = toolOptions
+    }
+
     return request
   }
 
-  const runRestore = (kind: RestoreKind, source: ToolAvailabilityEntry | null) => {
-    return run('restore', bodyFor({ role: 'restore', inputs: { kind }, source }))
+  const runRestore = (kind: RestoreKind, params: RunToolParams) => {
+    const { source, toolOptions } = params
+
+    return run('restore', bodyFor({ role: 'restore', inputs: { kind }, source, toolOptions }))
   }
 
-  const runBlur = (strength: number, source: ToolAvailabilityEntry | null) => {
-    return run('blur', bodyFor({ role: 'blur_background', inputs: { strength }, source }))
+  const runBlur = (strength: number, params: RunToolParams) => {
+    const { source, toolOptions } = params
+
+    return run(
+      'blur',
+      bodyFor({ role: 'blur_background', inputs: { strength }, source, toolOptions }),
+    )
   }
 
-  const runSmooth = (mode: SmoothMode, source: ToolAvailabilityEntry | null) => {
-    return run('smooth', bodyFor({ role: 'smooth_motion', inputs: { mode }, source }))
+  const runSmooth = (mode: SmoothMode, params: RunToolParams) => {
+    const { source, toolOptions } = params
+
+    return run('smooth', bodyFor({ role: 'smooth_motion', inputs: { mode }, source, toolOptions }))
   }
 
   return {

@@ -1,0 +1,163 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { isNil } from 'lodash-es'
+import useSWR from 'swr'
+
+import type { ModelInstallView } from '@/core/models/model-types'
+import { useModelDownload } from '@/features/models/use-model-download'
+import { fetchSystemCapabilities } from '@/lib/api/system'
+import { toastError } from '@/lib/notify'
+
+interface CheckParams {
+  modelIds: string[]
+  onReady: () => void
+}
+
+export interface ToolModelDownload {
+  isDialogOpen: boolean
+  isDownloading: boolean
+  models: ModelInstallView[]
+  check: (params: CheckParams) => void
+  openFor: (modelIds: string[], onReady?: () => void) => void
+  close: () => void
+  confirm: () => void
+  cancel: () => void
+}
+
+function isInstalled(model: ModelInstallView): boolean {
+  return model.state === 'installed'
+}
+
+function modelsFor(models: ModelInstallView[], ids: string[]): ModelInstallView[] {
+  return ids
+    .map((id) => {
+      return models.find((model) => {
+        return model.id === id
+      })
+    })
+    .filter((model): model is ModelInstallView => {
+      return !isNil(model)
+    })
+}
+
+function idsOf(models: ModelInstallView[]): string[] {
+  return models.map((model) => {
+    return model.id
+  })
+}
+
+function missingOf(models: ModelInstallView[], ids: string[]): string[] {
+  return ids.filter((id) => {
+    const model = models.find((entry) => {
+      return entry.id === id
+    })
+
+    return !isNil(model) && !isInstalled(model)
+  })
+}
+
+/**
+ * Model gate shared by the tool panels.
+ * Checks the needed packs before a run, downloads what is missing and starts
+ * the run once every pack is installed.
+ */
+export function useToolModelDownload(): ToolModelDownload {
+  const controller = useModelDownload()
+  const { data: capabilities } = useSWR('system-capabilities', fetchSystemCapabilities)
+  const [neededIds, setNeededIds] = useState<string[]>([])
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isStarted, setIsStarted] = useState(false)
+  const readyRef = useRef<(() => void) | null>(null)
+
+  const needed = modelsFor(controller.models, neededIds)
+  const isDone = needed.length > 0 && needed.every(isInstalled)
+
+  useEffect(() => {
+    if (!isStarted || !isDone) {
+      return
+    }
+
+    const ready = readyRef.current
+
+    readyRef.current = null
+
+    if (!isNil(ready)) {
+      ready()
+    }
+  }, [isStarted, isDone])
+
+  const openFor = useCallback((modelIds: string[], onReady?: () => void) => {
+    readyRef.current = onReady ?? null
+    setIsStarted(false)
+    setNeededIds(modelIds)
+    setIsDialogOpen(true)
+  }, [])
+
+  const check = useCallback(
+    (params: CheckParams) => {
+      // The capability is unknown while loading. Let the server answer then.
+      if (capabilities?.mockTools !== false) {
+        params.onReady()
+
+        return
+      }
+
+      const missingIds = missingOf(controller.models, params.modelIds)
+
+      if (missingIds.length === 0) {
+        params.onReady()
+
+        return
+      }
+
+      openFor(missingIds, params.onReady)
+    },
+    [capabilities, controller.models, openFor],
+  )
+
+  const close = useCallback(() => {
+    readyRef.current = null
+    setIsDialogOpen(false)
+  }, [])
+
+  const confirm = useCallback(() => {
+    const ids = idsOf(needed)
+
+    setIsDialogOpen(false)
+    setIsStarted(true)
+
+    void Promise.all(ids.map(controller.start)).catch((error: unknown) => {
+      toastError(error, 'Could not start the model download')
+      setIsStarted(false)
+    })
+  }, [controller, needed])
+
+  const cancel = useCallback(() => {
+    const ids = idsOf(needed)
+
+    readyRef.current = null
+    setIsStarted(false)
+    setNeededIds([])
+    setIsDialogOpen(false)
+
+    void Promise.all(
+      ids.map((id) => {
+        return controller.cancel(id).catch(() => {
+          return null
+        })
+      }),
+    )
+  }, [controller, needed])
+
+  return {
+    isDialogOpen,
+    isDownloading: isStarted && !isDone,
+    models: needed,
+    check,
+    openFor,
+    close,
+    confirm,
+    cancel,
+  }
+}

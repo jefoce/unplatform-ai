@@ -14,6 +14,7 @@ import {
   toolSourceKey,
   toolSourceKeyOrNull,
 } from '../tool-sources'
+import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
 import {
@@ -65,6 +66,7 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
   const { item, versionId } = params
   const { smoothSources } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
+  const download = useToolModelDownload()
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [reportedFps, setReportedFps] = useState<ReportedFps | null>(null)
 
@@ -87,18 +89,31 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
   }
 
   const handleRun = (mode: SmoothMode) => {
-    void runs.runSmooth(mode, customSource).then((result) => {
-      if (isNil(result)) {
-        return
-      }
+    let modelIds: string[] = []
 
-      const fps = result.record.outputs.find((output) => {
-        return output.role === 'primary'
-      })?.fps
+    if (isNil(customSource)) {
+      modelIds = ['rife-4']
+    }
 
-      if (typeof fps === 'number') {
-        setReportedFps({ sourceKey: optionValues.sourceKey, fps })
-      }
+    download.check({
+      modelIds,
+      onReady: () => {
+        void runs
+          .runSmooth(mode, { source: customSource, toolOptions: optionValues.values })
+          .then((result) => {
+            if (isNil(result)) {
+              return
+            }
+
+            const fps = result.record.outputs.find((output) => {
+              return output.role === 'primary'
+            })?.fps
+
+            if (typeof fps === 'number') {
+              setReportedFps({ sourceKey: optionValues.sourceKey, fps })
+            }
+          })
+      },
     })
   }
 
@@ -106,6 +121,7 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
     sourceFps: customSource?.fps ?? null,
     reportedFps: reportedFpsFor(reportedFps, optionValues.sourceKey),
     durationSec: durationOf(item),
+    download,
     isRunning: runs.isSmoothRunning,
     handleRun,
     sources,

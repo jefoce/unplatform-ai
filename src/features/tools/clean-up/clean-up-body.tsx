@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 
@@ -8,7 +8,8 @@ import { MaskActionBar } from '../mask/mask-action-bar'
 import { MaskDiscardDialog } from '../mask/mask-discard-dialog'
 import { MaskEditStage } from '../mask/mask-edit-stage'
 import type { MaskEditorState } from '../mask/mask-editor-state'
-import { ModelDownloadDialog } from '../model-download-dialog'
+import { ToolDownloadSection } from '../tool-download-section'
+import { useToolModelDownload } from '../use-tool-model-download'
 import { CleanUpFooter } from './clean-up-footer'
 import { useCleanUpEngines } from './use-clean-up-engines'
 import { useCleanUpRun } from './use-clean-up-run'
@@ -23,8 +24,7 @@ interface CleanUpBodyProps {
 export function CleanUpBody(props: CleanUpBodyProps) {
   const { editor } = props
   const engines = useCleanUpEngines()
-  const [downloadModelId, setDownloadModelId] = useState<string | null>(null)
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false)
+  const download = useToolModelDownload()
 
   const run = useCleanUpRun({
     target: editor.target,
@@ -33,21 +33,19 @@ export function CleanUpBody(props: CleanUpBodyProps) {
     selected: engines.selected,
   })
 
-  const handleDownload = (modelId: string): void => {
-    setDownloadModelId(modelId)
-    setIsDownloadOpen(true)
-  }
+  const handleRun = (): void => {
+    const selected = engines.selected
+    let modelIds: string[] = []
 
-  const handleDownloadOpenChange = (isOpen: boolean): void => {
-    setIsDownloadOpen(isOpen)
-
-    if (!isOpen) {
-      setDownloadModelId(null)
+    if (!isNil(selected) && selected.engine === 'builtin') {
+      modelIds = [selected.modelId]
     }
+
+    download.check({ modelIds, onReady: run.onRun })
   }
 
-  const handleDownloadReady = (): void => {
-    handleDownloadOpenChange(false)
+  const handleDownload = (modelId: string): void => {
+    download.openFor([modelId])
   }
 
   const handleCancel = (): void => {
@@ -78,6 +76,7 @@ export function CleanUpBody(props: CleanUpBodyProps) {
       <CleanUpFooter
         engines={engines}
         run={run}
+        onRun={handleRun}
         onCancel={handleCancel}
         onDownload={handleDownload}
       />
@@ -89,14 +88,7 @@ export function CleanUpBody(props: CleanUpBodyProps) {
         onDiscard={editor.onDiscard}
       />
 
-      {isDownloadOpen && (
-        <ModelDownloadDialog
-          role="inpaint"
-          modelId={downloadModelId}
-          onOpenChange={handleDownloadOpenChange}
-          onReady={handleDownloadReady}
-        />
-      )}
+      <ToolDownloadSection title="Download Clean up model?" download={download} />
     </div>
   )
 }

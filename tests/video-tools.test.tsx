@@ -8,9 +8,23 @@ import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
 import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { UpscalePanel } from '@/features/tools/upscale-panel'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { videoItem } from '@/lib/feed/output-items'
 
 import { record } from './helpers/history-records'
+
+function downloadStub(): ToolModelDownload {
+  return {
+    isDialogOpen: false,
+    isDownloading: false,
+    models: [],
+    check: vi.fn(),
+    openFor: vi.fn(),
+    close: vi.fn(),
+    confirm: vi.fn(),
+    cancel: vi.fn(),
+  }
+}
 
 const SOURCE: ToolAvailabilityEntry = {
   role: 'upscale_video',
@@ -56,6 +70,7 @@ interface UpscaleHookState {
   handleRun: () => void
   handleDownload: (modelId: string) => void
   handleCancel: () => void
+  download: ToolModelDownload
   upscale: {
     isRunning: boolean
     progress: number | null
@@ -130,6 +145,7 @@ function upscaleState(isRunning: boolean): UpscaleHookState {
     handleSelectScale: vi.fn(),
     handleRun: vi.fn(),
     handleDownload: vi.fn(),
+    download: downloadStub(),
     handleCancel: () => {
       upscale.cancel()
     },
@@ -196,6 +212,7 @@ describe('video tool panels', () => {
       onSourceChange: vi.fn(),
       onEdgeChange: vi.fn(),
       onRun: vi.fn(),
+      download: downloadStub(),
     }
 
     render(<MattingPopover item={videoCard()} versionId={null} onClose={vi.fn()} />)
