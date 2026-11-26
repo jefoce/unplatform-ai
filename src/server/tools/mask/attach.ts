@@ -5,8 +5,8 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { MASK_LIMIT } from '@/core/constants'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import { MASK_LIMIT } from '@/core/tools/mask/masks'
 
 import { editMaskFileName, editRecordDir, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
@@ -90,7 +90,12 @@ interface WriteMasksParams {
   masks: Uint8Array[]
 }
 
-async function writeMasks(params: WriteMasksParams): Promise<string[]> {
+interface WrittenMasks {
+  refs: string[]
+  staleNames: string[]
+}
+
+async function writeMasks(params: WriteMasksParams): Promise<WrittenMasks> {
   const { recordId, source, target, masks } = params
   const dir = editRecordDir(recordId)
 
@@ -115,17 +120,32 @@ async function writeMasks(params: WriteMasksParams): Promise<string[]> {
     await writeFileAtomic(path.join(dir, file.name), file.png)
   }
 
-  for (const ref of target.masks ?? []) {
-    const name = path.basename(ref)
+  const staleNames = (target.masks ?? [])
+    .map((ref) => {
+      return path.basename(ref)
+    })
+    .filter((name) => {
+      return !names.has(name)
+    })
 
-    if (!names.has(name)) {
-      await removeOwnedFile(path.join(dir, name))
-    }
+  return {
+    refs: files.map((file) => {
+      return file.ref
+    }),
+    staleNames,
   }
+}
 
-  return files.map((file) => {
-    return file.ref
-  })
+/**
+ * Removes mask files the saved stack no longer references.
+ * Runs after the stack write, so a crash never leaves refs without files.
+ */
+async function removeStaleMasks(recordId: string, names: string[]): Promise<void> {
+  const dir = editRecordDir(recordId)
+
+  for (const name of names) {
+    await removeOwnedFile(path.join(dir, name))
+  }
 }
 
 interface StoreMasksParams {
@@ -141,15 +161,17 @@ async function storeMasks(params: StoreMasksParams): Promise<string[]> {
 
   if (isNil(stack)) {
     const root = rootVersion(source)
-    const maskRefs = await writeMasks({ recordId, source, target: root, masks })
+    const written = await writeMasks({ recordId, source, target: root, masks })
 
     await saveEditStack({
       recordId,
       coverId: root.id,
-      versions: [{ ...root, masks: maskRefs }],
+      versions: [{ ...root, masks: written.refs }],
     })
 
-    return maskRefs
+    await removeStaleMasks(recordId, written.staleNames)
+
+    return written.refs
   }
 
   const target = findTarget({ stack, source, versionId })
@@ -158,8 +180,8 @@ async function storeMasks(params: StoreMasksParams): Promise<string[]> {
     throw new HttpError(404, 'Edit version not found')
   }
 
-  const maskRefs = await writeMasks({ recordId, source, target, masks })
-  const version: EditVersion = { ...target, masks: maskRefs }
+  const written = await writeMasks({ recordId, source, target, masks })
+  const version: EditVersion = { ...target, masks: written.refs }
 
   const versions = stack.versions.map((entry) => {
     if (entry.id !== target.id) {
@@ -171,7 +193,9 @@ async function storeMasks(params: StoreMasksParams): Promise<string[]> {
 
   await saveEditStack({ ...stack, versions })
 
-  return maskRefs
+  await removeStaleMasks(recordId, written.staleNames)
+
+  return written.refs
 }
 
 /**
