@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { MEDIA_KINDS } from '../media/media-types'
-import { ToolBindingSchema, ToolSourceSchema } from '../schemas/tool-record'
+import { ToolBindingSchema, ToolOptionsSchema, ToolSourceSchema } from '../schemas/tool-record'
 import { SegmentToolInputSchema, ToolInputsSchema } from '../tools/tool-inputs'
 import {
   type LowMemoryBody,
@@ -27,6 +27,7 @@ export const ToolCreateSchema = z
     source: ToolSourceSchema,
     fromVersionId: z.uuid().nullable(),
     inputs: ToolInputsSchema,
+    toolOptions: ToolOptionsSchema.optional(),
     binding: ToolBindingSchema.optional(),
     sessionId: z.string().optional(),
   })
