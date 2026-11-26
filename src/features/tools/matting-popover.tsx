@@ -4,7 +4,6 @@ import { isNil } from 'lodash-es'
 import type { KeyboardEvent } from 'react'
 
 import { Button } from '@/ui/Button'
-import { ProgressBar } from '@/ui/ProgressBar'
 
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
@@ -63,20 +62,6 @@ export function MattingPopover(props: ToolPanelProps) {
           stamp={matting.stamp}
         />
       )}
-
-      <div className="min-h-8">
-        {matting.isRunning && (
-          <>
-            <p key="matting-progress" className="w-24 text-xxs text-fg-2 tabular-nums">
-              {panel.progressLabel}
-            </p>
-            <ProgressBar
-              value={(matting.progress ?? 0) / 100}
-              label="Background removal progress"
-            />
-          </>
-        )}
-      </div>
 
       <ToolPanelFooter
         primaryLabel="Remove"

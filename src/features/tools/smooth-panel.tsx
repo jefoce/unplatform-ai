@@ -106,7 +106,6 @@ export function SmoothPanel(props: ToolPanelProps) {
 
   const handlePrimary = () => {
     handleRun(selectedMode)
-    props.onClose()
   }
 
   const isPrimaryDisabled =

@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { ToolKind } from '../edits/tool-availability'
 import type { MediaKind } from '../media/media-types'
 import type { UpaiToolOption } from '../protocol/upai-tools'
@@ -15,18 +17,31 @@ interface ToolCatalogEntry {
 export type ToolCatalog = Record<ToolKind, ToolCatalogEntry>
 
 /**
- * Display label of the tool behind one role.
+ * Tool kind that owns one role.
  */
-export function toolLabelForRole(role: ToolRole): string {
+export function toolKindForRole(role: ToolRole): ToolKind | null {
   const catalog: ToolCatalog = TOOL_CATALOG
 
   for (const kind of Object.keys(catalog) as ToolKind[]) {
     if (catalog[kind].roles.includes(role)) {
-      return catalog[kind].label
+      return kind
     }
   }
 
-  return role
+  return null
+}
+
+/**
+ * Display label of the tool behind one role.
+ */
+export function toolLabelForRole(role: ToolRole): string {
+  const kind = toolKindForRole(role)
+
+  if (isNil(kind)) {
+    return role
+  }
+
+  return TOOL_CATALOG[kind].label
 }
 
 /**

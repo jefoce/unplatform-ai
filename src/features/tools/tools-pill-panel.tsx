@@ -6,6 +6,7 @@ import type { ToolAvailability, ToolKind } from '@/core/edits/tool-availability'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { TOOL_PANELS } from './panels/registry'
+import { ToolRunContext } from './tool-run-target'
 import { ToolsMenu } from './tools-menu'
 
 export const TOOLS_MENU = 'menu'
@@ -45,5 +46,11 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
 
   const Panel = entry.Panel
 
-  return <Panel item={item} versionId={versionId} onClose={props.onClose} />
+  return (
+    <ToolRunContext.Provider
+      value={{ recordId: item.recordId, itemId: item.id, onClose: props.onClose }}
+    >
+      <Panel item={item} versionId={versionId} onClose={props.onClose} />
+    </ToolRunContext.Provider>
+  )
 }

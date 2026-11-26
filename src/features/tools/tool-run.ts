@@ -7,33 +7,49 @@ import { subscribeWithSelector } from 'zustand/middleware'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import { CUSTOM_IMAGE_MAX_WAIT_MS, TOOL_RUN_POLL_MS } from '@/core/constants'
-import { isNonEmptyString, isOneOf } from '@/core/guards'
-import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES, type ToolRole } from '@/core/tools/tool-types'
+import type { ToolKind } from '@/core/edits/tool-availability'
+import { isOneOf } from '@/core/guards'
+import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
+import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
+import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import { getEditStack } from '@/lib/api/edits'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { createTool, getTool } from '@/lib/api/tools'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 
-interface ToolRunEntry {
+import { findRunVersion, sourceRecordId } from './tool-run-version'
+
+export interface ToolRunEntry {
   record: ToolRecord | null
   error: Error | null
   isDone: boolean
 }
 
+/**
+ * Source metadata a run needs to appear in the panel footer and the Versions strip.
+ */
+export interface ToolRunMeta {
+  recordId: string
+  itemId: string
+  kind: ToolKind
+  label: string
+  body: ToolCreateBody
+}
+
 interface ToolRunState {
   version: number
   update: (id: string, entry: ToolRunEntry) => void
+  bump: () => void
   pruneFinished: () => void
 }
 
 // Entries live outside the store so a poll only notifies, never copies the map.
-const runEntries = new Map<string, ToolRunEntry>()
+export const runEntries = new Map<string, ToolRunEntry>()
+export const runMeta = new Map<string, ToolRunMeta>()
 
-const useToolRunStore = create<ToolRunState>()(
+export const useToolRunStore = create<ToolRunState>()(
   subscribeWithSelector((set) => {
     return {
       version: 0,
@@ -44,12 +60,18 @@ const useToolRunStore = create<ToolRunState>()(
           return { version: state.version + 1 }
         })
       },
+      bump: () => {
+        set((state) => {
+          return { version: state.version + 1 }
+        })
+      },
       pruneFinished: () => {
         let didPrune = false
 
         for (const [id, entry] of runEntries) {
           if (entry.isDone) {
             runEntries.delete(id)
+            runMeta.delete(id)
             didPrune = true
           }
         }
@@ -65,6 +87,28 @@ const useToolRunStore = create<ToolRunState>()(
 )
 
 const NOOP = () => {}
+
+function metaOf(body: ToolCreateBody): ToolRunMeta | null {
+  const { source } = body
+
+  if (!isRecordSource(source)) {
+    return null
+  }
+
+  const kind = toolKindForRole(body.role)
+
+  if (isNil(kind)) {
+    return null
+  }
+
+  return {
+    recordId: source.recordId,
+    itemId: source.outputId ?? source.recordId,
+    kind,
+    label: toolLabelForRole(body.role),
+    body,
+  }
+}
 
 export type ToolProgressHandler = (progress: number | null) => void
 
@@ -88,70 +132,6 @@ function errorOf(error: unknown): Error {
 
 function isFinished(record: ToolRecord): boolean {
   return !isOneOf(TOOL_ACTIVE_STATUSES, record.status)
-}
-
-function sourceRecordId(record: ToolRecord): string | null {
-  const { source } = record
-  const value = 'recordId' in source ? source.recordId : null
-
-  if (!isNonEmptyString(value)) {
-    return null
-  }
-
-  return value
-}
-
-// Built-in tools that keep a fixed version toolId instead of the run id.
-const ROLE_VERSION_TOOL_IDS: Partial<Record<ToolRole, string>> = {
-  restore: 'restore',
-  blur_background: 'blur-background',
-  smooth_motion: 'smooth-motion',
-  clean_up: 'clean-up',
-}
-
-function versionToolIdOf(record: ToolRecord): string | null {
-  return ROLE_VERSION_TOOL_IDS[record.role] ?? null
-}
-
-async function findRunVersion(record: ToolRecord, recordId: string): Promise<string | null> {
-  const stack = await getEditStack(recordId)
-
-  const byId = stack.versions.find((entry) => {
-    return entry.toolId === record.id
-  })
-
-  if (!isNil(byId)) {
-    return byId.id
-  }
-
-  const roleToolId = versionToolIdOf(record)
-
-  if (isNil(roleToolId)) {
-    return null
-  }
-
-  for (let index = stack.versions.length - 1; index >= 0; index -= 1) {
-    const entry = stack.versions[index]
-
-    if (!isNil(entry) && entry.toolId === roleToolId) {
-      return entry.id
-    }
-  }
-
-  return null
-}
-
-/**
- * Version written by a finished run, or null when the run wrote none.
- */
-export async function findToolVersion(record: ToolRecord): Promise<string | null> {
-  const recordId = sourceRecordId(record)
-
-  if (isNil(recordId) || record.outcome === 'no-faces') {
-    return null
-  }
-
-  return findRunVersion(record, recordId)
 }
 
 async function waitForRunVersion(record: ToolRecord, recordId: string): Promise<string> {
@@ -232,8 +212,14 @@ async function pollRun(id: string): Promise<void> {
  */
 export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   const record = await createTool(body)
+  const meta = metaOf(body)
 
   useToolRunStore.getState().pruneFinished()
+
+  if (!isNil(meta)) {
+    runMeta.set(record.id, meta)
+  }
+
   useToolRunStore.getState().update(record.id, entryOf(record, false))
 
   void pollRun(record.id)

@@ -13,7 +13,8 @@ import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, recordSource } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
-import { findToolVersion, startToolRun, trackToolRun } from './tool-run'
+import { startToolRun, trackToolRun } from './tool-run'
+import { findToolVersion } from './tool-run-version'
 
 type ToolRunKind = 'restore' | 'blur' | 'smooth'
 

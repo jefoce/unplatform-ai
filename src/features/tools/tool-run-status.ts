@@ -1,0 +1,188 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import type { ToolKind } from '@/core/edits/tool-availability'
+import { isOneOf } from '@/core/guards'
+import { TOOL_CANCELLABLE_STATUSES, toolErrorText,type ToolStatus } from '@/core/tools/tool-types'
+import { cancelTool } from '@/lib/api/tools'
+
+import {
+  runEntries,
+  runMeta,
+  startToolRun,
+  type ToolRunEntry,
+  type ToolRunMeta,
+  useToolRunStore,
+} from './tool-run'
+
+/**
+ * One run as the tool UI reads it. Built from the live entry on every read.
+ */
+export interface ToolRunView {
+  id: string
+  recordId: string
+  itemId: string
+  kind: ToolKind
+  label: string
+  status: ToolStatus
+  progress: number | null
+  waitingFor: string | null
+  error: Error | null
+  isDone: boolean
+  isFailed: boolean
+  isCancelled: boolean
+  isWaiting: boolean
+  canCancel: boolean
+}
+
+interface ViewParams {
+  id: string
+  meta: ToolRunMeta
+  entry: ToolRunEntry
+}
+
+function statusOf(entry: ToolRunEntry): ToolStatus {
+  if (!isNil(entry.record)) {
+    return entry.record.status
+  }
+
+  if (isNil(entry.error)) {
+    return 'queued'
+  }
+
+  return 'failed'
+}
+
+function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
+  if (!isNil(entry.error)) {
+    return entry.error
+  }
+
+  if (status !== 'failed') {
+    return null
+  }
+
+  return new Error(toolErrorText(entry.record?.error))
+}
+
+function viewOf(params: ViewParams): ToolRunView {
+  const { id, meta, entry } = params
+  const status = statusOf(entry)
+  const record = entry.record
+  const progress = record?.progress ?? null
+  const waitingFor = record?.waitingFor ?? null
+  const error = errorOfView(entry, status)
+
+  return {
+    id,
+    recordId: meta.recordId,
+    itemId: meta.itemId,
+    kind: meta.kind,
+    label: meta.label,
+    status,
+    progress,
+    waitingFor,
+    error,
+    isDone: entry.isDone,
+    isFailed: !isNil(error),
+    isCancelled: status === 'cancelled',
+    isWaiting: status === 'waiting',
+    canCancel: isOneOf(TOOL_CANCELLABLE_STATUSES, status),
+  }
+}
+
+/**
+ * Every run still tracked for one record, oldest first.
+ */
+export function toolRunViewsFor(recordId: string): ToolRunView[] {
+  const views: ToolRunView[] = []
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || meta.recordId !== recordId) {
+      continue
+    }
+
+    views.push(viewOf({ id, meta, entry }))
+  }
+
+  return views
+}
+
+/**
+ * Latest run for one output item, any status. Used by the panel footer.
+ */
+export function latestToolRunFor(recordId: string, itemId: string): ToolRunView | null {
+  let latest: ToolRunView | null = null
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || meta.recordId !== recordId || meta.itemId !== itemId) {
+      continue
+    }
+
+    latest = viewOf({ id, meta, entry })
+  }
+
+  return latest
+}
+
+/**
+ * Runs that still belong in the Versions strip: active or waiting ones.
+ * Failed and cancelled runs are dropped from the strip.
+ */
+export function activeToolRunsFor(recordId: string): ToolRunView[] {
+  return toolRunViewsFor(recordId).filter((view) => {
+    if (view.isWaiting) {
+      return true
+    }
+
+    return !view.isDone && !view.isFailed && !view.isCancelled
+  })
+}
+
+/**
+ * Re-renders the caller whenever any run entry changes.
+ */
+export function useToolRunTick(): void {
+  useToolRunStore((state) => {
+    return state.version
+  })
+}
+
+/**
+ * Cancels one recorded run. Waiting runs are cancellable too.
+ */
+export function cancelToolRun(id: string): void {
+  void cancelTool(id)
+}
+
+/**
+ * Forgets a finished run so the panel and the strip stop showing it.
+ */
+export function dismissToolRun(id: string): void {
+  if (!runEntries.has(id) && !runMeta.has(id)) {
+    return
+  }
+
+  runEntries.delete(id)
+  runMeta.delete(id)
+  useToolRunStore.getState().bump()
+}
+
+/**
+ * Cancels a failed run's record and posts the same body again.
+ */
+export function retryToolRun(id: string): void {
+  const meta = runMeta.get(id)
+
+  if (isNil(meta)) {
+    return
+  }
+
+  dismissToolRun(id)
+  void startToolRun(meta.body)
+}

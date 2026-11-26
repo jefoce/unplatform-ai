@@ -141,8 +141,6 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
         toolOptions: optionValues.values,
       },
     ])
-
-    onClose()
   })
 
   const handleCancel = () => {
