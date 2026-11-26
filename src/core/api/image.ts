@@ -6,6 +6,7 @@ import {
   HISTORY_MAX_PAGE_SIZE,
   HISTORY_PAGE_SIZE,
   IMAGE_REFERENCE_MAX,
+  MASK_LIMIT,
   MAX_PROVIDER_B64_CHARS,
 } from '../constants'
 import {
@@ -13,7 +14,6 @@ import {
   ImageInputSchema,
   type ImageRecord,
 } from '../schemas/image-record'
-import { MASK_LIMIT } from '../tools/mask/masks'
 
 export const MaskPngDataUrlSchema = z
   .string()

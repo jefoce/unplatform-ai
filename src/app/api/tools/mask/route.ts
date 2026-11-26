@@ -1,11 +1,12 @@
 import { z } from 'zod'
 
 import { MaskPngDataUrlSchema } from '@/core/api/image'
-import { MASK_LIMIT } from '@/core/tools/mask/masks'
+import { MASK_LIMIT } from '@/core/constants'
 import { HttpError } from '@/server/errors'
-import { errorResponse, jsonResponse, zodError } from '@/server/http'
+import { jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { assertToolAvailable } from '@/server/tools/availability'
+import { toolErrorResponse } from '@/server/tools/common'
 import { attachMasksToVersion } from '@/server/tools/mask/attach'
 import { decodeMaskDataUrl } from '@/server/tools/mask/upload'
 
@@ -53,6 +54,6 @@ export async function POST(request: Request) {
 
     return jsonResponse(result)
   } catch (error) {
-    return errorResponse(error)
+    return toolErrorResponse(error)
   }
 }

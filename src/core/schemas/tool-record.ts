@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
+import { MASK_LIMIT } from '../constants'
 import { RECORD_KINDS } from '../feed/grid-item'
 import { MEDIA_KINDS } from '../media/media-types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
-import { MASK_LIMIT } from '../tools/mask/masks'
 import { ToolInputsSchema } from '../tools/tool-inputs'
 import {
   TOOL_ENGINES,
@@ -75,6 +75,10 @@ export const ToolCostSchema = z
 
 export type ToolCost = z.infer<typeof ToolCostSchema>
 
+export const ToolOptionsSchema = z.record(z.string(), z.union([z.string(), z.number()]))
+
+export type ToolOptions = z.infer<typeof ToolOptionsSchema>
+
 export const ToolRecordSchema = z
   .object({
     id: z.string(),
@@ -85,9 +89,11 @@ export const ToolRecordSchema = z
     source: ToolSourceSchema,
     fromVersionId: z.uuid().nullable().optional(),
     inputs: ToolInputsSchema,
+    toolOptions: ToolOptionsSchema.optional(),
     masks: z.array(z.string().min(1)).max(MASK_LIMIT).optional(),
     binding: ToolBindingSchema.optional(),
     status: z.enum(TOOL_STATUSES),
+    waitingFor: z.string().optional(),
     progress: z.number().min(0).max(100).optional(),
     error: z.union([z.string(), ToolErrorBodySchema]).optional(),
     cost: ToolCostSchema,

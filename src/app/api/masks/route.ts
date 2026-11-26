@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { MaskPngDataUrlSchema } from '@/core/api/image'
-import { MASK_LIMIT } from '@/core/tools/mask/masks'
+import { MASK_LIMIT } from '@/core/constants'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { removeMaskPng, writeMaskPng } from '@/server/masks/files'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'

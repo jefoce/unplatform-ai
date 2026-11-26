@@ -3,8 +3,6 @@ import { isNil } from 'lodash-es'
 import type { MaskAreaRect } from '../../mask/areas'
 import type { ToolBox, ToolPoint } from '../tool-inputs'
 
-export const MASK_LIMIT = 8
-
 export const MASK_COLORS = [
   'accent',
   'info',
