@@ -280,9 +280,11 @@ async function main() {
   let extractRoot = null
 
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-smoke-'))
+  const mediaDir = path.join(root, 'media')
   const logsDir = path.join(root, 'logs')
   const logFile = path.join(logsDir, 'server.log')
-  const fixture = path.join(root, 'fixture.png')
+  const fixture = path.join(mediaDir, 'fixture.png')
+  const outsideFixture = path.join(root, 'outside.png')
   let child
   let output = ''
   let cookie = ''
@@ -311,6 +313,8 @@ async function main() {
       buildId = await assertAppBundle(appPath, serverRoot)
     }
 
+    await fs.mkdir(mediaDir, { recursive: true })
+
     execFileSync(
       ffmpeg,
       ['-f', 'lavfi', '-i', 'color=c=red:s=640x480', '-frames:v', '1', '-y', fixture],
@@ -318,6 +322,8 @@ async function main() {
         stdio: 'pipe',
       },
     )
+
+    await fs.copyFile(fixture, outsideFixture)
 
     const port = await freePort()
     const base = `http://127.0.0.1:${port}`
@@ -493,6 +499,24 @@ async function main() {
       )
     }
 
+    // A linked upload must sit in a connected folder or come from a native pick.
+    const folder = await api('/api/folders', {
+      method: 'POST',
+      body: JSON.stringify({ path: mediaDir }),
+    })
+    const connected = await folder.json()
+    if (folder.status !== 201 || !connected.id) {
+      throw new Error(`Folder connect failed (${folder.status}): ${JSON.stringify(connected)}`)
+    }
+
+    const refused = await api('/api/uploads/link', {
+      method: 'POST',
+      body: JSON.stringify({ absPath: outsideFixture }),
+    })
+    if (refused.status !== 403) {
+      throw new Error(`Link outside the connected folder returned ${refused.status}, expected 403`)
+    }
+
     const link = await api('/api/uploads/link', {
       method: 'POST',
       body: JSON.stringify({ absPath: fixture }),
@@ -586,7 +610,7 @@ async function main() {
     console.log(`[smoke] source: ${appPath ?? path.relative(ROOT, serverRoot)}`)
     console.log(`[smoke] build id: ${buildId}`)
     console.log(
-      `[smoke] ${triple}: health, session, secrets, settings test, models, link, frames job, media, thumb, shutdown`,
+      `[smoke] ${triple}: health, session, secrets, settings test, models, folder, link, link refusal, frames job, media, thumb, shutdown`,
     )
   } catch (error) {
     if (lastRecord) console.error(`[smoke] last record: ${JSON.stringify(lastRecord)}`)
