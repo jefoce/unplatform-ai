@@ -8,7 +8,7 @@ import type { Dict } from '@/core/utility-types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { cn } from '@/lib/cn'
 import { useBoolean } from '@/lib/use-boolean'
-import { Chip } from '@/ui/Chip'
+import { Chip, type ChipSize } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { PromptWarningRow } from './PromptWarningRow'
@@ -16,12 +16,16 @@ import { PromptWarningRow } from './PromptWarningRow'
 interface PromptWarningsProps {
   warnings: ValidationIssue[]
   className?: string
+  size?: ChipSize
   onFocus?: (slot: RefSlot, occurrence: number) => void
 }
 
-/** Warning counter chip with a clickable list. Hidden when there are none. */
+/**
+ * Warning counter chip with a clickable list.
+ * Hidden when there are none.
+ */
 export function PromptWarnings(props: PromptWarningsProps) {
-  const { warnings } = props
+  const { warnings, size = 'lg' } = props
   const warningsPopover = useBoolean()
   const occurrences = useRef<Dict<number>>({})
 
@@ -47,6 +51,7 @@ export function PromptWarnings(props: PromptWarningsProps) {
       <PopoverTrigger asChild>
         <Chip
           variant="warning"
+          size={size}
           aria-label={`${warnings.length} prompt warnings`}
           className={cn('ml-auto', props.className)}
         >

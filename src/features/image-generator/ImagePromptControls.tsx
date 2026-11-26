@@ -88,6 +88,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
 
         <PromptWarnings
           warnings={props.warnings}
+          size="sm"
           className="pointer-events-auto absolute right-1 bottom-1 z-10 max-w-[70%]"
         />
       </div>

@@ -176,12 +176,12 @@ describe('prompt chips', () => {
     ]
 
     for (const chip of chips) {
-      expect(chip.className).toContain('h-[var(--control-sm)]')
-      expect(chip.className).toContain('px-1.5')
+      expect(chip.className).toContain('h-[var(--control-lg)]')
+      expect(chip.className).toContain('px-2.5')
       expect(chip.className).toContain('gap-1.5')
-      expect(chip.className).toContain('text-xs/4')
+      expect(chip.className).toContain('text-sm')
       expect(chip.className).toContain('rounded-lg')
-      expect(chip.className).toContain('font-medium')
+      expect(chip.className).toContain('font-semibold')
     }
 
     expect(required(chips[0], 'warning chip').className).toContain('ml-auto')
