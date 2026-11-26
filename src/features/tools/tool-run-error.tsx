@@ -19,7 +19,7 @@ export function ToolRunError(props: ToolRunErrorProps) {
   const message = run.error?.message ?? 'The tool run failed'
 
   return (
-    <div data-tool-run-error className="space-y-2 pt-1">
+    <div data-tool-panel-footer data-tool-run-error className="space-y-2 pt-1">
       <p className="text-xs text-danger">{message}</p>
 
       <div className="flex justify-end gap-2">

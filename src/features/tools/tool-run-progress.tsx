@@ -23,7 +23,7 @@ export function ToolRunProgress(props: ToolRunProgressProps) {
   }
 
   return (
-    <div data-tool-run className="flex items-center gap-2 pt-1">
+    <div data-tool-panel-footer data-tool-run className="flex items-center gap-2 pt-1">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className="truncate text-xs text-fg">{run.label}</p>

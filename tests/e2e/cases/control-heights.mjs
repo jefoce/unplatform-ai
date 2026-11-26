@@ -1,14 +1,14 @@
 import sharp from 'sharp'
 
-import { gotoTab, openApp, openImagePicker, setView } from '../lib/dom.mjs'
-import { seedVideo } from '../lib/server.mjs'
+import { gotoTab, openApp, openImagePicker, resetLocal, setView, tileClick } from '../lib/dom.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const TOLERANCE = 0.5
 const SHELL_PADDING = 4
 const CONTROL_SELECTOR =
   'button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], input[type="range"]'
 
-function readSurface(elementExpression) {
+function readSurface(elementExpression, controlSelector = CONTROL_SELECTOR) {
   return `(() => {
     const surface = ${elementExpression}
     if (surface === null || surface === undefined) return null
@@ -21,7 +21,7 @@ function readSurface(elementExpression) {
       return label.trim().replace(/\\s+/g, ' ').slice(0, 32)
     }
     const heightOf = (node) => Math.round(node.getBoundingClientRect().height * 100) / 100
-    const controls = [...surface.querySelectorAll(${JSON.stringify(CONTROL_SELECTOR)})]
+    const controls = [...surface.querySelectorAll(${JSON.stringify(controlSelector)})]
       .filter(isVisible)
       .map((node) => ({ label: labelOf(node), height: heightOf(node) }))
     const groups = [...surface.querySelectorAll('[role="tablist"], .glass-control, .glass')]
@@ -29,7 +29,7 @@ function readSurface(elementExpression) {
       .map((node) => ({
         label: labelOf(node),
         height: heightOf(node),
-        childCount: node.querySelectorAll(${JSON.stringify(CONTROL_SELECTOR)}).length,
+        childCount: node.querySelectorAll(${JSON.stringify(controlSelector)}).length,
       }))
       .filter((group) => group.childCount >= 2)
     return { controls, groups }
@@ -121,6 +121,136 @@ async function pickerHeader(context) {
   await openImagePicker(driver)
 
   report('picker-header', await driver.evaluate(readSurface(PICKER_HEADER)))
+}
+
+async function clickMenuItem(driver, label) {
+  const clicked = await driver.evaluate(`(() => {
+    const items = window.__e2e.all('[role="menuitem"]').filter((node) => {
+      return node.innerText.trim() === ${JSON.stringify(label)}
+    })
+    const item = items.find((node) => {
+      const rect = node.getBoundingClientRect()
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return top !== null && top.closest('[role="menuitem"]') === node
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No ${label} menu item`)
+  }
+}
+
+async function seedAndOpenImage(context, prompt) {
+  const { driver, server } = context
+
+  await seedImage(server, prompt)
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(`window.__e2e.exists('[id^="history-item-"]')`, 20_000, 'the image tile')
+}
+
+async function openImageTools(context, label) {
+  const { driver } = context
+
+  await tileClick(driver, 'Open image details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the image viewer')
+  await driver.clickLabel('Tools')
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === ${JSON.stringify(label)})`,
+    15_000,
+    `the ${label} menu item`,
+  )
+  await clickMenuItem(driver, label)
+}
+
+const TOOLS_PILL_SURFACE = `(() => {
+  const dialogs = [...document.querySelectorAll('[role="dialog"]')]
+  const scope = dialogs.find((node) => node.querySelector('[data-tool-open]') !== null) ?? document
+  return scope.querySelector('[data-tool-open]')?.parentElement ?? null
+})()`
+
+async function toolsPill(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e control heights pill ${String(Date.now())}`, {
+    resolution: '480p',
+  })
+
+  await openApp(context)
+  await resetLocal(driver, ['unplatform-ai:view'])
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${record.id}')`,
+    20_000,
+    'the video tile',
+  )
+  await driver.click(`#history-item-${record.id} [role="button"]`)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the details dialog')
+
+  report('tools-pill', await driver.evaluate(readSurface(TOOLS_PILL_SURFACE)))
+}
+
+async function toolPanel(context) {
+  const { driver } = context
+
+  await seedAndOpenImage(context, `e2e control heights upscale ${String(Date.now())}`)
+  await openImageTools(context, 'Upscale')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-tool-panel-footer]')`,
+    15_000,
+    'the tool panel footer',
+  )
+
+  report(
+    'tool-panel',
+    await driver.evaluate(readSurface(`document.querySelector('[data-tool-panel-footer]')`)),
+  )
+}
+
+async function maskSurfaces(context) {
+  const { driver } = context
+
+  await seedAndOpenImage(context, `e2e control heights mask ${String(Date.now())}`)
+  await openImageTools(context, 'Mask')
+  await driver.waitFor(`window.__e2e.exists('[data-mask-editor]')`, 20_000, 'the mask editor')
+
+  report(
+    'mask-toolbar',
+    await driver.evaluate(readSurface(`document.querySelector('[data-mask-bar]')`, 'button')),
+  )
+  report(
+    'mask-footer',
+    await driver.evaluate(readSurface(`document.querySelector('[data-mask-actions]')`, 'button')),
+  )
+}
+
+async function cleanUpSurfaces(context) {
+  const { driver } = context
+
+  await seedAndOpenImage(context, `e2e control heights clean up ${String(Date.now())}`)
+  await openImageTools(context, 'Clean up')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-clean-up-editor]')`,
+    20_000,
+    'the clean up editor',
+  )
+
+  report(
+    'clean-up-toolbar',
+    await driver.evaluate(
+      readSurface(`document.querySelector('[data-clean-up-editor] [data-mask-bar]')`, 'button'),
+    ),
+  )
+  report(
+    'clean-up-footer',
+    await driver.evaluate(
+      readSurface(`document.querySelector('[data-clean-up-editor] [data-mask-actions]')`, 'button'),
+    ),
+  )
 }
 
 async function forceHover(driver, selector) {
@@ -271,5 +401,21 @@ export const controlHeightCases = [
   {
     name: 'control-heights/hover-icons',
     run: hoverIcons,
+  },
+  {
+    name: 'control-heights/tools-pill',
+    run: toolsPill,
+  },
+  {
+    name: 'control-heights/tool-panel',
+    run: toolPanel,
+  },
+  {
+    name: 'control-heights/mask',
+    run: maskSurfaces,
+  },
+  {
+    name: 'control-heights/clean-up',
+    run: cleanUpSurfaces,
   },
 ]

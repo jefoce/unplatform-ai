@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode,useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { Button } from '@/ui/Button'
@@ -127,7 +127,7 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
   const primaryAttrs = primaryAttrsOf(props.primaryDataAttr)
 
   return (
-    <div className="flex justify-end gap-2 pt-1">
+    <div data-tool-panel-footer className="flex justify-end gap-2 pt-1">
       <ToolCancelButton label={props.cancelLabel ?? 'Cancel'} onCancel={props.onCancel} />
       {props.extra}
       {props.isPrimaryHidden !== true && (

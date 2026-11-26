@@ -31,6 +31,7 @@ export function MaskEngineRow(props: MaskEngineRowProps) {
         defaultModelId={defaultModelIdForToolRole('segment')}
         label="Segment model"
         emptyText="No segmenter is available."
+        size="md"
         onSelect={editor.onSelectSegmentModel}
         onDownload={editor.onSegmentDownload}
       />

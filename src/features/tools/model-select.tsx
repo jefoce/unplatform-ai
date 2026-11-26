@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { ChevronDown } from 'lucide-react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { Chip } from '@/ui/Chip'
+import { Chip, type ChipSize } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { ModelOptionList } from './model-option-list'
@@ -23,6 +23,7 @@ interface ModelSelectProps {
   selectedKey: string | null
   defaultModelId: string | null
   emptyText: string
+  size?: ChipSize
   onSelect: (value: string) => void
   onDownload: (modelId: string) => void
 }
@@ -87,7 +88,7 @@ export function ModelSelect(props: ModelSelectProps) {
         <span className="text-xs font-medium text-fg-2">Model</span>
         <Popover open={isOpen} onOpenChange={setIsOpen}>
           <PopoverTrigger asChild>
-            <Chip size="sm" aria-label={props.label}>
+            <Chip size={props.size ?? 'sm'} aria-label={props.label}>
               {selectedLabel}
               <ChevronDown size={12} aria-hidden />
             </Chip>
