@@ -291,6 +291,14 @@ fn create_window(
         builder = builder.position(x, y);
     }
 
+    // WebView2 replaces the window drop target, so HTML5 in-app drags never reach the page.
+    // Disabling the native handler fixes that. OS file drops then arrive as HTML5 Files
+    // and take the same upload path as the browser.
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder.disable_drag_drop_handler();
+    }
+
     let window = builder
         .build()
         .map_err(|error| format!("create window: {error}"))?;
