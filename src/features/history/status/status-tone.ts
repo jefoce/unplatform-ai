@@ -22,7 +22,8 @@ const TONES: Record<JobStatus, Tone> = {
 export const TONE_TEXT: Record<Tone, string> = {
   accent: 'text-[var(--status-active)]',
   gray: 'text-[var(--status-waiting)]',
-  red: 'text-[var(--status-failed)]',
+  // The danger red reads 4.15:1 on the solid pill, the soft red reads 6.62:1.
+  red: 'text-[var(--color-warn)]',
 }
 
 export const PILL_CLASSES =
