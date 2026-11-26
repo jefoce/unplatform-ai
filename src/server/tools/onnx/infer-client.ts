@@ -1,9 +1,9 @@
 import 'server-only'
 
-import { type Worker } from 'node:worker_threads'
-
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
+
+import type { EngineWorker } from './engine-process'
 
 const INFER_DTYPES = ['u8', 'f32'] as const
 
@@ -57,7 +57,7 @@ interface PendingInfer {
 }
 
 interface InferState {
-  worker: Worker | null
+  worker: EngineWorker | null
   pending: Map<number, PendingInfer>
   nextId: number
 }
@@ -67,13 +67,13 @@ export interface InferClient {
 }
 
 interface InferClientParams {
-  spawn: () => Worker
+  spawn: () => EngineWorker
   tool: string
   modelPath: string
 }
 
 interface PostParams {
-  worker: Worker
+  worker: EngineWorker
   modelPath: string
   input: InferInput
   id: number
@@ -182,7 +182,7 @@ export function createInferClient(params: InferClientParams): InferClient {
     })
   }
 
-  function ensureWorker(): Worker {
+  function ensureWorker(): EngineWorker {
     if (!isNil(state.worker)) {
       return state.worker
     }
@@ -190,13 +190,13 @@ export function createInferClient(params: InferClientParams): InferClient {
     const worker = spawn()
 
     worker.unref()
-    worker.on('message', handleMessage)
+    worker.onMessage(handleMessage)
 
-    worker.on('error', (error) => {
+    worker.onError((error) => {
       failAll(toError(error))
     })
 
-    worker.on('exit', (code) => {
+    worker.onExit((code) => {
       failAll(new Error(`The ${tool} worker exited with code ${code}`))
     })
 

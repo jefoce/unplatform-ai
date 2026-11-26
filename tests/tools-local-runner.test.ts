@@ -14,7 +14,9 @@ import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
-import { createRealEsrExecutor } from '@/server/tools/upscale/realesr'
+import type * as RealEsrModule from '@/server/tools/upscale/realesr'
+
+import { adaptWorker } from './stubs/engine-worker'
 
 const ROOT = path.join(os.tmpdir(), `cf-tools-runner-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -28,6 +30,7 @@ process.env.RESTORE_MOCK = '1'
 let runLocalTool: typeof RunLocalModule.runLocalTool
 let images: typeof ImagesModule
 let tools: typeof ToolsModule
+let createRealEsrExecutor: typeof RealEsrModule.createRealEsrExecutor
 
 interface ImageRecordParams {
   recordId: string
@@ -141,6 +144,7 @@ beforeAll(async () => {
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
+  createRealEsrExecutor = (await import('@/server/tools/upscale/realesr')).createRealEsrExecutor
 })
 
 afterAll(async () => {
@@ -270,7 +274,7 @@ describe('session worker protocol', () => {
     const executor = createRealEsrExecutor({
       modelPath: '/tmp/not-used.onnx',
       spawn: () => {
-        return new Worker(script, { eval: true })
+        return adaptWorker(new Worker(script, { eval: true }))
       },
     })
 

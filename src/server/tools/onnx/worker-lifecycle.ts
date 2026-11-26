@@ -1,17 +1,17 @@
 import 'server-only'
 
-import type { Worker } from 'node:worker_threads'
-
 import { isNil } from 'lodash-es'
+
+import type { EngineWorker } from './engine-process'
 
 const WORKER_CLOSE_MS = 10_000
 
 /**
- * A pooled worker with the state the lifecycle needs.
+ * A pooled engine with the state the lifecycle needs.
  */
-interface PooledWorker {
+export interface PooledWorker {
   modelId: string
-  worker: Worker
+  worker: EngineWorker
   busy: boolean
   exited: boolean
   idleTimer: NodeJS.Timeout | null
@@ -34,7 +34,7 @@ async function closeWorker(entry: PooledWorker): Promise<void> {
   }
 
   const exited = new Promise<void>((resolve) => {
-    entry.worker.once('exit', () => {
+    entry.worker.onceExit(() => {
       resolve()
     })
   })

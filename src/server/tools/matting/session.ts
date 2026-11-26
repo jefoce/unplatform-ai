@@ -1,7 +1,5 @@
 import 'server-only'
 
-import { Worker } from 'node:worker_threads'
-
 import { isNil } from 'lodash-es'
 
 import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
@@ -9,6 +7,7 @@ import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/mod
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { modelMissingError } from '@/core/tools/tool-types'
 
+import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
 import { createWorkerChannel, SessionReplyError } from './wire'
@@ -30,7 +29,7 @@ export interface MattingSessionExecutorParams {
   normalization: MattingNormalization
   fit: MattingFit
   kernel: MattingKernel
-  spawn?: () => Worker
+  spawn?: () => EngineWorker
 }
 
 export class ModelMissingError extends Error {
@@ -59,12 +58,12 @@ function maskOf(reply: MaskReply): MattingMask {
   return { width: reply.width, height: reply.height, data: new Float32Array(reply.data) }
 }
 
-function spawnSessionWorker(): Worker {
-  return new Worker(new URL('./session-worker.mjs', import.meta.url))
+function spawnSessionWorker(): EngineWorker {
+  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
 }
 
 interface SessionClientParams {
-  spawn: () => Worker
+  spawn: () => EngineWorker
   modelPath: string
   normalization: MattingNormalization
   fit: MattingFit

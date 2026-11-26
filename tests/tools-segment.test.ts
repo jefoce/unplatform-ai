@@ -15,6 +15,8 @@ import type * as Sam2Module from '@/server/tools/segment/sam2'
 import type * as SegmenterModule from '@/server/tools/segment/segmenter'
 import type * as SegmentRegistryModule from '@/server/tools/segmenter'
 
+import { adaptWorker } from './stubs/engine-worker'
+
 const ROOT = path.join(os.tmpdir(), `segment-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const PREVIOUS_MOCK = process.env.SEGMENT_MOCK
@@ -220,7 +222,7 @@ describe('segment model', () => {
 
 describe('sam2 client protocol', () => {
   it('sends encoder and decoder messages to the worker', async () => {
-    const worker = new Worker(fakeWorkerScript(), { eval: true })
+    const worker = adaptWorker(new Worker(fakeWorkerScript(), { eval: true }))
 
     const client = sam2.createSam2Client({
       encoderPath: 'encoder.onnx',
