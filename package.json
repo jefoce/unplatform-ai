@@ -12,7 +12,7 @@
     "format:check": "prettier --check .",
     "deps": "depcruise src --config .dependency-cruiser.cjs",
     "deps:graph": "depcruise src --config .dependency-cruiser.cjs --output-type mermaid > docs/deps.mmd",
-    "e2e": "node tests/e2e/run.mjs",
+    "e2e": "node scripts/e2e-serial.mjs",
     "test": "vitest run",
     "engines:smoke": "node scripts/engines-smoke.mjs",
     "knip": "knip",

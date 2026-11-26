@@ -300,7 +300,9 @@ pnpm vitest
 
 In the opencode sandbox the `ffmpeg-static` postinstall download is blocked, so media tests need a system binary: `FFMPEG_PATH=/opt/homebrew/bin/ffmpeg pnpm vitest run`. If the `prettier` bin cannot spawn, run it through node: `node node_modules/prettier/bin/prettier.cjs --check .`.
 
-`tests/e2e/cases/landmarks.mjs` pins the box of each `data-landmark` element. After an intentional toolbar change, record the fixture again at every width: `E2E_RECORD=1 E2E_CDP_PORT=9222 node tests/e2e/run.mjs --case=landmarks --width=1280,1728,2560`. Commit the updated `tests/fixtures/landmarks.json`.
+`pnpm e2e` runs `scripts/e2e-serial.mjs`, the only e2e entry point. The wrapper holds the cross-worktree lock, refreshes it while the child runs, and passes every argument to `tests/e2e/run.mjs`.
+
+`tests/e2e/cases/landmarks.mjs` pins the box of each `data-landmark` element. After an intentional toolbar change, record the fixture again at every width: `E2E_RECORD=1 E2E_CDP_PORT=9222 node scripts/e2e-serial.mjs --case=landmarks --width=1280,1728,2560`. Commit the updated `tests/fixtures/landmarks.json`.
 
 ## 10. Lint and dead code
 

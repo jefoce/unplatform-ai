@@ -11,6 +11,7 @@ const RETRY_MS = 2_000
 const ANNOUNCE_MS = 30_000
 const STALE_MS = 30 * 60 * 1_000
 const GIVE_UP_MS = 35 * 60 * 1_000
+const HEARTBEAT_MS = 60_000
 
 let isHeld = false
 
@@ -127,14 +128,24 @@ async function main() {
   }
 
   isHeld = true
-  const waited = Math.floor((Date.now() - startedAt) / 1000)
-  console.log(`LOCK acquired after ${String(waited)}s`)
+  console.log(`LOCK wait ${String(Date.now() - startedAt)}`)
 
   let exitCode = 0
+  let heartbeat = null
 
   try {
+    // Keep the lock fresh so a run over the stale bound is never treated as dead.
+    heartbeat = setInterval(() => {
+      void fs.utimes(LOCK_PATH, new Date(), new Date()).catch(() => {
+        // The lock may already be gone during shutdown.
+      })
+    }, HEARTBEAT_MS)
     exitCode = await runE2e()
   } finally {
+    if (heartbeat !== null) {
+      clearInterval(heartbeat)
+    }
+
     await releaseLock()
   }
 
