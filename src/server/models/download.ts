@@ -7,7 +7,6 @@ import type { BuiltinModel } from '@/core/models/model-schema'
 import type { ModelErrorKind, ModelInstallView } from '@/core/models/model-types'
 
 import { globalState } from '../global-state'
-import { MODELS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { assertFreeSpace, freeBytesOnDisk } from './disk'
 import { ModelError } from './errors'
@@ -23,6 +22,7 @@ import {
   ensureModelsDir,
   isModelInstalled,
   modelPartPath,
+  modelsRoot,
   sizeOrNull,
   unlinkIfPresent,
 } from './store'
@@ -182,7 +182,7 @@ async function downloadAll(params: DownloadAllParams): Promise<void> {
   }
 
   await ensureModelsDir()
-  await assertFreeSpace({ model, dir: MODELS_DIR, freeBytes: deps.freeBytes })
+  await assertFreeSpace({ model, dir: modelsRoot(), freeBytes: deps.freeBytes })
   setDownloadRecord(model.id, { state: 'downloading', error: null, kind: null })
 
   const part = modelPartPath(model)
