@@ -77,7 +77,13 @@ export function DownloadModelsDialog(props: DownloadModelsDialogProps) {
           <Button size="footer" variant="soft" onClick={handleCancel}>
             Cancel
           </Button>
-          <Button size="footer" variant="primary" disabled={!hasModels} onClick={props.onConfirm}>
+          <Button
+            size="footer"
+            variant="primary"
+            data-download-run
+            disabled={!hasModels}
+            onClick={props.onConfirm}
+          >
             Download and run
           </Button>
         </div>
