@@ -175,7 +175,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [1280, 1728, 2560]
+        width: [1280, 1440, 1728, 2560]
     env:
       # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
       E2E_CHROME_MAJOR: '157'

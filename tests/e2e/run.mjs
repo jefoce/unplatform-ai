@@ -63,6 +63,7 @@ import {
 } from './lib/server.mjs'
 
 const WIDTHS = [1280, 1728, 2560]
+const LANDMARK_WIDTHS = [1280, 1440, 1728, 2560]
 const HEIGHT = 900
 const OUTBOUND_MARKER = '[e2e-outbound] blocked'
 const CASE_RETRY_MS = 2_000
@@ -138,6 +139,21 @@ const widths = requestedWidths === null ? WIDTHS : requestedWidths.map(Number)
 const height = requestedHeight === undefined ? HEIGHT : Number(requestedHeight)
 const cases =
   caseFilter === undefined ? CASES : CASES.filter((entry) => entry.name.includes(caseFilter))
+
+function isLandmarkCase(entry) {
+  return entry.name.startsWith('landmarks/')
+}
+
+// Landmarks also compare at 1440 without widening the default suite.
+const runWidths = [...widths]
+
+if (requestedWidths === null && cases.some(isLandmarkCase)) {
+  for (const width of LANDMARK_WIDTHS) {
+    if (!runWidths.includes(width)) {
+      runWidths.push(width)
+    }
+  }
+}
 
 function fixtureLoader(name, server, width) {
   const suffix = String(width)
@@ -258,7 +274,7 @@ async function runCase(entry, context) {
 }
 
 async function runWidth(params) {
-  const { width, height, rows } = params
+  const { width, height, rows, entries } = params
   console.log(`\n# width ${String(width)}`)
   let server = await startServer()
   let browser = null
@@ -269,7 +285,7 @@ async function runWidth(params) {
     await assertHoverMedia(browser.driver)
     const context = makeContext({ browser, server, width, height })
 
-    for (const entry of cases) {
+    for (const entry of entries) {
       if (entry.fresh === true) {
         await server.stop()
         await cleanupStorage(server)
@@ -320,7 +336,7 @@ async function main() {
     throw new Error(`No case matches --case=${String(caseFilter)}`)
   }
 
-  for (const width of widths) {
+  for (const width of runWidths) {
     if (!Number.isFinite(width) || width <= 0) {
       throw new Error(`Bad width: ${String(width)}`)
     }
@@ -342,8 +358,9 @@ async function main() {
   const rows = []
 
   // One build, one server per width. Cases marked fresh restart it from empty storage.
-  for (const width of widths) {
-    await runWidth({ width, height, rows })
+  for (const width of runWidths) {
+    const entries = widths.includes(width) ? cases : cases.filter(isLandmarkCase)
+    await runWidth({ width, height, rows, entries })
   }
 
   const passed = rows.filter((row) => {

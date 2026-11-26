@@ -58,8 +58,8 @@ describe('linux e2e shards', () => {
     expect(job).toContain('name: e2e (${{ matrix.width }})')
   })
 
-  it('runs all three widths without fail-fast', () => {
-    expect(job).toContain('width: [1280, 1728, 2560]')
+  it('runs all four widths without fail-fast', () => {
+    expect(job).toContain('width: [1280, 1440, 1728, 2560]')
     expect(job).toContain('fail-fast: false')
   })
 
@@ -79,8 +79,9 @@ describe('linux e2e shards', () => {
     expect(upload).toContain('${{ runner.temp }}/e2e-${{ matrix.width }}.log')
   })
 
-  it('documents the three shard names', () => {
+  it('documents the four shard names', () => {
     expect(docs).toContain('e2e (1280)')
+    expect(docs).toContain('e2e (1440)')
     expect(docs).toContain('e2e (1728)')
     expect(docs).toContain('e2e (2560)')
     expect(docs).toContain('e2e-<width>')
