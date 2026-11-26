@@ -3,8 +3,8 @@
 import { isNil } from 'lodash-es'
 import { Brush, Check } from 'lucide-react'
 
-import { maskTransportFor } from '@/core/mask/transport'
 import { findImagePreset } from '@/core/presets/image'
+import { maskTransportForPreset } from '@/features/image-generator/preset'
 import { cn } from '@/lib/cn'
 
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
@@ -31,11 +31,7 @@ function hasNativeMask(id: string): boolean {
     return false
   }
 
-  const transport = maskTransportFor({
-    maskMax: preset.maskMax,
-    apiTransport: preset.maskTransport,
-    areaCount: 0,
-  })
+  const transport = maskTransportForPreset(preset, 0)
 
   return transport === 'native-areas' || transport === 'native-union'
 }
