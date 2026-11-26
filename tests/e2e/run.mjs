@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { alphaCheckerCases } from './cases/alpha-checker.mjs'
 import { blurBackgroundCases } from './cases/blur-background.mjs'
 import { cardActionsCases } from './cases/card-actions.mjs'
 import { cleanUpCases } from './cases/clean-up.mjs'
@@ -72,6 +73,7 @@ const CASE_RETRY_MS = 2_000
 let outbound = 0
 
 const CASES = [
+  ...alphaCheckerCases,
   ...imageFirstCases,
   ...imageReloadCases,
   ...landmarkCases,

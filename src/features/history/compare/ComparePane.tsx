@@ -2,8 +2,8 @@
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { AlphaChecker } from '@/features/history/list/AlphaChecker'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaImage } from '@/ui/MediaImage'
 import { RetryImage } from '@/ui/RetryImage'
 
