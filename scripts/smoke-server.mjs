@@ -275,7 +275,7 @@ async function main() {
   const staged = process.env.SMOKE_STAGED === '1'
   let serverRoot = RESOURCES_DIR
   let serverBinary = path.join(BINARIES_DIR, `unplatform-ai-server-${triple}${exe}`)
-  let ffmpeg = path.join(BINARIES_DIR, `ffmpeg-${triple}${exe}`)
+  let ffmpeg = path.join(BINARIES_DIR, `unplatform-ai-ffmpeg-${triple}${exe}`)
   let appPath = null
   let extractRoot = null
 
@@ -309,7 +309,7 @@ async function main() {
       await extractServer(appPath, extractRoot)
       serverRoot = extractRoot
       serverBinary = path.join(appPath, 'Contents', 'MacOS', `unplatform-ai-server${exe}`)
-      ffmpeg = path.join(appPath, 'Contents', 'MacOS', `ffmpeg${exe}`)
+      ffmpeg = path.join(appPath, 'Contents', 'MacOS', `unplatform-ai-ffmpeg${exe}`)
       buildId = await assertAppBundle(appPath, serverRoot)
     }
 

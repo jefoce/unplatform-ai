@@ -157,7 +157,7 @@ export async function collect(params = {}) {
   const parts = {
     serverBinary: await pathSize(path.join(macos, 'unplatform-ai-server')),
     shell: await pathSize(path.join(macos, 'unplatform-ai')),
-    ffmpeg: await pathSize(path.join(macos, 'ffmpeg')),
+    ffmpeg: await pathSize(path.join(macos, 'unplatform-ai-ffmpeg')),
     serverResources: await pathSize(serverPath),
     appTotal,
     runtimeTotal,
@@ -186,7 +186,7 @@ export async function main() {
   const labels = [
     ['serverBinary', 'unplatform-ai-server'],
     ['shell', 'Contents/MacOS/unplatform-ai'],
-    ['ffmpeg', 'ffmpeg'],
+    ['ffmpeg', 'unplatform-ai-ffmpeg'],
     ['serverResources', 'Resources/server.tar.zst'],
     ['appTotal', 'app total'],
     ['runtimeTotal', 'runtime extracted'],

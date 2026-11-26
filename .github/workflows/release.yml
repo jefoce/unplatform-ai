@@ -488,9 +488,9 @@ jobs:
             suffix=".exe"
           fi
           mkdir -p src-tauri/binaries src-tauri/resources/server-archive
-          touch "src-tauri/binaries/unplatform-ai-server-$TARGET$suffix" "src-tauri/binaries/ffmpeg-$TARGET$suffix"
+          touch "src-tauri/binaries/unplatform-ai-server-$TARGET$suffix" "src-tauri/binaries/unplatform-ai-ffmpeg-$TARGET$suffix"
           if [[ "$RUNNER_OS" != "Windows" ]]; then
-            chmod +x "src-tauri/binaries/unplatform-ai-server-$TARGET$suffix" "src-tauri/binaries/ffmpeg-$TARGET$suffix"
+            chmod +x "src-tauri/binaries/unplatform-ai-server-$TARGET$suffix" "src-tauri/binaries/unplatform-ai-ffmpeg-$TARGET$suffix"
           fi
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Stage server
@@ -505,7 +505,7 @@ jobs:
         run: |
           bash .github/scripts/check-macos-sidecar.sh \
             "src-tauri/binaries/unplatform-ai-server-$TARGET" \
-            "src-tauri/binaries/ffmpeg-$TARGET"
+            "src-tauri/binaries/unplatform-ai-ffmpeg-$TARGET"
       # Measured: the CLI stops with "A public key has been found, but no private
       # key" after bundling when createUpdaterArtifacts is true, so the key stays
       # on this signing step inside the protected job.

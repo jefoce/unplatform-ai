@@ -35,7 +35,7 @@ function writeBundle(bundle: string, offset: number): void {
   fs.mkdirSync(resources, { recursive: true })
   fs.writeFileSync(path.join(macos, 'unplatform-ai-server'), Buffer.alloc(10 + offset))
   fs.writeFileSync(path.join(macos, 'unplatform-ai'), Buffer.alloc(20 + offset))
-  fs.writeFileSync(path.join(macos, 'ffmpeg'), Buffer.alloc(30 + offset))
+  fs.writeFileSync(path.join(macos, 'unplatform-ai-ffmpeg'), Buffer.alloc(30 + offset))
   fs.writeFileSync(path.join(resources, 'server.tar.zst'), Buffer.alloc(5 + offset))
   fs.writeFileSync(path.join(resources, 'server.build-id'), Buffer.alloc(1))
   fs.writeFileSync(path.join(bundle, 'macos', 'Test.app.tar.gz'), Buffer.alloc(7 + offset))

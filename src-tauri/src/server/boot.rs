@@ -942,8 +942,8 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 #[cfg(test)]
 mod tests {
     use super::{
-        clamp_bounds, extract_failure, free_port, is_ours, next_port, session_url, sidecar_env,
-        stage_runtime, Health, LockInfo, MonitorRect,
+        clamp_bounds, extract_failure, ffmpeg_sidecar, free_port, is_ours, next_port, session_url,
+        sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
@@ -1086,6 +1086,20 @@ mod tests {
         let envs = sidecar_env(inherited, env_pairs(&[]), false);
 
         assert_eq!(envs.len(), 3);
+    }
+
+    #[test]
+    fn ffmpeg_sidecar_sits_next_to_the_app_binary() {
+        let expected = if cfg!(windows) {
+            "unplatform-ai-ffmpeg.exe"
+        } else {
+            "unplatform-ai-ffmpeg"
+        };
+
+        assert_eq!(
+            ffmpeg_sidecar(Path::new("/app")),
+            Path::new("/app").join(expected)
+        );
     }
 
     #[test]
@@ -1454,11 +1468,17 @@ fn ffmpeg_path() -> Result<PathBuf, String> {
     let dir = exe
         .parent()
         .ok_or_else(|| "The app binary has no parent directory".to_string())?;
-    let path = dir.join("ffmpeg");
-    #[cfg(windows)]
-    let path = path.with_extension("exe");
+    let path = ffmpeg_sidecar(dir);
     if !path.exists() {
         return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
     }
     Ok(path)
+}
+
+/// Resolves the ffmpeg sidecar next to the app binary.
+fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
+    let path = dir.join("unplatform-ai-ffmpeg");
+    #[cfg(windows)]
+    let path = path.with_extension("exe");
+    path
 }
