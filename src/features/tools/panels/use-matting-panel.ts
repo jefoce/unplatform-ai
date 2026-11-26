@@ -11,8 +11,10 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { openMaskEditor } from '../mask/mask-editor-store'
 import { pickToolSource } from '../tool-sources'
 import { useMattingRun } from '../use-matting-run'
+import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRunGate } from '../use-tool-run-gate'
 import { useToolSources } from '../use-tool-sources'
+import { builtinModelIdsOf } from './tool-options'
 
 interface UseMattingPanelParams {
   item: HistoryItem
@@ -26,7 +28,8 @@ interface UseMattingPanelParams {
 export function useMattingPanel(params: UseMattingPanelParams) {
   const { item, versionId, onClose } = params
   const { mattingSources } = useToolSources(item.recordKind)
-  const matting = useMattingRun()
+  const download = useToolModelDownload()
+  const matting = useMattingRun(download)
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'remove_background_video' : 'remove_background'
 
@@ -46,18 +49,16 @@ export function useMattingPanel(params: UseMattingPanelParams) {
 
   const canRefine = !isVideo && !isNil(matting.versionId)
 
-  let modelIds: string[] = []
+  const gate = useToolRunGate({
+    download,
+    modelIds: builtinModelIdsOf(source),
+    onRun: () => {
+      if (isNil(source)) {
+        return
+      }
 
-  if (source?.engine === 'builtin') {
-    modelIds = [source.modelId]
-  }
-
-  const gate = useToolRunGate(modelIds, () => {
-    if (isNil(source)) {
-      return
-    }
-
-    void matting.run([{ item, source, edge: matting.edge, fromVersionId: versionId }])
+      void matting.run([{ item, source, edge: matting.edge, fromVersionId: versionId }])
+    },
   })
 
   const handleEdgeChange = (edge: ToolEdgeMode) => {
@@ -89,7 +90,7 @@ export function useMattingPanel(params: UseMattingPanelParams) {
 
   return {
     matting,
-    download: gate.download,
+    download,
     role,
     sources: mattingSources,
     source,

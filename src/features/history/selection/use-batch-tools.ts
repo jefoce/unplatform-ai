@@ -11,18 +11,15 @@ import { type MattingRunRequest } from '@/features/tools/matting-action'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { type UpscaleRunRequest } from '@/features/tools/upscale-action'
 import { useMattingRun } from '@/features/tools/use-matting-run'
+import {
+  type ToolModelDownload,
+  useToolModelDownload,
+} from '@/features/tools/use-tool-model-download'
 import { useToolSources } from '@/features/tools/use-tool-sources'
 import { useUpscaleRun } from '@/features/tools/use-upscale-run'
 import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
 
 import { useSelectionStore } from './selection-store'
-
-interface BatchToolDialog {
-  isOpen: boolean
-  modelId: string | null
-  onOpenChange: (isOpen: boolean) => void
-  onReady: () => void
-}
 
 export interface BatchToolsState {
   canUpscale: boolean
@@ -30,8 +27,8 @@ export interface BatchToolsState {
   canRemoveBackground: boolean
   isRemovingBackground: boolean
   isRunning: boolean
-  upscaleDialog: BatchToolDialog
-  mattingDialog: BatchToolDialog
+  upscaleDownload: ToolModelDownload
+  mattingDownload: ToolModelDownload
   onUpscale: () => void
   onRemoveBackground: () => void
 }
@@ -68,8 +65,10 @@ function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): M
  * Batch upscale and background removal for the current image selection.
  */
 export function useBatchTools(items: HistoryItem[]): BatchToolsState {
-  const upscale = useUpscaleRun()
-  const matting = useMattingRun()
+  const upscaleDownload = useToolModelDownload()
+  const mattingDownload = useToolModelDownload()
+  const upscale = useUpscaleRun(upscaleDownload)
+  const matting = useMattingRun(mattingDownload)
   const { mattingSources, upscaleSources } = useToolSources('image')
 
   // The selection bar owns a card request only until its first mount.
@@ -131,18 +130,8 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     canRemoveBackground,
     isRemovingBackground: matting.isRunning,
     isRunning: upscale.isRunning || matting.isRunning,
-    upscaleDialog: {
-      isOpen: upscale.isDialogOpen,
-      modelId: upscale.dialogModelId,
-      onOpenChange: upscale.onDialogOpenChange,
-      onReady: upscale.onModelReady,
-    },
-    mattingDialog: {
-      isOpen: matting.isDialogOpen,
-      modelId: matting.dialogModelId,
-      onOpenChange: matting.onDialogOpenChange,
-      onReady: matting.onModelReady,
-    },
+    upscaleDownload,
+    mattingDownload,
     onUpscale: handleUpscale,
     onRemoveBackground: handleRemoveBackground,
   }

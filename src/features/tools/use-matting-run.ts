@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { find, isEmpty, isNil } from 'lodash-es'
 
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
-import { toolErrorText } from '@/core/tools/tool-types'
+import { missingModelIdsOf, toolErrorText } from '@/core/tools/tool-types'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -14,8 +14,8 @@ import {
   startRemoveBackground,
   waitForRemoveBackground,
 } from './matting-action'
-import { useMattingDialog } from './use-matting-dialog'
 import { useMattingEdge } from './use-matting-edge'
+import type { ToolModelDownload } from './use-tool-model-download'
 import { type ToolCompleteParams, type ToolRunJob, useToolRun } from './use-tool-run'
 
 interface ApplyMattingEdgeParams {
@@ -33,7 +33,7 @@ interface MattingJob extends ToolRunJob<MattingRunRequest> {
   reset: () => void
 }
 
-function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): MattingJob {
+function useMattingJob(download: ToolModelDownload): MattingJob {
   const [versionId, setVersionId] = useState<string | null>(null)
   const { edge, stamp, setEdge, applyEdge, resetEdge } = useMattingEdge()
 
@@ -46,9 +46,10 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
   const handleComplete = useCallback(
     (params: ToolCompleteParams<MattingRunRequest>) => {
       const { outcome, records, requests } = params
+      const missing = find(records, isMattingModelMissing)
 
-      if (records.some(isMattingModelMissing)) {
-        openDialog(requests)
+      if (!isNil(missing)) {
+        download.openFor(missingModelIdsOf(missing.error))
 
         return
       }
@@ -71,7 +72,7 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
         setVersionId(outcome.versionId)
       }
     },
-    [openDialog],
+    [download],
   )
 
   const job = useToolRun({
@@ -109,38 +110,9 @@ function useMattingJob(openDialog: (requests: MattingRunRequest[]) => void): Mat
   }
 }
 
-export interface MattingRunController extends MattingJob {
-  isDialogOpen: boolean
-  dialogModelId: string | null
-  openDownload: (modelId: string) => void
-  onDialogOpenChange: (isOpen: boolean) => void
-  onModelReady: () => void
-}
-
 /**
  * Starts background removals, then refreshes the feed and version stack.
  */
-export function useMattingRun(): MattingRunController {
-  const { isDialogOpen, dialogModelId, openDialog, openDownload, onDialogOpenChange, takePending } =
-    useMattingDialog()
-
-  const job = useMattingJob(openDialog)
-  const { run } = job
-
-  const handleModelReady = useCallback(() => {
-    const requests = takePending()
-
-    if (requests.length > 0) {
-      void run(requests)
-    }
-  }, [run, takePending])
-
-  return {
-    ...job,
-    isDialogOpen,
-    dialogModelId,
-    openDownload,
-    onDialogOpenChange,
-    onModelReady: handleModelReady,
-  }
+export function useMattingRun(download: ToolModelDownload): MattingJob {
+  return useMattingJob(download)
 }

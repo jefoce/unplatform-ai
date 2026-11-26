@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { useBlurPreviewStore } from '../blur-preview-store'
+import { openMissingModels } from '../open-missing-models'
 import {
   pickToolSource,
   sortToolSources,
@@ -17,7 +19,13 @@ import { useBlurPreview } from '../use-blur-preview'
 import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
-import { builtinToolSource, customSourceOf, numberOptionRange, toolOptionOf } from './tool-options'
+import {
+  builtinToolSource,
+  customSourceOf,
+  type NumberOptionRange,
+  numberOptionRange,
+  toolOptionOf,
+} from './tool-options'
 import { useToolOptionValues } from './use-tool-option-values'
 
 const STRENGTH_FALLBACK = { min: 0, max: 100, step: 1, value: 40 }
@@ -30,6 +38,14 @@ interface UseBlurPanelParams {
 interface StrengthState {
   sourceKey: string
   value: number
+}
+
+function strengthRangeOf(option: UpaiToolOption | null): NumberOptionRange {
+  if (isNil(option)) {
+    return STRENGTH_FALLBACK
+  }
+
+  return numberOptionRange(option, STRENGTH_FALLBACK)
 }
 
 /**
@@ -54,14 +70,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   })
 
   const customSource = customSourceOf(selected)
-  const strengthOption = toolOptionOf(customSource, 'strength')
-
-  let range = STRENGTH_FALLBACK
-
-  if (!isNil(strengthOption)) {
-    range = numberOptionRange(strengthOption, STRENGTH_FALLBACK)
-  }
-
+  const range = strengthRangeOf(toolOptionOf(customSource, 'strength'))
   const sourceKey = toolSourceKeyOrNull(selected) ?? 'builtin'
   const optionValues = useToolOptionValues(customSource, ['strength'])
 
@@ -105,10 +114,14 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     download.check({
       modelIds,
       onReady: () => {
-        void runs.runBlur(strengthState.value, {
-          source: customSource,
-          toolOptions: optionValues.values,
-        })
+        void runs
+          .runBlur(strengthState.value, {
+            source: customSource,
+            toolOptions: optionValues.values,
+          })
+          .then((result) => {
+            openMissingModels(download, result?.record.error)
+          })
       },
     })
   }

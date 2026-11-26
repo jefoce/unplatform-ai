@@ -1,6 +1,5 @@
 'use client'
 
-import { ModelDownloadDialog } from './model-download-dialog'
 import { ModelSelect } from './model-select'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
@@ -21,7 +20,6 @@ export function UpscalePanel(props: ToolPanelProps) {
     sources,
     upscale,
     download,
-    role,
     defaultModelId,
     sourceId,
     setSourceId,
@@ -88,15 +86,6 @@ export function UpscalePanel(props: ToolPanelProps) {
         onCancel={handleCancel}
         onPrimary={handleRun}
       />
-
-      {upscale.isDialogOpen && (
-        <ModelDownloadDialog
-          role={role}
-          modelId={upscale.dialogModelId}
-          onOpenChange={upscale.onDialogOpenChange}
-          onReady={upscale.onModelReady}
-        />
-      )}
 
       <ToolDownloadSection title="Download upscale model?" download={download} />
     </div>

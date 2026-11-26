@@ -5,6 +5,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
 import type { MaskAreaItem, MaskMagicOutlineState } from './mask-area-model'
 import {
@@ -58,8 +59,7 @@ export interface MaskEditorState {
   boxPreview: ToolBox | null
   onBoxPreview: (box: ToolBox | null) => void
   isSegmenting: boolean
-  isSegmentDialogOpen: boolean
-  segmentDialogModelId: string | null
+  segmentDownload: ToolModelDownload
   segmentSources: ToolAvailabilityEntry[]
   segmentSelectedKey: string | null
   onSelectSegmentModel: (value: string) => void
@@ -95,8 +95,6 @@ export interface MaskEditorState {
   onKeepEditing: () => void
   onDiscard: () => void
   onExport: () => void
-  onSegmentDialogOpenChange: (isOpen: boolean) => void
-  onSegmentModelReady: () => void
 }
 
 interface MaskView {
@@ -198,8 +196,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     boxPreview: params.boxPreview,
     onBoxPreview: params.onBoxPreview,
     isSegmenting: segment.isSegmenting,
-    isSegmentDialogOpen: segment.isDialogOpen,
-    segmentDialogModelId: segment.dialogModelId,
+    segmentDownload: segment.download,
     segmentSources: segment.sources,
     segmentSelectedKey: segment.selectedKey,
     onSelectSegmentModel: segment.onSelectModel,
@@ -230,7 +227,5 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onKeepEditing: cancelGuard.onKeepEditing,
     onDiscard: cancelGuard.onDiscard,
     onExport: maskExport.onExport,
-    onSegmentDialogOpenChange: segment.onDialogOpenChange,
-    onSegmentModelReady: segment.onModelReady,
   }
 }

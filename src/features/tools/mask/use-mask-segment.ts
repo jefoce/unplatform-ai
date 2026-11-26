@@ -3,6 +3,7 @@
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
+import type { ToolModelDownload } from '../use-tool-model-download'
 import { useMaskPrompt } from './use-mask-prompt'
 import type { MaskEditorTarget } from './use-mask-target'
 import { useSegmentModels } from './use-segment-models'
@@ -18,15 +19,12 @@ interface UseMaskSegmentParams {
 
 export interface MaskSegmentState {
   isSegmenting: boolean
-  isDialogOpen: boolean
-  dialogModelId: string | null
+  download: ToolModelDownload
   sources: ToolAvailabilityEntry[]
   selectedKey: string | null
   selectedSource: ToolAvailabilityEntry | null
   onSelectModel: (value: string) => void
   onDownload: (modelId: string) => void
-  onDialogOpenChange: (isOpen: boolean) => void
-  onModelReady: () => void
   onPoint: (point: ToolPoint) => void
   onBox: (box: ToolBox) => void
 }
@@ -42,15 +40,12 @@ export function useMaskSegment(params: UseMaskSegmentParams): MaskSegmentState {
 
   return {
     isSegmenting: run.isSegmenting,
-    isDialogOpen: run.isDialogOpen,
-    dialogModelId: run.dialogModelId,
+    download: run.download,
     sources: models.sources,
     selectedKey: models.selectedKey,
     selectedSource: models.selected,
     onSelectModel: models.onSelect,
     onDownload: run.onDownload,
-    onDialogOpenChange: run.onDialogOpenChange,
-    onModelReady: run.onModelReady,
     onPoint: prompt.onPoint,
     onBox: prompt.onBox,
   }

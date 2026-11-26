@@ -7,6 +7,7 @@ import { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
+import { openMissingModels } from '../open-missing-models'
 import { durationOf } from '../tool-item-meta'
 import {
   pickToolSource,
@@ -101,6 +102,10 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
         void runs
           .runSmooth(mode, { source: customSource, toolOptions: optionValues.values })
           .then((result) => {
+            if (openMissingModels(download, result?.record.error)) {
+              return
+            }
+
             if (isNil(result)) {
               return
             }

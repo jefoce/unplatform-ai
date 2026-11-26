@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import type { MaskAreaRect } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { PickerBody } from '@/features/media-picker/picker/PickerBody'
+import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 
 import { MaskActionBar } from './mask-action-bar'
 import { dropRect } from './mask-area-geometry'
@@ -15,7 +16,6 @@ import { MaskEditStage } from './mask-edit-stage'
 import type { MaskEditorState } from './mask-editor-state'
 import { useMaskEditorStore } from './mask-editor-store'
 import { MaskRefsArea } from './mask-refs-area'
-import { MaskSegmentDialog } from './mask-segment-dialog'
 import { useMaskEditorPicker } from './use-mask-editor-picker'
 import { type MaskEditorRefs, useMaskEditorRefs } from './use-mask-editor-refs'
 import type { MaskDropRefParams } from './use-stage-drop'
@@ -170,7 +170,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
       <MaskActionBar editor={editor} />
       <MaskEditFooter editor={editor} />
 
-      <MaskSegmentDialog editor={editor} />
+      <ToolDownloadSection title="Download segmentation model?" download={editor.segmentDownload} />
       <MaskDiscardDialog
         isOpen={editor.isDiscardOpen}
         onOpenChange={editor.onKeepEditing}

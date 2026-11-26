@@ -31,6 +31,7 @@ export function CleanUpBody(props: CleanUpBodyProps) {
     masks: editor.masks,
     hasContent: editor.hasContent,
     selected: engines.selected,
+    download,
   })
 
   const handleRun = (): void => {

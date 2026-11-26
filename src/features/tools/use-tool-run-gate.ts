@@ -1,18 +1,23 @@
 'use client'
 
-import { type ToolModelDownload, useToolModelDownload } from './use-tool-model-download'
+import type { ToolModelDownload } from './use-tool-model-download'
 
 interface ToolRunGate {
-  download: ToolModelDownload
   handleRun: () => void
   handleDownload: (modelId: string) => void
+}
+
+interface UseToolRunGateParams {
+  download: ToolModelDownload
+  modelIds: string[]
+  onRun: () => void
 }
 
 /**
  * Pre-run pack check shared by the tool panels.
  */
-export function useToolRunGate(modelIds: string[], onRun: () => void): ToolRunGate {
-  const download = useToolModelDownload()
+export function useToolRunGate(params: UseToolRunGateParams): ToolRunGate {
+  const { download, modelIds, onRun } = params
 
   const handleRun = () => {
     download.check({ modelIds, onReady: onRun })
@@ -22,5 +27,5 @@ export function useToolRunGate(modelIds: string[], onRun: () => void): ToolRunGa
     download.openFor([modelId])
   }
 
-  return { download, handleRun, handleDownload }
+  return { handleRun, handleDownload }
 }

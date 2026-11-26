@@ -1,9 +1,9 @@
 'use client'
 
-import { type RefObject, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { ToolSource } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolSource } from '@/core/schemas/tool-record'
 import { combineMasks } from '@/core/tools/mask/masks'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
@@ -15,6 +15,8 @@ import { toastError } from '@/lib/notify'
 import { closeMaskEditor } from '../mask/mask-editor-store'
 import { encodeMask } from '../mask/mask-encode'
 import type { MaskEditorTarget } from '../mask/use-mask-target'
+import { openMissingModels } from '../open-missing-models'
+import type { ToolModelDownload } from '../use-tool-model-download'
 
 const CLEAN_UP_PROMPT = 'Clean up the masked area'
 
@@ -23,6 +25,7 @@ interface UseCleanUpRunParams {
   masks: Uint8Array[]
   hasContent: boolean
   selected: ToolAvailabilityEntry | null
+  download: ToolModelDownload
 }
 
 export interface CleanUpRunState {
@@ -50,17 +53,17 @@ interface RunBuiltinParams {
   masks: Uint8Array[]
 }
 
-async function runBuiltin(params: RunBuiltinParams): Promise<void> {
+async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> {
   const { target, selected, masks } = params
 
   if (isNil(target.recordId)) {
-    return
+    return null
   }
 
   const source = toolSourceOf(target)
 
   if (isNil(source)) {
-    return
+    return null
   }
 
   const mask = combineMasks(masks, target.width * target.height)
@@ -82,7 +85,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<void> {
     useHistoryVersionStore.getState().openVersion({ recordId: target.recordId, versionId })
   }
 
-  closeMaskEditor()
+  return record
 }
 
 interface RunCustomParams {
@@ -90,15 +93,14 @@ interface RunCustomParams {
   selected: ToolAvailabilityEntry
   masks: Uint8Array[]
   onJobId: (jobId: string) => void
-  didCancel: RefObject<boolean>
 }
 
-async function runCustom(params: RunCustomParams): Promise<void> {
-  const { target, selected, masks, onJobId, didCancel } = params
+async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
+  const { target, selected, masks, onJobId } = params
   const source = toolSourceOf(target)
 
   if (isNil(source) || isNil(target.recordId)) {
-    return
+    return null
   }
 
   const mask = combineMasks(masks, target.width * target.height)
@@ -122,21 +124,14 @@ async function runCustom(params: RunCustomParams): Promise<void> {
 
   onJobId(record.id)
 
-  try {
-    await trackToolRun(record.id).onComplete()
-    closeMaskEditor()
-  } catch (error) {
-    if (!didCancel.current) {
-      toastError(error)
-    }
-  }
+  return trackToolRun(record.id).onComplete()
 }
 
 /**
  * Runs the selected clean up engine on the painted mask set.
  */
 export function useCleanUpRun(params: UseCleanUpRunParams): CleanUpRunState {
-  const { target, masks, hasContent, selected } = params
+  const { target, masks, hasContent, selected, download } = params
   const [isRunning, setIsRunning] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
   const didCancel = useRef(false)
@@ -149,12 +144,24 @@ export function useCleanUpRun(params: UseCleanUpRunParams): CleanUpRunState {
     didCancel.current = false
     setIsRunning(true)
 
-    const action: () => Promise<void> = () => {
+    const action = async (): Promise<void> => {
+      let record: ToolRecord | null = null
+
       if (selected.engine === 'builtin') {
-        return runBuiltin({ target, selected, masks })
+        record = await runBuiltin({ target, selected, masks })
+      } else {
+        record = await runCustom({ target, selected, masks, onJobId: setJobId })
       }
 
-      return runCustom({ target, selected, masks, onJobId: setJobId, didCancel })
+      if (isNil(record)) {
+        return
+      }
+
+      if (openMissingModels(download, record.error)) {
+        return
+      }
+
+      closeMaskEditor()
     }
 
     void action()

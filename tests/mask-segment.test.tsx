@@ -20,6 +20,29 @@ vi.mock('@/features/tools/mask/mask-raster', () => {
   return { loadMaskBytes: vi.fn() }
 })
 
+const download = vi.hoisted(() => {
+  return {
+    isDialogOpen: false,
+    isDownloading: false,
+    models: [],
+    check: vi.fn((params: { onReady: () => void }) => {
+      params.onReady()
+    }),
+    openFor: vi.fn(),
+    close: vi.fn(),
+    confirm: vi.fn(),
+    cancel: vi.fn(),
+  }
+})
+
+vi.mock('@/features/tools/use-tool-model-download', () => {
+  return {
+    useToolModelDownload: () => {
+      return download
+    },
+  }
+})
+
 const target: MaskEditorTarget = {
   recordId: 'record-one',
   uploadId: null,
@@ -154,11 +177,13 @@ describe('mask segment model missing', () => {
       result.current.onPoint({ x: 1, y: 2, label: 1 })
     })
 
-    expect(result.current.isDialogOpen).toBe(true)
+    expect(download.openFor).toHaveBeenCalledWith(['sam2-tiny'], expect.any(Function))
     expect(onMask).not.toHaveBeenCalled()
 
+    const retry = vi.mocked(download.openFor).mock.calls[0]?.[1]
+
     await act(async () => {
-      result.current.onModelReady()
+      retry?.()
     })
 
     expect(onMask).toHaveBeenCalledWith(mask)

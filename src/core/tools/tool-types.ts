@@ -88,7 +88,7 @@ export function modelMissingError(modelId: string): string {
   return `${TOOL_MODEL_MISSING_ERROR}:${modelId}`
 }
 
-export function missingModelId(error: string | null | undefined): string | null {
+function missingModelId(error: string | null | undefined): string | null {
   if (error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) !== true) {
     return null
   }

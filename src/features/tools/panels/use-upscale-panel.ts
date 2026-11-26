@@ -11,10 +11,17 @@ import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { pickToolSource } from '../tool-sources'
 import { type UpscaleRunSize, upscaleSourceSize } from '../upscale-action'
+import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRunGate } from '../use-tool-run-gate'
 import { useToolSources } from '../use-tool-sources'
 import { useUpscaleRun } from '../use-upscale-run'
-import { choiceValuesOf, customSourceOf, toolOptionOf, upscaleScaleOfChoice } from './tool-options'
+import {
+  builtinModelIdsOf,
+  choiceValuesOf,
+  customSourceOf,
+  toolOptionOf,
+  upscaleScaleOfChoice,
+} from './tool-options'
 import { useToolOptionValues } from './use-tool-option-values'
 
 const DEFAULT_SCALES: readonly UpscaleScale[] = [2, 4]
@@ -89,7 +96,8 @@ interface UseUpscalePanelParams {
 export function useUpscalePanel(params: UseUpscalePanelParams) {
   const { item, versionId, onClose } = params
   const { upscaleSources } = useToolSources(item.recordKind)
-  const upscale = useUpscaleRun()
+  const download = useToolModelDownload()
+  const upscale = useUpscaleRun(download)
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
   const defaultModelId = defaultModelIdForToolRole(role)
@@ -120,27 +128,25 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
     }
   }
 
-  let modelIds: string[] = []
+  const gate = useToolRunGate({
+    download,
+    modelIds: builtinModelIdsOf(selectedSource),
+    onRun: () => {
+      if (isDisabled || isNil(selectedSource)) {
+        return
+      }
 
-  if (selectedSource?.engine === 'builtin') {
-    modelIds = [selectedSource.modelId]
-  }
-
-  const gate = useToolRunGate(modelIds, () => {
-    if (isDisabled || isNil(selectedSource)) {
-      return
-    }
-
-    void upscale.run([
-      {
-        item,
-        scale: selectedScale,
-        modelId: selectedSource.modelId,
-        source: selectedSource,
-        fromVersionId: versionId,
-        toolOptions: optionValues.values,
-      },
-    ])
+      void upscale.run([
+        {
+          item,
+          scale: selectedScale,
+          modelId: selectedSource.modelId,
+          source: selectedSource,
+          fromVersionId: versionId,
+          toolOptions: optionValues.values,
+        },
+      ])
+    },
   })
 
   const handleCancel = () => {
@@ -154,7 +160,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   return {
     sources: upscaleSources,
     upscale,
-    download: gate.download,
+    download,
     role,
     defaultModelId,
     sourceId,

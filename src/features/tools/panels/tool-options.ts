@@ -49,6 +49,17 @@ export function builtinToolSource(params: BuiltinSourceParams): ToolAvailability
   }
 }
 
+/**
+ * Model ids to check before a run for a built-in source.
+ */
+export function builtinModelIdsOf(source: ToolAvailabilityEntry | null): string[] {
+  if (source?.engine === 'builtin') {
+    return [source.modelId]
+  }
+
+  return []
+}
+
 export interface NumberOptionRange {
   min: number
   max: number

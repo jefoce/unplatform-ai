@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
 import type { ToolSource } from '@/core/schemas/tool-record'
@@ -9,12 +9,13 @@ import type { MaskPrompt } from '@/core/tools/mask/masks'
 import type { SegmentToolInput } from '@/core/tools/tool-inputs'
 import {
   isModelMissingError,
-  missingModelId,
+  missingModelIdsOf,
   type ToolAvailabilityEntry,
 } from '@/core/tools/tool-types'
 import { segmentTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
+import { type ToolModelDownload, useToolModelDownload } from '../use-tool-model-download'
 import { loadMaskBytes } from './mask-raster'
 import type { MaskEditorTarget } from './use-mask-target'
 
@@ -28,12 +29,9 @@ interface UseSegmentRunParams {
 
 export interface SegmentRunState {
   isSegmenting: boolean
-  isDialogOpen: boolean
-  dialogModelId: string | null
+  download: ToolModelDownload
   execute: (prompt: MaskPrompt) => Promise<void>
   onDownload: (modelId: string) => void
-  onDialogOpenChange: (isOpen: boolean) => void
-  onModelReady: () => void
 }
 
 function promptSource(target: MaskEditorTarget): ToolSource | null {
@@ -52,12 +50,26 @@ function promptSource(target: MaskEditorTarget): ToolSource | null {
   }
 }
 
-function missingIdFor(message: string, selected: ToolAvailabilityEntry | null): string | null {
-  if (!isModelMissingError(message)) {
-    return null
+function selectedModelIds(selected: ToolAvailabilityEntry | null): string[] {
+  if (isNil(selected)) {
+    return []
   }
 
-  return missingModelId(message) ?? selected?.modelId ?? null
+  return [selected.modelId]
+}
+
+function errorModelIds(message: string, selected: ToolAvailabilityEntry | null): string[] {
+  if (!isModelMissingError(message)) {
+    return []
+  }
+
+  const ids = missingModelIdsOf(message)
+
+  if (!isEmpty(ids)) {
+    return ids
+  }
+
+  return selectedModelIds(selected)
 }
 
 /**
@@ -65,13 +77,11 @@ function missingIdFor(message: string, selected: ToolAvailabilityEntry | null): 
  */
 export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
   const { target, width, height, onMask, selected } = params
+  const download = useToolModelDownload()
   const [isSegmenting, setIsSegmenting] = useState(false)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [dialogModelId, setDialogModelId] = useState<string | null>(null)
   const isRunning = useRef(false)
-  const pending = useRef<MaskPrompt | null>(null)
 
-  const execute = async (next: MaskPrompt): Promise<void> => {
+  async function runSegment(next: MaskPrompt): Promise<void> {
     if (isNil(target) || width <= 0 || height <= 0 || isRunning.current) {
       return
     }
@@ -97,53 +107,48 @@ export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
 
       onMask(mask)
     } catch (error) {
-      const missingId = missingIdFor(messageOf(error), selected)
+      const missingIds = errorModelIds(messageOf(error), selected)
 
-      if (isNil(missingId)) {
+      if (isEmpty(missingIds)) {
         toastError(error)
 
         return
       }
 
-      pending.current = next
-      setDialogModelId(missingId)
-      setIsDialogOpen(true)
+      download.openFor(missingIds, () => {
+        void execute(next)
+      })
     } finally {
       isRunning.current = false
       setIsSegmenting(false)
     }
   }
 
-  const handleDialogOpenChange = (isOpen: boolean) => {
-    setIsDialogOpen(isOpen)
-
-    if (!isOpen) {
-      setDialogModelId(null)
+  function execute(next: MaskPrompt): Promise<void> {
+    if (isNil(target) || width <= 0 || height <= 0 || isRunning.current) {
+      return Promise.resolve()
     }
+
+    const modelIds = selectedModelIds(selected)
+
+    download.check({
+      modelIds,
+      onReady: () => {
+        void runSegment(next)
+      },
+    })
+
+    return Promise.resolve()
   }
 
   const handleDownload = (modelId: string) => {
-    setDialogModelId(modelId)
-    setIsDialogOpen(true)
-  }
-
-  const onModelReady = () => {
-    const next = pending.current
-
-    pending.current = null
-
-    if (!isNil(next)) {
-      void execute(next)
-    }
+    download.openFor([modelId])
   }
 
   return {
     isSegmenting,
-    isDialogOpen,
-    dialogModelId,
+    download,
     execute,
     onDownload: handleDownload,
-    onDialogOpenChange: handleDialogOpenChange,
-    onModelReady,
   }
 }

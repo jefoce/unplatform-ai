@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
-import { ToolDownloadDialogs } from '@/features/tools/tool-download-dialogs'
+import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
@@ -112,15 +112,10 @@ export function SelectionBar(props: SelectionBarProps) {
         onDelete={handleDelete}
         onClear={clearSelection}
       />
-      <ToolDownloadDialogs
-        isUpscaleOpen={tools.upscaleDialog.isOpen}
-        upscaleModelId={tools.upscaleDialog.modelId}
-        isMattingOpen={tools.mattingDialog.isOpen}
-        mattingModelId={tools.mattingDialog.modelId}
-        onUpscaleOpenChange={tools.upscaleDialog.onOpenChange}
-        onUpscaleReady={tools.upscaleDialog.onReady}
-        onMattingOpenChange={tools.mattingDialog.onOpenChange}
-        onMattingReady={tools.mattingDialog.onReady}
+      <ToolDownloadSection title="Download upscale model?" download={tools.upscaleDownload} />
+      <ToolDownloadSection
+        title="Download Remove background model?"
+        download={tools.mattingDownload}
       />
     </>
   )

@@ -8,7 +8,6 @@ import { Button } from '@/ui/Button'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
 import { MattingVideoNote } from './matting-video-note'
-import { ModelDownloadDialog } from './model-download-dialog'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
 import { ToolDownloadSection } from './tool-download-section'
@@ -74,15 +73,6 @@ export function MattingPopover(props: ToolPanelProps) {
         onPrimary={panel.onRun}
         extra={refineButton}
       />
-
-      {matting.isDialogOpen && (
-        <ModelDownloadDialog
-          role={panel.role}
-          modelId={matting.dialogModelId}
-          onOpenChange={matting.onDialogOpenChange}
-          onReady={matting.onModelReady}
-        />
-      )}
 
       <ToolDownloadSection title="Download Remove background model?" download={panel.download} />
     </div>
