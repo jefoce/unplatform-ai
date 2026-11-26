@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { SEGMENTED_ITEM_CLASSES } from './segmented-control'
+
 export interface SegmentedTabOption {
   value: string
   label: ReactNode
@@ -33,8 +35,8 @@ export function SegmentedTab(props: SegmentedTabProps) {
       disabled={option.disabled}
       onClick={handleSelect}
       className={cn(
-        'relative inline-flex items-center justify-center rounded-control font-semibold transition',
-        'disabled:pointer-events-none disabled:opacity-40',
+        SEGMENTED_ITEM_CLASSES,
+        'relative font-semibold',
         sizeClass,
         isActive && 'text-fg',
         !isActive && 'text-fg-2 hover:text-fg',
