@@ -309,6 +309,16 @@ async function runWidth(params) {
         error = error === undefined ? violation : `${error}\n${violation}`
       }
 
+      await clearImageDraft(context.driver)
+
+      try {
+        await settleGenerations(server)
+      } catch (caught) {
+        const message = caught instanceof Error ? caught.message : String(caught)
+        const violation = `Generations did not settle: ${message}`
+        error = error === undefined ? violation : `${error}\n${violation}`
+      }
+
       rows.push({
         width,
         name: entry.name,
@@ -317,9 +327,6 @@ async function runWidth(params) {
         error,
       })
       printRow(rows.at(-1))
-
-      await clearImageDraft(context.driver)
-      await settleGenerations(server)
     }
   } finally {
     if (browser !== null) {
