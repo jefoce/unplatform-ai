@@ -1,7 +1,9 @@
 import { isNil } from 'lodash-es'
 
+import { UPSCALE_TOTAL_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
+import type { UpscaleScale } from '../tools/tiling/tile-plan'
 
 export const TOOL_KINDS = [
   'upscale',
@@ -15,9 +17,19 @@ export const TOOL_KINDS = [
 
 export type ToolKind = (typeof TOOL_KINDS)[number]
 
+const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
+
+/**
+ * Smallest step of an upscale version that predates the scale in its label.
+ */
+const DEFAULT_UPSCALE_SCALE = 2
+
+const UPSCALE_LABEL_SCALE = /upscale\s+(\d+)x/i
+
 export interface ToolAvailabilityState {
   enabled: boolean
   reason: string | null
+  scales?: readonly UpscaleScale[]
 }
 
 export type ToolAvailability = Record<ToolKind, ToolAvailabilityState>
@@ -83,7 +95,28 @@ function versionKind(version: EditVersion): ToolKind | null {
   return byLabel?.kind ?? null
 }
 
-function ancestorKinds(params: ToolAvailabilityParams): Set<ToolKind> {
+interface Ancestry {
+  kinds: Set<ToolKind>
+  upscaleFactor: number
+}
+
+function upscaleScaleOf(version: EditVersion): number {
+  const match = UPSCALE_LABEL_SCALE.exec(version.label)
+
+  if (isNil(match)) {
+    return DEFAULT_UPSCALE_SCALE
+  }
+
+  const scale = Number(match[1])
+
+  if (!Number.isFinite(scale) || scale <= 0) {
+    return DEFAULT_UPSCALE_SCALE
+  }
+
+  return scale
+}
+
+function ancestryOf(params: ToolAvailabilityParams): Ancestry {
   const { stack, versionId } = params
 
   const byId = new Map(
@@ -94,6 +127,7 @@ function ancestorKinds(params: ToolAvailabilityParams): Set<ToolKind> {
 
   const kinds = new Set<ToolKind>()
   const seen = new Set<string>()
+  let upscaleFactor = 1
   let current = byId.get(versionId ?? stack.coverId)
 
   while (!isNil(current) && !seen.has(current.id)) {
@@ -103,6 +137,10 @@ function ancestorKinds(params: ToolAvailabilityParams): Set<ToolKind> {
 
     if (!isNil(kind)) {
       kinds.add(kind)
+
+      if (kind === 'upscale') {
+        upscaleFactor *= upscaleScaleOf(current)
+      }
     }
 
     if (isNil(current.parentId)) {
@@ -113,10 +151,29 @@ function ancestorKinds(params: ToolAvailabilityParams): Set<ToolKind> {
     current = byId.get(current.parentId)
   }
 
-  return kinds
+  return { kinds, upscaleFactor }
 }
 
-function disabledReason(kind: ToolKind, kinds: Set<ToolKind>): string | null {
+/**
+ * Upscale targets that keep the version at or below the total factor cap.
+ */
+function upscaleTargets(factor: number): UpscaleScale[] {
+  return UPSCALE_SCALES.filter((scale) => {
+    return factor * scale <= UPSCALE_TOTAL_MAX
+  })
+}
+
+function disabledReason(kind: ToolKind, ancestry: Ancestry): string | null {
+  const { kinds, upscaleFactor } = ancestry
+
+  if (kind === 'upscale') {
+    if (upscaleFactor < UPSCALE_TOTAL_MAX) {
+      return null
+    }
+
+    return `Already at ${String(UPSCALE_TOTAL_MAX)}x`
+  }
+
   if (kind === 'blur_background' && kinds.has('remove_background')) {
     return ANCESTRY_REASON.remove_background ?? null
   }
@@ -129,21 +186,26 @@ function disabledReason(kind: ToolKind, kinds: Set<ToolKind>): string | null {
 }
 
 interface AvailabilityContext {
-  kinds: Set<ToolKind>
+  ancestry: Ancestry
   media: 'image' | 'video'
 }
 
 function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilityState {
-  const { kinds, media } = context
+  const { ancestry, media } = context
   const isSupported = TOOL_KINDS_BY_MEDIA[media].includes(kind)
 
   if (!isSupported) {
     return { enabled: false, reason: UNSUPPORTED_REASON[media] }
   }
 
-  const reason = disabledReason(kind, kinds)
+  const reason = disabledReason(kind, ancestry)
+  const state: ToolAvailabilityState = { enabled: isNil(reason), reason }
 
-  return { enabled: isNil(reason), reason }
+  if (kind === 'upscale') {
+    state.scales = upscaleTargets(ancestry.upscaleFactor)
+  }
+
+  return state
 }
 
 /**
@@ -151,9 +213,9 @@ function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilit
  */
 export function toolAvailability(params: ToolAvailabilityParams): ToolAvailability {
   const { isVideo } = params
-  const kinds = ancestorKinds(params)
+  const ancestry = ancestryOf(params)
   const media = isVideo ? 'video' : 'image'
-  const context: AvailabilityContext = { kinds, media }
+  const context: AvailabilityContext = { ancestry, media }
 
   return {
     upscale: stateFor('upscale', context),

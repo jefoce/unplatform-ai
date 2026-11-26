@@ -10,6 +10,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolOutput, type ToolRecordSource } from '@/core/schemas/tool-record'
 import type { SmoothMotionRequest } from '@/core/tools/smooth-motion'
 import { smoothModeOptions, smoothModeRules } from '@/core/tools/smooth-motion-rules'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { SmoothMotionToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { HttpError } from '../../errors'
@@ -127,7 +128,7 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<SmoothMot
       height: info.height,
       durationSec: outputDuration,
       hasAlpha: false,
-      label: 'Smooth motion',
+      label: TOOL_CATALOG.smooth_motion.label,
     })
 
     if (isNil(outputs[0])) {

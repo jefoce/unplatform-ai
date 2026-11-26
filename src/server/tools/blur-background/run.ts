@@ -11,6 +11,7 @@ import type { DepthMode } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
 import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blur-background'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { BlurBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -164,7 +165,7 @@ async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> 
     record: { source: { recordKind: 'image', recordId: request.recordId } },
     fromVersionId: request.fromVersionId ?? null,
     kind: 'image',
-    action: 'Blur background',
+    action: TOOL_CATALOG.blur_background.verb,
   })
 
   const image = await readSource(source.file)
@@ -212,7 +213,7 @@ async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> 
       height: image.height,
       hasAlpha: image.hasAlpha,
       masks: [],
-      label: 'Blur background',
+      label: TOOL_CATALOG.blur_background.label,
       createdAt: new Date().toISOString(),
       status: 'completed',
     },

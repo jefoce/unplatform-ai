@@ -14,6 +14,7 @@ import {
 } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RemoveBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -127,7 +128,7 @@ export async function runRemoveBackgroundTool(
         height: result.height,
         hasAlpha: true,
         masks: [editVersionRef({ recordId: source.recordId, name: maskName })],
-        label: 'Remove background',
+        label: TOOL_CATALOG.remove_background.label,
         createdAt: new Date().toISOString(),
         status: 'completed',
       },
@@ -143,7 +144,7 @@ export async function runRemoveBackgroundTool(
     return outputs
   } catch (error) {
     if (error instanceof ModelMissingError) {
-      await failModelMissing(id, error.modelId)
+      await failModelMissing(id, error.models)
     }
 
     throw error

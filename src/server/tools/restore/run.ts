@@ -10,6 +10,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
 import type { RestoreRequest } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE, RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -165,7 +166,7 @@ export async function runRestore(params: RunRestoreParams): Promise<RestoreRunRe
     record: { source: { recordKind: 'image', recordId: request.recordId } },
     fromVersionId: request.fromVersionId ?? null,
     kind: 'image',
-    action: 'Restore',
+    action: TOOL_CATALOG.restore.verb,
   })
 
   if (request.kind === 'colorize') {

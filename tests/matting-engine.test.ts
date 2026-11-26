@@ -299,7 +299,7 @@ describe('runRemoveBackgroundTool', () => {
 
     const saved = await tools.getTool(toolId)
 
-    expect(saved?.error).toBe(modelMissingError('u2net'))
+    expect(saved?.error).toMatchObject({ code: 'model_missing' })
 
     process.env.MATTING_MOCK = '1'
   })

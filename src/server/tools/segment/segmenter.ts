@@ -8,10 +8,9 @@ import { isNil } from 'lodash-es'
 import type { ToolSegmentResult } from '@/core/api/tools'
 import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
+import { ModelMissingError } from '@/core/tools/tool-errors'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
-import { modelMissingError } from '@/core/tools/tool-types'
 
-import { HttpError } from '../../errors'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
@@ -203,11 +202,11 @@ async function modelPaths(modelId: string | undefined): Promise<Sam2ClientParams
   const model = findBuiltinModelForRole({ role: 'segment', modelId })
 
   if (isNil(model)) {
-    throw new HttpError(409, modelMissingError(requestedId))
+    throw new ModelMissingError([requestedId])
   }
 
   if (!(await isModelInstalled(model))) {
-    throw new HttpError(409, modelMissingError(model.id))
+    throw new ModelMissingError([model.id])
   }
 
   return {

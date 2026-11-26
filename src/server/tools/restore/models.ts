@@ -3,10 +3,11 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { type RESTORE_KINDS } from '@/core/tools/restore'
+import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import { HttpError } from '../../errors'
 import { findBuiltinModel } from '../../models/manifest'
-import { findModelFilePath } from '../../models/store'
+import { findModelFilePath, isModelInstalled } from '../../models/store'
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
@@ -19,14 +20,30 @@ const RESTORE_MODEL_IDS = {
 
 const NOT_AVAILABLE = 'This Restore model is not available yet'
 
-async function modelPathFor(modelId: string): Promise<string> {
-  const model = findBuiltinModel(modelId)
+async function installedPaths(modelIds: readonly string[]): Promise<string[]> {
+  const missing: string[] = []
+  const paths: string[] = []
 
-  if (isNil(model)) {
-    throw new HttpError(409, NOT_AVAILABLE)
+  for (const modelId of modelIds) {
+    const model = findBuiltinModel(modelId)
+
+    if (isNil(model)) {
+      throw new HttpError(409, NOT_AVAILABLE)
+    }
+
+    if (!(await isModelInstalled(model))) {
+      missing.push(model.id)
+      continue
+    }
+
+    paths.push(await findModelFilePath({ model, suffix: '.onnx' }))
   }
 
-  return findModelFilePath({ model, suffix: '.onnx' })
+  if (missing.length > 0) {
+    throw new ModelMissingError(missing)
+  }
+
+  return paths
 }
 
 /**
@@ -35,17 +52,23 @@ async function modelPathFor(modelId: string): Promise<string> {
  */
 export async function resolveRestoreModels(kind: RestoreKind): Promise<RestoreModels> {
   if (kind === 'faces') {
-    return {
-      faceDetectorPath: await modelPathFor(RESTORE_MODEL_IDS.faceDetect),
-      faceGeneratorPath: await modelPathFor(RESTORE_MODEL_IDS.faces),
-    }
+    const [faceDetectorPath, faceGeneratorPath] = await installedPaths([
+      RESTORE_MODEL_IDS.faceDetect,
+      RESTORE_MODEL_IDS.faces,
+    ])
+
+    return { faceDetectorPath, faceGeneratorPath }
   }
 
   if (kind === 'denoise') {
-    return { denoiserPath: await modelPathFor(RESTORE_MODEL_IDS.denoise) }
+    const [denoiserPath] = await installedPaths([RESTORE_MODEL_IDS.denoise])
+
+    return { denoiserPath }
   }
 
-  return { colorizerPath: await modelPathFor(RESTORE_MODEL_IDS.colorize) }
+  const [colorizerPath] = await installedPaths([RESTORE_MODEL_IDS.colorize])
+
+  return { colorizerPath }
 }
 
 export interface RestoreModels {

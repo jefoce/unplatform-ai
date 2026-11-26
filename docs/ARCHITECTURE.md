@@ -433,6 +433,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_UNDO_STEPS`                 | 50                                                   | Mask region deltas kept for undo                                               |
 | `MATTING_ALPHA_THRESHOLD`         | 0.5                                                  | Alpha cut point for the hard edge mode                                         |
 | `MATTING_DYNAMIC_SIDE_PX`         | 1024                                                 | Matting input side when the model shape is symbolic                            |
+| `MASK_LIMIT` | 8 | Most masks one image version stores |
 | `MEDIA_WIDTH_RETRY_FRAMES`        | 30                                                   | Frames the media width hook retries a zero measurement                         |
 | `MODEL_CATALOG_TTL_MS`            | 60000                                                | Model catalog cache lifetime                                                   |
 | `MODEL_LIST_MAX_PAGES`            | 20                                                   | Model list pages followed before the list is incomplete                        |
@@ -496,6 +497,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `UPLOAD_CLEANUP_MS`               | 3600000                                              | Age before stale temp files are deleted                                        |
 | `UPSCALE_TILE_OVERLAP_PX`         | 32                                                   | Overlap between neighbouring upscale tiles                                     |
 | `UPSCALE_TILE_PX`                 | 512                                                  | Upscale input tile side                                                        |
+| `UPSCALE_TOTAL_MAX` | 4 | Largest total upscale factor one version may reach |
 | `ZOOM_DEFAULT`                    | 5                                                    | Default zoom step                                                              |
 | `ZOOM_MAX`                        | 5                                                    | Maximum zoom step                                                              |
 | `ZOOM_MIN`                        | 0                                                    | Minimum zoom step                                                              |

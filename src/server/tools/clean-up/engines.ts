@@ -7,6 +7,7 @@ import type { BuiltinModel } from '@/core/models/model-schema'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { type CLEAN_UP_ENGINES } from '@/core/tools/clean-up'
+import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import { HttpError } from '../../errors'
 import { findBuiltinModel } from '../../models/manifest'
@@ -228,7 +229,7 @@ export async function resolveCleanUpBuiltin(
   }
 
   if (!(await isBuiltinInstalled(model))) {
-    throw new HttpError(409, `${option.title} is not installed`)
+    throw new ModelMissingError([option.modelId])
   }
 
   return {

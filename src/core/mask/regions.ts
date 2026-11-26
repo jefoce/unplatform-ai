@@ -1,9 +1,9 @@
 import { isNil, uniq } from 'lodash-es'
 import { z } from 'zod'
 
+import { MASK_LIMIT } from '../constants'
 import type { ImagePreset } from '../presets/image/types'
 import { type RefSlot, renderPromptForApi } from '../prompt-tokens'
-import { MASK_LIMIT } from '../tools/mask/masks'
 import type { MaskTransport } from './transport'
 
 /**

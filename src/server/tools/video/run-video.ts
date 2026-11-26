@@ -264,7 +264,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     }
   } catch (error) {
     if (error instanceof UpscaleModelMissingError || error instanceof MattingModelMissingError) {
-      await failModelMissing(id, error.modelId)
+      await failModelMissing(id, error.models)
     }
 
     throw error

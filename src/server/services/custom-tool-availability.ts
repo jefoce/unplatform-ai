@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
+import type { UpaiModel } from '@/core/protocol/upai'
 import type { UpaiRestoreLabel, UpaiToolOption } from '@/core/protocol/upai-tools'
 import {
   TOOL_FEATURES,
@@ -13,31 +14,10 @@ import {
   toolRoleFromProtocol,
 } from '@/core/tools/tool-types'
 
-interface CustomToolMasks {
-  max?: number
-}
-
-interface CustomToolCapabilities {
-  masks?: CustomToolMasks
-  tool_options?: UpaiToolOption[]
-  restore?: UpaiRestoreLabel
-  fps?: number
-}
-
-interface CustomToolModel {
-  id: string
-  name: string
-  kind: string
-  status: string
-  role?: string
-  input_kind?: string
-  capabilities?: CustomToolCapabilities
-}
-
 export interface CustomToolParams {
   endpointId: string
   features: readonly string[]
-  models: readonly CustomToolModel[]
+  models: readonly UpaiModel[]
 }
 
 export function hasToolFeature(features: readonly string[]): boolean {
@@ -49,11 +29,11 @@ export function hasToolFeature(features: readonly string[]): boolean {
 interface ToolEntryParams {
   endpointId: string
   features: readonly string[]
-  model: CustomToolModel
+  model: UpaiModel
 }
 
 interface RangeReadyParams {
-  model: CustomToolModel
+  model: UpaiModel
   role: ToolRole
   features: readonly string[]
 }
@@ -68,27 +48,27 @@ function isRangeReady(params: RangeReadyParams): boolean {
   return model.input_kind === 'video' && features.includes(TOOL_RANGE_FEATURE)
 }
 
-function maskMaxOf(model: CustomToolModel): number {
-  return model.capabilities?.masks?.max ?? 0
+function maskMaxOf(model: UpaiModel): number {
+  return model.capabilities.masks?.max ?? 0
 }
 
-function toolOptionsOf(model: CustomToolModel): UpaiToolOption[] {
-  return model.capabilities?.tool_options ?? []
+function toolOptionsOf(model: UpaiModel): UpaiToolOption[] {
+  return model.capabilities.tool_options ?? []
 }
 
-function restoreOf(model: CustomToolModel): UpaiRestoreLabel | null {
-  return model.capabilities?.restore ?? null
+function restoreOf(model: UpaiModel): UpaiRestoreLabel | null {
+  return model.capabilities.restore ?? null
 }
 
-function fpsOf(model: CustomToolModel): number | null {
-  return model.capabilities?.fps ?? null
+function fpsOf(model: UpaiModel): number | null {
+  return model.capabilities.fps ?? null
 }
 
 interface EntryParams {
   endpointId: string
   role: ToolRole
   kind: MediaKind
-  model: CustomToolModel
+  model: UpaiModel
 }
 
 function entryOf(params: EntryParams): ToolAvailabilityEntry {

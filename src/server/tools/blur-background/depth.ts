@@ -7,6 +7,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import type { BuiltinModel, DepthInput } from '@/core/models/model-schema'
+import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import { HttpError } from '../../errors'
 import { listBuiltinModels } from '../../models/manifest'
@@ -153,16 +154,14 @@ export async function depthAvailability(): Promise<DepthAvailability> {
 }
 
 export async function resolveDepth(): Promise<ResolvedDepth> {
-  const availability = await depthAvailability()
-
-  if (!availability.enabled) {
-    throw new HttpError(409, availability.reason ?? 'Blur background is unavailable')
-  }
-
   const model = pickDepthModel(listBuiltinModels())
 
   if (isNil(model)) {
     throw new HttpError(409, NOT_AVAILABLE)
+  }
+
+  if (!(await isModelInstalled(model))) {
+    throw new ModelMissingError([model.id])
   }
 
   return {

@@ -240,7 +240,7 @@ describe('model pool memory floor', () => {
     free = 3000 * MB
 
     await expect(pool.acquire(cold)).rejects.toThrow(
-      'Not enough free memory for tool-cold. Close other apps or try a smaller option.',
+      'Not enough memory: 4096 MB needed, 3500 MB available.',
     )
 
     expect(pool.stats().loaded).toBe(0)

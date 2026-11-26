@@ -9,6 +9,7 @@ import { isNil } from 'lodash-es'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput } from '@/core/schemas/tool-record'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
@@ -88,7 +89,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       record,
       fromVersionId: record.fromVersionId ?? null,
       kind: 'image',
-      action: 'Upscale',
+      action: TOOL_CATALOG.upscale.verb,
     })
 
     const stack = await readEditStack(source.recordId)
@@ -129,7 +130,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
         width: result.width,
         height: result.height,
         hasAlpha: result.hasAlpha,
-        label: `Upscale ${String(inputs.data.scale)}x`,
+        label: `${TOOL_CATALOG.upscale.verb} ${String(inputs.data.scale)}x`,
         createdAt: new Date().toISOString(),
         status: 'completed',
       },
@@ -145,7 +146,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     return outputs
   } catch (error) {
     if (error instanceof ModelMissingError) {
-      await failModelMissing(id, error.modelId)
+      await failModelMissing(id, error.models)
     }
 
     throw error

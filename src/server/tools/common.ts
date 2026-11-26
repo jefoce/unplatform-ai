@@ -3,12 +3,27 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
-import { modelMissingError } from '@/core/tools/tool-types'
+import { toolErrorBody } from '@/core/tools/tool-errors'
+import { TOOL_MODEL_MISSING_ERROR, type ToolMissingModel } from '@/core/tools/tool-types'
 
 import { HttpError } from '../errors'
 import { resolveMediaRef } from '../fs/media-ref'
+import { errorResponse, jsonResponse } from '../http'
 import { readEditStack } from '../repos/edit-stacks'
 import { updateTool } from '../repos/tools'
+
+/**
+ * 409 response for a typed tool error, or the plain error response otherwise.
+ */
+export function toolErrorResponse(error: unknown): Response {
+  const body = toolErrorBody(error)
+
+  if (isNil(body)) {
+    return errorResponse(error)
+  }
+
+  return jsonResponse(body, { status: 409 })
+}
 
 export interface PrimaryOutputParams {
   file: string
@@ -45,13 +60,20 @@ export function recordSourceId(record: ToolRecord): string {
 /**
  * Marks a running tool failed because its model pack is missing.
  */
-export async function failModelMissing(id: string, modelId: string): Promise<void> {
+export async function failModelMissing(
+  id: string,
+  models: readonly ToolMissingModel[],
+): Promise<void> {
   await updateTool(id, (current) => {
     if (current.status !== 'running') {
       return null
     }
 
-    return { ...current, status: 'failed', error: modelMissingError(modelId) }
+    return {
+      ...current,
+      status: 'failed',
+      error: { code: TOOL_MODEL_MISSING_ERROR, models: [...models] },
+    }
   })
 }
 

@@ -42,6 +42,11 @@ export const MASK_BRUSH_MIN_RADIUS_PX = 1
 export const MASK_BRUSH_MAX_RADIUS_PX = 512
 
 /**
+ * Most masks one image version stores.
+ */
+export const MASK_LIMIT = 8
+
+/**
  * Brush stamps kept in the raster cache.
  */
 export const MASK_STAMP_CACHE_LIMIT = 24
@@ -99,6 +104,11 @@ export const UPSCALE_TILE_PX = 512
  * Overlap between neighbouring upscale tiles in pixels.
  */
 export const UPSCALE_TILE_OVERLAP_PX = 32
+
+/**
+ * Largest total upscale factor one version may reach.
+ */
+export const UPSCALE_TOTAL_MAX = 4
 
 /**
  * Matting input side for a model whose input height or width is symbolic.

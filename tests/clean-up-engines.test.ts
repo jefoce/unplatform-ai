@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { ModelMissingError } from '@/core/tools/tool-errors'
 import type * as EnginesModule from '@/server/tools/clean-up/engines'
 
 const ROOT = path.join(os.tmpdir(), `cf-clean-up-engines-${process.pid}-${Date.now()}`)
@@ -41,9 +42,7 @@ describe('clean up engines', () => {
   })
 
   it('reports a built-in whose model is not installed', async () => {
-    await expect(engines.resolveCleanUpBuiltin('fast')).rejects.toThrow(
-      'Fast MI-GAN 512 Places2 is not installed',
-    )
+    await expect(engines.resolveCleanUpBuiltin('fast')).rejects.toBeInstanceOf(ModelMissingError)
   })
 
   it('lists custom engines after the empty built-in list', async () => {

@@ -104,7 +104,7 @@ export function isModelMissingError(error: string | null | undefined): boolean {
   return error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) === true
 }
 
-export const ToolMissingModelSchema = z
+const ToolMissingModelSchema = z
   .object({
     id: z.string(),
     title: z.string(),
@@ -114,7 +114,7 @@ export const ToolMissingModelSchema = z
 
 export type ToolMissingModel = z.infer<typeof ToolMissingModelSchema>
 
-export const ModelMissingBodySchema = z
+const ModelMissingBodySchema = z
   .object({
     code: z.literal(TOOL_MODEL_MISSING_ERROR),
     models: z.array(ToolMissingModelSchema),
@@ -123,7 +123,7 @@ export const ModelMissingBodySchema = z
 
 export type ModelMissingBody = z.infer<typeof ModelMissingBodySchema>
 
-export const LowMemoryBodySchema = z
+const LowMemoryBodySchema = z
   .object({
     code: z.literal('low_memory'),
     requiredMb: z.number(),
@@ -137,6 +137,44 @@ export type LowMemoryBody = z.infer<typeof LowMemoryBodySchema>
 export const ToolErrorBodySchema = z.union([ModelMissingBodySchema, LowMemoryBodySchema])
 
 export type ToolErrorBody = z.infer<typeof ToolErrorBodySchema>
+
+interface LowMemoryParams {
+  requiredMb: number
+  availableMb: number
+  totalMb: number
+}
+
+/**
+ * Error raised when the machine lacks the memory a tool needs.
+ */
+export class LowMemoryError extends Error {
+  readonly code = 'low_memory'
+  readonly requiredMb: number
+  readonly availableMb: number
+  readonly totalMb: number
+
+  constructor(params: LowMemoryParams) {
+    const { requiredMb, availableMb, totalMb } = params
+
+    super(
+      `Not enough memory: ${String(requiredMb)} MB needed, ${String(availableMb)} MB available.`,
+    )
+
+    this.name = 'LowMemoryError'
+    this.requiredMb = requiredMb
+    this.availableMb = availableMb
+    this.totalMb = totalMb
+  }
+
+  get body(): LowMemoryBody {
+    return {
+      code: this.code,
+      requiredMb: this.requiredMb,
+      availableMb: this.availableMb,
+      totalMb: this.totalMb,
+    }
+  }
+}
 
 /**
  * Plain text for a stored tool error.

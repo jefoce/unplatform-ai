@@ -15,7 +15,7 @@ import { missingPresetError, submitQueueKeyOf } from '../providers/custom/record
 import { getImage, saveImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
 import { secretsReady } from '../secrets'
-import { getMaxRunning } from '../services/endpoint-health'
+import { instanceLimiter } from '../services/instance-limiter'
 import { findImagePresetAny } from '../services/model-catalog'
 import { createLimiter, type Limiter } from '../sync/limiter'
 import { withLock } from '../sync/lock'
@@ -41,7 +41,7 @@ function limiterFor(record: ImageRecord): Limiter {
 
   const instanceKey = key.slice('custom:'.length)
 
-  return createLimiter(`imageSubmitCalls:${instanceKey}`, getMaxRunning(instanceKey))
+  return instanceLimiter(instanceKey)
 }
 
 /** Encodes references, then runs every planned call. Partial results are kept. */

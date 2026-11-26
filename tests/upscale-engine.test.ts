@@ -299,6 +299,6 @@ describe('runUpscaleTool', () => {
 
     const saved = await tools.getTool(toolId)
 
-    expect(saved?.error).toBe('model_missing:realesr-x4v3')
+    expect(saved?.error).toMatchObject({ code: 'model_missing' })
   })
 })

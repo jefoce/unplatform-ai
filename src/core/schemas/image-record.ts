@@ -1,12 +1,11 @@
 import { z } from 'zod'
 
-import { IMAGE_COUNT_MAX, SEED_MAX } from '../constants'
+import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
 import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
-import { MASK_LIMIT } from '../tools/mask/masks'
 import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,

@@ -63,7 +63,7 @@ describe('tool version rules', () => {
     const response = await listRoute.POST(request('http://127.0.0.1:3000/api/tools', body))
 
     expect(response.status).toBe(409)
-    expect((await response.json()).error).toBe('Already upscaled')
+    expect((await response.json()).error).toBe('Already at 4x')
   })
 
   it('refuses blur on a version whose background is removed', async () => {
