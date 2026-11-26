@@ -25,18 +25,40 @@ interface ToolRunEntry {
 }
 
 interface ToolRunState {
-  runs: Record<string, ToolRunEntry>
+  version: number
   update: (id: string, entry: ToolRunEntry) => void
+  pruneFinished: () => void
 }
+
+// Entries live outside the store so a poll only notifies, never copies the map.
+const runEntries = new Map<string, ToolRunEntry>()
 
 const useToolRunStore = create<ToolRunState>()(
   subscribeWithSelector((set) => {
     return {
-      runs: {},
+      version: 0,
       update: (id, entry) => {
+        runEntries.set(id, entry)
+
         set((state) => {
-          return { runs: { ...state.runs, [id]: entry } }
+          return { version: state.version + 1 }
         })
+      },
+      pruneFinished: () => {
+        let didPrune = false
+
+        for (const [id, entry] of runEntries) {
+          if (entry.isDone) {
+            runEntries.delete(id)
+            didPrune = true
+          }
+        }
+
+        if (didPrune) {
+          set((state) => {
+            return { version: state.version + 1 }
+          })
+        }
       },
     }
   }),
@@ -211,6 +233,7 @@ async function pollRun(id: string): Promise<void> {
 export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   const record = await createTool(body)
 
+  useToolRunStore.getState().pruneFinished()
   useToolRunStore.getState().update(record.id, entryOf(record, false))
 
   void pollRun(record.id)
@@ -263,9 +286,11 @@ export function trackToolRun(id: string, onProgress?: ToolProgressHandler): Tool
 
         unsubscribe = useToolRunStore.subscribe(
           (state) => {
-            return state.runs[id]
+            return state.version
           },
-          (entry) => {
+          () => {
+            const entry = runEntries.get(id)
+
             if (!isNil(entry)) {
               settle(entry)
             }
