@@ -5,7 +5,7 @@ import localFont from 'next/font/local'
 import { headers } from 'next/headers'
 import { Toaster } from 'sonner'
 
-import { IMAGE_ISLAND_HEIGHT_PX, IMAGE_ISLAND_TOP_PX } from '@/features/shared/layout'
+import { IMAGE_ISLAND_HEIGHT_PX, IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 
 const TOAST_GAP_PX = 8
 const TOAST_RIGHT_PX = 16

@@ -3,9 +3,10 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
 import { find, isNil, map } from 'lodash-es'
 
+import { IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import { IMAGE_FEED_TOP_PADDING, IMAGE_ISLAND_TOP_PX, SHELL_FRAME } from '@/features/shared/layout'
+import { IMAGE_FEED_TOP_PADDING, SHELL_FRAME } from '@/features/shared/layout'
 import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { useScrollSentinel } from '@/lib/use-scroll-sentinel'

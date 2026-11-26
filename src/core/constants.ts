@@ -289,6 +289,13 @@ export const IMAGE_STEPS = [
 export const IMAGE_COUNT_MAX = 4
 export const IMAGE_SUBMIT_PARALLEL = 2
 export const IMAGE_GRID_GAP = 4
+
+/**
+ * Island offset from the top edge and its surface height, in px.
+ */
+export const IMAGE_ISLAND_TOP_PX = 8
+export const IMAGE_ISLAND_HEIGHT_PX = 48
+
 export const HISTORY_GRID_GAP = 12
 export const IMAGE_ROW_MAX_HEIGHT = 640
 

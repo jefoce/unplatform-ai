@@ -388,6 +388,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `HISTORY_SCROLL_DELAY_MS` | 300 | Delay before restoring the scroll position |
 | `IMAGE_COUNT_MAX` | 4 | Images requested in one image generation |
 | `IMAGE_GRID_GAP` | 4 | Image grid gap |
+| `IMAGE_ISLAND_HEIGHT_PX` | 48 | Image island surface height |
+| `IMAGE_ISLAND_TOP_PX` | 8 | Image island offset from the top edge |
 | `IMAGE_MAX_ENCODED_MB` | 8 | App cap per encoded image |
 | `IMAGE_MAX_SIDE_PX` | 4096 | Long side cap for reference images |
 | `IMAGE_OUTPUT_MAX_BYTES` | 50331648 | Largest image output accepted per image in one response |
