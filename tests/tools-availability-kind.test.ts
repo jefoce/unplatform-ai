@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { customToolEntries } from '@/server/services/custom-tool-availability'
 import { availableBuiltinTools } from '@/server/services/tool-availability'
 
-const VIDEO_UPSCALER = {
+import { customModel } from './helpers/custom-models'
+
+const VIDEO_UPSCALER = customModel({
   id: 'upscale-video-x',
   name: 'Video Upscaler',
   kind: 'video',
-  status: 'ready',
   role: 'upscale',
   input_kind: 'video',
-}
+})
 
 describe('tool availability by kind', () => {
   it('offers the image upscaler while its pack is installed or downloadable', () => {
@@ -89,13 +90,11 @@ describe('tool availability by kind', () => {
       endpointId: 'endpoint-1',
       features: ['tools.v1'],
       models: [
-        {
+        customModel({
           id: 'upscale-image-x',
           name: 'Image Upscaler',
-          kind: 'image',
-          status: 'ready',
           role: 'upscale',
-        },
+        }),
       ],
     })
 

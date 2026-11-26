@@ -26,6 +26,8 @@ import {
 import { customToolEntries } from '@/server/services/custom-tool-availability'
 import { availableBuiltinTools, listAvailableTools } from '@/server/services/tool-availability'
 
+import { customModel } from './helpers/custom-models'
+
 describe('tool schemas', () => {
   it('parses each input shape', () => {
     const upscale: UpscaleToolInput = { scale: 2 }
@@ -98,9 +100,7 @@ describe('tool availability', () => {
   })
 
   it('lists a ready custom tool only when the endpoint has the tools feature', () => {
-    const models = [
-      { id: 'upscale-x', name: 'Upscale X', kind: 'image', status: 'ready', role: 'upscale' },
-    ]
+    const models = [customModel({ id: 'upscale-x', name: 'Upscale X', role: 'upscale' })]
 
     const withFeature = customToolEntries({
       endpointId: 'endpoint-1',
@@ -156,9 +156,7 @@ describe('tool availability', () => {
     const entries = customToolEntries({
       endpointId: 'endpoint-1',
       features: ['tools.v1'],
-      models: [
-        { id: 'generate-x', name: 'Generator', kind: 'image', status: 'ready', role: 'generate' },
-      ],
+      models: [customModel({ id: 'generate-x', name: 'Generator', role: 'generate' })],
     })
 
     expect(entries).toEqual([])
