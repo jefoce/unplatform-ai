@@ -97,6 +97,31 @@ export function toolOptionOf(
   )
 }
 
+/**
+ * Number from a protocol value, or null when it is not finite.
+ */
+export function optionNumber(value: unknown): number | null {
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      return null
+    }
+
+    return value
+  }
+
+  if (isString(value)) {
+    const parsed = Number(value)
+
+    if (!Number.isFinite(parsed)) {
+      return null
+    }
+
+    return parsed
+  }
+
+  return null
+}
+
 export function numberOptionRange(
   option: UpaiToolOption,
   fallback: NumberOptionRange,
@@ -104,7 +129,7 @@ export function numberOptionRange(
   const min = option.min ?? fallback.min
   const max = option.max ?? fallback.max
   const step = option.step ?? fallback.step
-  const value = typeof option.default === 'number' ? option.default : fallback.value
+  const value = optionNumber(option.default) ?? fallback.value
 
   return { min, max, step, value }
 }
@@ -113,6 +138,16 @@ export function defaultOptionValues(options: UpaiToolOption[]): Record<string, T
   const values: Record<string, ToolOptionValue> = {}
 
   for (const option of options) {
+    if (option.kind === 'number') {
+      const number = optionNumber(option.default)
+
+      if (!isNil(number)) {
+        values[option.name] = number
+      }
+
+      continue
+    }
+
     const value = option.default
 
     if (typeof value === 'number' || isString(value)) {

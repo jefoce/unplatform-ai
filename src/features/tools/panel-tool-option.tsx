@@ -4,7 +4,7 @@ import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import { Slider } from '@/ui/Slider'
 
 import { PanelToolChoice } from './panel-tool-choice'
-import type { ToolOptionValue } from './panels/tool-options'
+import { optionNumber, type ToolOptionValue } from './panels/tool-options'
 
 interface PanelToolOptionProps {
   option: UpaiToolOption
@@ -49,8 +49,8 @@ export function PanelToolOption(props: PanelToolOptionProps) {
   const min = option.min ?? 0
   const max = option.max ?? 100
   const step = option.step ?? 1
-  const fallback = typeof option.default === 'number' ? option.default : min
-  const current = typeof value === 'number' ? value : fallback
+  const fallback = optionNumber(option.default) ?? min
+  const current = optionNumber(value) ?? fallback
 
   const handleNumber = (next: number) => {
     props.onChange(option.name, next)
