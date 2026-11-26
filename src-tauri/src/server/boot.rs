@@ -1101,6 +1101,26 @@ mod tests {
     }
 
     #[test]
+    fn release_sidecar_never_inherits_secret_names() {
+        let inherited = env_pairs(&[
+            ("OPENROUTER_API_KEY", "sk-or-v1-key"),
+            ("OPENROUTER_MANAGEMENT_KEY", "sk-or-v1-management"),
+            ("R2_ACCOUNT_ID", "account"),
+            ("R2_ACCESS_KEY_ID", "access"),
+            ("R2_SECRET_ACCESS_KEY", "secret"),
+            ("R2_BUCKET", "bucket"),
+            ("PATH", "/usr/bin"),
+        ]);
+
+        let names: Vec<String> = sidecar_env(inherited, env_pairs(&[]), true)
+            .into_iter()
+            .filter_map(|(name, _)| name.into_string().ok())
+            .collect();
+
+        assert_eq!(names, vec!["PATH".to_string()]);
+    }
+
+    #[test]
     fn ffmpeg_sidecar_sits_next_to_the_app_binary() {
         let expected = if cfg!(windows) {
             "unplatform-ai-ffmpeg.exe"
