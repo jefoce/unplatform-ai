@@ -3,7 +3,7 @@
 import { type DragEvent, type RefObject, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { readMediaDrag } from '@/core/media/drag-payload'
+import { currentMediaDragPayload, readMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { toastError } from '@/lib/notify'
 
@@ -96,11 +96,10 @@ export function useStageDrop(params: StageDropParams): StageDropState {
   const [ghost, setGhost] = useState<GhostRect | null>(null)
 
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
-    allowMediaDrop(event)
-
+    const isMedia = allowMediaDrop(event)
     const area = areaRef.current
 
-    if (isNil(area) || isNil(box) || isNil(readMediaDrag(event.dataTransfer))) {
+    if (!isMedia || isNil(area) || isNil(box) || isNil(currentMediaDragPayload())) {
       return
     }
 
