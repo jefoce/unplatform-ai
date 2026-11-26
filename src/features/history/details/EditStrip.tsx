@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button'
 
 import { DeleteConfirm } from '../actions/DeleteConfirm'
 import { EditStripList } from './EditStripList'
+import { EditStripPending } from './EditStripPending'
 import { useEditStack } from './use-edit-stack'
 import { useEditStripActions } from './use-edit-strip-actions'
 
@@ -38,7 +39,11 @@ export function EditStrip(props: EditStripProps) {
   const runs = activeToolRunsFor(recordId)
 
   if (isNil(stack)) {
-    return null
+    if (runs.length === 0) {
+      return null
+    }
+
+    return <EditStripPending runs={runs} onCancel={cancelToolRun} />
   }
 
   if (stack.versions.length < 2 && runs.length === 0) {
