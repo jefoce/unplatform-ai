@@ -238,15 +238,15 @@ Rejected candidates:
 
 | Variable | Purpose |
 |---|---|
-| `OPENROUTER_API_KEY` | Required for real generation |
-| `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill |
+| `OPENROUTER_API_KEY` | Required for real generation. Dev and browser server only. |
+| `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only. |
 | `OPENROUTER_MOCK` | `1` turns on the mock provider |
 | `CUSTOM_ENDPOINT_MOCK` | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network |
 | `STORAGE_ROOT` | Data folder, default `~/.unplatform-ai` |
-| `R2_ACCOUNT_ID` | Cloudflare account ID |
-| `R2_ACCESS_KEY_ID` | R2 token access key |
-| `R2_SECRET_ACCESS_KEY` | R2 token secret |
-| `R2_BUCKET` | Bucket name |
+| `R2_ACCOUNT_ID` | Cloudflare account ID. Dev and browser server only. |
+| `R2_ACCESS_KEY_ID` | R2 token access key. Dev and browser server only. |
+| `R2_SECRET_ACCESS_KEY` | R2 token secret. Dev and browser server only. |
+| `R2_BUCKET` | Bucket name. Dev and browser server only. |
 | `CUSTOM_ENDPOINT_TOKENS` | Custom endpoint auth tokens, stored as JSON |
 | `REMOTE_MOCK` | Local R2 mock, `1` or `fail` |
 | `REMOTE_MOCK_MBPS` | Mock upload speed |
@@ -278,7 +278,7 @@ Rejected candidates:
 | `SMOKE_STAGED` | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app |
 | `APP_ORIGIN` | Origin used by mock remote links |
 
-Env values override stored keys and are read-only in Settings.
+Env values override stored keys and are read-only in Settings. Release desktop builds read keys only from the system keychain, so env keys apply to the dev and browser server only.
 
 ## 9. Tests
 

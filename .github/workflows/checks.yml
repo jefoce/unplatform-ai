@@ -32,8 +32,8 @@ jobs:
           # checkout needs the sidecar and resource paths to exist.
           target=$(rustc -vV | sed -n 's/host: //p')
           mkdir -p src-tauri/binaries src-tauri/resources/licenses src-tauri/resources/server-archive
-          touch src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/ffmpeg-"$target"
-          chmod +x src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/ffmpeg-"$target"
+          touch src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/unplatform-ai-ffmpeg-"$target"
+          chmod +x src-tauri/binaries/unplatform-ai-server-"$target" src-tauri/binaries/unplatform-ai-ffmpeg-"$target"
           touch src-tauri/resources/THIRD_PARTY_NOTICES.md src-tauri/resources/LICENSE
       - name: Fetch cargo sources
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml
@@ -155,7 +155,7 @@ jobs:
           # checkout needs the sidecar and resource paths to exist.
           target=$(rustc -vV | sed -n 's/host: //p')
           mkdir -p src-tauri/binaries src-tauri/resources/licenses src-tauri/resources/server-archive
-          touch src-tauri/binaries/unplatform-ai-server-"$target".exe src-tauri/binaries/ffmpeg-"$target".exe
+          touch src-tauri/binaries/unplatform-ai-server-"$target".exe src-tauri/binaries/unplatform-ai-ffmpeg-"$target".exe
           touch src-tauri/resources/THIRD_PARTY_NOTICES.md src-tauri/resources/LICENSE
       - name: Fetch cargo sources
         run: cargo fetch --locked --manifest-path src-tauri/Cargo.toml

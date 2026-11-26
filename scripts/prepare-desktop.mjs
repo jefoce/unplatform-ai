@@ -1028,7 +1028,10 @@ async function copyFfmpeg(platform, triple) {
   } catch {
     fail(`Missing ffmpeg binary: ${source}`)
   }
-  const target = path.join(BINARIES_DIR, `ffmpeg-${triple}${platform.windows ? '.exe' : ''}`)
+  const target = path.join(
+    BINARIES_DIR,
+    `unplatform-ai-ffmpeg-${triple}${platform.windows ? '.exe' : ''}`,
+  )
   const license = await stageSidecar({
     source,
     target,
@@ -1051,7 +1054,10 @@ async function preparedTarget(triple, serverBinary, platform) {
   const marker = await fs.readFile(PREPARED_TARGET, 'utf8').catch(() => '')
   if (marker.trim() !== triple) return false
 
-  const ffmpeg = path.join(BINARIES_DIR, `ffmpeg-${triple}${platform.windows ? '.exe' : ''}`)
+  const ffmpeg = path.join(
+    BINARIES_DIR,
+    `unplatform-ai-ffmpeg-${triple}${platform.windows ? '.exe' : ''}`,
+  )
   const files = [
     serverBinary,
     ffmpeg,
@@ -1087,7 +1093,10 @@ async function main() {
     `unplatform-ai-server-${triple}${platform.windows ? '.exe' : ''}`,
   )
 
-  const ffmpegTarget = path.join(BINARIES_DIR, `ffmpeg-${triple}${platform.windows ? '.exe' : ''}`)
+  const ffmpegTarget = path.join(
+    BINARIES_DIR,
+    `unplatform-ai-ffmpeg-${triple}${platform.windows ? '.exe' : ''}`,
+  )
   if (await preparedTarget(triple, serverBinary, platform).catch(() => false)) {
     const license = verifyFfmpeg(ffmpegTarget, false)
     console.log(

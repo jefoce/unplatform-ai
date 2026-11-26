@@ -28,6 +28,7 @@ use tauri::{
     WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+#[cfg(target_os = "macos")]
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_shell::{process::CommandEvent, ShellExt};
 #[cfg(target_os = "linux")]
@@ -299,13 +300,21 @@ fn create_window(
     enable_linux_gpu(&window);
     let handle = window.clone();
     window.on_window_event(move |event| match event {
-        // Closing hides the window on every platform, so an exit the user cancels still has a window.
+        // macOS hides the window so Reopen restores it. Windows and Linux close quits.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            let _ = handle.hide();
-            if !settings::load().close_hint_shown {
-                notify_close_hint(handle.app_handle());
-                let _ = settings::update(|current| current.close_hint_shown = true);
+            #[cfg(target_os = "macos")]
+            {
+                let _ = handle.hide();
+                if !settings::load().close_hint_shown {
+                    notify_close_hint(handle.app_handle());
+                    let _ = settings::update(|current| current.close_hint_shown = true);
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                // ExitRequested runs the work guard before the sidecar stops.
+                handle.app_handle().exit(0);
             }
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
@@ -427,8 +436,9 @@ fn enable_linux_gpu(window: &WebviewWindow<Wry>) {
 }
 
 /// Env names a release sidecar inherits from the desktop process. Everything else stays behind.
-const INHERITED_ENV_NAMES: [&str; 12] = [
+const INHERITED_ENV_NAMES: &[&str] = &[
     "PATH",
+    "PATHEXT",
     "HOME",
     "USERPROFILE",
     "TMPDIR",
@@ -441,6 +451,17 @@ const INHERITED_ENV_NAMES: [&str; 12] = [
     "APPDATA",
     "LOCALAPPDATA",
 ];
+
+/// Windows env names are case-insensitive, so allow `Path` and friends there.
+fn env_name_allowed(name: &str, is_windows: bool) -> bool {
+    INHERITED_ENV_NAMES.iter().any(|allowed| {
+        if is_windows {
+            allowed.eq_ignore_ascii_case(name)
+        } else {
+            *allowed == name
+        }
+    })
+}
 
 /// Builds the sidecar env. A release build inherits only allowlisted names, so secrets,
 /// node hooks and mock switches never reach it. An explicit value wins over an inherited one.
@@ -456,7 +477,7 @@ fn sidecar_env(
             if explicit.iter().any(|(key, _)| key == name) {
                 return false;
             }
-            let allowed = INHERITED_ENV_NAMES.contains(&name.to_str().unwrap_or_default());
+            let allowed = env_name_allowed(name.to_str().unwrap_or_default(), cfg!(windows));
 
             !is_release || allowed
         })
@@ -933,8 +954,8 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 #[cfg(test)]
 mod tests {
     use super::{
-        clamp_bounds, extract_failure, free_port, is_ours, next_port, session_url, sidecar_env,
-        stage_runtime, Health, LockInfo, MonitorRect,
+        clamp_bounds, env_name_allowed, extract_failure, ffmpeg_sidecar, free_port, is_ours,
+        next_port, session_url, sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
@@ -1077,6 +1098,48 @@ mod tests {
         let envs = sidecar_env(inherited, env_pairs(&[]), false);
 
         assert_eq!(envs.len(), 3);
+    }
+
+    #[test]
+    fn release_sidecar_never_inherits_secret_names() {
+        let inherited = env_pairs(&[
+            ("OPENROUTER_API_KEY", "sk-or-v1-key"),
+            ("OPENROUTER_MANAGEMENT_KEY", "sk-or-v1-management"),
+            ("R2_ACCOUNT_ID", "account"),
+            ("R2_ACCESS_KEY_ID", "access"),
+            ("R2_SECRET_ACCESS_KEY", "secret"),
+            ("R2_BUCKET", "bucket"),
+            ("PATH", "/usr/bin"),
+        ]);
+
+        let names: Vec<String> = sidecar_env(inherited, env_pairs(&[]), true)
+            .into_iter()
+            .filter_map(|(name, _)| name.into_string().ok())
+            .collect();
+
+        assert_eq!(names, vec!["PATH".to_string()]);
+    }
+
+    #[test]
+    fn ffmpeg_sidecar_sits_next_to_the_app_binary() {
+        let expected = if cfg!(windows) {
+            "unplatform-ai-ffmpeg.exe"
+        } else {
+            "unplatform-ai-ffmpeg"
+        };
+
+        assert_eq!(
+            ffmpeg_sidecar(Path::new("/app")),
+            Path::new("/app").join(expected)
+        );
+    }
+
+    #[test]
+    fn windows_env_names_match_ignoring_case() {
+        assert!(env_name_allowed("Path", true));
+        assert!(env_name_allowed("PATHEXT", true));
+        assert!(env_name_allowed("systemroot", true));
+        assert!(!env_name_allowed("Path", false));
     }
 
     #[test]
@@ -1430,17 +1493,13 @@ mod tests {
 }
 
 /// One-time hint: the close button hides the window, it does not quit.
+#[cfg(target_os = "macos")]
 fn notify_close_hint(app: &AppHandle<Wry>) {
-    let body = if cfg!(target_os = "macos") {
-        "Videos keep generating and download in the background. Quit from the menu or with Cmd+Q."
-    } else {
-        "Videos keep generating and download in the background. Open the app again to get back."
-    };
     let _ = app
         .notification()
         .builder()
         .title("Unplatform AI is still running")
-        .body(body)
+        .body("Videos keep generating and download in the background. Quit from the menu or with Cmd+Q.")
         .show();
 }
 
@@ -1449,11 +1508,17 @@ fn ffmpeg_path() -> Result<PathBuf, String> {
     let dir = exe
         .parent()
         .ok_or_else(|| "The app binary has no parent directory".to_string())?;
-    let path = dir.join("ffmpeg");
-    #[cfg(windows)]
-    let path = path.with_extension("exe");
+    let path = ffmpeg_sidecar(dir);
     if !path.exists() {
         return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
     }
     Ok(path)
+}
+
+/// Resolves the ffmpeg sidecar next to the app binary.
+fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
+    let path = dir.join("unplatform-ai-ffmpeg");
+    #[cfg(windows)]
+    let path = path.with_extension("exe");
+    path
 }
