@@ -14,11 +14,16 @@ pnpm typecheck && pnpm lint && pnpm deps && pnpm format:check && pnpm knip && pn
 
 ## In the opencode sandbox
 
-Agents run shell commands in a macOS sandbox. Three things work differently there:
+Agents run shell commands in a macOS sandbox. These things work differently there:
 
 - `pnpm desktop:build` stops at the DMG step (`hdiutil` cannot run in the sandbox). Build the app with `pnpm tauri build --bundles app`, then pack it with the `dmg_pack` tool. That DMG is plain UDZO, not the styled ULMO release image, so its size is not comparable to `scripts/size-baseline.json`. Report the release DMG and `pnpm size:report` as not verified.
 - Chrome cannot start in the sandbox. Run e2e against the harness Chrome: `E2E_CDP_PORT=9222 node tests/e2e/run.mjs ...`.
 - Temp files go to `$TMPDIR`, never into the repo or `~/.cache`.
+- Never install dependencies. The sandbox can't write some package files (`lib0` ships a `.vscode` folder), so an install fails halfway and leaves `node_modules` half rewritten. In November 2026 every `pnpm <script>` reinstalled 720 packages before running, filling swap and SSD writes for minutes per command. If `node_modules` looks wrong or `ls node_modules | grep pacquet-stage` prints anything, stop and ask the user to run `pnpm install --frozen-lockfile` outside the sandbox.
+- `pnpm-workspace.yaml` sets `verifyDepsBeforeRun: false`, so scripts never install first. Keep it. Don't use `corepack pnpm`.
+- One heavy command at a time per agent: `pnpm test`, `pnpm build`, `tsc`, `tauri build`, `pnpm smoke`, `pnpm engines:smoke` and e2e never run in parallel tool calls. In parallel rounds, run vitest with `--maxWorkers=2`, and run e2e only through `scripts/e2e-serial.mjs`.
+- `pnpm engines:smoke` loads every built-in model and peaks near 12 GB. Run it alone, never next to a build or a test run.
+- The machine also holds a 48 GB RAM disk and sometimes a local model server. If a command runs much longer than usual, stop it and report it instead of retrying.
 
 ## Git
 
