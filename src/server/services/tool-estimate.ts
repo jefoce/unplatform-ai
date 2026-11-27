@@ -26,7 +26,7 @@ function pricingOf(endpoint: CustomEndpoint | null) {
  * Price resolved from the endpoint, never from the request body.
  */
 export async function toolEstimate(binding: ToolBinding | undefined): Promise<number> {
-  if (isNil(binding) || isNil(binding.endpointId)) {
+  if (isNil(binding) || binding.provider !== 'custom' || isNil(binding.endpointId)) {
     return 0
   }
 
