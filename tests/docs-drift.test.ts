@@ -56,6 +56,7 @@ const INTERNAL = new Set([
   'CHROME_PATH',
   'E2E_CHROME_MAJOR',
   'E2E_CDP_PORT',
+  'E2E_FAST',
   'E2E_KEEP_TMP',
   'E2E_LOCK_DIR',
   'E2E_RECORD',

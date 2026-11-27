@@ -272,8 +272,9 @@ Rejected candidates:
 | `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
 | `E2E_MASK_SHOT`             | `1` writes the mask editor screenshots during the mask-mode e2e run                                                                    |
 | `E2E`                       | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs                                                       |
+| `E2E_FAST`                  | `1` uses the fast timings. The harness sets it by default, and they apply only with `OPENROUTER_MOCK` and `E2E`                        |
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
-| `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` keeps one shard per width             |
+| `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                      |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
 | `UNPLATFORM_ENGINES_OUT`    | Output directory for `pnpm engines:smoke`, default `$TMPDIR/unplatform-engines-smoke`                                                  |
 | `UNPLATFORM_MODELS_DIR`     | Models root for `pnpm engines:smoke`, used to run against a reduced set                                                                |
@@ -307,7 +308,13 @@ pnpm vitest
 
 In the opencode sandbox the `ffmpeg-static` postinstall download is blocked, so media tests need a system binary: `FFMPEG_PATH=/opt/homebrew/bin/ffmpeg pnpm vitest run`. If the `prettier` bin cannot spawn, run it through node: `node node_modules/prettier/bin/prettier.cjs --check .`.
 
-`pnpm e2e` runs `scripts/e2e-serial.mjs`, the only e2e entry point. The wrapper holds the cross-worktree lock, refreshes it while the child runs, and passes every argument to `tests/e2e/run.mjs`.
+`pnpm e2e` runs `scripts/e2e-serial.mjs`, the only e2e entry point. The wrapper holds the single cross-worktree lock (`E2E_LOCK_DIR`, default `$TMPDIR`), refreshes it while the child runs, and passes every argument to `tests/e2e/run.mjs`.
+
+`tests/e2e/run.mjs` builds once, then runs every selected width at once. `E2E_SHARDS` sets the file groups per width, default `3`, and `1` disables sharding. Each shard starts its own server and page. The shard plan reads `tests/e2e/.timings.json`, which is git-ignored and rewritten on every run with the last per-case duration.
+
+`E2E_FAST` is `1` in the harness by default. The fast timings apply only when `E2E` and `OPENROUTER_MOCK` are both `1`, and `NEXT_PUBLIC_E2E_FAST` inlines them into the client bundle. Release builds never set it.
+
+Each case file exports `widths`, default `[1440]`. Cases that check layout, glass, controls, landmarks or other visual output add `2560`. `--width` picks the widths to run, `--changed` keeps only the case files whose globs match the paths in `git diff --name-only HEAD`, and `--list` prints the selected cases with their widths and globs without running them. CI runs one job per width and sets `E2E_SHARDS: 1`, because the width matrix already runs the shards.
 
 `tests/e2e/cases/landmarks.mjs` pins the box of each `data-landmark` element. After an intentional toolbar change, record the fixture again at every width: `E2E_RECORD=1 E2E_CDP_PORT=9222 node scripts/e2e-serial.mjs --case=landmarks --width=1280,1440,1728,2560`. Commit the updated `tests/fixtures/landmarks.json`.
 

@@ -8,6 +8,7 @@ Rules for coding agents working in this repo. Setup, scripts and how-tos are in 
 pnpm typecheck && pnpm lint && pnpm deps && pnpm format:check && pnpm knip && pnpm test && pnpm build
 ```
 
+- Item checks use `pnpm e2e --changed`. Merge checks and the final HEAD use the full suite.
 - Also run `pnpm desktop:build` and `pnpm smoke` when touching `src-tauri`, `scripts/`, `next.config.ts` or anything the sidecar loads.
 - Before reporting that a UI change works or that a UI bug exists: `rm -rf .next`, check in `pnpm dev`, and rebuild the desktop bundle for desktop checks. A stale cache already caused one false bug report.
 - Report what was verified and what was not. Measured numbers say "measured", guesses say "estimate".
@@ -22,6 +23,7 @@ Agents run shell commands in a macOS sandbox. These things work differently ther
 - Never install dependencies. The sandbox can't write some package files (`lib0` ships a `.vscode` folder), so an install fails halfway and leaves `node_modules` half rewritten. In November 2026 every `pnpm <script>` reinstalled 720 packages before running, filling swap and SSD writes for minutes per command. If `node_modules` looks wrong or `ls node_modules | grep pacquet-stage` prints anything, stop and ask the user to run `pnpm install --frozen-lockfile` outside the sandbox.
 - `pnpm-workspace.yaml` sets `verifyDepsBeforeRun: false`, so scripts never install first. Keep it. Don't use `corepack pnpm`.
 - One heavy command at a time per agent: `pnpm test`, `pnpm build`, `tsc`, `tauri build`, `pnpm smoke`, `pnpm engines:smoke` and e2e never run in parallel tool calls. In parallel rounds, run vitest with `--maxWorkers=2`, and run e2e only through `scripts/e2e-serial.mjs`.
+- `E2E_SHARDS` sets the file groups per e2e width, default `3`, `1` disables sharding. `pnpm e2e` holds the single cross-worktree lock, so never run two `pnpm` or `vitest` commands at once.
 - `pnpm engines:smoke` loads every built-in model and peaks near 12 GB. Run it alone, never next to a build or a test run.
 - The machine also holds a 48 GB RAM disk and sometimes a local model server. If a command runs much longer than usual, stop it and report it instead of retrying.
 
