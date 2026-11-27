@@ -1,0 +1,86 @@
+'use client'
+
+import { isNil, uniq } from 'lodash-es'
+import useSWR from 'swr'
+
+import type { ImageListResult } from '@/core/api/image'
+import type { ModelInstallView } from '@/core/models/model-types'
+import { isRecordSource } from '@/core/schemas/tool-record'
+import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
+import { type ToolRunView, toolRunViewsFor } from '@/features/tools/tool-run-status'
+import { fetchActiveImages } from '@/lib/api/images'
+import { ACTIVE_IMAGES_KEY } from '@/lib/api/swr-keys'
+import { useNow } from '@/lib/use-now'
+
+import type { JobEntry, ToolJobSource } from './job-types'
+import { buildJobEntries } from './jobs-model'
+import { useHistoryFeed } from './use-history'
+
+function toolSource(view: ToolRunView): ToolJobSource | null {
+  const meta = runMeta.get(view.id)
+
+  if (isNil(meta) || !isRecordSource(meta.body.source)) {
+    return null
+  }
+
+  const entry = runEntries.get(view.id)
+
+  return {
+    view,
+    recordKind: meta.body.source.recordKind,
+    versionId: meta.body.fromVersionId,
+    createdAt: entry?.record?.createdAt ?? '',
+    updatedAt: entry?.record?.updatedAt ?? null,
+  }
+}
+
+function toolSources(): ToolJobSource[] {
+  const recordIds = uniq(
+    [...runMeta.values()].map((meta) => {
+      return meta.recordId
+    }),
+  )
+
+  return recordIds.flatMap((recordId) => {
+    return toolRunViewsFor(recordId).flatMap((view) => {
+      const source = toolSource(view)
+
+      if (isNil(source)) {
+        return []
+      }
+
+      return [source]
+    })
+  })
+}
+
+/**
+ * Every generation, tool run and model download the jobs popover shows.
+ * Reads caches that already poll, and adds no timer of its own.
+ */
+export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
+  const { records } = useHistoryFeed()
+  const now = useNow(true)
+
+  useToolRunStore((state) => {
+    return state.version
+  })
+
+  const { data } = useSWR<ImageListResult>(ACTIVE_IMAGES_KEY, fetchActiveImages, {
+    revalidateOnFocus: false,
+    revalidateOnMount: false,
+    revalidateIfStale: false,
+    refreshInterval: 0,
+    keepPreviousData: true,
+  })
+
+  return buildJobEntries({
+    sources: {
+      videoRecords: records,
+      imageRecords: data?.items ?? [],
+      toolRuns: toolSources(),
+      downloads,
+    },
+    now,
+  })
+}

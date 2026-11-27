@@ -1,0 +1,99 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
+import { useModelDownload } from '@/features/models/use-model-download'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { openToolPanel } from '@/features/tools/open-tool-panel'
+import { cancelToolRun } from '@/features/tools/tool-run-status'
+import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
+
+import { cancelImageGrace } from '../actions/image-actions'
+import { stopInComfyUI } from '../actions/record-menu-actions'
+import { type JobEntry } from './job-types'
+import { JobsPopover } from './JobsPopover'
+import { JobsTrigger } from './JobsTrigger'
+import { useJobs } from './use-jobs'
+
+function openJob(entry: JobEntry): void {
+  const target = entry.target
+
+  if (isNil(target)) {
+    return
+  }
+
+  if (target.kind === 'history') {
+    useHistoryViewerStore.getState().openRecord({ id: target.itemId, kind: target.recordKind })
+
+    return
+  }
+
+  openToolPanel({
+    itemId: target.itemId,
+    kind: target.recordKind,
+    recordId: target.recordId,
+    versionId: target.versionId,
+    tool: target.toolKind,
+  })
+}
+
+/**
+ * Jobs button and popover for the video toolbar.
+ * Reads running and recent work across both feeds, tools and model downloads.
+ */
+export function JobsButton() {
+  const downloads = useModelDownload()
+  const entries = useJobs(downloads.models)
+
+  const hasActive = entries.some((entry) => {
+    return entry.group !== 'finished'
+  })
+
+  const handleCancel = (entry: JobEntry) => {
+    const cancel = entry.cancel
+
+    if (isNil(cancel)) {
+      return
+    }
+
+    if (cancel.kind === 'video') {
+      if (cancel.mode === 'custom') {
+        void stopInComfyUI(cancel.record)
+      } else {
+        void cancelGeneration(cancel.recordId)
+      }
+
+      return
+    }
+
+    if (cancel.kind === 'image') {
+      void cancelImageGrace(cancel.recordId)
+
+      return
+    }
+
+    if (cancel.kind === 'tool') {
+      cancelToolRun(cancel.runId)
+
+      return
+    }
+
+    void downloads.cancel(cancel.modelId)
+  }
+
+  if (entries.length === 0) {
+    return null
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <JobsTrigger count={entries.length} hasActive={hasActive} />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80">
+        <JobsPopover entries={entries} onOpen={openJob} onCancel={handleCancel} />
+      </PopoverContent>
+    </Popover>
+  )
+}

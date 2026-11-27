@@ -1,0 +1,293 @@
+import { groupBy, isEmpty, isNil, orderBy } from 'lodash-es'
+
+import type { ModelInstallView } from '@/core/models/model-types'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ImageRecord } from '@/core/schemas/image-record'
+import { imageItems, videoItem } from '@/lib/feed/output-items'
+
+import { isCustomActiveRecord, isGraceRecord } from '../status/status-tone'
+import {
+  imageGroup,
+  imageStatusText,
+  toolGroup,
+  toolStatusText,
+  videoGroup,
+  videoStatusText,
+} from './job-status'
+import type {
+  HistoryJobTarget,
+  JobCancel,
+  JobEntry,
+  JobSources,
+  ToolJobSource,
+  ToolJobTarget,
+} from './job-types'
+
+/**
+ * Finished jobs stay in the popover for this long.
+ */
+const RECENT_FINISHED_MS = 10 * 60 * 1000
+
+interface BuildJobEntriesParams {
+  sources: JobSources
+  now: number
+}
+
+interface ThumbForParams {
+  recordId: string
+  videoRecords: GenerationRecord[]
+  imageRecords: ImageRecord[]
+}
+
+function videoProgress(record: GenerationRecord): number | null {
+  const progress = record.progress?.percent
+
+  if (!isNil(progress)) {
+    return progress
+  }
+
+  if (record.submit?.stage !== 'uploading') {
+    return null
+  }
+
+  return record.submit.progress ?? null
+}
+
+function imageProgress(record: ImageRecord): number | null {
+  if (record.submit?.stage !== 'uploading') {
+    return null
+  }
+
+  return record.submit.progress ?? null
+}
+
+function videoCancel(record: GenerationRecord): JobCancel | null {
+  if (isGraceRecord(record)) {
+    return { kind: 'video', recordId: record.id, record, mode: 'grace' }
+  }
+
+  if (isCustomActiveRecord(record)) {
+    return { kind: 'video', recordId: record.id, record, mode: 'custom' }
+  }
+
+  return null
+}
+
+function videoEntry(record: GenerationRecord): JobEntry {
+  const rawThumb = videoItem(record).thumbSrc
+  let thumbSrc: string | null = null
+
+  if (!isEmpty(rawThumb)) {
+    thumbSrc = rawThumb
+  }
+
+  const cancel = videoCancel(record)
+  const target: HistoryJobTarget = { kind: 'history', itemId: record.id, recordKind: 'video' }
+
+  return {
+    id: `video:${record.id}`,
+    category: 'video',
+    group: videoGroup(record.status),
+    title: record.preset.title,
+    statusText: videoStatusText(record),
+    thumbSrc,
+    progress: videoProgress(record),
+    queuePosition: null,
+    createdAt: record.createdAt,
+    finishedAt: record.updatedAt,
+    target,
+    cancel,
+  }
+}
+
+function imageEntry(record: ImageRecord): JobEntry {
+  const [first] = imageItems(record)
+  let thumbSrc: string | null = null
+  let cancel: JobCancel | null = null
+
+  if (!isNil(first) && !isEmpty(first.thumbSrc)) {
+    thumbSrc = first.thumbSrc
+  }
+
+  if (record.status === 'submitting' && record.submit?.stage === 'grace') {
+    cancel = { kind: 'image', recordId: record.id }
+  }
+
+  const target: HistoryJobTarget = {
+    kind: 'history',
+    itemId: first?.id ?? record.id,
+    recordKind: 'image',
+  }
+
+  return {
+    id: `image:${record.id}`,
+    category: 'image',
+    group: imageGroup(record.status),
+    title: record.preset.title,
+    statusText: imageStatusText(record.status),
+    thumbSrc,
+    progress: imageProgress(record),
+    queuePosition: null,
+    createdAt: record.createdAt,
+    finishedAt: record.updatedAt,
+    target,
+    cancel,
+  }
+}
+
+function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry {
+  const { view, recordKind, versionId, createdAt, updatedAt } = source
+  let cancel: JobCancel | null = null
+
+  if (view.canCancel) {
+    cancel = { kind: 'tool', runId: view.id }
+  }
+
+  const target: ToolJobTarget = {
+    kind: 'tool',
+    itemId: view.itemId,
+    recordId: view.recordId,
+    recordKind,
+    toolKind: view.kind,
+    versionId,
+  }
+
+  return {
+    id: `tool:${view.id}`,
+    category: 'tools',
+    group: toolGroup(view.status, view.isDone),
+    title: view.label,
+    statusText: toolStatusText(view),
+    thumbSrc,
+    progress: view.progress,
+    queuePosition: null,
+    createdAt,
+    finishedAt: updatedAt,
+    target,
+    cancel,
+  }
+}
+
+function downloadEntry(model: ModelInstallView): JobEntry {
+  let progress: number | null = null
+  let statusText = 'Downloading'
+
+  if (model.totalBytes > 0) {
+    progress = (model.bytesOnDisk / model.totalBytes) * 100
+  }
+
+  if (model.state === 'verifying') {
+    statusText = 'Verifying'
+  }
+
+  return {
+    id: `download:${model.id}`,
+    category: 'downloads',
+    group: 'running',
+    title: model.title,
+    statusText,
+    thumbSrc: null,
+    progress,
+    queuePosition: null,
+    createdAt: '',
+    finishedAt: null,
+    target: null,
+    cancel: { kind: 'download', modelId: model.id },
+  }
+}
+
+function isRecent(entry: JobEntry, now: number): boolean {
+  if (entry.group !== 'finished') {
+    return true
+  }
+
+  if (isNil(entry.finishedAt)) {
+    return false
+  }
+
+  const time = Date.parse(entry.finishedAt)
+
+  if (!Number.isFinite(time)) {
+    return false
+  }
+
+  return now - time <= RECENT_FINISHED_MS
+}
+
+function isActiveDownload(model: ModelInstallView): boolean {
+  return model.state === 'downloading' || model.state === 'verifying'
+}
+
+function thumbFor(params: ThumbForParams): string | null {
+  const { recordId, videoRecords, imageRecords } = params
+
+  const video = videoRecords.find((record) => {
+    return record.id === recordId
+  })
+
+  if (!isNil(video)) {
+    const src = videoItem(video).thumbSrc
+
+    if (isEmpty(src)) {
+      return null
+    }
+
+    return src
+  }
+
+  const image = imageRecords.find((record) => {
+    return record.id === recordId
+  })
+
+  if (isNil(image)) {
+    return null
+  }
+
+  return imageItems(image)[0]?.thumbSrc ?? null
+}
+
+function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
+  const waiting = entries.filter((entry) => {
+    return entry.group === 'waiting'
+  })
+
+  const positions = new Map<string, number>()
+
+  for (const list of Object.values(groupBy(waiting, 'category'))) {
+    const ordered = orderBy(list, ['createdAt'], ['asc'])
+
+    for (const [index, entry] of ordered.entries()) {
+      positions.set(entry.id, index + 1)
+    }
+  }
+
+  return entries.map((entry) => {
+    const position = positions.get(entry.id)
+
+    return { ...entry, queuePosition: position ?? null }
+  })
+}
+
+/**
+ * One grouped list of every generation, tool run and model download worth showing.
+ * Finished jobs drop out after ten minutes.
+ */
+export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
+  const { sources, now } = params
+  const { videoRecords, imageRecords, toolRuns, downloads } = sources
+
+  const entries = [
+    ...videoRecords.map(videoEntry),
+    ...imageRecords.map(imageEntry),
+    ...toolRuns.map((source) => {
+      const thumbSrc = thumbFor({ recordId: source.view.recordId, videoRecords, imageRecords })
+
+      return toolEntry(source, thumbSrc)
+    }),
+    ...downloads.filter(isActiveDownload).map(downloadEntry),
+  ].filter((entry) => {
+    return isRecent(entry, now)
+  })
+
+  return assignQueuePositions(entries)
+}
