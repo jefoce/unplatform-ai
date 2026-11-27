@@ -15,6 +15,7 @@ import { ImageInputSchema } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
 import { createDraftStore } from '@/lib/create-draft-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import {
   clampImageCount,
@@ -79,7 +80,7 @@ const INITIAL: ImageDraft = {
 /** Draft shared by the floating image prompt bar. */
 /* eslint-disable max-lines-per-function -- one draft store owns every image action */
 export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, ImageDraft>({
-  name: 'unplatform-ai:image-draft',
+  name: STORAGE_KEYS.imageDraft,
   version: 1,
   schema: ImageDraftSchema,
   migrate: migrateImageDraft,

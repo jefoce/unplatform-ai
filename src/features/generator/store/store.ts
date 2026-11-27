@@ -9,6 +9,7 @@ import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { FrameSlotsSchema, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { createDraftStore } from '@/lib/create-draft-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import { createGeneratorState } from './store-actions'
 import { inputFromState } from './store-draft'
@@ -57,7 +58,7 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
 }
 
 export const useGeneratorStore = createDraftStore<GeneratorState, z.infer<typeof DraftSchema>>({
-  name: 'unplatform-ai:draft',
+  name: STORAGE_KEYS.videoDraft,
   version: 3,
   schema: DraftSchema,
   create: createGeneratorState,

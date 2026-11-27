@@ -15,6 +15,7 @@ import { canonicalPrompt } from '@/lib/feed/output-items'
 import { truncate } from '@/lib/format'
 import { readLocal, writeLocal } from '@/lib/local-store'
 import { getPlatform } from '@/lib/platform'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import { useHistoryViewStore } from '../list/view-store'
 import { useCreditsAfterJob } from './use-credits-after-job'
@@ -26,7 +27,7 @@ interface JobNotificationParams {
   isLoading: boolean
 }
 
-const LAST_SEEN_KEY = 'unplatform-ai:lastSeenAt'
+const LAST_SEEN_KEY = STORAGE_KEYS.lastSeenAt
 const LAST_SEEN_VALUE = z.string()
 const SUMMARY_STATUSES: JobStatus[] = ['completed', 'expired', 'failed']
 const IMAGE_READY_STATUSES: ImageRecordStatus[] = ['completed', 'partial']

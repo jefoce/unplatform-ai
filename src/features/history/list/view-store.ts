@@ -8,6 +8,7 @@ import { DEFAULT_FILTERS, FILTER_PARAMS } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { AUDIO_FILTERS, HISTORY_MODES, type HistoryFilters, STATUS_FILTERS } from '@/core/types'
 import { createViewStore } from '@/lib/create-view-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 export const HISTORY_VIEWS = ['list', 'grid', 'masonry'] as const
 
@@ -82,7 +83,7 @@ export function countActiveFilters(filters: HistoryFilters): number {
 }
 
 export const useHistoryViewStore = createViewStore<HistoryFilters, HistoryView>({
-  name: 'unplatform-ai:view',
+  name: STORAGE_KEYS.historyView,
   version: 1,
   views: HISTORY_VIEWS,
   initialView: 'list',

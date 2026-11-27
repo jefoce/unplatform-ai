@@ -7,6 +7,7 @@ import { z } from 'zod'
 import type { PixelSize } from '@/core/media/geometry'
 import { RESTORE_KINDS } from '@/core/tools/restore'
 import { readLocal, writeLocal } from '@/lib/local-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
@@ -19,7 +20,7 @@ import { ToolPanelFooter } from './tool-panel-footer'
 import { useBuiltinModels } from './use-builtin-models'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
-const RESTORE_CHOICE_KEY = 'tool.restore.kind'
+const RESTORE_CHOICE_KEY = STORAGE_KEYS.restoreKind
 const RestoreChoiceSchema = z.enum(RESTORE_KINDS)
 const RESTORE_THUMB_PX = 64
 const RGBA_CHANNELS = 4

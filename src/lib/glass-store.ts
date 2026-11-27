@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 export const DEFAULT_GLASS_LEVEL: GlassLevel = 'full'
 
@@ -15,7 +16,7 @@ export const DEFAULT_GLASS_LEVEL: GlassLevel = 'full'
  */
 const SAFE_GLASS_LEVEL: GlassLevel = 'light'
 
-const STORAGE_KEY = 'glass-level'
+const STORAGE_KEY = STORAGE_KEYS.glassLevel
 
 const PersistedGlassSchema = z.object({
   level: z.enum(GLASS_LEVELS).optional(),
