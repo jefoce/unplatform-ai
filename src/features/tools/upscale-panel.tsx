@@ -39,6 +39,7 @@ export function UpscalePanel(props: ToolPanelProps) {
   } = useUpscalePanel({ item, versionId, onClose: props.onClose })
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handleRun)
+  const optionsKey = `${sourceId ?? ''}|${selectedScale}|${JSON.stringify(optionValues)}`
 
   return (
     <div
@@ -83,6 +84,7 @@ export function UpscalePanel(props: ToolPanelProps) {
         isPrimaryDisabled={isDisabled}
         isPrimaryLoading={isRunning}
         primaryDataAttr="data-upscale-run"
+        optionsKey={optionsKey}
         onCancel={handleCancel}
         onPrimary={handleRun}
       />

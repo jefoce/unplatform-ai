@@ -10,7 +10,6 @@ import { cancelTool } from '@/lib/api/tools'
 import {
   runEntries,
   runMeta,
-  startToolRun,
   type ToolRunEntry,
   type ToolRunMeta,
   useToolRunStore,
@@ -171,18 +170,4 @@ export function dismissToolRun(id: string): void {
   runEntries.delete(id)
   runMeta.delete(id)
   useToolRunStore.getState().bump()
-}
-
-/**
- * Cancels a failed run's record and posts the same body again.
- */
-export function retryToolRun(id: string): void {
-  const meta = runMeta.get(id)
-
-  if (isNil(meta)) {
-    return
-  }
-
-  dismissToolRun(id)
-  void startToolRun(meta.body)
 }

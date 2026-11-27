@@ -10,6 +10,7 @@ import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
 import { type SmoothMode, type SmoothModeInfo, SmoothModeRow } from './smooth-mode-row'
 import { ToolDownloadSection } from './tool-download-section'
+import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { ToolSourceRows } from './tool-source-rows'
 import { useToolPanelKeyDown } from './use-panel-keydown'
@@ -155,6 +156,7 @@ export function SmoothPanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel="Smooth"
         isPrimaryDisabled={isPrimaryDisabled}
+        optionsKey={toolOptionsKey([selectedKey, selectedMode, optionValues])}
         onCancel={props.onClose}
         onPrimary={handlePrimary}
       />
