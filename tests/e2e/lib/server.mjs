@@ -75,7 +75,7 @@ function startCommand() {
 
 /** One isolated app server on a free port with mock providers and a temp store. */
 export async function startServer(options = {}) {
-  const { browserMode = false, storageRoot: existingRoot } = options
+  const { browserMode = false, serverEnv = {}, storageRoot: existingRoot } = options
   await fs.mkdir(TEMP_BASE, { recursive: true })
 
   const storageRoot = existingRoot ?? (await fs.mkdtemp(path.join(TEMP_BASE, 'storage-')))
@@ -114,6 +114,7 @@ export async function startServer(options = {}) {
     SMOOTH_MOTION_MOCK: '1',
     CLEAN_UP_MOCK: '1',
     E2E: '1',
+    E2E_FAST: '1',
     NODE_ENV: 'production',
     FFMPEG_PATH: ffmpeg,
     NODE_OPTIONS: nodeOptions,
@@ -133,6 +134,15 @@ export async function startServer(options = {}) {
     )
     env.APP_TOKEN_FILE = sessionFile
     env.UPAI_DESKTOP = '1'
+  }
+
+  // A case overrides or deletes a default by name, with null removing it.
+  for (const [name, value] of Object.entries(serverEnv)) {
+    if (value === undefined || value === null) {
+      delete env[name]
+    } else {
+      env[name] = value
+    }
   }
 
   const { command, args } = startCommand()

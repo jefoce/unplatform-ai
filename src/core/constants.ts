@@ -1,4 +1,38 @@
-/** Active video generations. Image uses IMAGE_MAX_ACTIVE. */
+import { isNonEmptyString } from './guards'
+import type { Dict } from './utility-types'
+
+interface FastTimingParams {
+  name: string
+  normal: number
+  fast: number
+  env?: Dict<string | undefined>
+}
+
+/**
+ * Picks the normal or the e2e fast value for one timing constant.
+ * The fast value applies only with E2E, E2E_FAST and the mock on.
+ * E2E_<NAME>_MS overrides both behind the same gate.
+ */
+export function fastTiming(params: FastTimingParams): number {
+  const { name, normal, fast, env = process.env } = params
+  const isMockE2E = env.E2E === '1' && env.E2E_FAST === '1' && env.OPENROUTER_MOCK === '1'
+
+  if (!isMockE2E) {
+    return normal
+  }
+
+  const override = env[`E2E_${name}_MS`]
+
+  if (isNonEmptyString(override) && Number.isFinite(Number(override))) {
+    return Number(override)
+  }
+
+  return fast
+}
+
+/**
+ * Active video generations. Image uses IMAGE_MAX_ACTIVE.
+ */
 export const MAX_ACTIVE_JOBS = 4
 
 /** Active image generations, counted apart from video. */
@@ -23,7 +57,11 @@ export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
 /**
  * Progress poll interval for one running tool.
  */
-export const TOOL_RUN_POLL_MS = 750
+export const TOOL_RUN_POLL_MS = fastTiming({
+  name: 'TOOL_RUN_POLL',
+  normal: 750,
+  fast: 250,
+})
 
 /**
  * SAM 2.1 tiny takes a square 1024 px tensor.
@@ -225,7 +263,12 @@ export const IMAGE_OUTPUT_MAX_BYTES = 48 * 1024 * 1024
 /** Space kept for the JSON body and prompt around inline media. */
 export const REQUEST_RESERVE_MB = 1
 
-export const POLL_INTERVAL_MS = 8000
+export const POLL_INTERVAL_MS = fastTiming({
+  name: 'POLL_INTERVAL',
+  normal: 8000,
+  fast: 500,
+})
+
 export const POLL_PARALLEL = 3
 export const MAX_JOB_AGE_MIN = 360
 export const MAX_DOWNLOAD_RETRIES = 5
@@ -236,7 +279,12 @@ export const AUTOPLAY_DELAY_MS = 500
 
 export const HISTORY_PAGE_SIZE = 20
 export const HISTORY_MAX_PAGE_SIZE = 50
-export const HISTORY_POLL_MS = 4000
+
+export const HISTORY_POLL_MS = fastTiming({
+  name: 'HISTORY_POLL',
+  normal: 4000,
+  fast: 500,
+})
 
 /** Favorite ids kept so a slow poll cannot revert a recent pick. */
 export const MAX_FAVORITE_EPOCHS = 1000
@@ -360,8 +408,17 @@ export const THUMBS_TARGET_BYTES = 800 * 1024 ** 2
 /** A cache hit refreshes the file mtime at most once a day. */
 export const THUMB_TOUCH_MS = 86_400_000
 
-export const MOCK_QUEUE_MS = 3000
-export const MOCK_GENERATE_MS = 6000
+export const MOCK_QUEUE_MS = fastTiming({
+  name: 'MOCK_QUEUE',
+  normal: 3000,
+  fast: 300,
+})
+
+export const MOCK_GENERATE_MS = fastTiming({
+  name: 'MOCK_GENERATE',
+  normal: 6000,
+  fast: 700,
+})
 
 export const SEED_MAX = 2147483647
 
@@ -440,7 +497,12 @@ export const ENDPOINT_JOB_FAILURE_THRESHOLD = 3
 /** Cached server tests kept in memory, oldest insertion evicted first. */
 export const ENDPOINT_TEST_CACHE_LIMIT = 32
 
-export const SUBMIT_GRACE_MS = 10_000
+export const SUBMIT_GRACE_MS = fastTiming({
+  name: 'SUBMIT_GRACE',
+  normal: 10_000,
+  fast: 1_000,
+})
+
 export const SUBMIT_YIELD_MS = 50
 export const GRACE_STALE_MS = 60_000
 

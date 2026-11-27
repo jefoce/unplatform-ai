@@ -248,6 +248,17 @@ async function cleanupStorage(server) {
   await fs.rm(resolved, { recursive: true, force: true })
 }
 
+function isSameEnv(left, right) {
+  const names = Object.keys(left)
+
+  return (
+    names.length === Object.keys(right).length &&
+    names.every((name) => {
+      return left[name] === right[name]
+    })
+  )
+}
+
 /**
  * Runs one case and retries once after a transient timeout.
  */
@@ -282,7 +293,8 @@ async function runCase(entry, context) {
 async function runWidth(params) {
   const { width, height, rows, entries } = params
   console.log(`\n# width ${String(width)}`)
-  let server = await startServer()
+  let serverEnv = {}
+  let server = await startServer({ serverEnv })
   let browser = null
   let logIndex = 0
 
@@ -292,10 +304,14 @@ async function runWidth(params) {
     const context = makeContext({ browser, server, width, height })
 
     for (const entry of entries) {
-      if (entry.fresh === true) {
+      // A case with its own serverEnv gets a fresh server so the env applies.
+      const nextEnv = entry.serverEnv ?? {}
+
+      if (entry.fresh === true || !isSameEnv(nextEnv, serverEnv)) {
         await server.stop()
         await cleanupStorage(server)
-        server = await startServer()
+        serverEnv = nextEnv
+        server = await startServer({ serverEnv })
         context.setServer(server)
         logIndex = 0
       }
@@ -370,7 +386,7 @@ async function main() {
 
   const rows = []
 
-  // One build, one server per width. Cases marked fresh restart it from empty storage.
+  // One build, one server per width. Fresh cases and a changed serverEnv restart it empty.
   for (const width of runWidths) {
     const entries = widths.includes(width) ? cases : cases.filter(isLandmarkCase)
     await runWidth({ width, height, rows, entries })
