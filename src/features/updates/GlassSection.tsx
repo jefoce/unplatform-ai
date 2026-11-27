@@ -3,7 +3,7 @@
 import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
 import { isOneOf } from '@/core/guards'
 import { selectGlassLevel, useGlassStore } from '@/lib/glass-store'
-import { SegmentedTabs } from '@/ui/SegmentedTabs'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 
 const GLASS_LABELS = {
   full: 'Full',
@@ -39,7 +39,7 @@ export function GlassSection() {
   return (
     <div className="space-y-1">
       <p className="text-xs font-medium text-fg">Glass</p>
-      <SegmentedTabs options={options} value={level} onValueChange={handleGlassChange} size="sm" />
+      <SegmentedControl options={options} value={level} onChange={handleGlassChange} size="sm" />
     </div>
   )
 }

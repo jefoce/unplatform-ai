@@ -4,12 +4,12 @@ import { useSyncExternalStore } from 'react'
 
 import { isOneOf } from '@/core/guards'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
-import type { SegmentedTabOption } from '@/ui/SegmentedTab'
+import type { SegmentedOption } from '@/ui/segmented-control'
 
 export const WORKSPACE_TABS = ['video', 'image'] as const
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number]
 
-export const WORKSPACE_TAB_OPTIONS: SegmentedTabOption[] = [
+export const WORKSPACE_TAB_OPTIONS: SegmentedOption<WorkspaceTab>[] = [
   { value: 'video', label: 'Video' },
   { value: 'image', label: 'Image' },
 ]

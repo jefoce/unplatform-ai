@@ -20,7 +20,7 @@ export function ZoomSlider(props: ZoomSliderProps) {
   }
 
   return (
-    <div className="flex h-9 items-center gap-1.5 rounded-control glass-control px-2">
+    <div className="flex items-center gap-1.5 rounded-control glass-control px-2 py-0.5">
       <IconButton label="Reset zoom" onClick={handleReset}>
         <Minimize2 size={14} aria-hidden />
       </IconButton>
