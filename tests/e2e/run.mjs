@@ -340,12 +340,22 @@ async function closeOverlays(driver) {
 }
 
 async function clearResetKeys(driver) {
-  await driver.evaluate(
-    `${JSON.stringify(STORAGE_KEY_LIST)}.forEach((key) => localStorage.removeItem(key))`,
-  )
+  const removed = await driver.evaluate(`(() => {
+    let removed = 0
+    for (const key of ${JSON.stringify(STORAGE_KEY_LIST)}) {
+      if (localStorage.getItem(key) !== null) {
+        localStorage.removeItem(key)
+        removed += 1
+      }
+    }
+    return removed
+  })()`)
+
   await driver.evaluate(
     `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.settingsPrompted)}, 'true')`,
   )
+
+  return removed
 }
 
 /**
@@ -355,19 +365,28 @@ async function clearResetKeys(driver) {
 async function resetPage(params) {
   const { driver, server, seed, needsSeed, previousName } = params
   const url = resetUrl(server)
+  const reset = new URL(url)
+  const resetPath = `${reset.pathname}${reset.search}`
   const origin = await driver.evaluate('location.origin').catch(() => null)
+  const hasOverlay = await driver.evaluate(OVERLAY_PRESENT).catch(() => true)
+  const isSameOrigin = origin === reset.origin
 
   await driver.setSessionCookie(server.token)
 
   // Reach the shard origin before clearing, so the keys belong to this server.
-  if (origin !== new URL(server.baseUrl).origin) {
+  if (!isSameOrigin) {
     await driver.navigate(url)
   }
 
   await closeOverlays(driver)
-  await clearResetKeys(driver)
-  await driver.navigate(url)
-  await driver.waitFor(RESET_READY, RESET_WAIT_MS, 'the history feed reset')
+  const removedKeys = await clearResetKeys(driver)
+  const currentPath = await driver.evaluate('location.pathname + location.search').catch(() => null)
+  const isIdle = isSameOrigin && currentPath === resetPath && !hasOverlay && removedKeys === 0
+
+  if (!isIdle) {
+    await driver.navigate(url)
+    await driver.waitFor(RESET_READY, RESET_WAIT_MS, 'the history feed reset')
+  }
 
   if (!needsSeed) {
     return
@@ -464,11 +483,17 @@ async function runCase(params) {
         setTimeout(resolve, CASE_RETRY_MS)
       })
 
+      const resetStarted = Date.now()
+
       try {
         await reset()
       } catch (resetCaught) {
         error = resetCaught instanceof Error ? resetCaught.message : String(resetCaught)
         break
+      }
+
+      if (process.env.E2E_RESET_TIMING?.trim() === '1') {
+        console.log(`# reset ${entry.name} ${String(Date.now() - resetStarted)}ms`)
       }
     }
   }
@@ -539,14 +564,21 @@ async function runShard(params) {
         resetError = caught instanceof Error ? caught.message : String(caught)
       }
 
+      const resetMs = Date.now() - resetStarted
+
       if (process.env.E2E_RESET_TIMING?.trim() === '1') {
-        console.log(`# reset ${entry.name} ${String(Date.now() - resetStarted)}ms`)
+        console.log(`# reset ${entry.name} ${String(resetMs)}ms`)
       }
 
       const outcome =
         resetError === undefined
           ? await runCase({ entry, context, reset })
-          : { ms: Date.now() - resetStarted, error: resetError }
+          : { ms: resetMs, error: resetError }
+
+      if (resetError === undefined) {
+        outcome.ms += resetMs
+      }
+
       let error = outcome.error
 
       const blocked = outboundBlocked(server.logs.slice(logIndex))
