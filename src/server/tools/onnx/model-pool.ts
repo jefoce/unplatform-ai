@@ -26,7 +26,7 @@ interface ModelPoolEntry<TClient = InferClient> {
   client: TClient
   lastUsedAt: number
   estimatedMb: number
-  busy: boolean
+  holders: number
 }
 
 interface ModelPoolStats {
@@ -69,7 +69,7 @@ interface LoadedModel {
   client: unknown
   lastUsedAt: number
   estimatedMb: number
-  busy: boolean
+  holders: number
   exited: boolean
   idleTimer: NodeJS.Timeout | null
 }
@@ -99,7 +99,7 @@ async function loadModel(params: LoadParams, options: ModelPoolOptions): Promise
     client,
     lastUsedAt: Date.now(),
     estimatedMb: memory.estimatedMb,
-    busy: false,
+    holders: 0,
     exited: false,
     idleTimer: null,
   }
@@ -124,7 +124,7 @@ function poolStats(loaded: Map<string, LoadedModel>): ModelPoolStats {
   let childRssMb = 0
 
   for (const entry of loaded.values()) {
-    if (entry.busy) {
+    if (entry.holders > 0) {
       busy += 1
     }
 
@@ -182,7 +182,7 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     if (!isNil(existing)) {
       clearIdle(existing)
 
-      existing.busy = true
+      existing.holders += 1
       existing.lastUsedAt = Date.now()
 
       return existing as ModelPoolEntry<TClient>
@@ -215,7 +215,7 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
 
     const entry = await pending
 
-    entry.busy = true
+    entry.holders += 1
     entry.lastUsedAt = Date.now()
 
     return entry as ModelPoolEntry<TClient>
@@ -228,8 +228,12 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
       return
     }
 
-    entry.busy = false
+    entry.holders = Math.max(0, entry.holders - 1)
     entry.lastUsedAt = Date.now()
+
+    if (entry.holders > 0) {
+      return
+    }
 
     clearIdle(entry)
     void unloadAboveCap(loaded)
@@ -237,7 +241,7 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     const timer = setTimeout(() => {
       const current = loaded.get(modelId)
 
-      if (!isNil(current) && !current.busy) {
+      if (!isNil(current) && current.holders === 0) {
         void evict(current, loaded)
       }
     }, MODEL_POOL_IDLE_MS)

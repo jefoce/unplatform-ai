@@ -62,7 +62,7 @@ function oldestIdle<TEntry extends RoomEntry>(loaded: Map<string, TEntry>): TEnt
   let oldest: TEntry | null = null
 
   for (const entry of loaded.values()) {
-    if (entry.busy) {
+    if (entry.holders > 0) {
       continue
     }
 
