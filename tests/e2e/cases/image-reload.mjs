@@ -3,7 +3,6 @@ import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 const TILE_COUNT = 40
-const SETTLE_MS = 1_200
 
 function tileImages() {
   return `[...document.querySelectorAll('[aria-label="Open image details"] img')]`
@@ -39,7 +38,10 @@ async function waitForGrid(driver) {
     WAIT_MS,
     'a loaded tile image',
   )
-  await driver.waitForIdle(WAIT_MS)
+}
+
+function settleTiles(driver) {
+  return driver.evaluate(`window.__e2eReload.settle()`, WAIT_MS)
 }
 
 async function watchTiles(driver) {
@@ -49,7 +51,7 @@ async function watchTiles(driver) {
         .filter((img) => img.complete && img.naturalWidth > 0)
         .map((img) => img.getAttribute('src')),
     )
-    window.__e2eReload = { loaded, flips: 0 }
+    window.__e2eReload = { loaded, flips: 0, changes: 0 }
     const inspect = (node) => {
       if (!(node instanceof HTMLImageElement)) return
       const src = node.getAttribute('src')
@@ -59,6 +61,7 @@ async function watchTiles(driver) {
     }
     const observer = new MutationObserver((records) => {
       for (const record of records) {
+        window.__e2eReload.changes += 1
         if (record.type === 'attributes') inspect(record.target)
         for (const node of record.addedNodes) {
           if (node instanceof Element) {
@@ -72,7 +75,57 @@ async function watchTiles(driver) {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['style'],
+      attributeFilter: ['src', 'style'],
+    })
+    const tileImgs = () => ${tileImages()}
+    const isLoaded = (imgs) => {
+      return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth > 0)
+    }
+    window.__e2eReload.settle = () => new Promise((resolve, reject) => {
+      const deadline = Date.now() + ${String(WAIT_MS)}
+      const check = () => {
+        if (Date.now() > deadline) {
+          reject(new Error('Timed out waiting for the tile images to settle'))
+          return
+        }
+        if (!isLoaded(tileImgs())) {
+          requestAnimationFrame(check)
+          return
+        }
+        const changes = window.__e2eReload.changes
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (window.__e2eReload.changes === changes) {
+              resolve(true)
+              return
+            }
+            check()
+          })
+        })
+      }
+      check()
+    })
+    window.__e2eReload.nextResize = (targetWidth, targetHeight) => new Promise((resolve, reject) => {
+      const isAtTarget = () => {
+        return Math.abs(window.innerWidth - targetWidth) <= 1 && Math.abs(window.innerHeight - targetHeight) <= 1
+      }
+      const settle = () => {
+        window.__e2eReload.settle().then(resolve, reject)
+      }
+      if (isAtTarget()) {
+        settle()
+        return
+      }
+      const onResize = () => {
+        window.removeEventListener('resize', onResize)
+        clearTimeout(timer)
+        settle()
+      }
+      const timer = setTimeout(() => {
+        window.removeEventListener('resize', onResize)
+        reject(new Error('Timed out waiting for a resize'))
+      }, ${String(WAIT_MS)})
+      window.addEventListener('resize', onResize)
     })
     return Array.from(window.__e2eReload.loaded)
   })()`)
@@ -100,6 +153,7 @@ async function resizeStillOnThumbs(context) {
   await waitForGrid(driver)
 
   const loadedSrcs = await watchTiles(driver)
+  await settleTiles(driver)
   const thumbRequests = new Map()
   const cachedRequests = new Set()
   const offStart = driver.on('Network.requestWillBeSent', (event) => {
@@ -124,22 +178,34 @@ async function resizeStillOnThumbs(context) {
   }
 
   try {
+    const settledDown = driver.evaluate(
+      `window.__e2eReload.nextResize(${String(width)}, ${String(height - 160)})`,
+      WAIT_MS,
+    )
     await driver.setViewport(width, height - 160)
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    await settledDown
     const flipsDown = await flipCount(driver)
     const requestsDown = newRequests()
 
     thumbRequests.clear()
     cachedRequests.clear()
     await resetWatch(driver)
+    const settledNarrower = driver.evaluate(
+      `window.__e2eReload.nextResize(${String(width - 200)}, ${String(height - 160)})`,
+      WAIT_MS,
+    )
     await driver.setViewport(width - 200, height - 160)
-    await driver.waitForIdle(WAIT_MS)
+    await settledNarrower
 
     thumbRequests.clear()
     cachedRequests.clear()
     await resetWatch(driver)
+    const settledBack = driver.evaluate(
+      `window.__e2eReload.nextResize(${String(width)}, ${String(height)})`,
+      WAIT_MS,
+    )
     await driver.setViewport(width, height)
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    await settledBack
     const flipsBack = await flipCount(driver)
     const requestsBack = newRequests()
 
