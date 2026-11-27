@@ -54,12 +54,12 @@ async function spentLocally(): Promise<LocalSpend> {
 }
 
 /**
- * A finished custom run that has a price worth adding to local spend.
+ * A custom run that reported a charge, or a finished one with an estimate.
  */
 function isPricedCustomTool(tool: ToolRecord): boolean {
-  if (tool.engine !== 'custom' || tool.status !== 'completed') {
+  if (tool.engine !== 'custom') {
     return false
   }
 
-  return tool.cost.estimatedUsd > 0 || !isNil(tool.cost.actualUsd)
+  return !isNil(tool.cost.actualUsd) || (tool.status === 'completed' && tool.cost.estimatedUsd > 0)
 }
