@@ -11,6 +11,7 @@ import {
   stopBrowser,
   TEMP_BASE,
 } from './lib/cdp.mjs'
+import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
 import {
@@ -172,8 +173,23 @@ async function loadCases() {
   return cases
 }
 
-function gitChangedPaths() {
-  const output = execFileSync('git', ['diff', '--name-only', 'HEAD'], {
+function gitOutput(args) {
+  try {
+    return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' }).trim()
+  } catch {
+    return ''
+  }
+}
+
+function resolveChangedBase() {
+  return pickChangedBase({
+    envBase: process.env.E2E_CHANGED_BASE,
+    mergeBase: gitOutput(['merge-base', 'HEAD', 'origin/releases']),
+  })
+}
+
+function gitChangedPaths(ref) {
+  const output = execFileSync('git', ['diff', '--name-only', ref], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
   })
@@ -188,7 +204,7 @@ function gitChangedPaths() {
     })
 }
 
-function filterChangedCases(cases) {
+function filterChangedCases(cases, ref) {
   const files = [
     ...new Map(
       cases.map((entry) => {
@@ -197,7 +213,7 @@ function filterChangedCases(cases) {
     ).values(),
   ]
   const selected = new Set(
-    selectChangedFiles(files, gitChangedPaths()).map((entry) => {
+    selectChangedFiles(files, gitChangedPaths(ref)).map((entry) => {
       return entry.file
     }),
   )
@@ -480,11 +496,13 @@ async function writeTimings(rows) {
 async function main() {
   const started = Date.now()
   const loaded = await loadCases()
-  const isChanged = process.argv.includes('--changed')
-  const matched = isChanged ? filterChangedCases(loaded) : loaded
+  const changed = changedRefFromArgs(process.argv)
+  const matched = changed.isChanged
+    ? filterChangedCases(loaded, changed.ref ?? resolveChangedBase())
+    : loaded
 
-  if (isChanged && matched.length === 0) {
-    console.log('# no changed case files')
+  if (changed.isChanged && matched.length === 0) {
+    console.log(CHANGED_EMPTY_WARNING)
     return 0
   }
 

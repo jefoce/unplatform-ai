@@ -274,6 +274,7 @@ Rejected candidates:
 | `E2E`                       | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs                                                       |
 | `E2E_FAST`                  | `1` uses the fast timings. The harness sets it by default, and they apply only with `OPENROUTER_MOCK` and `E2E`                        |
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
+| `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                    |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                      |
 | `E2E_PLAN`                    | `1` prints the shard plan without running the cases (used with `--list`)                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
@@ -315,7 +316,7 @@ In the opencode sandbox the `ffmpeg-static` postinstall download is blocked, so 
 
 `E2E_FAST` is `1` in the harness by default. The server fast timings apply only when `E2E`, `E2E_FAST` and `OPENROUTER_MOCK` are all `1`. The client fast timings need both `NEXT_PUBLIC_E2E_FAST=1` and `NEXT_PUBLIC_E2E_BUILD=1` inlined, so a stray flag in a release build does nothing. `scripts/prepare-desktop.mjs` refuses a release build with any e2e or `_MOCK` env set, and fails when the fast marker leaks into `.next/static` or `.next/server`. An e2e build writes `.next/e2e-fast.json`, and `E2E_SKIP_BUILD=1` fails when that record is missing or its `E2E_FAST` differs from the run.
 
-Each case file exports `widths`, default `[1440]`. Cases that check layout, glass, controls, landmarks or other visual output add `2560`. `--width` picks the widths to run, `--changed` keeps only the case files whose globs match the paths in `git diff --name-only HEAD`, and `--list` prints the selected cases with their widths and globs without running them. CI runs one job per width and sets `E2E_SHARDS: 1`, because the width matrix already runs the shards.
+Each case file exports `widths`, default `[1440]`. Cases that check layout, glass, controls, landmarks or other visual output add `2560`. `--width` picks the widths to run, `--list` prints the selected cases with their widths and globs without running them, and `--changed` keeps only the case files whose globs match the paths in `git diff --name-only <ref>`. The base resolves in order: `E2E_CHANGED_BASE`, then `git merge-base HEAD origin/releases`, then `HEAD~1`. `--changed=<ref>` uses that ref, and a run that matches no case files prints a warning and exits 0. CI runs one job per width and sets `E2E_SHARDS: 1`, because the width matrix already runs the shards.
 
 `tests/e2e/cases/landmarks.mjs` pins the box of each `data-landmark` element. After an intentional toolbar change, record the fixture again at every width: `E2E_RECORD=1 E2E_CDP_PORT=9222 node scripts/e2e-serial.mjs --case=landmarks --width=1280,1440,1728,2560`. Commit the updated `tests/fixtures/landmarks.json`.
 

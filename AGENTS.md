@@ -8,7 +8,7 @@ Rules for coding agents working in this repo. Setup, scripts and how-tos are in 
 pnpm typecheck && pnpm lint && pnpm deps && pnpm format:check && pnpm knip && pnpm test && pnpm build
 ```
 
-- Item checks use `pnpm e2e --changed`. Merge checks and the final HEAD use the full suite.
+- Run `pnpm e2e --changed` before committing an item. Merge checks and the final HEAD use the full suite.
 - Also run `pnpm desktop:build` and `pnpm smoke` when touching `src-tauri`, `scripts/`, `next.config.ts` or anything the sidecar loads.
 - Before reporting that a UI change works or that a UI bug exists: `rm -rf .next`, check in `pnpm dev`, and rebuild the desktop bundle for desktop checks. A stale cache already caused one false bug report.
 - Report what was verified and what was not. Measured numbers say "measured", guesses say "estimate".
