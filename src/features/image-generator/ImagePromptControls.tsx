@@ -14,6 +14,7 @@ import { ImageCountStepper } from './ImageCountStepper'
 import { ImagePromptAddButtons } from './ImagePromptAddButtons'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
 import { useImageGeneratorStore } from './store'
+import { useToolModeStore } from './tool-mode-store'
 import { useClearImageDraft } from './use-clear-image-draft'
 
 interface ImagePromptControlsProps {
@@ -62,6 +63,10 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
     return state.setPrompt
   })
 
+  const enterTool = useToolModeStore((state) => {
+    return state.enter
+  })
+
   const mentions = useMemo(() => {
     return { references, uploadsById }
   }, [references, uploadsById])
@@ -106,6 +111,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           models={models}
           selectedId={presetId}
           onSelect={setPreset}
+          onSelectTool={enterTool}
         />
         <ImageOptionsRow preset={preset} />
         <ImageCountStepper count={count} onChange={setCount} />

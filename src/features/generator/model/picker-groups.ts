@@ -1,7 +1,9 @@
 import { isNil } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import type { CatalogEntry, ModelStatus } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
+import { isOneOf } from '@/core/guards'
 import { findPreset, minDuration } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { resolutionRange } from '@/core/presets/common/display'
@@ -11,8 +13,12 @@ import type { VideoPreset } from '@/core/presets/video/types'
 import { formatUsd } from '@/core/pricing/format'
 import { showPrice } from '@/core/pricing/visibility'
 import type { ProviderKindId } from '@/core/providers/types'
+import { TOOL_CATALOG, type ToolCatalogEntry, toolKindsForMedia } from '@/core/tools/tool-catalog'
+import { TOOL_KINDS, type ToolKind } from '@/core/tools/tool-kind'
 
 export type PickerKind = 'video' | 'image'
+
+const TOOL_ROW_PREFIX = 'tool:'
 
 export interface PickerRow extends PickerModel {
   kind?: ProviderKindId
@@ -24,10 +30,14 @@ export interface PickerRow extends PickerModel {
   durationText: string | null
   hasAudio: boolean
   mediaKind: PickerKind
+  toolKind?: ToolKind
+  toolIcon?: ReactNode
 }
 
+type PickerGroupKind = ProviderKindId | 'tools'
+
 export interface PickerGroup {
-  kind: ProviderKindId
+  kind: PickerGroupKind
   title: string
   rows: PickerRow[]
 }
@@ -35,6 +45,58 @@ export interface PickerGroup {
 const GROUP_TITLES: Record<ProviderKindId, string> = {
   openrouter: 'OpenRouter',
   custom: 'ComfyUI',
+}
+
+/**
+ * Tool kind behind a picker row id, or null for a plain model row.
+ */
+export function toolKindOfId(id: string): ToolKind | null {
+  if (!id.startsWith(TOOL_ROW_PREFIX)) {
+    return null
+  }
+
+  const raw = id.slice(TOOL_ROW_PREFIX.length)
+
+  if (!isOneOf(TOOL_KINDS, raw)) {
+    return null
+  }
+
+  return raw
+}
+
+function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
+  const entry: ToolCatalogEntry = TOOL_CATALOG[tool]
+
+  return {
+    id: `${TOOL_ROW_PREFIX}${tool}`,
+    title: entry.label,
+    icon: 'sparkles',
+    description: entry.description,
+    priceText: '',
+    badge: null,
+    status: 'available',
+    reason: null,
+    isCustom: false,
+    resolutionText: null,
+    durationText: null,
+    hasAudio: false,
+    mediaKind: kind,
+    toolKind: tool,
+    toolIcon: entry.icon ?? null,
+  }
+}
+
+/**
+ * Tools for one media, in catalog order, without Mask.
+ */
+export function toolRows(kind: PickerKind): PickerRow[] {
+  return toolKindsForMedia(kind)
+    .filter((tool) => {
+      return tool !== 'mask'
+    })
+    .map((tool) => {
+      return toolRow(tool, kind)
+    })
 }
 
 function staticRow(model: PickerModel, kind: PickerKind): PickerRow {
@@ -191,11 +253,15 @@ interface PickerGroupsParams {
   entries: readonly CatalogEntry[]
   kind: PickerKind
   aspect?: string
+  hasTools?: boolean
 }
 
-/** OpenRouter first, then ComfyUI rows sorted by badge and title. */
+/**
+ * OpenRouter first, then ComfyUI rows sorted by badge and title.
+ * Tools close the list when the caller can select one.
+ */
 export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
-  const { models, entries, kind, aspect } = params
+  const { models, entries, kind, aspect, hasTools } = params
 
   const openrouter = models.map((model) => {
     return staticRow(model, kind)
@@ -203,14 +269,19 @@ export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
 
   const custom = customRows({ entries, kind, aspect })
 
-  if (custom.length === 0) {
-    return [{ kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter }]
+  const groups: PickerGroup[] = [
+    { kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter },
+  ]
+
+  if (custom.length > 0) {
+    groups.push({ kind: 'custom', title: GROUP_TITLES.custom, rows: custom })
   }
 
-  return [
-    { kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter },
-    { kind: 'custom', title: GROUP_TITLES.custom, rows: custom },
-  ]
+  if (hasTools === true) {
+    groups.push({ kind: 'tools', title: 'Tools', rows: toolRows(kind) })
+  }
+
+  return groups
 }
 
 /** Static or runtime title for a preset id, or null when the preset is unknown. */
