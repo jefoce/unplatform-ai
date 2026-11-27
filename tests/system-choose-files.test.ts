@@ -129,6 +129,7 @@ describe('getSystem choose folder', () => {
 
   it('returns the smoke folder once and consumes the env', async () => {
     const folder = path.join(ROOT, 'smoke-folder')
+
     process.env.UNPLATFORM_SMOKE_FOLDER = folder
 
     await expect(getSystem().chooseFolder(FOLDER_OPTS)).resolves.toBe(folder)
