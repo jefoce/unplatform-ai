@@ -428,5 +428,7 @@ export const controlHeightCases = [
   {
     name: 'control-heights/clean-up',
     run: cleanUpSurfaces,
+    needsSeed: false,
+    fresh: true,
   },
 ]
