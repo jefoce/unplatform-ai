@@ -40,7 +40,9 @@ export function FolderBrowser(props: FolderBrowserProps) {
 
   return (
     <>
-      <div className={`mt-3 flex ${CONTROL_HEIGHT_CLASSES.md} min-w-0 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-lg bg-surface px-3 font-mono text-xs text-fg-2 [&::-webkit-scrollbar]:hidden`}>
+      <div
+        className={`mt-3 flex ${CONTROL_HEIGHT_CLASSES.md} min-w-0 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-lg bg-surface px-3 font-mono text-xs text-fg-2 [&::-webkit-scrollbar]:hidden`}
+      >
         <button
           type="button"
           onClick={props.onNavigateRoot}
