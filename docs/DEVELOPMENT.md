@@ -275,6 +275,7 @@ Rejected candidates:
 | `E2E_FAST`                  | `1` uses the fast timings. The harness sets it by default, and they apply only with `OPENROUTER_MOCK` and `E2E`                        |
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
 | `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                    |
+| `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                         |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                      |
 | `E2E_PLAN`                    | `1` prints the shard plan without running the cases (used with `--list`)                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
@@ -310,7 +311,7 @@ pnpm vitest
 
 In the opencode sandbox the `ffmpeg-static` postinstall download is blocked, so media tests need a system binary: `FFMPEG_PATH=/opt/homebrew/bin/ffmpeg pnpm vitest run`. If the `prettier` bin cannot spawn, run it through node: `node node_modules/prettier/bin/prettier.cjs --check .`.
 
-`pnpm e2e` runs `scripts/e2e-serial.mjs`, the only e2e entry point. The wrapper holds the single cross-worktree lock (`E2E_LOCK_DIR`, default `$TMPDIR`), refreshes it while the child runs, and passes every argument to `tests/e2e/run.mjs`.
+`pnpm e2e` runs `scripts/e2e-serial.mjs`, the only e2e entry point. The wrapper holds the single cross-worktree lock (`E2E_LOCK_DIR`, default `$TMPDIR`), refreshes it while the child runs, and passes every argument except `--memory` to `tests/e2e/run.mjs`. `--memory` or `E2E_MEMORY=1` samples `vm_stat` every 2 s for 10 s before the child for the baseline, then every 2 s during the run, and prints `MEM baseline`, `MEM peak` and `MEM peak-baseline` in MiB.
 
 `tests/e2e/run.mjs` builds once, then runs every selected width at once. `E2E_SHARDS` sets the file groups per width, default `3`, and `1` disables sharding. Each shard starts its own server and page. The shard plan reads `tests/e2e/.timings.json`, which is git-ignored and rewritten on every run with the last per-case duration.
 
