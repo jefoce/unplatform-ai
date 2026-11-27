@@ -11,6 +11,7 @@ process.env.STORAGE_ROOT = root
 delete process.env.APP_TOKEN
 
 const { MASKS_DIR, SWEEP_DIRS, sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
+const { sweepModels } = await import('@/server/models/sweep')
 
 const { COMPAT_DIR, DATA_DIR, DOWNLOADS_DIR, EDITS_DIR, IMAGES_DIR, THUMBS_DIR, TOOLS_DIR } =
   await import('@/server/paths')
@@ -122,7 +123,7 @@ describe('sweepInterruptedTemps', () => {
   })
 
   it('sweeps model parts, temp dirs and adopted backups', async () => {
-    await sweepInterruptedTemps()
+    await sweepModels()
 
     const models = path.join(root, 'models')
     const adoptedId = 'model-adopted'
@@ -138,7 +139,7 @@ describe('sweepInterruptedTemps', () => {
     await mkdir(path.join(models, adoptedId), { recursive: true })
     await writeFile(partFile, 'bytes')
 
-    const removed = await sweepInterruptedTemps()
+    const removed = await sweepModels()
 
     expect(removed).toBe(3)
     expect(await exists(tempDir)).toBe(false)

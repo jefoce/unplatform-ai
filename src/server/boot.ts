@@ -20,6 +20,7 @@ import { runRemoteTool } from './jobs/tool-run-remote'
 import { installLogTimestamps } from './log-timestamps'
 import { assertFfmpeg } from './media/ffmpeg'
 import { migrateOldModelFolders } from './models/old-files'
+import { sweepModels } from './models/sweep'
 import { startParentWatch } from './parent-watch'
 import { STORAGE_ROOT } from './paths'
 import { registerCustomImageShutdown } from './providers/custom/image-jobs'
@@ -110,6 +111,7 @@ export async function bootServer(): Promise<void> {
   onJobSent(startPoller)
 
   await sweepInterruptedTemps()
+  await sweepModels()
   await flushCleanupQueue()
   startPoller()
   startParentWatch()
