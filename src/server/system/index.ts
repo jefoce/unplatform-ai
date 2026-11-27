@@ -54,6 +54,15 @@ export function getSystem(): SystemAdapter {
       })
     },
     chooseFolder: async (opts) => {
+      const smokeFolder = process.env.UNPLATFORM_SMOKE_FOLDER
+
+      if (!isNil(smokeFolder) && !isEmpty(smokeFolder)) {
+        // A smoke run has no native dialog. Consume the env so the stub answers once.
+        delete process.env.UNPLATFORM_SMOKE_FOLDER
+
+        return smokeFolder
+      }
+
       if (process.env.E2E === '1') {
         const stub = await readE2EChooser()
 

@@ -281,6 +281,7 @@ Rejected candidates:
 | `FFMPEG_PATH`               | ffmpeg binary for the dev server, smoke runs and sandbox test runs                                                                     |
 | `SMOKE_APP`                 | Built app the smoke test extracts, default the newest `src-tauri/target/{release,cargo/release}/bundle/macos` app                      |
 | `SMOKE_STAGED`              | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app                                                      |
+| `UNPLATFORM_SMOKE_FOLDER`   | Folder the smoke server returns from `chooseFolder`, consumed once like a native pick                                                  |
 | `APP_ORIGIN`                | Origin used by mock remote links                                                                                                       |
 
 Env values override stored keys and are read-only in Settings.

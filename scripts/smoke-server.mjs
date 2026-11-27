@@ -248,7 +248,7 @@ async function assertAppBundle(app, root) {
   return actual
 }
 
-function envFor(root, port, ffmpeg) {
+function envFor(root, port, ffmpeg, smokeFolder) {
   const env = { ...process.env }
   for (const name of Object.keys(env)) {
     if (name.startsWith('OPENROUTER_') || name.startsWith('R2_') || name === 'REMOTE_MOCK') {
@@ -262,6 +262,7 @@ function envFor(root, port, ffmpeg) {
     STORAGE_ROOT: root,
     FFMPEG_PATH: ffmpeg,
     OPENROUTER_MOCK: '1',
+    UNPLATFORM_SMOKE_FOLDER: smokeFolder,
     ...(process.platform === 'linux' ? { UPAI_SECRETS_BACKEND: 'file' } : {}),
     NODE_ENV: 'production',
   })
@@ -330,7 +331,7 @@ async function main() {
     await fs.mkdir(logsDir, { recursive: true })
     child = spawn(serverBinary, ['server.js'], {
       cwd: serverRoot,
-      env: envFor(root, port, ffmpeg),
+      env: envFor(root, port, ffmpeg, mediaDir),
       stdio: ['pipe', 'pipe', 'pipe'],
     })
     const bridgeValues = new Map()
@@ -499,10 +500,10 @@ async function main() {
       )
     }
 
-    // A linked upload must sit in a connected folder or come from a native pick.
-    const folder = await api('/api/folders', {
+    // A connected folder needs a native pick. The smoke server answers the picker with its folder.
+    const folder = await api('/api/system/choose-folder', {
       method: 'POST',
-      body: JSON.stringify({ path: mediaDir }),
+      body: JSON.stringify({}),
     })
     const connected = await folder.json()
     if (folder.status !== 201 || !connected.id) {

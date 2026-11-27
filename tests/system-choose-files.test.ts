@@ -37,6 +37,7 @@ const ROOT = path.join(process.cwd(), '.cache', `system-choose-files-${process.p
 const CHOOSE_FILE = path.join(ROOT, 'e2e-choose.txt')
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const PREVIOUS_E2E = process.env.E2E
+const PREVIOUS_SMOKE_FOLDER = process.env.UNPLATFORM_SMOKE_FOLDER
 
 const OPTS: Parameters<SystemAdapter['chooseFiles']>[0] = {
   kinds: ['image'],
@@ -60,6 +61,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   delete process.env.E2E
+  delete process.env.UNPLATFORM_SMOKE_FOLDER
   await fs.rm(CHOOSE_FILE, { force: true })
   adapter.chooseFiles.mockClear()
   adapter.chooseFolder.mockClear()
@@ -78,6 +80,12 @@ afterAll(async () => {
     delete process.env.E2E
   } else {
     process.env.E2E = PREVIOUS_E2E
+  }
+
+  if (isNil(PREVIOUS_SMOKE_FOLDER)) {
+    delete process.env.UNPLATFORM_SMOKE_FOLDER
+  } else {
+    process.env.UNPLATFORM_SMOKE_FOLDER = PREVIOUS_SMOKE_FOLDER
   }
 })
 
@@ -117,5 +125,14 @@ describe('getSystem choose folder', () => {
 
     await expect(getSystem().chooseFolder(FOLDER_OPTS)).resolves.toBeNull()
     expect(adapter.chooseFolder).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns the smoke folder once and consumes the env', async () => {
+    const folder = path.join(ROOT, 'smoke-folder')
+    process.env.UNPLATFORM_SMOKE_FOLDER = folder
+
+    await expect(getSystem().chooseFolder(FOLDER_OPTS)).resolves.toBe(folder)
+    expect(adapter.chooseFolder).not.toHaveBeenCalled()
+    expect(process.env.UNPLATFORM_SMOKE_FOLDER).toBeUndefined()
   })
 })
