@@ -38,7 +38,7 @@ export async function setView(driver, label) {
   )
 }
 
-const PROMPT_SELECTOR = '[aria-label="Prompt"]'
+const PROMPT_SELECTOR = 'main[data-landmark="studio-main"]:not([hidden]) [aria-label="Prompt"]'
 const PROMPT_POLL_MS = 3000
 const PROMPT_ATTEMPTS = 3
 const PROMPT_HOLD_MS = 300
@@ -130,13 +130,11 @@ export async function setPrompt(driver, text) {
 }
 
 export async function clickGenerate(driver) {
-  await driver.waitFor(
-    `window.__e2e.all('button').some((button) => /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`,
-    60_000,
-    'an enabled Generate button',
-  )
+  const visible = `window.__e2e.all('button').filter((button) => button.getClientRects().length > 0 && /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`
+
+  await driver.waitFor(`${visible}.length > 0`, 60_000, 'an enabled Generate button')
   await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => /^GENERATE/i.test(node.innerText.trim()))
+    const button = ${visible}[0]
     button.click()
   })()`)
 }

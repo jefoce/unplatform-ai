@@ -180,7 +180,11 @@ describe('edit summary sync', () => {
 
     expect(item.cover).toBe(fixture.coverRef)
     expect(item.versionCount).toBe(2)
-    expect(item.thumbSrc).toBe(thumbUrl({ ref: fixture.coverRef, w: THUMB_WIDTH }))
+
+    expect(item.thumbSrc).toBe(
+      thumbUrl({ ref: fixture.coverRef, w: THUMB_WIDTH, v: stored.updatedAt }),
+    )
+
     expect(item.mediaSrc).toBe(mediaUrl(fixture.coverRef))
   })
 

@@ -14,6 +14,7 @@ interface ThumbUrlParams {
   ref: string
   w?: number
   isBlurred?: boolean
+  v?: string
 }
 
 /** Media stream URL, routed through the compat copy when the MIME cannot play. */
@@ -37,10 +38,10 @@ export function mediaUrl(ref: string, mime?: string): string {
 
 /** Thumbnail URL for a ref, encoding each path segment. */
 export function thumbUrl(params: ThumbUrlParams): string {
-  const { ref, w = THUMB_WIDTH, isBlurred = false } = params
+  const { ref, w = THUMB_WIDTH, isBlurred = false, v } = params
   const blur = isBlurred ? 1 : undefined
 
-  return withQuery(`/api/thumbs/${encodeRef(ref)}`, { w, blur })
+  return withQuery(`/api/thumbs/${encodeRef(ref)}`, { w, blur, v })
 }
 
 /** Marks an existing thumb URL as the blurred stage backdrop. */

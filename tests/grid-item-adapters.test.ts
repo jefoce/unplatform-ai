@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { IMAGE_COUNT_MAX } from '../src/core/constants'
 import type { ImageOutput, ImageRecord } from '../src/core/schemas/image-record'
+import { thumbUrl } from '../src/lib/api/media-urls'
 import { imageItems, itemAspect, videoItem } from '../src/lib/feed/output-items'
 import { savedImageItems } from '../src/lib/feed/picker-items'
 import { record } from './helpers/history'
@@ -104,7 +105,11 @@ describe('image grid items', () => {
     ).toEqual([true, false])
 
     expect(items[0]?.status).toBe('completed')
-    expect(items[0]?.thumbSrc).toBe('/api/thumbs/images/image-0.png?w=320')
+
+    expect(items[0]?.thumbSrc).toBe(
+      thumbUrl({ ref: 'images/image-0.png', w: 320, v: source.updatedAt }),
+    )
+
     expect(items[0]?.width).toBe(1024)
     expect(items[0]?.canSelect).toBe(true)
   })

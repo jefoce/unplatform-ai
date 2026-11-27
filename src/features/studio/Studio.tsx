@@ -58,28 +58,28 @@ export function Studio() {
   })
 
   const isImage = tab === 'image'
-  const layout = isImage ? IMAGE_LAYOUT : VIDEO_LAYOUT
 
   return (
     <EndpointsStatusProvider>
       <JobWatcher imageRecords={imageWorkspace.records}>
-        <main className={layout} data-landmark="studio-main">
-          {isImage && (
-            <ImageWorkspace
-              {...imageWorkspace}
-              promptBar={<ImagePromptBar activeCount={imageWorkspace.activeCount} />}
-            />
-          )}
-          {!isImage && (
-            <>
-              <aside className="flex max-h-full w-80 shrink-0 flex-col self-start overflow-hidden rounded-panel border border-line bg-page-2 max-compact:max-h-[min(720px,90vh)] max-compact:w-full">
-                <GeneratorPanel />
-              </aside>
-              <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-line-strong bg-page">
-                <HistorySection />
-              </section>
-            </>
-          )}
+        <main className={VIDEO_LAYOUT} hidden={isImage} inert={isImage} data-landmark="studio-main">
+          <aside className="flex max-h-full w-80 shrink-0 flex-col self-start overflow-hidden rounded-panel border border-line bg-page-2 max-compact:max-h-[min(720px,90vh)] max-compact:w-full">
+            <GeneratorPanel />
+          </aside>
+          <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-line-strong bg-page">
+            <HistorySection />
+          </section>
+        </main>
+        <main
+          className={IMAGE_LAYOUT}
+          hidden={!isImage}
+          inert={!isImage}
+          data-landmark="studio-main"
+        >
+          <ImageWorkspace
+            {...imageWorkspace}
+            promptBar={<ImagePromptBar activeCount={imageWorkspace.activeCount} />}
+          />
         </main>
         <WindowDropOverlay isDragging={isDragging} hint={hint} />
         <MediaPicker />

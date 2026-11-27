@@ -1,7 +1,7 @@
 'use client'
 
+import { type CSSProperties, useEffect } from 'react'
 import { isNil } from 'lodash-es'
-import type { CSSProperties } from 'react'
 
 import { CARD_COMPACT_HEIGHT, GRID_TILE_ASPECT } from '@/core/constants'
 import { cn } from '@/lib/cn'
@@ -21,7 +21,7 @@ import { ImageTileMedia } from './ImageTileMedia'
 import { TILE_RADIUS } from './tile-radius'
 import { useTileActivation } from './use-tile-activation'
 import { VideoTileMedia } from './VideoTileMedia'
-import { zoomToTileWidth } from './view-store'
+import { rememberTileWidth, storedTileWidth, tileWidthKey, zoomToTileWidth } from './view-store'
 
 type TileVariant = 'grid' | 'masonry'
 
@@ -78,9 +78,21 @@ const tilePoster = (params: TilePosterParams): string => {
   return posterForWidth({ record: item.source, mediaWidth: tileWidth, devicePixelRatio }) ?? ''
 }
 
-const renderedWidth = (mediaWidth: number, zoom: number): number => {
+interface RenderedWidthParams {
+  mediaWidth: number
+  zoom: number
+  storedWidth: number | undefined
+}
+
+const renderedWidth = (params: RenderedWidthParams): number => {
+  const { mediaWidth, zoom, storedWidth } = params
+
   if (mediaWidth > 0) {
     return mediaWidth
+  }
+
+  if (!isNil(storedWidth)) {
+    return storedWidth
   }
 
   return zoomToTileWidth(zoom)
@@ -104,7 +116,30 @@ const compactAttrOf = (isCompact: boolean): string | undefined => {
   return attr
 }
 
-/** Grid tile: images use one item per output, video keeps one per record. */
+interface TileWidthParams {
+  item: HistoryItem
+  variant: TileVariant
+  mediaWidth: number
+  zoom: number
+}
+
+/**
+ * Measured tile width, reusing the last stored width before the container measures.
+ */
+function useTileWidth(params: TileWidthParams): number {
+  const { item, variant, mediaWidth, zoom } = params
+  const widthKey = tileWidthKey(item.recordKind, variant)
+
+  useEffect(() => {
+    rememberTileWidth(widthKey, mediaWidth)
+  }, [mediaWidth, widthKey])
+
+  return renderedWidth({ mediaWidth, zoom, storedWidth: storedTileWidth(widthKey) })
+}
+
+/**
+ * Grid tile: images use one item per output, video keeps one per record.
+ */
 export function HistoryTile(props: HistoryTileProps) {
   const { item, variant = 'grid' } = props
   const isVideo = isVideoItem(item)
@@ -115,7 +150,7 @@ export function HistoryTile(props: HistoryTileProps) {
   const compactAttr = compactAttrOf(isCompact)
 
   const radius = TILE_RADIUS[variant][item.recordKind]
-  const measuredWidth = renderedWidth(props.mediaWidth, zoom)
+  const measuredWidth = useTileWidth({ item, variant, mediaWidth: props.mediaWidth, zoom })
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
   const poster = tilePoster({ item, tileWidth: measuredWidth, devicePixelRatio })
 
