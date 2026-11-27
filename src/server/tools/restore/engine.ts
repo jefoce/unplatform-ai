@@ -2,11 +2,12 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import type { RestoreKind } from '@/core/tools/restore'
+
 import { type ColorizeExecutor, colorizeImage } from './colorize'
 import { type DenoiseExecutor, denoiseImage } from './denoise'
 import { type FaceDetector, type FaceGenerator, hasNoFaces, restoreFaces } from './faces'
 import { decodeRgba, type EncodedImage, encodeRgba } from './image'
-import type { RestoreKind } from './models'
 
 export interface RestoreEngineSet {
   detector?: FaceDetector

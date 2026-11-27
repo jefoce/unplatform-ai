@@ -101,7 +101,7 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
 
   return {
     versionId,
-    file: editVersionRef({ recordId: source.recordId, name }),
+    file: path.join(dir, name),
     width,
     height,
   }

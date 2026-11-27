@@ -1,17 +1,26 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import path from 'node:path'
+
+import { isNil, last } from 'lodash-es'
 
 import { TOOL_LOCAL_PARALLEL } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
+import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 import { toolErrorBody } from '@/core/tools/tool-errors'
 import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
 
+import { removeEditVersionFiles } from '../edits/edit-files'
+import { syncRecordEditSummary } from '../edits/record-summary'
 import { globalState } from '../global-state'
+import { STORAGE_TMP_DIR } from '../paths'
+import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { loadTool, updateTool } from '../repos/tools'
 import { createLimiter } from '../sync/limiter'
+import { withLock } from '../sync/lock'
+import { removeTempDir } from '../tools/video/frames'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
@@ -35,6 +44,97 @@ async function markCancelled(id: string): Promise<void> {
 
     return { ...record, status: 'cancelled', progress: undefined }
   })
+}
+
+/**
+ * Drops the versions a failed or cancelled run wrote, then its scratch dir.
+ */
+async function removeRunArtifacts(record: ToolRecord): Promise<void> {
+  await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
+
+  if (!isRecordSource(record.source)) {
+    return
+  }
+
+  const recordId = record.source.recordId
+
+  const removed = await withLock(recordId, async () => {
+    const stack = await readEditStack(recordId)
+
+    if (isNil(stack)) {
+      return []
+    }
+
+    const dropped = stack.versions.filter((version) => {
+      return version.toolId === record.id
+    })
+
+    if (dropped.length === 0) {
+      return []
+    }
+
+    const kept = stack.versions.filter((version) => {
+      return version.toolId !== record.id
+    })
+
+    if (kept.length === 0) {
+      await deleteEditStack(recordId)
+
+      return dropped
+    }
+
+    const isCoverKept = kept.some((version) => {
+      return version.id === stack.coverId
+    })
+
+    const lastVersion = last(kept)
+    let coverId = stack.coverId
+
+    if (!isCoverKept && !isNil(lastVersion)) {
+      coverId = lastVersion.id
+    }
+
+    await saveEditStack({ recordId, coverId, versions: kept })
+
+    return dropped
+  })
+
+  for (const version of removed) {
+    await removeEditVersionFiles(recordId, version)
+  }
+
+  if (removed.length > 0) {
+    await syncRecordEditSummary(recordId)
+  }
+}
+
+interface SaveRunParams {
+  id: string
+  record: ToolRecord
+  outputs: ToolOutput[]
+  signal: AbortSignal
+}
+
+async function saveRun(params: SaveRunParams): Promise<void> {
+  const { id, record, outputs, signal } = params
+
+  const saving = await updateTool(id, (current) => {
+    if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+      return null
+    }
+
+    return { ...current, status: 'saving', progress: 100, outputs }
+  })
+
+  if (!isNil(saving)) {
+    await completeSaving(id)
+
+    return
+  }
+
+  if (signal.aborted) {
+    await removeRunArtifacts(record)
+  }
 }
 
 async function markWaiting(id: string): Promise<void> {
@@ -133,28 +233,22 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
     const outputs = await LOCAL_TOOL_RUNNERS[running.role]({ id: running.id, signal })
 
     if (signal.aborted) {
+      await removeRunArtifacts(running)
       await markCancelled(id)
 
       return 'done'
     }
 
-    const saving = await updateTool(id, (current) => {
-      if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
-        return null
-      }
-
-      return { ...current, status: 'saving', progress: 100, outputs }
-    })
-
-    if (!isNil(saving)) {
-      await completeSaving(id)
-    }
+    await saveRun({ id, record: running, outputs, signal })
   } catch (error) {
     if (signal.aborted) {
+      await removeRunArtifacts(running)
       await markCancelled(id)
 
       return 'done'
     }
+
+    await removeRunArtifacts(running)
 
     await updateTool(id, (current) => {
       if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {

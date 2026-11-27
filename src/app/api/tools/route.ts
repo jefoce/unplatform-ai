@@ -4,36 +4,18 @@ import { isNil } from 'lodash-es'
 
 import { ToolCreateSchema } from '@/core/api/tools'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
-import type { ToolKind } from '@/core/tools/tool-kind'
-import type { ToolRole } from '@/core/tools/tool-types'
+import { toolKindForRole } from '@/core/tools/tool-catalog'
+import { isVideoToolRole } from '@/core/tools/tool-types'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { startTool } from '@/server/jobs/tool-queue'
 import { listTools, saveTool } from '@/server/repos/tools'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { toolEstimate } from '@/server/services/tool-estimate'
 import { assertToolAvailable } from '@/server/tools/availability'
 import { toolErrorResponse } from '@/server/tools/common'
 
 export const dynamic = 'force-dynamic'
-
-const ROLE_TOOL_KIND: Partial<Record<ToolRole, ToolKind>> = {
-  upscale: 'upscale',
-  upscale_video: 'upscale',
-  remove_background: 'remove_background',
-  remove_background_video: 'remove_background',
-  mask_apply: 'mask',
-  inpaint: 'mask',
-  clean_up: 'clean_up',
-  restore: 'restore',
-  blur_background: 'blur_background',
-  smooth_motion: 'smooth_motion',
-}
-
-const VIDEO_ROLES: readonly ToolRole[] = [
-  'upscale_video',
-  'remove_background_video',
-  'smooth_motion',
-]
 
 export async function GET(request: Request) {
   try {
@@ -62,14 +44,14 @@ export async function POST(request: Request) {
     }
 
     if (isRecordSource(source)) {
-      const kind = ROLE_TOOL_KIND[role]
+      const kind = toolKindForRole(role)
 
       if (!isNil(kind)) {
         await assertToolAvailable({
           kind,
           recordId: source.recordId,
           versionId: fromVersionId ?? null,
-          isVideo: VIDEO_ROLES.includes(role),
+          isVideo: isVideoToolRole(role),
         })
       }
     }
@@ -90,7 +72,7 @@ export async function POST(request: Request) {
       status: 'queued',
       cost: {
         currency: 'USD',
-        estimatedUsd: binding?.pricing.usd ?? 0,
+        estimatedUsd: await toolEstimate(binding),
         actualUsd: null,
         priceSource: 'unknown',
       },

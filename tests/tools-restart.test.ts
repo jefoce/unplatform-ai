@@ -38,6 +38,7 @@ function runner(seen: string[]): ToolQueue.ToolRunner {
 describe('restart actions', () => {
   it('picks the action for each status and engine', () => {
     expect(reconcile.restartActionOf(makeTool({ status: 'queued' }))).toBe('start')
+    expect(reconcile.restartActionOf(makeTool({ status: 'waiting' }))).toBe('start')
 
     expect(reconcile.restartActionOf(makeTool({ status: 'running', engine: 'builtin' }))).toBe(
       'requeue',

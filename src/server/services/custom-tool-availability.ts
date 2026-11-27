@@ -9,9 +9,11 @@ import type { UpaiRestoreLabel, UpaiToolOption } from '@/core/protocol/upai-tool
 import {
   TOOL_FEATURES,
   TOOL_RANGE_FEATURE,
+  TOOL_V2_FEATURE,
   type ToolAvailabilityEntry,
   type ToolRole,
   toolRoleFromProtocol,
+  videoToolRole,
 } from '@/core/tools/tool-types'
 
 export interface CustomToolParams {
@@ -41,7 +43,11 @@ interface RangeReadyParams {
 function isRangeReady(params: RangeReadyParams): boolean {
   const { model, role, features } = params
 
-  if (role !== 'upscale' || model.kind !== 'video') {
+  if (role !== 'upscale' && role !== 'upscale_video') {
+    return true
+  }
+
+  if (model.kind !== 'video') {
     return true
   }
 
@@ -52,11 +58,19 @@ function maskMaxOf(model: UpaiModel): number {
   return model.capabilities.masks?.max ?? 0
 }
 
-function toolOptionsOf(model: UpaiModel): UpaiToolOption[] {
+function toolOptionsOf(model: UpaiModel, isV2: boolean): UpaiToolOption[] {
+  if (!isV2) {
+    return []
+  }
+
   return model.capabilities.tool_options ?? []
 }
 
-function restoreOf(model: UpaiModel): UpaiRestoreLabel | null {
+function restoreOf(model: UpaiModel, isV2: boolean): UpaiRestoreLabel | null {
+  if (!isV2) {
+    return null
+  }
+
   return model.capabilities.restore ?? null
 }
 
@@ -69,10 +83,11 @@ interface EntryParams {
   role: ToolRole
   kind: MediaKind
   model: UpaiModel
+  isV2: boolean
 }
 
 function entryOf(params: EntryParams): ToolAvailabilityEntry {
-  const { endpointId, role, kind, model } = params
+  const { endpointId, role, kind, model, isV2 } = params
 
   return {
     role,
@@ -87,25 +102,37 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     installed: true,
     minFreeMemoryMb: null,
     sizeBytes: null,
-    toolOptions: toolOptionsOf(model),
-    restore: restoreOf(model),
+    toolOptions: toolOptionsOf(model, isV2),
+    restore: restoreOf(model, isV2),
     fps: fpsOf(model),
   }
 }
 
 function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
   const { endpointId, features, model } = params
-  const role = toolRoleFromProtocol(model.role)
 
-  if (isNil(role) || model.status !== 'ready' || !isOneOf(MEDIA_KINDS, model.kind)) {
+  if (!isOneOf(MEDIA_KINDS, model.kind) || model.status !== 'ready') {
     return null
+  }
+
+  const isV2 = features.includes(TOOL_V2_FEATURE)
+  const baseRole = toolRoleFromProtocol(model.role, isV2)
+
+  if (isNil(baseRole)) {
+    return null
+  }
+
+  let role = baseRole
+
+  if (model.kind === 'video') {
+    role = videoToolRole(baseRole)
   }
 
   if (!isRangeReady({ model, role, features })) {
     return null
   }
 
-  return entryOf({ endpointId, role, kind: model.kind, model })
+  return entryOf({ endpointId, role, kind: model.kind, model, isV2 })
 }
 
 /**

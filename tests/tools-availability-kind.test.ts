@@ -46,7 +46,7 @@ describe('tool availability by kind', () => {
 
     expect(entries).toEqual([
       {
-        role: 'upscale',
+        role: 'upscale_video',
         engine: 'custom',
         provider: 'custom',
         endpointId: 'endpoint-1',
@@ -100,5 +100,36 @@ describe('tool availability by kind', () => {
 
     expect(entries).toHaveLength(1)
     expect(entries[0]?.kind).toBe('image')
+  })
+})
+
+describe('custom tool v2 features', () => {
+  it('reads v2 roles and options only when tools.v2 is present', () => {
+    const base = customModel()
+
+    const model = customModel({
+      id: 'restore-x',
+      role: 'restore',
+      capabilities: {
+        ...base.capabilities,
+        tool_options: [{ name: 'strength', kind: 'number' }],
+      },
+    })
+
+    const v1 = customToolEntries({
+      endpointId: 'endpoint-1',
+      features: ['tools.v1'],
+      models: [model],
+    })
+
+    expect(v1).toEqual([])
+
+    const v2 = customToolEntries({
+      endpointId: 'endpoint-1',
+      features: ['tools.v1', 'tools.v2'],
+      models: [model],
+    })
+
+    expect(v2[0]?.toolOptions).toEqual([{ name: 'strength', kind: 'number' }])
   })
 })
