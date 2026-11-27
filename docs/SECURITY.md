@@ -63,17 +63,17 @@ A lost or leaked key cannot be replaced for an installed app, because the embedd
 
 ## 6. Model downloads
 
-Built-in tools fetch their weights from Hugging Face on first use. The request runs in the server, never in the webview.
+Built-in tools fetch their weight archives from GitHub releases on first use. The request runs in the server, never in the webview.
 
-- HTTPS only. A download or redirect URL may use `https:` only on `huggingface.co`, `github.com`, `objects.githubusercontent.com`, a subdomain of `huggingface.co`, or `hf.co` and its subdomains. Built-in manifest URLs stay on `huggingface.co` and pin the revision and file path. Any other host fails with kind `host`.
-- Pinned content. Each file carries a 40 hex revision and a 64 hex sha256 in `src/core/models/builtin-models.ts`. The URL resolves that revision, so the bytes cannot move under the pin.
+- HTTPS only. A download or redirect URL may use `https:` only on `github.com`, `release-assets.githubusercontent.com` or `objects.githubusercontent.com`. Any other host fails with kind `host`.
+- Pinned content. Each model pins `archiveSha256` and `archiveBytes` next to its release URL in `src/core/models/builtin-models.ts`. The bytes cannot move without failing the hash and byte checks.
 - Verified bytes. The body streams through sha256 and a byte count. A size mismatch fails with kind `network`. A hash mismatch deletes the part file and fails with kind `checksum`.
 - Resume. Bytes go to `<name>.part` and a new attempt asks for `Range: bytes=<size>-`. A response that is not 206 restarts the file from zero.
 - Free space. Before the first byte the server requires twice the total model bytes free on the models disk. A full disk fails early with kind `no-space`.
-- No credentials. The app sends no Hub token. A URL, a response header or a weight never reaches a log. A failure names the model id and the file path only.
-- Compromise. The weights are native ONNX graphs that onnxruntime loads into the app process. A malicious file that passes the pinned hash needs the Hub account or the pinned commit to change first. Treat a model change like a code change: read the diff, record the new revision and hash, and keep the license link.
+- No credentials. The app sends no token. A URL, a response header or a weight never reaches a log. A failure names the model id and the file path only.
+- Compromise. The weights are native ONNX graphs that onnxruntime loads into the app process. A malicious file that passes the pinned hash needs the maintainer GitHub account to replace the release asset first. Treat a model change like a code change: read the diff, record the new hash and byte count, and keep the license link.
 
-The download state is `absent`, `downloading`, `verifying`, `installed` or `failed`. Cancel aborts the request and removes the part file. Deleting a model removes its revision folder.
+The download state is `absent`, `downloading`, `verifying`, `installed` or `failed`. Cancel aborts the request and removes the part file. Deleting a model removes its folder.
 
 ## 7. Known limits
 
