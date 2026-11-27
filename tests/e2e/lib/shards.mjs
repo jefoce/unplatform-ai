@@ -1,7 +1,8 @@
 /**
  * Splits one width's cases into shards.
  * Files stay whole and keep their order inside a shard. Files go to the least
- * loaded shard by last duration, or round-robin in file order without timings.
+ * loaded shard by last duration. A file without a timing uses the median total,
+ * and round-robin applies only when no file has one.
  */
 export function planShards(params) {
   const { entries, shardCount, durations } = params
@@ -13,7 +14,8 @@ export function planShards(params) {
     }
   }
 
-  const assignment = assignFiles({ files, shardCount, durations })
+  const defaultMs = medianDuration(durations)
+  const assignment = assignFiles({ files, shardCount, durations, defaultMs })
   const shards = []
 
   for (let index = 0; index < shardCount; index += 1) {
@@ -22,7 +24,18 @@ export function planShards(params) {
     })
 
     if (shardEntries.length > 0) {
-      shards.push({ index: shards.length, entries: shardEntries })
+      const shardFiles = new Set(
+        shardEntries.map((entry) => {
+          return entry.file
+        }),
+      )
+      let ms = 0
+
+      for (const file of shardFiles) {
+        ms += durationOf(file, durations, defaultMs)
+      }
+
+      shards.push({ index: shards.length, entries: shardEntries, ms })
     }
   }
 
@@ -30,10 +43,10 @@ export function planShards(params) {
 }
 
 function assignFiles(params) {
-  const { files, shardCount, durations } = params
+  const { files, shardCount, durations, defaultMs } = params
   const assignment = new Map()
   const hasTimings = files.some((file) => {
-    return (durations.get(file) ?? 0) > 0
+    return durations.has(file)
   })
 
   if (!hasTimings) {
@@ -46,7 +59,7 @@ function assignFiles(params) {
 
   const totals = new Array(shardCount).fill(0)
   const ordered = [...files].sort((left, right) => {
-    return (durations.get(right) ?? 0) - (durations.get(left) ?? 0)
+    return durationOf(right, durations, defaultMs) - durationOf(left, durations, defaultMs)
   })
 
   for (const file of ordered) {
@@ -59,10 +72,29 @@ function assignFiles(params) {
     }
 
     assignment.set(file, target)
-    totals[target] += durations.get(file) ?? 0
+    totals[target] += durationOf(file, durations, defaultMs)
   }
 
   return assignment
+}
+
+function durationOf(file, durations, defaultMs) {
+  return durations.has(file) ? durations.get(file) : defaultMs
+}
+
+/**
+ * Median of the known per-file totals, the placeholder for a file without one.
+ */
+function medianDuration(durations) {
+  const known = [...durations.values()].sort((left, right) => {
+    return left - right
+  })
+
+  if (known.length === 0) {
+    return 0
+  }
+
+  return known[Math.floor(known.length / 2)]
 }
 
 /**

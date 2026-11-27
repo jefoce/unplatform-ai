@@ -281,6 +281,24 @@ function printRow(row) {
   console.log(`${prefix}${name} ${result.padEnd(5)} ${time}${reason}`)
 }
 
+function printPlan(params) {
+  const { width, shards } = params
+
+  console.log(`# plan ${String(width)} ${String(shards.length)} shards`)
+
+  for (const shard of shards) {
+    const files = new Set(
+      shard.entries.map((entry) => {
+        return entry.file
+      }),
+    )
+
+    console.log(
+      `# plan ${String(width)} s${String(shard.index + 1)} ${String(files.size)} files ${String(shard.entries.length)} cases ${String(shard.ms)}ms`,
+    )
+  }
+}
+
 async function cleanupStorage(server) {
   const resolved = path.resolve(server.storageRoot)
   const relative = path.relative(path.resolve(TEMP_BASE), resolved)
@@ -487,6 +505,22 @@ async function main() {
       console.log(`${entry.name} [${widths}] ${entry.file} ${entry.globs.join(' ')}`)
     }
 
+    const timings = await readTimings()
+    const shardCount = shardCountFromEnv()
+
+    for (const width of runWidths) {
+      const entries = cases.filter((entry) => {
+        return entry.widths.includes(width)
+      })
+
+      if (entries.length === 0) {
+        continue
+      }
+
+      const shards = planShards({ entries, shardCount, durations: timingsByFile(timings, width) })
+      printPlan({ width, shards })
+    }
+
     return 0
   }
 
@@ -526,6 +560,10 @@ async function main() {
     }
 
     const shards = planShards({ entries, shardCount, durations: timingsByFile(timings, width) })
+
+    if (process.env.E2E_PLAN?.trim() === '1') {
+      printPlan({ width, shards })
+    }
 
     for (const shard of shards) {
       tasks.push(
