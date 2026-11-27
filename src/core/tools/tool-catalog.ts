@@ -1,4 +1,5 @@
 import { isNil } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import type { MediaKind } from '../media/media-types'
 import type { ToolKind } from './tool-kind'
@@ -9,6 +10,8 @@ interface ToolCatalogEntry {
   verb: string
   media: MediaKind
   roles: ToolRole[]
+  icon?: ReactNode
+  description: string
 }
 
 export type ToolCatalog = Record<ToolKind, ToolCatalogEntry>
@@ -80,42 +83,49 @@ export function toolKindsForMedia(media: ToolMedia): ToolKind[] {
 export const TOOL_CATALOG = {
   upscale: {
     label: 'Upscale',
+    description: 'Enlarge an image or video.',
     verb: 'Upscale',
     media: 'image',
     roles: ['upscale', 'upscale_video'],
   },
   remove_background: {
     label: 'Remove background',
+    description: 'Cut the subject out of its background.',
     verb: 'Remove background',
     media: 'image',
     roles: ['remove_background', 'remove_background_video'],
   },
   clean_up: {
     label: 'Clean up',
+    description: 'Erase distractions with a brush.',
     verb: 'Clean up',
     media: 'image',
     roles: ['clean_up'],
   },
   restore: {
     label: 'Restore',
+    description: 'Repair and sharpen faces.',
     verb: 'Restore',
     media: 'image',
     roles: ['restore'],
   },
   blur_background: {
     label: 'Blur background',
+    description: 'Soften the background behind the subject.',
     verb: 'Blur background',
     media: 'image',
     roles: ['blur_background'],
   },
   smooth_motion: {
     label: 'Smooth motion',
+    description: 'Interpolate frames into smoother motion.',
     verb: 'Smooth motion',
     media: 'video',
     roles: ['smooth_motion'],
   },
   mask: {
     label: 'Mask edit',
+    description: 'Edit one masked region with a prompt.',
     verb: 'Mask',
     media: 'image',
     roles: ['mask_apply', 'inpaint'],

@@ -4,4 +4,5 @@ export interface ToolPanelProps {
   item: HistoryItem
   versionId: string | null
   onClose: () => void
+  layout?: 'panel' | 'bar'
 }

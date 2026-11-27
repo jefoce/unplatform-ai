@@ -5,6 +5,7 @@ import { RECORD_KINDS } from '../feed/grid-item'
 import { MEDIA_KINDS } from '../media/media-types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolInputsSchema } from '../tools/tool-inputs'
+import { TOOL_DESTINATIONS, ToolOriginSchema } from '../tools/tool-origin'
 import {
   TOOL_ENGINES,
   TOOL_OUTPUT_ROLES,
@@ -85,6 +86,8 @@ export const ToolRecordSchema = z
     role: z.enum(TOOL_ROLES),
     engine: z.enum(TOOL_ENGINES),
     source: ToolSourceSchema,
+    origin: ToolOriginSchema.optional(),
+    destination: z.enum(TOOL_DESTINATIONS).optional(),
     fromVersionId: z.uuid().nullable().optional(),
     inputs: ToolInputsSchema,
     toolOptions: ToolOptionsSchema.optional(),
