@@ -238,5 +238,7 @@ export const imageReloadCases = [
   {
     name: 'history/no-image-reload-on-resize',
     run: resizeStillOnThumbs,
+    needsSeed: false,
+    fresh: true,
   },
 ]
