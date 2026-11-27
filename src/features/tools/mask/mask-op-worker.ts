@@ -96,6 +96,12 @@ function workerOf(): Worker | null {
   created.addEventListener('message', handleMessage)
 
   created.addEventListener('error', () => {
+    created.terminate()
+
+    if (worker === created) {
+      worker = null
+    }
+
     failAll(new Error('mask worker failed'))
   })
 
