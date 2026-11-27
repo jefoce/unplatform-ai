@@ -5,7 +5,7 @@ import type { MediaKind } from '../media/media-types'
 import type { ToolKind } from './tool-kind'
 import type { ToolRole } from './tool-types'
 
-interface ToolCatalogEntry {
+export interface ToolCatalogEntry {
   label: string
   verb: string
   media: MediaKind
