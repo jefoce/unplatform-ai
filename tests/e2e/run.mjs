@@ -23,6 +23,7 @@ import {
   startServer,
 } from './lib/server.mjs'
 import { mergeTimings, parseTimings, planShards, timingsByFile } from './lib/shards.mjs'
+import { STORAGE_KEY_LIST, STORAGE_KEYS } from './lib/storage-keys.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const CASE_GLOB = 'tests/e2e/cases/**/*.mjs'
@@ -287,12 +288,6 @@ async function clearImageDraft(driver) {
   }
 }
 
-const RESET_KEYS = [
-  'unplatform-ai:view',
-  'unplatform-ai:image-view',
-  'unplatform-ai:draft',
-  'unplatform-ai:image-draft',
-]
 const RESET_QUERY = '?tab=image'
 const OVERLAYS = '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]'
 const OVERLAY_PRESENT = `document.querySelector(${JSON.stringify(OVERLAYS)}) !== null`
@@ -346,7 +341,10 @@ async function closeOverlays(driver) {
 
 async function clearResetKeys(driver) {
   await driver.evaluate(
-    `${JSON.stringify(RESET_KEYS)}.forEach((key) => localStorage.removeItem(key))`,
+    `${JSON.stringify(STORAGE_KEY_LIST)}.forEach((key) => localStorage.removeItem(key))`,
+  )
+  await driver.evaluate(
+    `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.settingsPrompted)}, 'true')`,
   )
 }
 
