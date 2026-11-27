@@ -6,6 +6,7 @@ import { Folder } from 'lucide-react'
 
 import { FilterPopover } from '../filters/FilterPopover'
 import { HistoryFilterForm } from '../filters/HistoryFilterForm'
+import { JobsButton } from './JobsButton'
 import { countActiveFilters, useHistoryViewStore } from './view-store'
 import { ViewToggle } from './ViewToggle'
 import { ZoomSlider } from './ZoomSlider'
@@ -71,6 +72,7 @@ export function HistoryToolbar() {
       <div className="flex items-center gap-2">
         <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
         <ViewToggle view={view} onViewChange={setView} />
+        <JobsButton />
         <div ref={filterRef}>
           <FilterPopover activeCount={countActiveFilters(filters)}>
             <HistoryFilterForm />

@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { ModelInstallView } from '@/core/models/model-types'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ToolRunView } from '@/features/tools/tool-run-status'
+
+import type { JobEntry, JobSources, ToolJobSource } from '../src/features/history/list/job-types'
+import { buildJobEntries } from '../src/features/history/list/jobs-model'
+import { JobsPopover } from '../src/features/history/list/JobsPopover'
+import { JobsTrigger } from '../src/features/history/list/JobsTrigger'
+import { record } from './helpers/history'
+
+const NOW = Date.parse('2026-01-01T00:10:00.000Z')
+
+function video(id: string, overrides: Partial<GenerationRecord> = {}): GenerationRecord {
+  return { ...record(id), ...overrides }
+}
+
+function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
+  return {
+    view: {
+      id: 'run-one',
+      recordId: 'record-one',
+      itemId: 'item-one',
+      kind: 'upscale',
+      label: 'Upscale',
+      status: 'queued',
+      progress: null,
+      waitingFor: null,
+      error: null,
+      isDone: false,
+      isFailed: false,
+      isCancelled: false,
+      isWaiting: false,
+      canCancel: true,
+      ...overrides,
+    },
+    recordKind: 'video',
+    versionId: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: null,
+  }
+}
+
+const DOWNLOAD: ModelInstallView = {
+  id: 'realesr-x4v3',
+  toolRole: 'upscale',
+  title: 'RealESR',
+  tier: 'fast',
+  floor: 0,
+  license: { id: 'mit', url: 'https://example.com' },
+  state: 'downloading',
+  bytesOnDisk: 50,
+  totalBytes: 100,
+  error: null,
+  errorKind: null,
+}
+
+function build(sources: Partial<JobSources>): JobEntry[] {
+  return buildJobEntries({
+    sources: {
+      videoRecords: [],
+      imageRecords: [],
+      toolRuns: [],
+      downloads: [],
+      ...sources,
+    },
+    now: NOW,
+  })
+}
+
+const noop = () => {}
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('JobsPopover', () => {
+  it('cancels a waiting tool and a downloading model', () => {
+    const entries = build({ toolRuns: [toolSource()], downloads: [DOWNLOAD] })
+    const onCancel = vi.fn()
+
+    render(<JobsPopover entries={entries} onOpen={noop} onCancel={onCancel} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel Upscale' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel RealESR' }))
+
+    expect(onCancel).toHaveBeenCalledTimes(2)
+    expect(onCancel.mock.calls[0]?.[0]?.cancel).toEqual({ kind: 'tool', runId: 'run-one' })
+
+    expect(onCancel.mock.calls[1]?.[0]?.cancel).toEqual({
+      kind: 'download',
+      modelId: 'realesr-x4v3',
+    })
+  })
+
+  it('shows the queue position of a waiting job', () => {
+    const entries = build({
+      videoRecords: [
+        video('v1', { status: 'pending', createdAt: '2026-01-01T00:00:00.000Z' }),
+        video('v2', { status: 'pending', createdAt: '2026-01-01T00:01:00.000Z' }),
+      ],
+    })
+
+    render(<JobsPopover entries={entries} onOpen={noop} onCancel={noop} />)
+
+    expect(screen.getByText(/1st in queue/)).not.toBeNull()
+    expect(screen.getByText(/2nd in queue/)).not.toBeNull()
+  })
+
+  it('opens the card of the picked row', () => {
+    const entries = build({
+      videoRecords: [video('v1', { status: 'in_progress' })],
+    })
+
+    const onOpen = vi.fn()
+
+    render(<JobsPopover entries={entries} onOpen={onOpen} onCancel={noop} />)
+    fireEvent.click(screen.getByText('Seedance'))
+
+    expect(onOpen).toHaveBeenCalledTimes(1)
+
+    expect(onOpen.mock.calls[0]?.[0]?.target).toEqual({
+      kind: 'history',
+      itemId: 'v1',
+      recordKind: 'video',
+    })
+  })
+})
+
+describe('JobsTrigger', () => {
+  it('hides when there is no job', () => {
+    const view = render(<JobsTrigger count={0} hasActive={false} />)
+
+    expect(view.container.innerHTML).toBe('')
+  })
+
+  it('shows the count inside the ring', () => {
+    render(<JobsTrigger count={3} hasActive />)
+
+    expect(screen.getByRole('button', { name: '3 jobs' })).not.toBeNull()
+  })
+})
