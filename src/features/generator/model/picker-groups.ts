@@ -73,6 +73,31 @@ function descriptionOf(preset: VideoPreset | ImagePreset): string {
   return preset.description ?? ''
 }
 
+export interface VideoBadgeText {
+  resolutionText: string | null
+  durationText: string | null
+}
+
+/**
+ * Video badge text shared by built-in and custom rows.
+ * Uses a plain hyphen and no space before s.
+ */
+export function videoBadgeText(preset: VideoPreset, aspect: string): VideoBadgeText {
+  const range = resolutionRange(preset, { aspect })
+  let resolutionText: string | null = null
+  let durationText: string | null = null
+
+  if (!isNil(range)) {
+    resolutionText = range.replaceAll('\u2013', '-')
+  }
+
+  if (preset.duration.max > 0) {
+    durationText = `${minDuration(preset)}-${preset.duration.max}s`
+  }
+
+  return { resolutionText, durationText }
+}
+
 interface CustomRowParams {
   entry: CatalogEntry
   preset: VideoPreset | ImagePreset
@@ -88,8 +113,10 @@ function customRow(params: CustomRowParams): PickerRow {
   let mediaKind: PickerKind = 'image'
 
   if (isVideo) {
-    resolutionText = resolutionRange(preset, { aspect: aspect ?? preset.defaultAspectRatio })
-    durationText = `${minDuration(preset)}-${preset.duration.max} s`
+    const badges = videoBadgeText(preset, aspect ?? preset.defaultAspectRatio)
+
+    resolutionText = badges.resolutionText
+    durationText = badges.durationText
     hasAudio = preset.audio.supported
     mediaKind = 'video'
   }

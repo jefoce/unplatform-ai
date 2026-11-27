@@ -100,7 +100,7 @@ async function customResolutionLabels(context) {
   await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
-  await waitBodyText(driver, '352\u20131088p', WAIT_MS)
+  await waitBodyText(driver, '352-1088p', WAIT_MS)
   await shoot(driver, `video-picker-badges-${String(width)}`)
   await selectPickerRow(driver, 'CU1', SCALE_MODEL)
   await waitBodyText(driver, SCALE_CARD, WAIT_MS)
@@ -435,6 +435,45 @@ async function customPickerRows(context) {
   await openModelPicker(driver)
   await waitPickerRow(driver, 'CU2', STALE_MODEL)
 
+  const alignment = await driver.evaluate(`(() => {
+    const row = window.__e2e.all('button').find((node) => node.innerText.includes('CU2') && node.innerText.includes(${JSON.stringify(STALE_MODEL)}))
+    if (row === undefined) return null
+    row.scrollIntoView({ block: 'center' })
+    const badge = row.querySelector('[data-endpoint-badge]')
+    const title = row.querySelector('span.truncate')
+    const dialog = document.querySelector('[role="dialog"]')
+    if (!(badge instanceof HTMLElement) || !(title instanceof HTMLElement)) return null
+    const badgeBox = badge.getBoundingClientRect()
+    const titleBox = title.getBoundingClientRect()
+    return {
+      badgeCenter: badgeBox.top + badgeBox.height / 2,
+      titleCenter: titleBox.top + titleBox.height / 2,
+      hasZeroDuration: dialog instanceof HTMLElement && dialog.innerText.includes('0-0'),
+    }
+  })()`)
+
+  if (alignment === null) {
+    throw new Error('No badge and title in the CU2 row')
+  }
+
+  const centerGap = Math.abs(alignment.badgeCenter - alignment.titleCenter)
+
+  if (centerGap > 1) {
+    throw new Error(
+      `Badge center ${String(alignment.badgeCenter)} is ${String(centerGap)} px from the title center ${String(alignment.titleCenter)}`,
+    )
+  }
+
+  if (alignment.hasZeroDuration) {
+    throw new Error('A model row shows a 0-0 duration')
+  }
+
+  console.log(
+    `[${suffix}] badge y ${String(alignment.badgeCenter)} title y ${String(alignment.titleCenter)} 0-0 ${String(alignment.hasZeroDuration)}`,
+  )
+
+  await shoot(driver, `custom-picker-badge-${suffix}`)
+
   const staleAlert = `[aria-label=${JSON.stringify(STALE_REASON)}]`
 
   const hasStaleAlert = await driver.evaluate(`(() => {
@@ -500,6 +539,24 @@ async function customPickerRows(context) {
   await gotoTab(driver, 'Image')
   await openImageModelPicker(driver)
   await waitPickerRow(driver, 'CU3', INVALID_MODEL)
+
+  const invalidText = await driver.evaluate(`(() => {
+    const row = window.__e2e.all('button').find((node) => node.innerText.includes('CU3') && node.innerText.includes(${JSON.stringify(INVALID_MODEL)}))
+    return row === undefined ? null : row.innerText
+  })()`)
+
+  if (invalidText === null) {
+    throw new Error('No CU3 invalid row')
+  }
+
+  if (invalidText.includes('node class')) {
+    throw new Error('The invalid row still shows the raw node class reason')
+  }
+
+  if (!invalidText.includes('Update the Unplatform AI node pack in ComfyUI')) {
+    throw new Error('The invalid row has no friendly node pack hint')
+  }
+
   await shoot(driver, `custom-picker-invalid-${suffix}`)
 }
 
