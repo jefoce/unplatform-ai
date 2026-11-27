@@ -1,7 +1,6 @@
 'use client'
 
 import { DownloadModelsDialog } from './download-models-dialog'
-import { ToolDownloadProgress } from './tool-download-progress'
 import type { ToolModelDownload } from './use-tool-model-download'
 
 interface ToolDownloadSectionProps {
@@ -10,24 +9,21 @@ interface ToolDownloadSectionProps {
 }
 
 /**
- * Dialog and in-panel progress for the packs one tool run needs.
+ * Confirmation and download dialog for the packs one tool run needs.
  */
 export function ToolDownloadSection(props: ToolDownloadSectionProps) {
   const { title, download } = props
 
   return (
-    <>
-      <DownloadModelsDialog
-        title={title}
-        models={download.models}
-        isOpen={download.isDialogOpen}
-        onOpenChange={download.close}
-        onConfirm={download.confirm}
-      />
-
-      {download.isDownloading && (
-        <ToolDownloadProgress models={download.models} onCancel={download.cancel} />
-      )}
-    </>
+    <DownloadModelsDialog
+      title={title}
+      models={download.models}
+      isOpen={download.isDialogOpen}
+      isDownloading={download.isDownloading}
+      onOpenChange={download.close}
+      onConfirm={download.confirm}
+      onCancel={download.cancel}
+      onRetryModel={download.retry}
+    />
   )
 }

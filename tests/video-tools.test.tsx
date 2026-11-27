@@ -23,6 +23,7 @@ function downloadStub(): ToolModelDownload {
     close: vi.fn(),
     confirm: vi.fn(),
     cancel: vi.fn(),
+    retry: vi.fn(),
   }
 }
 

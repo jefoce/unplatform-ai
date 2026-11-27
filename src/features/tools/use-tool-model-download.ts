@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
@@ -23,6 +23,7 @@ export interface ToolModelDownload {
   close: () => void
   confirm: () => void
   cancel: () => void
+  retry: (modelId: string) => void
 }
 
 function isInstalled(model: ModelInstallView): boolean {
@@ -57,6 +58,30 @@ function missingOf(models: ModelInstallView[], ids: string[]): string[] {
   })
 }
 
+interface ReadyWhenDoneParams {
+  isStarted: boolean
+  isDone: boolean
+  readyRef: RefObject<(() => void) | null>
+}
+
+function useReadyWhenDone(params: ReadyWhenDoneParams): void {
+  const { isStarted, isDone, readyRef } = params
+
+  useEffect(() => {
+    if (!isStarted || !isDone) {
+      return
+    }
+
+    const ready = readyRef.current
+
+    readyRef.current = null
+
+    if (!isNil(ready)) {
+      ready()
+    }
+  }, [isStarted, isDone, readyRef])
+}
+
 /**
  * Model gate shared by the tool panels.
  * Checks the needed packs before a run, downloads what is missing and starts
@@ -73,19 +98,7 @@ export function useToolModelDownload(): ToolModelDownload {
   const needed = modelsFor(controller.models, neededIds)
   const isDone = needed.length > 0 && needed.every(isInstalled)
 
-  useEffect(() => {
-    if (!isStarted || !isDone) {
-      return
-    }
-
-    const ready = readyRef.current
-
-    readyRef.current = null
-
-    if (!isNil(ready)) {
-      ready()
-    }
-  }, [isStarted, isDone])
+  useReadyWhenDone({ isStarted, isDone, readyRef })
 
   const openFor = useCallback((modelIds: string[], onReady?: () => void) => {
     readyRef.current = onReady ?? null
@@ -124,14 +137,23 @@ export function useToolModelDownload(): ToolModelDownload {
   const confirm = useCallback(() => {
     const ids = idsOf(needed)
 
-    setIsDialogOpen(false)
     setIsStarted(true)
 
     void Promise.all(ids.map(controller.start)).catch((error: unknown) => {
       toastError(error, 'Could not start the model download')
-      setIsStarted(false)
     })
   }, [controller, needed])
+
+  const retry = useCallback(
+    (modelId: string) => {
+      setIsStarted(true)
+
+      void controller.start(modelId).catch((error: unknown) => {
+        toastError(error, 'Could not start the model download')
+      })
+    },
+    [controller],
+  )
 
   const cancel = useCallback(() => {
     const ids = idsOf(needed)
@@ -151,7 +173,7 @@ export function useToolModelDownload(): ToolModelDownload {
   }, [controller, needed])
 
   return {
-    isDialogOpen,
+    isDialogOpen: isDialogOpen && !isDone,
     isDownloading: isStarted && !isDone,
     models: needed,
     check,
@@ -159,5 +181,6 @@ export function useToolModelDownload(): ToolModelDownload {
     close,
     confirm,
     cancel,
+    retry,
   }
 }
