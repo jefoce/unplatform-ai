@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
 import { freePort, TEMP_BASE } from './cdp.mjs'
 import { stopChild } from './stop-child.mjs'
 
@@ -39,6 +40,7 @@ function ffmpegPath() {
  */
 export async function buildApp() {
   if (process.env.E2E_SKIP_BUILD?.trim() === '1') {
+    await assertBuiltFast()
     return
   }
 
@@ -59,6 +61,23 @@ export async function buildApp() {
       reject(new Error(`pnpm build exited ${String(code)}`))
     })
   })
+
+  await writeFastRecord(path.join(ROOT, '.next'), process.env)
+}
+
+/**
+ * Fails when a skipped build has no fast record or a different E2E_FAST.
+ */
+async function assertBuiltFast() {
+  let record = null
+
+  try {
+    record = JSON.parse(await fs.readFile(path.join(ROOT, '.next', 'e2e-fast.json'), 'utf8'))
+  } catch {
+    record = null
+  }
+
+  assertFastBuildMatches(record, process.env.E2E_FAST === '1')
 }
 
 const SESSION_URL_PATTERN =

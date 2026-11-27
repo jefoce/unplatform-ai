@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 /**
  * Mirrors src/core/constants.ts, tests/e2e-guard.test.ts keeps the two equal.
  */
@@ -39,5 +42,46 @@ export function assertNoFastMarker(entries) {
 
   if (offenders.length > 0) {
     throw new Error(`Release build contains the e2e fast marker in:\n${offenders.join('\n')}`)
+  }
+}
+
+/**
+ * Build record written next to an e2e build, read before a skipped build runs.
+ */
+export function fastRecord(env) {
+  return {
+    clientFast: true,
+    serverFast: env.E2E_FAST === '1',
+    builtAt: new Date().toISOString(),
+  }
+}
+
+/**
+ * Writes the fast build record into `nextDir`.
+ */
+export async function writeFastRecord(nextDir, env) {
+  const file = path.join(nextDir, 'e2e-fast.json')
+
+  await fs.writeFile(file, `${JSON.stringify(fastRecord(env), null, 2)}\n`)
+}
+
+/**
+ * Fails when a skipped build was made for a different fast setting.
+ * Per-case server overrides never reach this ambient value.
+ */
+export function assertFastBuildMatches(record, harnessFast) {
+  if (record === null || typeof record !== 'object' || typeof record.serverFast !== 'boolean') {
+    throw new Error(
+      'E2E_SKIP_BUILD=1 needs .next/e2e-fast.json. Rebuild with pnpm e2e or pnpm build.',
+    )
+  }
+
+  if (record.serverFast !== harnessFast) {
+    const build = record.serverFast ? '1' : '0'
+    const run = harnessFast ? '1' : '0'
+
+    throw new Error(
+      `Build recorded E2E_FAST=${build} but this run uses E2E_FAST=${run}. Rebuild with the same E2E_FAST.`,
+    )
   }
 }

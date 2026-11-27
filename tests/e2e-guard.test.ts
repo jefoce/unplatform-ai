@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  assertFastBuildMatches,
   assertNoE2eEnv,
   assertNoFastMarker,
   E2E_FAST_MARKER as GUARD_MARKER,
+  fastRecord,
 } from '../scripts/lib/e2e-guard.mjs'
 import { E2E_FAST_MARKER, fastTiming } from '../src/core/constants'
 
@@ -55,6 +57,32 @@ describe('e2e release guard', () => {
         assertNoFastMarker(entries)
       }).toThrow(entry.file)
     }
+  })
+})
+
+describe('fast build record', () => {
+  it('fails when the record is missing', () => {
+    expect(() => {
+      assertFastBuildMatches(null, false)
+    }).toThrow('.next/e2e-fast.json')
+  })
+
+  it('fails when the recorded setting differs', () => {
+    expect(() => {
+      assertFastBuildMatches({ serverFast: true }, false)
+    }).toThrow('E2E_FAST')
+  })
+
+  it('accepts a matching record', () => {
+    expect(() => {
+      assertFastBuildMatches({ serverFast: false }, false)
+    }).not.toThrow()
+  })
+
+  it('records the build E2E_FAST value', () => {
+    expect(fastRecord({ E2E_FAST: '1' }).serverFast).toBe(true)
+
+    expect(fastRecord({}).serverFast).toBe(false)
   })
 })
 
