@@ -1,4 +1,4 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const VIEW_KEY = 'unplatform-ai:image-view'
@@ -409,6 +409,9 @@ async function videoRowActionSize(context) {
       server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null),
       server.api(`/api/images/${image.id}`, { method: 'DELETE' }).catch(() => null),
     ])
+
+    // The masonry filter would hide the next case's records.
+    await resetLocal(driver, [VIEW_KEY]).catch(() => null)
   }
 }
 
