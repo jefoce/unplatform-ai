@@ -13,16 +13,26 @@ vi.mock('@/server/session', () => {
   }
 })
 
+vi.mock('@/server/fs/browse', () => {
+  return {
+    browseDirectories: async (input: { path?: string }) => {
+      return { path: input.path ?? '/', parent: null, dirs: [] }
+    },
+  }
+})
+
 const ROOT = path.join(os.tmpdir(), `folders-route-pick-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
 
 let route: { POST: (request: Request) => Promise<Response> }
+let browseRoute: { GET: (request: Request) => Promise<Response> }
 let rememberNativePick: (target: string) => void
 
 beforeAll(async () => {
   route = await import('@/app/api/folders/route')
+  browseRoute = await import('@/app/api/fs/browse/route')
 
   const picks = await import('@/server/services/native-picks')
 
@@ -56,11 +66,34 @@ function addRequest(folderPath: string): Request {
   })
 }
 
+function browseRequest(folderPath: string): Request {
+  return new Request(`http://127.0.0.1:3000/api/fs/browse?path=${encodeURIComponent(folderPath)}`, {
+    headers: {
+      host: '127.0.0.1:3000',
+      'sec-fetch-site': 'same-origin',
+    },
+  })
+}
+
 describe('POST /api/folders native pick', () => {
   it('refuses a folder without a native pick', async () => {
     const folder = path.join(ROOT, 'plain')
 
     await fs.mkdir(folder)
+
+    const response = await route.POST(addRequest(folder))
+
+    expect(response.status).toBe(403)
+  })
+
+  it('does not turn a browsed folder into a native pick', async () => {
+    const folder = path.join(ROOT, 'browsed')
+
+    await fs.mkdir(folder)
+
+    const browseResponse = await browseRoute.GET(browseRequest(folder))
+
+    expect(browseResponse.status).toBe(200)
 
     const response = await route.POST(addRequest(folder))
 
