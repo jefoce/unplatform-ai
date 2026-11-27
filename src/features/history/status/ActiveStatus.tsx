@@ -28,6 +28,7 @@ export function ActiveStatus(props: ActiveStatusProps) {
           help={view.help}
           tone={view.tone}
           isLabelVisible={fit !== 'icons'}
+          progress={view.progressPercent}
         />
 
         {canCancel && !isNil(view.onCancel) && (
