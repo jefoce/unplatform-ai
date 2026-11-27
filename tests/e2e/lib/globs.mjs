@@ -39,12 +39,18 @@ export function matchesGlob(pattern, file) {
 }
 
 /**
- * Keeps the case files with a glob that matches at least one changed path.
+ * Keeps the case files with a glob that matches a changed path or whose own path changed.
  */
 export function selectChangedFiles(files, changedPaths) {
+  const changed = new Set(changedPaths)
+
   return files.filter((entry) => {
+    if (changed.has(entry.file)) {
+      return true
+    }
+
     return entry.globs.some((glob) => {
-      return changedPaths.some((changed) => matchesGlob(glob, changed))
+      return changedPaths.some((path) => matchesGlob(glob, path))
     })
   })
 }

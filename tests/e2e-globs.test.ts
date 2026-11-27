@@ -49,6 +49,16 @@ describe('selectChangedFiles', () => {
   it('keeps nothing when no glob matches', () => {
     expect(selectChangedFiles(files, ['src/server/jobs/poller.ts'])).toEqual([])
   })
+
+  it('keeps a case file whose own path changed without a glob match', () => {
+    const selected = selectChangedFiles(files, ['tests/e2e/cases/settings.mjs'])
+
+    expect(
+      selected.map((entry: { file: string }) => {
+        return entry.file
+      }),
+    ).toEqual(['tests/e2e/cases/settings.mjs'])
+  })
 })
 
 describe('changedRefFromArgs', () => {
