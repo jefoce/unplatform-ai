@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { getPreset } from '@/core/presets'
 import { ModelCustomRow } from '@/features/generator/model/ModelCustomRow'
 import { ModelVideoRow } from '@/features/generator/model/ModelVideoRow'
-import type { PickerRow } from '@/features/generator/model/picker-groups'
+import { type PickerRow, videoBadgeText } from '@/features/generator/model/picker-groups'
 import { videoPickerModel } from '@/features/generator/model/video-picker-model'
 
 afterEach(cleanup)
@@ -26,11 +26,29 @@ const CUSTOM_VIDEO_ROW: PickerRow = {
   status: 'available',
   reason: null,
   isCustom: true,
-  resolutionText: '352\u20131088p',
-  durationText: '4-15 s',
+  resolutionText: '352-1088p',
+  durationText: '4-15s',
   hasAudio: true,
   mediaKind: 'video',
 }
+
+describe('videoBadgeText', () => {
+  it('uses the same hyphenated format for built-in rows', () => {
+    const preset = getPreset('wan-3.0')
+
+    expect(videoBadgeText(preset, preset.defaultAspectRatio)).toEqual({
+      resolutionText: '480p-1080p',
+      durationText: '5-30s',
+    })
+  })
+
+  it('drops the duration when the model reports no duration', () => {
+    const preset = getPreset('wan-3.0')
+    const noDuration = { ...preset, duration: { ...preset.duration, min: 0, max: 0 } }
+
+    expect(videoBadgeText(noDuration, noDuration.defaultAspectRatio).durationText).toBeNull()
+  })
+})
 
 describe('ModelCustomRow video badges', () => {
   it('renders resolution, duration and audio badges without a description or references badge', () => {
@@ -38,8 +56,8 @@ describe('ModelCustomRow video badges', () => {
       <ModelCustomRow model={CUSTOM_VIDEO_ROW} entry={null} selected={false} onSelect={noop} />,
     )
 
-    const resolution = screen.getByText('352\u20131088p')
-    const duration = screen.getByText('4-15 s')
+    const resolution = screen.getByText('352-1088p')
+    const duration = screen.getByText('4-15s')
     const audio = screen.getByLabelText('Audio')
 
     expect(resolution.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')

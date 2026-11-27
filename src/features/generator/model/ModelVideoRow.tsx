@@ -12,8 +12,9 @@ import { Price } from '@/ui/Price'
 
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
+import { videoBadgeText } from './picker-groups'
 import { PRESET_ICONS } from './preset-icon'
-import { videoDuration, videoQuality, videoRate } from './video-picker-model'
+import { videoRate } from './video-picker-model'
 
 interface RowPrice {
   current: number
@@ -66,6 +67,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
   const reason = entry?.reason ?? null
   const isBlocked = isBlockedEntry(entry)
   const Icon = PRESET_ICONS[model.icon]
+  const badges = videoBadgeText(preset, preset.defaultAspectRatio)
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -90,12 +92,12 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex w-full items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
+        <span className="flex w-full items-center gap-2">
+          <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
             {model.title}
           </span>
           {!isNil(price) && (
-            <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2">
+            <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2 @max-[340px]:[&_.line-through]:hidden">
               from{' '}
               <Price
                 current={price.current}
@@ -111,8 +113,8 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
           <span className="mt-1 block text-xs text-fg-2">{reason}</span>
         )}
         <span className="mt-1 flex flex-wrap gap-1">
-          <ModelBadge icon={Monitor} text={videoQuality(preset)} />
-          <ModelBadge icon={Clock} text={videoDuration(preset)} />
+          <ModelBadge icon={Monitor} text={badges.resolutionText} />
+          <ModelBadge icon={Clock} text={badges.durationText} />
           {preset.audio.supported && <ModelBadge icon={Volume2} label="Audio" />}
         </span>
       </span>

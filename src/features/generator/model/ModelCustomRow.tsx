@@ -11,7 +11,9 @@ import { Tooltip } from '@/ui/Tooltip'
 import type { ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
+import { ModelReasonLine } from './ModelReasonLine'
 import type { PickerRow } from './picker-groups'
+import { PRESET_ICONS } from './preset-icon'
 
 interface ModelCustomRowProps extends ModelRowProps {
   model: PickerRow
@@ -59,7 +61,9 @@ function rowNote(state: RowState): string | null {
   return null
 }
 
-/** ComfyUI row: badge chip, title, state, and description or capability badges. */
+/**
+ * ComfyUI row: icon tile, title, badge, state, and description or capability badges.
+ */
 // eslint-disable-next-line complexity -- one row owns badge, checking state, price and tooltip
 export function ModelCustomRow(props: ModelCustomRowProps) {
   const { model, selected: isSelected } = props
@@ -74,6 +78,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
+  const Icon = PRESET_ICONS[model.icon]
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -90,19 +95,22 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       disabled={isBlocked}
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-center gap-2 rounded-lg p-2 text-left',
+        'flex w-full items-center gap-3 rounded-lg p-2 text-left',
         !isBlocked && 'hover:bg-white/6',
         isSelected && 'bg-white/6',
         isBlocked && 'opacity-50',
       )}
     >
-      {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
+        <Icon size={18} />
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="flex w-full items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
+        <span className="flex w-full items-center gap-2">
+          <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
             {model.title}
             {!isNil(note) && <span className="text-fg-2">{note}</span>}
           </span>
+          {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
           {state === 'stale' && (
             <Tooltip content={reason}>
               <span tabIndex={0} aria-label={reason} className="shrink-0 text-amber">
@@ -116,14 +124,12 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
         </span>
         {model.mediaKind === 'image' && <ModelDescription description={model.description} />}
         {state !== 'stale' && state !== 'checking' && !isNil(model.reason) && (
-          <span className="mt-1 block text-xs text-fg-2">{model.reason}</span>
+          <ModelReasonLine reason={model.reason} />
         )}
         {model.mediaKind === 'video' && (
           <span className="mt-1 flex flex-wrap gap-1">
-            {!isNil(model.resolutionText) && (
-              <ModelBadge icon={Monitor} text={model.resolutionText} />
-            )}
-            {!isNil(model.durationText) && <ModelBadge icon={Clock} text={model.durationText} />}
+            <ModelBadge icon={Monitor} text={model.resolutionText} />
+            <ModelBadge icon={Clock} text={model.durationText} />
             {model.hasAudio && <ModelBadge icon={Volume2} label="Audio" />}
           </span>
         )}

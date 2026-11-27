@@ -1,14 +1,22 @@
+import { isNil } from 'lodash-es'
 import type { LucideIcon } from 'lucide-react'
 
 interface ModelBadgeProps {
   icon: LucideIcon
-  text?: string
+  text?: string | null
   label?: string
 }
 
-/** Capability badge in a model row. */
+/**
+ * Capability badge in a model row.
+ * Renders nothing without a text or label.
+ */
 export function ModelBadge(props: ModelBadgeProps) {
   const { icon: Icon, text, label } = props
+
+  if (isNil(text) && isNil(label)) {
+    return null
+  }
 
   return (
     <span
