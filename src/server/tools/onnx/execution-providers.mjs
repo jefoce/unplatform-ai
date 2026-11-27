@@ -4,7 +4,7 @@
  * CPU only. The model has no accelerated provider it trusts yet.
  * @returns {string[]}
  */
-export function cpuProviders() {
+export function cpuOnly() {
   return []
 }
 
@@ -12,7 +12,7 @@ export function cpuProviders() {
  * DirectML on Windows, CPU elsewhere.
  * @returns {string[]}
  */
-export function windowsProviders() {
+export function dmlOrCpu() {
   if (process.platform === 'win32') {
     return ['dml']
   }
@@ -24,7 +24,7 @@ export function windowsProviders() {
  * CoreML on macOS, DirectML on Windows, CPU elsewhere.
  * @returns {string[]}
  */
-export function appleProviders() {
+export function coremlOrDml() {
   if (process.platform === 'darwin') {
     return ['coreml']
   }

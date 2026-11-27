@@ -1,6 +1,6 @@
 // @ts-check
-import { cpuProviders } from '../onnx/execution-providers.mjs'
+import { cpuOnly } from '../onnx/execution-providers.mjs'
 import { startWorker } from '../onnx/worker-core.mjs'
 import { handle } from './preprocess.mjs'
 
-startWorker({ tool: 'restore', executionProviders: cpuProviders, handle })
+startWorker({ tool: 'restore', executionProviders: cpuOnly, handle })
