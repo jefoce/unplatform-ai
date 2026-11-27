@@ -1,4 +1,5 @@
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const SAFE_ACTIONS = ['Regenerate', 'Reuse prompt', 'Add video as reference', 'Copy prompt']
 
@@ -7,7 +8,7 @@ async function moreMenuSafeAction(context) {
   const video = await fixture('savedVideo')
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(`window.__e2e.exists('#history-item-${video.id}')`, 30_000, 'the video tile')
@@ -37,7 +38,7 @@ async function openSavedVideoGrid(context) {
   const video = await context.fixture('savedVideo')
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(`window.__e2e.exists('#history-item-${video.id}')`, 30_000, 'the video tile')
@@ -109,7 +110,7 @@ async function moreMenuWithoutHover(context) {
   const video = await context.fixture('savedVideo')
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(`window.__e2e.exists('#history-item-${video.id}')`, 30_000, 'the video tile')

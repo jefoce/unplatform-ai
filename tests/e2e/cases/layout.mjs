@@ -1,5 +1,6 @@
 import { gotoTab, openApp, openImagePicker, pickerTab, resetLocal } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 function near(actual, expected, tolerance = 0.5) {
   return Math.abs(actual - expected) <= tolerance
@@ -69,7 +70,7 @@ async function setMasonryView(driver, params) {
   const state = { view: 'masonry', zoom, filters }
 
   await driver.evaluate(
-    `localStorage.setItem('unplatform-ai:image-view', ${JSON.stringify(JSON.stringify({ state, version: 1 }))})`,
+    `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.imageView)}, ${JSON.stringify(JSON.stringify({ state, version: 1 }))})`,
   )
   await driver.reload()
   await driver.waitFor(
@@ -413,7 +414,7 @@ async function imageTopBar(context) {
   })
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await driver.waitFor(
     `window.__e2e.all('[id^="history-item-"]').length >= 8`,

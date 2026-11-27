@@ -1,9 +1,10 @@
 import fs from 'node:fs/promises'
 
 import { gotoTab, openApp, resetLocal } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const FIXTURE_URL = new URL('../../fixtures/landmarks.json', import.meta.url)
-const IMAGE_VIEW_STORE = 'unplatform-ai:image-view'
+const IMAGE_VIEW_STORE = STORAGE_KEYS.imageView
 const TOLERANCE = 2
 const SETTLE_TIMEOUT = 20_000
 

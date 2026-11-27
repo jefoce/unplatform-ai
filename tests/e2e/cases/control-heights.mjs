@@ -2,6 +2,7 @@ import sharp from 'sharp'
 
 import { gotoTab, openApp, openImagePicker, resetLocal, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const TOLERANCE = 0.5
 const SHELL_PADDING = 4
@@ -180,7 +181,7 @@ async function toolsPill(context) {
   })
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(

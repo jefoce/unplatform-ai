@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { gotoTab, openApp, pickerTab, resetLocal } from '../lib/dom.mjs'
 import { connectFolder } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 function iconExpression(name) {
   const selector = `[aria-label="Preview ${name}"] svg`
@@ -44,7 +45,7 @@ async function folderTileCase(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:draft'])
+    await resetLocal(driver, [STORAGE_KEYS.videoDraft])
     await gotoTab(driver, 'Video')
     await driver.clickText('References')
     await driver.waitFor(

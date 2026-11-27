@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 
 import { gotoTab, openApp, resetLocal } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
@@ -80,7 +81,7 @@ async function pickerTileCase(context) {
   await uploadFile({ server, name: 'picker.mp3', type: 'audio/mpeg', bytes: AUDIO })
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await openReferencePicker(driver)
 
   for (const name of ['picker.png', 'picker.mp4', 'picker.mp3']) {

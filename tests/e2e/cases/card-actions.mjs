@@ -1,7 +1,8 @@
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const VIEW_KEY = 'unplatform-ai:image-view'
+const VIEW_KEY = STORAGE_KEYS.imageView
 const MIN_ROW_HEIGHT = 150
 const COMPACT_BUTTON = 24
 const DEFAULT_BUTTON = 32

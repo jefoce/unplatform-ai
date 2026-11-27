@@ -1,5 +1,6 @@
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { createImageRecord } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 import { withTraceLock } from '../lib/trace-lock.mjs'
 
 const TRACE_MS = 2_500
@@ -124,7 +125,7 @@ async function round7Case(context) {
   }
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
   await driver.waitFor(

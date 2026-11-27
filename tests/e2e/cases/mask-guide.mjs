@@ -13,6 +13,7 @@ import {
   setPrompt,
 } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
@@ -216,7 +217,7 @@ async function maskGuideCase(context) {
   const source = await seedImage(server, `e2e mask guide ${String(width)}`)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
   await selectApiModel(driver)
   await setPrompt(driver, 'keep the scene')
@@ -284,7 +285,7 @@ async function maskGuideCase(context) {
   )
 
   const draft = await driver.evaluate(`(() => {
-    const raw = window.localStorage.getItem('unplatform-ai:image-draft')
+    const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
     if (raw === null) return null
     const state = JSON.parse(raw).state
     const areas = state?.maskDoc?.areas ?? []

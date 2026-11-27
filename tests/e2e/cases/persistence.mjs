@@ -9,8 +9,9 @@ import {
   setView,
 } from '../lib/dom.mjs'
 import { seedFailedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const DRAFT_KEY = 'unplatform-ai:draft'
+const DRAFT_KEY = STORAGE_KEYS.videoDraft
 const SLOW_PRESET_ID = 'custom.mock-ready.minimax-h3-scale'
 const SLOW_MODEL_TITLE = 'MiniMax H3'
 const SLOW_MODEL_CARD = '[CU1] MiniMax H3'
@@ -49,7 +50,7 @@ async function modelTitleWhileLoading(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, [DRAFT_KEY, 'unplatform-ai:view'])
+  await resetLocal(driver, [DRAFT_KEY, STORAGE_KEYS.historyView])
 
   try {
     await setCatalogDelay(server, 2000)
@@ -99,7 +100,7 @@ async function draftsPersistAndReuse(context) {
 
   await fixture('savedImage')
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.videoDraft])
 
   await gotoTab(driver, 'Image')
   await setPrompt(driver, 'e2e persist image')
@@ -163,7 +164,7 @@ async function videoFilterSurvivesReload(context) {
   const [saved, failed] = await Promise.all([savedVideo, failedVideo])
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await driver.waitFor(
     `document.body.innerText.includes(${JSON.stringify(failed.input.prompt)})`,

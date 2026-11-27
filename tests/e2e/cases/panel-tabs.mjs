@@ -1,4 +1,5 @@
 import { gotoTab, openApp, resetLocal } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 function promptTopExpression() {
   return `(() => {
@@ -21,7 +22,7 @@ async function panelTabsCase(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await waitForPrompt(driver)
 

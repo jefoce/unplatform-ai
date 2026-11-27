@@ -9,6 +9,7 @@ import {
   waitTitle,
 } from '../lib/dom.mjs'
 import { seedImage, waitRecord } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const INFINITE_RECORDS = 6
 const ZOOM_RECORDS = 2
@@ -105,7 +106,7 @@ async function infiniteScrollEnd(context) {
   const oldest = sortNewestFirst(records).at(-1)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -123,7 +124,7 @@ async function gridZoomColumns(context) {
   await seedImageRecords(server, `e2e zoom ${suffix}`, ZOOM_RECORDS)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
   await driver.waitFor(

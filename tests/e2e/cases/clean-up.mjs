@@ -6,6 +6,7 @@ import sharp from 'sharp'
 
 import { gotoTab, openApp, resetLocal, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const EDITOR = '[data-mask-actions]'
@@ -198,7 +199,7 @@ async function cleanUpCase(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:image-view'])
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')

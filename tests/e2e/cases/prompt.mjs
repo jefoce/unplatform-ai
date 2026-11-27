@@ -1,4 +1,5 @@
 import { dropFile, gotoTab, openApp, PNG_1PX, resetLocal, setPrompt } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const CHIP = '[data-prompt-editor] [data-beautiful-mention]'
 
@@ -78,7 +79,7 @@ async function clearUndoBothTabs(context) {
   const { driver } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.videoDraft])
 
   await gotoTab(driver, 'Image')
   await waitReady(driver, {
@@ -100,7 +101,7 @@ async function iconBoxes(context) {
   const { driver } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
   await driver.send('Page.bringToFront')
   await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })

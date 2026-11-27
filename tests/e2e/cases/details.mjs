@@ -1,5 +1,6 @@
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const RATIOS = ['1:1', '16:9', '9:16', '21:9']
 const WAIT_MS = 15_000
@@ -48,7 +49,7 @@ async function captureDetailsChips(context) {
   )
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
 
@@ -65,7 +66,7 @@ async function detailsMoreButton(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:view'])
+    await resetLocal(driver, [STORAGE_KEYS.historyView])
     await gotoTab(driver, 'Video')
     await setView(driver, 'Grid')
     await openDetails(context, record.id)

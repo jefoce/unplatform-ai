@@ -13,6 +13,7 @@ import {
   waitPicker,
 } from '../lib/dom.mjs'
 import { connectFolder, seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const PNG_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
@@ -188,7 +189,7 @@ async function imagePickerPreviewCase(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await seedScrollUploads(server)
   await openImagePicker(driver)
@@ -207,7 +208,7 @@ async function videoPickerPreviewCase(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await driver.clickText('References')
   await driver.waitFor(
@@ -241,9 +242,9 @@ async function referencesRouting(context) {
 
   await openApp(context)
   await resetLocal(driver, [
-    'unplatform-ai:image-draft',
-    'unplatform-ai:draft',
-    'unplatform-ai:image-view',
+    STORAGE_KEYS.imageDraft,
+    STORAGE_KEYS.videoDraft,
+    STORAGE_KEYS.imageView,
   ])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
@@ -331,7 +332,7 @@ async function videoPasteAndGenerationPicker(context) {
 
   await fixture('savedVideo')
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await driver.clickText('References')
   await driver.waitFor(
@@ -373,7 +374,7 @@ async function videoCardAndViewerReference(context) {
   const viewer = await viewerVideo
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -615,7 +616,7 @@ async function crossKindDragCase(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await selectVideoPreset(driver, 'Seedance 2.5')
   await driver.clickText('References')
@@ -723,7 +724,7 @@ async function audioDragSingleCase(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await selectVideoPreset(driver, 'Seedance 2.5')
   await driver.clickText('References')
@@ -844,7 +845,7 @@ async function linkFolderFileCase(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
     await gotoTab(driver, 'Image')
     await openImagePicker(driver)
     await driver.waitFor(

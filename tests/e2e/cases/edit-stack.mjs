@@ -6,6 +6,7 @@ import sharp from 'sharp'
 
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 20_000
 
@@ -163,7 +164,7 @@ async function editStack(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:view'])
+    await resetLocal(driver, [STORAGE_KEYS.historyView])
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the edited image tile')

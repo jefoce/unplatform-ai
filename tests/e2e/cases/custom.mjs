@@ -11,6 +11,7 @@ import {
   waitBodyText,
 } from '../lib/dom.mjs'
 import { waitRecord } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const AAC_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.aac', import.meta.url))
@@ -96,7 +97,7 @@ async function customResolutionLabels(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await waitBodyText(driver, '352\u20131088p', WAIT_MS)
@@ -134,7 +135,7 @@ async function resolutionPopoverHeight(context) {
   const { driver } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await selectPickerRow(driver, 'CU1', SCALE_MODEL)
@@ -224,7 +225,7 @@ async function imageResolutionLabels(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Image')
   await openImageModelPicker(driver)
   await waitPickerRow(driver, 'CU1', IMAGE_MODEL)
@@ -304,7 +305,7 @@ async function customReferenceLabel(context) {
   const { driver, server, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await openImageModelPicker(driver)
   await waitPickerRow(driver, 'CU1', IMAGE_MODEL)
@@ -346,7 +347,7 @@ async function customVideoReferenceLabels(context) {
   const { driver, server, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await selectPickerRow(driver, 'CU1', SCALE_MODEL)
@@ -396,7 +397,7 @@ async function customEndpointGenerate(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await selectPickerRow(driver, 'CU1', MODEL_TITLE)
@@ -429,7 +430,7 @@ async function customPickerRows(context) {
   const suffix = String(width)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await waitPickerRow(driver, 'CU2', STALE_MODEL)
