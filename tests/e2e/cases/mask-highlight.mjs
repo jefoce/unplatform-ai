@@ -1,4 +1,5 @@
-import { gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
+import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 20_000
@@ -7,55 +8,28 @@ const EDITOR = '[data-mask-editor]'
 async function openMaskEditor(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e mask highlight ${String(Date.now())}`)
-  const output = record.outputs.find((entry) => {
-    return entry.status === 'saved'
-  })
-
-  if (output === undefined) {
-    throw new Error('The seeded image has no saved output')
-  }
 
   await openApp(context)
   await gotoTab(driver, 'Image')
-  await setView(driver, 'Grid')
-  await tileClick(driver, 'Open image details')
-  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await selectLocalImageModel(driver)
 
-  const opened = await driver.evaluate(`(() => {
-    const button = document.querySelector('[role="dialog"] [aria-label="Tools"]')
-    if (button === null) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!opened) {
-    throw new Error('The viewer has no Tools button')
-  }
+  await driver.clickLabel('Mask')
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
 
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
     WAIT_MS,
-    'the mask menu item',
+    'a generation tile for the mask primary',
+  )
+  await clickFirstGeneration(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    WAIT_MS,
+    'the mask reference card',
   )
 
-  const selected = await driver.evaluate(`(() => {
-    const items = window.__e2e.all('[role="menuitem"]').filter((node) => {
-      return node.innerText.trim() === 'Mask'
-    })
-    const item = items.find((node) => {
-      const rect = node.getBoundingClientRect()
-      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
-      return top !== null && top.closest('[role="menuitem"]') === node
-    })
-    if (item === undefined) return false
-    item.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error('The Tools menu has no mask item')
-  }
-
+  await driver.clickLabel('Open mask')
   await driver.waitFor(`window.__e2e.exists('${EDITOR}')`, WAIT_MS, 'the mask editor')
 
   return { record }

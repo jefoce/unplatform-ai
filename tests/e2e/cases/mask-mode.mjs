@@ -8,6 +8,7 @@ import {
   tileClick,
   waitPicker,
 } from '../lib/dom.mjs'
+import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -24,52 +25,6 @@ async function deleteRecord(server, id) {
   if (!response.ok) {
     throw new Error(`DELETE /api/images/${id}: ${String(response.status)}`)
   }
-}
-
-async function clickFirstGeneration(driver) {
-  const clicked = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => {
-      return (node.getAttribute('aria-label') ?? '').startsWith('Use ')
-    })
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error('No generation tile in the picker')
-  }
-}
-
-async function selectCustomModel(driver) {
-  await driver.click('[data-image-prompt-bar] [data-model-chip]')
-  await driver.waitFor(
-    `window.__e2e.exists('[aria-label="Search models"]')`,
-    WAIT_MS,
-    'the image model picker',
-  )
-  await driver.waitFor(
-    `window.__e2e.all('button').some((node) => node.innerText.includes('CU1') && node.innerText.includes('SDXL Image (local)'))`,
-    WAIT_MS,
-    'the custom image model row',
-  )
-
-  const selected = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => node.innerText.includes('CU1') && node.innerText.includes('SDXL Image (local)'))
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error('No custom image model row')
-  }
-
-  await driver.waitFor(
-    `!window.__e2e.exists('[aria-label="Search models"]')`,
-    WAIT_MS,
-    'the model picker to close',
-  )
 }
 
 async function paintStroke(driver) {
@@ -160,7 +115,7 @@ async function maskModeCase(context) {
     await openApp(context)
     await resetLocal(driver, [STORAGE_KEYS.imageDraft])
     await gotoTab(driver, 'Image')
-    await selectCustomModel(driver)
+    await selectLocalImageModel(driver)
     await setPrompt(driver, 'paint the subject')
 
     await driver.clickLabel('Mask')
@@ -309,7 +264,7 @@ async function maskDragCase(context) {
     await openApp(context)
     await resetLocal(driver, [STORAGE_KEYS.imageDraft])
     await gotoTab(driver, 'Image')
-    await selectCustomModel(driver)
+    await selectLocalImageModel(driver)
     await setPrompt(driver, 'drag a reference onto the mask')
 
     await driver.clickLabel('Mask')
@@ -634,7 +589,7 @@ async function openMaskOnGeneration(context, prompt) {
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
-  await selectCustomModel(driver)
+  await selectLocalImageModel(driver)
   await setPrompt(driver, prompt)
 
   await driver.clickLabel('Mask')
