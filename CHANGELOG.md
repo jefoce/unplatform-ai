@@ -26,6 +26,8 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Built-in models install on first use into the app data folder. The dialog shows progress and resumes a failed download from the bytes on disk. Settings > Storage lists each model with its size, state and a Delete button.
 - Every tool offers Fast, Balanced and Anime model tiers where the role has them. Pick a tier in the tool panel, download it inline, and the run sends that model id. Custom ComfyUI engines stay in the same picker.
 - A Glass setting with Full, Light and Off. Full is the default.
+- A tool run that needs a model you do not have opens a dialog with every needed pack, its size and its license, then starts the download so the run begins when it is ready.
+- Settings > Storage lists model folders left by an earlier version, each with its size and a confirmed Remove.
 
 ### Changed
 
@@ -49,6 +51,9 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Every control in the prompt bar, history toolbar, tool footer and picker header uses one height per size.
 - An engine smoke script checks the built local engines before a release.
 - The docs cover the tools, the model downloads and the version stack.
+- The Segment engine choice sits in its own row under the mask toolbar.
+- A local model engine runs in its own child process, so a crash or a memory spike stops that engine instead of the app.
+- Removing a folder, an old model folder or a selection asks in one in-app dialog instead of the browser prompt.
 
 ### Fixed
 
@@ -68,6 +73,11 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Version rows stay compact, and a tile shows one delete control.
 - The prompt bar, model picker and layout toggle share the glass style, and toasts sit in the top right.
 - Disabled tools and frame slots show their reason on keyboard focus, and reduced motion drops the pending glow.
+- A tool whose model is not installed answers with a download prompt for that model instead of a server error.
+- A mask reference links again when you drag it onto an area in the desktop app, and a painted shape lands on the pixels you drew over.
+- The mask tool buttons stay square instead of stretching to the toolbar height.
+- A thumbnail stays painted while the full image loads, so opening a version no longer flashes.
+- Video reference labels keep their capital letters, the Tools menu labels are shorter, and an image error uses the provider's own wording.
 
 ## 0.5.2 - 2026-11-19
 
