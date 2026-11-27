@@ -31,7 +31,10 @@ interface LocalSpend {
 async function spentLocally(): Promise<LocalSpend> {
   const [records, images, tools] = await Promise.all([listGenerations(), listImages(), listTools()])
 
-  const all = [...records, ...images]
+  const all = [...records, ...images].filter((record) => {
+    return record.origin?.kind !== 'tool'
+  })
+
   const pricedTools = filter(tools, isPricedCustomTool)
 
   const localSpent =

@@ -3,7 +3,7 @@ import 'server-only'
 import type { ToolOutput } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 
-import { runBlurBackgroundTool } from '../tools/blur-background/run'
+import { runBlurBackgroundTool } from '../tools/blur-background/runner'
 import { runCleanUpTool } from '../tools/clean-up/run'
 import { runMaskApplyTool } from '../tools/mask/apply'
 import { runRemoveBackgroundTool } from '../tools/matting/run'

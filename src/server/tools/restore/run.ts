@@ -193,6 +193,7 @@ export async function runRestore(params: RunRestoreParams): Promise<RestoreRunRe
 
 export interface RunRestoreToolParams {
   id: string
+  signal?: AbortSignal
 }
 
 /**
@@ -200,7 +201,7 @@ export interface RunRestoreToolParams {
  * Stores the panel outcome on the record, including a faces run that finds nothing.
  */
 export async function runRestoreTool(params: RunRestoreToolParams): Promise<ToolOutput[]> {
-  const { id } = params
+  const { id, signal } = params
   const record = await loadTool(id)
 
   if (isNil(record)) {
@@ -213,6 +214,8 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
 
   const inputs = RestoreToolInputSchema.parse(record.inputs)
 
+  signal?.throwIfAborted()
+
   const result = await runRestore({
     request: {
       recordId: recordSourceId(record),
@@ -220,6 +223,8 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
       kind: inputs.kind,
     },
   })
+
+  signal?.throwIfAborted()
 
   await updateTool(id, (current) => {
     return { ...current, outcome: result.outcome, message: result.message ?? undefined }

@@ -95,6 +95,7 @@ export const ToolRecordSchema = z
     binding: ToolBindingSchema.optional(),
     status: z.enum(TOOL_STATUSES),
     waitingFor: z.string().optional(),
+    queuePosition: z.number().int().min(0).optional(),
     progress: z.number().min(0).max(100).optional(),
     error: z.union([z.string(), ToolErrorBodySchema]).optional(),
     cost: ToolCostSchema,

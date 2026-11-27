@@ -79,6 +79,7 @@ const SAVE_WRITE_FILES = [
   'src/server/jobs/reconcile.ts',
   'src/server/jobs/run-submit.ts',
   'src/server/jobs/submit-record.ts',
+  'src/server/jobs/tool-item-build.ts',
 ]
 
 export default defineConfig([

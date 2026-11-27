@@ -9,21 +9,16 @@ import { isNil } from 'lodash-es'
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 import type { DepthMode } from '@/core/models/model-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
 import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blur-background'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
-import { BlurBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
-import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { readEditStack } from '../../repos/edit-stacks'
-import { loadTool } from '../../repos/tools'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
-import { recordSourceId, versionOutputs } from '../common'
 import { resolveToolSource, rootVersion } from '../source'
 import { resolveDepth } from './depth'
 import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
@@ -54,6 +49,7 @@ interface DepthSetup {
 
 interface RunBlurParams {
   request: BlurBackgroundRequest
+  signal?: AbortSignal
 }
 
 interface RunPreviewParams {
@@ -164,8 +160,8 @@ async function createDepth(): Promise<DepthSetup> {
   }
 }
 
-async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
-  const { request } = params
+export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
+  const { request, signal } = params
 
   const source = await resolveToolSource({
     record: { source: { recordKind: 'image', recordId: request.recordId } },
@@ -191,6 +187,8 @@ async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> 
     height: image.height,
     format: image.format,
   })
+
+  signal?.throwIfAborted()
 
   const stack = await readEditStack(source.recordId)
   let root: EditVersion | null = null
@@ -270,38 +268,4 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
   })
 
   return { image: `data:image/png;base64,${encoded.data.toString('base64')}` }
-}
-
-export interface RunBlurBackgroundToolParams {
-  id: string
-}
-
-/**
- * Blur background runner for the tool queue.
- */
-export async function runBlurBackgroundTool(
-  params: RunBlurBackgroundToolParams,
-): Promise<ToolOutput[]> {
-  const { id } = params
-  const record = await loadTool(id)
-
-  if (isNil(record)) {
-    throw new HttpError(404, 'Tool not found')
-  }
-
-  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
-    throw new HttpError(400, 'Blur background works on images only')
-  }
-
-  const inputs = BlurBackgroundToolInputSchema.parse(record.inputs)
-
-  const result = await runBlurBackground({
-    request: {
-      recordId: recordSourceId(record),
-      fromVersionId: record.fromVersionId ?? undefined,
-      strength: inputs.strength,
-    },
-  })
-
-  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
 }

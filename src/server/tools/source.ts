@@ -7,6 +7,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
+import { type MediaRef, refVersionId } from '@/core/schemas/reference'
 import { isRecordSource, type ToolRecord, type ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../errors'
@@ -224,6 +225,37 @@ export async function resolveToolSource(
   }
 
   return resolveSource(source, action)
+}
+
+/**
+ * Resolves one record reference to its pinned version, or the cover without one.
+ * Mask refs and newer refs share this accessor.
+ */
+export interface ResolveRefVersionParams {
+  ref: MediaRef
+  kind: 'image' | 'video'
+  action?: string
+}
+
+export async function resolveRefVersion(
+  params: ResolveRefVersionParams,
+): Promise<SourceImage | SourceVideo> {
+  const { ref, kind } = params
+  const versionId = refVersionId({ versionId: ref.versionId })
+
+  if (kind === 'video') {
+    return resolveVideoSource({
+      source: { recordKind: 'video', recordId: ref.id },
+      fromVersionId: versionId,
+    })
+  }
+
+  return resolveToolSource({
+    record: { source: { recordKind: 'image', recordId: ref.id } },
+    fromVersionId: versionId,
+    kind: 'image',
+    action: params.action,
+  })
 }
 
 /**
