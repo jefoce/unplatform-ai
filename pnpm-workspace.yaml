@@ -5,3 +5,5 @@ allowBuilds:
   sharp: true
   unrs-resolver: false
 nodeLinker: hoisted
+# Installs are explicit. pnpm must not reinstall before every script.
+verifyDepsBeforeRun: false
