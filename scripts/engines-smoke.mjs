@@ -240,6 +240,7 @@ const restoreImageModule = await load('src/server/tools/restore/image.ts')
 const depthModule = await load('src/server/tools/blur-background/depth.ts')
 const blurEngine = await load('src/server/tools/blur-background/engine.ts')
 const blurSession = await load('src/server/tools/blur-background/session.ts')
+const blurSubject = await load('src/server/tools/blur-background/subject.ts')
 const smoothFramesModule = await load('src/server/tools/smooth-motion/smooth-frames.ts')
 const smoothSession = await load('src/server/tools/smooth-motion/session.ts')
 const smoothModels = await load('src/server/tools/smooth-motion/models.ts')
@@ -868,53 +869,200 @@ async function runDepthModel(model) {
   })
 }
 
-function gradientEnergy(image, x0, x1, y0, y1) {
-  let total = 0
-  let count = 0
+function pixelOf(image, x, y) {
+  const index = (y * image.width + x) * 4
 
-  for (let y = y0 + 1; y < y1 - 1; y += 1) {
-    for (let x = x0 + 1; x < x1 - 1; x += 1) {
-      const index = (y * image.width + x) * 4
-      const left = ((y * image.width + x - 1) * 4) | 0
-      const top = (((y - 1) * image.width + x) * 4) | 0
-      const value = image.data[index] ?? 0
+  return [image.data[index] ?? 0, image.data[index + 1] ?? 0, image.data[index + 2] ?? 0]
+}
 
-      total += Math.abs(value - (image.data[left] ?? 0)) + Math.abs(value - (image.data[top] ?? 0))
-      count += 1
+function pixelDiff(image, result, x, y) {
+  const source = pixelOf(image, x, y)
+  const output = pixelOf(result, x, y)
+
+  return (
+    Math.abs(source[0] - output[0]) +
+    Math.abs(source[1] - output[1]) +
+    Math.abs(source[2] - output[2])
+  )
+}
+
+function srgbLinear(value) {
+  const channel = value / 255
+
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+}
+
+function labCurve(value) {
+  return value > 0.008856 ? Math.cbrt(value) : 7.787 * value + 16 / 116
+}
+
+function labOf(color) {
+  const red = srgbLinear(color[0])
+  const green = srgbLinear(color[1])
+  const blue = srgbLinear(color[2])
+  const x = (red * 0.4124 + green * 0.3576 + blue * 0.1805) / 0.95047
+  const y = red * 0.2126 + green * 0.7152 + blue * 0.0722
+  const z = (red * 0.0193 + green * 0.1192 + blue * 0.9505) / 1.08883
+
+  return [
+    116 * labCurve(y) - 16,
+    500 * (labCurve(x) - labCurve(y)),
+    200 * (labCurve(y) - labCurve(z)),
+  ]
+}
+
+function deltaE(left, right) {
+  const a = labOf(left)
+  const b = labOf(right)
+
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+}
+
+async function maskFloatOf(file, width, height) {
+  const decoded = await sharp(file)
+    .greyscale()
+    .resize(width, height, { fit: 'fill' })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const data = new Float32Array(width * height)
+
+  for (let index = 0; index < data.length; index += 1) {
+    data[index] = (decoded.data[index] ?? 0) / 255
+  }
+
+  return { data, width, height }
+}
+
+function ringColor(image, bounds) {
+  const { minX, minY, maxX, maxY } = bounds
+  const offset = 6
+  const points = []
+
+  for (let x = Math.max(0, minX); x <= Math.min(image.width - 1, maxX); x += 1) {
+    if (minY - offset >= 0) {
+      points.push([x, minY - offset])
+    }
+
+    if (maxY + offset < image.height) {
+      points.push([x, maxY + offset])
     }
   }
 
-  return count === 0 ? 0 : total / count
+  for (let y = Math.max(0, minY); y <= Math.min(image.height - 1, maxY); y += 1) {
+    if (minX - offset >= 0) {
+      points.push([minX - offset, y])
+    }
+
+    if (maxX + offset < image.width) {
+      points.push([maxX + offset, y])
+    }
+  }
+
+  let red = 0
+  let green = 0
+  let blue = 0
+
+  for (const [x, y] of points) {
+    const color = pixelOf(image, x, y)
+
+    red += color[0]
+    green += color[1]
+    blue += color[2]
+  }
+
+  const count = Math.max(1, points.length)
+
+  return [red / count, green / count, blue / count]
 }
 
-async function runBlurModel(model) {
-  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+function portraitMetrics({ image, result, mask }) {
+  let subjectDiff = 0
+  let subjectCount = 0
+  let backgroundDiff = 0
+  let backgroundCount = 0
+  let subjectRed = 0
+  let subjectGreen = 0
+  let subjectBlue = 0
+  const bounds = {
+    minX: image.width,
+    minY: image.height,
+    maxX: -1,
+    maxY: -1,
+  }
+
+  for (let y = 0; y < image.height; y += 1) {
+    for (let x = 0; x < image.width; x += 1) {
+      const value = mask.data[y * image.width + x] ?? 0
+      const diff = pixelDiff(image, result, x, y)
+
+      if (value >= 0.95) {
+        const color = pixelOf(image, x, y)
+
+        subjectDiff += diff
+        subjectCount += 1
+        subjectRed += color[0]
+        subjectGreen += color[1]
+        subjectBlue += color[2]
+        bounds.minX = Math.min(bounds.minX, x)
+        bounds.minY = Math.min(bounds.minY, y)
+        bounds.maxX = Math.max(bounds.maxX, x)
+        bounds.maxY = Math.max(bounds.maxY, y)
+      }
+
+      if (value <= 0.05) {
+        backgroundDiff += diff
+        backgroundCount += 1
+      }
+    }
+  }
+
+  const subjectColor = [subjectRed, subjectGreen, subjectBlue].map((total) => {
+    return total / Math.max(1, subjectCount)
+  })
+  const subjectDelta = subjectDiff / Math.max(1, subjectCount)
+  const backgroundDelta = backgroundDiff / Math.max(1, backgroundCount)
+  const ringDelta = deltaE(subjectColor, ringColor(result, bounds))
+  const pass = subjectCount > 0 && subjectDelta <= 4 && backgroundDelta >= 10 && ringDelta >= 10
+
+  return {
+    pass,
+    detail: `subject ${subjectDelta.toFixed(1)} bg ${backgroundDelta.toFixed(1)} ring ${ringDelta.toFixed(1)}`,
+  }
+}
+
+async function runBlurModel() {
+  const depthReady = await depthModule.depthAvailability()
+  const subjectReady = await blurSubject.subjectAvailability()
+
+  if (!depthReady.enabled) {
+    return { skipped: `skipped: ${depthReady.reason}` }
+  }
+
+  if (!subjectReady.enabled) {
+    return { skipped: `skipped: ${subjectReady.reason}` }
+  }
+
+  const depth = await depthModule.resolveDepth()
+  const modelPath = await store.findModelFilePath({ model: depth.model, suffix: '.onnx' })
 
   return measure(async () => {
-    const { image, depth } = await depthMapFor(modelPath)
-    const pixels = await blurEngine.blurPixels({ image, depth, strength: 1 })
-    const output = { data: pixels, width: image.width, height: image.height }
+    const { image, depth: map } = await depthMapFor(modelPath)
+    const subject = await blurSubject.resolveSubject()
+    const executor = blurSubject.createSubjectExecutor(subject)
+    const matted = await matting.removeBackgroundImage({ source: PHOTO, edge: 'soft', executor })
+    const mask = await maskFloatOf(matted.mask, image.width, image.height)
+    const pixels = await blurEngine.blurPixels({ image, depth: map, subject: mask, strength: 100 })
+    const result = { data: pixels, width: image.width, height: image.height }
     const file = await outputImage(
-      `${model.id}.png`,
+      'portrait.png',
       await pngOfRaw(pixels, image.width, image.height, 4),
-    )
-    const far = gradientEnergy(output, 0, image.width, 0, Math.floor(image.height * 0.2))
-    const near = gradientEnergy(
-      output,
-      Math.floor(image.width * 0.4),
-      Math.floor(image.width * 0.6),
-      Math.floor(image.height * 0.8),
-      image.height,
     )
 
     return {
       file,
       output: `${image.width}x${image.height}`,
-      bytes: 0,
-      check:
-        far < near
-          ? { pass: true, detail: `far ${far.toFixed(2)} near ${near.toFixed(2)}` }
-          : { pass: false, detail: `far ${far.toFixed(2)} near ${near.toFixed(2)}` },
+      bytes: fileBytes(pixels),
+      check: portraitMetrics({ image, result, mask }),
     }
   })
 }
@@ -1107,6 +1255,57 @@ async function main() {
       rows.push({
         model: model.id,
         tool: model.role,
+        'first ms': 0,
+        'warm ms': 0,
+        'main MB': 0,
+        'child MB': 0,
+        output: 'error',
+        bytes: 0,
+        check: `FAIL ${error instanceof Error ? error.message : String(error)}`,
+      })
+    }
+  }
+
+  const isPortraitOnly = isNil(only) || only === 'blur_background'
+
+  if (isPortraitOnly) {
+    try {
+      const result = await runBlurModel()
+
+      if (result.skipped) {
+        rows.push({
+          model: 'portrait',
+          tool: 'blur_background',
+          'first ms': 0,
+          'warm ms': 0,
+          'main MB': 0,
+          'child MB': 0,
+          output: '-',
+          bytes: 0,
+          check: result.skipped,
+        })
+      } else {
+        rows.push({
+          model: 'portrait',
+          tool: 'blur_background',
+          'first ms': result.firstMs,
+          'warm ms': result.warmMs,
+          'main MB': result.peakMb,
+          'child MB': result.peakChildrenMb,
+          output: result.first.output,
+          bytes: result.first.bytes,
+          check: checkRow(result.first.check),
+        })
+
+        if (!result.first.check.pass) {
+          failed += 1
+        }
+      }
+    } catch (error) {
+      failed += 1
+      rows.push({
+        model: 'portrait',
+        tool: 'blur_background',
         'first ms': 0,
         'warm ms': 0,
         'main MB': 0,

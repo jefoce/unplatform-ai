@@ -1,10 +1,11 @@
 import 'server-only'
 
-import sharp from 'sharp'
+import { isNil } from 'lodash-es'
 
 import type { DepthMode } from '@/core/models/model-types'
 
-import { sharpQueue } from '../../media/sharp'
+import { blurBuffer, mixCopyAt } from './blur-render'
+import { featherMask, portraitPixels, subjectFocusDepth } from './portrait'
 
 /**
  * Blur copies rendered once, then mixed per pixel.
@@ -21,8 +22,10 @@ const BLUR_RADIUS_FRACTION = 0.02
  */
 const DEPTH_FOCUS_PERCENTILE = 0.9
 
-const SMOOTH_LOW = 0.05
-const SMOOTH_HIGH = 0.5
+/**
+ * Depth distance from focus where the blur reaches its full radius.
+ */
+const DEPTH_FALLOFF = 0.35
 
 export interface DepthMap {
   data: Float32Array
@@ -45,12 +48,17 @@ interface BlurPixelsParams {
   image: RgbaImage
   depth: DepthMap
   strength: number
+  subject?: DepthMap
+  // Focus override, 0 nearest to 100 farthest.
+  focus?: number
 }
 
 interface BlurRadiusParams {
   depth: Float32Array
   focus: number
   maxRadius: number
+  subject?: Float32Array
+  falloff?: number
 }
 
 interface ResampleDepthParams {
@@ -156,20 +164,24 @@ function smoothstep(params: SmoothstepParams): number {
 }
 
 /**
- * Per-pixel blur radius, far from focus blurs most.
+ * Per-pixel blur radius, far from focus blurs most. The subject never blurs.
  */
 export function blurRadii(params: BlurRadiusParams): Float32Array {
-  const { depth, focus, maxRadius } = params
+  const { depth, focus, maxRadius, subject } = params
+  const falloff = Math.max(params.falloff ?? DEPTH_FALLOFF, Number.EPSILON)
+  const focusAt = Math.fround(focus)
   const out = new Float32Array(depth.length)
 
   for (const [index, value] of depth.entries()) {
     const step = smoothstep({
-      edge0: SMOOTH_LOW,
-      edge1: SMOOTH_HIGH,
-      value: Math.abs(value - focus),
+      edge0: 0,
+      edge1: falloff,
+      value: Math.abs(value - focusAt),
     })
 
-    out[index] = maxRadius * step
+    const background = 1 - (subject?.[index] ?? 0)
+
+    out[index] = maxRadius * step * background
   }
 
   return out
@@ -221,6 +233,15 @@ function sampleBilinear(params: SampleParams): number {
   return top * (1 - fy) + bottom * fy
 }
 
+function focusValue(focus: number | undefined, fallback: number): number {
+  if (isNil(focus)) {
+    return fallback
+  }
+
+  // The panel slider runs 0 nearest to 100 farthest, depth runs 1 nearest.
+  return 1 - focus / 100
+}
+
 function rgbOf(image: RgbaImage): Buffer {
   const out = Buffer.alloc(image.width * image.height * 3)
 
@@ -233,71 +254,9 @@ function rgbOf(image: RgbaImage): Buffer {
   return out
 }
 
-interface BlurCopyParams {
-  rgb: Buffer
-  width: number
-  height: number
-  sigma: number
-}
-
-function blurredCopy(params: BlurCopyParams): Promise<Buffer> {
-  const { rgb, width, height, sigma } = params
-
-  if (sigma < 0.3) {
-    return Promise.resolve(Buffer.from(rgb))
-  }
-
-  return sharpQueue.run(() => {
-    return sharp(rgb, { raw: { width, height, channels: 3 } })
-      .blur(sigma)
-      .raw()
-      .toBuffer()
-  })
-}
-
-interface MixComponentParams {
-  lower: number
-  upper: number
-  frac: number
-}
-
-function mixComponent(params: MixComponentParams): number {
-  const { lower, upper, frac } = params
-
-  return Math.max(0, Math.min(255, Math.round(lower * (1 - frac) + upper * frac)))
-}
-
-type RgbChannels = [number, number, number]
-
-interface MixCopyParams {
-  copies: readonly Buffer[]
-  fallback: Buffer
-  index: number
-  position: number
-}
-
-function mixCopyAt(params: MixCopyParams): RgbChannels {
-  const { copies, fallback, index, position } = params
-  const lower = Math.floor(position)
-  const upper = Math.min(BLUR_COPIES - 1, lower + 1)
-  const frac = position - lower
-  const lowerCopy = copies[lower] ?? fallback
-  const upperCopy = copies[upper] ?? fallback
-  const pixel: RgbChannels = [0, 0, 0]
-
-  for (const channel of [0, 1, 2]) {
-    pixel[channel] = mixComponent({
-      lower: lowerCopy[index * 3 + channel] ?? 0,
-      upper: upperCopy[index * 3 + channel] ?? 0,
-      frac,
-    })
-  }
-
-  return pixel
-}
-
 /**
- * Mixes the blurred copies by per-pixel radius. Alpha comes from the source.
+ * With a subject mask the pixels run through normalized convolution. Without
+ * one the whole frame uses the same six blur copies.
  */
 export async function blurPixels(params: BlurPixelsParams): Promise<Buffer> {
   const { image, depth, strength } = params
@@ -310,17 +269,35 @@ export async function blurPixels(params: BlurPixelsParams): Promise<Buffer> {
   }
 
   const rgb = rgbOf(image)
+  const fullDepth = resampleDepth({ depth, width, height })
+
+  if (!isNil(params.subject)) {
+    const fullSubject = resampleDepth({ depth: params.subject, width, height })
+    const feather = featherMask({ mask: fullSubject, width, height })
+    const focus = focusValue(params.focus, subjectFocusDepth(fullDepth, fullSubject))
+    const radii = blurRadii({ depth: fullDepth, focus, maxRadius, subject: feather })
+
+    return portraitPixels({
+      source: image.data,
+      rgb,
+      width,
+      height,
+      copies: BLUR_COPIES,
+      maxRadius,
+      feather,
+      radii,
+    })
+  }
 
   const copies = await Promise.all(
     Array.from({ length: BLUR_COPIES }, (_, k) => {
       const radius = (maxRadius * k) / (BLUR_COPIES - 1)
 
-      return blurredCopy({ rgb, width, height, sigma: radius / 2 })
+      return blurBuffer({ data: rgb, width, height, channels: 3, sigma: radius / 2 })
     }),
   )
 
-  const fullDepth = resampleDepth({ depth, width, height })
-  const focus = focusDepth(fullDepth)
+  const focus = focusValue(params.focus, focusDepth(fullDepth))
   const radii = blurRadii({ depth: fullDepth, focus, maxRadius })
   const out = Buffer.alloc(width * height * 4)
 
