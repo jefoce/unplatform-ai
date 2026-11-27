@@ -47,6 +47,7 @@ export interface UpscaleImageParams {
   plan: TilePlan | null
   tileSize?: number
   format?: 'auto' | 'png'
+  signal?: AbortSignal
 }
 
 export interface UpscaleImageResult {
@@ -158,7 +159,7 @@ async function encodeImage(params: EncodeImageParams): Promise<EncodedImage> {
 }
 
 export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-  const { source, scale, executor, tileSize, format = 'auto' } = params
+  const { source, scale, executor, tileSize, format = 'auto', signal } = params
   const decoded = await decodeImage(source)
   const { buffer, hasAlpha } = decoded
 
@@ -168,6 +169,8 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
   const weighted: WeightedTile[] = []
 
   for (const tile of plan.tiles) {
+    signal?.throwIfAborted()
+
     const column = plan.columns[tile.column]
     const row = plan.rows[tile.row]
 

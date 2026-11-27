@@ -30,6 +30,7 @@ import { type CleanUpModelKind, createCleanUpExecutor } from './session'
 
 interface RunCleanUpParams {
   request: CleanUpRequest
+  signal?: AbortSignal
 }
 
 export interface CleanUpRunResult {
@@ -69,7 +70,7 @@ export async function builtinResult(params: BuiltinResultParams): Promise<CleanU
 }
 
 async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
-  const { request } = params
+  const { request, signal } = params
 
   const source = await resolveToolSource({
     record: { source: { recordKind: 'image', recordId: request.recordId } },
@@ -86,6 +87,8 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
   }
 
   const result = await builtinResult({ sourceFile: source.file, mask, engine: request.engine })
+
+  signal?.throwIfAborted()
 
   return appendCleanUpVersion({ source, result })
 }
@@ -141,13 +144,14 @@ export async function appendCleanUpVersion(
 
 export interface RunCleanUpToolParams {
   id: string
+  signal?: AbortSignal
 }
 
 /**
  * Clean up runner for the tool queue.
  */
 export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<ToolOutput[]> {
-  const { id } = params
+  const { id, signal } = params
   const record = await loadTool(id)
 
   if (isNil(record)) {
@@ -160,6 +164,8 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
 
   const inputs = CleanUpToolInputSchema.parse(record.inputs)
 
+  signal?.throwIfAborted()
+
   const result = await runCleanUp({
     request: {
       recordId: recordSourceId(record),
@@ -167,6 +173,7 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
       engine: inputs.engine,
       mask: inputs.mask,
     },
+    signal,
   })
 
   return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })

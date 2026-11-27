@@ -109,6 +109,7 @@ async function writeVersion(params: WriteVersionParams): Promise<ApplyMaskVersio
 
 export interface RunMaskApplyParams {
   id: string
+  signal?: AbortSignal
 }
 
 function primaryOutput(params: ApplyMaskVersionResult): ToolOutput {
@@ -149,7 +150,7 @@ async function loadMask(params: LoadMaskParams): Promise<Uint8Array> {
  * Mask ids are media refs, and several masks combine by their highest alpha.
  */
 export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<ToolOutput[]> {
-  const { id } = params
+  const { id, signal } = params
   const record = await loadTool(id)
 
   if (isNil(record)) {
@@ -182,6 +183,8 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
   )
 
   const mask = combineMasks(masks, source.width * source.height)
+
+  signal?.throwIfAborted()
 
   const result = await writeVersion({
     source,

@@ -28,6 +28,7 @@ import { createRealEsrExecutor, ModelMissingError } from './realesr'
 
 export interface RunUpscaleParams {
   id: string
+  signal?: AbortSignal
 }
 
 function rootVersion(source: SourceImage): EditVersion {
@@ -67,7 +68,7 @@ async function createExecutor(modelId: string | undefined): Promise<TileExecutor
 }
 
 export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutput[]> {
-  const { id } = params
+  const { id, signal } = params
   const record = await loadTool(id)
 
   if (isNil(record)) {
@@ -85,6 +86,8 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
   }
 
   try {
+    signal?.throwIfAborted()
+
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
@@ -108,6 +111,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       executor,
       plan: null,
       tileSize,
+      signal,
     })
 
     const versionId = randomUUID()

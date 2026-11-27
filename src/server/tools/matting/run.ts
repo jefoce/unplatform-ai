@@ -38,6 +38,7 @@ import { createMattingSessionExecutor, ModelMissingError } from './session'
 
 export interface RunRemoveBackgroundParams {
   id: string
+  signal?: AbortSignal
 }
 
 async function createExecutor(modelId: string | undefined): Promise<MattingExecutor> {
@@ -67,7 +68,7 @@ async function createExecutor(modelId: string | undefined): Promise<MattingExecu
 export async function runRemoveBackgroundTool(
   params: RunRemoveBackgroundParams,
 ): Promise<ToolOutput[]> {
-  const { id } = params
+  const { id, signal } = params
   const record = await loadTool(id)
 
   if (isNil(record)) {
@@ -85,6 +86,8 @@ export async function runRemoveBackgroundTool(
   }
 
   try {
+    signal?.throwIfAborted()
+
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
@@ -105,6 +108,8 @@ export async function runRemoveBackgroundTool(
       edge: inputs.data.edge,
       executor,
     })
+
+    signal?.throwIfAborted()
 
     const versionId = randomUUID()
     const name = editVersionFileName({ versionId, ext: 'png' })
