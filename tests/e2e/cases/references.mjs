@@ -12,7 +12,7 @@ import {
   tileClick,
   waitPicker,
 } from '../lib/dom.mjs'
-import { seedVideo } from '../lib/server.mjs'
+import { connectFolder, seedVideo } from '../lib/server.mjs'
 
 const PNG_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
@@ -838,10 +838,7 @@ async function linkFolderFileCase(context) {
   await fs.mkdir(folderDir, { recursive: true })
   await fs.copyFile(new URL('../../fixtures/media/sample.png', import.meta.url), file)
 
-  const folder = await server.api('/api/folders', {
-    method: 'POST',
-    body: JSON.stringify({ path: folderDir }),
-  })
+  const folder = await connectFolder(server, folderDir)
 
   await fs.writeFile(chooseFile, `${file}\n`)
 

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { gotoTab, openApp, pickerTab, resetLocal } from '../lib/dom.mjs'
+import { connectFolder } from '../lib/server.mjs'
 
 function iconExpression(name) {
   const selector = `[aria-label="Preview ${name}"] svg`
@@ -39,10 +40,7 @@ async function folderTileCase(context) {
     path.join(folderDir, 'sample.mp3'),
   )
 
-  const folder = await server.api('/api/folders', {
-    method: 'POST',
-    body: JSON.stringify({ path: folderDir }),
-  })
+  const folder = await connectFolder(server, folderDir)
 
   try {
     await openApp(context)

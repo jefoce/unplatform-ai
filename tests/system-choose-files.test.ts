@@ -44,6 +44,10 @@ const OPTS: Parameters<SystemAdapter['chooseFiles']>[0] = {
   prompt: 'Choose media files',
 }
 
+const FOLDER_OPTS: Parameters<SystemAdapter['chooseFolder']>[0] = {
+  prompt: 'Choose a folder',
+}
+
 process.env.STORAGE_ROOT = ROOT
 
 let getSystem: () => SystemAdapter
@@ -58,6 +62,7 @@ beforeEach(async () => {
   delete process.env.E2E
   await fs.rm(CHOOSE_FILE, { force: true })
   adapter.chooseFiles.mockClear()
+  adapter.chooseFolder.mockClear()
 })
 
 afterAll(async () => {
@@ -93,5 +98,24 @@ describe('getSystem choose files', () => {
 
     await expect(getSystem().chooseFiles(OPTS)).resolves.toEqual(['/adapter/picked.png'])
     expect(adapter.chooseFiles).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('getSystem choose folder', () => {
+  it('returns the first stub folder in E2E mode', async () => {
+    const folder = path.join(ROOT, 'picked-folder')
+
+    await fs.writeFile(CHOOSE_FILE, `\n ${folder} \n`)
+    process.env.E2E = '1'
+
+    await expect(getSystem().chooseFolder(FOLDER_OPTS)).resolves.toBe(folder)
+    expect(adapter.chooseFolder).not.toHaveBeenCalled()
+  })
+
+  it('ignores the stub file outside E2E and uses the adapter', async () => {
+    await fs.writeFile(CHOOSE_FILE, `${path.join(ROOT, 'ignored-folder')}\n`)
+
+    await expect(getSystem().chooseFolder(FOLDER_OPTS)).resolves.toBeNull()
+    expect(adapter.chooseFolder).toHaveBeenCalledTimes(1)
   })
 })

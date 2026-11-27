@@ -53,7 +53,15 @@ export function getSystem(): SystemAdapter {
         return adapter.chooseFiles(opts)
       })
     },
-    chooseFolder: (opts) => {
+    chooseFolder: async (opts) => {
+      if (process.env.E2E === '1') {
+        const stub = await readE2EChooser()
+
+        if (!isEmpty(stub)) {
+          return stub[0] ?? ''
+        }
+      }
+
       return withDialog(() => {
         return adapter.chooseFolder(opts)
       })

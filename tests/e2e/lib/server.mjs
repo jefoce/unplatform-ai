@@ -293,6 +293,25 @@ export async function createImageRecord(server, prompt) {
 }
 
 /**
+ * Connects a folder through the native pick flow the app uses.
+ * Writes the stub the E2E chooser reads, then posts the choose-folder route.
+ */
+export async function connectFolder(server, folderDir) {
+  const chooseFile = path.join(server.storageRoot, 'e2e-choose.txt')
+
+  await fs.writeFile(chooseFile, `${folderDir}\n`)
+
+  try {
+    return await server.api('/api/system/choose-folder', {
+      method: 'POST',
+      body: '{}',
+    })
+  } finally {
+    await fs.rm(chooseFile, { force: true })
+  }
+}
+
+/**
  * Waits until no image generation is submitting or saving.
  */
 export async function settleGenerations(server) {
