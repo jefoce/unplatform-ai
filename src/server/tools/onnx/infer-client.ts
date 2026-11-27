@@ -259,6 +259,7 @@ function startInfer(params: StartInferParams): Promise<InferOutput> {
 export function createInferClient(params: InferClientParams): InferClient {
   const { spawn, tool, modelPath } = params
   const state: InferState = { worker: null, pending: new Map(), nextId: 0 }
+  const listening = new WeakSet<EngineWorker>()
 
   function failAll(error: Error): void {
     state.worker = null
@@ -283,15 +284,19 @@ export function createInferClient(params: InferClientParams): InferClient {
 
     worker.unref()
 
-    worker.onMessage(handleMessage)
+    if (!listening.has(worker)) {
+      listening.add(worker)
 
-    worker.onError((error) => {
-      failAll(toError(error))
-    })
+      worker.onMessage(handleMessage)
 
-    worker.onExit((code) => {
-      failAll(exitError({ tool, isReady: worker.isReady(), code }))
-    })
+      worker.onError((error) => {
+        failAll(toError(error))
+      })
+
+      worker.onExit((code) => {
+        failAll(exitError({ tool, isReady: worker.isReady(), code }))
+      })
+    }
 
     state.worker = worker
 

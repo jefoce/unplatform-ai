@@ -58,11 +58,48 @@ class FakeWorker implements EngineWorker {
 
 const input = { kind: 'rgb', width: 1, height: 1, data: new Uint8Array(3) }
 
+const result = {
+  type: 'result',
+  id: 1,
+  width: 1,
+  height: 1,
+  channels: 3,
+  dtype: 'u8',
+  data: new ArrayBuffer(3),
+}
+
 afterEach(() => {
   vi.useRealTimers()
 })
 
 describe('infer client', () => {
+  it('attaches the worker listeners once across requests on one child', async () => {
+    const worker = new FakeWorker()
+
+    const client = createInferClient({
+      spawn: () => {
+        return worker
+      },
+      tool: 'test',
+      modelPath: '/m.onnx',
+    })
+
+    const first = client.run(input)
+
+    worker.emit({ type: 'bogus' })
+
+    await expect(first).rejects.toThrow('The test worker sent an invalid message')
+    expect(worker.messageCalls).toBe(1)
+
+    const second = client.run(input)
+
+    expect(worker.messageCalls).toBe(1)
+
+    worker.emit(result)
+
+    await expect(second).resolves.toMatchObject({ width: 1, height: 1, channels: 3 })
+  })
+
   it('rejects a run that passes the deadline and terminates the worker', async () => {
     vi.useFakeTimers()
 
