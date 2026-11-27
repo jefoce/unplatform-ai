@@ -6,6 +6,7 @@ import { MASK_TRANSPORTS } from '../mask/transport'
 import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { ToolOriginSchema } from '../tools/tool-origin'
 import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
@@ -147,6 +148,7 @@ export const ImageRecordSchema = z.object({
    * Source record id when this card was saved from one of its versions.
    */
   derivedFrom: z.string().optional(),
+  origin: ToolOriginSchema.optional(),
   cost: ImageCostSchema,
   error: z.string().optional(),
   errorStatus: z.number().optional(),

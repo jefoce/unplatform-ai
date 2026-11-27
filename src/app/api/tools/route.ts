@@ -39,6 +39,8 @@ export async function POST(request: Request) {
     const { role, engine, source, fromVersionId, inputs, toolOptions, binding, sessionId } =
       body.data
 
+    const { origin, destination } = body.data
+
     if (engine === 'custom' && isNil(binding)) {
       throw new HttpError(400, 'A custom tool needs a binding')
     }
@@ -78,6 +80,8 @@ export async function POST(request: Request) {
       },
       outputs: [],
       sessionId,
+      origin,
+      destination: destination ?? 'version',
     }
 
     const saved = await saveTool(record)

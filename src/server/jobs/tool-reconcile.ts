@@ -8,6 +8,7 @@ import { isNil } from 'lodash-es'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 
 import { getTool, listTools, updateTool } from '../repos/tools'
+import { createToolItem } from './tool-new-item'
 import { startTool } from './tool-queue'
 
 export type ToolRestartAction = 'start' | 'requeue' | 'resume' | 'recheck' | 'fail' | 'none'
@@ -108,12 +109,26 @@ export async function completeSaving(id: string): Promise<void> {
     return
   }
 
+  const item = await createToolItem(record)
+
   await updateTool(id, (current) => {
     if (current.status !== 'saving') {
       return null
     }
 
-    return { ...current, status: 'completed', progress: 100 }
+    let outputs = current.outputs
+
+    if (!isNil(item)) {
+      outputs = [item.output]
+    }
+
+    return {
+      ...current,
+      status: 'completed',
+      progress: 100,
+      savedAs: item?.recordId ?? current.savedAs,
+      outputs,
+    }
   })
 }
 
