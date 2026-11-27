@@ -209,18 +209,14 @@ function createMessageHandler(params: MessageHandlerParams): (raw: unknown) => v
 function startInfer(params: StartInferParams): Promise<InferOutput> {
   const { state, worker, tool, modelPath, input, id, signal, failAll } = params
 
+  const onAbort = () => {
+    // The child keeps the model hot and would deliver the result later. Kill
+    // it so a cancelled run leaves nothing running and no result arrives.
+    failAll(new Error(`The ${tool} run was cancelled`))
+    void worker.terminate()
+  }
+
   return new Promise<InferOutput>((resolve, reject) => {
-    const onAbort = () => {
-      const entry = state.pending.get(id)
-
-      if (isNil(entry)) {
-        return
-      }
-
-      state.pending.delete(id)
-      rejectPending(entry, new Error(`The ${tool} run was cancelled`))
-    }
-
     const timer = setTimeout(() => {
       failAll(new Error(`The ${tool} engine did not answer in time`))
       void worker.terminate()
