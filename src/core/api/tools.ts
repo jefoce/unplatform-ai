@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { MEDIA_KINDS } from '../media/media-types'
 import { ToolBindingSchema, ToolOptionsSchema, ToolSourceSchema } from '../schemas/tool-record'
 import { SegmentToolInputSchema, ToolInputsSchema } from '../tools/tool-inputs'
+import { TOOL_DESTINATIONS, ToolOriginSchema } from '../tools/tool-origin'
 import { TOOL_ENGINES, TOOL_ROLES } from '../tools/tool-types'
 
 export const ToolCreateSchema = z
@@ -15,6 +16,8 @@ export const ToolCreateSchema = z
     toolOptions: ToolOptionsSchema.optional(),
     binding: ToolBindingSchema.optional(),
     sessionId: z.string().optional(),
+    origin: ToolOriginSchema.optional(),
+    destination: z.enum(TOOL_DESTINATIONS).optional(),
   })
   .strict()
 
