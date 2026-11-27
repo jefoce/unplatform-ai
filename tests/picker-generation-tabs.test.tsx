@@ -101,6 +101,7 @@ describe('PickerTabs', () => {
         tabs={pickerTabList(request('image'))}
         folders={[]}
         activeTab="uploads"
+        canAddFolder
         onTabChange={handleTabChange}
         onAddFolder={vi.fn()}
         onDisconnectFolder={vi.fn()}
