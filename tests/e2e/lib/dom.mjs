@@ -15,10 +15,10 @@ export async function openApp(context) {
 
 export async function gotoTab(driver, label) {
   await driver.clickText(label)
+  const panel = label === 'Image' ? '[data-image-prompt-bar]' : '[data-generator-panel]'
+
   await driver.waitFor(
-    label === 'Image'
-      ? `window.__e2e.exists('[data-image-prompt-bar]')`
-      : `window.__e2e.exists('[data-generator-panel]')`,
+    `window.__e2e.exists('main[data-landmark="studio-main"]:not([hidden]) ${panel}')`,
     15_000,
     `the ${label} tab`,
   )

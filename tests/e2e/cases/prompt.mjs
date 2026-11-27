@@ -1,7 +1,8 @@
 import { dropFile, gotoTab, openApp, PNG_1PX, resetLocal, setPrompt } from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const CHIP = '[data-prompt-editor] [data-beautiful-mention]'
+const CHIP =
+  'main[data-landmark="studio-main"]:not([hidden]) [data-prompt-editor] [data-beautiful-mention]'
 
 function removeSelector(box) {
   return `${box} [aria-label^="Remove "]`

@@ -218,8 +218,9 @@ window.__e2e = {
     return true
   },
   clickLabel(label) {
-    const element = document.querySelector('[aria-label="' + label.replaceAll('"', '\\\\"') + '"]')
-    if (element === null) return false
+    const nodes = [...document.querySelectorAll('[aria-label="' + label.replaceAll('"', '\\\\"') + '"]')]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    if (element === undefined) return false
     element.click()
     return true
   },
@@ -232,7 +233,9 @@ window.__e2e = {
   promptText(selector) {
     // Lexical decorator chips render as their own line in innerText. Collapse the
     // gaps so a prompt reads the same whether the mentions arrived as chips or text.
-    return (document.querySelector(selector)?.innerText ?? '').replace(/\\s+/g, ' ').trim()
+    const nodes = [...document.querySelectorAll(selector)]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    return (element?.innerText ?? '').replace(/\\s+/g, ' ').trim()
   },
   rect(selector) {
     const element = document.querySelector(selector)
