@@ -124,8 +124,8 @@ export function FeedSection(props: FeedSectionProps) {
     return state.selectedId
   })
 
-  const navigate = useHistoryViewerStore((state) => {
-    return state.navigate
+  const open = useHistoryViewerStore((state) => {
+    return state.open
   })
 
   const isViewerOpen = !isNil(selectedId)
@@ -154,12 +154,12 @@ export function FeedSection(props: FeedSectionProps) {
 
   const paddingClass = isSelecting ? props.padding.selecting : props.padding.base
 
-  const handleOpen = (item: HistoryItem) => {
+  const handleOpen = (item: HistoryItem, placeholderSrc: string) => {
     if (!canOpenItem(item)) {
       return
     }
 
-    navigate(item.id)
+    open(item.id, placeholderSrc)
   }
 
   return (

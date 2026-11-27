@@ -8,26 +8,31 @@ import { useHistoryVersionStore } from './history-version-store'
 
 interface HistoryViewerState {
   selectedId: string | null
-  open: (id: string) => void
+  placeholderSrc: string | null
+  open: (id: string, placeholderSrc?: string) => void
   close: () => void
   navigate: (id: string) => void
 }
 
-/** Record shown in the history details viewer. Not persisted. */
+/**
+ * Record shown in the history details viewer.
+ * Not persisted.
+ */
 export const useHistoryViewerStore = create<HistoryViewerState>((set) => {
   return {
     selectedId: null,
-    open: (id) => {
+    placeholderSrc: null,
+    open: (id, placeholderSrc) => {
       useHistoryVersionStore.getState().startToolsRunWindow()
-      set({ selectedId: id })
+      set({ selectedId: id, placeholderSrc: placeholderSrc ?? null })
     },
     close: () => {
       clearViewerZooms()
-      set({ selectedId: null })
+      set({ selectedId: null, placeholderSrc: null })
     },
     navigate: (id) => {
       clearViewerZooms()
-      set({ selectedId: id })
+      set({ selectedId: id, placeholderSrc: null })
     },
   }
 })

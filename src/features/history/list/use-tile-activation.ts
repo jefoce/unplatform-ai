@@ -11,7 +11,8 @@ interface TileActivationParams {
   canSelect: boolean
   isDisabled: boolean
   select: (isShift: boolean) => void
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
+  placeholderSrc: string
 }
 
 interface TileActivation {
@@ -21,7 +22,15 @@ interface TileActivation {
 
 /** Click and keyboard activation shared by grid tiles. */
 export function useTileActivation(params: TileActivationParams): TileActivation {
-  const { item, isSelecting, canSelect, isDisabled, select, onOpen: handleOpen } = params
+  const {
+    item,
+    isSelecting,
+    canSelect,
+    isDisabled,
+    select,
+    onOpen: handleOpen,
+    placeholderSrc,
+  } = params
 
   const activate = useCallback(
     (isShift: boolean) => {
@@ -36,10 +45,10 @@ export function useTileActivation(params: TileActivationParams): TileActivation 
       if (isShift || isSelecting) {
         select(isShift)
       } else {
-        handleOpen(item)
+        handleOpen(item, placeholderSrc)
       }
     },
-    [canSelect, isDisabled, isSelecting, select, handleOpen, item],
+    [canSelect, isDisabled, isSelecting, select, handleOpen, item, placeholderSrc],
   )
 
   const handleClick = useCallback(

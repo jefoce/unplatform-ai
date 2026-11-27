@@ -15,7 +15,7 @@ import { zoomToGridColumns } from './view-store'
 interface HistoryGridProps {
   items: HistoryItem[]
   zoom: number
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
 }
 
 /** Fixed columns per zoom, square tiles, windowed by the viewport plus two rows. */

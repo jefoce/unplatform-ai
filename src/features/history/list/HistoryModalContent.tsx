@@ -4,6 +4,7 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { videoRecordAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import {
   type HistoryItem,
   itemAspect,
@@ -54,6 +55,10 @@ function aspectOf(item: HistoryItem): number {
 export function HistoryModalContent(props: HistoryModalContentProps) {
   const { item } = props
 
+  const viewerPlaceholder = useHistoryViewerStore((state) => {
+    return state.placeholderSrc
+  })
+
   if (item.status !== 'completed') {
     if (item.recordKind === 'video') {
       return (
@@ -89,8 +94,10 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
 
   let previewSrc: string | undefined
 
-  if (!isEmpty(item.thumbSrc)) {
-    previewSrc = item.thumbSrc
+  const preview = viewerPlaceholder ?? item.thumbSrc
+
+  if (!isEmpty(preview)) {
+    previewSrc = preview
   }
 
   return (

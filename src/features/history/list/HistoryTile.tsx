@@ -28,7 +28,7 @@ type TileVariant = 'grid' | 'masonry'
 interface HistoryTileProps {
   item: HistoryItem
   zoom: number
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
   variant?: TileVariant
   mediaWidth: number
   tileHeight?: number
@@ -129,6 +129,7 @@ export function HistoryTile(props: HistoryTileProps) {
     isDisabled,
     select,
     onOpen: props.onOpen,
+    placeholderSrc: poster,
   })
 
   const selectLabel = tileLabel(isVideo, isSelecting)

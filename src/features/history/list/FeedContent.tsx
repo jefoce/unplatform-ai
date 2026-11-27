@@ -21,7 +21,7 @@ export interface FeedContentProps {
   zoom: number
   emptyKind: RecordKind
   hasList: boolean
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
   onRetry: () => void
   onNearEnd: () => void
 }

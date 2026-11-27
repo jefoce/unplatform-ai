@@ -17,7 +17,7 @@ const NEAR_END_ROWS = 5
 interface MasonryGridProps {
   items: HistoryItem[]
   zoom: number
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
 
   /** Called when the visible range reaches the last five rows. */
   onNearEnd?: () => void
