@@ -71,6 +71,13 @@ export const TOOL_RECORD_OUTCOMES = ['restored', 'no-faces'] as const
  */
 export const TOOL_FEATURES = ['tools.v1', 'tools.v2'] as const
 
+export type ToolFeature = (typeof TOOL_FEATURES)[number]
+
+/**
+ * New tool roles and `tool_options` appear only in the v2 feature.
+ */
+export const TOOL_V2_FEATURE = 'tools.v2'
+
 /**
  * Endpoint capability required for video tools that stream ranged uploads.
  */
@@ -232,10 +239,12 @@ export function missingModelIdsOf(error: string | ToolErrorBody | null | undefin
 
 /**
  * Protocol tool roles that map onto an app role.
+ * `matting` is the legacy alias of `remove_background`.
  * `interpolate` is the pack name for the Smooth motion role.
  */
-const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
+export const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
   upscale: 'upscale',
+  remove_background: 'remove_background',
   matting: 'remove_background',
   segment: 'segment',
   clean_up: 'clean_up',
@@ -244,8 +253,36 @@ const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
   interpolate: 'smooth_motion',
 }
 
-export function toolRoleFromProtocol(role: string | undefined): ToolRole | null {
+const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
+  upscale: 'upscale_video',
+  remove_background: 'remove_background_video',
+}
+
+/**
+ * Video role for an image role.
+ */
+export function videoToolRole(role: ToolRole): ToolRole {
+  return VIDEO_ROLE_OF[role] ?? role
+}
+
+/**
+ * True when the role edits video instead of a still image.
+ */
+export function isVideoToolRole(role: ToolRole): boolean {
+  return role === 'smooth_motion' || Object.values(VIDEO_ROLE_OF).includes(role)
+}
+
+/**
+ * Protocol roles that only exist from `tools.v2`.
+ */
+const V2_ONLY_PROTOCOL_ROLES = ['remove_background', 'restore', 'blur_background', 'interpolate']
+
+export function toolRoleFromProtocol(role: string | undefined, isV2: boolean): ToolRole | null {
   if (isNil(role) || !Object.hasOwn(PROTOCOL_TOOL_ROLES, role)) {
+    return null
+  }
+
+  if (!isV2 && V2_ONLY_PROTOCOL_ROLES.includes(role)) {
     return null
   }
 
