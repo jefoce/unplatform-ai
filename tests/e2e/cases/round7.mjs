@@ -1,5 +1,6 @@
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { createImageRecord } from '../lib/server.mjs'
+import { withTraceLock } from '../lib/trace-lock.mjs'
 
 const TRACE_MS = 2_500
 
@@ -90,11 +91,15 @@ async function traceEffects(driver) {
   let paintCount = 0
 
   for (const event of events) {
+    const eventFrame = event.args?.beginData?.frame ?? event.args?.data?.frame
+
+    // Tracing is browser wide. Another tab's events are not the app's budget.
+    if (eventFrame !== undefined && eventFrame !== frameId) {
+      continue
+    }
+
     if (event.name === 'Paint') {
-      // Tracing is browser wide. Another tab's paint is not the app's budget.
-      if (event.args?.data?.frame === frameId) {
-        paintCount += 1
-      }
+      paintCount += 1
 
       continue
     }
@@ -128,7 +133,9 @@ async function round7Case(context) {
     'four pending effects',
   )
 
-  const trace = await traceEffects(driver)
+  const trace = await withTraceLock(() => {
+    return traceEffects(driver)
+  })
 
   console.log(`# round7 trace ${JSON.stringify(trace)}`)
 
