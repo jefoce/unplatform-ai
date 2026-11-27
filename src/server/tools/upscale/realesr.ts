@@ -7,7 +7,7 @@ import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { TileExecutor } from './engine'
 
@@ -94,7 +94,7 @@ function takePending(state: SessionState, id: number | null): PendingCall | unde
 }
 
 function spawnSessionWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('upscale'))
 }
 
 function failAll(state: SessionState, error: Error): void {

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
@@ -25,7 +25,7 @@ export interface RifeEngineParams {
 }
 
 function spawnSessionWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('smooth-motion'))
 }
 
 function toImage(output: InferOutput): SmoothImage {

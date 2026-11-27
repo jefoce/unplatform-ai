@@ -1254,6 +1254,39 @@ mod tests {
     }
 
     #[test]
+    fn stages_the_engines_directory() {
+        let root = unique_root();
+        let bundled = root.join("bundled");
+        let archive = root.join("server.tar.zst");
+        let runtime = root.join("runtime/0.6.0");
+        write_bundle(&bundled, "same", b"server");
+        fs::create_dir_all(bundled.join("engines/upscale")).unwrap();
+        fs::write(
+            bundled.join("engines/upscale/session-worker.mjs"),
+            b"worker",
+        )
+        .unwrap();
+        pack_bundle_paths(
+            &bundled,
+            &archive,
+            &[
+                "server.js",
+                ".next/BUILD_ID",
+                "nested/data.txt",
+                "engines/upscale/session-worker.mjs",
+            ],
+        );
+
+        stage_runtime(&archive, "same", &runtime).expect("stage");
+
+        assert_eq!(
+            fs::read(runtime.join("engines/upscale/session-worker.mjs")).unwrap(),
+            b"worker"
+        );
+        remove_root(&root);
+    }
+
+    #[test]
     fn stages_only_the_server_without_a_packed_runtime() {
         let root = unique_root();
         let bundled = root.join("bundled");
@@ -1451,13 +1484,21 @@ mod tests {
     }
 
     fn pack_bundle(bundle: &std::path::Path, archive: &std::path::Path) {
+        pack_bundle_paths(
+            bundle,
+            archive,
+            &["server.js", ".next/BUILD_ID", "nested/data.txt"],
+        );
+    }
+
+    fn pack_bundle_paths(bundle: &std::path::Path, archive: &std::path::Path, names: &[&str]) {
         fs::create_dir_all(archive.parent().unwrap()).unwrap();
         let file = fs::File::create(archive).unwrap();
         let encoder = zstd::stream::write::Encoder::new(file, 0)
             .unwrap()
             .auto_finish();
         let mut builder = Builder::new(encoder);
-        for name in ["server.js", ".next/BUILD_ID", "nested/data.txt"] {
+        for name in names {
             builder
                 .append_path_with_name(bundle.join(name), name)
                 .unwrap();

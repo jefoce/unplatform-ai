@@ -1,6 +1,8 @@
 import 'server-only'
 
 import { type ChildProcess, fork, type Serializable } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Transferable } from 'node:worker_threads'
 
@@ -102,12 +104,31 @@ class EngineProcess implements EngineWorker {
   }
 }
 
+const ENGINE_DIR = 'engines'
+const ENGINE_FILE = 'session-worker.mjs'
+
+/**
+ * Worker entry for a tool. A built server keeps copies under engines/ beside server.js.
+ * Dev and tests fall back to the source file next to this module.
+ */
+export function engineEntry(tool: string): string {
+  const built = path.resolve(process.cwd(), ENGINE_DIR, tool, ENGINE_FILE)
+
+  if (existsSync(built)) {
+    return built
+  }
+
+  const source = path.dirname(fileURLToPath(import.meta.url))
+
+  return path.resolve(source, '..', tool, ENGINE_FILE)
+}
+
 /**
  * Forks the worker entry as an engine process with advanced IPC,
  * so ArrayBuffers cross without base64.
  */
-export function spawnEngine(entry: URL): EngineWorker {
-  const child = fork(fileURLToPath(entry), [], { serialization: 'advanced' })
+export function spawnEngine(entry: string): EngineWorker {
+  const child = fork(entry, [], { serialization: 'advanced' })
 
   return new EngineProcess(child)
 }

@@ -5,7 +5,12 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isKeptSrcPath } from '../scripts/kept-src.mjs'
-import { packArchive, stageSidecar, unpackArchive } from '../scripts/prepare-desktop.mjs'
+import {
+  packArchive,
+  RUNTIME_ROOT,
+  stageSidecar,
+  unpackArchive,
+} from '../scripts/prepare-desktop.mjs'
 
 const roots: string[] = []
 
@@ -176,6 +181,12 @@ describe('packArchive', () => {
     await unpackArchive(archive, out)
 
     expect(await readTree(out)).toEqual(await readTree(source))
+  })
+})
+
+describe('RUNTIME_ROOT', () => {
+  it('keeps the engines directory in the extracted runtime', () => {
+    expect(RUNTIME_ROOT.has('engines')).toBe(true)
   })
 })
 

@@ -2,7 +2,7 @@ import 'server-only'
 
 import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
@@ -17,7 +17,7 @@ export interface RestoreExecutorParams {
 }
 
 function spawnSessionWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('restore'))
 }
 
 function register(params: RestoreExecutorParams): string {

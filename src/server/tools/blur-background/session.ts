@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
@@ -21,7 +21,7 @@ export interface DepthExecutorParams {
 }
 
 function spawnSessionWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('blur-background'))
 }
 
 export function createDepthExecutor(params: DepthExecutorParams): DepthExecutor {

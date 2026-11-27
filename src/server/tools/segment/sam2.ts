@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 
 const EmbeddingReplySchema = z.object({
@@ -211,7 +211,7 @@ function trackWorker(worker: EngineWorker): SendRequest {
 }
 
 function defaultWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('segment'))
 }
 
 export function createSam2Client(params: Sam2ClientParams): Sam2Client {

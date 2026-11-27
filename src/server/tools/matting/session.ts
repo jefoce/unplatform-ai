@@ -7,7 +7,7 @@ import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/mod
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
 import { createWorkerChannel, SessionReplyError } from './wire'
@@ -59,7 +59,7 @@ function maskOf(reply: MaskReply): MattingMask {
 }
 
 function spawnSessionWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('matting'))
 }
 
 interface SessionClientParams {

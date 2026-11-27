@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { CleanUpExecutor } from './engine'
@@ -14,7 +14,7 @@ export interface CleanUpExecutorParams {
 }
 
 function spawnSessionWorker(): EngineWorker {
-  return spawnEngine(new URL('./session-worker.mjs', import.meta.url))
+  return spawnEngine(engineEntry('clean-up'))
 }
 
 /**

@@ -142,3 +142,24 @@ describe('size-report', () => {
     ).toEqual(['next', '@img/sharp-libvips', '.pnpm/sharp@1'])
   })
 })
+
+describe('runtime size', () => {
+  it('counts the engines directory in the runtime total', async () => {
+    const root = tempDir()
+    const runtime = path.join(root, 'runtime', '0.4.0')
+
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.4.0' }))
+    writeBundle(path.join(root, 'src-tauri', 'target', 'release', 'bundle'), 0)
+    fs.mkdirSync(path.join(runtime, 'engines', 'upscale'), { recursive: true })
+    fs.writeFileSync(path.join(runtime, 'server.js'), Buffer.alloc(40))
+
+    fs.writeFileSync(
+      path.join(runtime, 'engines', 'upscale', 'session-worker.mjs'),
+      Buffer.alloc(12),
+    )
+
+    const report = await collect({ root, runtimeDir: runtime, env: {} })
+
+    expect(report.parts.runtimeTotal).toBe(52)
+  })
+})

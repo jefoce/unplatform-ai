@@ -7,6 +7,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
+import { copyEngines } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
 
@@ -398,6 +399,7 @@ async function copyServerResources() {
   const standalone = path.join(nextDir, 'standalone')
 
   await assertStandaloneBuild(nextDir)
+  await copyEngines(ROOT)
   await assertCleanInstrumentationTrace(path.join(nextDir, 'server', 'instrumentation.js.nft.json'))
 
   const missingChunks = await missingRouteChunks(standalone)
@@ -904,8 +906,9 @@ async function pruneOtherPlatforms(platform) {
 
 const LICENSE_DOC = /^(?:license|licence|notice|copying|copyright|authors)\b/i
 
-const RUNTIME_ROOT = new Set([
+export const RUNTIME_ROOT = new Set([
   '.next',
+  'engines',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'node_modules',
