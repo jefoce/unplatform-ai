@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: {
     NEXT_PUBLIC_APP_VERSION: packageJson.version,
+    // Always inline both e2e flags so a release build folds the fast branch away.
+    NEXT_PUBLIC_E2E_FAST: process.env.NEXT_PUBLIC_E2E_FAST ?? '',
+    NEXT_PUBLIC_E2E_BUILD: process.env.NEXT_PUBLIC_E2E_BUILD ?? '',
   },
   serverExternalPackages: ['sharp', '@napi-rs/keyring'],
   // Next skips chunks under .next/server/chunks when it traces a route, so list them again.

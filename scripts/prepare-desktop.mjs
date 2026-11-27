@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
 import { isKeptSrcPath } from './kept-src.mjs'
+import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
 
 const MIB = 1024 * 1024
 
@@ -27,6 +28,7 @@ const VERSIONS_ENV = path.join(ROOT, 'scripts', 'ffmpeg', 'versions.env')
 const NODE_VERSIONS_ENV = path.join(ROOT, 'scripts', 'node', 'versions.env')
 const VERIFY_SCRIPT = path.join(ROOT, 'scripts', 'ffmpeg', 'verify.sh')
 const PREPARED_TARGET = path.join(TAURI_DIR, 'resources', '.prepared-target')
+const BUILT_SCRIPT_DIRS = [path.join(ROOT, '.next', 'static'), path.join(ROOT, '.next', 'server')]
 const args = process.argv.slice(2)
 
 /** Reads `--name value` or `--name=value`. */
@@ -318,6 +320,26 @@ async function listFiles(dir, relative = '') {
   }
 
   return files
+}
+
+/**
+ * Fails when an e2e fast marker leaked into the built .next scripts.
+ */
+async function assertNoFastMarkerInBuild() {
+  const entries = []
+
+  for (const dir of BUILT_SCRIPT_DIRS) {
+    for (const file of await listFiles(dir)) {
+      if (!file.endsWith('.js')) {
+        continue
+      }
+
+      const full = path.join(dir, file)
+      entries.push({ file: full, text: await fs.readFile(full, 'utf8') })
+    }
+  }
+
+  assertNoFastMarker(entries)
 }
 
 /**
@@ -1082,6 +1104,8 @@ function printCargoHint() {
 }
 
 async function main() {
+  assertNoE2eEnv(process.env)
+  await assertNoFastMarkerInBuild()
   printCargoHint()
 
   const triple = targetTriple()

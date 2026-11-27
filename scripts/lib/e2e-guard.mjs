@@ -1,0 +1,43 @@
+/**
+ * Mirrors src/core/constants.ts, tests/e2e-guard.test.ts keeps the two equal.
+ */
+export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
+
+/**
+ * Env names that must never reach a release build.
+ */
+const BLOCKED_ENV_NAMES = ['NEXT_PUBLIC_E2E_FAST', 'NEXT_PUBLIC_E2E_BUILD', 'E2E', 'E2E_FAST']
+
+/**
+ * Fails when an e2e flag or a mock provider is set for a release build.
+ * Any name ending `_MOCK` counts, mock providers never ship.
+ */
+export function assertNoE2eEnv(env) {
+  const offenders = Object.keys(env)
+    .filter((name) => {
+      return BLOCKED_ENV_NAMES.includes(name) || name.endsWith('_MOCK')
+    })
+    .sort()
+
+  if (offenders.length > 0) {
+    throw new Error(`Release build refuses e2e env: ${offenders.join(', ')}`)
+  }
+}
+
+/**
+ * Fails when the fast marker leaked into a built script.
+ * Receives the path and text of every built file, prints each offender.
+ */
+export function assertNoFastMarker(entries) {
+  const offenders = entries
+    .filter((entry) => {
+      return entry.text.includes(E2E_FAST_MARKER)
+    })
+    .map((entry) => {
+      return entry.file
+    })
+
+  if (offenders.length > 0) {
+    throw new Error(`Release build contains the e2e fast marker in:\n${offenders.join('\n')}`)
+  }
+}

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { fastTiming } from '../src/core/constants'
 
 const MOCK_E2E = { E2E: '1', E2E_FAST: '1', OPENROUTER_MOCK: '1' }
-const BUILD_E2E = { NEXT_PUBLIC_E2E_FAST: '1' }
+const BUILD_E2E = { NEXT_PUBLIC_E2E_FAST: '1', NEXT_PUBLIC_E2E_BUILD: '1' }
 
 describe('fastTiming', () => {
   it('returns the normal value without env', () => {
@@ -21,6 +21,19 @@ describe('fastTiming', () => {
   it('returns the fast value with the build flag', () => {
     expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env: BUILD_E2E })).toBe(
       1_000,
+    )
+  })
+
+  it('returns the normal value with only one build flag', () => {
+    const fastOnly = { NEXT_PUBLIC_E2E_FAST: '1' }
+    const buildOnly = { NEXT_PUBLIC_E2E_BUILD: '1' }
+
+    expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env: fastOnly })).toBe(
+      10_000,
+    )
+
+    expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env: buildOnly })).toBe(
+      10_000,
     )
   })
 

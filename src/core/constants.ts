@@ -9,6 +9,27 @@ interface FastTimingParams {
 }
 
 /**
+ * Release build preparation scans the bundle for this string.
+ */
+export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
+
+/**
+ * True only when Next inlined both public e2e build flags.
+ */
+const IS_INLINED_E2E =
+  process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
+
+/**
+ * True when the server mock gate or an inlined e2e build selects fast timings.
+ */
+function isFastTiming(env: Dict<string | undefined>): boolean {
+  const isServerE2E = env.E2E === '1' && env.E2E_FAST === '1' && env.OPENROUTER_MOCK === '1'
+  const isEnvBuild = env.NEXT_PUBLIC_E2E_FAST === '1' && env.NEXT_PUBLIC_E2E_BUILD === '1'
+
+  return env.E2E_FAST !== '0' && (isServerE2E || IS_INLINED_E2E || isEnvBuild)
+}
+
+/**
  * Picks the normal or the e2e fast value for one timing constant.
  * E2E_FAST=0 forces normal before the mock gate or the build flag.
  * E2E_<NAME>_MS overrides both behind the same gate.
@@ -16,15 +37,7 @@ interface FastTimingParams {
 export function fastTiming(params: FastTimingParams): number {
   const { name, normal, fast, env = process.env } = params
 
-  if (env.E2E_FAST === '0') {
-    return normal
-  }
-
-  const isServerE2E = env.E2E === '1' && env.E2E_FAST === '1' && env.OPENROUTER_MOCK === '1'
-  // Next inlines the literal in the browser bundle. The env copy lets tests set it.
-  const isBuildE2E = process.env.NEXT_PUBLIC_E2E_FAST === '1' || env.NEXT_PUBLIC_E2E_FAST === '1'
-
-  if (!isServerE2E && !isBuildE2E) {
+  if (!isFastTiming(env)) {
     return normal
   }
 
@@ -32,6 +45,12 @@ export function fastTiming(params: FastTimingParams): number {
 
   if (isNonEmptyString(override) && Number.isFinite(Number(override))) {
     return Number(override)
+  }
+
+  // A runtime check keeps the marker in an e2e bundle, a release build drops it.
+  // Timing values are always finite, so this never throws.
+  if (IS_INLINED_E2E && !Number.isFinite(fast)) {
+    throw new Error(E2E_FAST_MARKER)
   }
 
   return fast
