@@ -33,14 +33,20 @@ function ffmpegPath() {
   return binary
 }
 
-/** Builds the production app unless `E2E_SKIP_BUILD=1` says CI already did. */
+/**
+ * Builds the production app unless `E2E_SKIP_BUILD=1` says CI already did.
+ * NEXT_PUBLIC_E2E_FAST inlines the fast timings into the client bundle.
+ * The release desktop build never sets it, so release keeps the normal values.
+ */
 export async function buildApp() {
   if (process.env.E2E_SKIP_BUILD?.trim() === '1') {
     return
   }
 
+  const env = { ...process.env, NEXT_PUBLIC_E2E_FAST: '1' }
+
   await new Promise((resolve, reject) => {
-    const child = spawn('pnpm', ['build'], { cwd: ROOT, stdio: 'inherit' })
+    const child = spawn('pnpm', ['build'], { cwd: ROOT, env, stdio: 'inherit' })
     child.on('exit', (code) => {
       if (code === 0) {
         resolve()

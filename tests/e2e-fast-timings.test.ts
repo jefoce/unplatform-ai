@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { fastTiming } from '../src/core/constants'
 
 const MOCK_E2E = { E2E: '1', E2E_FAST: '1', OPENROUTER_MOCK: '1' }
+const BUILD_E2E = { NEXT_PUBLIC_E2E_FAST: '1' }
 
 describe('fastTiming', () => {
   it('returns the normal value without env', () => {
@@ -13,6 +14,12 @@ describe('fastTiming', () => {
 
   it('returns the fast value with the e2e mock gate', () => {
     expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env: MOCK_E2E })).toBe(
+      1_000,
+    )
+  })
+
+  it('returns the fast value with the build flag', () => {
+    expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env: BUILD_E2E })).toBe(
       1_000,
     )
   })
@@ -31,6 +38,12 @@ describe('fastTiming', () => {
 
   it('lets a per-constant override win', () => {
     const env = { ...MOCK_E2E, E2E_SUBMIT_GRACE_MS: '2500' }
+
+    expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env })).toBe(2_500)
+  })
+
+  it('lets a per-constant override win behind the build flag', () => {
+    const env = { ...BUILD_E2E, E2E_SUBMIT_GRACE_MS: '2500' }
 
     expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env })).toBe(2_500)
   })
