@@ -22,6 +22,7 @@ interface UseMaskEditorRefsParams {
 export interface MaskEditorRefs {
   items: MaskRefItem[]
   max: number
+  hasBridge: boolean
   add: (params: AddMaskRefParams) => MaskRefItem | null
   remove: (id: string) => void
 }
@@ -43,6 +44,7 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
   })
 
   const max = request?.maskRefsBridge?.max ?? 0
+  const hasBridge = !isNil(request?.maskRefsBridge)
 
   useEffect(() => {
     const refs = request?.refs
@@ -59,6 +61,10 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
   const handleAdd = (addParams: AddMaskRefParams): MaskRefItem | null => {
     const { item } = addParams
     const state = useMaskRefsStore.getState()
+
+    if (isNil(request?.maskRefsBridge)) {
+      return null
+    }
 
     const existing = state.items.find((entry) => {
       return entry.id === item.id
@@ -92,5 +98,5 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
     request?.maskRefsBridge?.remove(id)
   }
 
-  return { items, max, add: handleAdd, remove: handleRemove }
+  return { items, max, hasBridge, add: handleAdd, remove: handleRemove }
 }

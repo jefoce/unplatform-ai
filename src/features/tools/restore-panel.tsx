@@ -6,16 +6,17 @@ import { z } from 'zod'
 
 import type { PixelSize } from '@/core/media/geometry'
 import { RESTORE_KINDS } from '@/core/tools/restore'
+import { isGrayThumbnail } from '@/core/tools/restore-gate'
 import { readLocal, writeLocal } from '@/lib/local-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
 
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
-import { isGrayPixels } from './restore/color-gate'
 import { RestoreCustomRows } from './restore-custom-rows'
 import { type RestoreKind, RestoreRows } from './restore-rows'
 import { ToolDownloadSection } from './tool-download-section'
 import { sizeOf } from './tool-item-meta'
+import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { useBuiltinModels } from './use-builtin-models'
 import { useToolPanelKeyDown } from './use-panel-keydown'
@@ -55,7 +56,7 @@ function grayFromImageSrc(imageSrc: string, onResult: (isGray: boolean) => void)
     context.drawImage(image, 0, 0, RESTORE_THUMB_PX, RESTORE_THUMB_PX)
     const pixels = context.getImageData(0, 0, RESTORE_THUMB_PX, RESTORE_THUMB_PX)
 
-    onResult(isGrayPixels({ data: pixels.data, channels: RGBA_CHANNELS }))
+    onResult(isGrayThumbnail({ data: new Uint8Array(pixels.data), channels: RGBA_CHANNELS }))
   }
 
   image.src = imageSrc
@@ -76,6 +77,26 @@ function resultLabelFor(size: PixelSize | null): string {
 /**
  * One Restore row per engine, each with a title and one-line description.
  */
+function selectedRestoreKind(kind: RestoreKind): RestoreKind {
+  if (RESTORE_KINDS.includes(kind)) {
+    return kind
+  }
+
+  return 'faces'
+}
+
+function useHasColor(mediaSrc: string): boolean {
+  const [hasColor, setHasColor] = useState(false)
+
+  useEffect(() => {
+    return grayFromImageSrc(mediaSrc, (isGray) => {
+      setHasColor(!isGray)
+    })
+  }, [mediaSrc])
+
+  return hasColor
+}
+
 export function RestorePanel(props: ToolPanelProps) {
   const { item, versionId } = props
 
@@ -97,18 +118,10 @@ export function RestorePanel(props: ToolPanelProps) {
 
   const resultSize = sizeOf(item)
   const [kind, setKind] = useState<RestoreKind>(initialKind)
-  const [hasColor, setHasColor] = useState(false)
+  const hasColor = useHasColor(item.mediaSrc)
   const models = useBuiltinModels()
 
-  const visibleKinds = RESTORE_KINDS
-  const isKindVisible = visibleKinds.includes(kind)
-  const selectedKind = isKindVisible ? kind : 'faces'
-
-  useEffect(() => {
-    return grayFromImageSrc(item.mediaSrc, (isGray) => {
-      setHasColor(!isGray)
-    })
-  }, [item.mediaSrc])
+  const selectedKind = selectedRestoreKind(kind)
 
   const handleSelect = (next: RestoreKind) => {
     handleBuiltinSelect()
@@ -125,10 +138,17 @@ export function RestorePanel(props: ToolPanelProps) {
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handlePrimary)
 
+  const optionsKey = toolOptionsKey([
+    selectedKind,
+    customSource?.endpointId,
+    customSource?.modelId,
+    optionValues,
+  ])
+
   return (
     <div data-restore-panel className="space-y-3" onKeyDown={handleKeyDown}>
       <RestoreRows
-        kinds={visibleKinds}
+        kinds={RESTORE_KINDS}
         models={models}
         selectedKind={selectedKind}
         hasCustomSelection={!isNil(customSource)}
@@ -164,6 +184,7 @@ export function RestorePanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel="Restore"
         isPrimaryDisabled={isPrimaryDisabled}
+        optionsKey={optionsKey}
         onCancel={props.onClose}
         onPrimary={handlePrimary}
       />
