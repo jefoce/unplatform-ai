@@ -1,5 +1,5 @@
 // @ts-check
-import { execFile } from 'node:child_process'
+import { execFile, fork } from 'node:child_process'
 import { constants as fsConstants } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -8,12 +8,14 @@ import { performance } from 'node:perf_hooks'
 import { promisify } from 'node:util'
 
 import { createJiti } from 'jiti'
-import { isNil } from 'lodash-es'
+import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
 const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
+const BUILT_INDEX = process.argv.indexOf('--built')
+const BUILT_READY_TIMEOUT_MS = 60_000
 
 // Keep the fixture decode out of the measured model memory.
 sharp.cache(false)
@@ -29,6 +31,184 @@ const FFMPEG = process.env.UNPLATFORM_FFMPEG?.trim() || process.env.FFMPEG_PATH?
 const OUT_ROOT =
   process.env.UNPLATFORM_ENGINES_OUT?.trim() ??
   path.join(process.env.TMPDIR ?? os.tmpdir(), 'unplatform-engines-smoke')
+
+if (BUILT_INDEX !== -1) {
+  const target = process.argv[BUILT_INDEX + 1]
+
+  if (!isString(target) || target.length === 0) {
+    console.error('Usage: node scripts/engines-smoke.mjs --built <dir>')
+    process.exit(2)
+  }
+
+  const failures = await runBuiltSmoke(path.resolve(target))
+  const exitCode = failures > 0 ? 1 : 0
+
+  await flushOutput()
+  process.exit(exitCode)
+}
+
+/**
+ * Spawns every engine entry from a built server and waits for its ready handshake.
+ * Returns the number of entries that failed.
+ */
+async function runBuiltSmoke(dir) {
+  const entries = await builtEngineEntries(dir)
+
+  if (entries.length === 0) {
+    console.error(`[engines-smoke] no engine entries under ${dir}`)
+
+    return 1
+  }
+
+  const rows = []
+  let failures = 0
+
+  for (const entry of entries) {
+    const result = await probeEngine(entry.file, dir)
+    const status = result.ok ? 'ready' : 'failed'
+
+    rows.push({ entry: entry.tool, status, ms: result.ms })
+
+    if (result.ok) {
+      continue
+    }
+
+    failures += 1
+    console.error(`\n[engines-smoke] ${entry.tool} failed`)
+    console.error(result.stderr.trim() || '(no stderr)')
+  }
+
+  console.table(rows)
+  console.log(
+    `\n[engines-smoke] ${rows.length - failures}/${rows.length} engine entries reached ready`,
+  )
+
+  return failures
+}
+
+/**
+ * Engine entries in a built server. The stable engines dir wins.
+ * Older runtimes only have the hashed Next assets.
+ */
+async function builtEngineEntries(dir) {
+  const stable = await engineEntriesUnder(path.join(dir, 'engines'))
+
+  if (stable.length > 0) {
+    return stable
+  }
+
+  const assets = path.join(dir, '.next/server/assets')
+  const names = await fs.readdir(assets).catch(() => {
+    return []
+  })
+
+  return names
+    .filter((name) => {
+      return name.startsWith('session-worker.') && name.endsWith('.mjs')
+    })
+    .sort()
+    .map((name) => {
+      return { tool: name, file: path.join(assets, name) }
+    })
+}
+
+async function engineEntriesUnder(engines) {
+  const tools = await fs.readdir(engines, { withFileTypes: true }).catch(() => {
+    return []
+  })
+  const entries = []
+
+  for (const tool of tools) {
+    if (!tool.isDirectory()) {
+      continue
+    }
+
+    const file = path.join(engines, tool.name, 'session-worker.mjs')
+    const exists = await fs.access(file).then(
+      () => {
+        return true
+      },
+      () => {
+        return false
+      },
+    )
+
+    if (exists) {
+      entries.push({ tool: tool.name, file })
+    }
+  }
+
+  return entries.sort((left, right) => {
+    return left.tool.localeCompare(right.tool)
+  })
+}
+
+function probeEngine(file, cwd) {
+  return new Promise((resolve) => {
+    const started = performance.now()
+    const child = fork(file, [], { serialization: 'advanced', silent: true, cwd })
+    let stderr = ''
+    let settled = false
+    let timer = null
+
+    function finish(ok) {
+      if (settled) {
+        return
+      }
+
+      settled = true
+
+      if (!isNil(timer)) {
+        clearTimeout(timer)
+      }
+
+      child.kill('SIGKILL')
+      resolve({ ok, ms: Math.round(performance.now() - started), stderr })
+    }
+
+    child.stderr?.setEncoding('utf8')
+
+    child.stderr?.on('data', (chunk) => {
+      if (stderr.length < 80_000) {
+        stderr += chunk
+      }
+    })
+
+    child.stdout?.resume()
+
+    child.on('message', (message) => {
+      if (message && message.type === 'ready') {
+        finish(true)
+      }
+    })
+
+    child.on('error', (error) => {
+      stderr += `\n${error.message}`
+      finish(false)
+    })
+
+    child.on('exit', () => {
+      finish(false)
+    })
+
+    timer = setTimeout(() => {
+      finish(false)
+    }, BUILT_READY_TIMEOUT_MS)
+  })
+}
+
+async function flushOutput() {
+  await new Promise((resolve) => {
+    process.stdout.write('', () => {
+      resolve()
+    })
+  })
+  await new Promise((resolve) => {
+    process.stderr.write('', () => {
+      resolve()
+    })
+  })
+}
 
 const jiti = createJiti(import.meta.url, {
   alias: {

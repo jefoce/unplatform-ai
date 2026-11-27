@@ -122,6 +122,8 @@ jobs:
           UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
         run: pnpm test
       - run: pnpm build
+      - name: Engine entries
+        run: node scripts/engines-smoke.mjs --built .next/standalone
       - name: Old names
         run: pnpm check:names
       - name: Standalone requires
