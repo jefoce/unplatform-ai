@@ -11,7 +11,12 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
 - Clean up paints over an object on an image. The tool crops around the painted area, runs inpainting, and blends the result back, so pixels outside the stroke stay as they were. Pick Fast or Quality, or a custom ComfyUI workflow that includes UPAI Clean up.
 - Restore has three rows: Restore faces with GFPGAN, Denoise with NAFNet SIDD, and Colorize a black-and-white photo. Denoise appears once its model is installed. Each row shows why it cannot run and adds its result as a version.
-- Blur background keeps the subject sharp and blurs the rest by depth. A strength slider sets how far the focus falls, and a preview renders before the full run. Depth Anything V3 Small is its only depth model and must be installed first.
+- Blur background keeps the subject sharp and blurs the rest by depth. The subject mask keeps a portrait sharp while a Focus slider sets the sharp depth plane from 0 to 100. A strength slider sets how far the focus falls, and a preview renders before the full run. Depth Anything V3 Small is its only depth model and must be installed first.
+- Clean up renders a preview while the full run continues, so the painted area fills in before the result lands.
+- The image prompt bar runs a tool on the typed prompt. Pick a tool in the Tools group of the model picker and the bar shows that tool's inputs, with Run in place of Generate.
+- A jobs button in the history toolbar lists running, waiting and finished video, image, tool and download jobs. Open or cancel a job from the list.
+- Cancel stops every tool run, including one still waiting in the queue.
+- A reference tile shows a version chip when its card holds more than one version, and the popover lists the used version first.
 - Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
 - Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 areas and 50 undo steps, or export the mask as PNG.
@@ -65,6 +70,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Remove background reads the mask at the model's own input size, so the cutout covers the whole image.
 - Dragging a box selects that box for segmentation instead of a single point.
 - A model file hosted on a GitHub release asset downloads again.
+- A packaged build finds the engine worker files beside the server, so a local tool engine starts from the built app.
 - Click segmentation lands on the pixel you clicked: SAM 2 reads the source at its own input size again.
 - The mask is sent to ComfyUI with the right number of slots, so a single-area mask no longer shifts into the wrong channel.
 - A card whose thumbnail fails shows a neutral placeholder instead of a broken image icon.
