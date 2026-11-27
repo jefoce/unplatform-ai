@@ -5,9 +5,9 @@ import { isNil } from 'lodash-es'
 
 import { Button } from '@/ui/Button'
 
+import { ToolActivityPrimary } from './tool-activity-primary'
 import { ToolCancelButton } from './tool-cancel-button'
 import { ToolRunError } from './tool-run-error'
-import { ToolRunProgress } from './tool-run-progress'
 import {
   cancelToolRun,
   dismissToolRun,
@@ -199,7 +199,7 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
   }
 
   if (!isNil(activeRun)) {
-    return <ToolRunProgress run={activeRun} onCancel={handleCancelRun} />
+    return <ToolActivityPrimary run={activeRun} onCancel={handleCancelRun} />
   }
 
   const primaryAttrs = primaryAttrsOf(props.primaryDataAttr)

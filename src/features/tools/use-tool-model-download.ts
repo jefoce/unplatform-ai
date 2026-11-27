@@ -9,6 +9,12 @@ import { useModelDownload } from '@/features/models/use-model-download'
 import { fetchSystemCapabilities } from '@/lib/api/system'
 import { toastError } from '@/lib/notify'
 
+import { clearToolActivity, setToolActivity, type ToolActivityOwner } from './tool-activity-store'
+
+interface UseToolModelDownloadParams {
+  owner?: ToolActivityOwner
+}
+
 interface CheckParams {
   modelIds: string[]
   onReady: () => void
@@ -82,12 +88,58 @@ function useReadyWhenDone(params: ReadyWhenDoneParams): void {
   }, [isStarted, isDone, readyRef])
 }
 
+function downloadPercentOf(models: ModelInstallView[]): number {
+  const total = models.reduce((sum, model) => {
+    return sum + model.totalBytes
+  }, 0)
+
+  if (total <= 0) {
+    return 0
+  }
+
+  const done = models.reduce((sum, model) => {
+    return sum + model.bytesOnDisk
+  }, 0)
+
+  return Math.round((done / total) * 100)
+}
+
+interface DownloadActivityParams {
+  owner: ToolActivityOwner | undefined
+  isStarted: boolean
+  isDone: boolean
+  needed: ModelInstallView[]
+}
+
+function useDownloadActivity(params: DownloadActivityParams): void {
+  const { owner, isStarted, isDone, needed } = params
+  const percent = downloadPercentOf(needed)
+
+  useEffect(() => {
+    if (isNil(owner)) {
+      return
+    }
+
+    if (!isStarted || isDone) {
+      clearToolActivity(owner)
+
+      return
+    }
+
+    setToolActivity({
+      ...owner,
+      activity: { phase: 'downloading', percent, updatedAt: Date.now() },
+    })
+  }, [owner, isStarted, isDone, percent])
+}
+
 /**
  * Model gate shared by the tool panels.
  * Checks the needed packs before a run, downloads what is missing and starts
  * the run once every pack is installed.
  */
-export function useToolModelDownload(): ToolModelDownload {
+export function useToolModelDownload(params: UseToolModelDownloadParams = {}): ToolModelDownload {
+  const { owner } = params
   const controller = useModelDownload()
   const { data: capabilities } = useSWR('system-capabilities', fetchSystemCapabilities)
   const [neededIds, setNeededIds] = useState<string[]>([])
@@ -99,6 +151,7 @@ export function useToolModelDownload(): ToolModelDownload {
   const isDone = needed.length > 0 && needed.every(isInstalled)
 
   useReadyWhenDone({ isStarted, isDone, readyRef })
+  useDownloadActivity({ owner, isStarted, isDone, needed })
 
   const openFor = useCallback((modelIds: string[], onReady?: () => void) => {
     readyRef.current = onReady ?? null

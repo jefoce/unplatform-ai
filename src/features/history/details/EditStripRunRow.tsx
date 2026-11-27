@@ -3,6 +3,8 @@
 import { isNil } from 'lodash-es'
 import { X } from 'lucide-react'
 
+import type { ToolActivity } from '@/core/tools/tool-activity'
+import { isActiveActivity, useToolActivity } from '@/features/tools/tool-activity-store'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 import { Button } from '@/ui/Button'
 import { Spinner } from '@/ui/Spinner'
@@ -25,11 +27,32 @@ function detailOf(run: ToolRunView, fromNumber: number): string {
   return `from V${String(fromNumber)} · ${String(Math.round(run.progress))}%`
 }
 
+function activityDetailOf(activity: ToolActivity, fromNumber: number): string {
+  const source = `from V${String(fromNumber)}`
+
+  if (activity.phase === 'waiting') {
+    return `Waiting · ${source}`
+  }
+
+  if (isNil(activity.percent)) {
+    return source
+  }
+
+  return `${source} · ${String(Math.round(activity.percent))}%`
+}
+
 /**
  * Placeholder row for a run that has not written its version yet.
  */
 export function EditStripRunRow(props: EditStripRunRowProps) {
   const { run, fromNumber } = props
+  const activity = useToolActivity({ toolKind: run.kind, recordId: run.recordId })
+  const isIdle = !isActiveActivity(activity)
+  let detail = detailOf(run, fromNumber)
+
+  if (!isIdle) {
+    detail = activityDetailOf(activity, fromNumber)
+  }
 
   const handleCancel = () => {
     props.onCancel(run.id)
@@ -50,7 +73,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-fg">{run.label}</p>
-        <p className="truncate text-xxs text-fg-3">{detailOf(run, fromNumber)}</p>
+        <p className="truncate text-xxs text-fg-3">{detail}</p>
       </div>
 
       <Button

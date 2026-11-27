@@ -55,7 +55,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   const { item, versionId } = params
   const { blurSources } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
-  const download = useToolModelDownload()
+  const download = useToolModelDownload({ owner: { toolKind: 'blur_background', recordId: item.recordId } })
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   const sources = sortToolSources([

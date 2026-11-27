@@ -8,6 +8,7 @@ import { MaskActionBar } from '../mask/mask-action-bar'
 import { MaskDiscardDialog } from '../mask/mask-discard-dialog'
 import { MaskEditStage } from '../mask/mask-edit-stage'
 import type { MaskEditorState } from '../mask/mask-editor-state'
+import { toolActivityOwnerOf } from '../tool-activity-store'
 import { ToolDownloadSection } from '../tool-download-section'
 import { useToolModelDownload } from '../use-tool-model-download'
 import { CleanUpFooter } from './clean-up-footer'
@@ -24,7 +25,10 @@ interface CleanUpBodyProps {
 export function CleanUpBody(props: CleanUpBodyProps) {
   const { editor } = props
   const engines = useCleanUpEngines()
-  const download = useToolModelDownload()
+
+  const download = useToolModelDownload({
+    owner: toolActivityOwnerOf({ toolKind: 'clean_up', target: editor.target }),
+  })
 
   const run = useCleanUpRun({
     target: editor.target,

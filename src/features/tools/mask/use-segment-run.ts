@@ -15,6 +15,7 @@ import {
 import { segmentTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
+import { toolActivityOwnerOf } from '../tool-activity-store'
 import { type ToolModelDownload, useToolModelDownload } from '../use-tool-model-download'
 import { loadMaskBytes } from './mask-raster'
 import type { MaskEditorTarget } from './use-mask-target'
@@ -77,7 +78,11 @@ function errorModelIds(message: string, selected: ToolAvailabilityEntry | null):
  */
 export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
   const { target, width, height, onMask, selected } = params
-  const download = useToolModelDownload()
+
+  const download = useToolModelDownload({
+    owner: toolActivityOwnerOf({ toolKind: 'mask', target }),
+  })
+
   const [isSegmenting, setIsSegmenting] = useState(false)
   const isRunning = useRef(false)
 
