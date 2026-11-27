@@ -277,7 +277,8 @@ Rejected candidates:
 | `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                    |
 | `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                         |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                      |
-| `E2E_PLAN`                    | `1` prints the shard plan without running the cases (used with `--list`)                                                                 |
+| `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
+| `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
 | `UNPLATFORM_ENGINES_OUT`    | Output directory for `pnpm engines:smoke`, default `$TMPDIR/unplatform-engines-smoke`                                                  |
 | `UNPLATFORM_MODELS_DIR`     | Models root for `pnpm engines:smoke`, used to run against a reduced set                                                                |
