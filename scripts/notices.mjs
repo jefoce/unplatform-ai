@@ -829,12 +829,16 @@ export async function sourceOfferSection() {
       'LGPL-3.0-or-later',
       `https://download.gnome.org/sources/librsvg/${gnomeSeries(versions.rsvg)}/librsvg-${versions.rsvg}.tar.xz`,
     ],
-    [
-      'GStreamer',
-      GSTREAMER_VERSION,
-      'LGPL-2.0-or-later',
-      `https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-${GSTREAMER_VERSION}.tar.xz`,
-    ],
+    ...GSTREAMER_ROWS.map(([name, version, license]) => {
+      const slug = name.toLowerCase()
+
+      return [
+        name,
+        version,
+        license,
+        `https://gstreamer.freedesktop.org/src/${slug}/${slug}-${version}.tar.xz`,
+      ]
+    }),
   ]
 
   return [

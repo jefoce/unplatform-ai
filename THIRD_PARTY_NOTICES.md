@@ -85,17 +85,21 @@ The app bundles these libraries under the LGPL. Each source link is the exact ve
 
 For three years after you receive a build, we offer the same corresponding source on physical media or by download. Request it at https://github.com/jefoce/unplatform-ai/issues.
 
-| Library       | Version | License           | Source                                                                                |
-| ------------- | ------- | ----------------- | ------------------------------------------------------------------------------------- |
-| libvips       | 8.18.7  | LGPL-3.0-or-later | https://github.com/libvips/libvips/archive/refs/tags/v8.18.7.tar.gz                   |
-| libexif       | 0.6.26  | LGPL-3.0-or-later | https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.bz2   |
-| fribidi       | 1.0.17  | LGPL-3.0-or-later | https://github.com/fribidi/fribidi/releases/download/v1.0.17/fribidi-1.0.17.tar.xz    |
-| glib          | 2.90.0  | LGPL-3.0-or-later | https://download.gnome.org/sources/glib/2.90/glib-2.90.0.tar.xz                       |
-| libheif       | 1.23.5  | LGPL-3.0-or-later | https://github.com/strukturag/libheif/releases/download/v1.23.5/libheif-1.23.5.tar.gz |
-| pango         | 1.58.2  | LGPL-3.0-or-later | https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz                     |
-| proxy-libintl | 0.5     | LGPL-3.0-or-later | https://github.com/frida/proxy-libintl/archive/refs/tags/0.5.tar.gz                   |
-| librsvg       | 2.63.2  | LGPL-3.0-or-later | https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.2.tar.xz                 |
-| GStreamer     | 1.20.3  | LGPL-2.0-or-later | https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-1.20.3.tar.xz               |
+| Library          | Version | License           | Source                                                                                |
+| ---------------- | ------- | ----------------- | ------------------------------------------------------------------------------------- |
+| libvips          | 8.18.7  | LGPL-3.0-or-later | https://github.com/libvips/libvips/archive/refs/tags/v8.18.7.tar.gz                   |
+| libexif          | 0.6.26  | LGPL-3.0-or-later | https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.bz2   |
+| fribidi          | 1.0.17  | LGPL-3.0-or-later | https://github.com/fribidi/fribidi/releases/download/v1.0.17/fribidi-1.0.17.tar.xz    |
+| glib             | 2.90.0  | LGPL-3.0-or-later | https://download.gnome.org/sources/glib/2.90/glib-2.90.0.tar.xz                       |
+| libheif          | 1.23.5  | LGPL-3.0-or-later | https://github.com/strukturag/libheif/releases/download/v1.23.5/libheif-1.23.5.tar.gz |
+| pango            | 1.58.2  | LGPL-3.0-or-later | https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz                     |
+| proxy-libintl    | 0.5     | LGPL-3.0-or-later | https://github.com/frida/proxy-libintl/archive/refs/tags/0.5.tar.gz                   |
+| librsvg          | 2.63.2  | LGPL-3.0-or-later | https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.2.tar.xz                 |
+| GStreamer        | 1.20.3  | LGPL-2.0-or-later | https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-1.20.3.tar.xz               |
+| gst-plugins-base | 1.20.3  | LGPL-2.0-or-later | https://gstreamer.freedesktop.org/src/gst-plugins-base/gst-plugins-base-1.20.3.tar.xz |
+| gst-plugins-good | 1.20.3  | LGPL-2.1-or-later | https://gstreamer.freedesktop.org/src/gst-plugins-good/gst-plugins-good-1.20.3.tar.xz |
+| gst-plugins-bad  | 1.20.3  | LGPL-2.0-or-later | https://gstreamer.freedesktop.org/src/gst-plugins-bad/gst-plugins-bad-1.20.3.tar.xz   |
+| gst-libav        | 1.20.3  | LGPL-2.1-or-later | https://gstreamer.freedesktop.org/src/gst-libav/gst-libav-1.20.3.tar.xz               |
 
 <!-- source-offer:end -->
 
