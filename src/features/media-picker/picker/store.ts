@@ -22,6 +22,7 @@ export interface PickerOutputCandidate {
   outputId: string | null
   recordKind: RecordKind
   favorite: boolean
+  versionId?: string
 }
 
 /**
@@ -132,9 +133,11 @@ interface PickerInput extends Omit<PickerRequest, 'id' | 'anchor'> {
 interface MediaPickerState {
   request: PickerRequest | null
   outputUploads: Record<string, string>
+  versionIds: Record<string, string>
   open: (request: PickerInput) => void
   close: () => void
   setOutputUpload: (key: string, uploadId: string | null) => void
+  setRecordVersion: (recordId: string, versionId: string | null) => void
 }
 
 /**
@@ -150,10 +153,11 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
   return {
     request: null,
     outputUploads: {},
+    versionIds: {},
     open: (request) => {
       const current = get().request
 
-      // Same opener keeps its request; a different one replaces it.
+      // Same opener keeps its request. A different one replaces it.
       if (!isNil(current) && current.openerKey === request.openerKey) {
         return
       }
@@ -161,10 +165,11 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
       set({
         request: { ...request, anchor: request.anchor ?? null, id: (nextId += 1) },
         outputUploads: {},
+        versionIds: {},
       })
     },
     close: () => {
-      set({ request: null, outputUploads: {} })
+      set({ request: null, outputUploads: {}, versionIds: {} })
     },
     setOutputUpload: (key, uploadId) => {
       set((state) => {
@@ -173,6 +178,15 @@ export const useMediaPickerStore = create<MediaPickerState>((set, get) => {
         }
 
         return { outputUploads: { ...state.outputUploads, [key]: uploadId } }
+      })
+    },
+    setRecordVersion: (recordId, versionId) => {
+      set((state) => {
+        if (isNil(versionId)) {
+          return { versionIds: omit(state.versionIds, recordId) }
+        }
+
+        return { versionIds: { ...state.versionIds, [recordId]: versionId } }
       })
     },
   }

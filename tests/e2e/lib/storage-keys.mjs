@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   settingsPrompted: 'unplatform-ai:settings-prompted',
   lastSeenAt: 'unplatform-ai:lastSeenAt',
   restoreKind: 'unplatform-ai:restore-kind',
+  toolEngines: 'unplatform-ai:tool-engines',
   glassLevel: 'unplatform-ai:glass-level',
 }
 

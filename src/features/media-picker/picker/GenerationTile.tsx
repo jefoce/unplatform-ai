@@ -3,9 +3,11 @@
 import { type DragEvent, useId } from 'react'
 import { isNil } from 'lodash-es'
 
+import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
 import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
+import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
 import {
@@ -13,6 +15,7 @@ import {
   SELECTED_TILE_CLASSES,
 } from '@/features/media-picker/tiles/tile-classes'
 import { openPreview, type PreviewItem } from '@/features/preview/preview-store'
+import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { setMediaDrag } from '@/lib/media-drag'
 import { Tooltip } from '@/ui/Tooltip'
@@ -24,6 +27,7 @@ import {
   type PickerOutputMode,
   useMediaPickerStore,
 } from './store'
+import { useGenerationVersion } from './use-generation-version'
 
 interface GenerationTileProps {
   item: GridItem
@@ -31,7 +35,7 @@ interface GenerationTileProps {
   output?: PickerOutputMode
 }
 
-function candidateOf(item: GridItem): PickerOutputCandidate {
+function candidateOf(item: GridItem, versionId: string | null): PickerOutputCandidate {
   let outputId: string | null = null
 
   if (item.recordKind === 'image') {
@@ -43,10 +47,19 @@ function candidateOf(item: GridItem): PickerOutputCandidate {
     outputId,
     recordKind: item.recordKind,
     favorite: item.favorite,
+    versionId: versionId ?? undefined,
   }
 }
 
-function blockedReason(item: GridItem, output?: PickerOutputMode): string | null {
+interface BlockedReasonParams {
+  item: GridItem
+  output: PickerOutputMode | undefined
+  versionId: string | null
+}
+
+function blockedReason(params: BlockedReasonParams): string | null {
+  const { item, output, versionId } = params
+
   if (!item.canSelect) {
     return 'Not ready yet'
   }
@@ -55,7 +68,15 @@ function blockedReason(item: GridItem, output?: PickerOutputMode): string | null
     return 'Not available here'
   }
 
-  return output.canAdd?.(candidateOf(item)) ?? null
+  return output.canAdd?.(candidateOf(item, versionId)) ?? null
+}
+
+function thumbSrcOf(item: GridItem, versionId: string | null): string {
+  if (isNil(versionId)) {
+    return item.thumbSrc
+  }
+
+  return thumbUrl({ ref: editCoverRef({ recordId: item.recordId, versionId }) })
 }
 
 function dragPayloadOf(item: GridItem): MediaDragPayload | null {
@@ -91,13 +112,14 @@ function previewItemOf(item: GridItem): PreviewItem {
  */
 export function GenerationTile(props: GenerationTileProps) {
   const { item, modeKind, output } = props
-  const reason = blockedReason(item, output)
+  const version = useGenerationVersion(item.recordId)
+  const reason = blockedReason({ item, output, versionId: version.versionId })
   const isDisabled = !isNil(reason)
   const reasonId = useId()
   const tabIndexValue = isDisabled ? 0 : undefined
   const describedById = isDisabled ? reasonId : undefined
 
-  const candidate = candidateOf(item)
+  const candidate = candidateOf(item, version.versionId)
   const dragPayload = dragPayloadOf(item)
   let dragAttr: string | undefined
 
@@ -154,7 +176,7 @@ export function GenerationTile(props: GenerationTileProps) {
             isSelected && SELECTED_TILE_CLASSES,
           )}
         >
-          <MediaTilePreview kind={item.recordKind} thumbSrc={item.thumbSrc} />
+          <MediaTilePreview kind={item.recordKind} thumbSrc={thumbSrcOf(item, version.versionId)} />
 
           <MediaTileControls
             label={`${item.modelTitle} generation`}
@@ -164,6 +186,13 @@ export function GenerationTile(props: GenerationTileProps) {
             isMissing={false}
             onSelect={handleSelect}
             onPreview={previewAction}
+          />
+
+          <ReferenceVersionChip
+            recordId={item.recordId}
+            versionCount={item.versionCount}
+            selectedVersionId={version.versionId}
+            onSelect={version.setVersion}
           />
 
           {isDisabled && (
