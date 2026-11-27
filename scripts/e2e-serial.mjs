@@ -188,6 +188,8 @@ process.once('SIGTERM', () => {
 })
 
 async function main() {
+  process.env.E2E_FAST ||= '1'
+
   const startedAt = await acquireLock()
 
   if (startedAt === null) {

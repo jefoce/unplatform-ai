@@ -50,7 +50,7 @@ export function assertNoFastMarker(entries) {
  */
 export function fastRecord(env) {
   return {
-    clientFast: true,
+    clientFast: env.NEXT_PUBLIC_E2E_FAST === '1' && env.NEXT_PUBLIC_E2E_BUILD === '1',
     serverFast: env.E2E_FAST === '1',
     builtAt: new Date().toISOString(),
   }
@@ -66,22 +66,19 @@ export async function writeFastRecord(nextDir, env) {
 }
 
 /**
- * Fails when a skipped build was made for a different fast setting.
+ * Fails when the built client and the run fast setting disagree.
  * Per-case server overrides never reach this ambient value.
  */
 export function assertFastBuildMatches(record, harnessFast) {
-  if (record === null || typeof record !== 'object' || typeof record.serverFast !== 'boolean') {
+  if (record === null || typeof record !== 'object' || typeof record.clientFast !== 'boolean') {
     throw new Error(
       'E2E_SKIP_BUILD=1 needs .next/e2e-fast.json. Rebuild with pnpm e2e or pnpm build.',
     )
   }
 
-  if (record.serverFast !== harnessFast) {
-    const build = record.serverFast ? '1' : '0'
-    const run = harnessFast ? '1' : '0'
-
+  if (record.clientFast !== harnessFast) {
     throw new Error(
-      `Build recorded E2E_FAST=${build} but this run uses E2E_FAST=${run}. Rebuild with the same E2E_FAST.`,
+      `Build client fast=${String(record.clientFast)} but this run uses E2E_FAST=${String(harnessFast)}. Rebuild or set E2E_FAST to match.`,
     )
   }
 }

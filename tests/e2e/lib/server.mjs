@@ -62,7 +62,7 @@ export async function buildApp() {
     })
   })
 
-  await writeFastRecord(path.join(ROOT, '.next'), process.env)
+  await writeFastRecord(path.join(ROOT, '.next'), env)
 }
 
 /**

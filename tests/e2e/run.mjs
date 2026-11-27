@@ -494,6 +494,8 @@ async function writeTimings(rows) {
 }
 
 async function main() {
+  process.env.E2E_FAST ||= '1'
+
   const started = Date.now()
   const loaded = await loadCases()
   const changed = changedRefFromArgs(process.argv)

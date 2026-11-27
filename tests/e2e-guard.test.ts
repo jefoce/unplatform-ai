@@ -61,28 +61,36 @@ describe('e2e release guard', () => {
 })
 
 describe('fast build record', () => {
-  it('fails when the record is missing', () => {
-    expect(() => {
-      assertFastBuildMatches(null, false)
-    }).toThrow('.next/e2e-fast.json')
+  it('records a fast build as client fast', () => {
+    const record = fastRecord({ ...BUILD_E2E, E2E_FAST: '1' })
+
+    expect(record.clientFast).toBe(true)
+    expect(record.serverFast).toBe(true)
   })
 
-  it('fails when the recorded setting differs', () => {
-    expect(() => {
-      assertFastBuildMatches({ serverFast: true }, false)
-    }).toThrow('E2E_FAST')
+  it('records a release build as not client fast', () => {
+    const record = fastRecord({})
+
+    expect(record.clientFast).toBe(false)
+    expect(record.serverFast).toBe(false)
   })
 
   it('accepts a matching record', () => {
     expect(() => {
-      assertFastBuildMatches({ serverFast: false }, false)
+      assertFastBuildMatches({ clientFast: true }, true)
     }).not.toThrow()
   })
 
-  it('records the build E2E_FAST value', () => {
-    expect(fastRecord({ E2E_FAST: '1' }).serverFast).toBe(true)
+  it('fails when the built client differs from the run setting', () => {
+    expect(() => {
+      assertFastBuildMatches({ clientFast: false }, true)
+    }).toThrow('E2E_FAST')
+  })
 
-    expect(fastRecord({}).serverFast).toBe(false)
+  it('fails when the record is missing', () => {
+    expect(() => {
+      assertFastBuildMatches(null, false)
+    }).toThrow('.next/e2e-fast.json')
   })
 })
 
