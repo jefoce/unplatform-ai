@@ -48,6 +48,8 @@ async function showThreeTones(driver) {
  * Layout, style recalc and paint counts for four pending effects over 2.5 s.
  */
 async function traceEffects(driver) {
+  const { frameTree } = await driver.send('Page.getFrameTree')
+  const frameId = frameTree.frame.id
   const events = []
   const offData = driver.on('Tracing.dataCollected', (params) => {
     events.push(...params.value)
@@ -85,15 +87,25 @@ async function traceEffects(driver) {
 
   const after = await readMetrics()
   const counts = {}
+  let paintCount = 0
 
   for (const event of events) {
+    if (event.name === 'Paint') {
+      // Tracing is browser wide. Another tab's paint is not the app's budget.
+      if (event.args?.data?.frame === frameId) {
+        paintCount += 1
+      }
+
+      continue
+    }
+
     counts[event.name] = (counts[event.name] ?? 0) + 1
   }
 
   return {
     layoutCount: after.LayoutCount - before.LayoutCount,
     recalcStyleCount: after.RecalcStyleCount - before.RecalcStyleCount,
-    paintCount: counts.Paint ?? 0,
+    paintCount,
     prepaintCount: counts.PrePaint ?? 0,
     taskDuration: Number((after.TaskDuration - before.TaskDuration).toFixed(3)),
   }
