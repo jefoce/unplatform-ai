@@ -147,13 +147,14 @@ async function saveRun(params: SaveRunParams): Promise<void> {
 
 async function markWaiting(id: string): Promise<void> {
   const label = queueState.activeLabel
+  const queuePosition = Math.max(queueState.queued - 1, 0)
 
   await updateTool(id, (record) => {
     if (record.status !== 'queued') {
       return null
     }
 
-    return { ...record, status: 'waiting', waitingFor: label ?? undefined }
+    return { ...record, status: 'waiting', waitingFor: label ?? undefined, queuePosition }
   })
 }
 
@@ -230,6 +231,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
       error: undefined,
       outputs: [],
       waitingFor: undefined,
+      queuePosition: undefined,
     }
   })
 

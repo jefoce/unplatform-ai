@@ -89,6 +89,7 @@ describe('one local tool at a time', () => {
       })
 
       expect((await tools.getTool(secondId))?.waitingFor).toBe('Upscale')
+      expect((await tools.getTool(secondId))?.queuePosition).toBe(1)
 
       releaseGate()
       await Promise.all([first, second])
@@ -97,6 +98,7 @@ describe('one local tool at a time', () => {
 
       expect(settled?.status).not.toBe('waiting')
       expect(settled?.waitingFor).toBeUndefined()
+      expect(settled?.queuePosition).toBeUndefined()
     } finally {
       registry.LOCAL_TOOL_RUNNERS.upscale = original
     }
