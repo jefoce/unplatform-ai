@@ -189,6 +189,8 @@ async function removeAndUndo(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/settings/**']
+
 export const settingsCases = [
   {
     name: 'settings/endpoint-alignment',

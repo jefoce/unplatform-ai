@@ -166,6 +166,16 @@ async function landmarksHold(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = [
+  'src/features/studio/**',
+  'src/features/workspace/**',
+  'src/features/image-generator/**',
+  'src/features/generator/**',
+  'src/features/media-picker/**',
+  'src/features/history/**',
+  'src/app/globals.css',
+]
+
 export const landmarkCases = [
   {
     name: 'landmarks/boxes-hold',

@@ -731,6 +731,15 @@ async function masonryThumbWidth(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = [
+  'src/ui/**',
+  'src/features/workspace/**',
+  'src/features/history/**',
+  'src/features/media-picker/**',
+  'src/features/generator/**',
+  'src/features/image-generator/**',
+]
+
 export const layoutCases = [
   {
     name: 'layout/u4-full-row-u5-island',

@@ -270,6 +270,8 @@ async function customHealthChecking(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/features/settings/**', 'src/features/generator/model/**']
+
 export const customHealthCases = [
   {
     name: 'custom-health/down',

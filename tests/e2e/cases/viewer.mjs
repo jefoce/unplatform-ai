@@ -482,6 +482,8 @@ async function zoomClipCorner(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/viewers/**', 'src/features/preview/**']
+
 export const viewerCases = [
   {
     name: 'viewer/one-use-button-rounded-media',

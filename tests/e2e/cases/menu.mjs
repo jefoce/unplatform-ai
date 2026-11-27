@@ -142,6 +142,8 @@ async function moreMenuWithoutHover(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/features/history/**']
+
 export const menuCases = [
   {
     name: 'menu/more-safe-action',

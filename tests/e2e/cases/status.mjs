@@ -1,8 +1,6 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { createImageRecord } from '../lib/server.mjs'
 
-import { round7Cases } from './round7.mjs'
-
 const FLOOR_TILE_WIDTH = 240
 const NARROW_TILE_WIDTH = 180
 const VISIBLE_LABEL_MIN_PX = 2
@@ -105,10 +103,11 @@ async function cancelBesidePill(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/history/status/**']
+
 export const statusCases = [
   {
     name: 'status/cancel-beside-pill',
     run: cancelBesidePill,
   },
-  ...round7Cases,
 ]

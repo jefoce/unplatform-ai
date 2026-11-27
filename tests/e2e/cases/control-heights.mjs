@@ -387,6 +387,15 @@ async function hoverIcons(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = [
+  'src/ui/**',
+  'src/features/generator/**',
+  'src/features/image-generator/**',
+  'src/features/history/**',
+  'src/features/media-picker/**',
+  'src/features/tools/**',
+]
+
 export const controlHeightCases = [
   {
     name: 'control-heights/prompt-bar',

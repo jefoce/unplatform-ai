@@ -218,6 +218,8 @@ async function checkerEverywhere(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/history/**', 'src/features/viewers/**']
+
 export const alphaCheckerCases = [
   {
     name: 'history/alpha-checker-card-viewer-thumb',

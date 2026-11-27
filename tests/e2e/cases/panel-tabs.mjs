@@ -73,6 +73,8 @@ async function panelTabsCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/generator/**']
+
 export const panelTabCases = [
   {
     name: 'panel/tabs-height',

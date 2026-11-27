@@ -335,6 +335,8 @@ async function editStack(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/history/**']
+
 export const editStackCases = [
   {
     name: 'history/edit-stack',

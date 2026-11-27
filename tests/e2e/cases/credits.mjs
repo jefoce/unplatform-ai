@@ -87,6 +87,8 @@ async function newestAfterPopoverClose(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/features/generator/credits/**']
+
 export const creditsCases = [
   {
     name: 'credits/newest-after-popover-close',

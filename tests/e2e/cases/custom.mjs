@@ -504,6 +504,8 @@ async function customPickerRows(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/generator/**', 'src/features/settings/**']
+
 export const customCases = [
   {
     name: 'custom-endpoint/generate',

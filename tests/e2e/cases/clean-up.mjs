@@ -268,6 +268,8 @@ async function cleanUpCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/tools/**']
+
 export const cleanUpCases = [
   {
     name: 'tools/clean-up',

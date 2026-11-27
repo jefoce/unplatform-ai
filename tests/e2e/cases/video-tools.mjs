@@ -320,6 +320,8 @@ async function videoToolsCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/tools/**', 'src/server/tools/**']
+
 export const videoToolCases = [
   {
     name: 'tools/video',

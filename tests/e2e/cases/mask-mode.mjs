@@ -906,6 +906,8 @@ async function maskSessionCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/tools/**', 'src/features/generator/references/**']
+
 export const maskModeCases = [
   {
     name: 'mask-mode/reference-card',

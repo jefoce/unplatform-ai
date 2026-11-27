@@ -323,6 +323,8 @@ async function linuxClamp(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/ui/**', 'src/app/globals.css']
+
 export const glassCases = [
   { name: 'glass/default-full', run: defaultFull },
   { name: 'glass/light-tint', run: lightTint },

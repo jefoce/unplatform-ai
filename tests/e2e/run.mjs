@@ -1,51 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-import * as alphaChecker from './cases/alpha-checker.mjs'
-import * as blurBackground from './cases/blur-background.mjs'
-import * as cardActions from './cases/card-actions.mjs'
-import * as cleanUp from './cases/clean-up.mjs'
-import * as controlHeight from './cases/control-heights.mjs'
-import * as csp from './cases/csp.mjs'
-import * as credits from './cases/credits.mjs'
-import * as custom from './cases/custom.mjs'
-import * as customHealth from './cases/custom-health.mjs'
-import * as details from './cases/details.mjs'
-import * as editStack from './cases/edit-stack.mjs'
-import * as entryPoint from './cases/entry-points.mjs'
-import * as failure from './cases/failure.mjs'
-import * as feed from './cases/feed.mjs'
-import * as folderTile from './cases/folder-tile.mjs'
-import * as glass from './cases/glass.mjs'
-import * as imageFirst from './cases/image-first.mjs'
-import * as imageReload from './cases/image-reload.mjs'
-import * as landmark from './cases/landmarks.mjs'
-import * as layout from './cases/layout.mjs'
-import * as like from './cases/like.mjs'
-import * as mask from './cases/mask.mjs'
-import * as maskGuide from './cases/mask-guide.mjs'
-import * as maskHighlight from './cases/mask-highlight.mjs'
-import * as zoomClip from './cases/mask-zoom.mjs'
-import * as maskMode from './cases/mask-mode.mjs'
-import * as matting from './cases/matting.mjs'
-import * as menu from './cases/menu.mjs'
-import * as missingImage from './cases/missing-image.mjs'
-import * as models from './cases/models.mjs'
-import * as motion from './cases/motion.mjs'
-import * as panelTab from './cases/panel-tabs.mjs'
-import * as persistence from './cases/persistence.mjs'
-import * as pickerTile from './cases/picker-tile.mjs'
-import * as prompt from './cases/prompt.mjs'
-import * as reference from './cases/references.mjs'
-import * as restore from './cases/restore.mjs'
-import * as selection from './cases/selection.mjs'
-import * as session from './cases/session.mjs'
-import * as settings from './cases/settings.mjs'
-import * as smoothMotion from './cases/smooth-motion.mjs'
-import * as status from './cases/status.mjs'
-import * as upscale from './cases/upscale.mjs'
-import * as videoTool from './cases/video-tools.mjs'
-import * as viewer from './cases/viewer.mjs'
 import {
   assertHoverMedia,
   clearStaleChromeProfiles,
@@ -55,6 +12,7 @@ import {
   TEMP_BASE,
 } from './lib/cdp.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
+import { selectChangedFiles } from './lib/globs.mjs'
 import {
   buildApp,
   seedFailedImage,
@@ -64,66 +22,65 @@ import {
   startServer,
 } from './lib/server.mjs'
 
+const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
+const CASE_GLOB = 'tests/e2e/cases/**/*.mjs'
+const DEFAULT_WIDTHS = [1440]
 const FULL_WIDTHS = [1440, 2560]
 const HEIGHT = 900
 const OUTBOUND_MARKER = '[e2e-outbound] blocked'
 const CASE_RETRY_MS = 2_000
 
-let outbound = 0
-
-function withWidths(entries, widths) {
-  return entries.map((entry) => {
-    return { ...entry, widths }
-  })
-}
-
-const CASES = [
-  ...withWidths(alphaChecker.alphaCheckerCases, alphaChecker.widths),
-  ...withWidths(imageFirst.imageFirstCases, imageFirst.widths),
-  ...withWidths(imageReload.imageReloadCases, imageReload.widths),
-  ...withWidths(landmark.landmarkCases, landmark.widths),
-  ...withWidths(blurBackground.blurBackgroundCases, blurBackground.widths),
-  ...withWidths(cardActions.cardActionsCases, cardActions.widths),
-  ...withWidths(cleanUp.cleanUpCases, cleanUp.widths),
-  ...withWidths(controlHeight.controlHeightCases, controlHeight.widths),
-  ...withWidths(csp.cspCases, csp.widths),
-  ...withWidths(credits.creditsCases, credits.widths),
-  ...withWidths(custom.customCases, custom.widths),
-  ...withWidths(customHealth.customHealthCases, customHealth.widths),
-  ...withWidths(details.detailsCases, details.widths),
-  ...withWidths(editStack.editStackCases, editStack.widths),
-  ...withWidths(entryPoint.entryPointCases, entryPoint.widths),
-  ...withWidths(feed.feedCases, feed.widths),
-  ...withWidths(folderTile.folderTileCases, folderTile.widths),
-  ...withWidths(like.likeCases, like.widths),
-  ...withWidths(matting.mattingCases, matting.widths),
-  ...withWidths(mask.maskCases, mask.widths),
-  ...withWidths(maskGuide.maskGuideCases, maskGuide.widths),
-  ...withWidths(maskHighlight.maskHighlightCases, maskHighlight.widths),
-  ...withWidths(zoomClip.zoomClipCases, zoomClip.widths),
-  ...withWidths(maskMode.maskModeCases, maskMode.widths),
-  ...withWidths(failure.failureCases, failure.widths),
-  ...withWidths(selection.selectionCases, selection.widths),
-  ...withWidths(session.sessionCases, session.widths),
-  ...withWidths(settings.settingsCases, settings.widths),
-  ...withWidths(smoothMotion.smoothMotionCases, smoothMotion.widths),
-  ...withWidths(status.statusCases, status.widths),
-  ...withWidths(upscale.upscaleCases, upscale.widths),
-  ...withWidths(videoTool.videoToolCases, videoTool.widths),
-  ...withWidths(viewer.viewerCases, viewer.widths),
-  ...withWidths(reference.referenceCases, reference.widths),
-  ...withWidths(restore.restoreCases, restore.widths),
-  ...withWidths(persistence.persistenceCases, persistence.widths),
-  ...withWidths(prompt.promptCases, prompt.widths),
-  ...withWidths(layout.layoutCases, layout.widths),
-  ...withWidths(menu.menuCases, menu.widths),
-  ...withWidths(missingImage.missingImageCases, missingImage.widths),
-  ...withWidths(models.modelsCases, models.widths),
-  ...withWidths(motion.motionCases, motion.widths),
-  ...withWidths(panelTab.panelTabCases, panelTab.widths),
-  ...withWidths(pickerTile.pickerTileCases, pickerTile.widths),
-  ...withWidths(glass.glassCases, glass.widths),
+// The suite order is stable across runs. Files missing here run last, in name order.
+const CASE_FILE_ORDER = [
+  'tests/e2e/cases/alpha-checker.mjs',
+  'tests/e2e/cases/image-first.mjs',
+  'tests/e2e/cases/image-reload.mjs',
+  'tests/e2e/cases/landmarks.mjs',
+  'tests/e2e/cases/blur-background.mjs',
+  'tests/e2e/cases/card-actions.mjs',
+  'tests/e2e/cases/clean-up.mjs',
+  'tests/e2e/cases/control-heights.mjs',
+  'tests/e2e/cases/csp.mjs',
+  'tests/e2e/cases/credits.mjs',
+  'tests/e2e/cases/custom.mjs',
+  'tests/e2e/cases/custom-health.mjs',
+  'tests/e2e/cases/details.mjs',
+  'tests/e2e/cases/edit-stack.mjs',
+  'tests/e2e/cases/entry-points.mjs',
+  'tests/e2e/cases/feed.mjs',
+  'tests/e2e/cases/folder-tile.mjs',
+  'tests/e2e/cases/like.mjs',
+  'tests/e2e/cases/matting.mjs',
+  'tests/e2e/cases/mask.mjs',
+  'tests/e2e/cases/mask-guide.mjs',
+  'tests/e2e/cases/mask-highlight.mjs',
+  'tests/e2e/cases/mask-zoom.mjs',
+  'tests/e2e/cases/mask-mode.mjs',
+  'tests/e2e/cases/failure.mjs',
+  'tests/e2e/cases/selection.mjs',
+  'tests/e2e/cases/session.mjs',
+  'tests/e2e/cases/settings.mjs',
+  'tests/e2e/cases/smooth-motion.mjs',
+  'tests/e2e/cases/status.mjs',
+  'tests/e2e/cases/round7.mjs',
+  'tests/e2e/cases/upscale.mjs',
+  'tests/e2e/cases/video-tools.mjs',
+  'tests/e2e/cases/viewer.mjs',
+  'tests/e2e/cases/references.mjs',
+  'tests/e2e/cases/restore.mjs',
+  'tests/e2e/cases/persistence.mjs',
+  'tests/e2e/cases/prompt.mjs',
+  'tests/e2e/cases/layout.mjs',
+  'tests/e2e/cases/menu.mjs',
+  'tests/e2e/cases/missing-image.mjs',
+  'tests/e2e/cases/models.mjs',
+  'tests/e2e/cases/motion.mjs',
+  'tests/e2e/cases/panel-tabs.mjs',
+  'tests/e2e/cases/picker-tile.mjs',
+  'tests/e2e/cases/glass.mjs',
 ]
+
+let outbound = 0
 
 function parseList(value) {
   if (value === undefined) {
@@ -146,8 +103,106 @@ const requestedHeight = argValue('--height=')
 const caseFilter = argValue('--case=')
 const runWidths = requestedWidths === null ? FULL_WIDTHS : requestedWidths.map(Number)
 const height = requestedHeight === undefined ? HEIGHT : Number(requestedHeight)
-const cases =
-  caseFilter === undefined ? CASES : CASES.filter((entry) => entry.name.includes(caseFilter))
+
+function isCaseList(value) {
+  return (
+    Array.isArray(value) &&
+    value.every((entry) => {
+      return typeof entry?.run === 'function'
+    })
+  )
+}
+
+/**
+ * Loads every case file in the stable suite order.
+ */
+async function loadCases() {
+  const files = []
+
+  for await (const relative of fs.glob(CASE_GLOB, { cwd: REPO_ROOT })) {
+    files.push(relative)
+  }
+
+  const order = new Map(
+    CASE_FILE_ORDER.map((file, index) => {
+      return [file, index]
+    }),
+  )
+
+  files.sort((left, right) => {
+    const leftIndex = order.get(left)
+    const rightIndex = order.get(right)
+
+    if (leftIndex === undefined && rightIndex === undefined) {
+      return left.localeCompare(right)
+    }
+
+    if (leftIndex === undefined) {
+      return 1
+    }
+
+    if (rightIndex === undefined) {
+      return -1
+    }
+
+    return leftIndex - rightIndex
+  })
+
+  const cases = []
+
+  for (const file of files) {
+    const fileModule = await import(pathToFileURL(path.join(REPO_ROOT, file)).href)
+    const entries = Object.values(fileModule).find(isCaseList)
+
+    if (entries === undefined) {
+      throw new Error(`No case list in ${file}`)
+    }
+
+    const widths = Array.isArray(fileModule.widths) ? fileModule.widths : DEFAULT_WIDTHS
+    const globs = Array.isArray(fileModule.globs) ? fileModule.globs : []
+
+    for (const entry of entries) {
+      cases.push({ ...entry, file, widths, globs })
+    }
+  }
+
+  return cases
+}
+
+function gitChangedPaths() {
+  const output = execFileSync('git', ['diff', '--name-only', 'HEAD'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+  })
+
+  return output
+    .split('\n')
+    .map((line) => {
+      return line.trim()
+    })
+    .filter((line) => {
+      return line !== ''
+    })
+}
+
+function filterChangedCases(cases) {
+  const files = [
+    ...new Map(
+      cases.map((entry) => {
+        return [entry.file, { file: entry.file, globs: entry.globs }]
+      }),
+    ).values(),
+  ]
+  const selected = new Set(
+    selectChangedFiles(files, gitChangedPaths()).map((entry) => {
+      return entry.file
+    }),
+  )
+
+  return cases.filter((entry) => {
+    return selected.has(entry.file)
+  })
+}
 
 function fixtureLoader(name, server, width) {
   const suffix = String(width)
@@ -350,9 +405,33 @@ async function runWidth(params) {
 
 async function main() {
   const started = Date.now()
+  const loaded = await loadCases()
+  const isChanged = process.argv.includes('--changed')
+  const matched = isChanged ? filterChangedCases(loaded) : loaded
+
+  if (isChanged && matched.length === 0) {
+    console.log('# no changed case files')
+    return 0
+  }
+
+  const cases =
+    caseFilter === undefined
+      ? matched
+      : matched.filter((entry) => {
+          return entry.name.includes(caseFilter)
+        })
 
   if (cases.length === 0) {
     throw new Error(`No case matches --case=${String(caseFilter)}`)
+  }
+
+  if (process.argv.includes('--list')) {
+    for (const entry of cases) {
+      const widths = entry.widths.join(',')
+      console.log(`${entry.name} [${widths}] ${entry.file} ${entry.globs.join(' ')}`)
+    }
+
+    return 0
   }
 
   for (const width of runWidths) {
@@ -378,7 +457,9 @@ async function main() {
 
   // One build, one server per width. Fresh cases and a changed serverEnv restart it empty.
   for (const width of runWidths) {
-    const entries = cases.filter((entry) => entry.widths.includes(width))
+    const entries = cases.filter((entry) => {
+      return entry.widths.includes(width)
+    })
 
     if (entries.length === 0) {
       continue

@@ -43,6 +43,8 @@ async function run(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/app/**']
+
 export const cspCases = [
   {
     name: 'csp/no-securitypolicyviolation',

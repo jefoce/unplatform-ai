@@ -908,6 +908,13 @@ async function linkFolderFileCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = [
+  'src/features/generator/references/**',
+  'src/features/shared/references/**',
+  'src/features/viewers/**',
+  'src/features/media-picker/**',
+]
+
 export const referenceCases = [
   {
     name: 'references/viewer-card-picker-drop-paste',

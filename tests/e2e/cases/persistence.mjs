@@ -216,6 +216,8 @@ async function videoFilterSurvivesReload(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/features/generator/**', 'src/lib/local-store.ts']
+
 export const persistenceCases = [
   {
     name: 'persistence/drafts-reload-reuse',

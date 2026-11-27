@@ -133,6 +133,8 @@ async function folderTileCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/media-picker/**']
+
 export const folderTileCases = [
   {
     name: 'folder-tile/preview-count',

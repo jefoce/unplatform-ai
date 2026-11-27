@@ -69,6 +69,8 @@ async function missingImage(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/features/history/**']
+
 export const missingImageCases = [
   {
     name: 'missing-image/placeholder',

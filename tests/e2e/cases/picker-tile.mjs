@@ -136,6 +136,8 @@ async function pickerTileCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/media-picker/**']
+
 export const pickerTileCases = [
   {
     name: 'picker-tile/actions',

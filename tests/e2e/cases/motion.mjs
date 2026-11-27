@@ -180,6 +180,8 @@ async function reducedMotionStillsGlow(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/ui/**', 'src/app/globals.css']
+
 export const motionCases = [
   {
     name: 'motion/reduced-motion-stills-glow',

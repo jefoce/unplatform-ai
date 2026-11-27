@@ -189,6 +189,8 @@ async function round7Case(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/history/status/**', 'src/app/globals.css']
+
 export const round7Cases = [
   {
     name: 'status/round7-ui',

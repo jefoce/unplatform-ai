@@ -80,6 +80,8 @@ async function smoothCase(context) {
 
 export const widths = [1440]
 
+export const globs = ['src/features/tools/**']
+
 export const smoothMotionCases = [
   {
     name: 'tools/smooth-motion',

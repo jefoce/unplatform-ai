@@ -368,6 +368,8 @@ async function maskGuideCase(context) {
 
 export const widths = [1440, 2560]
 
+export const globs = ['src/features/tools/**']
+
 export const maskGuideCases = [
   {
     name: 'mask-guide/api-model',
