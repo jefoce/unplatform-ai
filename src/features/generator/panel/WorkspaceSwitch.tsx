@@ -7,7 +7,7 @@ import {
   WORKSPACE_TAB_OPTIONS,
   WORKSPACE_TABS,
 } from '@/features/shared/use-workspace-tab'
-import { SegmentedTabs } from '@/ui/SegmentedTabs'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 
 function handleTab(value: string): void {
   if (isOneOf(WORKSPACE_TABS, value)) {
@@ -20,10 +20,10 @@ export function WorkspaceSwitch() {
   const tab = useWorkspaceTab()
 
   return (
-    <SegmentedTabs
+    <SegmentedControl
       options={WORKSPACE_TAB_OPTIONS}
       value={tab}
-      onValueChange={handleTab}
+      onChange={handleTab}
       size="sm"
       className="ml-1 w-36"
     />

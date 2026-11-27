@@ -4,6 +4,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 
 import { fetchFolders } from '@/lib/api/folders'
+import { getPlatform } from '@/lib/platform'
 import { useBoolean } from '@/lib/use-boolean'
 
 import { AddFolderDialog } from '../folders/AddFolderDialog'
@@ -40,6 +41,10 @@ export function PickerBody(props: PickerBodyProps) {
 
   const { data: folders = [] } = useSWR(['folders'], fetchFolders)
 
+  const { data: canChooseFiles } = useSWR('platform-choose', async () => {
+    return (await getPlatform()).canChooseFiles()
+  })
+
   const foldersState = usePickerFolders({
     activeTab,
     folders,
@@ -64,6 +69,7 @@ export function PickerBody(props: PickerBodyProps) {
           tabs={pickerTabList(request)}
           folders={folders}
           activeTab={activeTab}
+          canAddFolder={canChooseFiles === true}
           onTabChange={handleTabChange}
           onAddFolder={addFolderDialog.on}
           onClose={onClose}

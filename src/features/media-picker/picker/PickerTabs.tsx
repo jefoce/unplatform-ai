@@ -14,6 +14,7 @@ export interface PickerTabsProps {
   tabs: PickerTabItem[]
   folders: FolderItem[]
   activeTab: string
+  canAddFolder: boolean
   onTabChange: (tab: string) => void
   onAddFolder: () => void
   onDisconnectFolder: (folderId: string) => void
@@ -53,14 +54,16 @@ export function PickerTabs(props: PickerTabsProps) {
           )
         })}
 
-        <button
-          type="button"
-          onClick={props.onAddFolder}
-          className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-3 text-xs text-fg-2 transition hover:bg-white/5 hover:text-fg"
-        >
-          <Plus className="size-4" aria-hidden />
-          Add folder
-        </button>
+        {props.canAddFolder && (
+          <button
+            type="button"
+            onClick={props.onAddFolder}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-3 text-xs text-fg-2 transition hover:bg-white/5 hover:text-fg"
+          >
+            <Plus className="size-4" aria-hidden />
+            Add folder
+          </button>
+        )}
       </div>
 
       {!isNil(props.onClose) && (

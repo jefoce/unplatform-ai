@@ -3,6 +3,7 @@
 import { SlidersHorizontal } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 interface FilterPopoverProps {
@@ -20,7 +21,7 @@ export function FilterPopover(props: FilterPopoverProps) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-9 w-24 items-center justify-center gap-1.5 rounded-control glass-control px-2 py-1 text-sm font-medium text-fg-2 transition hover:bg-surface-2 hover:text-fg"
+          className={`inline-flex ${CONTROL_HEIGHT_CLASSES.md} w-24 items-center justify-center gap-1.5 rounded-control glass-control px-2 py-1 text-sm font-medium text-fg-2 transition hover:bg-surface-2 hover:text-fg`}
         >
           <SlidersHorizontal size={16} aria-hidden />
           Filter

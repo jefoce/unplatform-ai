@@ -18,7 +18,7 @@ import {
   WORKSPACE_TABS,
 } from '@/features/shared/use-workspace-tab'
 import { cn } from '@/lib/cn'
-import { SegmentedTabs } from '@/ui/SegmentedTabs'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 
 import { countImageFilters, IMAGE_VIEWS, useImageViewStore } from './image-view-store'
 import { ImageFilterForm } from './ImageFilterForm'
@@ -92,10 +92,10 @@ export function WorkspaceIsland() {
         data-landmark="island-tabs"
         data-glass-refract
       >
-        <SegmentedTabs
+        <SegmentedControl
           options={WORKSPACE_TAB_OPTIONS}
           value={tab}
-          onValueChange={handleTab}
+          onChange={handleTab}
           size="sm"
           className="ml-1 w-36"
         />

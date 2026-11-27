@@ -2,7 +2,7 @@
 import { Channel, invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { resolveResource } from '@tauri-apps/api/path'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { ask, open } from '@tauri-apps/plugin-dialog'
+import { open } from '@tauri-apps/plugin-dialog'
 import {
   isPermissionGranted,
   requestPermission,
@@ -220,10 +220,6 @@ export const desktopPlatform: Platform = {
 
   openThirdPartyLicenses: async () => {
     await invokeChecked('open_third_party_licenses')
-  },
-
-  confirm: async (message: string) => {
-    return ask(message, { title: 'Unplatform AI', kind: 'warning' })
   },
 
   saveVideo: async (record: GenerationRecord) => {

@@ -7,8 +7,8 @@ import { z } from 'zod'
 import type { PixelSize } from '@/core/media/geometry'
 import { RESTORE_KINDS } from '@/core/tools/restore'
 import { isGrayThumbnail } from '@/core/tools/restore-gate'
-import { readLocal, writeLocal } from '@/lib/local-store'
-import { STORAGE_KEYS } from '@/lib/storage-keys'
+import { moveLocal, readLocal, writeLocal } from '@/lib/local-store'
+import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
@@ -25,6 +25,8 @@ const RESTORE_CHOICE_KEY = STORAGE_KEYS.restoreKind
 const RestoreChoiceSchema = z.enum(RESTORE_KINDS)
 const RESTORE_THUMB_PX = 64
 const RGBA_CHANNELS = 4
+
+moveLocal(LEGACY_STORAGE_KEYS.restoreKind, RESTORE_CHOICE_KEY)
 
 const RESTORE_TITLES: Record<RestoreKind, string> = {
   faces: 'Faces',

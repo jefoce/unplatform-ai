@@ -3,6 +3,7 @@
 import { ArrowUp } from 'lucide-react'
 
 import type { BrowseResult } from '@/core/api/folders'
+import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
 import { Spinner } from '@/ui/Spinner'
 
 import { DirectoryButton } from './DirectoryButton'
@@ -39,7 +40,7 @@ export function FolderBrowser(props: FolderBrowserProps) {
 
   return (
     <>
-      <div className="mt-3 flex h-10 min-w-0 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-lg bg-surface px-3 font-mono text-xs text-fg-2 [&::-webkit-scrollbar]:hidden">
+      <div className={`mt-3 flex ${CONTROL_HEIGHT_CLASSES.md} min-w-0 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-lg bg-surface px-3 font-mono text-xs text-fg-2 [&::-webkit-scrollbar]:hidden`}>
         <button
           type="button"
           onClick={props.onNavigateRoot}
@@ -70,7 +71,7 @@ export function FolderBrowser(props: FolderBrowserProps) {
           <button
             type="button"
             onClick={props.onNavigateParent}
-            className="flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-2 transition hover:bg-white/5 hover:text-fg"
+            className={`flex ${CONTROL_HEIGHT_CLASSES.md} w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-2 transition hover:bg-white/5 hover:text-fg`}
           >
             <ArrowUp className="size-4" aria-hidden />
             ..

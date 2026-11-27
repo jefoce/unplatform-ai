@@ -4,6 +4,7 @@ import { getPreset } from '@/core/presets'
 import type { AspectChoice } from '@/core/presets/video/types'
 import { cn } from '@/lib/cn'
 import { CHIP_TEXT_CLASSES } from '@/ui/Chip'
+import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
@@ -63,7 +64,8 @@ export function AspectRatioPopover() {
         <button
           type="button"
           className={cn(
-            'flex h-10 flex-1 items-center gap-1 rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
+            'flex flex-1 items-center gap-1 rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
+            CONTROL_HEIGHT_CLASSES.md,
             CHIP_TEXT_CLASSES,
           )}
         >

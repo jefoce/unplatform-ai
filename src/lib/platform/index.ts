@@ -63,9 +63,6 @@ export const platform = {
   openThirdPartyLicenses: async (): Promise<void> => {
     return (await impl()).openThirdPartyLicenses()
   },
-  confirm: async (message: string): Promise<boolean> => {
-    return (await impl()).confirm(message)
-  },
   saveVideo: async (record: GenerationRecord): Promise<boolean> => {
     return (await impl()).saveVideo(record)
   },
