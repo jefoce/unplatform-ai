@@ -33,7 +33,14 @@ describe('running version row', () => {
 
     expect(screen.getByText('Upscale 2x')).toBeDefined()
     expect(screen.getByText('from V4 · 42%')).toBeDefined()
+    expect(screen.getByRole('img', { name: 'Upscale 2x progress 42%' })).toBeDefined()
     expect(document.querySelector('[data-edit-run="run-one"]')).not.toBeNull()
+  })
+
+  it('shows a spinner when no progress is known', () => {
+    render(<EditStripRunRow run={view({})} fromNumber={4} onCancel={vi.fn()} />)
+
+    expect(screen.queryByRole('img', { name: /progress/ })).toBeNull()
   })
 
   it('shows the running tool while it waits', () => {

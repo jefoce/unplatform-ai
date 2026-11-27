@@ -7,6 +7,7 @@ import type { ToolActivity } from '@/core/tools/tool-activity'
 import { isActiveActivity, useToolActivity } from '@/features/tools/tool-activity-store'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 import { Button } from '@/ui/Button'
+import { ProgressRing } from '@/ui/ProgressRing'
 import { Spinner } from '@/ui/Spinner'
 
 interface EditStripRunRowProps {
@@ -54,6 +55,13 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     detail = activityDetailOf(activity, fromNumber)
   }
 
+  const progress = !isIdle && !isNil(activity.percent) ? activity.percent : run.progress
+  let thumb = <Spinner size={14} />
+
+  if (!isNil(progress)) {
+    thumb = <ProgressRing value={progress} size={18} label={`${run.label} progress`} />
+  }
+
   const handleCancel = () => {
     props.onCancel(run.id)
   }
@@ -68,7 +76,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         data-version-thumb
         className="relative flex size-7 shrink-0 items-center justify-center rounded-md bg-white/5"
       >
-        <Spinner size={14} />
+        {thumb}
       </div>
 
       <div className="min-w-0 flex-1">
