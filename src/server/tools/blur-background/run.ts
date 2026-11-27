@@ -64,6 +64,11 @@ interface BlurDepthResult {
   modelId: string
 }
 
+interface BlurPreviewSource {
+  image: RgbaSource
+  depth: DepthMap
+}
+
 interface BlurRunResult {
   versionId: string
   depth: BlurDepthResult
@@ -73,8 +78,9 @@ export interface BlurPreviewResult {
   image: string
 }
 
-const depthCache = createTtlCache<DepthMap>({
-  key: 'blurDepth',
+// The decoded image rides with the depth map, so a strength change skips the decode.
+const previewCache = createTtlCache<BlurPreviewSource>({
+  key: 'blurPreview',
   okTtlMs: 10 * 60_000,
   failTtlMs: 30_000,
 })
@@ -228,28 +234,33 @@ async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> 
 export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request } = params
 
-  const source = await resolveToolSource({
-    record: { source: { recordKind: 'image', recordId: request.recordId } },
-    fromVersionId: request.versionId,
-    kind: 'image',
-    action: 'Blur preview',
-  })
+  const cached = await previewCache.get(`${request.recordId}:${request.versionId}`, async () => {
+    const source = await resolveToolSource({
+      record: { source: { recordKind: 'image', recordId: request.recordId } },
+      fromVersionId: request.versionId,
+      kind: 'image',
+      action: 'Blur preview',
+    })
 
-  const image = await readSource(source.file)
-  const depthSetup = await createDepth()
+    const image = await readSource(source.file)
+    const depthSetup = await createDepth()
 
-  const depth = await depthCache.get(`${request.recordId}:${request.versionId}`, async () => {
-    const value = await loadDepth({
+    const depth = await loadDepth({
       image,
       executor: depthSetup.executor,
       depthMode: depthSetup.depthMode,
     })
 
-    return { value, isOk: true } satisfies TtlLoadResult<DepthMap>
+    return { value: { image, depth }, isOk: true } satisfies TtlLoadResult<BlurPreviewSource>
   })
 
-  const preview = await resized({ image, maxSide: request.maxSide })
-  const pixels = await blurPixels({ image: preview, depth, strength: request.strength })
+  const preview = await resized({ image: cached.image, maxSide: request.maxSide })
+
+  const pixels = await blurPixels({
+    image: preview,
+    depth: cached.depth,
+    strength: request.strength,
+  })
 
   const encoded = await encodeResult({
     pixels,

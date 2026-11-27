@@ -1,0 +1,61 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+
+import sharp from 'sharp'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { runBlurPreview } from '@/server/tools/blur-background/run'
+
+const { resolveToolSource } = vi.hoisted(() => {
+  return { resolveToolSource: vi.fn() }
+})
+
+vi.mock('@/server/tools/source', () => {
+  return { resolveToolSource }
+})
+
+const roots: string[] = []
+
+beforeEach(() => {
+  process.env.BLUR_MOCK = '1'
+})
+
+afterEach(async () => {
+  delete process.env.BLUR_MOCK
+  resolveToolSource.mockReset()
+
+  for (const root of roots.splice(0)) {
+    await fs.rm(root, { recursive: true, force: true })
+  }
+})
+
+describe('blur preview cache', () => {
+  it('decodes the source once when only the strength changes', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'blur-preview-'))
+    const file = path.join(root, 'source.png')
+
+    roots.push(root)
+
+    await sharp({ create: { width: 16, height: 16, channels: 4, background: '#808080' } })
+      .png()
+      .toFile(file)
+
+    resolveToolSource.mockResolvedValue({
+      recordId: 'record-1',
+      file,
+      ref: 'images/source.png',
+      width: 16,
+      height: 16,
+      hasAlpha: true,
+      parentVersionId: null,
+    })
+
+    const request = { recordId: 'record-1', versionId: 'version-1', maxSide: 8 }
+
+    await runBlurPreview({ request: { ...request, strength: 10 } })
+    await runBlurPreview({ request: { ...request, strength: 90 } })
+
+    expect(resolveToolSource).toHaveBeenCalledTimes(1)
+  })
+})

@@ -100,8 +100,17 @@ export function createOnnxSessionServer(params) {
     /** @type {ModelSession[]} */
     const opened = []
 
-    for (const modelPath of models) {
-      opened.push(await openSession({ ort, modelPath, options, tool }))
+    try {
+      for (const modelPath of models) {
+        opened.push(await openSession({ ort, modelPath, options, tool }))
+      }
+    } catch (error) {
+      // A partial open leaves the earlier sessions holding memory.
+      for (const model of opened) {
+        await model.session.release()
+      }
+
+      throw error
     }
 
     sessions = opened

@@ -12,7 +12,7 @@ const WORKER_CLOSE_MS = 10_000
 export interface PooledWorker {
   modelId: string
   worker: EngineWorker
-  busy: boolean
+  holders: number
   exited: boolean
   idleTimer: NodeJS.Timeout | null
 }
@@ -65,7 +65,7 @@ export async function evict<TEntry extends PooledWorker>(
   entry: TEntry,
   loaded: Map<string, TEntry>,
 ): Promise<void> {
-  if (entry.busy) {
+  if (entry.holders > 0) {
     return
   }
 

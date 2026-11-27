@@ -91,4 +91,37 @@ describe('old model folders', () => {
     await expect(fs.stat(path.join(root, 'rmbg-1.4'))).rejects.toThrow()
     await expect(removeOldModelFile('u2net')).rejects.toThrow()
   })
+
+  it('adopts a backup left by an interrupted install', async () => {
+    const model = findBuiltinModel('realesr-x4v3')
+    const backup = path.join(root, `.realesr-x4v3.old-7f1c0b2e-0000-4000-8000-000000000000`)
+
+    await writeMarker(backup, model?.archiveSha256 ?? '')
+    await fs.writeFile(path.join(backup, 'model.onnx'), Buffer.alloc(16))
+
+    await migrateOldModelFolders()
+
+    const files = await fs.readdir(path.join(root, 'realesr-x4v3'))
+
+    expect(files).toContain('model.onnx')
+    await expect(fs.stat(backup)).rejects.toThrow()
+  })
+
+  it('ignores a dot staging folder when listing and removing', async () => {
+    const staging = path.join(root, '.sam2.1-hiera-tiny.tmp-7f1c0b2e-0000-4000-8000-000000000000')
+
+    await fs.mkdir(staging, { recursive: true })
+    await fs.writeFile(path.join(staging, 'model.onnx'), Buffer.alloc(8))
+
+    const files = await listOldModelFiles()
+
+    expect(
+      files.some((file) => {
+        return file.id.startsWith('.')
+      }),
+    ).toBe(false)
+
+    await expect(removeOldModelFile(path.basename(staging))).rejects.toThrow()
+    await expect(fs.stat(staging)).resolves.toBeDefined()
+  })
 })

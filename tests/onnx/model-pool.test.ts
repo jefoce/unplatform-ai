@@ -165,6 +165,21 @@ describe('model pool capacity', () => {
       }).length,
     ).toBe(1)
   })
+
+  it('keeps a model busy until every holder releases it', async () => {
+    const pool = roomyPool()
+    const one = register({ pool, modelId: 'one', states: [] })
+
+    await Promise.all([pool.acquire(one), pool.acquire(one)])
+
+    pool.release(one)
+
+    expect(pool.stats().busy).toBe(1)
+
+    pool.release(one)
+
+    expect(pool.stats().busy).toBe(0)
+  })
 })
 
 describe('model pool idle time', () => {

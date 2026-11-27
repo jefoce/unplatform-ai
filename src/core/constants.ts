@@ -482,6 +482,11 @@ export const VIDEO_TOOL_MAX_FRAMES = 7_200
 export const ENGINE_START_STDERR_LINES = 20
 export const ENGINE_START_STDERR_CHARS = 64 * 1024
 
+/**
+ * Longest one engine inference may run before the child counts as hung.
+ */
+export const INFER_DEADLINE_MS = 5 * 60_000
+
 export const PRICE_DEBOUNCE_MS = 500
 export const PRICING_FALLBACK_TTL_MS = 5 * 60_000
 export const PRICING_LIVE_TTL_MS = 3_600_000
