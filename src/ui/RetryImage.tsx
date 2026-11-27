@@ -15,6 +15,7 @@ interface RetryImageProps {
   className?: string
   kind?: MediaKind
   placeholder?: ReactNode
+  hasCheckerBackdrop?: boolean
   loading?: 'lazy' | 'eager'
   decoding?: 'async' | 'sync' | 'auto'
   draggable?: boolean
@@ -32,6 +33,7 @@ export function RetryImage(props: RetryImageProps) {
     className,
     kind = 'image',
     placeholder,
+    hasCheckerBackdrop = false,
     loading,
     decoding,
     draggable: isDraggable,
@@ -56,13 +58,15 @@ export function RetryImage(props: RetryImageProps) {
       return placeholder
     }
 
-    return <MediaPlaceholder kind={kind} isFailed />
+    return <MediaPlaceholder kind={kind} isFailed hasCheckerBackdrop={hasCheckerBackdrop} />
   }
 
   let cover = placeholder
 
   if (isNil(cover)) {
-    cover = <MediaPlaceholder kind={kind} isFailed={false} />
+    cover = (
+      <MediaPlaceholder kind={kind} isFailed={false} hasCheckerBackdrop={hasCheckerBackdrop} />
+    )
   }
 
   let fade: CSSProperties | undefined

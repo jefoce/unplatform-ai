@@ -37,6 +37,7 @@ export function EditStripThumb(props: EditStripThumbProps) {
     <RetryImage
       src={thumbUrl({ ref: version.file, w: 64, isBlurred: isMask })}
       alt=""
+      hasCheckerBackdrop={version.hasAlpha}
       className="relative z-10 size-full object-cover"
     />
   )

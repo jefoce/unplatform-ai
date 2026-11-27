@@ -33,6 +33,14 @@ describe('RetryImage', () => {
     expect(imageOf(container).style.opacity).toBe('0')
   })
 
+  it('keeps the checker visible behind the cover of an alpha image', () => {
+    const { container } = render(<RetryImage src="/alpha.png" alt="" hasCheckerBackdrop />)
+    const cover = container.querySelector('[data-media-placeholder="image"]')
+
+    expect(cover).not.toBeNull()
+    expect(cover?.className).toContain('bg-transparent')
+  })
+
   it('retries once after a second with a cache-busting query', () => {
     const { container } = render(<RetryImage src="/thumb.jpg" alt="" />)
 

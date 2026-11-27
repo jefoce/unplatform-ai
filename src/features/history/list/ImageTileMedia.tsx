@@ -41,6 +41,7 @@ export function ImageTileMedia(props: ImageTileMediaProps) {
     <RetryImage
       src={thumbSrc}
       alt=""
+      hasCheckerBackdrop={item.hasAlpha}
       className={cn('relative z-10 size-full object-cover', radius)}
     />
   )
