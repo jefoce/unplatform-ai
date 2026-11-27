@@ -1,7 +1,8 @@
 import 'server-only'
 
 import { SMOOTH_MOTION_SCENE_CUT_LEVELS } from '@/core/constants'
-import { smoothModeRules, type SmoothMotionMode } from '@/core/tools/smooth-motion-rules'
+import { type SmoothMotionMode } from '@/core/tools/smooth-motion'
+import { smoothModeRules } from '@/core/tools/smooth-motion-rules'
 
 export interface TimestepParams {
   mode: SmoothMotionMode

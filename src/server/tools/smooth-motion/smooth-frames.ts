@@ -4,7 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { SMOOTH_MOTION_HD_LONG_SIDE_PX, SMOOTH_MOTION_THUMB_PX } from '@/core/constants'
-import type { SmoothMotionMode } from '@/core/tools/smooth-motion-rules'
+import type { SmoothMotionMode } from '@/core/tools/smooth-motion'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { frameFileName } from '../video/frames'

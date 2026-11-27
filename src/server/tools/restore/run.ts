@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
-import type { RestoreRequest } from '@/core/tools/restore'
+import { type  RestoreKind,type RestoreRequest  } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE, RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
@@ -31,7 +31,7 @@ import {
   mockFaceGenerator,
   mockRestoreDetector,
 } from './mock'
-import { resolveRestoreModels, type RestoreKind } from './models'
+import { resolveRestoreModels } from './models'
 import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerator } from './session'
 
 export interface RunRestoreParams {

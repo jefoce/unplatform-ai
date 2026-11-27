@@ -466,6 +466,12 @@ describe('upai/1 enums', () => {
     }
   })
 
+  it('passes an unknown model status through with its raw value', () => {
+    const list = UpaiModelListSchema.parse(readFixture('forward-model-unknown-status.json'))
+
+    expect(list.data[0]?.status).toBe('provisioning')
+  })
+
   it('exports every schema', () => {
     for (const schema of ALL_SCHEMAS) {
       expect(typeof schema.safeParse).toBe('function')

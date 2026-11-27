@@ -24,6 +24,7 @@ export function isToolModelMockMode(): boolean {
     process.env.CLEAN_UP_MOCK === '1' ||
     process.env.RESTORE_MOCK === '1' ||
     process.env.BLUR_MOCK === '1' ||
-    process.env.SMOOTH_MOTION_MOCK === '1'
+    process.env.SMOOTH_MOTION_MOCK === '1' ||
+    process.env.VIDEO_TOOL_MOCK === '1'
   )
 }

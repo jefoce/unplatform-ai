@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 
+import { SEED_MAX } from '../constants'
 import { isOneOf } from '../guards'
 import { UpaiCountSchema } from './upai-count'
 import { UpaiMasksSchema } from './upai-masks'
@@ -186,7 +187,8 @@ export const UpaiModelSchema = z
     name: z.string(),
     description: z.string(),
     kind: z.enum(UPAI_JOB_KINDS),
-    status: z.enum(UPAI_MODEL_STATUSES),
+    // A status this client does not know still reaches the UI, which shows it neutral.
+    status: z.string(),
     status_reason: z.string().nullable(),
     updated_at: z.string(),
     pricing: UpaiPricingSchema,
@@ -270,7 +272,7 @@ export const UpaiJobSchema = z
     // A future status stays pending, so a new value cannot fail or finish a job.
     status: z.enum(UPAI_JOB_STATUSES).catch('pending'),
     progress: UpaiJobProgressSchema.nullable(),
-    seed: z.number().int().min(0).max(2147483647).nullable(),
+    seed: z.number().int().min(0).max(SEED_MAX).nullable(),
     urls: z.array(z.url()).nullable(),
     outputs: z.array(UpaiJobOutputSchema).optional(),
     error: z.string().nullable(),

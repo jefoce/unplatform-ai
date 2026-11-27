@@ -2,14 +2,12 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { type RESTORE_KINDS, RESTORE_MODEL_IDS } from '@/core/tools/restore'
+import { RESTORE_MODEL_IDS, type RestoreKind } from '@/core/tools/restore'
 import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import { HttpError } from '../../errors'
 import { findBuiltinModel } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
-
-export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
 const NOT_AVAILABLE = 'This Restore model is not available yet'
 

@@ -1,12 +1,10 @@
 import { SMOOTH_MOTION_MAX_FPS } from '../constants'
-import { SMOOTH_MOTION_MODES } from './smooth-motion'
-
-export type SmoothMotionMode = (typeof SMOOTH_MOTION_MODES)[number]
+import { SMOOTH_MOTION_MODES, type SmoothMotionMode } from './smooth-motion'
 
 /**
  * Why a fast row stays disabled.
  */
-const SMOOTH_MOTION_FPS_REASON = 'Over 120 fps'
+const SMOOTH_MOTION_FPS_REASON = `Over ${String(SMOOTH_MOTION_MAX_FPS)} fps`
 
 export interface SmoothModeRules {
   factor: 2 | 4
