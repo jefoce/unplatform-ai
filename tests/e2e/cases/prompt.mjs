@@ -168,6 +168,8 @@ async function iconBoxes(context) {
   )
 }
 
+export const widths = [1440, 2560]
+
 export const promptCases = [
   {
     name: 'prompt/clear-undo',

@@ -318,6 +318,8 @@ async function videoToolsCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const videoToolCases = [
   {
     name: 'tools/video',

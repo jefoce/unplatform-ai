@@ -206,6 +206,8 @@ async function mattingCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const mattingCases = [
   {
     name: 'tools/matting',

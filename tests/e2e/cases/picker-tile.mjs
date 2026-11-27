@@ -134,6 +134,8 @@ async function pickerTileCase(context) {
   await driver.waitFor(`window.__e2e.exists('[aria-label="Close"]')`, 15_000, 'the audio preview')
 }
 
+export const widths = [1440, 2560]
+
 export const pickerTileCases = [
   {
     name: 'picker-tile/actions',

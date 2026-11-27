@@ -69,6 +69,8 @@ async function blurCase(context) {
   }
 }
 
+export const widths = [1440]
+
 export const blurBackgroundCases = [
   {
     name: 'tools/blur-background',

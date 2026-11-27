@@ -216,6 +216,8 @@ async function checkerEverywhere(context) {
   await assertChecker(driver, 'version thumb', await rectOf(driver, thumb))
 }
 
+export const widths = [1440, 2560]
+
 export const alphaCheckerCases = [
   {
     name: 'history/alpha-checker-card-viewer-thumb',

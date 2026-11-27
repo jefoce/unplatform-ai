@@ -71,6 +71,8 @@ async function panelTabsCase(context) {
   console.log(`# screenshot ${await driver.captureScreenshot(`panel-tabs-${String(width)}`)}`)
 }
 
+export const widths = [1440, 2560]
+
 export const panelTabCases = [
   {
     name: 'panel/tabs-height',

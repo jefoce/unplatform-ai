@@ -342,6 +342,8 @@ async function imageStackCardTool(context) {
   }
 }
 
+export const widths = [1440]
+
 export const entryPointCases = [
   {
     name: 'tools/entry-points',

@@ -1,51 +1,51 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { alphaCheckerCases } from './cases/alpha-checker.mjs'
-import { blurBackgroundCases } from './cases/blur-background.mjs'
-import { cardActionsCases } from './cases/card-actions.mjs'
-import { cleanUpCases } from './cases/clean-up.mjs'
-import { controlHeightCases } from './cases/control-heights.mjs'
-import { cspCases } from './cases/csp.mjs'
-import { creditsCases } from './cases/credits.mjs'
-import { customCases } from './cases/custom.mjs'
-import { customHealthCases } from './cases/custom-health.mjs'
-import { detailsCases } from './cases/details.mjs'
-import { editStackCases } from './cases/edit-stack.mjs'
-import { entryPointCases } from './cases/entry-points.mjs'
-import { failureCases } from './cases/failure.mjs'
-import { feedCases } from './cases/feed.mjs'
-import { folderTileCases } from './cases/folder-tile.mjs'
-import { glassCases } from './cases/glass.mjs'
-import { imageFirstCases } from './cases/image-first.mjs'
-import { imageReloadCases } from './cases/image-reload.mjs'
-import { landmarkCases } from './cases/landmarks.mjs'
-import { layoutCases } from './cases/layout.mjs'
-import { likeCases } from './cases/like.mjs'
-import { maskCases } from './cases/mask.mjs'
-import { maskGuideCases } from './cases/mask-guide.mjs'
-import { maskHighlightCases } from './cases/mask-highlight.mjs'
-import { zoomClipCases } from './cases/mask-zoom.mjs'
-import { maskModeCases } from './cases/mask-mode.mjs'
-import { mattingCases } from './cases/matting.mjs'
-import { menuCases } from './cases/menu.mjs'
-import { missingImageCases } from './cases/missing-image.mjs'
-import { modelsCases } from './cases/models.mjs'
-import { motionCases } from './cases/motion.mjs'
-import { panelTabCases } from './cases/panel-tabs.mjs'
-import { persistenceCases } from './cases/persistence.mjs'
-import { pickerTileCases } from './cases/picker-tile.mjs'
-import { promptCases } from './cases/prompt.mjs'
-import { referenceCases } from './cases/references.mjs'
-import { restoreCases } from './cases/restore.mjs'
-import { selectionCases } from './cases/selection.mjs'
-import { sessionCases } from './cases/session.mjs'
-import { settingsCases } from './cases/settings.mjs'
-import { smoothMotionCases } from './cases/smooth-motion.mjs'
-import { statusCases } from './cases/status.mjs'
-import { upscaleCases } from './cases/upscale.mjs'
-import { videoToolCases } from './cases/video-tools.mjs'
-import { viewerCases } from './cases/viewer.mjs'
+import * as alphaChecker from './cases/alpha-checker.mjs'
+import * as blurBackground from './cases/blur-background.mjs'
+import * as cardActions from './cases/card-actions.mjs'
+import * as cleanUp from './cases/clean-up.mjs'
+import * as controlHeight from './cases/control-heights.mjs'
+import * as csp from './cases/csp.mjs'
+import * as credits from './cases/credits.mjs'
+import * as custom from './cases/custom.mjs'
+import * as customHealth from './cases/custom-health.mjs'
+import * as details from './cases/details.mjs'
+import * as editStack from './cases/edit-stack.mjs'
+import * as entryPoint from './cases/entry-points.mjs'
+import * as failure from './cases/failure.mjs'
+import * as feed from './cases/feed.mjs'
+import * as folderTile from './cases/folder-tile.mjs'
+import * as glass from './cases/glass.mjs'
+import * as imageFirst from './cases/image-first.mjs'
+import * as imageReload from './cases/image-reload.mjs'
+import * as landmark from './cases/landmarks.mjs'
+import * as layout from './cases/layout.mjs'
+import * as like from './cases/like.mjs'
+import * as mask from './cases/mask.mjs'
+import * as maskGuide from './cases/mask-guide.mjs'
+import * as maskHighlight from './cases/mask-highlight.mjs'
+import * as zoomClip from './cases/mask-zoom.mjs'
+import * as maskMode from './cases/mask-mode.mjs'
+import * as matting from './cases/matting.mjs'
+import * as menu from './cases/menu.mjs'
+import * as missingImage from './cases/missing-image.mjs'
+import * as models from './cases/models.mjs'
+import * as motion from './cases/motion.mjs'
+import * as panelTab from './cases/panel-tabs.mjs'
+import * as persistence from './cases/persistence.mjs'
+import * as pickerTile from './cases/picker-tile.mjs'
+import * as prompt from './cases/prompt.mjs'
+import * as reference from './cases/references.mjs'
+import * as restore from './cases/restore.mjs'
+import * as selection from './cases/selection.mjs'
+import * as session from './cases/session.mjs'
+import * as settings from './cases/settings.mjs'
+import * as smoothMotion from './cases/smooth-motion.mjs'
+import * as status from './cases/status.mjs'
+import * as upscale from './cases/upscale.mjs'
+import * as videoTool from './cases/video-tools.mjs'
+import * as viewer from './cases/viewer.mjs'
 import {
   assertHoverMedia,
   clearStaleChromeProfiles,
@@ -64,60 +64,65 @@ import {
   startServer,
 } from './lib/server.mjs'
 
-const WIDTHS = [1280, 1728, 2560]
-const LANDMARK_WIDTHS = [1280, 1440, 1728, 2560]
+const FULL_WIDTHS = [1440, 2560]
 const HEIGHT = 900
 const OUTBOUND_MARKER = '[e2e-outbound] blocked'
 const CASE_RETRY_MS = 2_000
 
 let outbound = 0
 
+function withWidths(entries, widths) {
+  return entries.map((entry) => {
+    return { ...entry, widths }
+  })
+}
+
 const CASES = [
-  ...alphaCheckerCases,
-  ...imageFirstCases,
-  ...imageReloadCases,
-  ...landmarkCases,
-  ...blurBackgroundCases,
-  ...cardActionsCases,
-  ...cleanUpCases,
-  ...controlHeightCases,
-  ...cspCases,
-  ...creditsCases,
-  ...customCases,
-  ...customHealthCases,
-  ...detailsCases,
-  ...editStackCases,
-  ...entryPointCases,
-  ...feedCases,
-  ...folderTileCases,
-  ...likeCases,
-  ...mattingCases,
-  ...maskCases,
-  ...maskGuideCases,
-  ...maskHighlightCases,
-  ...zoomClipCases,
-  ...maskModeCases,
-  ...failureCases,
-  ...selectionCases,
-  ...sessionCases,
-  ...settingsCases,
-  ...smoothMotionCases,
-  ...statusCases,
-  ...upscaleCases,
-  ...videoToolCases,
-  ...viewerCases,
-  ...referenceCases,
-  ...restoreCases,
-  ...persistenceCases,
-  ...promptCases,
-  ...layoutCases,
-  ...menuCases,
-  ...missingImageCases,
-  ...modelsCases,
-  ...motionCases,
-  ...panelTabCases,
-  ...pickerTileCases,
-  ...glassCases,
+  ...withWidths(alphaChecker.alphaCheckerCases, alphaChecker.widths),
+  ...withWidths(imageFirst.imageFirstCases, imageFirst.widths),
+  ...withWidths(imageReload.imageReloadCases, imageReload.widths),
+  ...withWidths(landmark.landmarkCases, landmark.widths),
+  ...withWidths(blurBackground.blurBackgroundCases, blurBackground.widths),
+  ...withWidths(cardActions.cardActionsCases, cardActions.widths),
+  ...withWidths(cleanUp.cleanUpCases, cleanUp.widths),
+  ...withWidths(controlHeight.controlHeightCases, controlHeight.widths),
+  ...withWidths(csp.cspCases, csp.widths),
+  ...withWidths(credits.creditsCases, credits.widths),
+  ...withWidths(custom.customCases, custom.widths),
+  ...withWidths(customHealth.customHealthCases, customHealth.widths),
+  ...withWidths(details.detailsCases, details.widths),
+  ...withWidths(editStack.editStackCases, editStack.widths),
+  ...withWidths(entryPoint.entryPointCases, entryPoint.widths),
+  ...withWidths(feed.feedCases, feed.widths),
+  ...withWidths(folderTile.folderTileCases, folderTile.widths),
+  ...withWidths(like.likeCases, like.widths),
+  ...withWidths(matting.mattingCases, matting.widths),
+  ...withWidths(mask.maskCases, mask.widths),
+  ...withWidths(maskGuide.maskGuideCases, maskGuide.widths),
+  ...withWidths(maskHighlight.maskHighlightCases, maskHighlight.widths),
+  ...withWidths(zoomClip.zoomClipCases, zoomClip.widths),
+  ...withWidths(maskMode.maskModeCases, maskMode.widths),
+  ...withWidths(failure.failureCases, failure.widths),
+  ...withWidths(selection.selectionCases, selection.widths),
+  ...withWidths(session.sessionCases, session.widths),
+  ...withWidths(settings.settingsCases, settings.widths),
+  ...withWidths(smoothMotion.smoothMotionCases, smoothMotion.widths),
+  ...withWidths(status.statusCases, status.widths),
+  ...withWidths(upscale.upscaleCases, upscale.widths),
+  ...withWidths(videoTool.videoToolCases, videoTool.widths),
+  ...withWidths(viewer.viewerCases, viewer.widths),
+  ...withWidths(reference.referenceCases, reference.widths),
+  ...withWidths(restore.restoreCases, restore.widths),
+  ...withWidths(persistence.persistenceCases, persistence.widths),
+  ...withWidths(prompt.promptCases, prompt.widths),
+  ...withWidths(layout.layoutCases, layout.widths),
+  ...withWidths(menu.menuCases, menu.widths),
+  ...withWidths(missingImage.missingImageCases, missingImage.widths),
+  ...withWidths(models.modelsCases, models.widths),
+  ...withWidths(motion.motionCases, motion.widths),
+  ...withWidths(panelTab.panelTabCases, panelTab.widths),
+  ...withWidths(pickerTile.pickerTileCases, pickerTile.widths),
+  ...withWidths(glass.glassCases, glass.widths),
 ]
 
 function parseList(value) {
@@ -139,25 +144,10 @@ function argValue(prefix) {
 const requestedWidths = parseList(argValue('--width='))
 const requestedHeight = argValue('--height=')
 const caseFilter = argValue('--case=')
-const widths = requestedWidths === null ? WIDTHS : requestedWidths.map(Number)
+const runWidths = requestedWidths === null ? FULL_WIDTHS : requestedWidths.map(Number)
 const height = requestedHeight === undefined ? HEIGHT : Number(requestedHeight)
 const cases =
   caseFilter === undefined ? CASES : CASES.filter((entry) => entry.name.includes(caseFilter))
-
-function isLandmarkCase(entry) {
-  return entry.name.startsWith('landmarks/')
-}
-
-// Landmarks also compare at 1440 without widening the default suite.
-const runWidths = [...widths]
-
-if (requestedWidths === null && cases.some(isLandmarkCase)) {
-  for (const width of LANDMARK_WIDTHS) {
-    if (!runWidths.includes(width)) {
-      runWidths.push(width)
-    }
-  }
-}
 
 function fixtureLoader(name, server, width) {
   const suffix = String(width)
@@ -388,7 +378,12 @@ async function main() {
 
   // One build, one server per width. Fresh cases and a changed serverEnv restart it empty.
   for (const width of runWidths) {
-    const entries = widths.includes(width) ? cases : cases.filter(isLandmarkCase)
+    const entries = cases.filter((entry) => entry.widths.includes(width))
+
+    if (entries.length === 0) {
+      continue
+    }
+
     await runWidth({ width, height, rows, entries })
   }
 

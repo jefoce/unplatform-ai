@@ -178,6 +178,8 @@ async function reducedMotionStillsGlow(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const motionCases = [
   {
     name: 'motion/reduced-motion-stills-glow',

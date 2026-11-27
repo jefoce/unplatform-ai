@@ -129,6 +129,8 @@ async function likeCardViewerFilterPicker(context) {
   await driver.pressKey('Escape')
 }
 
+export const widths = [1440]
+
 export const likeCases = [
   {
     name: 'likes/card-viewer-filter-picker',

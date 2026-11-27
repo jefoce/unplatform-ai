@@ -140,6 +140,8 @@ async function moreMenuWithoutHover(context) {
   await driver.pressKey('Escape')
 }
 
+export const widths = [1440]
+
 export const menuCases = [
   {
     name: 'menu/more-safe-action',

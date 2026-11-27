@@ -412,6 +412,8 @@ async function videoRowActionSize(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const cardActionsCases = [
   {
     name: 'card-actions/compact',

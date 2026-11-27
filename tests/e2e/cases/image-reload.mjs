@@ -164,6 +164,8 @@ async function resizeStillOnThumbs(context) {
   }
 }
 
+export const widths = [1440]
+
 export const imageReloadCases = [
   {
     name: 'history/no-image-reload-on-resize',

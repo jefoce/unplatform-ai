@@ -729,6 +729,8 @@ async function masonryThumbWidth(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const layoutCases = [
   {
     name: 'layout/u4-full-row-u5-island',

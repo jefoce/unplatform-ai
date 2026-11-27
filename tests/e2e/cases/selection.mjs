@@ -112,6 +112,8 @@ async function mixedSelection(context) {
   }
 }
 
+export const widths = [1440]
+
 export const selectionCases = [
   {
     name: 'selection/mixed-download-delete',

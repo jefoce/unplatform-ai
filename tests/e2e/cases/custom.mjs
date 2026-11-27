@@ -502,6 +502,8 @@ async function customPickerRows(context) {
   await shoot(driver, `custom-picker-invalid-${suffix}`)
 }
 
+export const widths = [1440, 2560]
+
 export const customCases = [
   {
     name: 'custom-endpoint/generate',

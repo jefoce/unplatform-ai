@@ -906,6 +906,8 @@ async function linkFolderFileCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const referenceCases = [
   {
     name: 'references/viewer-card-picker-drop-paste',

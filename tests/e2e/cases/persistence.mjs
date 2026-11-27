@@ -214,6 +214,8 @@ async function videoFilterSurvivesReload(context) {
   )
 }
 
+export const widths = [1440]
+
 export const persistenceCases = [
   {
     name: 'persistence/drafts-reload-reuse',

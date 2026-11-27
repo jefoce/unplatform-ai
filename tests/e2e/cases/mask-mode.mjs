@@ -904,6 +904,8 @@ async function maskSessionCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const maskModeCases = [
   {
     name: 'mask-mode/reference-card',

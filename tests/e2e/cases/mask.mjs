@@ -673,6 +673,8 @@ async function maskCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const maskCases = [
   {
     name: 'tools/mask',

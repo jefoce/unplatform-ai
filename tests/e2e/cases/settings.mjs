@@ -187,6 +187,8 @@ async function removeAndUndo(context) {
   await shoot(driver, `settings-endpoint-restored-${suffix}`)
 }
 
+export const widths = [1440, 2560]
+
 export const settingsCases = [
   {
     name: 'settings/endpoint-alignment',

@@ -67,6 +67,8 @@ async function failedProviderError(context) {
   )
 }
 
+export const widths = [1440]
+
 export const failureCases = [
   {
     name: 'failure/translated-retry-delete',

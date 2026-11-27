@@ -103,6 +103,8 @@ async function cancelBesidePill(context) {
   await waitLabels(driver, false, false)
 }
 
+export const widths = [1440, 2560]
+
 export const statusCases = [
   {
     name: 'status/cancel-beside-pill',

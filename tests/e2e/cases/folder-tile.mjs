@@ -131,6 +131,8 @@ async function folderTileCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const folderTileCases = [
   {
     name: 'folder-tile/preview-count',

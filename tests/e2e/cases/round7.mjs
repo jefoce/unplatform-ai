@@ -187,6 +187,8 @@ async function round7Case(context) {
   await shoot(driver, 'C15-frame-slot-1440')
 }
 
+export const widths = [1440, 2560]
+
 export const round7Cases = [
   {
     name: 'status/round7-ui',

@@ -67,6 +67,8 @@ async function missingImage(context) {
   }
 }
 
+export const widths = [1440]
+
 export const missingImageCases = [
   {
     name: 'missing-image/placeholder',

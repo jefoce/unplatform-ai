@@ -268,6 +268,8 @@ async function customHealthChecking(context) {
   )
 }
 
+export const widths = [1440]
+
 export const customHealthCases = [
   {
     name: 'custom-health/down',

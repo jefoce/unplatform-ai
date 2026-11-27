@@ -148,6 +148,8 @@ async function modelsStorage(context) {
   )
 }
 
+export const widths = [1440, 2560]
+
 export const modelsCases = [
   {
     name: 'models/storage-dialog',

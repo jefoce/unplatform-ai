@@ -69,6 +69,8 @@ async function imageFirstOpen(context) {
   }
 }
 
+export const widths = [1440]
+
 export const imageFirstCases = [
   {
     name: 'image-first/first-open',

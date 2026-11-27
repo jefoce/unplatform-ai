@@ -266,6 +266,8 @@ async function cleanUpCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const cleanUpCases = [
   {
     name: 'tools/clean-up',

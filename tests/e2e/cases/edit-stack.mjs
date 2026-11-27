@@ -333,6 +333,8 @@ async function editStack(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const editStackCases = [
   {
     name: 'history/edit-stack',

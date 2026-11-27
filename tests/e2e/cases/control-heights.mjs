@@ -385,6 +385,8 @@ async function hoverIcons(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
 export const controlHeightCases = [
   {
     name: 'control-heights/prompt-bar',

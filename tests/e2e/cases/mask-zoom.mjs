@@ -247,6 +247,8 @@ async function cleanUpClip(context) {
   return editorClip(context, 'Clean up', `e2e clean up clip ${String(Date.now())}`)
 }
 
+export const widths = [1440, 2560]
+
 export const zoomClipCases = [
   { name: 'preview/zoom-clip', run: previewClip },
   { name: 'mask/zoom-clip', run: maskClip },
