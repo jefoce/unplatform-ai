@@ -440,7 +440,8 @@ function isSameEnv(left, right) {
 /**
  * Runs one case and retries once after a transient timeout.
  */
-async function runCase(entry, context) {
+async function runCase(params) {
+  const { entry, context, reset } = params
   const started = Date.now()
   let error
 
@@ -462,6 +463,13 @@ async function runCase(entry, context) {
       await new Promise((resolve) => {
         setTimeout(resolve, CASE_RETRY_MS)
       })
+
+      try {
+        await reset()
+      } catch (resetCaught) {
+        error = resetCaught instanceof Error ? resetCaught.message : String(resetCaught)
+        break
+      }
     }
   }
 
@@ -512,10 +520,7 @@ async function runShard(params) {
         seed = { recordId: record.id }
       }
 
-      const resetStarted = Date.now()
-      let resetError
-
-      try {
+      const reset = async () => {
         await resetPage({
           driver: context.driver,
           server,
@@ -523,6 +528,13 @@ async function runShard(params) {
           needsSeed,
           previousName,
         })
+      }
+
+      const resetStarted = Date.now()
+      let resetError
+
+      try {
+        await reset()
       } catch (caught) {
         resetError = caught instanceof Error ? caught.message : String(caught)
       }
@@ -533,7 +545,7 @@ async function runShard(params) {
 
       const outcome =
         resetError === undefined
-          ? await runCase(entry, context)
+          ? await runCase({ entry, context, reset })
           : { ms: Date.now() - resetStarted, error: resetError }
       let error = outcome.error
 
