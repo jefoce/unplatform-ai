@@ -471,8 +471,16 @@ export const FFMPEG_TIMEOUTS = {
   videoEncode: 900_000,
 } as const
 
-/** A video tool refuses more frames than this, one frame is processed at a time. */
+/**
+ * A video tool refuses more frames than this, one frame is processed at a time.
+ */
 export const VIDEO_TOOL_MAX_FRAMES = 7_200
+
+/**
+ * Child stderr kept for an engine that fails before its ready handshake.
+ */
+export const ENGINE_START_STDERR_LINES = 20
+export const ENGINE_START_STDERR_CHARS = 64 * 1024
 
 export const PRICE_DEBOUNCE_MS = 500
 export const PRICING_FALLBACK_TTL_MS = 5 * 60_000

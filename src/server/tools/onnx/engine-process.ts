@@ -8,7 +8,10 @@ import type { Transferable } from 'node:worker_threads'
 
 import { isNil } from 'lodash-es'
 
+import { ENGINE_START_STDERR_CHARS, ENGINE_START_STDERR_LINES } from '@/core/constants'
 import { isRecord } from '@/core/guards'
+
+import { engineRecordId } from './engine-context'
 
 /**
  * A pooled engine host. A child process, not a worker thread, so evicting a
@@ -24,17 +27,52 @@ export interface EngineWorker {
   onceExit(listener: (code: number | null) => void): void
   unref(): void
   terminate(): Promise<void>
+  isReady(): boolean
+}
+
+interface EngineProcessParams {
+  child: ChildProcess
+  tool: string
+  recordId: string | undefined
 }
 
 class EngineProcess implements EngineWorker {
   readonly child: ChildProcess
   rssBytes = 0
 
-  constructor(child: ChildProcess) {
+  private readonly tool: string
+  private readonly recordId: string | undefined
+  private startupStderr = ''
+  private ready = false
+  private loggedStartFailure = false
+
+  constructor(params: EngineProcessParams) {
+    const { child, tool, recordId } = params
+
     this.child = child
+    this.tool = tool
+    this.recordId = recordId
+
+    child.stderr?.setEncoding('utf8')
+
+    child.stderr?.on('data', (chunk: string) => {
+      this.collectStderr(chunk)
+    })
+
+    child.stdout?.resume()
 
     child.on('message', (message: unknown) => {
+      if (isReadyMessage(message)) {
+        this.markReady()
+
+        return
+      }
+
       this.recordRss(message)
+    })
+
+    child.on('exit', (code: number | null) => {
+      this.logStartFailure(code)
     })
   }
 
@@ -52,7 +90,13 @@ class EngineProcess implements EngineWorker {
   }
 
   onMessage(listener: (message: unknown) => void): void {
-    this.child.on('message', listener)
+    this.child.on('message', (message: unknown) => {
+      if (isReadyMessage(message)) {
+        return
+      }
+
+      listener(message)
+    })
   }
 
   onError(listener: (error: Error) => void): void {
@@ -73,6 +117,10 @@ class EngineProcess implements EngineWorker {
    */
   unref(): void {}
 
+  isReady(): boolean {
+    return this.ready
+  }
+
   async terminate(): Promise<void> {
     if (!isNil(this.child.exitCode) || !isNil(this.child.signalCode)) {
       return
@@ -89,6 +137,60 @@ class EngineProcess implements EngineWorker {
     // 'close' follows 'exit' and the IPC channel drain, so no message buffer outlives the worker.
     await closed
     this.child.removeAllListeners()
+  }
+
+  private collectStderr(chunk: string): void {
+    if (this.ready) {
+      process.stderr.write(chunk)
+
+      return
+    }
+
+    if (this.startupStderr.length >= ENGINE_START_STDERR_CHARS) {
+      return
+    }
+
+    const room = ENGINE_START_STDERR_CHARS - this.startupStderr.length
+
+    this.startupStderr += chunk.slice(0, room)
+  }
+
+  private markReady(): void {
+    if (this.ready) {
+      return
+    }
+
+    this.ready = true
+
+    if (this.startupStderr.length > 0) {
+      process.stderr.write(this.startupStderr)
+      this.startupStderr = ''
+    }
+  }
+
+  private logStartFailure(code: number | null): void {
+    if (this.ready || this.loggedStartFailure || code === 0) {
+      return
+    }
+
+    this.loggedStartFailure = true
+
+    const record = this.recordId ?? 'unknown'
+
+    const lines = this.startupStderr
+      .split(/\r?\n/)
+      .filter((line) => {
+        return line.trim().length > 0
+      })
+      .slice(0, ENGINE_START_STDERR_LINES)
+
+    console.error(
+      `[unplatform-ai] ${this.tool} engine failed to start (exit ${code}, record ${record})`,
+    )
+
+    for (const line of lines) {
+      console.error(`  ${line}`)
+    }
   }
 
   private recordRss(message: unknown): void {
@@ -123,12 +225,37 @@ export function engineEntry(tool: string): string {
   return path.resolve(source, '..', tool, ENGINE_FILE)
 }
 
+interface EngineExitParams {
+  tool: string
+  isReady: boolean
+  code: number | null
+}
+
+/**
+ * User-facing reason for an engine process that exited.
+ * A start failure hides the exit code, a later crash keeps it.
+ */
+export function exitError(params: EngineExitParams): Error {
+  const { tool, isReady, code } = params
+
+  if (isReady) {
+    return new Error(`The ${tool} worker exited with code ${code}`)
+  }
+
+  return new Error(`The ${tool} engine failed to start`)
+}
+
+function isReadyMessage(message: unknown): boolean {
+  return isRecord(message) && message.type === 'ready'
+}
+
 /**
  * Forks the worker entry as an engine process with advanced IPC,
  * so ArrayBuffers cross without base64.
  */
-export function spawnEngine(entry: string): EngineWorker {
-  const child = fork(entry, [], { serialization: 'advanced' })
+export function spawnEngine(entry: string, recordId?: string): EngineWorker {
+  const tool = path.basename(path.dirname(entry))
+  const child = fork(entry, [], { serialization: 'advanced', silent: true })
 
-  return new EngineProcess(child)
+  return new EngineProcess({ child, tool, recordId: recordId ?? engineRecordId() })
 }

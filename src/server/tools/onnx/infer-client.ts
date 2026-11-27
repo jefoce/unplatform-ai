@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import type { EngineWorker } from './engine-process'
+import { type EngineWorker, exitError } from './engine-process'
 
 const INFER_DTYPES = ['u8', 'f32'] as const
 
@@ -197,7 +197,7 @@ export function createInferClient(params: InferClientParams): InferClient {
     })
 
     worker.onExit((code) => {
-      failAll(new Error(`The ${tool} worker exited with code ${code}`))
+      failAll(exitError({ tool, isReady: worker.isReady(), code }))
     })
 
     state.worker = worker

@@ -7,7 +7,7 @@ import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, exitError, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { TileExecutor } from './engine'
 
@@ -153,7 +153,7 @@ function ensureWorker(params: EnsureWorkerParams): EngineWorker {
   })
 
   worker.onExit((code) => {
-    failAll(state, new Error(`The upscale worker exited with code ${code}`))
+    failAll(state, exitError({ tool: 'upscale', isReady: worker.isReady(), code }))
   })
 
   state.worker = worker

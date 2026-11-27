@@ -9,6 +9,7 @@ import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/to
 
 import { globalState } from '../global-state'
 import { getTool, listTools, updateTool } from '../repos/tools'
+import { runWithEngineRecord } from '../tools/onnx/engine-context'
 
 export type ToolOutcome = 'done' | 'requeue'
 
@@ -57,7 +58,11 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     let outcome: ToolOutcome = 'done'
 
     try {
-      outcome = (await state.runner?.(id, controller.signal)) ?? 'done'
+      const runJob = () => {
+        return state.runner?.(id, controller.signal)
+      }
+
+      outcome = (await runWithEngineRecord(id, runJob)) ?? 'done'
     } catch (error) {
       await failTool(id, error)
     } finally {

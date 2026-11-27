@@ -215,6 +215,8 @@ export function startWorker(params) {
   listen(handleMessage)
 
   if (isChildProcess) {
+    postMessage({ type: 'ready', tool })
+
     process.on('disconnect', () => {
       process.exit(0)
     })

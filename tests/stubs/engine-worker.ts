@@ -27,6 +27,9 @@ export function adaptWorker(worker: Worker): EngineWorker {
     unref() {
       worker.unref()
     },
+    isReady() {
+      return true
+    },
     async terminate() {
       await worker.terminate()
     },

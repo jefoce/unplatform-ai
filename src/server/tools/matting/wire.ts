@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import type { EngineWorker } from '../onnx/engine-process'
+import { type EngineWorker, exitError } from '../onnx/engine-process'
 
 const SessionResultSchema = z.object({
   type: z.literal('result'),
@@ -122,7 +122,7 @@ export function createWorkerChannel(
     })
 
     created.onExit((code) => {
-      failAll(new Error(`The matting worker exited with code ${code}`))
+      failAll(exitError({ tool: 'matting', isReady: created.isReady(), code }))
     })
 
     worker = created

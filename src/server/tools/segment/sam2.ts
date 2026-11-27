@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 
-import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, exitError, spawnEngine } from '../onnx/engine-process'
 import { modelPool, withModel } from '../onnx/model-pool'
 
 const EmbeddingReplySchema = z.object({
@@ -204,7 +204,7 @@ function trackWorker(worker: EngineWorker): SendRequest {
   })
 
   worker.onExit((code) => {
-    rejectAll(new Error(`Segmentation worker exited with code ${code}`))
+    rejectAll(exitError({ tool: 'segment', isReady: worker.isReady(), code }))
   })
 
   return request
@@ -217,7 +217,6 @@ function defaultWorker(): EngineWorker {
 export function createSam2Client(params: Sam2ClientParams): Sam2Client {
   const { encoderPath, decoderPath, spawn } = params
   const worker = spawn?.() ?? defaultWorker()
-
   const request = trackWorker(worker)
 
   async function encode(tensor: Float32Array): Promise<Sam2Embeddings> {

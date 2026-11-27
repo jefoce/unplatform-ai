@@ -30,6 +30,10 @@ class FakeWorker implements EngineWorker {
 
   unref(): void {}
 
+  isReady(): boolean {
+    return true
+  }
+
   onMessage(): void {}
 
   onError(): void {}
