@@ -122,7 +122,7 @@ describe('infer client', () => {
     expect(worker.terminated).toBe(true)
   })
 
-  it('rejects a pending run when the caller aborts', async () => {
+  it('terminates the child and drops the result when the caller aborts', async () => {
     const worker = new FakeWorker()
 
     const client = createInferClient({
@@ -140,5 +140,8 @@ describe('infer client', () => {
 
     await expect(run).rejects.toThrow('The test run was cancelled')
     expect(worker.posted).toHaveLength(1)
+    expect(worker.terminated).toBe(true)
+
+    worker.emit(result)
   })
 })
