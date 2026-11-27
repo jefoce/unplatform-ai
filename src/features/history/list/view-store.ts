@@ -4,6 +4,7 @@ import { clamp, isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { ZOOM_MAX, ZOOM_MIN } from '@/core/constants'
+import type { RecordKind } from '@/core/feed/grid-item'
 import { DEFAULT_FILTERS, FILTER_PARAMS } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { AUDIO_FILTERS, HISTORY_MODES, type HistoryFilters, STATUS_FILTERS } from '@/core/types'
@@ -61,9 +62,31 @@ export const zoomToGridColumns = (zoom: number): number => {
   return stepValue(GRID_COLUMNS, zoom)
 }
 
-/** Tile width for the list proportions, measured from the 1518 px reference row. */
+/**
+ * Tile width for the list proportions, measured from the 1518 px reference row.
+ */
 export const zoomToTileWidth = (zoom: number): number => {
   return stepValue(TILE_WIDTHS, zoom)
+}
+
+/**
+ * Last measured tile width per record kind and view. A remounted tile reuses
+ * the same thumb bucket before its container measures again.
+ */
+const measuredTileWidths = new Map<string, number>()
+
+export function tileWidthKey(recordKind: RecordKind, view: HistoryView): string {
+  return `${recordKind}:${view}`
+}
+
+export function rememberTileWidth(key: string, width: number): void {
+  if (width > 0) {
+    measuredTileWidths.set(key, width)
+  }
+}
+
+export function storedTileWidth(key: string): number | undefined {
+  return measuredTileWidths.get(key)
 }
 
 export function countActiveFilters(filters: HistoryFilters): number {

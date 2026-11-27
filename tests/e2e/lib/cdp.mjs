@@ -210,8 +210,9 @@ window.__e2e = {
     return true
   },
   clickText(text) {
-    const element = [...document.querySelectorAll('button, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"]')]
-      .find((node) => node.innerText.trim() === text || node.getAttribute('aria-label') === text)
+    const nodes = [...document.querySelectorAll('button, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"]')]
+      .filter((node) => node.innerText.trim() === text || node.getAttribute('aria-label') === text)
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
     if (element === undefined) return false
     element.click()
     return true

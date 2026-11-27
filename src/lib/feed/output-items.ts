@@ -62,9 +62,20 @@ export function isImageItem(item: HistoryItem): item is ImageGridItem {
   return item.recordKind === 'image'
 }
 
-/** Thumbnail URL for a ref, matching the API route. */
-function thumbSrc(ref: string, width = THUMB_WIDTH): string {
-  return thumbUrl({ ref, w: width })
+interface ThumbSrcParams {
+  ref: string
+  version: string
+  width?: number
+}
+
+/**
+ * Thumbnail URL for a ref, matching the API route.
+ * The version keeps the immutable browser cache keyed to the source record.
+ */
+function thumbSrc(params: ThumbSrcParams): string {
+  const { ref, version, width = THUMB_WIDTH } = params
+
+  return thumbUrl({ ref, w: width, v: version })
 }
 
 const imageMediaSrc = (ref: string): string => {
@@ -138,13 +149,17 @@ export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): st
   const cover = recordCover(record)
 
   if (!isNil(cover)) {
-    return thumbSrc(cover, posterWidth(widthPx))
+    return thumbSrc({ ref: cover, version: record.updatedAt, width: posterWidth(widthPx) })
   }
 
   const preview = record.output?.preview
 
   if (!isNil(preview) && preview !== '') {
-    return thumbSrc(`downloads/${preview}`, posterWidth(widthPx))
+    return thumbSrc({
+      ref: `downloads/${preview}`,
+      version: record.updatedAt,
+      width: posterWidth(widthPx),
+    })
   }
 
   const video = record.output?.video
@@ -153,7 +168,11 @@ export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): st
     return undefined
   }
 
-  return thumbSrc(`downloads/${video}`, posterWidth(widthPx))
+  return thumbSrc({
+    ref: `downloads/${video}`,
+    version: record.updatedAt,
+    width: posterWidth(widthPx),
+  })
 }
 
 /** Device-pixel thumb width rounded up to the next 80 px bucket. */
@@ -321,7 +340,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     favorite: output.favorite,
     width: output.width,
     height: output.height,
-    thumbSrc: thumbSrc(ref),
+    thumbSrc: thumbSrc({ ref, version: record.updatedAt }),
     mediaSrc: imageMediaSrc(ref),
     previewRef: ref,
     cover,
@@ -398,14 +417,14 @@ export function imageThumbForWidth(params: ImageThumbForWidthParams): string {
   }
 
   if (!isNil(item.cover)) {
-    return thumbSrc(item.cover, width)
+    return thumbSrc({ ref: item.cover, version: item.source.updatedAt, width })
   }
 
   if (item.output?.status !== 'saved') {
     return item.thumbSrc
   }
 
-  return thumbSrc(`images/${item.output.file}`, width)
+  return thumbSrc({ ref: `images/${item.output.file}`, version: item.source.updatedAt, width })
 }
 
 interface ImageItemsCache {
