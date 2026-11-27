@@ -238,8 +238,10 @@ window.__e2e = {
     return (element?.innerText ?? '').replace(/\\s+/g, ' ').trim()
   },
   rect(selector) {
-    const element = document.querySelector(selector)
-    if (element === null) return null
+    // Both studio feeds stay mounted. A hidden feed must never answer a hover or click.
+    const nodes = [...document.querySelectorAll(selector)]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    if (element === undefined) return null
     const r = element.getBoundingClientRect()
     return { x: r.x, y: r.y, width: r.width, height: r.height, top: r.top, right: r.right, bottom: r.bottom, left: r.left }
   },
