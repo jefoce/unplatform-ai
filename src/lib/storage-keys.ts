@@ -9,7 +9,7 @@ export const STORAGE_KEYS = {
   workspaceTab: 'unplatform-ai:workspace-tab',
   settingsPrompted: 'unplatform-ai:settings-prompted',
   lastSeenAt: 'unplatform-ai:lastSeenAt',
-  restoreKind: 'tool.restore.kind',
+  restoreKind: 'unplatform-ai:restore-kind',
   glassLevel: 'unplatform-ai:glass-level',
 } as const
 
@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
  * They are read only to move the value once.
  */
 export const LEGACY_STORAGE_KEYS = {
+  restoreKind: 'tool.restore.kind',
   glassLevel: 'glass-level',
 } as const
 
