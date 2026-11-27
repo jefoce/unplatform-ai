@@ -135,6 +135,17 @@ describe('model store', () => {
     expect(await store.isModelInstalled(model)).toBe(false)
   })
 
+  it('sums the part file and the installed folder', async () => {
+    const model = makeModel('test-store-part-folder')
+    const dir = store.modelDir(model)
+
+    await fs.mkdir(dir, { recursive: true })
+    await fs.writeFile(path.join(dir, 'model.onnx'), 'abcd')
+    await fs.writeFile(store.modelPartPath(model), 'ab')
+
+    expect(await store.modelBytesOnDisk(model)).toBe(6)
+  })
+
   it('removes the model dir and the part file', async () => {
     const model = makeModel('test-store-delete')
     const dir = store.modelDir(model)

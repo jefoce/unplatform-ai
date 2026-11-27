@@ -99,12 +99,9 @@ export async function isModelInstalled(model: BuiltinModel): Promise<boolean> {
 
 export async function modelBytesOnDisk(model: BuiltinModel): Promise<number> {
   const part = await sizeOrNull(modelPartPath(model))
+  const folder = await folderBytes(modelDir(model))
 
-  if (!isNil(part)) {
-    return part
-  }
-
-  return folderBytes(modelDir(model))
+  return (part ?? 0) + folder
 }
 
 interface WriteInstalledMarkerParams {
