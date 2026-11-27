@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
@@ -8,6 +8,12 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { useModelDownload } from '@/features/models/use-model-download'
 import { fetchSystemCapabilities } from '@/lib/api/system'
 import { toastError } from '@/lib/notify'
+
+import { clearToolActivity, setToolActivity, type ToolActivityOwner } from './tool-activity-store'
+
+interface UseToolModelDownloadParams {
+  owner?: ToolActivityOwner
+}
 
 interface CheckParams {
   modelIds: string[]
@@ -23,6 +29,7 @@ export interface ToolModelDownload {
   close: () => void
   confirm: () => void
   cancel: () => void
+  retry: (modelId: string) => void
 }
 
 function isInstalled(model: ModelInstallView): boolean {
@@ -57,21 +64,14 @@ function missingOf(models: ModelInstallView[], ids: string[]): string[] {
   })
 }
 
-/**
- * Model gate shared by the tool panels.
- * Checks the needed packs before a run, downloads what is missing and starts
- * the run once every pack is installed.
- */
-export function useToolModelDownload(): ToolModelDownload {
-  const controller = useModelDownload()
-  const { data: capabilities } = useSWR('system-capabilities', fetchSystemCapabilities)
-  const [neededIds, setNeededIds] = useState<string[]>([])
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [isStarted, setIsStarted] = useState(false)
-  const readyRef = useRef<(() => void) | null>(null)
+interface ReadyWhenDoneParams {
+  isStarted: boolean
+  isDone: boolean
+  readyRef: RefObject<(() => void) | null>
+}
 
-  const needed = modelsFor(controller.models, neededIds)
-  const isDone = needed.length > 0 && needed.every(isInstalled)
+function useReadyWhenDone(params: ReadyWhenDoneParams): void {
+  const { isStarted, isDone, readyRef } = params
 
   useEffect(() => {
     if (!isStarted || !isDone) {
@@ -85,7 +85,73 @@ export function useToolModelDownload(): ToolModelDownload {
     if (!isNil(ready)) {
       ready()
     }
-  }, [isStarted, isDone])
+  }, [isStarted, isDone, readyRef])
+}
+
+function downloadPercentOf(models: ModelInstallView[]): number {
+  const total = models.reduce((sum, model) => {
+    return sum + model.totalBytes
+  }, 0)
+
+  if (total <= 0) {
+    return 0
+  }
+
+  const done = models.reduce((sum, model) => {
+    return sum + model.bytesOnDisk
+  }, 0)
+
+  return Math.round((done / total) * 100)
+}
+
+interface DownloadActivityParams {
+  owner: ToolActivityOwner | undefined
+  isStarted: boolean
+  isDone: boolean
+  needed: ModelInstallView[]
+}
+
+function useDownloadActivity(params: DownloadActivityParams): void {
+  const { owner, isStarted, isDone, needed } = params
+  const percent = downloadPercentOf(needed)
+
+  useEffect(() => {
+    if (isNil(owner)) {
+      return
+    }
+
+    if (!isStarted || isDone) {
+      clearToolActivity(owner)
+
+      return
+    }
+
+    setToolActivity({
+      ...owner,
+      activity: { phase: 'downloading', percent, updatedAt: Date.now() },
+    })
+  }, [owner, isStarted, isDone, percent])
+}
+
+/**
+ * Model gate shared by the tool panels.
+ * Checks the needed packs before a run, downloads what is missing and starts
+ * the run once every pack is installed.
+ */
+export function useToolModelDownload(params: UseToolModelDownloadParams = {}): ToolModelDownload {
+  const { owner } = params
+  const controller = useModelDownload()
+  const { data: capabilities } = useSWR('system-capabilities', fetchSystemCapabilities)
+  const [neededIds, setNeededIds] = useState<string[]>([])
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isStarted, setIsStarted] = useState(false)
+  const readyRef = useRef<(() => void) | null>(null)
+
+  const needed = modelsFor(controller.models, neededIds)
+  const isDone = needed.length > 0 && needed.every(isInstalled)
+
+  useReadyWhenDone({ isStarted, isDone, readyRef })
+  useDownloadActivity({ owner, isStarted, isDone, needed })
 
   const openFor = useCallback((modelIds: string[], onReady?: () => void) => {
     readyRef.current = onReady ?? null
@@ -124,14 +190,23 @@ export function useToolModelDownload(): ToolModelDownload {
   const confirm = useCallback(() => {
     const ids = idsOf(needed)
 
-    setIsDialogOpen(false)
     setIsStarted(true)
 
     void Promise.all(ids.map(controller.start)).catch((error: unknown) => {
       toastError(error, 'Could not start the model download')
-      setIsStarted(false)
     })
   }, [controller, needed])
+
+  const retry = useCallback(
+    (modelId: string) => {
+      setIsStarted(true)
+
+      void controller.start(modelId).catch((error: unknown) => {
+        toastError(error, 'Could not start the model download')
+      })
+    },
+    [controller],
+  )
 
   const cancel = useCallback(() => {
     const ids = idsOf(needed)
@@ -151,7 +226,7 @@ export function useToolModelDownload(): ToolModelDownload {
   }, [controller, needed])
 
   return {
-    isDialogOpen,
+    isDialogOpen: isDialogOpen && !isDone,
     isDownloading: isStarted && !isDone,
     models: needed,
     check,
@@ -159,5 +234,6 @@ export function useToolModelDownload(): ToolModelDownload {
     close,
     confirm,
     cancel,
+    retry,
   }
 }

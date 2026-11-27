@@ -8,6 +8,7 @@ import { getEditStack } from '@/lib/api/edits'
 interface UseEditAvailabilityStackParams {
   recordId: string
   isOpen: boolean
+  hasEdits: boolean
 }
 
 /**
@@ -15,11 +16,11 @@ interface UseEditAvailabilityStackParams {
  * A load started before a tool run must not overwrite the refreshed stack.
  */
 export function useEditAvailabilityStack(params: UseEditAvailabilityStackParams): EditStack | null {
-  const { recordId, isOpen } = params
+  const { recordId, isOpen, hasEdits } = params
   const [stack, setStack] = useState<EditStack | null>(null)
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !hasEdits) {
       return
     }
 
@@ -40,7 +41,7 @@ export function useEditAvailabilityStack(params: UseEditAvailabilityStackParams)
     return () => {
       isCurrent = false
     }
-  }, [recordId, isOpen])
+  }, [recordId, isOpen, hasEdits])
 
   return stack
 }

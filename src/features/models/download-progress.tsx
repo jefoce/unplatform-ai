@@ -13,7 +13,10 @@ interface DownloadProgressProps {
   actionError: string | null
 }
 
-function plainError(model: ModelInstallView): string | null {
+/**
+ * Plain words for a failed model install, or null when it did not fail.
+ */
+export function modelDownloadError(model: ModelInstallView): string | null {
   if (model.state !== 'failed') {
     return null
   }
@@ -44,7 +47,7 @@ export function DownloadProgress(props: DownloadProgressProps) {
   const isActive = model.state === 'downloading' || model.state === 'verifying'
   const ratio = model.totalBytes > 0 ? model.bytesOnDisk / model.totalBytes : 0
   const phaseLabel = model.state === 'verifying' ? 'Verifying' : 'Downloading'
-  const error = actionError ?? plainError(model)
+  const error = actionError ?? modelDownloadError(model)
 
   return (
     <>

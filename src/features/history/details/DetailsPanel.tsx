@@ -113,7 +113,7 @@ function videoBody(params: VideoBodyParams) {
       <DetailsPrompt plain={plain} counts={counts} slots={slots} snapshot={record.inputsSnapshot} />
       <InputThumbs items={thumbItems(record)} />
       <DetailsSettings record={record} />
-      <EditStrip recordId={record.id} recordKind="video" />
+      <EditStrip recordId={record.id} recordKind="video" hasEdits={!isNil(record.edits)} />
       <DetailsActions record={record} isActive={isActive} now={now} onDeleted={params.onDeleted} />
     </>
   )
@@ -190,7 +190,7 @@ function imageBody(params: ImageBodyParams) {
       />
       <InputThumbs items={imageReferenceThumbItems(item.source)} />
       {imageSettings(item)}
-      <EditStrip recordId={item.recordId} recordKind="image" />
+      <EditStrip recordId={item.recordId} recordKind="image" hasEdits={!isNil(item.source.edits)} />
       <ImageActions item={item} onDeleted={params.onDeleted} />
     </>
   )

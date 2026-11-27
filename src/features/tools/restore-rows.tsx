@@ -4,8 +4,8 @@ import { isNil } from 'lodash-es'
 
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { RESTORE_KINDS } from '@/core/tools/restore'
+import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
 
-import { RESTORE_COLOR_EXISTS_MESSAGE } from './restore/color-gate'
 import { RestoreRow } from './restore-row'
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]

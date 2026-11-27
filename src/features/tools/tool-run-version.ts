@@ -1,9 +1,14 @@
 import { isNil } from 'lodash-es'
+import { mutate } from 'swr'
 
+import { CUSTOM_IMAGE_MAX_WAIT_MS, TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
+import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 import { getEditStack } from '@/lib/api/edits'
+import { editStackKey } from '@/lib/api/swr-keys'
+import { ApiError } from '@/lib/fetcher'
 
 /**
  * Source record id of a run, or null for an upload source.
@@ -32,10 +37,36 @@ function versionToolIdOf(record: ToolRecord): string | null {
 }
 
 /**
+ * True when an edit stack request failed because the record has no stack.
+ */
+export function isStackNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404
+}
+
+/**
+ * Edit stack of a record, or null when it has none yet.
+ */
+export async function readRunStack(recordId: string): Promise<EditStack | null> {
+  try {
+    return await getEditStack(recordId)
+  } catch (error) {
+    if (isStackNotFound(error)) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+/**
  * Version written by a run of this tool, or null when none matches.
  */
-export async function findRunVersion(record: ToolRecord, recordId: string): Promise<string | null> {
-  const stack = await getEditStack(recordId)
+async function findRunVersion(record: ToolRecord, recordId: string): Promise<string | null> {
+  const stack = await readRunStack(recordId)
+
+  if (isNil(stack)) {
+    return null
+  }
 
   const byId = stack.versions.find((entry) => {
     return entry.toolId === record.id
@@ -68,9 +99,54 @@ export async function findRunVersion(record: ToolRecord, recordId: string): Prom
 export async function findToolVersion(record: ToolRecord): Promise<string | null> {
   const recordId = sourceRecordId(record)
 
-  if (isNil(recordId) || record.outcome === 'no-faces') {
+  if (isNil(recordId) || record.status !== 'completed' || record.outcome === 'no-faces') {
     return null
   }
 
   return findRunVersion(record, recordId)
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+interface WaitForRunVersionParams {
+  record: ToolRecord
+  recordId: string
+}
+
+/**
+ * Polls until a finished run's version appears, or returns null when no stack exists.
+ */
+export async function waitForRunVersion(params: WaitForRunVersionParams): Promise<string | null> {
+  const { record, recordId } = params
+  const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
+
+  for (;;) {
+    await mutate(editStackKey(recordId)).catch((error: unknown) => {
+      if (!isStackNotFound(error)) {
+        throw error
+      }
+    })
+
+    const stack = await readRunStack(recordId)
+
+    if (isNil(stack)) {
+      return null
+    }
+
+    const versionId = await findRunVersion(record, recordId)
+
+    if (!isNil(versionId)) {
+      return versionId
+    }
+
+    if (Date.now() >= deadline) {
+      throw new Error('The new edit version did not appear')
+    }
+
+    await sleep(TOOL_RUN_POLL_MS)
+  }
 }

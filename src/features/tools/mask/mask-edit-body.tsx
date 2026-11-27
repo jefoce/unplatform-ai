@@ -150,13 +150,15 @@ export function MaskEditBody(props: MaskEditBodyProps) {
             <MaskEditStage editor={editor} onDropRef={handleDropRef} />
           </div>
 
-          <MaskRefsArea
-            refs={refs.items}
-            refUsage={editor.refUsage}
-            areaNumbers={areaNumbers}
-            onAddRef={handleAddRef}
-            onRemove={handleRemoveRef}
-          />
+          {refs.hasBridge && (
+            <MaskRefsArea
+              refs={refs.items}
+              refUsage={editor.refUsage}
+              areaNumbers={areaNumbers}
+              onAddRef={handleAddRef}
+              onRemove={handleRemoveRef}
+            />
+          )}
         </div>
 
         <div

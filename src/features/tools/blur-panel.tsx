@@ -38,6 +38,8 @@ export function BlurPanel(props: ToolPanelProps) {
     handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
   }
 
+  const optionsKey = `${selectedKey ?? ''}|${strength}|${JSON.stringify(optionValues)}`
+
   return (
     <div data-blur-panel className="space-y-3" onKeyDown={handleKeyDown}>
       <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
@@ -71,6 +73,7 @@ export function BlurPanel(props: ToolPanelProps) {
       <ToolPanelFooter
         primaryLabel="Apply"
         isPrimaryDisabled={isRunning}
+        optionsKey={optionsKey}
         onCancel={props.onClose}
         onPrimary={handleRun}
       />

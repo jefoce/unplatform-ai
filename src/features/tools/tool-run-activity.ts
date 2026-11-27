@@ -1,0 +1,64 @@
+import { isNil } from 'lodash-es'
+
+import { isOneOf } from '@/core/guards'
+import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolActivity } from '@/core/tools/tool-activity'
+import type { ToolKind } from '@/core/tools/tool-kind'
+import { TOOL_ACTIVE_STATUSES, toolErrorText } from '@/core/tools/tool-types'
+
+import { clearToolActivity, setToolActivity } from './tool-activity-store'
+
+interface RunActivityEntry {
+  record: ToolRecord | null
+  error: Error | null
+}
+
+interface SyncRunActivityParams {
+  toolKind: ToolKind
+  recordId: string
+  entry: RunActivityEntry
+}
+
+function runActivityOf(entry: RunActivityEntry): ToolActivity {
+  const updatedAt = Date.now()
+
+  if (!isNil(entry.error)) {
+    return { phase: 'failed', message: entry.error.message, updatedAt }
+  }
+
+  const record = entry.record
+
+  if (isNil(record)) {
+    return { phase: 'idle', updatedAt }
+  }
+
+  if (record.status === 'failed') {
+    return { phase: 'failed', message: toolErrorText(record.error), updatedAt }
+  }
+
+  if (record.status === 'waiting') {
+    return { phase: 'waiting', message: record.waitingFor, updatedAt }
+  }
+
+  if (isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+    return { phase: 'running', percent: record.progress, updatedAt }
+  }
+
+  return { phase: 'idle', updatedAt }
+}
+
+/**
+ * Copies one run's phase into the shared tool status store.
+ */
+export function syncToolRunActivity(params: SyncRunActivityParams): void {
+  const { toolKind, recordId, entry } = params
+  const activity = runActivityOf(entry)
+
+  if (activity.phase === 'idle') {
+    clearToolActivity({ toolKind, recordId })
+
+    return
+  }
+
+  setToolActivity({ toolKind, recordId, activity })
+}

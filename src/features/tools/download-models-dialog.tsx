@@ -1,17 +1,23 @@
 'use client'
 
 import type { ModelInstallView } from '@/core/models/model-types'
-import { ModelLicenseLink } from '@/features/models/model-license'
 import { formatBytes } from '@/lib/format'
-import { Button } from '@/ui/Button'
 import { Modal } from '@/ui/Modal'
+import { ProgressBar } from '@/ui/ProgressBar'
+
+import { DownloadDialogActions } from './download-dialog-actions'
+import { DownloadModelConfirmRow } from './download-model-confirm-row'
+import { DownloadModelRow } from './download-model-row'
 
 interface DownloadModelsDialogProps {
   title: string
   models: ModelInstallView[]
   isOpen: boolean
+  isDownloading: boolean
   onOpenChange: (isOpen: boolean) => void
   onConfirm: () => void
+  onCancel: () => void
+  onRetryModel: (modelId: string) => void
 }
 
 function totalBytesOf(models: ModelInstallView[]): number {
@@ -20,73 +26,99 @@ function totalBytesOf(models: ModelInstallView[]): number {
   }, 0)
 }
 
+function downloadedBytesOf(models: ModelInstallView[]): number {
+  return models.reduce((total, model) => {
+    return total + Math.min(model.bytesOnDisk, model.totalBytes)
+  }, 0)
+}
+
+function totalRatioOf(models: ModelInstallView[]): number {
+  const total = totalBytesOf(models)
+
+  if (total <= 0) {
+    return 0
+  }
+
+  return Math.min(1, downloadedBytesOf(models) / total)
+}
+
+function totalLabelOf(models: ModelInstallView[], isDownloading: boolean): string {
+  if (!isDownloading) {
+    return formatBytes(totalBytesOf(models))
+  }
+
+  return `${formatBytes(downloadedBytesOf(models))} of ${formatBytes(totalBytesOf(models))}`
+}
+
 /**
  * Confirmation for the packs one tool run needs.
- * Shows every model with its size and license, then starts the download.
+ * After confirm the same dialog tracks each pack and closes when all are installed.
  */
 export function DownloadModelsDialog(props: DownloadModelsDialogProps) {
-  const { title, models, isOpen } = props
+  const { title, models, isOpen, isDownloading } = props
   const hasModels = models.length > 0
+  const totalLabel = totalLabelOf(models, isDownloading)
 
-  const handleCancel = () => {
-    props.onOpenChange(false)
+  const handleOpenChange = (isNextOpen: boolean) => {
+    // Escape and outside clicks must not drop a running download.
+    if (!isNextOpen && isDownloading) {
+      return
+    }
+
+    props.onOpenChange(isNextOpen)
   }
 
   return (
     <Modal
       open={isOpen}
-      onOpenChange={props.onOpenChange}
+      onOpenChange={handleOpenChange}
       label={title}
       className="w-[min(440px,92vw)] p-5"
     >
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
 
-        <ul className="space-y-2">
-          {models.map((model) => {
-            return (
-              <li key={model.id} data-download-model={model.id} className="space-y-0.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-xs text-fg">{model.title}</span>
-                  <span className="text-xs text-fg-2 tabular-nums">
-                    {formatBytes(model.totalBytes)}
-                  </span>
-                </div>
-                <p className="flex flex-wrap items-center gap-1.5 text-xxs text-fg-3">
-                  <span>{model.id}</span>
-                  <span aria-hidden>·</span>
-                  <ModelLicenseLink license={model.license} />
-                </p>
-              </li>
-            )
-          })}
-        </ul>
+        {isDownloading && (
+          <ul className="space-y-3">
+            {models.map((model) => {
+              return <DownloadModelRow key={model.id} model={model} onRetry={props.onRetryModel} />
+            })}
+          </ul>
+        )}
 
-        <div className="flex items-center justify-between border-t border-line pt-3 text-xs">
-          <span className="text-fg-2">Total</span>
-          <span data-download-total className="font-semibold text-fg tabular-nums">
-            {formatBytes(totalBytesOf(models))}
-          </span>
+        {!isDownloading && (
+          <ul className="space-y-2">
+            {models.map((model) => {
+              return <DownloadModelConfirmRow key={model.id} model={model} />
+            })}
+          </ul>
+        )}
+
+        <div className="space-y-2 border-t border-line pt-3">
+          {isDownloading && (
+            <ProgressBar value={totalRatioOf(models)} label="Total download progress" />
+          )}
+
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-fg-2">Total</span>
+            <span data-download-total className="font-semibold text-fg tabular-nums">
+              {totalLabel}
+            </span>
+          </div>
         </div>
 
-        <p className="text-xxs/relaxed text-fg-3">
-          Saved to ~/.unplatform-ai/models. You can delete it in Settings &gt; Storage.
-        </p>
+        {!isDownloading && (
+          <p className="text-xxs/relaxed text-fg-3">
+            Saved to ~/.unplatform-ai/models. You can delete it in Settings &gt; Storage.
+          </p>
+        )}
 
-        <div className="flex justify-end gap-2 pt-1">
-          <Button size="footer" variant="soft" onClick={handleCancel}>
-            Cancel
-          </Button>
-          <Button
-            size="footer"
-            variant="primary"
-            data-download-run
-            disabled={!hasModels}
-            onClick={props.onConfirm}
-          >
-            Download and run
-          </Button>
-        </div>
+        <DownloadDialogActions
+          isDownloading={isDownloading}
+          hasModels={hasModels}
+          onCancel={props.onCancel}
+          onConfirm={props.onConfirm}
+        />
       </div>
     </Modal>
   )

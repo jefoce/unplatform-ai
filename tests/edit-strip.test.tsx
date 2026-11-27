@@ -67,7 +67,9 @@ const STACK: EditStack = {
   ],
 }
 
-function renderStrip() {
+function renderStrip(params: { hasEdits?: boolean } = {}) {
+  const { hasEdits = true } = params
+
   return render(
     <SWRConfig
       value={{
@@ -76,7 +78,7 @@ function renderStrip() {
         },
       }}
     >
-      <EditStrip recordId="record-1" recordKind="image" />
+      <EditStrip recordId="record-1" recordKind="image" hasEdits={hasEdits} />
     </SWRConfig>,
   )
 }
@@ -114,6 +116,12 @@ describe('edit version strip thumbs', () => {
 })
 
 describe('edit version strip', () => {
+  it('skips the stack request when the record has no edits', () => {
+    renderStrip({ hasEdits: false })
+
+    expect(getEditStack).not.toHaveBeenCalled()
+  })
+
   it('renders labels, the flatten note and the cover marker', async () => {
     renderStrip()
 
