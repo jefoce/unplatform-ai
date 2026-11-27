@@ -102,7 +102,7 @@ describe('local spend', () => {
     expect(credits.localSpentUnknown).toBe(3)
   })
 
-  it('adds a completed custom tool with a price and floors an unknown one', async () => {
+  it('counts a failed custom tool that reported a charge and floors an unknown one', async () => {
     listGenerations.mockResolvedValue([])
     listImages.mockResolvedValue([])
 
@@ -136,7 +136,7 @@ describe('local spend', () => {
 
     const credits = await getCredits()
 
-    expect(credits.localSpent).toBeCloseTo(0.12)
+    expect(credits.localSpent).toBeCloseTo(0.62)
     expect(credits.localSpentUnknown).toBe(1)
   })
 })

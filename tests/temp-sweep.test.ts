@@ -120,4 +120,30 @@ describe('sweepInterruptedTemps', () => {
 
     vi.restoreAllMocks()
   })
+
+  it('sweeps model parts, temp dirs and adopted backups', async () => {
+    await sweepInterruptedTemps()
+
+    const models = path.join(root, 'models')
+    const adoptedId = 'model-adopted'
+    const orphanId = 'model-orphan'
+    const tempDir = path.join(models, `.${adoptedId}.tmp-${randomUUID()}`)
+    const oldDir = path.join(models, `.${adoptedId}.old-${randomUUID()}`)
+    const orphanBackup = path.join(models, `.${orphanId}.old-${randomUUID()}`)
+    const partFile = path.join(models, `${adoptedId}.tar.zst.part`)
+
+    await mkdir(tempDir, { recursive: true })
+    await mkdir(oldDir, { recursive: true })
+    await mkdir(orphanBackup, { recursive: true })
+    await mkdir(path.join(models, adoptedId), { recursive: true })
+    await writeFile(partFile, 'bytes')
+
+    const removed = await sweepInterruptedTemps()
+
+    expect(removed).toBe(3)
+    expect(await exists(tempDir)).toBe(false)
+    expect(await exists(oldDir)).toBe(false)
+    expect(await exists(partFile)).toBe(false)
+    expect(await exists(orphanBackup)).toBe(true)
+  })
 })

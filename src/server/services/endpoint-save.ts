@@ -84,12 +84,16 @@ async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOvervie
   const previousById = keyBy(current, 'id')
   const tokenMap = readTokenMap()
 
-  const changes = prepared.map((item) => {
+  const saved = prepared.map((item) => {
+    return { ...item, token: tokenAfterSave({ previous: previousById[item.entry.id], item }) }
+  })
+
+  const changes = saved.map((item) => {
     return { id: item.entry.id, token: item.token }
   })
 
   const preparedIds = new Set(
-    prepared.map((item) => {
+    saved.map((item) => {
       return item.entry.id
     }),
   )
@@ -106,7 +110,7 @@ async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOvervie
 
   await writeEndpointTokens(plan.serialized)
 
-  const savedHealths = prepared.map((item) => {
+  const savedHealths = saved.map((item) => {
     const previous = previousById[item.entry.id]
     const resolved = resolveSavedHealth({ previous, item, tokenMap })
 
@@ -119,7 +123,7 @@ async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOvervie
 
   try {
     result = await applyEndpoints({
-      entries: prepared.map((item) => {
+      entries: saved.map((item) => {
         return item.entry
       }),
     })
@@ -135,7 +139,7 @@ async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOvervie
     forgetEndpointHealth(id)
   }
 
-  await pruneEndpointCaches({ current, prepared, removedIds: result.removedIds })
+  await pruneEndpointCaches({ current, prepared: saved, removedIds: result.removedIds })
   clearEndpointTests()
   clearModelCatalog()
   resetCustomProviders()
@@ -239,6 +243,24 @@ function effectiveToken(params: EffectiveTokenParams): string | null {
   }
 
   return tokenMap[item.entry.id] ?? null
+}
+
+interface TokenAfterSaveParams {
+  previous: CustomEndpoint | undefined
+  item: PreparedEndpoint
+}
+
+/**
+ * A blank token field never carries a stored token to a different host.
+ */
+function tokenAfterSave(params: TokenAfterSaveParams): string | null | undefined {
+  const { previous, item } = params
+
+  if (isUndefined(item.token) && !isNil(previous) && previous.baseUrl !== item.entry.baseUrl) {
+    return null
+  }
+
+  return item.token
 }
 
 function toEntry(input: EndpointInput): EndpointEntry {

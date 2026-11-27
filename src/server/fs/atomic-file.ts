@@ -124,14 +124,14 @@ export async function renameDir(source: string, target: string): Promise<void> {
 }
 
 /**
- * Writes a cache file through a temp name, then renames it over the target.
+ * Writes a file through a temp name, fsyncs it, then renames it over the target.
  */
 export async function writeFileAtomic(filePath: string, data: Buffer | string): Promise<void> {
   const temp = `${filePath}.tmp-${randomUUID()}`
 
   try {
     await fs.writeFile(temp, data)
-    await renameOrKeepExisting(temp, filePath)
+    await commitFile({ temp, target: filePath })
   } catch (error) {
     await fs.unlink(temp).catch(() => {})
 

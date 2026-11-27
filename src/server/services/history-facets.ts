@@ -18,6 +18,7 @@ import {
   facetsFromTotals,
   type FacetTotal,
   removeRow,
+  replaceRow,
 } from './history-facet-totals'
 
 type FacetRecord = GenerationRecord | ImageRecord
@@ -146,22 +147,21 @@ async function drainChanges(index: FacetIndex, kind: HistoryFacetKind): Promise<
     const changes = index.changes.splice(0)
 
     for (const change of changes) {
-      removeRow({ totals: index.totals, rows: index.rows, id: change.id })
-
       if (change.kind === 'forget') {
+        removeRow({ totals: index.totals, rows: index.rows, id: change.id })
+
         continue
       }
 
       const record = await SOURCES[kind].get(change.id)
 
       if (isNil(record)) {
+        removeRow({ totals: index.totals, rows: index.rows, id: change.id })
+
         continue
       }
 
-      const row = rowOf(record)
-
-      index.rows.set(row.id, row)
-      addRow(index.totals, row)
+      replaceRow({ totals: index.totals, rows: index.rows, row: rowOf(record) })
     }
 
     index.isDirty = true

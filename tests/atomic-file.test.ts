@@ -15,6 +15,9 @@ const control = vi.hoisted(() => {
 vi.mock('node:fs/promises', () => {
   return {
     default: {
+      writeFile: async (file: string) => {
+        calls.push(`write:${file}`)
+      },
       open: async (file: string, flags: string) => {
         calls.push(`open:${flags}:${file}`)
 
@@ -56,7 +59,7 @@ vi.mock('node:fs/promises', () => {
   }
 })
 
-const { commitFile, renameOrKeepExisting, retryOnWindowsLock } =
+const { commitFile, renameOrKeepExisting, retryOnWindowsLock, writeFileAtomic } =
   await import('@/server/fs/atomic-file')
 
 function winLock(code = 'EPERM'): Error {
@@ -125,6 +128,22 @@ describe('renameOrKeepExisting', () => {
     control.renameError = error
 
     await expect(renameOrKeepExisting('/data/a.webp.tmp', '/data/a.webp')).rejects.toBe(error)
+  })
+})
+
+describe('writeFileAtomic', () => {
+  beforeEach(() => {
+    calls.length = 0
+    control.renameError = null
+  })
+
+  it('writes, fsyncs, then renames the temp file', async () => {
+    await writeFileAtomic('/data/a.webp', 'bytes')
+
+    expect(calls[0]).toMatch(/^write:\/data\/a\.webp\.tmp-/)
+    expect(calls[1]).toMatch(/^open:r\+:\/data\/a\.webp\.tmp-/)
+    expect(calls[2]).toMatch(/^sync:\/data\/a\.webp\.tmp-/)
+    expect(calls[4]).toMatch(/^rename:\/data\/a\.webp\.tmp-.*:\/data\/a\.webp$/)
   })
 })
 
