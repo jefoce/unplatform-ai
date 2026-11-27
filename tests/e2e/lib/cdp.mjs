@@ -153,7 +153,7 @@ class CdpSocket {
     }
   }
 
-  send(method, params = {}, timeoutMs = 30_000) {
+  send(method, params = {}, timeoutMs = 30_000, sessionId = this.sessionId) {
     const id = (this.nextId += 1)
 
     return new Promise((resolve, reject) => {
@@ -176,8 +176,8 @@ class CdpSocket {
 
       const message = { id, method, params }
 
-      if (this.sessionId !== null) {
-        message.sessionId = this.sessionId
+      if (sessionId !== null) {
+        message.sessionId = sessionId
       }
 
       this.socket.send(JSON.stringify(message))
@@ -254,10 +254,36 @@ addEventListener('securitypolicyviolation', (event) => {
 })
 `
 
-/** One attached page target with the driver helpers installed on every document. */
+/**
+ * Enables the domains the driver uses and installs the helper script.
+ */
+async function enablePage(driver) {
+  await driver.send('Page.enable')
+  await driver.send('Runtime.enable')
+  await driver.send('Network.enable')
+  await driver.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: HELPER_SCRIPT,
+  })
+}
+
+async function connectSocket(url) {
+  const socket = new WebSocket(url)
+
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true })
+    socket.addEventListener('error', reject, { once: true })
+  })
+
+  return socket
+}
+
+/**
+ * One attached page target with the driver helpers installed on every document.
+ */
 export class PageDriver {
-  constructor(cdp) {
+  constructor(cdp, sessionId = null) {
     this.cdp = cdp
+    this.sessionId = sessionId
   }
 
   static async attach(port) {
@@ -268,45 +294,25 @@ export class PageDriver {
       throw new Error('Chrome has no page target')
     }
 
-    let socket
-    let sessionId = null
+    let driver
 
     if (target.webSocketDebuggerUrl === undefined) {
       const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
-      socket = new WebSocket(version.webSocketDebuggerUrl)
-
-      await new Promise((resolve, reject) => {
-        socket.addEventListener('open', resolve, { once: true })
-        socket.addEventListener('error', reject, { once: true })
-      })
-
-      const browser = new CdpSocket(socket)
+      const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
       const attached = await browser.send('Target.attachToTarget', {
         targetId: target.id,
         flatten: true,
       })
 
-      sessionId = attached.sessionId
+      driver = new PageDriver(browser, attached.sessionId)
     } else {
-      socket = new WebSocket(target.webSocketDebuggerUrl)
-
-      await new Promise((resolve, reject) => {
-        socket.addEventListener('open', resolve, { once: true })
-        socket.addEventListener('error', reject, { once: true })
-      })
+      driver = new PageDriver(new CdpSocket(await connectSocket(target.webSocketDebuggerUrl)))
     }
-
-    const driver = new PageDriver(new CdpSocket(socket, sessionId))
 
     driver.targetId = target.id
     driver.port = port
 
-    await driver.cdp.send('Page.enable')
-    await driver.cdp.send('Runtime.enable')
-    await driver.cdp.send('Network.enable')
-    await driver.cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-      source: HELPER_SCRIPT,
-    })
+    await enablePage(driver)
 
     return driver
   }
@@ -315,8 +321,8 @@ export class PageDriver {
     return this.cdp.on(method, listener)
   }
 
-  send(method, params) {
-    return this.cdp.send(method, params)
+  send(method, params, timeoutMs = 30_000) {
+    return this.cdp.send(method, params, timeoutMs, this.sessionId)
   }
 
   async setViewport(width, height) {
@@ -526,23 +532,61 @@ export class PageDriver {
   }
 }
 
-/** Launches Chrome, or attaches when `E2E_CDP_PORT` names a running browser. */
+/**
+ * Creates an isolated browser context with one page and attaches a driver to it.
+ * Shards in the same browser keep separate cookies, so clearing one does not
+ * log the others out.
+ */
+export async function openIsolatedPage(port) {
+  const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+
+  checkChromeMajor(version.Browser)
+
+  const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+  const { browserContextId } = await browser.send('Target.createBrowserContext', {})
+  const { targetId } = await browser.send('Target.createTarget', {
+    url: 'about:blank',
+    browserContextId,
+  })
+  const { sessionId } = await browser.send('Target.attachToTarget', {
+    targetId,
+    flatten: true,
+  })
+  const driver = new PageDriver(browser, sessionId)
+
+  driver.targetId = targetId
+  driver.port = port
+
+  await enablePage(driver)
+
+  return { browser, browserContextId, driver, targetId }
+}
+
+async function closeIsolatedPage(page) {
+  await page.browser
+    .send('Target.disposeBrowserContext', { browserContextId: page.browserContextId })
+    .catch(() => undefined)
+  page.browser.close()
+}
+
+/**
+ * Launches Chrome, or attaches to the running browser named by `E2E_CDP_PORT`.
+ * Attached shards get their own isolated page target, never a second browser.
+ */
 export async function startBrowser(width, height, options = {}) {
   const { mediaFlags = HOVER_MEDIA_FLAGS, forceLaunch = false } = options
   const attachedPort = process.env.E2E_CDP_PORT?.trim()
 
   if (!forceLaunch && attachedPort !== undefined && attachedPort !== '') {
     const port = Number(attachedPort)
-    const version = await readJson(`http://127.0.0.1:${port}/json/version`)
+    const page = await openIsolatedPage(port)
+    const driver = page.driver
 
-    checkChromeMajor(version.Browser)
-
-    const driver = await PageDriver.attach(port)
     await driver.setViewport(width, height)
     // The harness tab is hidden, so painted text reads as empty without emulation.
     await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
-    return { driver, process: null, attached: true, port }
+    return { driver, process: null, attached: true, port, page }
   }
 
   const binary = await findChrome()
@@ -597,7 +641,7 @@ export async function startBrowser(width, height, options = {}) {
 
 export async function stopBrowser(browser) {
   if (browser.attached) {
-    await browser.driver.close()
+    await closeIsolatedPage(browser.page)
     return
   }
 

@@ -14,6 +14,7 @@
 /coverage
 .vitest/
 /.e2e-tmp/
+/tests/e2e/.timings.json
 
 # next.js
 /.next/

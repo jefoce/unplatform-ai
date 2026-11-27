@@ -21,11 +21,14 @@ import {
   settleGenerations,
   startServer,
 } from './lib/server.mjs'
+import { mergeTimings, parseTimings, planShards, timingsByFile } from './lib/shards.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const CASE_GLOB = 'tests/e2e/cases/**/*.mjs'
+const TIMINGS_FILE = path.join(REPO_ROOT, 'tests/e2e', '.timings.json')
 const DEFAULT_WIDTHS = [1440]
 const FULL_WIDTHS = [1440, 2560]
+const DEFAULT_SHARDS = 3
 const HEIGHT = 900
 const OUTBOUND_MARKER = '[e2e-outbound] blocked'
 const CASE_RETRY_MS = 2_000
@@ -270,12 +273,12 @@ async function clearImageDraft(driver) {
 
 function printRow(row) {
   const result = row.isPass ? 'PASS' : 'FAIL'
-  const width = String(row.width).padEnd(5)
+  const prefix = `[${String(row.width)} s${String(row.shard)}]`.padEnd(12)
   const name = row.name.padEnd(46)
   const time = `${String(row.ms)}ms`.padEnd(8)
   const reason = row.error === undefined ? '' : ` ${row.error.split('\n')[0]}`
 
-  console.log(`${width} ${name} ${result.padEnd(5)} ${time}${reason}`)
+  console.log(`${prefix}${name} ${result.padEnd(5)} ${time}${reason}`)
 }
 
 async function cleanupStorage(server) {
@@ -335,15 +338,22 @@ async function runCase(entry, context) {
   return { ms: Date.now() - started, error }
 }
 
-async function runWidth(params) {
-  const { width, height, rows, entries } = params
-  console.log(`\n# width ${String(width)}`)
+async function runShard(params) {
+  const { width, height, shardIndex, shardCount, rows, shardWalls, entries } = params
+  const label = `${String(width)} s${String(shardIndex + 1)}`
+  const files = new Set(entries.map((entry) => entry.file)).size
+  const started = Date.now()
+
+  console.log(
+    `\n# ${label} of ${String(shardCount)} ${String(files)} files ${String(entries.length)} cases`,
+  )
   let serverEnv = {}
-  let server = await startServer({ serverEnv })
+  let server = null
   let browser = null
   let logIndex = 0
 
   try {
+    server = await startServer({ serverEnv })
     browser = await startBrowser(width, height)
     await assertHoverMedia(browser.driver)
     const context = makeContext({ browser, server, width, height })
@@ -386,6 +396,8 @@ async function runWidth(params) {
 
       rows.push({
         width,
+        shard: shardIndex + 1,
+        file: entry.file,
         name: entry.name,
         isPass: error === undefined,
         ms: outcome.ms,
@@ -398,9 +410,53 @@ async function runWidth(params) {
       await stopBrowser(browser)
     }
 
-    await server.stop()
-    await cleanupStorage(server)
+    if (server !== null) {
+      await server.stop()
+      await cleanupStorage(server)
+    }
+
+    shardWalls.push({ width, shard: shardIndex + 1, ms: Date.now() - started })
   }
+}
+
+function shardCountFromEnv() {
+  const raw = process.env.E2E_SHARDS?.trim()
+
+  if (raw === undefined || raw === '') {
+    return DEFAULT_SHARDS
+  }
+
+  const value = Number(raw)
+
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`Bad E2E_SHARDS: ${raw}`)
+  }
+
+  return value
+}
+
+async function readTimings() {
+  const raw = await fs.readFile(TIMINGS_FILE, 'utf8').catch(() => null)
+
+  if (raw === null) {
+    return []
+  }
+
+  try {
+    return parseTimings(JSON.parse(raw))
+  } catch {
+    return []
+  }
+}
+
+async function writeTimings(rows) {
+  const previous = await readTimings()
+  const current = rows.map((row) => {
+    return { file: row.file, case: row.name, width: row.width, ms: row.ms }
+  })
+  const merged = mergeTimings(previous, current)
+
+  await fs.writeFile(TIMINGS_FILE, `${JSON.stringify(merged, null, 2)}\n`)
 }
 
 async function main() {
@@ -445,6 +501,7 @@ async function main() {
   }
 
   const attachedPort = process.env.E2E_CDP_PORT?.trim()
+  const shardCount = shardCountFromEnv()
 
   if (attachedPort === undefined || attachedPort === '') {
     await findChrome()
@@ -453,9 +510,12 @@ async function main() {
   await clearStaleChromeProfiles()
   await buildApp()
 
+  const timings = await readTimings()
   const rows = []
+  const shardWalls = []
+  const tasks = []
 
-  // One build, one server per width. Fresh cases and a changed serverEnv restart it empty.
+  // One build. Every width runs at once, each split into shards by last duration.
   for (const width of runWidths) {
     const entries = cases.filter((entry) => {
       return entry.widths.includes(width)
@@ -465,7 +525,32 @@ async function main() {
       continue
     }
 
-    await runWidth({ width, height, rows, entries })
+    const shards = planShards({ entries, shardCount, durations: timingsByFile(timings, width) })
+
+    for (const shard of shards) {
+      tasks.push(
+        runShard({
+          width,
+          height,
+          shardIndex: shard.index,
+          shardCount: shards.length,
+          rows,
+          shardWalls,
+          entries: shard.entries,
+        }),
+      )
+    }
+  }
+
+  const outcomes = await Promise.allSettled(tasks)
+  const failedTasks = outcomes.filter((outcome) => {
+    return outcome.status === 'rejected'
+  })
+
+  await writeTimings(rows)
+
+  for (const outcome of failedTasks) {
+    console.error(outcome.reason)
   }
 
   const passed = rows.filter((row) => {
@@ -476,9 +561,14 @@ async function main() {
   console.log(
     `\n${String(passed)}/${String(rows.length)} passed, ${String(failed)} failed, ${String(outbound)} outbound blocked`,
   )
+
+  for (const wall of shardWalls) {
+    console.log(`# wall ${String(wall.width)} s${String(wall.shard)} ${String(wall.ms)}ms`)
+  }
+
   console.log(`# total ${String(Date.now() - started)}ms`)
 
-  return failed
+  return failed + failedTasks.length
 }
 
 main()
