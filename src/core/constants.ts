@@ -1,4 +1,4 @@
-import { isNonEmptyString } from './guards'
+import { isNonEmptyString } from './guards.ts'
 import type { Dict } from './utility-types'
 
 interface FastTimingParams {
