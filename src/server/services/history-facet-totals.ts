@@ -42,6 +42,12 @@ interface RemoveRowParams {
   id: string
 }
 
+export interface ReplaceRowParams {
+  totals: FacetTotal
+  rows: Map<string, FacetRow>
+  row: FacetRow
+}
+
 const FACET_ORDER: Record<HistoryFacetKind, FacetOrder> = {
   video: { resolutions: RESOLUTIONS, aspects: [...ASPECT_RATIOS, 'auto'] },
   image: { resolutions: IMAGE_RESOLUTIONS, aspects: [...IMAGE_ASPECT_RATIOS, 'auto'] },
@@ -114,6 +120,44 @@ export function removeRow(params: RemoveRowParams): void {
 
   decrement(totals.resolutions, row.resolution)
   decrement(totals.aspects, row.aspect)
+}
+
+/**
+ * Replaces one row without rescanning the group. A status write keeps the facet
+ * dimensions and the created date, so the group fields stay valid.
+ */
+export function replaceRow(params: ReplaceRowParams): void {
+  const { totals, rows, row } = params
+  const previous = rows.get(row.id)
+
+  if (isNil(previous)) {
+    rows.set(row.id, row)
+    addRow(totals, row)
+
+    return
+  }
+
+  const isSameGroup =
+    previous.presetId === row.presetId &&
+    previous.resolution === row.resolution &&
+    previous.aspect === row.aspect
+
+  if (!isSameGroup || previous.lastAt !== row.lastAt) {
+    removeRow({ totals, rows, id: row.id })
+    rows.set(row.id, row)
+    addRow(totals, row)
+
+    return
+  }
+
+  rows.set(row.id, row)
+
+  const group = totals.groups.get(row.presetId)
+
+  if (!isNil(group) && group.newestId === row.id) {
+    group.title = row.title
+    group.badge = row.badge
+  }
 }
 
 export function facetsFromTotals(kind: HistoryFacetKind, totals: FacetTotal): HistoryFacets {
