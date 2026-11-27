@@ -71,8 +71,6 @@ export const TOOL_RECORD_OUTCOMES = ['restored', 'no-faces'] as const
  */
 export const TOOL_FEATURES = ['tools.v1', 'tools.v2'] as const
 
-export type ToolFeature = (typeof TOOL_FEATURES)[number]
-
 /**
  * New tool roles and `tool_options` appear only in the v2 feature.
  */
@@ -242,7 +240,7 @@ export function missingModelIdsOf(error: string | ToolErrorBody | null | undefin
  * `matting` is the legacy alias of `remove_background`.
  * `interpolate` is the pack name for the Smooth motion role.
  */
-export const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
+const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
   upscale: 'upscale',
   remove_background: 'remove_background',
   matting: 'remove_background',

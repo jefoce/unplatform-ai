@@ -13,7 +13,7 @@ import { customRequest, providerErrorFromResponse, requestHeaders } from './http
 
 const RETRYABLE_JOB_KINDS = ['timeout', 'rate_limit', 'server'] as const
 
-export function isRetryableJobError(error: unknown): boolean {
+function isRetryableJobError(error: unknown): boolean {
   if (!(error instanceof ProviderError)) {
     return false
   }
