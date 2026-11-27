@@ -4,10 +4,11 @@ import { createImageRecord } from '../lib/server.mjs'
 const FLOOR_TILE_WIDTH = 240
 const NARROW_TILE_WIDTH = 180
 const VISIBLE_LABEL_MIN_PX = 2
+const VISIBLE_MAIN = 'main[data-landmark="studio-main"]:not([hidden])'
 
 async function setTileWidth(driver, width) {
   const applied = await driver.evaluate(`(() => {
-    const grid = [...document.querySelectorAll('div.grid')].find((node) => {
+    const grid = [...document.querySelectorAll('${VISIBLE_MAIN} div.grid')].find((node) => {
       return node.querySelector('[id^="history-item-"]') !== null
     })
     if (grid === undefined) return false
@@ -21,7 +22,7 @@ async function setTileWidth(driver, width) {
 
   await driver.waitFor(
     `(() => {
-      const tile = document.querySelector('[id^="history-item-"] [role="button"]')
+      const tile = document.querySelector('${VISIBLE_MAIN} [id^="history-item-"] [role="button"]')
       if (tile === null) return false
       return Math.abs(tile.getBoundingClientRect().width - ${String(width)}) < 0.5
     })()`,
@@ -33,8 +34,8 @@ async function setTileWidth(driver, width) {
 async function waitLabels(driver, isStatusVisible, isCancelVisible) {
   await driver.waitFor(
     `(() => {
-      const pill = document.querySelector('[data-status-pill]')
-      const cancel = document.querySelector('[data-grace-cancel]')
+      const pill = document.querySelector('${VISIBLE_MAIN} [data-status-pill]')
+      const cancel = document.querySelector('${VISIBLE_MAIN} [data-grace-cancel]')
       if (pill === null || cancel === null) return false
       const widthOf = (node) => {
         const label = node.querySelector('[data-status-label]')
@@ -51,8 +52,8 @@ async function waitLabels(driver, isStatusVisible, isCancelVisible) {
 
 async function readRow(driver) {
   return driver.evaluate(`(() => {
-    const pill = document.querySelector('[data-status-pill]')
-    const cancel = document.querySelector('[data-grace-cancel]')
+    const pill = document.querySelector('${VISIBLE_MAIN} [data-status-pill]')
+    const cancel = document.querySelector('${VISIBLE_MAIN} [data-grace-cancel]')
     if (pill === null || cancel === null) return null
     const tile = pill.closest('[role="button"]')
     return {
@@ -73,7 +74,7 @@ async function cancelBesidePill(context) {
   await setView(driver, 'Grid')
 
   await driver.waitFor(
-    `window.__e2e.exists('[data-status-pill]') && window.__e2e.exists('[data-grace-cancel]')`,
+    `window.__e2e.exists('${VISIBLE_MAIN} [data-status-pill]') && window.__e2e.exists('${VISIBLE_MAIN} [data-grace-cancel]')`,
     10_000,
     'the grace cancel pill',
   )
