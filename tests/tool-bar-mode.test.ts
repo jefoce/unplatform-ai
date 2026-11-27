@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultToolInputs, toolBarRunBody } from '@/features/generator/generate/tool-bar-body'
 import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model/picker-groups'
 import { withToolEngine } from '@/features/image-generator/tool-engines'
-import { type ToolModeInput , useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
 
 function toolInput(recordId: string): ToolModeInput {
   return {
