@@ -1,6 +1,14 @@
 import sharp from 'sharp'
 
-import { gotoTab, openApp, openImagePicker, resetLocal, setView, tileClick } from '../lib/dom.mjs'
+import {
+  gotoTab,
+  openApp,
+  openImagePicker,
+  resetLocal,
+  setPrompt,
+  setView,
+  tileClick,
+} from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -99,7 +107,7 @@ const HISTORY_TOOLBAR = `(() => {
 })()`
 
 async function historyToolbar(context) {
-  const { driver } = context
+  const { driver, width } = context
 
   await openApp(context)
   await gotoTab(driver, 'Video')
@@ -110,6 +118,85 @@ async function historyToolbar(context) {
   )
 
   report('history-toolbar', await driver.evaluate(readSurface(HISTORY_TOOLBAR)))
+  await driver.captureScreenshot(`b5-toolbar-${String(width)}`)
+}
+
+const SETTINGS_ROW = `document.querySelector('[data-settings-row]')`
+
+async function settingsRow(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(`window.__e2e.exists('[data-settings-row]')`, 15_000, 'the options row')
+
+  report('settings-row', await driver.evaluate(readSurface(SETTINGS_ROW)))
+}
+
+const FILTER_BUTTON = `(() => {
+  const toolbars = [...document.querySelectorAll('div.h-14')]
+  const toolbar = toolbars.find((node) => node.querySelector('[role="tablist"]') !== null)
+  if (toolbar === undefined) return null
+  return [...toolbar.querySelectorAll('button')].find((node) => node.innerText.trim().startsWith('Filter')) ?? null
+})()`
+
+async function toastAnchor(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(
+    `window.__e2e.exists('div.h-14 [role="tablist"]')`,
+    15_000,
+    'the history toolbar',
+  )
+
+  await setPrompt(driver, 'toast anchor')
+  await driver.click('[data-clear-draft]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-sonner-toaster] [data-sonner-toast]')`,
+    15_000,
+    'the toast',
+  )
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 500)
+  })
+
+  const reading = await driver.evaluate(`(() => {
+    const filter = ${FILTER_BUTTON}
+    const toast = document.querySelector('[data-sonner-toaster] [data-sonner-toast]')
+    if (filter === null || toast === null) return null
+    const filterRect = filter.getBoundingClientRect()
+    const toastRect = toast.getBoundingClientRect()
+    const rootValue = getComputedStyle(document.documentElement).getPropertyValue('--toast-right').trim()
+    return {
+      filterRight: filterRect.right,
+      toastRight: toastRect.right,
+      rootValue,
+      innerWidth: window.innerWidth,
+    }
+  })()`)
+
+  if (reading === null) {
+    throw new Error('The filter button or the toast is missing')
+  }
+
+  const expected = reading.innerWidth - reading.filterRight
+  const delta = Math.abs(reading.toastRight - reading.filterRight)
+
+  console.log(`# toast-anchor ${JSON.stringify({ ...reading, expected, delta })}`)
+  await driver.captureScreenshot(`b6-toast-${String(width)}`)
+
+  if (Math.abs(expected - Number.parseFloat(reading.rootValue)) > 1) {
+    throw new Error(`--toast-right is ${reading.rootValue}, expected ${String(expected)}px`)
+  }
+
+  if (delta > 1) {
+    throw new Error(
+      `The toast right edge is ${String(reading.toastRight)}px, the filter right edge is ${String(reading.filterRight)}px`,
+    )
+  }
 }
 
 const PICKER_HEADER = `document.querySelector('[aria-label="Close picker"]')?.parentElement`
@@ -405,6 +492,14 @@ export const controlHeightCases = [
   {
     name: 'control-heights/history-toolbar',
     run: historyToolbar,
+  },
+  {
+    name: 'control-heights/settings-row',
+    run: settingsRow,
+  },
+  {
+    name: 'control-heights/toast-anchor',
+    run: toastAnchor,
   },
   {
     name: 'control-heights/picker-header',

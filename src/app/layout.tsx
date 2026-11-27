@@ -8,7 +8,7 @@ import { Toaster } from 'sonner'
 import { IMAGE_ISLAND_HEIGHT_PX, IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 
 const TOAST_GAP_PX = 8
-const TOAST_RIGHT_PX = 16
+const TOAST_RIGHT = 'var(--toast-right, 16px)'
 
 /**
  * Clear the top bar: its offset and height, plus a small gap.
@@ -38,7 +38,7 @@ const inter = localFont({
 })
 
 const TOAST_CLASSES =
-  'flex w-full items-center gap-2.5 rounded-panel glass [--glass-tint:var(--color-toast)] px-4 py-3 text-sm text-fg shadow-float linux:bg-page-2'
+  'flex w-full items-center gap-2.5 rounded-control glass [--glass-tint:var(--color-toast)] px-4 py-3 text-sm text-fg shadow-float linux:bg-page-2'
 
 const grotesk = localFont({
   src: './fonts/space-grotesk-latin-300-700.woff2',
@@ -97,7 +97,7 @@ export default async function RootLayout(props: RootLayoutProps) {
           <Toaster
             theme="dark"
             position="top-right"
-            offset={{ top: TOAST_TOP_PX, right: TOAST_RIGHT_PX }}
+            offset={{ top: TOAST_TOP_PX, right: TOAST_RIGHT }}
             toastOptions={{
               unstyled: true,
               classNames: {
