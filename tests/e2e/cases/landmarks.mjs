@@ -85,8 +85,10 @@ function compareBoxes(actual, expected, width) {
  * Waits for fonts, tile image and transitions before reading any box.
  */
 async function settle(driver) {
+  const tile = 'main[data-landmark="studio-main"]:not([hidden]) [data-landmark="history-tile"] img'
+
   await driver.waitFor(
-    `window.__e2e.exists('[data-landmark="history-tile"] img')`,
+    `window.__e2e.exists(${JSON.stringify(tile)})`,
     SETTLE_TIMEOUT,
     'the landmark tile image',
   )
@@ -94,7 +96,7 @@ async function settle(driver) {
   await driver.waitFor(
     `(() => {
       if (document.fonts.status !== 'loaded') return false
-      const image = document.querySelector('[data-landmark="history-tile"] img')
+      const image = document.querySelector(${JSON.stringify(tile)})
       if (image === null || !image.complete || image.naturalWidth === 0) return false
       return document.getAnimations().every((animation) => animation.playState !== 'running')
     })()`,
@@ -116,6 +118,7 @@ async function landmarksHold(context) {
     const round = (value) => Math.round(value * 100) / 100
     const seen = new Map()
     for (const element of document.querySelectorAll('[data-landmark]')) {
+      if (element.getClientRects().length === 0) continue
       const name = element.getAttribute('data-landmark')
       if (seen.has(name)) continue
       const rect = element.getBoundingClientRect()

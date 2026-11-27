@@ -6,6 +6,11 @@ function near(actual, expected, tolerance = 0.5) {
   return Math.abs(actual - expected) <= tolerance
 }
 
+const VISIBLE_ITEMS = 'main[data-landmark="studio-main"]:not([hidden]) [id^="history-item-"]'
+const VISIBLE_SCROLL = `[...document.querySelectorAll('main[data-landmark="studio-main"]:not([hidden]) div')].find((node) => {
+  return node.getClientRects().length > 0 && getComputedStyle(node).overflowY === 'auto' && node.querySelector('[id^="history-item-"]') !== null
+})`
+
 async function rectOf(driver, selector) {
   return driver.evaluate(`window.__e2e.rect(${JSON.stringify(selector)})`)
 }
@@ -79,7 +84,7 @@ async function setMasonryView(driver, params) {
     'the app after view reset',
   )
   await driver.waitFor(
-    `window.__e2e.all('[id^="history-item-"]').length >= ${String(minTiles)}`,
+    `window.__e2e.all(${JSON.stringify(VISIBLE_ITEMS)}).length >= ${String(minTiles)}`,
     30_000,
     `at least ${String(minTiles)} masonry tiles`,
   )
@@ -87,9 +92,7 @@ async function setMasonryView(driver, params) {
 
 async function measureMasonry(driver) {
   return driver.evaluate(`(() => {
-    const scroll = [...document.querySelectorAll('div')].find((node) => {
-      return getComputedStyle(node).overflowY === 'auto' && node.querySelector('[id^="history-item-"]') !== null
-    })
+    const scroll = ${VISIBLE_SCROLL}
     if (scroll === undefined) return null
     const scrollbar = scroll.offsetWidth - scroll.clientWidth
     const rows = new Map()
@@ -367,9 +370,7 @@ async function imageBarControls(context) {
 
 async function setFeedScroll(driver, scrollTop) {
   const moved = await driver.evaluate(`(() => {
-    const scroll = [...document.querySelectorAll('div')].find((node) => {
-      return getComputedStyle(node).overflowY === 'auto' && node.querySelector('[id^="history-item-"]') !== null
-    })
+    const scroll = ${VISIBLE_SCROLL}
     if (scroll === undefined) return false
     scroll.scrollTop = ${String(scrollTop)}
     return true
@@ -383,10 +384,8 @@ async function setFeedScroll(driver, scrollTop) {
 async function feedMetrics(driver) {
   return driver.evaluate(`(() => {
     const island = document.querySelector('[data-island]')
-    const tiles = window.__e2e.all('[id^="history-item-"]')
-    const scroll = [...document.querySelectorAll('div')].find((node) => {
-      return getComputedStyle(node).overflowY === 'auto' && node.querySelector('[id^="history-item-"]') !== null
-    })
+    const tiles = window.__e2e.all(${JSON.stringify(VISIBLE_ITEMS)})
+    const scroll = ${VISIBLE_SCROLL}
     if (island === null || tiles.length === 0 || scroll === undefined) return null
     return {
       dataScrolled: island.getAttribute('data-scrolled'),
@@ -417,7 +416,7 @@ async function imageTopBar(context) {
   await resetLocal(driver, [STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await driver.waitFor(
-    `window.__e2e.all('[id^="history-item-"]').length >= 8`,
+    `window.__e2e.all(${JSON.stringify(VISIBLE_ITEMS)}).length >= 8`,
     30_000,
     'the image tiles',
   )
@@ -703,7 +702,7 @@ async function masonryThumbWidth(context) {
   await setMasonryView(driver, { zoom: 5, minTiles: 3 })
 
   const rows = await driver.evaluate(`(() => {
-    return window.__e2e.all('[id^="history-item-"]').flatMap((wrapper) => {
+    return window.__e2e.all(${JSON.stringify(VISIBLE_ITEMS)}).flatMap((wrapper) => {
       const image = wrapper.querySelector('img[src*="/api/thumbs/"]')
       if (image === null) return []
       const url = new URL(image.getAttribute('src'), location.origin)
