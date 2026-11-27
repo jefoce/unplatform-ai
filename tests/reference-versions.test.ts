@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest'
+
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import {
+  refVersionRows,
+  refVersionSize,
+  refVersionThumb,
+} from '@/features/media-picker/references/reference-versions'
+
+const RECORD_ID = '2f5c1d3e-4b6a-4c8d-9e0f-1a2b3c4d5e6f'
+
+function version(
+  id: string,
+  parentId: string | null,
+  label: string,
+  createdAt: string,
+): EditVersion {
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file: `${id}.png`,
+    width: 1024,
+    height: 768,
+    hasAlpha: false,
+    label,
+    createdAt,
+    status: 'completed',
+  }
+}
+
+function makeStack(): EditStack {
+  return {
+    recordId: RECORD_ID,
+    coverId: 'v3',
+    versions: [
+      version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'),
+      version('v2', 'v1', 'Upscale 2x', '2026-01-02T00:00:00.000Z'),
+      version('v3', 'v2', 'Blur', '2026-01-03T00:00:00.000Z'),
+    ],
+  }
+}
+
+describe('refVersionRows', () => {
+  it('puts the cover first and the rest newest first', () => {
+    const ids = refVersionRows(makeStack(), null).map((row) => {
+      return row.version.id
+    })
+
+    expect(ids).toEqual(['v3', 'v2', 'v1'])
+  })
+
+  it('puts the pinned version first', () => {
+    const ids = refVersionRows(makeStack(), 'v2').map((row) => {
+      return row.version.id
+    })
+
+    expect(ids).toEqual(['v2', 'v3', 'v1'])
+  })
+
+  it('labels rows like the history strip', () => {
+    const rows = refVersionRows(makeStack(), 'v3')
+
+    expect(rows[0]?.label).toBe('V3 · Blur')
+    expect(rows[0]?.number).toBe(3)
+  })
+})
+
+describe('refVersionSize', () => {
+  it('prints the pixel size', () => {
+    expect(refVersionSize(version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'))).toBe(
+      '1024 × 768',
+    )
+  })
+
+  it('returns null without dimensions', () => {
+    const blank = { ...version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'), width: 0 }
+
+    expect(refVersionSize(blank)).toBeNull()
+  })
+})
+
+describe('refVersionThumb', () => {
+  it('builds a 480 wide thumb for the version ref', () => {
+    const target = {
+      ...version('v2', 'v1', 'Upscale 2x', '2026-01-02T00:00:00.000Z'),
+      id: 'v2',
+    }
+
+    expect(refVersionThumb({ recordId: RECORD_ID, version: target, w: 480 })).toBe(
+      `/api/thumbs/edits/${RECORD_ID}/v2?w=480&v=${encodeURIComponent(target.createdAt)}`,
+    )
+  })
+})
