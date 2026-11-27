@@ -402,6 +402,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `IMAGE_ROW_MIN_HEIGHT`            | 150                                                  | Shortest masonry row, shorter rows crop the tile                               |
 | `IMAGE_ROW_OVERSCAN`              | 2                                                    | Masonry rows rendered outside the viewport                                     |
 | `IMAGE_SUBMIT_PARALLEL`           | 2                                                    | Image submit calls running at once                                             |
+| `INFER_DEADLINE_MS`               | 300000                                               | Longest one engine inference may run before the child counts as hung           |
 | `LOCK_BOOT_GRACE_MS`              | 60000                                                | Live owner with a younger lock is still starting                               |
 | `LOW_RES_MIN_PX`                  | 300                                                  | Low-resolution threshold                                                       |
 | `MAX_ACTIVE_JOBS`                 | 4                                                    | Active video generations allowed at once                                       |
