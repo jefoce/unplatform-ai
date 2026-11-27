@@ -19,14 +19,15 @@ import { useEditStripActions } from './use-edit-strip-actions'
 interface EditStripProps {
   recordId: string
   recordKind: RecordKind
+  hasEdits: boolean
 }
 
 /**
  * Version list for one history card, oldest first and indented by branch.
  */
 export function EditStrip(props: EditStripProps) {
-  const { recordId, recordKind } = props
-  const { stack, mutate } = useEditStack(recordId)
+  const { recordId, recordKind, hasEdits } = props
+  const { stack, mutate } = useEditStack(recordId, hasEdits)
 
   const viewed = useHistoryVersionStore((state) => {
     return state.viewed

@@ -36,7 +36,13 @@ export function useToolsPillState(params: UseToolsPillStateParams): ToolsPillSta
 
   const targetVersionId = toolsRun?.versionId ?? recordCoverVersion(item)
   const toolMode = useToolMode({ item })
-  const stack = useEditAvailabilityStack({ recordId: item.recordId, isOpen: toolMode.isOpen })
+
+  const stack = useEditAvailabilityStack({
+    recordId: item.recordId,
+    isOpen: toolMode.isOpen,
+    hasEdits: item.versionCount > 0,
+  })
+
   const isVideo = isVideoItem(item)
 
   const availability = useMemo(() => {
