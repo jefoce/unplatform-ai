@@ -201,7 +201,7 @@ export const UpaiModelSchema = z
 
 export type UpaiModel = z.infer<typeof UpaiModelSchema>
 
-// An entry with an unknown status is dropped, so one bad model cannot hide the rest.
+// An entry malformed in any other field is dropped, so one bad model cannot hide the rest.
 export const UpaiModelListSchema = z
   .object({
     data: z.array(z.unknown()),
