@@ -10,12 +10,16 @@ interface FastTimingParams {
 
 /**
  * Picks the normal or the e2e fast value for one timing constant.
- * The fast value applies with the server mock gate on, or when the
- * NEXT_PUBLIC_E2E_FAST build flag was inlined for the e2e harness.
+ * E2E_FAST=0 forces normal before the mock gate or the build flag.
  * E2E_<NAME>_MS overrides both behind the same gate.
  */
 export function fastTiming(params: FastTimingParams): number {
   const { name, normal, fast, env = process.env } = params
+
+  if (env.E2E_FAST === '0') {
+    return normal
+  }
+
   const isServerE2E = env.E2E === '1' && env.E2E_FAST === '1' && env.OPENROUTER_MOCK === '1'
   // Next inlines the literal in the browser bundle. The env copy lets tests set it.
   const isBuildE2E = process.env.NEXT_PUBLIC_E2E_FAST === '1' || env.NEXT_PUBLIC_E2E_FAST === '1'

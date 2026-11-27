@@ -24,6 +24,12 @@ describe('fastTiming', () => {
     )
   })
 
+  it('returns the normal value when E2E_FAST is 0', () => {
+    const env = { ...BUILD_E2E, E2E_FAST: '0' }
+
+    expect(fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000, env })).toBe(10_000)
+  })
+
   it('returns the normal value when E2E_FAST is set without E2E', () => {
     const env = { E2E_FAST: '1', OPENROUTER_MOCK: '1' }
 
