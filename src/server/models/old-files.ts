@@ -19,11 +19,60 @@ async function modelFolders(): Promise<string[]> {
 
   return entries
     .filter((entry) => {
-      return entry.isDirectory()
+      return entry.isDirectory() && !entry.name.startsWith('.')
     })
     .map((entry) => {
       return entry.name
     })
+}
+
+const BACKUP_MARKER = '.old-'
+
+function backupModelId(name: string): string | null {
+  const marker = name.indexOf(BACKUP_MARKER)
+
+  if (!name.startsWith('.') || marker <= 1) {
+    return null
+  }
+
+  return name.slice(1, marker)
+}
+
+/**
+ * Restores an install that crashed after moving the old folder aside.
+ * The new folder never landed, so the backup becomes the model folder again.
+ */
+async function adoptModelBackups(): Promise<void> {
+  const root = modelsRoot()
+
+  const entries = await fs.readdir(root, { withFileTypes: true }).catch(() => {
+    return []
+  })
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue
+    }
+
+    const id = backupModelId(entry.name)
+
+    if (isNil(id)) {
+      continue
+    }
+
+    const backup = path.join(root, entry.name)
+    const target = path.join(root, id)
+
+    const existing = await fs.stat(target).catch(() => {
+      return null
+    })
+
+    if (isNil(existing)) {
+      await renameDir(backup, target)
+    } else {
+      await removeTree(backup)
+    }
+  }
 }
 
 function currentModelIds(): Set<string> {
@@ -39,6 +88,8 @@ function currentModelIds(): Set<string> {
  * A folder without a matching marker stays for the user to remove.
  */
 export async function migrateOldModelFolders(): Promise<void> {
+  await adoptModelBackups()
+
   const root = modelsRoot()
   const currentIds = currentModelIds()
 
@@ -98,7 +149,7 @@ export async function listOldModelFiles(): Promise<OldModelFile[]> {
  * Current model ids are never removed here.
  */
 export async function removeOldModelFile(id: string): Promise<void> {
-  if (id !== path.basename(id) || id === '' || currentModelIds().has(id)) {
+  if (id.startsWith('.') || id !== path.basename(id) || id === '' || currentModelIds().has(id)) {
     throw new ModelError('file', `Not an old model folder: ${id}`)
   }
 
