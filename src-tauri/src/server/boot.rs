@@ -630,13 +630,20 @@ fn stage_runtime(
             return Err(extract_failure(&error, archive, runtime));
         }
     };
-    // Stamp last, so an interrupted extraction never counts as done.
-    if let Err(error) = fs::write(staging.join(BUILD_STAMP), build_id) {
+    // Stamp last, so an interrupted extraction never counts as done. Sync the stamp
+    // before the rename and the parent after, so a crash cannot leave the finished
+    // copy without its build id.
+    let stamp = staging.join(BUILD_STAMP);
+    let stamped = File::create(&stamp).and_then(|mut file| {
+        file.write_all(build_id.as_bytes())?;
+        file.sync_all()
+    });
+    if let Err(error) = stamped {
         let _ = fs::remove_dir_all(&staging);
         return Err(format!("stamp runtime at {}: {error}", staging.display()));
     }
     match fs::rename(&staging, runtime) {
-        Ok(()) => {}
+        Ok(()) => sync_dir(root),
         Err(_) if runtime.join("server.js").exists() => {
             let _ = fs::remove_dir_all(&staging);
         }
@@ -650,6 +657,17 @@ fn stage_runtime(
     }
     Ok((bytes, started.elapsed()))
 }
+
+/// Flushes a directory entry so a completed rename survives a crash. No-op off unix.
+#[cfg(unix)]
+fn sync_dir(path: &Path) {
+    if let Ok(dir) = File::open(path) {
+        let _ = dir.sync_all();
+    }
+}
+
+#[cfg(not(unix))]
+fn sync_dir(_path: &Path) {}
 
 /// True when the runtime copy came from the same bundled build.
 fn is_current(runtime: &Path, build_id: &str) -> bool {
