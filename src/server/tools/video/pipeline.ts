@@ -15,6 +15,9 @@ import { frameFileName, videoContainerFor, type VideoInfo } from './frames'
 import { copyFrame, writeMockGreenFrame } from './mock'
 import { type SourceVideo } from './source'
 
+// Frame work ends below 100 so encode and publish still move the bar.
+const FRAME_PROGRESS_MAX = 80
+
 export interface ToolPlan {
   isUpscale: boolean
   isMatting: boolean
@@ -131,7 +134,7 @@ export async function processFrames(params: ProcessFramesParams): Promise<void> 
       return null
     })
 
-    await onProgress(Math.round((done / total) * 100))
+    await onProgress(Math.round((done / total) * FRAME_PROGRESS_MAX))
   }
 }
 

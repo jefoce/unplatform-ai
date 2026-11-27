@@ -219,7 +219,7 @@ async function videoToolsCase(context) {
       label: 'Upscale',
       panel: '[data-upscale-popover]',
       runSelector: '[data-upscale-run]',
-      closeOnRun: true,
+      closeOnRun: false,
     })
 
     const upscale = await waitTool(server, record.id, 'upscale_video')
@@ -227,6 +227,12 @@ async function videoToolsCase(context) {
     if (!upscale.progressing.some((value) => value > 0 && value < 100)) {
       throw new Error(`No per-frame progress: ${JSON.stringify(upscale.progressing)}`)
     }
+
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-upscale-popover]')`,
+      WAIT_MS,
+      'the upscale panel to close after completion',
+    )
 
     await waitBadge(driver, record.id, 2)
 
