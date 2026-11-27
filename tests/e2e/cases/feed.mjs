@@ -345,16 +345,19 @@ export const feedCases = [
   {
     name: 'feed/first-load',
     run: firstLoad,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/submit-image',
     run: submitImage,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/watch-image-on-video-tab',
     run: watchImageOnVideoTab,
+    needsSeed: false,
     fresh: true,
     // The hidden feed watch misses an image that finishes before the tab switch.
     serverEnv: { E2E_FAST: '0' },
@@ -362,21 +365,25 @@ export const feedCases = [
   {
     name: 'feed/submit-video',
     run: submitVideo,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/video-poster-after-complete',
     run: videoPosterAfterComplete,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/infinite-scroll-end',
     run: infiniteScrollEnd,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'feed/grid-zoom-columns',
     run: gridZoomColumns,
+    needsSeed: false,
     fresh: true,
   },
 ]

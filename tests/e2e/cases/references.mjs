@@ -947,6 +947,7 @@ export const referenceCases = [
   {
     name: 'references/link-folder-file',
     run: linkFolderFileCase,
+    needsSeed: false,
     fresh: true,
   },
 ]

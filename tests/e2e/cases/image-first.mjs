@@ -77,5 +77,6 @@ export const imageFirstCases = [
   {
     name: 'image-first/first-open',
     run: imageFirstOpen,
+    needsSeed: false,
   },
 ]

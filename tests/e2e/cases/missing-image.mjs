@@ -75,6 +75,7 @@ export const missingImageCases = [
   {
     name: 'missing-image/placeholder',
     run: missingImage,
+    needsSeed: false,
     fresh: true,
   },
 ]

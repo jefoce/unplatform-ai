@@ -75,5 +75,6 @@ export const failureCases = [
   {
     name: 'failure/translated-retry-delete',
     run: failedProviderError,
+    needsSeed: false,
   },
 ]

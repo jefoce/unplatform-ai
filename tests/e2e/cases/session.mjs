@@ -78,5 +78,6 @@ export const sessionCases = [
   {
     name: 'session/browser-mode',
     run,
+    needsSeed: false,
   },
 ]

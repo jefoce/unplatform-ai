@@ -222,13 +222,16 @@ export const persistenceCases = [
   {
     name: 'persistence/drafts-reload-reuse',
     run: draftsPersistAndReuse,
+    needsSeed: false,
   },
   {
     name: 'persistence/video-filter-reload',
     run: videoFilterSurvivesReload,
+    needsSeed: false,
   },
   {
     name: 'persistence/model-title-while-loading',
     run: modelTitleWhileLoading,
+    needsSeed: false,
   },
 ]

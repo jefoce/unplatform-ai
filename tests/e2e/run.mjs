@@ -287,6 +287,100 @@ async function clearImageDraft(driver) {
   }
 }
 
+const RESET_KEYS = [
+  'unplatform-ai:view',
+  'unplatform-ai:image-view',
+  'unplatform-ai:draft',
+  'unplatform-ai:image-draft',
+]
+const RESET_QUERY = '?tab=image'
+const OVERLAYS = '[role="dialog"], [role="menu"], [data-radix-popper-content-wrapper]'
+const OVERLAY_PRESENT = `document.querySelector(${JSON.stringify(OVERLAYS)}) !== null`
+const RESET_READY = `(() => {
+  if (!window.__e2e.exists('[data-landmark="feed-scroll"]')) return false
+  return !window.__e2e.exists('[data-landmark="feed-scroll"] .animate-pulse')
+})()`
+const RESET_WAIT_MS = 30_000
+const SEED_WAIT_MS = 5_000
+const ESCAPE_ATTEMPTS = 5
+const ESCAPE_WAIT_MS = 1_000
+
+function resetUrl(server) {
+  return `${server.baseUrl}/${RESET_QUERY}`
+}
+
+function savedOutputId(record) {
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The reset seed has no saved output')
+  }
+
+  return output.id
+}
+
+async function closeOverlays(driver) {
+  for (let attempt = 0; attempt < ESCAPE_ATTEMPTS; attempt += 1) {
+    if (!(await driver.evaluate(OVERLAY_PRESENT))) {
+      return
+    }
+
+    await driver.pressKey('Escape')
+    await driver
+      .waitFor(`!(${OVERLAY_PRESENT})`, ESCAPE_WAIT_MS, 'overlays to close')
+      .catch(() => null)
+  }
+}
+
+async function clearResetKeys(driver) {
+  await driver.evaluate(
+    `${JSON.stringify(RESET_KEYS)}.forEach((key) => localStorage.removeItem(key))`,
+  )
+}
+
+/**
+ * Loads the history image feed with the view and draft keys cleared.
+ * Throws when a needed seed tile is missing, which means a previous case leaked state.
+ */
+async function resetPage(params) {
+  const { driver, server, seed, needsSeed, previousName } = params
+  const url = resetUrl(server)
+  const origin = await driver.evaluate('location.origin').catch(() => null)
+
+  await driver.setSessionCookie(server.token)
+
+  // Reach the shard origin before clearing, so the keys belong to this server.
+  if (origin !== new URL(server.baseUrl).origin) {
+    await driver.navigate(url)
+  }
+
+  await closeOverlays(driver)
+  await clearResetKeys(driver)
+  await driver.navigate(url)
+  await driver.waitFor(RESET_READY, RESET_WAIT_MS, 'the history feed reset')
+
+  if (!needsSeed) {
+    return
+  }
+
+  const tile = `#history-item-${seed.outputId}`
+
+  try {
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(tile)})`,
+      SEED_WAIT_MS,
+      'the seed tile',
+    )
+  } catch (error) {
+    throw new Error(
+      `shard state broken: seed tile missing (previous case: ${String(previousName ?? 'none')})`,
+      { cause: error },
+    )
+  }
+}
+
 function printRow(row) {
   const result = row.isPass ? 'PASS' : 'FAIL'
   const prefix = `[${String(row.width)} s${String(row.shard)}]`.padEnd(12)
@@ -385,6 +479,8 @@ async function runShard(params) {
   let server = null
   let browser = null
   let logIndex = 0
+  let seed = null
+  let previousName
 
   try {
     server = await startServer({ serverEnv })
@@ -403,9 +499,40 @@ async function runShard(params) {
         server = await startServer({ serverEnv })
         context.setServer(server)
         logIndex = 0
+        seed = null
+        previousName = undefined
       }
 
-      const outcome = await runCase(entry, context)
+      const needsSeed = entry.needsSeed !== false
+
+      if (needsSeed && seed === null) {
+        const record = await seedImage(server, `e2e reset seed ${String(width)}`)
+        seed = { outputId: savedOutputId(record) }
+      }
+
+      const resetStarted = Date.now()
+      let resetError
+
+      try {
+        await resetPage({
+          driver: context.driver,
+          server,
+          seed,
+          needsSeed,
+          previousName,
+        })
+      } catch (caught) {
+        resetError = caught instanceof Error ? caught.message : String(caught)
+      }
+
+      if (process.env.E2E_RESET_TIMING?.trim() === '1') {
+        console.log(`# reset ${entry.name} ${String(Date.now() - resetStarted)}ms`)
+      }
+
+      const outcome =
+        resetError === undefined
+          ? await runCase(entry, context)
+          : { ms: Date.now() - resetStarted, error: resetError }
       let error = outcome.error
 
       const blocked = outboundBlocked(server.logs.slice(logIndex))
@@ -438,6 +565,7 @@ async function runShard(params) {
         error,
       })
       printRow(rows.at(-1))
+      previousName = entry.name
     }
   } finally {
     if (browser !== null) {

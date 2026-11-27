@@ -49,5 +49,6 @@ export const cspCases = [
   {
     name: 'csp/no-securitypolicyviolation',
     run,
+    needsSeed: false,
   },
 ]

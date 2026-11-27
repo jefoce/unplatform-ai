@@ -530,11 +530,13 @@ export const customCases = [
   {
     name: 'custom-endpoint/reference-label',
     run: customReferenceLabel,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'custom-endpoint/video-reference-label',
     run: customVideoReferenceLabels,
+    needsSeed: false,
     fresh: true,
   },
 ]

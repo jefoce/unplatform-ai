@@ -180,6 +180,7 @@ export const landmarkCases = [
   {
     name: 'landmarks/boxes-hold',
     run: landmarksHold,
+    needsSeed: false,
     fresh: true,
   },
 ]

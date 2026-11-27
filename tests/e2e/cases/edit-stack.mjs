@@ -341,6 +341,7 @@ export const editStackCases = [
   {
     name: 'history/edit-stack',
     run: editStack,
+    needsSeed: false,
     fresh: true,
   },
 ]

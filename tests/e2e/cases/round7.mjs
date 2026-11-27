@@ -202,6 +202,7 @@ export const round7Cases = [
   {
     name: 'status/round7-ui',
     run: round7Case,
+    needsSeed: false,
     fresh: true,
     // Normal mock timings keep the four cards pending through the whole trace.
     serverEnv: { E2E_FAST: '0' },

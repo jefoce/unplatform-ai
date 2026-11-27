@@ -350,21 +350,26 @@ export const entryPointCases = [
   {
     name: 'tools/entry-points',
     run: imageEntryPoints,
+    needsSeed: false,
   },
   {
     name: 'tools/entry-points-video',
     run: videoEntryPoints,
+    needsSeed: false,
   },
   {
     name: 'tools/card-entry-video-no-version',
     run: videoCardTool,
+    needsSeed: false,
   },
   {
     name: 'tools/card-entry-image-second-output',
     run: imageSecondOutputCardTool,
+    needsSeed: false,
   },
   {
     name: 'tools/card-entry-image-stack',
     run: imageStackCardTool,
+    needsSeed: false,
   },
 ]
