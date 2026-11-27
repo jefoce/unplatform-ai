@@ -186,4 +186,24 @@ describe('endpoint save order', () => {
       expect(savedIds).toContain(id)
     }
   })
+
+  it('clears a stored token when the base URL changed and the field is blank', async () => {
+    const first = await service.saveEndpoints({ endpoints: [endpoint('Studio', 'abcd1234')] })
+    const id = first.endpoints[0]?.id ?? ''
+
+    await service.saveEndpoints({
+      endpoints: [{ ...endpoint('Studio'), id, baseUrl: 'http://127.0.0.1:9000' }],
+    })
+
+    expect(tokens.readEndpointToken(id)).toBeNull()
+  })
+
+  it('keeps a stored token when the base URL is unchanged and the field is blank', async () => {
+    const first = await service.saveEndpoints({ endpoints: [endpoint('Studio', 'abcd1234')] })
+    const id = first.endpoints[0]?.id ?? ''
+
+    await service.saveEndpoints({ endpoints: [{ ...endpoint('Studio'), id }] })
+
+    expect(tokens.readEndpointToken(id)).toBe('abcd1234')
+  })
 })
