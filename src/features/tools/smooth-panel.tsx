@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { formatSecondsShort } from '@/lib/format'
 
+import { toolPanelClass } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
@@ -62,6 +63,14 @@ function outputDuration(row: SmoothModeInfo, durationSec: number | null): number
   return durationSec
 }
 
+function durationLabelOf(seconds: number | null): string {
+  if (isNil(seconds)) {
+    return '—'
+  }
+
+  return formatSecondsShort(seconds)
+}
+
 /**
  * Frame-rate rows with the real output figures for the current video.
  */
@@ -97,25 +106,24 @@ export function SmoothPanel(props: ToolPanelProps) {
     return row.mode === selectedMode
   })
 
-  const resultFps = reportedFps ?? outputFps(selected ?? SMOOTH_DEFAULT_ROW, fps)
-  const resultDuration = outputDuration(selected ?? SMOOTH_DEFAULT_ROW, durationSec)
-  let resultDurationLabel = '—'
-
-  if (!isNil(resultDuration)) {
-    resultDurationLabel = formatSecondsShort(resultDuration)
-  }
+  const row = selected ?? SMOOTH_DEFAULT_ROW
+  const resultFps = reportedFps ?? outputFps(row, fps)
+  const resultDurationLabel = durationLabelOf(outputDuration(row, durationSec))
 
   const handlePrimary = () => {
     handleRun(selectedMode)
   }
 
-  const isPrimaryDisabled =
-    isRunning || outputFps(selected ?? SMOOTH_DEFAULT_ROW, fps) > SMOOTH_MAX_FPS
+  const isPrimaryDisabled = isRunning || outputFps(row, fps) > SMOOTH_MAX_FPS
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handlePrimary)
 
   return (
-    <div data-smooth-panel className="space-y-3" onKeyDown={handleKeyDown}>
+    <div
+      data-smooth-panel
+      className={toolPanelClass({ layout: props.layout, panel: 'space-y-3' })}
+      onKeyDown={handleKeyDown}
+    >
       <p className="text-xs font-medium text-fg" title="Frame interpolation">
         Smooth motion
       </p>
