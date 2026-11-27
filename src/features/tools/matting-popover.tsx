@@ -8,6 +8,7 @@ import { Button } from '@/ui/Button'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
 import { MattingVideoNote } from './matting-video-note'
+import { toolPanelClass } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
 import { ToolDownloadSection } from './tool-download-section'
@@ -40,7 +41,7 @@ export function MattingPopover(props: ToolPanelProps) {
       role="dialog"
       aria-label="Remove background"
       data-matting-popover
-      className="w-72 space-y-2"
+      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-2' })}
       onKeyDown={handleKeyDown}
     >
       <MattingOptions

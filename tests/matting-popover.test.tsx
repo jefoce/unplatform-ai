@@ -77,6 +77,7 @@ interface HarnessProps {
   source?: ToolAvailabilityEntry | null
   sources?: ToolAvailabilityEntry[]
   versionId?: string | null
+  layout?: 'panel' | 'bar'
   onSourceChange?: (source: ToolAvailabilityEntry) => void
   onEdgeChange?: (edge: 'soft' | 'hard') => void
 }
@@ -114,7 +115,9 @@ function renderPanel(props: HarnessProps = {}) {
     },
   }
 
-  render(<MattingPopover item={imageItem()} versionId={null} onClose={vi.fn()} />)
+  render(
+    <MattingPopover item={imageItem()} versionId={null} layout={props.layout} onClose={vi.fn()} />,
+  )
 }
 
 afterEach(() => {
@@ -172,5 +175,15 @@ describe('MattingPopover', () => {
 
     expect(screen.getByText('No background remover is available.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', true)
+  })
+
+  it('renders the same sections in the compact bar layout', () => {
+    renderPanel({ layout: 'bar' })
+
+    const panel = document.querySelector('[data-matting-popover]')
+
+    expect(panel?.className).toContain('flex flex-wrap')
+    expect(panel?.className).not.toContain('w-72')
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
   })
 })

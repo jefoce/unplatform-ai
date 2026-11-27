@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react'
 
 import { Slider } from '@/ui/Slider'
 
+import { toolPanelClass } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useBlurPanel } from './panels/use-blur-panel'
@@ -41,7 +42,11 @@ export function BlurPanel(props: ToolPanelProps) {
   const optionsKey = `${selectedKey ?? ''}|${strength}|${JSON.stringify(optionValues)}`
 
   return (
-    <div data-blur-panel className="space-y-3" onKeyDown={handleKeyDown}>
+    <div
+      data-blur-panel
+      className={toolPanelClass({ layout: props.layout, panel: 'space-y-3' })}
+      onKeyDown={handleKeyDown}
+    >
       <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
 
       <div className="space-y-2">

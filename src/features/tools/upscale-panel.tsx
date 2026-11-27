@@ -1,6 +1,7 @@
 'use client'
 
 import { ModelSelect } from './model-select'
+import { toolPanelClass } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
@@ -46,7 +47,7 @@ export function UpscalePanel(props: ToolPanelProps) {
       role="dialog"
       aria-label="Upscale"
       data-upscale-popover
-      className="w-72 space-y-2"
+      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-2' })}
       onKeyDown={handleKeyDown}
     >
       <ModelSelect

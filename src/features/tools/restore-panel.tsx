@@ -10,11 +10,12 @@ import { isGrayThumbnail } from '@/core/tools/restore-gate'
 import { moveLocal, readLocal, writeLocal } from '@/lib/local-store'
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
+import { toolPanelClass } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
 import { RestoreCustomRows } from './restore-custom-rows'
 import { type RestoreKind, RestoreRows } from './restore-rows'
-import { ToolDownloadSection } from './tool-download-section'
+import { RestoreStatus } from './restore-status'
 import { sizeOf } from './tool-item-meta'
 import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
@@ -148,7 +149,11 @@ export function RestorePanel(props: ToolPanelProps) {
   ])
 
   return (
-    <div data-restore-panel className="space-y-3" onKeyDown={handleKeyDown}>
+    <div
+      data-restore-panel
+      className={toolPanelClass({ layout: props.layout, panel: 'space-y-3' })}
+      onKeyDown={handleKeyDown}
+    >
       <RestoreRows
         kinds={RESTORE_KINDS}
         models={models}
@@ -170,18 +175,12 @@ export function RestorePanel(props: ToolPanelProps) {
         onOptionChange={handleOptionChange}
       />
 
-      {!isNil(runMessage) && (
-        <p data-restore-message className="text-xxs text-fg-2">
-          {runMessage}
-        </p>
-      )}
-
-      <ToolDownloadSection
-        title={`Download ${RESTORE_TITLES[selectedKind]} model?`}
+      <RestoreStatus
+        message={runMessage}
+        downloadTitle={`Download ${RESTORE_TITLES[selectedKind]} model?`}
         download={download}
+        resultLabel={resultLabelFor(resultSize)}
       />
-
-      <p className="text-xxs text-fg-3">Result {resultLabelFor(resultSize)}</p>
 
       <ToolPanelFooter
         primaryLabel="Restore"
