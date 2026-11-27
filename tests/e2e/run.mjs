@@ -302,6 +302,7 @@ const RESET_READY = `(() => {
 })()`
 const RESET_WAIT_MS = 30_000
 const SEED_WAIT_MS = 5_000
+const SEED_POLL_MS = 250
 const ESCAPE_ATTEMPTS = 5
 const ESCAPE_WAIT_MS = 1_000
 
@@ -309,16 +310,25 @@ function resetUrl(server) {
   return `${server.baseUrl}/${RESET_QUERY}`
 }
 
-function savedOutputId(record) {
-  const output = record.outputs.find((entry) => {
-    return entry.status === 'saved'
-  })
+/**
+ * Polls the image record route until the seed answers.
+ * A record pushed off the first history page still counts as present.
+ */
+async function waitForSeedRecord(server, recordId) {
+  const deadline = Date.now() + SEED_WAIT_MS
 
-  if (output === undefined) {
-    throw new Error('The reset seed has no saved output')
+  while (Date.now() < deadline) {
+    try {
+      await server.api(`/api/images/${recordId}`)
+      return
+    } catch {
+      await new Promise((resolve) => {
+        setTimeout(resolve, SEED_POLL_MS)
+      })
+    }
   }
 
-  return output.id
+  throw new Error(`The seed record ${recordId} is missing`)
 }
 
 async function closeOverlays(driver) {
@@ -342,7 +352,7 @@ async function clearResetKeys(driver) {
 
 /**
  * Loads the history image feed with the view and draft keys cleared.
- * Throws when a needed seed tile is missing, which means a previous case leaked state.
+ * Throws when a needed seed record is gone, which means a previous case leaked state.
  */
 async function resetPage(params) {
   const { driver, server, seed, needsSeed, previousName } = params
@@ -365,14 +375,8 @@ async function resetPage(params) {
     return
   }
 
-  const tile = `#history-item-${seed.outputId}`
-
   try {
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(tile)})`,
-      SEED_WAIT_MS,
-      'the seed tile',
-    )
+    await waitForSeedRecord(server, seed.recordId)
   } catch (error) {
     throw new Error(
       `shard state broken: seed tile missing (previous case: ${String(previousName ?? 'none')})`,
@@ -507,7 +511,7 @@ async function runShard(params) {
 
       if (needsSeed && seed === null) {
         const record = await seedImage(server, `e2e reset seed ${String(width)}`)
-        seed = { outputId: savedOutputId(record) }
+        seed = { recordId: record.id }
       }
 
       const resetStarted = Date.now()
