@@ -1,16 +1,13 @@
 import 'server-only'
 
-import { setTimeout as delay } from 'node:timers/promises'
-
 import { isNil } from 'lodash-es'
 
 import { CUSTOM_IMAGE_MAX_WAIT_MS, FETCH_TIMEOUTS } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
-import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { UpaiCreatedJobSchema, type UpaiJob, UpaiJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
 import { TERMINAL_STATUSES } from '@/core/types'
 
@@ -18,19 +15,18 @@ import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
-import { ProviderError } from '../providers/provider-error'
+import { cancelRemoteJobQuietly, pollRemoteJob } from '../providers/custom/job-client'
 import { loadTool, updateTool } from '../repos/tools'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 import { instanceLimiter } from '../services/instance-limiter'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
+import { outputsOf } from './tool-run-outputs'
 
 const TOOL_JOBS_PATH = '/api/v1/tools/jobs'
 
 const TOOL_POLL_INTERVAL_MS = 2_000
-
-const RETRY_KINDS = ['timeout', 'rate_limit', 'server'] as const
 
 function isMockMaskRun(record: ToolRecord): boolean {
   return isCustomEndpointMockMode() && record.role === 'inpaint'
@@ -58,12 +54,18 @@ interface PollParams {
   signal: AbortSignal
 }
 
-function isRetryable(error: unknown): boolean {
-  if (!(error instanceof ProviderError)) {
-    return false
+async function cancelRun(id: string, endpoint: CustomEndpoint): Promise<void> {
+  const current = await loadTool(id)
+  const jobId = current?.sessionId
+
+  if (isNil(jobId)) {
+    return
   }
 
-  return isOneOf(RETRY_KINDS, error.kind)
+  await cancelRemoteJobQuietly({
+    endpoint,
+    path: `${TOOL_JOBS_PATH}/${encodeURIComponent(jobId)}/cancel`,
+  })
 }
 
 async function submitJob(params: ToolJobParams): Promise<string> {
@@ -127,58 +129,35 @@ async function readJob(params: PollParams): Promise<UpaiJob> {
 
 async function waitForJob(params: PollParams): Promise<UpaiJob> {
   const { endpoint, signal } = params
-  const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
 
-  while (!signal.aborted) {
-    try {
-      const job = await readJob(params)
-
+  return pollRemoteJob({
+    read: () => {
+      return readJob(params)
+    },
+    isDone: (job) => {
+      return isOneOf(TERMINAL_STATUSES, job.status)
+    },
+    deadline: Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS,
+    intervalMs: TOOL_POLL_INTERVAL_MS,
+    signal,
+    onOk: () => {
       recordHealthOk(endpoint.id)
-
-      if (isOneOf(TERMINAL_STATUSES, job.status)) {
-        return job
-      }
-    } catch (error) {
+    },
+    onError: (error) => {
       recordHealthFromError({
         endpointId: endpoint.id,
         error,
         source: 'job',
         isJobRunning: true,
       })
-
-      if (!isRetryable(error)) {
-        throw error
+    },
+    onTimeout: (lastRetryable) => {
+      if (!isNil(lastRetryable)) {
+        throw lastRetryable
       }
-    }
 
-    if (Date.now() >= deadline) {
       throw protocolError('Tool job did not finish in time')
-    }
-
-    await delay(TOOL_POLL_INTERVAL_MS)
-  }
-
-  throw new Error('Tool job was cancelled')
-}
-
-function kindOf(job: UpaiJob): MediaKind {
-  if (isOneOf(MEDIA_KINDS, job.kind)) {
-    return job.kind
-  }
-
-  return 'image'
-}
-
-function outputsOf(record: ToolRecord, job: UpaiJob): ToolOutput[] {
-  const kind = kindOf(job)
-
-  return (job.urls ?? []).map((file, index) => {
-    const isExtraMattingOutput = record.role === 'remove_background' && index > 0
-    const role = isExtraMattingOutput ? 'mask' : 'primary'
-
-    const fps = job.outputs?.[index]?.fps
-
-    return { index, kind, file, role, fps }
+    },
   })
 }
 
@@ -237,7 +216,7 @@ async function runJob(params: ToolJobParams): Promise<void> {
       ...current,
       status: 'saving',
       progress: 100,
-      outputs: outputsOf(record, job),
+      outputs: outputsOf(job, record.role),
       cost: { ...current.cost, actualUsd: job.usage.cost },
     }
   })
@@ -315,6 +294,7 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
     await runJob({ record: running, endpoint, signal })
   } catch (error) {
     if (signal.aborted) {
+      await cancelRun(id, endpoint)
       await setStatus({ id, status: 'cancelled' })
 
       return 'done'
