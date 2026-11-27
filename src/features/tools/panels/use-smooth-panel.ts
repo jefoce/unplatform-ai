@@ -67,9 +67,11 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
   const { item, versionId } = params
   const { smoothSources } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
+
   const download = useToolModelDownload({
     owner: { toolKind: 'smooth_motion', recordId: item.recordId },
   })
+
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [reportedFps, setReportedFps] = useState<ReportedFps | null>(null)
 

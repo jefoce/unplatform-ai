@@ -28,9 +28,11 @@ interface UseMattingPanelParams {
 export function useMattingPanel(params: UseMattingPanelParams) {
   const { item, versionId, onClose } = params
   const { mattingSources } = useToolSources(item.recordKind)
+
   const download = useToolModelDownload({
     owner: { toolKind: 'remove_background', recordId: item.recordId },
   })
+
   const matting = useMattingRun(download)
   const isVideo = isVideoItem(item)
   const role: ToolRole = isVideo ? 'remove_background_video' : 'remove_background'
