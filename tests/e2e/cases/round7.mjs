@@ -133,6 +133,17 @@ async function round7Case(context) {
     15_000,
     'four pending effects',
   )
+  // The view switch starts a one-off color transition. Measure the steady pending effect.
+  await driver.evaluate(`new Promise((resolve) => {
+    let quiet = 0
+    const tick = () => {
+      const isBusy = document.getAnimations().some((a) => !a.animationName && a.playState === 'running')
+      quiet = isBusy ? 0 : quiet + 1
+      if (quiet >= 3) { resolve(true); return }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })`)
 
   const trace = await withTraceLock(() => {
     return traceEffects(driver)
