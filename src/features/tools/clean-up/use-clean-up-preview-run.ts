@@ -1,0 +1,137 @@
+'use client'
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { isNil } from 'lodash-es'
+
+import { messageOf } from '@/core/errors'
+import type { CleanUpEngineId } from '@/core/tools/clean-up'
+import { ToolErrorBodySchema } from '@/core/tools/tool-types'
+import { previewCleanUp } from '@/lib/api/tools'
+import { ApiError } from '@/lib/fetcher'
+
+import type { MaskEditorTarget } from '../mask/use-mask-target'
+import { openMissingModels } from '../open-missing-models'
+import type { ToolModelDownload } from '../use-tool-model-download'
+import type { CleanUpPreviewResult } from './clean-up-preview-state'
+import { cleanUpSourceOf } from './clean-up-source'
+
+export interface RunCleanUpPreviewParams {
+  mask: string
+  base: string | null
+  replace: boolean
+}
+
+interface UseCleanUpPreviewRunParams {
+  target: MaskEditorTarget | null
+  engine: CleanUpEngineId | null
+  current: CleanUpPreviewResult | null
+  download: ToolModelDownload
+  onResult: (result: CleanUpPreviewResult, replace: boolean) => void
+}
+
+export interface CleanUpPreviewRunState {
+  isRunning: boolean
+  error: string | null
+  showError: (cause: unknown) => void
+  run: (params: RunCleanUpPreviewParams) => Promise<void>
+}
+
+interface RunHookLatest {
+  target: MaskEditorTarget | null
+  engine: CleanUpEngineId | null
+  download: ToolModelDownload
+  onResult: (result: CleanUpPreviewResult, replace: boolean) => void
+}
+
+/**
+ * Owns the preview request. A newer request always wins over an older
+ * response, and an engine change reruns the visible selection.
+ */
+export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanUpPreviewRunState {
+  const { target, engine, current, download, onResult } = params
+  const [isRunning, setIsRunning] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const requestRef = useRef(0)
+  const latestRef = useRef<RunHookLatest>({ target, engine, download, onResult })
+  const previousEngineRef = useRef(engine)
+
+  useLayoutEffect(() => {
+    latestRef.current = { target, engine, download, onResult }
+  })
+
+  const showError = useCallback((cause: unknown): void => {
+    const latest = latestRef.current
+
+    setError(messageOf(cause, 'Clean up preview failed'))
+
+    if (cause instanceof ApiError && !isNil(cause.body)) {
+      const parsed = ToolErrorBodySchema.safeParse(cause.body)
+
+      if (parsed.success) {
+        openMissingModels(latest.download, parsed.data)
+      }
+    }
+  }, [])
+
+  const run = useCallback(
+    async (request: RunCleanUpPreviewParams): Promise<void> => {
+      const latest = latestRef.current
+      const currentTarget = latest.target
+      const currentEngine = latest.engine
+
+      if (isNil(currentTarget) || isNil(currentEngine)) {
+        return
+      }
+
+      const source = cleanUpSourceOf(currentTarget)
+
+      if (isNil(source)) {
+        return
+      }
+
+      const id = requestRef.current + 1
+
+      requestRef.current = id
+      setIsRunning(true)
+      setError(null)
+
+      try {
+        const response = await previewCleanUp({
+          source,
+          base: request.base ?? undefined,
+          mask: request.mask,
+          engine: currentEngine,
+        })
+
+        if (requestRef.current !== id) {
+          return
+        }
+
+        latest.onResult({ ...response, base: request.base, mask: request.mask }, request.replace)
+      } catch (cause) {
+        if (requestRef.current === id) {
+          showError(cause)
+        }
+      } finally {
+        if (requestRef.current === id) {
+          setIsRunning(false)
+        }
+      }
+    },
+    [showError],
+  )
+
+  useEffect(() => {
+    const previous = previousEngineRef.current
+
+    previousEngineRef.current = engine
+
+    if (previous === engine || isNil(engine) || isNil(current)) {
+      return
+    }
+
+    void run({ mask: current.mask, base: current.base, replace: true })
+  }, [current, engine, run])
+
+  return { isRunning, error, showError, run }
+}

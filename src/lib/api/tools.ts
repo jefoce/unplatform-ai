@@ -6,12 +6,21 @@ import type {
   ToolSegmentResult,
 } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type {
+  CleanUpApplyRequest,
+  CleanUpApplyResponse,
+  CleanUpCancelRequest,
+  CleanUpPreviewRequest,
+  CleanUpPreviewResponse,
+} from '@/core/tools/clean-up-preview'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
 
 import { CLEAN_UP_ENGINES_KEY, toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
 export const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
+
+const CLEAN_UP_PREVIEW_ROUTE = '/api/tools/clean-up/preview'
 
 export function createTool(body: ToolCreateBody): Promise<ToolRecord> {
   return apiPost<ToolRecord>(TOOLS_KEY, body)
@@ -43,6 +52,18 @@ export function cleanUpEngines(): Promise<ToolAvailabilityEntry[]> {
 
 export function segmentTool(body: ToolSegmentBody): Promise<ToolSegmentResult> {
   return apiPost<ToolSegmentResult>('/api/tools/segment', body)
+}
+
+export function previewCleanUp(body: CleanUpPreviewRequest): Promise<CleanUpPreviewResponse> {
+  return apiPost<CleanUpPreviewResponse>(CLEAN_UP_PREVIEW_ROUTE, body)
+}
+
+export function applyCleanUpPreview(body: CleanUpApplyRequest): Promise<CleanUpApplyResponse> {
+  return apiPost<CleanUpApplyResponse>('/api/tools/clean-up/apply', body)
+}
+
+export function cancelCleanUpPreview(body: CleanUpCancelRequest): Promise<void> {
+  return apiPost<void>('/api/tools/clean-up/cancel', body)
 }
 
 export interface SaveMaskSetParams {

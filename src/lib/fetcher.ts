@@ -6,20 +6,25 @@ interface ApiErrorParams {
   status: number
   message: string
   details?: string[]
+  body?: unknown
 }
 
-/** Thrown for any non-2xx API response. */
+/**
+ * Thrown for any non-2xx API response.
+ */
 export class ApiError extends Error {
   readonly status: number
   readonly details?: string[]
+  readonly body?: unknown
 
   constructor(params: ApiErrorParams) {
-    const { status, message, details } = params
+    const { status, message, details, body } = params
 
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.details = details
+    this.body = body
   }
 }
 
@@ -75,7 +80,15 @@ async function throwApiError(response: Response, url: string): Promise<never> {
     throw new SessionError({ status: 401, message: 'Session lost. Restart the app.', details })
   }
 
-  throw new ApiError({ status: response.status, message, details })
+  const isBodyMissing = isNil(body)
+  const errorBody = isBodyMissing ? undefined : body
+
+  throw new ApiError({
+    status: response.status,
+    message,
+    details,
+    body: errorBody,
+  })
 }
 
 async function readJson<T>(response: Response): Promise<T> {

@@ -2,29 +2,46 @@
 
 import { isNil } from 'lodash-es'
 
-import { cn } from '@/lib/cn'
+import { isOneOf } from '@/core/guards'
+import { CLEAN_UP_ENGINES, type CleanUpEngineId } from '@/core/tools/clean-up'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { MaskActionBar } from '../mask/mask-action-bar'
 import { MaskDiscardDialog } from '../mask/mask-discard-dialog'
-import { MaskEditStage } from '../mask/mask-edit-stage'
 import type { MaskEditorState } from '../mask/mask-editor-state'
 import { toolActivityOwnerOf } from '../tool-activity-store'
 import { ToolDownloadSection } from '../tool-download-section'
 import { useToolModelDownload } from '../use-tool-model-download'
-import { CleanUpFooter } from './clean-up-footer'
+import { CleanUpActions } from './clean-up-actions'
+import { CleanUpStage } from './clean-up-stage'
 import { useCleanUpEngines } from './use-clean-up-engines'
+import { useCleanUpPreview } from './use-clean-up-preview'
 import { useCleanUpRun } from './use-clean-up-run'
 
 interface CleanUpBodyProps {
   editor: MaskEditorState
 }
 
+function previewEngineOf(selected: ToolAvailabilityEntry | null): CleanUpEngineId | null {
+  if (isNil(selected) || selected.engine !== 'builtin') {
+    return null
+  }
+
+  const tier = selected.tier
+
+  if (!isOneOf(CLEAN_UP_ENGINES, tier)) {
+    return null
+  }
+
+  return tier
+}
+
 /**
- * Clean up shell: mask stage, tools, engine picker and run actions.
+ * Clean up shell: stage, tools, engine picker and run actions.
  */
 export function CleanUpBody(props: CleanUpBodyProps) {
   const { editor } = props
   const engines = useCleanUpEngines()
+  const isBuiltin = !isNil(engines.selected) && engines.selected.engine === 'builtin'
 
   const download = useToolModelDownload({
     owner: toolActivityOwnerOf({ toolKind: 'clean_up', target: editor.target }),
@@ -38,52 +55,29 @@ export function CleanUpBody(props: CleanUpBodyProps) {
     download,
   })
 
-  const handleRun = (): void => {
-    const selected = engines.selected
-    let modelIds: string[] = []
-
-    if (!isNil(selected) && selected.engine === 'builtin') {
-      modelIds = [selected.modelId]
-    }
-
-    download.check({ modelIds, onReady: run.onRun })
-  }
-
-  const handleDownload = (modelId: string): void => {
-    download.openFor([modelId])
-  }
-
-  const handleCancel = (): void => {
-    if (run.isRunning) {
-      run.onCancel()
-
-      return
-    }
-
-    editor.onCancel()
-  }
+  const preview = useCleanUpPreview({
+    target: editor.target,
+    engine: previewEngineOf(engines.selected),
+    width: editor.width,
+    height: editor.height,
+    onClearMask: editor.onClear,
+    download,
+  })
 
   return (
-    <div data-clean-up-editor className="flex size-full min-h-0 flex-col gap-2">
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 flex-col gap-2',
-          run.isRunning && 'pointer-events-none opacity-60',
-        )}
-      >
-        <div className="min-h-0 flex-1">
-          <MaskEditStage editor={editor} onDropRef={handleDropRef} />
-        </div>
-
-        <MaskActionBar editor={editor} />
-      </div>
-
-      <CleanUpFooter
+    <div
+      data-clean-up-editor
+      data-clean-up-result={preview.hasResult}
+      className="flex size-full min-h-0 flex-col gap-2"
+    >
+      <CleanUpStage editor={editor} preview={preview} isBuiltin={isBuiltin} />
+      <CleanUpActions
+        editor={editor}
         engines={engines}
+        preview={preview}
         run={run}
-        onRun={handleRun}
-        onCancel={handleCancel}
-        onDownload={handleDownload}
+        download={download}
+        isBuiltin={isBuiltin}
       />
 
       <MaskDiscardDialog
@@ -96,8 +90,4 @@ export function CleanUpBody(props: CleanUpBodyProps) {
       <ToolDownloadSection title="Download Clean up model?" download={download} />
     </div>
   )
-}
-
-function handleDropRef(): void {
-  // Clean up adds no reference areas
 }

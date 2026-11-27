@@ -218,26 +218,29 @@ async function cleanUpCase(context) {
     await paint(driver)
 
     await driver.waitFor(
-      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled === false`,
+      `document.querySelector('[data-clean-up-editor]')?.dataset.cleanUpResult === 'true'`,
       WAIT_MS,
-      'the painted mask and enabled run',
+      'the clean up preview result',
     )
 
-    await driver.mouseClick('[data-clean-up-engine-chip]')
     await driver.waitFor(
-      `window.__e2e.exists('[role="radiogroup"] [data-model-option]')`,
+      `(() => {
+        const image = document.querySelector('[data-clean-up-editor] img[src*="/api/tools/clean-up/preview"]')
+        return image !== null && image.complete && image.naturalWidth > 0
+      })()`,
       WAIT_MS,
-      'the engine rows',
+      'the preview image to load',
     )
 
-    await driver.evaluate(`(() => {
-      const row = window.__e2e.all('[role="radiogroup"] [data-model-option]').find((node) => {
-        return (node.textContent ?? '').includes('Demo Clean Up')
-      })
-      if (row !== undefined) row.dataset.e2eMockEngine = 'true'
-    })()`)
+    const enabledAfter = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled ?? null`,
+    )
 
-    await driver.mouseClick('[data-e2e-mock-engine="true"]')
+    if (enabledAfter !== false) {
+      throw new Error('Clean up is not enabled after the preview result')
+    }
+
+    await driver.captureScreenshot('b2-clean-up')
     await driver.mouseClick(SUBMIT)
 
     await driver.waitFor(
@@ -249,10 +252,14 @@ async function cleanUpCase(context) {
     const stack = await waitForVersion(server, seeded.record.id, 3)
     const created = stack.versions[stack.versions.length - 1]
 
-    await driver.captureScreenshot('C3-clean-up-after')
+    await driver.captureScreenshot('b2-clean-up-after')
 
     if (created.parentId !== seeded.editedId) {
       throw new Error(`The new version parent is ${String(created.parentId)}`)
+    }
+
+    if (!created.label.includes('Clean up')) {
+      throw new Error(`The new version label is ${created.label}`)
     }
 
     if (created.width !== seeded.output.width || created.height !== seeded.output.height) {

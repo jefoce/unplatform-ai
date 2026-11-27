@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { ToolRecord, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import { combineMasks } from '@/core/tools/mask/masks'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
@@ -17,6 +17,7 @@ import { encodeMask } from '../mask/mask-encode'
 import type { MaskEditorTarget } from '../mask/use-mask-target'
 import { openMissingModels } from '../open-missing-models'
 import type { ToolModelDownload } from '../use-tool-model-download'
+import { cleanUpSourceOf } from './clean-up-source'
 
 const CLEAN_UP_PROMPT = 'Clean up the masked area'
 
@@ -35,18 +36,6 @@ export interface CleanUpRunState {
   onCancel: () => void
 }
 
-function toolSourceOf(target: MaskEditorTarget): ToolSource | null {
-  if (isNil(target.recordId)) {
-    return null
-  }
-
-  return {
-    recordKind: 'image',
-    recordId: target.recordId,
-    outputId: target.versionId ?? undefined,
-  }
-}
-
 interface RunBuiltinParams {
   target: MaskEditorTarget
   selected: ToolAvailabilityEntry
@@ -60,7 +49,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
     return null
   }
 
-  const source = toolSourceOf(target)
+  const source = cleanUpSourceOf(target)
 
   if (isNil(source)) {
     return null
@@ -97,7 +86,7 @@ interface RunCustomParams {
 
 async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
   const { target, selected, masks, onJobId } = params
-  const source = toolSourceOf(target)
+  const source = cleanUpSourceOf(target)
 
   if (isNil(source) || isNil(target.recordId)) {
     return null
