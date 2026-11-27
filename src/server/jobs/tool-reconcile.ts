@@ -22,7 +22,7 @@ export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed. Run it again.'
  * A local job lost its worker, so it restarts from zero.
  */
 export function restartActionOf(record: ToolRecord): ToolRestartAction {
-  if (record.status === 'queued') {
+  if (record.status === 'queued' || record.status === 'waiting') {
     return 'start'
   }
 
@@ -121,48 +121,57 @@ export async function completeSaving(id: string): Promise<void> {
  * Applies the restart rules to every record left behind.
  * Then starts the queue.
  */
+async function resumeRecord(record: ToolRecord): Promise<void> {
+  const action = restartActionOf(record)
+
+  if (action === 'none') {
+    return
+  }
+
+  if (action === 'recheck') {
+    await completeSaving(record.id)
+
+    return
+  }
+
+  if (action === 'fail') {
+    await updateTool(record.id, (current) => {
+      if (current.status !== 'running') {
+        return null
+      }
+
+      return { ...current, status: 'failed', error: TOOL_STOPPED_MESSAGE }
+    })
+
+    return
+  }
+
+  if (action === 'requeue') {
+    const requeued = await updateTool(record.id, (current) => {
+      if (current.status !== 'running') {
+        return null
+      }
+
+      return { ...current, status: 'queued', progress: 0, error: undefined }
+    })
+
+    if (isNil(requeued)) {
+      return
+    }
+  }
+
+  // A run can take minutes, so schedule it and return to the caller.
+  void startTool(record.id).catch((error: unknown) => {
+    console.error('[unplatform-ai] tool resume start failed', error)
+  })
+}
+
 export async function resumeTools(): Promise<void> {
   for (const record of await listTools()) {
-    const action = restartActionOf(record)
-
-    if (action === 'none') {
-      continue
+    try {
+      await resumeRecord(record)
+    } catch (error) {
+      console.error('[unplatform-ai] tool resume failed', record.id, error)
     }
-
-    if (action === 'recheck') {
-      await completeSaving(record.id)
-      continue
-    }
-
-    if (action === 'fail') {
-      await updateTool(record.id, (current) => {
-        if (current.status !== 'running') {
-          return null
-        }
-
-        return { ...current, status: 'failed', error: TOOL_STOPPED_MESSAGE }
-      })
-
-      continue
-    }
-
-    if (action === 'requeue') {
-      const requeued = await updateTool(record.id, (current) => {
-        if (current.status !== 'running') {
-          return null
-        }
-
-        return { ...current, status: 'queued', progress: 0, error: undefined }
-      })
-
-      if (isNil(requeued)) {
-        continue
-      }
-    }
-
-    // A run can take minutes, so schedule it and return to the caller.
-    void startTool(record.id).catch((error: unknown) => {
-      console.error('[unplatform-ai] tool resume start failed', error)
-    })
   }
 }
