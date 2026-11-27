@@ -756,6 +756,8 @@ export const layoutCases = [
   {
     name: 'layout/image-top-bar',
     run: imageTopBar,
+    needsSeed: false,
+    fresh: true,
   },
   {
     name: 'layout/short-row-one-height',
