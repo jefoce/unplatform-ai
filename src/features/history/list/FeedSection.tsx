@@ -1,24 +1,24 @@
 'use client'
 
-import { type ReactNode, useEffect, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { find, isNil, map } from 'lodash-es'
 
 import { IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { IMAGE_FEED_TOP_PADDING, SHELL_FRAME } from '@/features/shared/layout'
+import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { useScrollSentinel } from '@/lib/use-scroll-sentinel'
 
-import { useSelectionStore } from '../selection/selection-store'
 import { SelectionBar } from '../selection/SelectionBar'
-import { useSelectionSync } from '../selection/use-selection-sync'
 import { canOpenItem } from './can-open'
 import { FeedScrollContext, useFeedScrolled } from './feed-scroll'
 import { FeedContent } from './FeedContent'
 import { HistoryModal } from './HistoryModal'
 import { isSavedItem } from './saved-items'
+import { useFeedSelection } from './use-feed-selection'
 import { useScrollRestore } from './use-scroll-restore'
 import type { HistoryView } from './view-store'
 
@@ -140,9 +140,14 @@ export function FeedSection(props: FeedSectionProps) {
   const { items, view, zoom, filters, hasMore, loadMore, isSavedOnly = false } = props
   const isOverlay = props.toolbarPlacement === 'overlay'
   const placement = isOverlay ? 'overlay' : 'flow'
+  const tab = useWorkspaceTab()
+  const isActiveFeed = tab === props.emptyKind
 
-  const isSelecting = useSelectionStore((state) => {
-    return state.ids.size > 0
+  const isSelecting = useFeedSelection({
+    items,
+    isActive: isActiveFeed,
+    view,
+    filters,
   })
 
   const selectedId = useHistoryViewerStore((state) => {
@@ -153,12 +158,6 @@ export function FeedSection(props: FeedSectionProps) {
   const sentinel = useScrollSentinel(hasMore, loadMore)
   const { scrollRef, handleScroll } = useScrollRestore(isViewerOpen)
   const isScrolled = useFeedScrolled(scrollRef, isOverlay)
-
-  useSelectionSync(items)
-
-  useEffect(() => {
-    useSelectionStore.getState().clear()
-  }, [view, filters])
 
   const viewItems = useMemo(() => {
     return feedItems(items, isSavedOnly)
@@ -211,7 +210,7 @@ export function FeedSection(props: FeedSectionProps) {
           {props.promptBar}
         </div>
       )}
-      <SelectionBar items={items} />
+      <SelectionBar items={items} isFeedActive={isActiveFeed} />
       {isViewerOwner && (
         <HistoryModal
           item={selected ?? null}

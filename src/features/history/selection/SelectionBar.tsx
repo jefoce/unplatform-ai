@@ -22,6 +22,7 @@ import { useSelectionEscape } from './use-selection-escape'
 
 interface SelectionBarProps {
   items: HistoryItem[]
+  isFeedActive: boolean
 }
 
 function hasOnlyImages(items: HistoryItem[]): boolean {
@@ -36,7 +37,7 @@ function hasOnlyImages(items: HistoryItem[]): boolean {
  * Selection state and batch handlers for the floating toolbar.
  */
 export function SelectionBar(props: SelectionBarProps) {
-  const { items } = props
+  const { items, isFeedActive } = props
 
   const ids = useSelectionStore((state) => {
     return state.ids
@@ -53,6 +54,10 @@ export function SelectionBar(props: SelectionBarProps) {
   const isActive = ids.size > 0
 
   useSelectionEscape(clearSelection)
+
+  if (!isFeedActive) {
+    return null
+  }
 
   const stack = [...ids].slice(-3).reverse()
   const isImageSelection = hasOnlyImages(selectedItems)

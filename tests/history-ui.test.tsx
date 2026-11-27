@@ -247,7 +247,7 @@ describe('mixed selection bar', () => {
     setOrder(['a', 'b'])
     setSelection(['a', 'b'])
     apiPost.mockResolvedValue({ done: ['a', 'b'], skipped: [] })
-    render(<SelectionBar items={items(records)} />)
+    render(<SelectionBar items={items(records)} isFeedActive />)
 
     const download = screen.getByRole('button', { name: 'Download 1' })
     const remove = screen.getByRole('button', { name: 'Delete selected videos' })

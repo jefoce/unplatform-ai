@@ -233,7 +233,7 @@ describe.each(KINDS)('$kind selection bar', (kind) => {
 
     setOrder(list)
     setSelection([required(list[0], 'first id')])
-    render(<SelectionBar items={kind.makeItems(list)} />)
+    render(<SelectionBar items={kind.makeItems(list)} isFeedActive />)
 
     const one = screen.getByText('1 selected')
     const countClass = one.className
@@ -253,7 +253,7 @@ describe.each(KINDS)('$kind selection bar', (kind) => {
   it('shows the last 3 selected thumbs, newest first', () => {
     setOrder(['a', 'b', 'c', 'd'])
     setSelection(['a'])
-    render(<SelectionBar items={kind.makeItems(['a', 'b', 'c', 'd'])} />)
+    render(<SelectionBar items={kind.makeItems(['a', 'b', 'c', 'd'])} isFeedActive />)
 
     expect(stack()).toHaveLength(1)
 
@@ -291,7 +291,7 @@ describe.each(KINDS)('$kind selection batches', (kind) => {
     'does not clear on Escape while a %s is open',
     (role) => {
       setSelection(['a', 'b'])
-      render(<SelectionBar items={kind.makeItems(['a', 'b'])} />)
+      render(<SelectionBar items={kind.makeItems(['a', 'b'])} isFeedActive />)
 
       const layer = document.createElement('div')
 
@@ -305,7 +305,7 @@ describe.each(KINDS)('$kind selection batches', (kind) => {
 
   it('clears on Escape without an open layer', () => {
     setSelection(['a', 'b'])
-    render(<SelectionBar items={kind.makeItems(['a', 'b'])} />)
+    render(<SelectionBar items={kind.makeItems(['a', 'b'])} isFeedActive />)
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(ids()).toEqual([])
@@ -315,7 +315,7 @@ describe.each(KINDS)('$kind selection batches', (kind) => {
     setOrder(ID_LIST)
     setSelection(ID_LIST)
     apiPost.mockResolvedValue({ done: [], skipped: [] })
-    render(<SelectionBar items={kind.makeItems(ID_LIST)} />)
+    render(<SelectionBar items={kind.makeItems(ID_LIST)} isFeedActive />)
 
     fireEvent.click(screen.getByRole('button', { name: `Delete selected ${kind.noun}` }))
 
@@ -348,7 +348,7 @@ describe('video mixed selection', () => {
     setOrder(['done', 'bad'])
     setSelection(['done', 'bad'])
     platformMock.saveVideos.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 0 })
-    render(<SelectionBar items={items(records)} />)
+    render(<SelectionBar items={items(records)} isFeedActive />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
 
@@ -366,7 +366,7 @@ describe('video mixed selection', () => {
     setOrder(['one', 'two'])
     setSelection(['one', 'two'])
     platformMock.saveVideos.mockResolvedValue({ saved: 0, skipped: 0, duplicates: 2 })
-    render(<SelectionBar items={items([record('one'), record('two')])} />)
+    render(<SelectionBar items={items([record('one'), record('two')])} isFeedActive />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Download 2' }))
 
@@ -379,7 +379,7 @@ describe('video mixed selection', () => {
     setOrder(['one', 'two'])
     setSelection(['one', 'two'])
     platformMock.saveVideos.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 1 })
-    render(<SelectionBar items={items([record('one'), record('two')])} />)
+    render(<SelectionBar items={items([record('one'), record('two')])} isFeedActive />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Download 2' }))
 
