@@ -374,6 +374,12 @@ describe('delete finished result guards', () => {
     })
 
     expect(warn.mock.calls[0]?.[0]).toBe('[unplatform-ai] finished result cleanup failed')
+
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+      instanceId: 'ep1',
+      jobId: VIDEO_JOB,
+      error: expect.any(Error),
+    })
   })
 })
 
