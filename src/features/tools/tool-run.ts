@@ -19,7 +19,7 @@ import { createTool, getTool } from '@/lib/api/tools'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 
-import { findRunVersion, sourceRecordId } from './tool-run-version'
+import { findRunVersion, isStackNotFound, readRunStack, sourceRecordId } from './tool-run-version'
 
 export interface ToolRunEntry {
   record: ToolRecord | null
@@ -134,11 +134,21 @@ function isFinished(record: ToolRecord): boolean {
   return !isOneOf(TOOL_ACTIVE_STATUSES, record.status)
 }
 
-async function waitForRunVersion(record: ToolRecord, recordId: string): Promise<string> {
+async function waitForRunVersion(record: ToolRecord, recordId: string): Promise<string | null> {
   const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
 
   for (;;) {
-    await mutate(editStackKey(recordId))
+    await mutate(editStackKey(recordId)).catch((error: unknown) => {
+      if (!isStackNotFound(error)) {
+        throw error
+      }
+    })
+
+    const stack = await readRunStack(recordId)
+
+    if (isNil(stack)) {
+      return null
+    }
 
     const versionId = await findRunVersion(record, recordId)
 
@@ -164,6 +174,10 @@ async function selectCompletedVersion(record: ToolRecord): Promise<void> {
 
   const versionId = await waitForRunVersion(record, recordId)
 
+  if (isNil(versionId)) {
+    return
+  }
+
   useHistoryVersionStore.getState().openVersion({ recordId, versionId })
 }
 
@@ -178,7 +192,21 @@ async function refreshRunStack(record: ToolRecord): Promise<void> {
     return
   }
 
-  await mutate(editStackKey(recordId))
+  await mutate(editStackKey(recordId)).catch((error: unknown) => {
+    if (!isStackNotFound(error)) {
+      throw error
+    }
+  })
+}
+
+async function finishRun(id: string, record: ToolRecord): Promise<void> {
+  if (record.status === 'completed') {
+    await selectCompletedVersion(record)
+  }
+
+  await refreshRunStack(record)
+  await Promise.all([refreshHistoryFeeds(), refreshImages()])
+  useToolRunStore.getState().update(id, entryOf(record, true))
 }
 
 async function pollRun(id: string): Promise<void> {
@@ -191,10 +219,7 @@ async function pollRun(id: string): Promise<void> {
       useToolRunStore.getState().update(id, entryOf(record, false))
 
       if (isFinished(record)) {
-        await selectCompletedVersion(record)
-        await refreshRunStack(record)
-        await Promise.all([refreshHistoryFeeds(), refreshImages()])
-        useToolRunStore.getState().update(id, entryOf(record, true))
+        await finishRun(id, record)
 
         return
       }

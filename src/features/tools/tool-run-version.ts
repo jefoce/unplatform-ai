@@ -1,9 +1,11 @@
 import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
+import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 import { getEditStack } from '@/lib/api/edits'
+import { ApiError } from '@/lib/fetcher'
 
 /**
  * Source record id of a run, or null for an upload source.
@@ -32,10 +34,36 @@ function versionToolIdOf(record: ToolRecord): string | null {
 }
 
 /**
+ * True when an edit stack request failed because the record has no stack.
+ */
+export function isStackNotFound(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 404
+}
+
+/**
+ * Edit stack of a record, or null when it has none yet.
+ */
+export async function readRunStack(recordId: string): Promise<EditStack | null> {
+  try {
+    return await getEditStack(recordId)
+  } catch (error) {
+    if (isStackNotFound(error)) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+/**
  * Version written by a run of this tool, or null when none matches.
  */
 export async function findRunVersion(record: ToolRecord, recordId: string): Promise<string | null> {
-  const stack = await getEditStack(recordId)
+  const stack = await readRunStack(recordId)
+
+  if (isNil(stack)) {
+    return null
+  }
 
   const byId = stack.versions.find((entry) => {
     return entry.toolId === record.id
@@ -68,7 +96,7 @@ export async function findRunVersion(record: ToolRecord, recordId: string): Prom
 export async function findToolVersion(record: ToolRecord): Promise<string | null> {
   const recordId = sourceRecordId(record)
 
-  if (isNil(recordId) || record.outcome === 'no-faces') {
+  if (isNil(recordId) || record.status !== 'completed' || record.outcome === 'no-faces') {
     return null
   }
 
