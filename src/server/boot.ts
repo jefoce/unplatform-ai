@@ -41,6 +41,7 @@ import { registerModelCatalogSecretsListener } from './services/model-catalog'
 import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
+import { sweepCleanUpTemps } from './tools/clean-up/temp'
 import { registerSegmentTool } from './tools/segment/segmenter'
 
 async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
@@ -111,6 +112,7 @@ export async function bootServer(): Promise<void> {
   onJobSent(startPoller)
 
   await sweepInterruptedTemps()
+  await sweepCleanUpTemps()
   await sweepModels()
   await flushCleanupQueue()
   startPoller()

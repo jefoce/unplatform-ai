@@ -95,6 +95,7 @@ async function resizeMaskToModel(side: number, data: Uint8Array): Promise<Uint8A
   const resized = await sharpQueue.run(() => {
     return sharp(Buffer.from(data), { raw: { width: side, height: side, channels: 1 } })
       .resize(CLEAN_UP_MODEL_SIDE, CLEAN_UP_MODEL_SIDE, { kernel: 'nearest' })
+      .toColourspace('b-w')
       .raw()
       .toBuffer()
   })

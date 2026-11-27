@@ -27,6 +27,14 @@ import { LOCAL_TOOL_RUNNERS } from './tool-registry'
 
 const limiter = createLimiter('toolLocal', TOOL_LOCAL_PARALLEL)
 
+/**
+ * Runs model work on the one local tool queue, so a preview never
+ * competes with a queued tool.
+ */
+export function runLocalToolTask<T>(task: () => Promise<T>): Promise<T> {
+  return limiter.run(task)
+}
+
 interface LocalQueueState {
   activeLabel: string | null
   queued: number

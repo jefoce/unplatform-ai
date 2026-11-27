@@ -24,3 +24,27 @@ export const CleanUpPreviewResponseSchema = z
   .strict()
 
 export type CleanUpPreviewResponse = z.infer<typeof CleanUpPreviewResponseSchema>
+
+export const CleanUpApplyRequestSchema = z
+  .object({
+    workingToken: z.string().min(1),
+  })
+  .strict()
+
+export type CleanUpApplyRequest = z.infer<typeof CleanUpApplyRequestSchema>
+
+export const CleanUpApplyResponseSchema = z
+  .object({
+    versionId: z.string().min(1),
+  })
+  .strict()
+
+export type CleanUpApplyResponse = z.infer<typeof CleanUpApplyResponseSchema>
+
+export const CleanUpCancelRequestSchema = z
+  .object({
+    workingToken: z.string().min(1).optional(),
+  })
+  .strict()
+
+export type CleanUpCancelRequest = z.infer<typeof CleanUpCancelRequestSchema>

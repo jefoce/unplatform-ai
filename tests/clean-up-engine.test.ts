@@ -166,6 +166,37 @@ describe('clean up paste', () => {
     expect(changed).toBeGreaterThan(0)
   })
 
+  it('paints the mock color inside the mask', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'clean-up-'))
+    const { file } = await writeSource(dir)
+    const mask = paintedMask()
+
+    const result = await cleanUpImage({ sourceFile: file, mask, executor: mockCleanUpExecutor })
+
+    const decoded = await sharp(result.data)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+
+    let painted = 0
+
+    for (let y = PAINT.top; y < PAINT.top + PAINT.size; y += 1) {
+      for (let x = PAINT.left; x < PAINT.left + PAINT.size; x += 1) {
+        const offset = (y * WIDTH + x) * 4
+
+        if (
+          decoded.data[offset] === 244 &&
+          decoded.data[offset + 1] === 62 &&
+          decoded.data[offset + 2] === 120
+        ) {
+          painted += 1
+        }
+      }
+    }
+
+    expect(painted).toBeGreaterThan(0)
+  })
+
   it('fills painted pixels through the mock engine', async () => {
     const input = {
       image: {

@@ -22,7 +22,7 @@ import { loadTool } from '../../repos/tools'
 import { recordSourceId, versionOutputs } from '../common'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
-import { resolveToolSource, rootVersion } from '../source'
+import { resolveToolSource, rootVersion, type SourceImage } from '../source'
 import { cleanUpImage, type CleanUpResult } from './engine'
 import { type CleanUpEngineId, resolveCleanUpBuiltin } from './engines'
 import { isCleanUpMockMode, mockCleanUpExecutor } from './mock'
@@ -32,7 +32,7 @@ interface RunCleanUpParams {
   request: CleanUpRequest
 }
 
-interface CleanUpRunResult {
+export interface CleanUpRunResult {
   versionId: string
 }
 
@@ -47,7 +47,7 @@ interface BuiltinResultParams {
   engine: CleanUpEngineId
 }
 
-async function builtinResult(params: BuiltinResultParams): Promise<CleanUpResult> {
+export async function builtinResult(params: BuiltinResultParams): Promise<CleanUpResult> {
   const { sourceFile, mask, engine } = params
 
   if (isCleanUpMockMode()) {
@@ -87,6 +87,22 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
 
   const result = await builtinResult({ sourceFile: source.file, mask, engine: request.engine })
 
+  return appendCleanUpVersion({ source, result })
+}
+
+interface AppendCleanUpVersionParams {
+  source: SourceImage
+  result: CleanUpResult
+}
+
+/**
+ * Stores one preview result as a version under the source version.
+ * Shared by the queued tool and the preview Apply.
+ */
+export async function appendCleanUpVersion(
+  params: AppendCleanUpVersionParams,
+): Promise<CleanUpRunResult> {
+  const { source, result } = params
   const stack = await readEditStack(source.recordId)
   let root: EditVersion | null = null
 
