@@ -29,6 +29,37 @@ const sourceFiles = (): string[] => {
   })
 }
 
+interface LineScanParams {
+  file: string
+  line: string
+  index: number
+  hasPersist: boolean
+}
+
+function lineOffenses(params: LineScanParams): string[] {
+  const { file, line, index, hasPersist } = params
+  const offenses: string[] = []
+  const where = `${file}:${String(index + 1)}`
+
+  const literals = Array.from(line.matchAll(KEY_LITERAL), (match) => {
+    return match[1] ?? ''
+  })
+
+  if (literals.some(isKeyLiteral)) {
+    offenses.push(`${where} storage key literal: ${line.trim()}`)
+  }
+
+  if (hasPersist && PERSIST_NAME.test(line)) {
+    offenses.push(`${where} persist name literal: ${line.trim()}`)
+  }
+
+  if (file !== STORAGE_FILE && DIRECT_STORAGE.test(line)) {
+    offenses.push(`${where} direct storage call: ${line.trim()}`)
+  }
+
+  return offenses
+}
+
 function findOffenses(): string[] {
   const offenses: string[] = []
 
@@ -38,27 +69,17 @@ function findOffenses(): string[] {
     }
 
     const lines = fs.readFileSync(path.join(SRC, file), 'utf8').split('\n')
+    const shown = file.split(path.sep).join('/')
+
     const hasPersist = lines.some((line) => {
       return /\bpersist\s*\(/.test(line)
     })
-    const shown = file.split(path.sep).join('/')
 
-    lines.forEach((line, index) => {
-      const where = `${shown}:${String(index + 1)}`
-      const literals = Array.from(line.matchAll(KEY_LITERAL), (match) => match[1])
-
-      if (literals.some(isKeyLiteral)) {
-        offenses.push(`${where} storage key literal: ${line.trim()}`)
-      }
-
-      if (hasPersist && PERSIST_NAME.test(line)) {
-        offenses.push(`${where} persist name literal: ${line.trim()}`)
-      }
-
-      if (file !== STORAGE_FILE && DIRECT_STORAGE.test(line)) {
-        offenses.push(`${where} direct storage call: ${line.trim()}`)
-      }
+    const found = lines.flatMap((line, index) => {
+      return lineOffenses({ file: shown, line, index, hasPersist })
     })
+
+    offenses.push(...found)
   }
 
   return offenses

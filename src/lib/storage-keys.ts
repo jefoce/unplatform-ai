@@ -10,6 +10,14 @@ export const STORAGE_KEYS = {
   settingsPrompted: 'unplatform-ai:settings-prompted',
   lastSeenAt: 'unplatform-ai:lastSeenAt',
   restoreKind: 'tool.restore.kind',
+  glassLevel: 'unplatform-ai:glass-level',
+} as const
+
+/**
+ * Keys written before the shared prefix.
+ * They are read only to move the value once.
+ */
+export const LEGACY_STORAGE_KEYS = {
   glassLevel: 'glass-level',
 } as const
 

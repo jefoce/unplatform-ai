@@ -11,7 +11,7 @@ export const STORAGE_KEYS = {
   settingsPrompted: 'unplatform-ai:settings-prompted',
   lastSeenAt: 'unplatform-ai:lastSeenAt',
   restoreKind: 'tool.restore.kind',
-  glassLevel: 'glass-level',
+  glassLevel: 'unplatform-ai:glass-level',
 }
 
 export const STORAGE_KEY_LIST = Object.values(STORAGE_KEYS)

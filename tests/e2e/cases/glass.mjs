@@ -1,6 +1,7 @@
 import { clickLabelPrefix, gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const GLASS_STORE = 'glass-level'
+const GLASS_STORE = STORAGE_KEYS.glassLevel
 const MAX_BLUR_SURFACES = 6
 const LINUX_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36'

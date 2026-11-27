@@ -6,7 +6,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
-import { STORAGE_KEYS } from '@/lib/storage-keys'
+import { moveLocal } from '@/lib/local-store'
+import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
 export const DEFAULT_GLASS_LEVEL: GlassLevel = 'full'
 
@@ -70,6 +71,9 @@ export function selectGlassLevel(state: GlassState): GlassLevel {
 
   return state.level
 }
+
+// Move the value from the old key before persist reads the shared key.
+moveLocal(LEGACY_STORAGE_KEYS.glassLevel, STORAGE_KEY)
 
 export const useGlassStore = create<GlassState>()(
   persist(

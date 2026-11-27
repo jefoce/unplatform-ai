@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FALLBACK_P95_MS, FALLBACK_PROBE_MS } from '@/core/constants'
 import { GLASS_LEVELS, levelsForOs } from '@/core/glass'
 import { DEFAULT_GLASS_LEVEL, selectGlassLevel, useGlassStore } from '@/lib/glass-store'
+import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
 describe('glass levels', () => {
   it('lists every level from strongest to weakest', () => {
@@ -58,5 +59,19 @@ describe('glass store', () => {
     useGlassStore.getState().setLevel('full')
 
     expect(useGlassStore.getState().isFallback).toBe(false)
+  })
+
+  it('moves a stored level from the old key once', async () => {
+    const stored = JSON.stringify({ state: { level: 'off' }, version: 0 })
+
+    window.localStorage.clear()
+    window.localStorage.setItem(LEGACY_STORAGE_KEYS.glassLevel, stored)
+    vi.resetModules()
+
+    const fresh = await import('@/lib/glass-store')
+
+    expect(window.localStorage.getItem(STORAGE_KEYS.glassLevel)).toBe(stored)
+    expect(window.localStorage.getItem(LEGACY_STORAGE_KEYS.glassLevel)).toBeNull()
+    expect(fresh.useGlassStore.getState().level).toBe('off')
   })
 })
