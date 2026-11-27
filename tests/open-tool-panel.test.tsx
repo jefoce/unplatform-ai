@@ -22,6 +22,7 @@ describe('openToolPanel', () => {
 
     openToolPanel({
       itemId: video.id,
+      kind: video.recordKind,
       recordId: video.recordId,
       versionId: null,
       tool: 'smooth_motion',

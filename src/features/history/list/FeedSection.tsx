@@ -110,7 +110,32 @@ function feedItems(items: HistoryItem[], isSavedOnly: boolean): HistoryItem[] {
   return items.filter(isSavedItem)
 }
 
-/** One history feed shell for the video and image workspaces. */
+/**
+ * Opens the record viewer when the tile can open.
+ */
+function openFeedItem(item: HistoryItem, placeholderSrc: string): void {
+  if (!canOpenItem(item)) {
+    return
+  }
+
+  useHistoryViewerStore.getState().openRecord({
+    id: item.id,
+    kind: item.recordKind,
+    placeholderSrc,
+  })
+}
+
+/**
+ * True when the viewer selection belongs to this feed
+ * or no feed has claimed it yet.
+ */
+function ownsViewer(selectedKind: RecordKind | null, feedKind: RecordKind): boolean {
+  return isNil(selectedKind) || selectedKind === feedKind
+}
+
+/**
+ * One history feed shell for the video and image workspaces.
+ */
 export function FeedSection(props: FeedSectionProps) {
   const { items, view, zoom, filters, hasMore, loadMore, isSavedOnly = false } = props
   const isOverlay = props.toolbarPlacement === 'overlay'
@@ -122,10 +147,6 @@ export function FeedSection(props: FeedSectionProps) {
 
   const selectedId = useHistoryViewerStore((state) => {
     return state.selectedId
-  })
-
-  const open = useHistoryViewerStore((state) => {
-    return state.open
   })
 
   const isViewerOpen = !isNil(selectedId)
@@ -152,15 +173,12 @@ export function FeedSection(props: FeedSectionProps) {
     return map(viewItems, 'id')
   }, [viewItems])
 
+  const selectedKind = useHistoryViewerStore((state) => {
+    return state.selectedKind
+  })
+
+  const isViewerOwner = ownsViewer(selectedKind, props.emptyKind)
   const paddingClass = isSelecting ? props.padding.selecting : props.padding.base
-
-  const handleOpen = (item: HistoryItem, placeholderSrc: string) => {
-    if (!canOpenItem(item)) {
-      return
-    }
-
-    open(item.id, placeholderSrc)
-  }
 
   return (
     <section id={props.sectionId} className={SECTION_CLASSES} data-landmark="feed-section">
@@ -182,7 +200,7 @@ export function FeedSection(props: FeedSectionProps) {
           zoom={zoom}
           emptyKind={props.emptyKind}
           hasList={props.hasList === true}
-          onOpen={handleOpen}
+          onOpen={openFeedItem}
           onRetry={props.onRetry}
           onNearEnd={loadMore}
         />
@@ -194,14 +212,16 @@ export function FeedSection(props: FeedSectionProps) {
         </div>
       )}
       <SelectionBar items={items} />
-      <HistoryModal
-        item={selected ?? null}
-        viewOrder={viewOrder}
-        hasMore={hasMore}
-        isLoadingMore={props.isLoadingMore}
-        onLoadMore={loadMore}
-        toolbar={props.viewerToolbar}
-      />
+      {isViewerOwner && (
+        <HistoryModal
+          item={selected ?? null}
+          viewOrder={viewOrder}
+          hasMore={hasMore}
+          isLoadingMore={props.isLoadingMore}
+          onLoadMore={loadMore}
+          toolbar={props.viewerToolbar}
+        />
+      )}
     </section>
   )
 }
