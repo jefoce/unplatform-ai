@@ -664,7 +664,7 @@ async function main() {
       })
 
       if (entries.length === 0) {
-        continue
+        throw new Error(`No case runs at width ${String(width)}`)
       }
 
       const shards = planShards({ entries, shardCount, durations: timingsByFile(timings, width) })
@@ -706,7 +706,7 @@ async function main() {
     })
 
     if (entries.length === 0) {
-      continue
+      throw new Error(`No case runs at width ${String(width)}`)
     }
 
     const shards = planShards({ entries, shardCount, durations: timingsByFile(timings, width) })

@@ -7,6 +7,49 @@ import { stopChild } from './e2e/lib/stop-child.mjs'
 
 const WORKFLOW = '.github/workflows/checks.yml'
 const SERVER = 'tests/e2e/lib/server.mjs'
+const CASE_DIR = 'tests/e2e/cases'
+const DEFAULT_CASE_WIDTHS = [1440]
+
+/**
+ * Widths the case files declare, with the run.mjs default for a file that omits them.
+ */
+function caseWidths(): number[] {
+  const widths = new Set<number>()
+
+  for (const name of fs.readdirSync(CASE_DIR)) {
+    if (!name.endsWith('.mjs')) {
+      continue
+    }
+
+    const source = fs.readFileSync(`${CASE_DIR}/${name}`, 'utf8')
+    const match = /^export const widths = \[([^\]]*)\]/m.exec(source)
+
+    const declared =
+      match === null
+        ? DEFAULT_CASE_WIDTHS
+        : (match[1] ?? '').split(',').map((part) => {
+            return Number(part.trim())
+          })
+
+    for (const width of declared) {
+      widths.add(width)
+    }
+  }
+
+  return [...widths]
+}
+
+function matrixWidths(job: string): number[] {
+  const match = /width: \[([^\]]*)\]/.exec(job)
+
+  if (match === null) {
+    throw new Error('No width matrix in the e2e job')
+  }
+
+  return (match[1] ?? '').split(',').map((part) => {
+    return Number(part.trim())
+  })
+}
 
 function jobBlock(name: string): string {
   const lines = fs.readFileSync(WORKFLOW, 'utf8').split('\n')
@@ -58,8 +101,15 @@ describe('linux e2e shards', () => {
     expect(job).toContain('name: e2e (${{ matrix.width }})')
   })
 
-  it('runs all four widths without fail-fast', () => {
-    expect(job).toContain('width: [1280, 1440, 1728, 2560]')
+  it('runs every matrix width that has a case without fail-fast', () => {
+    expect(matrixWidths(job)).toEqual([1440, 2560])
+
+    const available = new Set(caseWidths())
+
+    for (const width of matrixWidths(job)) {
+      expect(available.has(width), `no case runs at ${String(width)}`).toBe(true)
+    }
+
     expect(job).toContain('fail-fast: false')
   })
 
@@ -79,10 +129,8 @@ describe('linux e2e shards', () => {
     expect(upload).toContain('${{ runner.temp }}/e2e-${{ matrix.width }}.log')
   })
 
-  it('documents the four shard names', () => {
-    expect(docs).toContain('e2e (1280)')
+  it('documents the two shard names', () => {
     expect(docs).toContain('e2e (1440)')
-    expect(docs).toContain('e2e (1728)')
     expect(docs).toContain('e2e (2560)')
     expect(docs).toContain('e2e-<width>')
   })
