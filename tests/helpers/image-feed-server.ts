@@ -137,6 +137,10 @@ async function handleFetch(server: ImageFeedServer, input: RequestInfo | URL, in
     return jsonResponse({})
   }
 
+  if (method === 'GET' && url.startsWith('/api/models/builtin')) {
+    return jsonResponse([])
+  }
+
   if (method === 'PATCH') {
     server.patchBodies.push(patchBodyFavorite(init))
 
