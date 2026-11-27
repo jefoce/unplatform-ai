@@ -22,12 +22,14 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-  primary: `${ACCENT_BUTTON_CLASSES} disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-40`,
-  secondary: 'bg-surface-2 text-fg hover:bg-hover-strong',
-  ghost: 'bg-transparent text-fg hover:bg-hover',
-  outline: 'border border-line-strong bg-transparent text-fg hover:bg-hover',
-  soft: 'bg-hover text-fg-2 hover:bg-hover-strong hover:text-fg',
-  danger: 'border border-danger/40 bg-transparent text-danger hover:bg-danger/10',
+  primary: `${ACCENT_BUTTON_CLASSES} focus-visible:bg-hover-strong disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-40`,
+  secondary: 'bg-surface-2 text-fg hover:bg-hover-strong focus-visible:bg-hover-strong',
+  ghost: 'bg-transparent text-fg hover:bg-hover focus-visible:bg-hover-strong',
+  outline:
+    'border border-line-strong bg-transparent text-fg hover:bg-hover focus-visible:bg-hover-strong',
+  soft: 'bg-hover text-fg-2 hover:bg-hover-strong hover:text-fg focus-visible:bg-hover-strong',
+  danger:
+    'border border-danger/40 bg-transparent text-danger hover:bg-danger/10 focus-visible:bg-hover-strong',
 } satisfies Record<ButtonVariant, string>
 
 const SIZES = {
