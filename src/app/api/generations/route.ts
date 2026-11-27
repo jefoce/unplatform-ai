@@ -2,15 +2,16 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE, MAX_IDS } from '@/core/constants'
-import { applyFilters, countActive, paginate, sortRecords } from '@/core/feed/history-filters'
+import { countActive, paginate, sortRecords } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
-import { AUDIO_FILTERS, HISTORY_MODES, STATUS_FILTERS } from '@/core/types'
+import { AUDIO_FILTERS, HISTORY_MODES, type HistoryFilters, STATUS_FILTERS } from '@/core/types'
 import { buildInputSchema } from '@/core/validation/video'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
-import { listGenerations } from '@/server/repos/generations'
+import { generationWriteCount, listGenerations } from '@/server/repos/generations'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { secretsReady } from '@/server/secrets'
 import { createGeneration } from '@/server/services/create-generation'
+import { sortedHistory } from '@/server/services/history-sort-cache'
 import { findVideoPresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
       return zodError(query.error)
     }
 
+    const revision = generationWriteCount()
     const records = await listGenerations()
 
     const ids = (query.data.ids ?? '')
@@ -78,20 +80,24 @@ export async function GET(request: Request) {
       isEdited = true
     }
 
-    const filtered = sortRecords(
-      applyFilters(records, {
-        q: query.data.q,
-        model: query.data.model,
-        favorite: hasFavoriteValue,
-        edited: isEdited,
-        status: query.data.status,
-        tab: query.data.tab,
-        mode: query.data.mode,
-        resolution: query.data.resolution,
-        aspect: query.data.aspect,
-        audio: query.data.audio,
-      }),
-    )
+    const filters: HistoryFilters = {
+      q: query.data.q,
+      model: query.data.model,
+      favorite: hasFavoriteValue,
+      edited: isEdited,
+      status: query.data.status,
+      tab: query.data.tab,
+      mode: query.data.mode,
+      resolution: query.data.resolution,
+      aspect: query.data.aspect,
+      audio: query.data.audio,
+    }
+
+    const filtered = sortedHistory({
+      records,
+      revision,
+      filters,
+    })
 
     const page = paginate({
       records: filtered,

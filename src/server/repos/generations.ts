@@ -22,9 +22,18 @@ const store = jsonDirStore<GenerationRecord>({
   schema: GenerationRecordSchema,
 })
 
-/** Notifies on every generation index write. */
+/**
+ * Notifies on every generation index write.
+ */
 export function onGenerationChange(listener: (change: JsonDirChange) => void): () => void {
   return store.onChange(listener)
+}
+
+/**
+ * Bumps on every generation index write.
+ */
+export function generationWriteCount(): number {
+  return store.revision()
 }
 
 /** Reads every record once, reloading when the downloads directory changes. */
