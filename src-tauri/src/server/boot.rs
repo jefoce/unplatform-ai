@@ -644,7 +644,7 @@ fn stage_runtime(
     }
     match fs::rename(&staging, runtime) {
         Ok(()) => sync_dir(root),
-        Err(_) if runtime.join("server.js").exists() => {
+        Err(_) if is_current(runtime, build_id) => {
             let _ = fs::remove_dir_all(&staging);
         }
         Err(error) => {
@@ -980,8 +980,8 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 #[cfg(test)]
 mod tests {
     use super::{
-        clamp_bounds, env_name_allowed, extract_failure, ffmpeg_sidecar, free_port, is_ours,
-        next_port, session_url, sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
+        clamp_bounds, env_name_allowed, extract_failure, ffmpeg_sidecar, free_port, is_current,
+        is_ours, next_port, session_url, sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
@@ -1358,6 +1358,22 @@ mod tests {
             "second"
         );
         assert_eq!(fs::read(runtime.join("server.js")).unwrap(), b"new");
+        remove_root(&root);
+    }
+
+    #[test]
+    fn a_matching_server_js_needs_the_build_stamp() {
+        let root = unique_root();
+        let runtime = root.join("runtime/0.4.0");
+        fs::create_dir_all(&runtime).unwrap();
+        fs::write(runtime.join("server.js"), b"server").unwrap();
+
+        // A lone server.js is a half copy, not a match.
+        assert!(!is_current(&runtime, "same"));
+
+        fs::write(runtime.join(".upai-build"), "same").unwrap();
+        assert!(is_current(&runtime, "same"));
+        assert!(!is_current(&runtime, "other"));
         remove_root(&root);
     }
 
