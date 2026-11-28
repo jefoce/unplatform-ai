@@ -1,5 +1,7 @@
 'use client'
 
+import { Inbox } from 'lucide-react'
+
 import {
   JOB_CATEGORIES,
   JOB_GROUPS,
@@ -32,6 +34,19 @@ interface JobsPopoverProps {
  */
 export function JobsPopover(props: JobsPopoverProps) {
   const { entries } = props
+
+  if (entries.length === 0) {
+    return (
+      <div
+        data-jobs-popover=""
+        data-jobs-empty=""
+        className="flex w-full flex-col items-center justify-center gap-2 py-6 text-center"
+      >
+        <Inbox size={20} className="text-fg-3" aria-hidden />
+        <p className="text-sm text-fg-2">Nothing running</p>
+      </div>
+    )
+  }
 
   return (
     <div data-jobs-popover="" className="max-h-[70vh] w-full space-y-3 overflow-y-auto">

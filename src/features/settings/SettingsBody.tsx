@@ -11,6 +11,7 @@ import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 
 import { CustomEndpointSection } from './CustomEndpointSection'
+import { EngineSection } from './EngineSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
@@ -119,6 +120,8 @@ export function SettingsBody(props: SettingsBodyProps) {
       })}
 
       <StorageSection sectionRef={sectionRefs.storage} />
+
+      <EngineSection sectionRef={sectionRefs.engine} />
 
       {appSection}
     </>
