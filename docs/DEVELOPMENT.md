@@ -240,15 +240,15 @@ Rejected candidates:
 
 | Variable                    | Purpose                                                                                                                                |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENROUTER_API_KEY` | Required for real generation. Dev and browser server only. |
-| `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only. |
+| `OPENROUTER_API_KEY`        | Required for real generation. Dev and browser server only.                                                                             |
+| `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only.                                                               |
 | `OPENROUTER_MOCK`           | `1` turns on the mock provider                                                                                                         |
 | `CUSTOM_ENDPOINT_MOCK`      | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network                                          |
 | `STORAGE_ROOT`              | Data folder, default `~/.unplatform-ai`                                                                                                |
-| `R2_ACCOUNT_ID` | Cloudflare account ID. Dev and browser server only. |
-| `R2_ACCESS_KEY_ID` | R2 token access key. Dev and browser server only. |
-| `R2_SECRET_ACCESS_KEY` | R2 token secret. Dev and browser server only. |
-| `R2_BUCKET` | Bucket name. Dev and browser server only. |
+| `R2_ACCOUNT_ID`             | Cloudflare account ID. Dev and browser server only.                                                                                    |
+| `R2_ACCESS_KEY_ID`          | R2 token access key. Dev and browser server only.                                                                                      |
+| `R2_SECRET_ACCESS_KEY`      | R2 token secret. Dev and browser server only.                                                                                          |
+| `R2_BUCKET`                 | Bucket name. Dev and browser server only.                                                                                              |
 | `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
 | `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
 | `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
@@ -274,9 +274,9 @@ Rejected candidates:
 | `E2E`                       | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs                                                       |
 | `E2E_FAST`                  | `1` uses the fast timings. The harness sets it by default, and they apply only with `OPENROUTER_MOCK` and `E2E`                        |
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
-| `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                    |
-| `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                         |
-| `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                      |
+| `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                     |
+| `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                          |
+| `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                     |
 | `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
 | `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
@@ -649,18 +649,102 @@ When an Apple Developer ID is available:
 
 ## 20. Demo mode
 
-Set `DEMO=1` for the server and `NEXT_PUBLIC_DEMO=1` for the client to run the app on fixtures. No provider key is read and no outbound call is made.
+Demo mode replays a recording. The server reads `DEMO_FIXTURES`, validates it at boot, and serves the files it names. No provider key is read, no keychain call runs, and no request leaves the machine.
 
 ```bash
-DEMO=1 NEXT_PUBLIC_DEMO=1 pnpm dev
+STORAGE_ROOT=<demo>/fixtures/storage \
+DEMO_FIXTURES=<demo>/fixtures/fixtures.json \
+OPENROUTER_MOCK=1 CUSTOM_ENDPOINT_MOCK=1 \
+UPSCALE_MOCK=1 MATTING_MOCK=1 SEGMENT_MOCK=1 SMOOTH_MOTION_MOCK=1 VIDEO_TOOL_MOCK=1 \
+FFMPEG_PATH=<VideoGen>/src-tauri/binaries/unplatform-ai-ffmpeg-aarch64-apple-darwin \
+pnpm dev
 ```
 
-The model picker shows one ComfyUI row, `ComfyUI Demo`, with one video model and one image model. The fixtures live in `DEMO_FIXTURES` (`src/core/schemas/demo-fixtures.ts`) and their media in `src/server/demo/fixtures`. A generation stores the fixture media and serves it through the normal `/api/media` URLs. Tool runs use the mock engines, so no ONNX model pack loads.
+`DEMO_FIXTURES` is the only demo switch. `isDemoMode()` is true when it names a file that parses with the schema, and false on the desktop sidecar. `DEMO=1` and `NEXT_PUBLIC_DEMO` no longer exist. Without `APP_TOKEN` the server prints the session URL and uses `DEMO_SESSION_TOKEN` when set.
 
-The server turns demo mode into the mock providers and the fast timings. The secret load is skipped, so a key already in the keychain or the environment stays unused.
+### The fixtures file
 
-```bash
-node scripts/demo-smoke.mjs
+The schema is `src/core/schemas/demo-fixtures.ts`. Every output path is relative to `STORAGE_ROOT` and checked at boot: it must exist and must stay inside the root after resolving symlinks. A broken file fails boot and names the zod path.
+
+```json
+{
+  "version": 1,
+  "settings": {
+    "secrets": {
+      "OPENROUTER_API_KEY": "sk-or-v1-****************abcd"
+    }
+  },
+  "generations": [
+    {
+      "kind": "video",
+      "match": { "presetId": "minimax-h3-scale", "prompt": "A paper boat in a puddle" },
+      "output": { "video": "fixtures/boat.mp4", "preview": "fixtures/boat.webp" },
+      "timeline": { "pendingMs": 1200, "runningMs": 9000 }
+    },
+    {
+      "kind": "image",
+      "match": { "fixtureId": "poster-run" },
+      "output": { "images": ["fixtures/poster-1.png", "fixtures/poster-2.png"] },
+      "timeline": { "pendingMs": 400, "runningMs": 6000, "progressSteps": [10, 35, 70, 95] }
+    }
+  ],
+  "tools": [
+    {
+      "tool": "upscale",
+      "kind": "image",
+      "source": { "recordId": "<record-uuid>", "versionId": "<version-uuid>" },
+      "options": { "scale": 2 },
+      "output": "fixtures/upscale.png",
+      "runningMs": 4000
+    },
+    {
+      "tool": "segment",
+      "kind": "image",
+      "source": { "recordId": "<record-uuid>" },
+      "output": "fixtures/segment.png",
+      "mask": "fixtures/mask.png",
+      "runningMs": 0
+    }
+  ],
+  "customEndpoint": {
+    "badge": "DEMO",
+    "title": "ComfyUI Demo",
+    "models": [
+      { "kind": "video", "presetId": "minimax-h3-scale", "title": "Minimax H3" },
+      { "kind": "image", "presetId": "sdxl-image", "title": "SDXL" }
+    ],
+    "runs": []
+  },
+  "uploads": []
+}
 ```
 
-The smoke boots a dev server with `DEMO=1`, blocks every non-loopback `fetch` inside the server, checks the demo row, generates one image, runs one upscale and prints both result paths.
+- `settings.secrets` holds masked placeholders for Settings. The value is stored in memory only, so the key reads as present and masked. Never put a real key here.
+- `generations` matches a request by `fixtureId` or by `presetId` plus `prompt`. The prompt is compared trimmed and case-sensitive. `presetId` matches the full id or the model id after the last dot, so a custom endpoint row matches `custom.demo-comfy.minimax-h3-scale` with `minimax-h3-scale`.
+- `tools` matches a tool record by tool, source (`recordId` and optional `versionId`, or `uploadId`) and the optional `options` subset. `mask` is the PNG the Segment tool returns under `SEGMENT_MOCK`.
+- `customEndpoint` seeds exactly one ready ComfyUI row. `models` lists the row's models, `badge` and `title` label it. A run uses the same match shape as `generations`.
+- `uploads` is optional.
+
+An unmatched generation or tool keeps the current mock output, so a missing fixture is obvious on screen. Matched output is copied into the record, never referenced in place.
+
+**Honesty rule:** fixtures point only at real model outputs. No color bars, no test patterns, no synthetic clips. The demo shows what the model produced.
+
+### Data hooks
+
+The UI exposes stable `data-demo-*` attributes. Values are ids, never positions.
+
+| Hook                      | Value                 | Where                              |
+| ------------------------- | --------------------- | ---------------------------------- |
+| `data-demo-model-trigger` | `video` or `image`    | both picker triggers               |
+| `data-demo-model`         | the model id          | every picker row                   |
+| `data-demo-workspace`     | `video` or `image`    | the tab switch buttons             |
+| `data-demo-image-count`   | the current count     | the stepper                        |
+| `data-demo-generate`      | `video` or `image`    | both Generate buttons              |
+| `data-demo-tool`          | the tool id           | mask editor and tools menu entries |
+| `data-demo-apply`         | `mask` or `clean-up`  | the editors' Apply buttons         |
+| `data-demo-record`        | the record or item id | every history card                 |
+| `data-demo-jobs`          |                       | the jobs button                    |
+
+### CSP
+
+The dev server's content security policy allows `script-src 'unsafe-eval'` because React dev needs eval. Demo mode runs on `pnpm dev`, so that line stays. Do not loosen the CSP for a production build.
