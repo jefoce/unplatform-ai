@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
 import { DEFAULT_MODEL_ID_BY_ROLE, defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { type MattingRunRequest } from '@/features/tools/matting-action'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { type UpscaleRunRequest } from '@/features/tools/upscale-action'
@@ -53,12 +52,12 @@ function toUpscaleRequest(item: ImageGridItem, source: ToolAvailabilityEntry): U
     scale: 4,
     modelId: source.modelId,
     source,
-    fromVersionId: item.source.edits?.coverId ?? null,
+    fromVersionId: stageVersionIdOf(item),
   }
 }
 
 function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): MattingRunRequest {
-  return { item, source, edge: 'soft', fromVersionId: item.source.edits?.coverId ?? null }
+  return { item, source, edge: 'soft', fromVersionId: stageVersionIdOf(item) }
 }
 
 /**
@@ -70,11 +69,6 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const upscale = useUpscaleRun(upscaleDownload)
   const matting = useMattingRun(mattingDownload)
   const { mattingSources, upscaleSources } = useToolSources('image')
-
-  // The selection bar owns a card request only until its first mount.
-  useEffect(() => {
-    useHistoryVersionStore.getState().takeToolsRun()
-  }, [])
 
   const upscaleSource = pickToolSource({
     sources: upscaleSources,

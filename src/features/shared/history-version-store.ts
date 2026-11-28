@@ -11,23 +11,11 @@ export interface ViewedVersion {
   versionId: string
 }
 
-interface ToolsRunRequest {
-  recordId: string
-  versionId: string | null
-}
-
-const TOOLS_RUN_WINDOW_MS = 5000
-
 interface HistoryVersionState {
   viewed: ViewedVersion | null
   hovered: ViewedVersion | null
-  toolsRun: ToolsRunRequest | null
-  toolsRunDeadline: number | null
   openVersion: (viewed: ViewedVersion) => void
   previewVersion: (hovered: ViewedVersion | null) => void
-  requestToolsRun: (recordId: string, versionId: string | null) => void
-  startToolsRunWindow: () => void
-  takeToolsRun: (recordId?: string) => ToolsRunRequest | null
   clear: () => void
 }
 
@@ -35,49 +23,18 @@ interface HistoryVersionState {
  * Version shown in the history viewer stage.
  * Not persisted.
  */
-export const useHistoryVersionStore = create<HistoryVersionState>((set, get) => {
+export const useHistoryVersionStore = create<HistoryVersionState>((set) => {
   return {
     viewed: null,
     hovered: null,
-    toolsRun: null,
-    toolsRunDeadline: null,
     openVersion: (viewed) => {
       set({ viewed, hovered: null })
     },
     previewVersion: (hovered) => {
       set({ hovered })
     },
-    requestToolsRun: (recordId, versionId) => {
-      set({ toolsRun: { recordId, versionId }, toolsRunDeadline: null })
-    },
-    startToolsRunWindow: () => {
-      if (isNil(get().toolsRun)) {
-        return
-      }
-
-      set({ toolsRunDeadline: Date.now() + TOOLS_RUN_WINDOW_MS })
-    },
-    takeToolsRun: (recordId) => {
-      const { toolsRun, toolsRunDeadline } = get()
-
-      if (isNil(toolsRun)) {
-        return null
-      }
-
-      if (!isNil(recordId) && toolsRun.recordId !== recordId) {
-        return null
-      }
-
-      set({ toolsRun: null, toolsRunDeadline: null })
-
-      if (!isNil(toolsRunDeadline) && Date.now() > toolsRunDeadline) {
-        return null
-      }
-
-      return toolsRun
-    },
     clear: () => {
-      set({ viewed: null, hovered: null, toolsRun: null, toolsRunDeadline: null })
+      set({ viewed: null, hovered: null })
     },
   }
 })
@@ -96,9 +53,10 @@ export function viewedVersionIdOf(recordId: string, viewed: ViewedVersion | null
 /**
  * Version a tool runs on: the viewed one when it belongs to the item, else the cover.
  */
-export function stageVersionIdOf(item: HistoryItem): string | null {
-  const { viewed } = useHistoryVersionStore.getState()
-
+export function stageVersionIdOf(
+  item: HistoryItem,
+  viewed: ViewedVersion | null = useHistoryVersionStore.getState().viewed,
+): string | null {
   return viewedVersionIdOf(item.recordId, viewed) ?? recordCoverVersion(item)
 }
 

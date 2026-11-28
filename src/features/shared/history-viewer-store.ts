@@ -5,8 +5,6 @@ import { create } from 'zustand'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { clearViewerZooms } from '@/ui/zoom-store'
 
-import { useHistoryVersionStore } from './history-version-store'
-
 interface OpenHistoryViewerParams {
   id: string
   kind: RecordKind
@@ -33,13 +31,11 @@ export const useHistoryViewerStore = create<HistoryViewerState>((set) => {
     selectedKind: null,
     placeholderSrc: null,
     open: (id, placeholderSrc) => {
-      useHistoryVersionStore.getState().startToolsRunWindow()
       set({ selectedId: id, selectedKind: null, placeholderSrc: placeholderSrc ?? null })
     },
     openRecord: (params) => {
       const { id, kind, placeholderSrc } = params
 
-      useHistoryVersionStore.getState().startToolsRunWindow()
       set({ selectedId: id, selectedKind: kind, placeholderSrc: placeholderSrc ?? null })
     },
     close: () => {

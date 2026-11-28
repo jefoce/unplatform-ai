@@ -4,12 +4,8 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
-import {
-  useHistoryVersionStore,
-  type ViewedVersion,
-  viewedVersionIdOf,
-} from '@/features/shared/history-version-store'
-import { type HistoryItem, isImageItem, recordCoverVersion } from '@/lib/feed/output-items'
+import { stageVersionIdOf } from '@/features/shared/history-version-store'
+import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { openMaskEditorForImage } from './mask/open-mask-editor-for-image'
@@ -29,16 +25,6 @@ export interface ToolModeState {
 }
 
 /**
- * Viewed version first, then the cover. Clean up and Mask share it.
- */
-export function toolTargetVersionIdOf(
-  item: HistoryItem,
-  viewed: ViewedVersion | null,
-): string | null {
-  return viewedVersionIdOf(item.recordId, viewed) ?? recordCoverVersion(item)
-}
-
-/**
  * Popover state that also follows one-shot panel requests from card menus.
  */
 export function useToolMode(params: UseToolModeParams): ToolModeState {
@@ -54,7 +40,6 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
 
   const reset = () => {
     useToolPanelRequestStore.getState().take(item.recordId)
-    useHistoryVersionStore.getState().takeToolsRun(item.recordId)
     setUserMode(TOOLS_MENU)
   }
 
@@ -75,10 +60,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     handleClose()
 
     if (isImageItem(item)) {
-      openMaskEditorForImage(
-        item,
-        toolTargetVersionIdOf(item, useHistoryVersionStore.getState().viewed),
-      )
+      openMaskEditorForImage(item, stageVersionIdOf(item))
     }
   }
 
@@ -88,7 +70,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     }
 
     handleClose()
-    openCleanUpEditor(item, toolTargetVersionIdOf(item, useHistoryVersionStore.getState().viewed))
+    openCleanUpEditor(item, stageVersionIdOf(item))
   }
 
   const handleSelectTool = (tool: ToolKind) => {

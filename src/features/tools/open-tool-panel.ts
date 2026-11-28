@@ -27,7 +27,6 @@ export function openToolPanel(params: OpenToolPanelParams): void {
     versions.openVersion({ recordId, versionId })
   }
 
-  versions.requestToolsRun(recordId, versionId)
   useHistoryViewerStore.getState().openRecord({ id: itemId, kind })
 
   // The viewer dialog takes focus on open. Deliver the request after that
