@@ -22,8 +22,11 @@ async function imageRoundedRect(driver) {
     const dialog = document.querySelector('[role="dialog"]')
     const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
     if (image === undefined) return null
-    const box = image.parentElement?.parentElement
-    if (box === undefined || box === null) return null
+    let box = image.parentElement
+    while (box !== null && Number.parseFloat(getComputedStyle(box).borderRadius) === 0) {
+      box = box.parentElement
+    }
+    if (box === null) return null
     const imageRect = image.getBoundingClientRect()
     const boxRect = box.getBoundingClientRect()
     return {
@@ -131,9 +134,9 @@ async function zoomedContent(driver) {
     const dialog = document.querySelector('[role="dialog"]')
     const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
     if (image === undefined) return null
-    const content = image.parentElement?.parentElement?.parentElement
-    if (content === undefined || content === null) return null
-    const layer = content.parentElement
+    const content = image.closest('[data-zoom-content]')
+    if (content === null) return null
+    const layer = content.closest('[data-zoom-layer]')
     if (layer === null) return null
     const rect = layer.getBoundingClientRect()
     return {
@@ -200,7 +203,7 @@ async function zoomedPan(context) {
     `(() => {
       const dialog = document.querySelector('[role="dialog"]')
       const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-      const content = image?.parentElement?.parentElement?.parentElement
+      const content = image?.closest('[data-zoom-content]')
       const match = /scale\\(([\\d.]+)\\)/.exec(content?.style.transform ?? '')
       return match !== null && Number(match[1]) > 7
     })()`,
@@ -230,7 +233,7 @@ async function zoomedPan(context) {
     `(() => {
       const dialog = document.querySelector('[role="dialog"]')
       const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-      return image?.parentElement?.parentElement?.parentElement?.style.transform !== ${JSON.stringify(before.transform)}
+      return image?.closest('[data-zoom-content]')?.style.transform !== ${JSON.stringify(before.transform)}
     })()`,
     5_000,
     'the panned transform',
@@ -353,14 +356,14 @@ async function previewThumbFirstPaint(context) {
     'the viewer image',
   )
 
-  const hasThumbAfter = await driver.evaluate(`(() => {
+  const hasPreview = await driver.evaluate(`(() => {
     const stage = document.querySelector('[role="dialog"] [style*="aspect-ratio"]')
     if (stage === null) return false
-    return [...stage.querySelectorAll('img')].some((img) => (img.getAttribute('src') ?? '').includes('/api/thumbs'))
+    return [...stage.querySelectorAll('img')].some((img) => img.getAttribute('aria-hidden') === 'true' && (img.getAttribute('src') ?? '').includes('/api/thumbs'))
   })()`)
 
-  if (hasThumbAfter) {
-    throw new Error('Viewer kept the thumbnail after the full image loaded')
+  if (hasPreview) {
+    throw new Error('Viewer kept the low-res preview after the stage thumb loaded')
   }
 
   await closeViewer(driver)
@@ -386,7 +389,7 @@ async function zoomClipCorner(context) {
   const center = await driver.evaluate(`(() => {
     const dialog = document.querySelector('[role="dialog"]')
     const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-    const layer = image?.parentElement?.parentElement?.parentElement?.parentElement
+    const layer = image?.closest('[data-zoom-layer]')
     if (layer === undefined || layer === null) return null
     const rect = layer.getBoundingClientRect()
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
@@ -400,7 +403,7 @@ async function zoomClipCorner(context) {
   await driver.evaluate(`(() => {
     const dialog = document.querySelector('[role="dialog"]')
     const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-    const layer = image.parentElement.parentElement.parentElement.parentElement
+    const layer = image.closest('[data-zoom-layer]')
     const rect = layer.getBoundingClientRect()
     layer.dispatchEvent(
       new WheelEvent('wheel', {
@@ -418,7 +421,7 @@ async function zoomClipCorner(context) {
     `(() => {
       const dialog = document.querySelector('[role="dialog"]')
       const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-      const content = image?.parentElement?.parentElement?.parentElement
+      const content = image?.closest('[data-zoom-content]')
       const match = /scale\\(([\\d.]+)\\)/.exec(content?.style.transform ?? '')
       return match !== null && Math.abs(Number(match[1]) - 2.58) < 0.02
     })()`,
@@ -430,7 +433,7 @@ async function zoomClipCorner(context) {
     return driver.evaluate(`(() => {
       const dialog = document.querySelector('[role="dialog"]')
       const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-      const layer = image?.parentElement?.parentElement?.parentElement?.parentElement
+      const layer = image?.closest('[data-zoom-layer]')
       if (layer === undefined || layer === null) return null
       const rect = layer.getBoundingClientRect()
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
@@ -441,11 +444,11 @@ async function zoomClipCorner(context) {
     return driver.evaluate(`(() => {
       const dialog = document.querySelector('[role="dialog"]')
       const image = [...dialog.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
-      const layer = image?.parentElement?.parentElement?.parentElement?.parentElement
+      const layer = image?.closest('[data-zoom-layer]')
       if (image === undefined || layer === undefined || layer === null) return null
       const imageRect = image.getBoundingClientRect()
       const layerRect = layer.getBoundingClientRect()
-      const transform = image.parentElement?.parentElement?.parentElement?.style.transform ?? ''
+      const transform = image.closest('[data-zoom-content]')?.style.transform ?? ''
       return {
         dx: Math.abs(imageRect.left - layerRect.left),
         dy: Math.abs(imageRect.bottom - layerRect.bottom),
