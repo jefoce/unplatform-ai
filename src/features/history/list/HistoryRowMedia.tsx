@@ -5,14 +5,17 @@ import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
+import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
 
+import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { CardVignette } from './CardVignette'
 import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
+import { rowVersionMedia } from './HistoryRowVersion'
 import { TILE_RADIUS } from './tile-radius'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
@@ -29,7 +32,7 @@ interface HistoryRowMediaProps {
 
 /**
  * 16:9 media box left of the list row details.
- * Measures its height so the version strip can cap to it.
+ * Plays the viewed version when one is selected.
  */
 export function HistoryRowMedia(props: HistoryRowMediaProps) {
   const { item, isCompleted, isSelected, isSelecting, onMediaHeight } = props
@@ -39,11 +42,25 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     return state.zoom
   })
 
+  const { stack } = useEditStack(record.id)
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
+  const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)
   const mediaRef = useRef<HTMLDivElement>(null)
   const mediaWidth = useMediaWidth(mediaRef)
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
-  const poster = posterForWidth({ record, mediaWidth, devicePixelRatio })
+  const fallbackPoster = posterForWidth({ record, mediaWidth, devicePixelRatio })
+
+  const media = rowVersionMedia({
+    recordId: record.id,
+    version: viewedVersion,
+    fallbackSrc: item.mediaSrc,
+    fallbackPoster,
+  })
 
   const shouldShowCard = isCompleted && !isSelecting
 
@@ -88,8 +105,8 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       {isCompleted && (
         <LazyVideo
           id={item.id}
-          src={item.mediaSrc}
-          poster={poster}
+          src={media.src}
+          poster={media.poster}
           posterFit="cover"
           videoFit="contain"
           interactive={!isSelecting}

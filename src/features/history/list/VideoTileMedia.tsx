@@ -66,7 +66,6 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
       poster={poster}
       posterFit="cover"
       videoFit="cover"
-      hoverPlay
       className={cn('size-full', radius)}
     />
   )
