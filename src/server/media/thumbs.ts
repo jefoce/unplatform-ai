@@ -7,11 +7,9 @@ import path from 'node:path'
 import { isNil, sortBy, sumBy } from 'lodash-es'
 
 import {
-  POSTER_WIDTHS,
   THUMB_ENCODER_VERSION,
   THUMB_TOUCH_MS,
   THUMB_UNUSED_DAYS,
-  THUMB_WIDTH,
   THUMBS_MAX_BYTES,
   THUMBS_TARGET_BYTES,
 } from '@/core/constants'
@@ -23,6 +21,7 @@ import { isOwnedName, removeOwnedFile } from '../fs/json-file'
 import { THUMBS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { posterFrameFor } from './poster-cache'
+import { posterWidthFor } from './poster-width'
 import { encodeWebpUnderCap } from './webp-cap'
 
 export class ThumbUnavailableError extends HttpError {
@@ -53,31 +52,12 @@ export interface ThumbResult {
 
 // FIFO, so visible-first ordering is not implemented. Requests run in arrival order.
 const MAX_CONCURRENT = 2
-const MAX_WIDTH = Math.max(...POSTER_WIDTHS)
 // The route waits this long for a coalesced render, then answers 503 so the client retries.
 const THUMB_WAIT_MS = 10_000
 const limiter = createLimiter('thumbQueue', MAX_CONCURRENT)
 const inFlight = new Map<string, Promise<ThumbResult>>()
 
 type TimerId = ReturnType<typeof setTimeout>
-
-/**
- * Nearest POSTER_WIDTHS entry at or above the requested width.
- * Clients then share six cached widths instead of arbitrary ones.
- */
-export function posterWidthFor(widthPx: number): number {
-  let value = Math.round(widthPx)
-
-  if (!Number.isFinite(value) || value <= 0) {
-    value = THUMB_WIDTH
-  }
-
-  const matched = POSTER_WIDTHS.find((width) => {
-    return width >= value
-  })
-
-  return matched ?? MAX_WIDTH
-}
 
 interface ThumbCacheKeyParams {
   ref: string

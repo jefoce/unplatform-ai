@@ -7,7 +7,8 @@ import { resolveMediaRef } from '@/server/fs/media-ref'
 import { streamFile } from '@/server/fs/range-response'
 import { errorResponse, jsonError, jsonResponse, type PathRouteContext } from '@/server/http'
 import { getBlurredThumbnail } from '@/server/media/blur-thumb'
-import { getThumbnail, posterWidthFor, ThumbPendingError } from '@/server/media/thumbs'
+import { posterWidthFor } from '@/server/media/poster-width'
+import { getThumbnail, ThumbPendingError } from '@/server/media/thumbs'
 import { assertLocalRequest } from '@/server/request-guard'
 
 export async function GET(request: Request, { params }: PathRouteContext) {
