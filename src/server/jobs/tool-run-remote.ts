@@ -93,7 +93,6 @@ async function submitJob(params: ToolJobParams): Promise<string> {
           masks,
           tool_options: record.toolOptions,
         }),
-        signal,
       },
       timeoutMs: FETCH_TIMEOUTS.submit,
     })
@@ -183,6 +182,13 @@ async function runJob(params: ToolJobParams): Promise<void> {
     await updateTool(record.id, (current) => {
       return { ...current, sessionId: jobId }
     })
+  }
+
+  if (signal.aborted) {
+    await cancelRun(record.id, endpoint)
+    await setStatus({ id: record.id, status: 'cancelled' })
+
+    return
   }
 
   const job = await waitForJob({ endpoint, jobId, signal })
