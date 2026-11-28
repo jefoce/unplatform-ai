@@ -62,4 +62,9 @@ export const mockMattingExecutor: MattingExecutor = {
   async runMask(input: PixelBuffer): Promise<MattingMask> {
     return mockMask(input)
   },
+  async runMaskBatch(inputs: PixelBuffer[]): Promise<MattingMask[]> {
+    return inputs.map((input) => {
+      return mockMask(input)
+    })
+  },
 }

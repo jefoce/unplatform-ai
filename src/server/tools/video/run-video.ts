@@ -5,27 +5,19 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { UPSCALE_TILE_PX } from '@/core/constants'
-import type { ToolRecord } from '@/core/schemas/tool-record'
-import { planTiles, type TilePlan, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
-import {
-  RemoveBackgroundToolInputSchema,
-  type ToolEdgeMode,
-  UpscaleToolInputSchema,
-} from '@/core/tools/tool-inputs'
+import { planTiles, type TilePlan } from '@/core/tools/tiling/tile-plan'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
-import { loadTool, updateTool } from '../../repos/tools'
+import { loadTool } from '../../repos/tools'
 import { failModelMissing, toolRunId } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
 import { resolveToolSource } from '../source'
-import { executorTileSize } from '../upscale/engine'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
-import { createMattingExecutor, createUpscaleExecutor } from './executors'
-import { encodeFrames, extractFrames, probeVideo, removeTempDir, type VideoInfo } from './frames'
+import { encodeFrames } from './encode'
+import { extractFrames, probeVideo, removeTempDir, type VideoInfo } from './frames'
 import { isVideoToolMockMode } from './mock'
 import {
   containerFor,
@@ -35,116 +27,12 @@ import {
   type ToolPlan,
   versionLabel,
 } from './pipeline'
+import { readMode, readPlan, requireAbort, setProgress } from './plan'
+import { runRawMattingVideo } from './raw-video'
 
 export interface RunVideoToolParams {
   id: string
   signal: AbortSignal
-}
-
-function requireAbort(signal: AbortSignal): void {
-  if (signal.aborted) {
-    throw new Error('Tool cancelled')
-  }
-}
-
-async function setProgress(id: string, progress: number): Promise<void> {
-  await updateTool(id, (current) => {
-    if (current.status !== 'running') {
-      return null
-    }
-
-    return { ...current, progress }
-  })
-}
-
-interface ParsedUpscaleInput {
-  scale: UpscaleScale
-  modelId: string | null
-}
-
-interface ParsedMattingInput {
-  edge: ToolEdgeMode
-  modelId: string | null
-}
-
-function parseUpscaleInput(record: ToolRecord): ParsedUpscaleInput {
-  const inputs = UpscaleToolInputSchema.safeParse(record.inputs)
-
-  if (!inputs.success) {
-    throw new HttpError(400, 'Invalid video upscale input')
-  }
-
-  return { scale: inputs.data.scale, modelId: inputs.data.modelId ?? null }
-}
-
-function parseMattingInput(record: ToolRecord): ParsedMattingInput {
-  const inputs = RemoveBackgroundToolInputSchema.safeParse(record.inputs)
-
-  if (!inputs.success) {
-    throw new HttpError(400, 'Invalid video background removal input')
-  }
-
-  return { edge: inputs.data.edge, modelId: inputs.data.modelId ?? null }
-}
-
-function readPlan(record: ToolRecord): ToolPlan {
-  if (record.role === 'upscale_video') {
-    const input = parseUpscaleInput(record)
-
-    return {
-      isUpscale: true,
-      isMatting: false,
-      scale: input.scale,
-      edge: 'soft',
-      modelId: input.modelId,
-    }
-  }
-
-  if (record.role === 'remove_background_video') {
-    const input = parseMattingInput(record)
-
-    return {
-      isUpscale: false,
-      isMatting: true,
-      scale: 2,
-      edge: input.edge,
-      modelId: input.modelId,
-    }
-  }
-
-  throw new HttpError(400, 'Tool is not a video tool')
-}
-
-async function readMode(plan: ToolPlan, isMock: boolean): Promise<FrameMode> {
-  const isMattingMock = isMock && plan.isMatting
-
-  const mode: FrameMode = {
-    isMock: isMock && !isMattingMock,
-    mattingMock: isMattingMock,
-    isUpscale: plan.isUpscale,
-    isMatting: plan.isMatting,
-    scale: plan.scale,
-    edge: plan.edge,
-    tilePlan: null,
-    tileSize: UPSCALE_TILE_PX,
-    upscaleExecutor: null,
-    mattingExecutor: null,
-  }
-
-  if (isMock) {
-    return mode
-  }
-
-  if (plan.isUpscale) {
-    mode.upscaleExecutor = await createUpscaleExecutor(plan.modelId)
-    mode.tileSize = await executorTileSize(mode.upscaleExecutor)
-  }
-
-  if (plan.isMatting) {
-    mode.mattingExecutor = await createMattingExecutor(plan.modelId)
-  }
-
-  return mode
 }
 
 interface TilePlanForParams {
@@ -162,6 +50,66 @@ function tilePlanFor(params: TilePlanForParams): TilePlan {
     scale: plan.scale,
     tileSize: mode.tileSize,
   })
+}
+
+interface RunFramesParams {
+  id: string
+  sourcePath: string
+  meta: VideoInfo
+  plan: ToolPlan
+  mode: FrameMode
+  tempDir: string
+  tempOut: string
+  signal: AbortSignal
+}
+
+async function runFrames(params: RunFramesParams): Promise<string | undefined> {
+  const { id, sourcePath, meta, plan, mode, tempDir, tempOut, signal } = params
+
+  const onProgress = (progress: number) => {
+    return setProgress(id, progress)
+  }
+
+  if (plan.isMatting) {
+    const provider = await runRawMattingVideo({
+      sourcePath,
+      outPath: tempOut,
+      width: meta.width,
+      height: meta.height,
+      fps: meta.fps,
+      audioCodec: meta.audioCodec,
+      mode,
+      totalFrames: Math.max(1, Math.round(meta.durationSec * meta.fps)),
+      signal,
+      onProgress,
+    })
+
+    if (mode.mattingMock) {
+      return undefined
+    }
+
+    return provider ?? undefined
+  }
+
+  const inputDir = path.join(tempDir, 'in')
+  const outputDir = path.join(tempDir, 'out')
+
+  await fs.mkdir(outputDir, { recursive: true })
+
+  const frames = await extractFrames({ sourcePath, outDir: inputDir, signal })
+
+  await processFrames({ frames, outputDir, mode, signal, onProgress })
+
+  await encodeFrames({
+    framesDir: outputDir,
+    fps: meta.fps,
+    sourcePath,
+    outPath: tempOut,
+    audioCodec: meta.audioCodec,
+    signal,
+  })
+
+  return undefined
 }
 
 /**
@@ -198,36 +146,22 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     }
 
     const tempDir = path.join(STORAGE_TMP_DIR, id)
-    const inputDir = path.join(tempDir, 'in')
-    const outputDir = path.join(tempDir, 'out')
+    const container = containerFor(source)
 
-    await fs.mkdir(outputDir, { recursive: true })
+    await fs.mkdir(tempDir, { recursive: true })
+    const tempOut = path.join(tempDir, `output.${container}`)
+    const size = outputSize({ meta, plan, isMock })
+    let epUsed: string | undefined
 
     try {
-      const frames = await extractFrames({ sourcePath: source.file, outDir: inputDir, signal })
-
-      await processFrames({
-        frames,
-        outputDir,
-        mode,
-        signal,
-        onProgress: (progress) => {
-          return setProgress(id, progress)
-        },
-      })
-
-      requireAbort(signal)
-
-      const container = containerFor(source)
-      const tempOut = path.join(tempDir, `output.${container}`)
-      const size = outputSize({ meta, plan, isMock })
-
-      await encodeFrames({
-        framesDir: outputDir,
-        fps: meta.fps,
+      epUsed = await runFrames({
+        id,
         sourcePath: source.file,
-        outPath: tempOut,
-        audioCodec: meta.audioCodec,
+        meta,
+        plan,
+        mode,
+        tempDir,
+        tempOut,
         signal,
       })
 
@@ -244,6 +178,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
           durationSec: meta.durationSec,
           hasAlpha: false,
           label: versionLabel(plan),
+          epUsed,
         },
       ]
     } finally {

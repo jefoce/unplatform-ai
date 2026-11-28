@@ -43,6 +43,9 @@ function fixtureExecutor(params: { side: number; mask: MattingMask }): MattingEx
     async runMask() {
       return mask
     },
+    async runMaskBatch() {
+      return [mask]
+    },
   }
 }
 

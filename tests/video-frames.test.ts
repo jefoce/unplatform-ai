@@ -4,8 +4,8 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { encodeFrames } from '../src/server/tools/video/encode'
 import {
-  encodeFrames,
   extractFrames,
   probeVideo,
   removeTempDir,

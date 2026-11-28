@@ -16,6 +16,15 @@ const MAX_BUFFER = 16 * 1024 * 1024
 
 const running = new Set<ChildProcess>()
 
+/** Tracks one streaming child so quit kills it. */
+export function trackFfmpeg(child: ChildProcess): void {
+  running.add(child)
+
+  child.on('exit', () => {
+    running.delete(child)
+  })
+}
+
 let resolvedPath: string | null = null
 
 /** `ffmpeg-static` is dev-only: production ships the sidecar and sets FFMPEG_PATH. */
@@ -152,6 +161,11 @@ export function stopAllFfmpeg(): void {
 interface RunFfmpegParams {
   args: string[]
   timeoutMs: number
+  signal?: AbortSignal
+}
+
+export interface SpawnFfmpegParams {
+  args: string[]
   signal?: AbortSignal
 }
 

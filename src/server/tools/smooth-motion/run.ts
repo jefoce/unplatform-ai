@@ -18,13 +18,8 @@ import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { toolRunId } from '../common'
-import {
-  encodeFrames,
-  extractFrames,
-  probeVideo,
-  removeTempDir,
-  videoContainerFor,
-} from '../video/frames'
+import { encodeFrames } from '../video/encode'
+import { extractFrames, probeVideo, removeTempDir, videoContainerFor } from '../video/frames'
 import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'

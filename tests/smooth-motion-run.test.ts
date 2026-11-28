@@ -12,6 +12,7 @@ const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-smooth-run-'))
 process.env.STORAGE_ROOT = root
 
 const ffmpeg = await import('../src/server/media/ffmpeg')
+const encode = await import('../src/server/tools/video/encode')
 const frames = await import('../src/server/tools/video/frames')
 const smooth = await import('../src/server/tools/smooth-motion/smooth-frames')
 const mock = await import('../src/server/tools/smooth-motion/mock')
@@ -84,7 +85,7 @@ describe('smooth motion frames', () => {
 
       expect(produced, mode).toHaveLength(10 * rules.factor)
 
-      await frames.encodeFrames({
+      await encode.encodeFrames({
         framesDir: outDir,
         fps: smoothOutputFps(info.fps, mode),
         sourcePath: source,

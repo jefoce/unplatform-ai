@@ -9,6 +9,7 @@ import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { maskAlpha } from './green'
 import { type ContentRect, contentRect } from './letterbox'
 import type { RunMaskParams } from './run-params'
 
@@ -27,6 +28,7 @@ export interface MattingModelInfo extends PixelSize {
 export interface MattingExecutor {
   modelInfo(): Promise<MattingModelInfo>
   runMask(input: PixelBuffer, params?: RunMaskParams): Promise<MattingMask>
+  runMaskBatch(inputs: PixelBuffer[], params?: RunMaskParams): Promise<MattingMask[]>
 }
 
 export interface RemoveBackgroundImageParams {
@@ -41,12 +43,7 @@ export interface RemoveBackgroundImageResult {
   mask: Buffer
   width: number
   height: number
-}
-
-export interface ApplyStoredMaskParams {
-  source: string
-  mask: string
-  edge: ToolEdgeMode
+  epUsed?: string
 }
 
 interface ModelInputParams {
@@ -54,18 +51,9 @@ interface ModelInputParams {
   model: MattingModelInfo
 }
 
-interface ModelInput {
+export interface MattingInput {
   buffer: PixelBuffer
   content: ContentRect | null
-}
-
-interface MaskResizeParams {
-  mask: Float32Array
-  width: number
-  height: number
-  targetWidth: number
-  targetHeight: number
-  kernel: MattingKernel
 }
 
 interface ComposeParams {
@@ -73,7 +61,7 @@ interface ComposeParams {
   alpha: Uint8ClampedArray
 }
 
-async function decodeImage(source: string): Promise<PixelBuffer> {
+export async function decodeImage(source: string): Promise<PixelBuffer> {
   return sharpQueue.run(async () => {
     const decoded = await sharp(source, SHARP_INPUT_OPTIONS)
       .rotate()
@@ -95,7 +83,7 @@ async function decodeImage(source: string): Promise<PixelBuffer> {
  * Builds the session input the model card expects.
  * Stretch fills the square. Letterbox pads with black bars.
  */
-async function prepareForModel(params: ModelInputParams): Promise<ModelInput> {
+export async function prepareMattingInput(params: ModelInputParams): Promise<MattingInput> {
   const { buffer, model } = params
   let content: ContentRect | null = null
 
@@ -140,47 +128,7 @@ async function prepareForModel(params: ModelInputParams): Promise<ModelInput> {
   }
 }
 
-function assertMaskSize(mask: MattingMask, model: PixelSize): void {
-  const expected = model.width * model.height
-
-  if (mask.width !== model.width || mask.height !== model.height || mask.data.length !== expected) {
-    throw new Error(`The matting model returned a ${mask.width}x${mask.height} mask`)
-  }
-}
-
-function cropMask(mask: MattingMask, content: ContentRect): Float32Array {
-  return Float32Array.from({ length: content.width * content.height }, (_, index) => {
-    const x = index % content.width
-    const y = Math.floor(index / content.width)
-    const source = (content.top + y) * mask.width + content.left + x
-
-    return mask.data[source] ?? 0
-  })
-}
-
-async function resizeMask(params: MaskResizeParams): Promise<Float32Array> {
-  const { mask, width, height, targetWidth, targetHeight, kernel } = params
-
-  const bytes = Uint8ClampedArray.from(mask, (value) => {
-    return Math.round(value * 255)
-  })
-
-  const decoded = await sharpQueue.run(async () => {
-    return sharp(Buffer.from(bytes), {
-      raw: { width, height, channels: 1 },
-    })
-      .resize(targetWidth, targetHeight, { fit: 'fill', kernel })
-      .toColourspace('b-w')
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-  })
-
-  return Float32Array.from(decoded.data, (value) => {
-    return value / 255
-  })
-}
-
-function composeRgba(params: ComposeParams): PixelBuffer {
+export function composeRgba(params: ComposeParams): PixelBuffer {
   const { rgb, alpha } = params
 
   if (rgb.channels !== 3) {
@@ -213,7 +161,7 @@ interface PngBuffer {
   data: Uint8ClampedArray
 }
 
-async function encodePng(buffer: PngBuffer): Promise<Buffer> {
+export async function encodePng(buffer: PngBuffer): Promise<Buffer> {
   return sharpQueue.run(async () => {
     return sharp(Buffer.from(buffer.data), {
       raw: { width: buffer.width, height: buffer.height, channels: buffer.channels },
@@ -223,7 +171,7 @@ async function encodePng(buffer: PngBuffer): Promise<Buffer> {
   })
 }
 
-function maskBuffer(params: MattingMask): PngBuffer {
+export function maskBuffer(params: MattingMask): PngBuffer {
   const { width, height, data } = params
 
   const bytes = Uint8ClampedArray.from(data, (value) => {
@@ -231,25 +179,6 @@ function maskBuffer(params: MattingMask): PngBuffer {
   })
 
   return { width, height, channels: 1, data: bytes }
-}
-
-async function readStoredMask(params: ApplyStoredMaskParams): Promise<Float32Array> {
-  const { source, mask } = params
-  const target = await sharp(source, SHARP_INPUT_OPTIONS).metadata()
-  const width = target.width ?? 0
-  const height = target.height ?? 0
-
-  const decoded = await sharpQueue.run(async () => {
-    return sharp(mask, SHARP_INPUT_OPTIONS)
-      .resize(width, height, { fit: 'fill', kernel: 'cubic' })
-      .greyscale()
-      .raw()
-      .toBuffer()
-  })
-
-  return Float32Array.from(decoded, (value) => {
-    return value / 255
-  })
 }
 
 /**
@@ -263,30 +192,10 @@ export async function removeBackgroundImage(
 
   const original = await decodeImage(source)
   const model = await executor.modelInfo()
-  const modelInput = await prepareForModel({ buffer: original, model })
+  const modelInput = await prepareMattingInput({ buffer: original, model })
   const mask = await executor.runMask(modelInput.buffer, { inputKey: source, signal })
 
-  assertMaskSize(mask, model)
-
-  let cropped = mask.data
-  let cropWidth = mask.width
-  let cropHeight = mask.height
-
-  if (!isNil(modelInput.content)) {
-    cropped = cropMask(mask, modelInput.content)
-    cropWidth = modelInput.content.width
-    cropHeight = modelInput.content.height
-  }
-
-  const resized = await resizeMask({
-    mask: cropped,
-    width: cropWidth,
-    height: cropHeight,
-    targetWidth: original.width,
-    targetHeight: original.height,
-    kernel: model.kernel,
-  })
-
+  const resized = await maskAlpha({ original, model, mask, content: modelInput.content })
   const alpha = edgeAlpha({ mask: resized, edge })
   const rgba = composeRgba({ rgb: original, alpha })
   const data = await encodePng(rgba)
@@ -295,26 +204,11 @@ export async function removeBackgroundImage(
     maskBuffer({ width: original.width, height: original.height, data: resized }),
   )
 
-  return { data, mask: maskData, width: original.width, height: original.height }
-}
-
-/**
- * Rebuilds one RGBA version from its stored mask without running the model.
- */
-export async function applyStoredMask(
-  params: ApplyStoredMaskParams,
-): Promise<RemoveBackgroundImageResult> {
-  const { source, edge } = params
-
-  const original = await decodeImage(source)
-  const stored = await readStoredMask(params)
-  const alpha = edgeAlpha({ mask: stored, edge })
-  const rgba = composeRgba({ rgb: original, alpha })
-  const data = await encodePng(rgba)
-
-  const maskData = await encodePng(
-    maskBuffer({ width: original.width, height: original.height, data: stored }),
-  )
-
-  return { data, mask: maskData, width: original.width, height: original.height }
+  return {
+    data,
+    mask: maskData,
+    width: original.width,
+    height: original.height,
+    epUsed: model.epUsed,
+  }
 }

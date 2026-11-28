@@ -29,6 +29,18 @@ const MaskReplySchema = z.object({
   data: z.instanceof(ArrayBuffer),
 })
 
+const MaskEntrySchema = z.object({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  data: z.instanceof(ArrayBuffer),
+})
+
+const MaskBatchReplySchema = z.object({
+  type: z.literal('maskBatch'),
+  epUsed: z.string(),
+  masks: z.array(MaskEntrySchema),
+})
+
 interface SessionState {
   width: number | null
   height: number | null
@@ -39,6 +51,7 @@ interface SessionState {
 interface SessionClient {
   modelInfo: () => Promise<MattingModelInfo>
   runMask: (input: PixelBuffer, params?: RunMaskParams) => Promise<MattingMask>
+  runMaskBatch: (inputs: PixelBuffer[], params?: RunMaskParams) => Promise<MattingMask[]>
 }
 
 export interface MattingSessionExecutorParams {
@@ -64,6 +77,89 @@ interface SendMaskParams {
   inputKey: string | undefined
   isReuse: boolean
   signal: AbortSignal | undefined
+}
+
+interface RunMaskWithRetryParams {
+  state: SessionState
+  input: PixelBuffer
+  params: RunMaskParams | undefined
+  send: (params: SendMaskParams) => Promise<MattingMask>
+}
+
+async function runMaskWithRetry(params: RunMaskWithRetryParams): Promise<MattingMask> {
+  const { state, input, params: runParams, send } = params
+  const inputKey = runParams?.inputKey
+  const signal = runParams?.signal
+  const isReusable = !isNil(inputKey) && inputKey === state.lastInputKey
+
+  try {
+    const mask = await send({ input, inputKey, isReuse: isReusable, signal })
+
+    state.lastInputKey = inputKey ?? null
+
+    return mask
+  } catch (error) {
+    const isStaleTensor =
+      isReusable && error instanceof EngineReplyError && error.code === 'tensor-missing'
+
+    if (!isStaleTensor) {
+      throw error
+    }
+
+    const mask = await send({ input, inputKey, isReuse: false, signal })
+
+    state.lastInputKey = inputKey ?? null
+
+    return mask
+  }
+}
+
+interface SendMaskBatchParams {
+  client: InferClient
+  modelPath: string
+  normalization: MattingNormalization
+  inputs: PixelBuffer[]
+  signal: AbortSignal | undefined
+}
+
+function frameEntryOf(input: PixelBuffer) {
+  const bytes = new Uint8Array(input.data)
+
+  return {
+    width: input.width,
+    height: input.height,
+    channels: input.channels,
+    data: bytes.buffer,
+  }
+}
+
+async function sendMaskBatch(params: SendMaskBatchParams): Promise<MattingMask[]> {
+  const { client, modelPath, normalization, inputs, signal } = params
+  const frames = inputs.map(frameEntryOf)
+
+  const transfer = frames.map((frame) => {
+    return frame.data
+  })
+
+  const reply = await client.request({
+    message: { type: 'maskBatch', modelPath, normalization, frames },
+    transfer,
+    signal,
+  })
+
+  const parsed = MaskBatchReplySchema.safeParse(reply)
+
+  if (!parsed.success) {
+    throw new Error('The matting worker returned the wrong reply for a mask batch')
+  }
+
+  return parsed.data.masks.map((mask) => {
+    return {
+      width: mask.width,
+      height: mask.height,
+      data: new Float32Array(mask.data),
+    }
+  })
 }
 
 function spawnSessionWorker(): EngineWorker {
@@ -144,34 +240,24 @@ function createSessionClient(params: SessionClientParams): SessionClient {
     }
   }
 
-  async function runMask(input: PixelBuffer, params?: RunMaskParams): Promise<MattingMask> {
-    const inputKey = params?.inputKey
-    const signal = params?.signal
-    const isReusable = !isNil(inputKey) && inputKey === state.lastInputKey
-
-    try {
-      const mask = await sendMask({ input, inputKey, isReuse: isReusable, signal })
-
-      state.lastInputKey = inputKey ?? null
-
-      return mask
-    } catch (error) {
-      const isStaleTensor =
-        isReusable && error instanceof EngineReplyError && error.code === 'tensor-missing'
-
-      if (!isStaleTensor) {
-        throw error
-      }
-
-      const mask = await sendMask({ input, inputKey, isReuse: false, signal })
-
-      state.lastInputKey = inputKey ?? null
-
-      return mask
-    }
+  async function runMaskBatch(
+    inputs: PixelBuffer[],
+    params?: RunMaskParams,
+  ): Promise<MattingMask[]> {
+    return sendMaskBatch({
+      client,
+      modelPath,
+      normalization,
+      inputs,
+      signal: params?.signal,
+    })
   }
 
-  return { modelInfo, runMask }
+  async function runMask(input: PixelBuffer, params?: RunMaskParams): Promise<MattingMask> {
+    return runMaskWithRetry({ state, input, params, send: sendMask })
+  }
+
+  return { modelInfo, runMask, runMaskBatch }
 }
 
 export function createMattingSessionExecutor(
@@ -197,6 +283,11 @@ export function createMattingSessionExecutor(
     async runMask(input: PixelBuffer, params?: RunMaskParams): Promise<MattingMask> {
       return withModel(modelId, (client: SessionClient) => {
         return client.runMask(input, params)
+      })
+    },
+    async runMaskBatch(inputs: PixelBuffer[], params?: RunMaskParams): Promise<MattingMask[]> {
+      return withModel(modelId, (client: SessionClient) => {
+        return client.runMaskBatch(inputs, params)
       })
     },
   }

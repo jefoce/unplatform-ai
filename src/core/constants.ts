@@ -472,6 +472,11 @@ export const FFMPEG_TIMEOUTS = {
 export const VIDEO_TOOL_MAX_FRAMES = 7_200
 
 /**
+ * Raw matting frames sent to one engine batch.
+ */
+export const VIDEO_RAW_BATCH_FRAMES = 4
+
+/**
  * Child stderr kept for an engine that fails before its ready handshake.
  */
 export const ENGINE_START_STDERR_LINES = 20

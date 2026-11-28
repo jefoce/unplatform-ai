@@ -8,7 +8,7 @@ import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { readEditStack } from '@/server/repos/edit-stacks'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { withLock } from '@/server/sync/lock'
-import { applyStoredMask } from '@/server/tools/matting/engine'
+import { applyStoredMask } from '@/server/tools/matting/stored-mask'
 
 export const dynamic = 'force-dynamic'
 
