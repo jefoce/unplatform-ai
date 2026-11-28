@@ -138,18 +138,46 @@ async function waitNewImage(server, before) {
   throw new Error('The UI generation never finished')
 }
 
-async function chipCount(driver) {
+async function tileHasChip(driver, outputId) {
   return driver.evaluate(`(() => {
-    const close = document.querySelector('[aria-label="Close picker"]')
-    const dialog = close === null ? null : close.closest('[role="dialog"]')
-    if (dialog === null) return 0
-    return dialog.querySelectorAll('[aria-label^="Version "]').length
+    const tiles = [...document.querySelectorAll('[aria-label^="Use "]')].map((button) => {
+      return button.parentElement?.parentElement
+    })
+    const tile = tiles.find((node) => node !== null && node !== undefined && node.innerHTML.includes(${JSON.stringify(outputId)}))
+    if (tile === undefined || tile === null) return null
+    return tile.querySelector('[aria-label^="Version "]') !== null
   })()`)
+}
+
+async function clickStackUse(driver, recordId) {
+  const clicked = await driver.evaluate(`(() => {
+    const buttons = [...document.querySelectorAll('[aria-label^="Use "]')]
+    const button = buttons.find((node) => {
+      const tile = node.parentElement?.parentElement
+      return tile !== null && tile !== undefined && tile.innerHTML.includes(${JSON.stringify(recordId)})
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No Use button in the stack tile')
+  }
 }
 
 async function refVersionCase(context) {
   const { driver, server } = context
   const seeded = await seedThreeVersions(server)
+  const plain = await seedImage(server, `e2e single version ${String(Date.now())}`)
+  const plainOutput = plain.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (plainOutput === undefined) {
+    throw new Error('The single-version image has no saved output')
+  }
+
   const before = await imageIds(server)
 
   try {
@@ -184,7 +212,7 @@ async function refVersionCase(context) {
       WAIT_MS,
       'the generation tile',
     )
-    await driver.evaluate(`document.querySelector('[aria-label^="Use "]').click()`)
+    await clickStackUse(driver, seeded.record.id)
     await driver.waitFor(
       `window.__e2e.exists('[data-image-references] [aria-label^="Remove "]')`,
       WAIT_MS,
@@ -216,15 +244,16 @@ async function refVersionCase(context) {
       'the chip on the stack record',
     )
 
-    const chips = await chipCount(driver)
+    const hasChip = await tileHasChip(driver, plainOutput.id)
 
-    if (chips !== 1) {
-      throw new Error(`Expected one chip for two records, got ${String(chips)}`)
+    if (hasChip !== false) {
+      throw new Error(`The single-version record shows a chip: ${String(hasChip)}`)
     }
 
     console.log(`ref version submitted ${seeded.secondFile}`)
   } finally {
     await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+    await server.api(`/api/images/${plain.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
