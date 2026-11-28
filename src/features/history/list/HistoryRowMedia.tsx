@@ -42,7 +42,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     return state.zoom
   })
 
-  const { stack } = useEditStack(record.id)
+  const { stack } = useEditStack(record.id, !isNil(record.edits))
 
   const viewed = useHistoryVersionStore((state) => {
     return state.viewed
