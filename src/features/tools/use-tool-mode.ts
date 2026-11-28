@@ -4,7 +4,11 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import {
+  useHistoryVersionStore,
+  type ViewedVersion,
+  viewedVersionIdOf,
+} from '@/features/shared/history-version-store'
 import { type HistoryItem, isImageItem, recordCoverVersion } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
@@ -22,6 +26,16 @@ export interface ToolModeState {
   onOpenChange: (isOpen: boolean) => void
   onClose: () => void
   onSelectTool: (tool: ToolKind) => void
+}
+
+/**
+ * Viewed version first, then the cover. Clean up and Mask share it.
+ */
+export function toolTargetVersionIdOf(
+  item: HistoryItem,
+  viewed: ViewedVersion | null,
+): string | null {
+  return viewedVersionIdOf(item.recordId, viewed) ?? recordCoverVersion(item)
 }
 
 /**
@@ -61,7 +75,10 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     handleClose()
 
     if (isImageItem(item)) {
-      openMaskEditorForImage(item)
+      openMaskEditorForImage(
+        item,
+        toolTargetVersionIdOf(item, useHistoryVersionStore.getState().viewed),
+      )
     }
   }
 
@@ -71,7 +88,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     }
 
     handleClose()
-    openCleanUpEditor(item, recordCoverVersion(item))
+    openCleanUpEditor(item, toolTargetVersionIdOf(item, useHistoryVersionStore.getState().viewed))
   }
 
   const handleSelectTool = (tool: ToolKind) => {

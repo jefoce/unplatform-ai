@@ -9,10 +9,10 @@ import { openMaskEditor } from './mask-editor-store'
 /**
  * Opens the mask editor on one history image and makes it the prompt box mask primary.
  */
-export function openMaskEditorForImage(item: ImageGridItem): void {
+export function openMaskEditorForImage(item: ImageGridItem, versionId?: string | null): void {
   requestMaskPrimary(item)
   setWorkspaceTab('image')
   useHistoryViewerStore.getState().close()
   closePreview()
-  openMaskEditor(item)
+  openMaskEditor(item, versionId ?? undefined)
 }
