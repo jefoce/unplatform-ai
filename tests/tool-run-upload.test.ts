@@ -269,17 +269,15 @@ describe('upload sources become new items', () => {
 describe('missing uploads', () => {
   it.each(MISSING_ROLES)('$role fails before compute', async (item) => {
     const record = await uploadTool(item, randomUUID())
+    const runner = registry.LOCAL_TOOL_RUNNERS[item.role]
 
     await tools.saveTool(record)
 
+    await expect(runner({ id: record.id, signal: new AbortController().signal })).rejects.toThrow()
+
     const started = performance.now()
 
-    await expect(
-      registry.LOCAL_TOOL_RUNNERS[item.role]({
-        id: record.id,
-        signal: new AbortController().signal,
-      }),
-    ).rejects.toThrow()
+    await expect(runner({ id: record.id, signal: new AbortController().signal })).rejects.toThrow()
 
     expect(performance.now() - started).toBeLessThan(100)
   })
@@ -288,6 +286,13 @@ describe('missing uploads', () => {
     const record = await uploadTool({ role: 'upscale', inputs: { scale: 2 } }, '../../etc/passwd')
 
     await tools.saveTool(record)
+
+    await expect(
+      registry.LOCAL_TOOL_RUNNERS.upscale({
+        id: record.id,
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toThrow()
 
     const started = performance.now()
 
