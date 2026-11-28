@@ -50,7 +50,6 @@ function renderFolderTile(params: FolderTileParams = {}) {
       isBroken={false}
       isSelected
       selectionNumber={1}
-      isDisabled={false}
       isBusy={false}
       onSelect={params.onSelect ?? vi.fn()}
       onExpand={params.onExpand ?? vi.fn()}
@@ -129,7 +128,6 @@ describe('folder file tile', () => {
         audioSrc="/media/clip"
         isBroken={false}
         isSelected={false}
-        isDisabled
         isBusy={false}
         disabledReason="This folder is read only"
         onSelect={vi.fn()}

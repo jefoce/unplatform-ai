@@ -92,7 +92,6 @@ function folderTile() {
       audioSrc="/media/song"
       isBroken={false}
       isSelected={false}
-      isDisabled={false}
       isBusy={false}
       onSelect={vi.fn()}
       onExpand={vi.fn()}

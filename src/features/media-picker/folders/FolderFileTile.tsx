@@ -26,7 +26,6 @@ interface FolderFileTileProps {
   isBroken: boolean
   isSelected: boolean
   selectionNumber?: number
-  isDisabled: boolean
   isBusy: boolean
   disabledReason?: string
   onSelect: (rel: string) => void
@@ -100,11 +99,11 @@ export function FolderFileTile(props: FolderFileTileProps) {
     isBroken,
     isSelected,
     selectionNumber,
-    isDisabled,
     isBusy,
     disabledReason,
   } = props
 
+  const isDisabled = !isNil(disabledReason)
   const isBlocked = isDisabled || isBusy
   const reasonId = useId()
   const hasReason = isDisabled && !isNil(disabledReason)

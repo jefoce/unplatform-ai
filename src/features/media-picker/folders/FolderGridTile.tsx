@@ -67,7 +67,6 @@ export function FolderGridTile(props: FolderGridTileProps) {
       isBroken={props.isBroken}
       isSelected={isSelected}
       selectionNumber={selectionNumber}
-      isDisabled={!isNil(disabledReason)}
       disabledReason={disabledReason}
       isBusy={linkingRel === file.rel}
       onSelect={props.onSelect}

@@ -90,7 +90,6 @@ describe('picker tab previews', () => {
         audioSrc="/api/media/folders/1/pets/cat.png"
         isBroken={false}
         isSelected={false}
-        isDisabled={false}
         isBusy={false}
         onSelect={vi.fn()}
         onExpand={vi.fn()}
