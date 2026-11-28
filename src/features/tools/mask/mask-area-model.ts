@@ -28,6 +28,12 @@ export interface NewAreaParams {
   refVersionId: string | null
 }
 
+export interface MaskRefReplaceParams {
+  refId: string
+  nextRefId: string
+  versionId: string | null
+}
+
 export interface MaskOfAreaParams {
   area: MaskAreaItem
   width: number

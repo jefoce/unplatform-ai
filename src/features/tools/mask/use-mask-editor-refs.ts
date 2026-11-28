@@ -25,6 +25,7 @@ export interface MaskEditorRefs {
   hasBridge: boolean
   add: (params: AddMaskRefParams) => MaskRefItem | null
   remove: (id: string) => void
+  replace: (id: string, item: UploadItem) => MaskRefItem | null
 }
 
 function seedItems(refs: MaskEditorRef[]): MaskRefItem[] {
@@ -98,5 +99,39 @@ export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRe
     request?.maskRefsBridge?.remove(id)
   }
 
-  return { items, max, hasBridge, add: handleAdd, remove: handleRemove }
+  const handleReplace = (id: string, item: UploadItem): MaskRefItem | null => {
+    const current = useMaskRefsStore.getState().items.find((entry) => {
+      return entry.id === id
+    })
+
+    if (isNil(current)) {
+      return null
+    }
+
+    const next: MaskRefItem = {
+      ...current,
+      id: item.id,
+      src: mediaUrl(`uploads/${item.id}`),
+      upload: item,
+    }
+
+    useMaskRefsStore.setState((state) => {
+      return {
+        items: state.items.map((entry) => {
+          if (entry.id === id) {
+            return next
+          }
+
+          return entry
+        }),
+      }
+    })
+
+    request?.maskRefsBridge?.remove(id)
+    request?.maskRefsBridge?.add(item)
+
+    return next
+  }
+
+  return { items, max, hasBridge, add: handleAdd, remove: handleRemove, replace: handleReplace }
 }

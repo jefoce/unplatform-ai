@@ -4,6 +4,8 @@ import { X } from 'lucide-react'
 import type { DragEvent } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { traceDrag } from '@/features/media-picker/drag-trace'
+import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { setMediaDrag } from '@/lib/media-drag'
@@ -21,6 +23,7 @@ export interface MaskRefRow {
 interface MaskRefRowTileProps {
   row: MaskRefRow
   onRequestRemove: (id: string) => void
+  onReplaceVersion: (id: string, item: UploadItem) => void
 }
 
 /**
@@ -35,6 +38,11 @@ export function MaskRefRowTile(props: MaskRefRowTileProps) {
 
   const handleDragStart = (event: DragEvent<HTMLDivElement>) => {
     setMediaDrag(event.dataTransfer, { kind: 'upload', uploadId: row.upload.id })
+    traceDrag('dragstart', event.dataTransfer)
+  }
+
+  const handleReplaceVersion = (item: UploadItem): void => {
+    props.onReplaceVersion(row.id, item)
   }
 
   return (
@@ -64,6 +72,8 @@ export function MaskRefRowTile(props: MaskRefRowTileProps) {
       <span className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-black/60 to-transparent px-1 pt-0.5 text-xxs font-semibold text-fg">
         {`Image ${String(row.index + 2)}`}
       </span>
+
+      <LinkedVersionChip upload={row.upload} onReplace={handleReplaceVersion} />
 
       <button
         type="button"

@@ -1,6 +1,6 @@
 'use client'
 
-import type { MaskAreaItem } from './mask-area-model'
+import type { MaskAreaItem, MaskRefReplaceParams } from './mask-area-model'
 
 interface UseMaskAreaRefsParams {
   setAreas: (update: (current: MaskAreaItem[]) => MaskAreaItem[]) => void
@@ -11,6 +11,7 @@ export interface MaskAreaRefActions {
   onUnassignRef: (refId: string) => void
   onRemoveRef: (refId: string) => void
   onSetVersion: (id: string, versionId: string | null) => void
+  onReplaceRef: (params: MaskRefReplaceParams) => void
 }
 
 /**
@@ -63,5 +64,19 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
     })
   }
 
-  return { onAssignRef, onUnassignRef, onRemoveRef, onSetVersion }
+  const onReplaceRef = (params: MaskRefReplaceParams) => {
+    const { refId, nextRefId, versionId } = params
+
+    setAreas((current) => {
+      return current.map((area) => {
+        if (area.refId !== refId) {
+          return area
+        }
+
+        return { ...area, refId: nextRefId, refVersionId: versionId }
+      })
+    })
+  }
+
+  return { onAssignRef, onUnassignRef, onRemoveRef, onSetVersion, onReplaceRef }
 }

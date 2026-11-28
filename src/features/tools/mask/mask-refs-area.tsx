@@ -23,6 +23,7 @@ interface MaskRefsAreaProps {
   areaNumbers: Record<string, number[]>
   onAddRef: (item: UploadItem) => void
   onRemove: (id: string) => void
+  onReplaceVersion: (id: string, item: UploadItem) => void
 }
 
 interface DroppedRefParams {
@@ -105,12 +106,20 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
   }
 
   const handleRenderTile = (row: MaskRefRow) => {
-    return <MaskRefRowTile key={row.id} row={row} onRequestRemove={setPendingId} />
+    return (
+      <MaskRefRowTile
+        key={row.id}
+        row={row}
+        onRequestRemove={setPendingId}
+        onReplaceVersion={props.onReplaceVersion}
+      />
+    )
   }
 
   return (
     <div
       data-mask-refs-area
+      onDragEnter={dropTarget.handleDragEnter}
       onDragOver={dropTarget.handleDragOver}
       onDragLeave={dropTarget.handleDragLeave}
       onDrop={dropTarget.handleDrop}

@@ -141,6 +141,16 @@ export function MaskEditBody(props: MaskEditBodyProps) {
     refs.remove(refId)
   }
 
+  const handleReplaceRef = (refId: string, item: UploadItem): void => {
+    const next = refs.replace(refId, item)
+
+    if (isNil(next)) {
+      return
+    }
+
+    editor.onReplaceRef({ refId, nextRefId: next.id, versionId: item.refVersionId ?? null })
+  }
+
   const areaNumbers = refAreaNumbersOf(editor.areas)
 
   return (
@@ -158,6 +168,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
               areaNumbers={areaNumbers}
               onAddRef={handleAddRef}
               onRemove={handleRemoveRef}
+              onReplaceVersion={handleReplaceRef}
             />
           )}
         </div>
