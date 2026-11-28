@@ -34,7 +34,7 @@ export function JobsPopover(props: JobsPopoverProps) {
   const { entries } = props
 
   return (
-    <div data-jobs-popover="" className="max-h-[70vh] w-80 space-y-3 overflow-y-auto">
+    <div data-jobs-popover="" className="max-h-[70vh] w-full space-y-3 overflow-y-auto">
       {JOB_CATEGORIES.map((category) => {
         const categoryEntries = entries.filter((entry) => {
           return entry.category === category

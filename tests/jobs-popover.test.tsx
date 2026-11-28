@@ -114,7 +114,12 @@ describe('JobsPopover', () => {
 
     const onOpen = vi.fn()
 
-    render(<JobsPopover entries={entries} onOpen={onOpen} onCancel={noop} />)
+    const view = render(<JobsPopover entries={entries} onOpen={onOpen} onCancel={noop} />)
+
+    const popover = view.container.querySelector('[data-jobs-popover]')
+
+    expect(popover?.className).toContain('w-full')
+
     fireEvent.click(screen.getByText('Seedance'))
 
     expect(onOpen).toHaveBeenCalledTimes(1)
