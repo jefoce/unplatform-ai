@@ -7,12 +7,15 @@ import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { TestResult } from '@/core/types'
 
+import { isDemoMode } from '../../config/mock-mode'
+import { readDemoFixture } from '../../demo/fixtures'
 import sharp from '../../media/sharp'
 import type {
   EndpointSignal,
   ImageGenerateParams,
   ImageProvider,
   ImageResult,
+  ImageResultItem,
   JobRef,
   ProviderImageModelList,
 } from '../types'
@@ -60,25 +63,8 @@ export function createCustomMockImageProvider(options: CustomMockOptions): Image
 
     recordCustomMockImagePrompt(renderPromptForApi(params.input.prompt.trim(), params.preset))
 
-    const size = sizeFor(params.input)
     const count = Math.max(1, params.input.count)
-
-    const items = await Promise.all(
-      Array.from({ length: count }, async () => {
-        const png = await sharp({
-          create: {
-            width: size.width,
-            height: size.height,
-            channels: 3,
-            background: BACKGROUND,
-          },
-        })
-          .png()
-          .toBuffer()
-
-        return { b64: png.toString('base64'), mediaType: 'image/png' as const }
-      }),
-    )
+    const items = await imageItems(params.input, count)
 
     const jobId = randomUUID()
 
@@ -125,6 +111,35 @@ function isConfigured(): boolean {
 
 async function deleteResult(job: JobRef): Promise<void> {
   recordCustomMockDelete(job, 'image')
+}
+
+async function imageItems(input: ImageGenerationInput, count: number): Promise<ImageResultItem[]> {
+  if (isDemoMode()) {
+    const b64 = (await readDemoFixture('image')).toString('base64')
+
+    return Array.from({ length: count }, () => {
+      return { b64, mediaType: 'image/png' as const }
+    })
+  }
+
+  const size = sizeFor(input)
+
+  return Promise.all(
+    Array.from({ length: count }, async () => {
+      const png = await sharp({
+        create: {
+          width: size.width,
+          height: size.height,
+          channels: 3,
+          background: BACKGROUND,
+        },
+      })
+        .png()
+        .toBuffer()
+
+      return { b64: png.toString('base64'), mediaType: 'image/png' as const }
+    }),
+  )
 }
 
 function sizeFor(input: ImageGenerationInput): PixelSize {

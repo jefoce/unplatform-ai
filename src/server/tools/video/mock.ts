@@ -6,6 +6,7 @@ import { clamp } from 'lodash-es'
 
 import { GREEN_SCREEN_RGB } from '@/core/constants'
 
+import { isDemoMode } from '../../config/mock-mode'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
 /**
@@ -13,7 +14,7 @@ import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
  * No model runs.
  */
 export function isVideoToolMockMode(): boolean {
-  return process.env.VIDEO_TOOL_MOCK === '1'
+  return isDemoMode() || process.env.VIDEO_TOOL_MOCK === '1'
 }
 
 export interface CopyFrameParams {

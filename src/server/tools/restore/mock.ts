@@ -1,12 +1,13 @@
 import 'server-only'
 
+import { isDemoMode } from '../../config/mock-mode'
 import type { ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
 import { type DetectedFace, type FaceDetector, type FaceGenerator } from './faces'
 import { FFHQ_TEMPLATE, type Point } from './geometry'
 
 export function isRestoreMockMode(): boolean {
-  return process.env.RESTORE_MOCK === '1'
+  return isDemoMode() || process.env.RESTORE_MOCK === '1'
 }
 
 function mockFace(width: number, height: number): DetectedFace {

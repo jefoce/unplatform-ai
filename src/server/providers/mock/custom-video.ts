@@ -13,6 +13,8 @@ import type { UpaiJobStatus } from '@/core/protocol/upai'
 import { asJobStatus } from '@/core/submit-state'
 import type { TestResult } from '@/core/types'
 
+import { isDemoMode } from '../../config/mock-mode'
+import { demoFixtureResponse } from '../../demo/fixtures'
 import { makeTestVideo } from '../../media/ffmpeg'
 import type {
   ContentRequest,
@@ -196,6 +198,10 @@ async function getPricing(preset: VideoPreset): Promise<PricingInfo> {
 }
 
 async function mockVideoContent(params: ContentRequest): Promise<Response> {
+  if (isDemoMode()) {
+    return demoFixtureResponse('video')
+  }
+
   const duration = Math.max(1, params.fallback?.duration ?? 5)
   const file = path.join(os.tmpdir(), `custom-mock-${randomUUID()}.mp4`)
 

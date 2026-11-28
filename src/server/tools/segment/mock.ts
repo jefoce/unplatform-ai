@@ -2,12 +2,13 @@ import 'server-only'
 
 import type { ToolSegmentResult } from '@/core/api/tools'
 
+import { isDemoMode } from '../../config/mock-mode'
 import sharp, { sharpQueue } from '../../media/sharp'
 import type { ToolSegmentParams } from '../segmenter'
 import { resolveSource } from '../source'
 
 export function isSegmentMockMode(): boolean {
-  return process.env.SEGMENT_MOCK === '1'
+  return isDemoMode() || process.env.SEGMENT_MOCK === '1'
 }
 
 /**

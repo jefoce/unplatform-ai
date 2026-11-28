@@ -2,10 +2,11 @@ import 'server-only'
 
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
+import { isDemoMode } from '../../config/mock-mode'
 import type { CleanUpExecutor } from './engine'
 
 export function isCleanUpMockMode(): boolean {
-  return process.env.CLEAN_UP_MOCK === '1'
+  return isDemoMode() || process.env.CLEAN_UP_MOCK === '1'
 }
 
 /**
