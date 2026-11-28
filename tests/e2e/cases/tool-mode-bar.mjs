@@ -38,6 +38,15 @@ async function uploadFile(params) {
   if (!response.ok) {
     throw new Error(`Upload ${name}: ${String(response.status)} ${await response.text()}`)
   }
+
+  const items = await response.json()
+  const upload = items[0]
+
+  if (upload === undefined) {
+    throw new Error(`Upload ${name}: no item returned`)
+  }
+
+  return upload
 }
 
 async function clickVisible(driver, selector) {
@@ -289,7 +298,12 @@ async function imageBarCase(context) {
     inputs: { scale: 2 },
     source: { recordKind: 'image', recordId: record.id },
   })
-  await uploadFile({ server, name: 'tool-bar-image.png', type: 'image/png', bytes: IMAGE })
+  const upload = await uploadFile({
+    server,
+    name: 'tool-bar-image.png',
+    type: 'image/png',
+    bytes: IMAGE,
+  })
 
   const createdIds = []
 
@@ -311,9 +325,9 @@ async function imageBarCase(context) {
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
-    await waitForLabel(driver, 'tool-bar-image.png')
-    await driver.clickLabel('tool-bar-image.png')
-    await assertInputTitle(driver, 'tool-bar-image.png')
+    await waitForLabel(driver, upload.originalName)
+    await driver.clickLabel(upload.originalName)
+    await assertInputTitle(driver, upload.originalName)
     await assertInputThumb(driver)
 
     const beforeUpload = await idsOf(server, '/api/images?limit=100')
@@ -365,7 +379,12 @@ async function videoBarCase(context) {
     inputs: { mode: '2x' },
     source: { recordKind: 'video', recordId: record.id },
   })
-  await uploadFile({ server, name: 'tool-bar-video.mp4', type: 'video/mp4', bytes: VIDEO })
+  const upload = await uploadFile({
+    server,
+    name: 'tool-bar-video.mp4',
+    type: 'video/mp4',
+    bytes: VIDEO,
+  })
 
   const createdIds = []
 
@@ -394,9 +413,9 @@ async function videoBarCase(context) {
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
-    await waitForLabel(driver, 'tool-bar-video.mp4')
-    await driver.clickLabel('tool-bar-video.mp4')
-    await assertInputTitle(driver, 'tool-bar-video.mp4')
+    await waitForLabel(driver, upload.originalName)
+    await driver.clickLabel(upload.originalName)
+    await assertInputTitle(driver, upload.originalName)
     await assertInputThumb(driver)
 
     const beforeUpload = await idsOf(server, '/api/generations?limit=100')
