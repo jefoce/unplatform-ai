@@ -1,15 +1,24 @@
 import 'server-only'
 
-/** Mock flag shared by the registries without importing an adapter. */
+/**
+ * Demo runs on fixtures: no provider key and no outbound call.
+ */
+export function isDemoMode(): boolean {
+  return process.env.DEMO === '1'
+}
+
+/**
+ * Mock flag shared by the registries without importing an adapter.
+ */
 export function isMockMode(): boolean {
-  return process.env.OPENROUTER_MOCK === '1'
+  return isDemoMode() || process.env.OPENROUTER_MOCK === '1'
 }
 
 /**
  * In-process custom endpoint mock, driven by the upai/1 fixtures.
  */
 export function isCustomEndpointMockMode(): boolean {
-  return process.env.CUSTOM_ENDPOINT_MOCK === '1'
+  return isDemoMode() || process.env.CUSTOM_ENDPOINT_MOCK === '1'
 }
 
 /**
@@ -18,6 +27,7 @@ export function isCustomEndpointMockMode(): boolean {
  */
 export function isToolModelMockMode(): boolean {
   return (
+    isDemoMode() ||
     process.env.UPSCALE_MOCK === '1' ||
     process.env.MATTING_MOCK === '1' ||
     process.env.SEGMENT_MOCK === '1' ||
