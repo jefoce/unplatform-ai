@@ -19,6 +19,7 @@ export interface RecordOptions {
   audio?: boolean
   frames?: GenerationRecord['input']['frames']
   references?: string[]
+  origin?: GenerationRecord['origin']
 }
 
 export function record(options: RecordOptions): GenerationRecord {
@@ -33,6 +34,7 @@ export function record(options: RecordOptions): GenerationRecord {
     inputsSnapshot: {},
     seedUsed: null,
     favorite: options.favorite ?? false,
+    origin: options.origin,
     cost: {
       currency: 'USD',
       pricePerSec: 0.2,

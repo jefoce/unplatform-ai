@@ -20,9 +20,10 @@ export const DEFAULT_FILTERS = {
   audio: 'any',
   mode: 'all',
   model: 'all',
+  origin: 'all',
 } as const satisfies Pick<
   HistoryFilters,
-  'status' | 'tab' | 'resolution' | 'aspect' | 'audio' | 'mode' | 'model'
+  'status' | 'tab' | 'resolution' | 'aspect' | 'audio' | 'mode' | 'model' | 'origin'
 >
 
 type FilterKey = keyof typeof DEFAULT_FILTERS
@@ -152,6 +153,14 @@ const matchesAudio = (record: GenerationRecord, filters: HistoryFilters): boolea
   return record.input.audio === (audio === 'on')
 }
 
+const matchesOrigin = (record: GenerationRecord, filters: HistoryFilters): boolean => {
+  if (filters.origin !== 'tools') {
+    return true
+  }
+
+  return record.origin?.kind === 'tool'
+}
+
 const FILTER_CHECKS = [
   matchesQuery,
   matchesModel,
@@ -163,6 +172,7 @@ const FILTER_CHECKS = [
   matchesResolution,
   matchesAspect,
   matchesAudio,
+  matchesOrigin,
 ]
 
 export function applyFilters(

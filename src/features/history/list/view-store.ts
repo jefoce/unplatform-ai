@@ -7,7 +7,13 @@ import { ZOOM_MAX, ZOOM_MIN } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { DEFAULT_FILTERS, FILTER_PARAMS } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
-import { AUDIO_FILTERS, HISTORY_MODES, type HistoryFilters, STATUS_FILTERS } from '@/core/types'
+import {
+  AUDIO_FILTERS,
+  HISTORY_MODES,
+  type HistoryFilters,
+  ORIGIN_FILTERS,
+  STATUS_FILTERS,
+} from '@/core/types'
 import { createViewStore } from '@/lib/create-view-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
 
@@ -26,6 +32,7 @@ const PersistedFiltersSchema = z.object({
   resolution: z.string().optional(),
   aspect: z.string().optional(),
   audio: z.enum(AUDIO_FILTERS).optional(),
+  origin: z.enum(ORIGIN_FILTERS).optional(),
 })
 
 /** Reference width the supplied slider sizes were measured at (video + details + gap). */

@@ -529,6 +529,20 @@ describe('history facets index', () => {
       models: [],
       resolutions: [],
       aspects: [],
+      origins: [],
     })
+  })
+
+  it('reports the tools origin when a tool run created a record', async () => {
+    const id = randomUUID()
+
+    await generations.saveGeneration({
+      ...videoRecord({ id }),
+      origin: { kind: 'tool', tool: 'upscale', options: {} },
+    })
+
+    const result = await facets.getHistoryFacets('video')
+
+    expect(result.origins).toEqual(['tools'])
   })
 })

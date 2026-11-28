@@ -2,7 +2,13 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { HistoryFacetKind, HistoryFacets, ModelFacet } from '@/core/history-facets'
+import {
+  HISTORY_ORIGINS,
+  type HistoryFacetKind,
+  type HistoryFacets,
+  type HistoryOrigin,
+  type ModelFacet,
+} from '@/core/history-facets'
 import { IMAGE_ASPECT_RATIOS, IMAGE_RESOLUTIONS } from '@/core/presets/image/types'
 import { ASPECT_RATIOS, RESOLUTIONS } from '@/core/presets/video/types'
 
@@ -14,6 +20,7 @@ export interface FacetRow {
   lastAt: string
   resolution: string | null
   aspect: string
+  isTool: boolean
 }
 
 interface ModelGroup {
@@ -29,6 +36,7 @@ export interface FacetTotal {
   groups: Map<string, ModelGroup>
   resolutions: Map<string, number>
   aspects: Map<string, number>
+  origins: Map<string, number>
 }
 
 interface FacetOrder {
@@ -58,6 +66,7 @@ export function emptyTotals(): FacetTotal {
     groups: new Map(),
     resolutions: new Map(),
     aspects: new Map(),
+    origins: new Map(),
   }
 }
 
@@ -89,6 +98,10 @@ export function addRow(totals: FacetTotal, row: FacetRow): void {
   }
 
   increment(totals.aspects, row.aspect)
+
+  if (row.isTool) {
+    increment(totals.origins, 'tools')
+  }
 }
 
 /**
@@ -120,6 +133,10 @@ export function removeRow(params: RemoveRowParams): void {
 
   decrement(totals.resolutions, row.resolution)
   decrement(totals.aspects, row.aspect)
+
+  if (row.isTool) {
+    decrement(totals.origins, 'tools')
+  }
 }
 
 /**
@@ -161,11 +178,16 @@ export function replaceRow(params: ReplaceRowParams): void {
 }
 
 export function facetsFromTotals(kind: HistoryFacetKind, totals: FacetTotal): HistoryFacets {
+  const origins: HistoryOrigin[] = HISTORY_ORIGINS.filter((origin) => {
+    return totals.origins.has(origin)
+  })
+
   return {
     kind,
     models: [...totals.groups.values()].map(toModelFacet).sort(compareModels),
     resolutions: orderPresent(new Set(totals.resolutions.keys()), FACET_ORDER[kind].resolutions),
     aspects: orderPresent(new Set(totals.aspects.keys()), FACET_ORDER[kind].aspects),
+    origins,
   }
 }
 

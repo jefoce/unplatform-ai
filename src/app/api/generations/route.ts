@@ -4,7 +4,13 @@ import { z } from 'zod'
 import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE, MAX_IDS } from '@/core/constants'
 import { countActive, paginate, sortRecords } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
-import { AUDIO_FILTERS, HISTORY_MODES, type HistoryFilters, STATUS_FILTERS } from '@/core/types'
+import {
+  AUDIO_FILTERS,
+  HISTORY_MODES,
+  type HistoryFilters,
+  ORIGIN_FILTERS,
+  STATUS_FILTERS,
+} from '@/core/types'
 import { buildInputSchema } from '@/core/validation/video'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { generationWriteCount, listGenerations } from '@/server/repos/generations'
@@ -27,6 +33,7 @@ const QuerySchema = z.object({
   resolution: z.string().optional(),
   aspect: z.string().optional(),
   audio: z.enum(AUDIO_FILTERS).catch('any'),
+  origin: z.enum(ORIGIN_FILTERS).catch('all'),
   q: z.string().optional(),
   model: z.string().optional(),
   ids: z.string().optional(),
@@ -91,6 +98,7 @@ export async function GET(request: Request) {
       resolution: query.data.resolution,
       aspect: query.data.aspect,
       audio: query.data.audio,
+      origin: query.data.origin,
     }
 
     const filtered = sortedHistory({

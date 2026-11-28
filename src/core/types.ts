@@ -30,6 +30,10 @@ export const AUDIO_FILTERS = ['any', 'on', 'off'] as const
 
 export type AudioFilter = (typeof AUDIO_FILTERS)[number]
 
+export const ORIGIN_FILTERS = ['all', 'tools'] as const
+
+export type OriginFilter = (typeof ORIGIN_FILTERS)[number]
+
 export interface HistoryFilters {
   q?: string
   model?: string
@@ -41,6 +45,7 @@ export interface HistoryFilters {
   resolution?: ResolutionFilter
   aspect?: AspectFilter
   audio?: AudioFilter
+  origin?: OriginFilter
 }
 
 export const ACCOUNT_SOURCES = ['management', 'key', 'mock', 'none'] as const

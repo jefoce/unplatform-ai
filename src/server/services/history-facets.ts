@@ -117,7 +117,7 @@ function ensureIndex(kind: HistoryFacetKind): FacetIndex {
 }
 
 function emptyFacets(kind: HistoryFacetKind): HistoryFacets {
-  return { kind, models: [], resolutions: [], aspects: [] }
+  return { kind, models: [], resolutions: [], aspects: [], origins: [] }
 }
 
 function schedule(index: FacetIndex, kind: HistoryFacetKind): void {
@@ -200,5 +200,6 @@ function rowOf(record: FacetRecord): FacetRow {
     lastAt: record.createdAt,
     resolution: record.input.resolution,
     aspect: record.input.aspectRatio,
+    isTool: record.origin?.kind === 'tool',
   }
 }

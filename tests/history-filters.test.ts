@@ -265,3 +265,27 @@ describe('countActive', () => {
     expect(countActive([])).toBe(0)
   })
 })
+
+describe('applyFilters origin', () => {
+  it('filters tool-created records by origin', () => {
+    const mixed = [
+      record({
+        id: 'generated',
+        createdAt: at(1),
+      }),
+      record({
+        id: 'tool',
+        createdAt: at(2),
+        origin: { kind: 'tool', tool: 'upscale', options: {} },
+      }),
+    ]
+
+    expect(
+      applyFilters(mixed, { origin: 'tools' }).map((r) => {
+        return r.id
+      }),
+    ).toEqual(['tool'])
+
+    expect(applyFilters(mixed, { origin: 'all' })).toHaveLength(2)
+  })
+})
