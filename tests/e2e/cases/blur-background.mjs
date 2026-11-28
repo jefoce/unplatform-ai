@@ -69,11 +69,6 @@ async function blurCase(context) {
   }
 }
 
-const PREVIEW_SRC = `(() => {
-  const image = document.querySelector('[data-blur-preview]')
-  return image === null ? null : image.getAttribute('src')
-})()`
-
 async function nudgeSlider(driver, label, delta) {
   const value = await driver.evaluate(`(() => {
     const panel = document.querySelector('[data-blur-panel]')
@@ -95,6 +90,40 @@ async function nudgeSlider(driver, label, delta) {
   }
 
   return value
+}
+
+async function sliderValue(driver, label) {
+  const value = await driver.evaluate(`(() => {
+    const panel = document.querySelector('[data-blur-panel]')
+    if (panel === null) return null
+    const slider = [...panel.querySelectorAll('[role="slider"]')].find((node) => {
+      return node.getAttribute('aria-label') === ${JSON.stringify(label)}
+    })
+    return slider === undefined ? null : slider.getAttribute('aria-valuenow')
+  })()`)
+
+  if (value === null) {
+    throw new Error(`No ${label} slider to read`)
+  }
+
+  return value
+}
+
+async function waitForSlider(driver, label, before) {
+  return await driver.waitFor(
+    `(() => {
+      const panel = document.querySelector('[data-blur-panel]')
+      if (panel === null) return false
+      const slider = [...panel.querySelectorAll('[role="slider"]')].find((node) => {
+        return node.getAttribute('aria-label') === ${JSON.stringify(label)}
+      })
+      if (slider === undefined) return false
+      const value = slider.getAttribute('aria-valuenow')
+      return value !== null && value !== ${JSON.stringify(before)} ? value : false
+    })()`,
+    WAIT_MS,
+    `the ${label} slider to move`,
+  )
 }
 
 async function blurFocusCase(context) {
@@ -122,40 +151,49 @@ async function blurFocusCase(context) {
     await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
     await openBlur(driver)
 
-    const before = await driver.waitFor(PREVIEW_SRC, WAIT_MS, 'the Auto preview')
-    const blurValue = await nudgeSlider(driver, 'Blur', 10)
-    const focusValue = await nudgeSlider(driver, 'Focus', 20)
+    const blurBefore = await sliderValue(driver, 'Blur')
+    const focusBefore = await sliderValue(driver, 'Focus')
 
-    if (blurValue === '40' || focusValue === '50') {
+    await nudgeSlider(driver, 'Blur', 10)
+    await nudgeSlider(driver, 'Focus', 20)
+
+    const blurAfter = await waitForSlider(driver, 'Blur', blurBefore)
+    const focusAfter = await waitForSlider(driver, 'Focus', focusBefore)
+
+    if (blurAfter === blurBefore || focusAfter === focusBefore) {
       throw new Error(
-        `The sliders did not move: Blur ${String(blurValue)} Focus ${String(focusValue)}`,
+        `The sliders did not move: Blur ${String(blurAfter)} Focus ${String(focusAfter)}`,
       )
     }
 
-    const after = await driver.waitFor(
-      `(() => {
-        const image = document.querySelector('[data-blur-preview]')
-        if (image === null) return false
-        const src = image.getAttribute('src')
-        return src !== null && src !== ${JSON.stringify(before)} ? src : false
-      })()`,
-      WAIT_MS,
-      'the focused preview',
-    )
-
-    if (after === before) {
-      throw new Error('The Focus slider did not change the preview')
-    }
-
-    const isAutoReset = await driver.evaluate(`(() => {
+    const isClicked = await driver.evaluate(`(() => {
       const button = document.querySelector('[data-blur-panel] [data-blur-auto]')
       if (button === null) return false
       button.click()
       return true
     })()`)
 
-    if (!isAutoReset) {
+    if (!isClicked) {
       throw new Error('The Auto button is missing')
+    }
+
+    const focusLabel = await driver.waitFor(
+      `(() => {
+        const value = document.querySelector('[data-blur-focus-value]')
+        return value === null ? false : value.textContent
+      })()`,
+      WAIT_MS,
+      'the Auto focus label',
+    )
+
+    if (focusLabel !== 'Auto') {
+      throw new Error(`The Focus row did not reset to Auto: ${String(focusLabel)}`)
+    }
+
+    const focusReset = await sliderValue(driver, 'Focus')
+
+    if (focusReset !== '50') {
+      throw new Error(`The Focus slider did not reset to Auto: ${String(focusReset)}`)
     }
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

@@ -33,7 +33,9 @@ export function BlurFocusRow(props: BlurFocusRowProps) {
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-fg">Focus</span>
         <div className="flex items-center gap-2">
-          <span className="text-fg-2 tabular-nums">{label}</span>
+          <span className="text-fg-2 tabular-nums" data-blur-focus-value>
+            {label}
+          </span>
           <Button size="sm" variant="ghost" data-blur-auto disabled={isAuto} onClick={props.onAuto}>
             Auto
           </Button>
