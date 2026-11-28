@@ -30,18 +30,6 @@ interface ModelSelectProps {
   onDownload: (modelId: string) => void
 }
 
-function memoryNote(source: ToolAvailabilityEntry | null): string | null {
-  if (isNil(source) || isNil(source.minFreeMemoryMb)) {
-    return null
-  }
-
-  if (source.minFreeMemoryMb < 4096) {
-    return null
-  }
-
-  return `needs ~${String(Math.round(source.minFreeMemoryMb / 1024))} GB`
-}
-
 /**
  * Tier picker shared by the stage tools and the mask editor.
  */
@@ -77,8 +65,6 @@ export function ModelSelect(props: ModelSelectProps) {
 
   const activeKey = toolSourceKeyOrNull(selected)
   const selectedLabel = modelOptionLabelOrNone(selected)
-
-  const note = memoryNote(selected)
 
   const handleSelect = (value: string) => {
     props.onSelect(value)
@@ -120,11 +106,6 @@ export function ModelSelect(props: ModelSelectProps) {
           </PopoverContent>
         </Popover>
       </div>
-      {!isNil(note) && (
-        <p data-model-floor className="px-2 text-xxs text-fg-3">
-          {note}
-        </p>
-      )}
     </div>
   )
 }

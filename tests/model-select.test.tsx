@@ -131,10 +131,12 @@ describe('ModelSelect', () => {
     expect(screen.getByText('Anime')).toBeTruthy()
   })
 
-  it('shows the memory floor only from 4 GB up', () => {
+  it('leaves model sizes to the download dialog', () => {
     render(<Harness sources={[BALANCED]} defaultModelId="isnet-general-use" onDownload={vi.fn()} />)
 
-    expect(screen.getByText('needs ~4 GB')).toBeTruthy()
+    openSelect()
+
+    expect(screen.queryByText(/\d+(\.\d+)? (MB|GB)/)).toBeNull()
   })
 
   it('shows a loading row while the sources load', () => {
