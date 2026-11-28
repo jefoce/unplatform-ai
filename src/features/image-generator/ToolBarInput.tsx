@@ -2,18 +2,24 @@
 
 import { isNil } from 'lodash-es'
 import { FileImage, FileVideo, Plus, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 
+import type { MediaKind } from '@/core/media/media-types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { Button } from '@/ui/Button'
 
+import type { ToolInputDisplay } from './tool-input-display-types'
 import { openToolInputPicker } from './tool-input-picker'
 import type { ToolModeInput } from './tool-mode-store'
 
 interface ToolBarInputProps {
   toolKind: ToolKind
   input: ToolModeInput | null
+  display: ToolInputDisplay
+  mediaKind?: MediaKind
+  anchorKey?: string
   onPick: (input: ToolModeInput) => void
   onClear: () => void
 }
@@ -22,12 +28,13 @@ interface ToolBarInputProps {
  * The single input slot tool mode shows in place of the reference area.
  */
 export function ToolBarInput(props: ToolBarInputProps) {
-  const { toolKind, input } = props
-  const mediaKind = TOOL_CATALOG[toolKind].media
+  const { toolKind, input, display } = props
+  const catalogMedia = TOOL_CATALOG[toolKind].media
+  const mediaKind = props.mediaKind ?? catalogMedia
   const InputIcon = mediaKind === 'video' ? FileVideo : FileImage
 
   const handlePick = (): void => {
-    openToolInputPicker({ mediaKind, onPick: props.onPick })
+    openToolInputPicker({ mediaKind, anchorKey: props.anchorKey, onPick: props.onPick })
   }
 
   if (!isNil(input)) {
@@ -35,20 +42,40 @@ export function ToolBarInput(props: ToolBarInputProps) {
       props.onPick({ ...input, versionId })
     }
 
+    const title = display.title ?? input.title
+
+    let thumb: ReactNode = (
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-fg-2">
+        <InputIcon size={16} aria-hidden />
+      </span>
+    )
+
+    if (!isNil(display.thumbSrc)) {
+      thumb = (
+        // eslint-disable-next-line @next/next/no-img-element -- server-sized thumb from /api/thumbs
+        <img
+          src={display.thumbSrc}
+          alt=""
+          className="size-8 shrink-0 rounded-md object-cover"
+          data-tool-bar-input-thumb
+        />
+      )
+    }
+
     return (
       <div
         data-tool-bar-input
         className="flex items-center gap-2 rounded-lg border border-line bg-white/5 p-2"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-fg-2">
-          <InputIcon size={16} aria-hidden />
-        </span>
+        {thumb}
         <span className="relative min-w-0 flex-1">
-          <span className="block truncate text-sm">{input.title}</span>
+          <span className="block truncate text-sm" data-tool-bar-input-title>
+            {title}
+          </span>
           {!isNil(input.recordId) && (
             <ReferenceVersionChip
               recordId={input.recordId}
-              versionCount={2}
+              versionCount={display.versionCount}
               selectedVersionId={input.versionId}
               onSelect={handleVersion}
             />

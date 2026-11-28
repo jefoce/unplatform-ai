@@ -2,11 +2,16 @@ import { isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
-import type { ToolSource } from '@/core/schemas/tool-record'
+import type { ToolBinding, ToolSource } from '@/core/schemas/tool-record'
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
-import type { ToolInputs } from '@/core/tools/tool-inputs'
+import { type ToolInputs, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { isVideoToolRole, type TOOL_ENGINES, type ToolRole } from '@/core/tools/tool-types'
+import {
+  isVideoToolRole,
+  type TOOL_ENGINES,
+  type ToolAvailabilityEntry,
+  type ToolRole,
+} from '@/core/tools/tool-types'
 
 const TOOL_INPUT_DEFAULTS: Record<ToolKind, ToolInputs | null> = {
   upscale: { scale: 2 },
@@ -55,6 +60,56 @@ export interface ToolBarRunParams {
   fromVersionId: string | null
   inputs: ToolInputs
   engine: (typeof TOOL_ENGINES)[number]
+  binding?: ToolBinding
+}
+
+/**
+ * Replaces tool inputs with a validated patch. Unknown values keep the inputs.
+ */
+export function withToolInputs(inputs: ToolInputs, patch: Record<string, unknown>): ToolInputs {
+  const parsed = ToolInputsSchema.safeParse({ ...inputs, ...patch })
+
+  if (!parsed.success) {
+    return inputs
+  }
+
+  return parsed.data
+}
+
+/**
+ * Adds the picked tool model to the inputs. Unknown values keep the defaults.
+ */
+export function toolInputsWithSource(
+  inputs: ToolInputs,
+  source: ToolAvailabilityEntry | null,
+): ToolInputs {
+  if (isNil(source)) {
+    return inputs
+  }
+
+  const parsed = ToolInputsSchema.safeParse({ ...inputs, modelId: source.modelId })
+
+  if (!parsed.success) {
+    return inputs
+  }
+
+  return parsed.data
+}
+
+/**
+ * Custom tool sources carry their endpoint and model, so the server can bill them.
+ */
+export function sourceBinding(source: ToolAvailabilityEntry | null): ToolBinding | undefined {
+  if (isNil(source) || source.engine !== 'custom') {
+    return undefined
+  }
+
+  return {
+    provider: 'custom',
+    endpointId: source.endpointId,
+    modelId: source.modelId,
+    pricing: { mode: 'model', usd: 0 },
+  }
 }
 
 /**
@@ -62,9 +117,9 @@ export interface ToolBarRunParams {
  * and keeps the tool and its options for the picker trace.
  */
 export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
-  const { kind, media, source, fromVersionId, inputs, engine } = params
+  const { kind, media, source, fromVersionId, inputs, engine, binding } = params
 
-  return {
+  const body: ToolCreateBody = {
     role: roleFor(kind, media),
     engine,
     source,
@@ -73,4 +128,10 @@ export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
     origin: { kind: 'tool', tool: kind, options: {} },
     destination: 'new-item',
   }
+
+  if (!isNil(binding)) {
+    body.binding = binding
+  }
+
+  return body
 }

@@ -1,4 +1,5 @@
 import { isNil } from 'lodash-es'
+import { Activity, Brush, Eraser, Focus, ImageUp, Scissors, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { CatalogEntry, ModelStatus } from '@/core/catalog'
@@ -64,7 +65,17 @@ export function toolKindOfId(id: string): ToolKind | null {
   return raw
 }
 
-function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
+const TOOL_ICONS = {
+  upscale: <ImageUp size={18} aria-hidden />,
+  remove_background: <Scissors size={18} aria-hidden />,
+  clean_up: <Eraser size={18} aria-hidden />,
+  restore: <WandSparkles size={18} aria-hidden />,
+  blur_background: <Focus size={18} aria-hidden />,
+  smooth_motion: <Activity size={18} aria-hidden />,
+  mask: <Brush size={18} aria-hidden />,
+} satisfies Record<ToolKind, ReactNode>
+
+export function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
   const entry: ToolCatalogEntry = TOOL_CATALOG[tool]
 
   return {
@@ -82,7 +93,7 @@ function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
     hasAudio: false,
     mediaKind: kind,
     toolKind: tool,
-    toolIcon: entry.icon ?? null,
+    toolIcon: TOOL_ICONS[tool],
   }
 }
 
@@ -257,8 +268,8 @@ interface PickerGroupsParams {
 }
 
 /**
- * OpenRouter first, then ComfyUI rows sorted by badge and title.
- * Tools close the list when the caller can select one.
+ * Tools lead the list when the caller can select one, then OpenRouter,
+ * then ComfyUI rows sorted by badge and title.
  */
 export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
   const { models, entries, kind, aspect, hasTools } = params
@@ -269,16 +280,16 @@ export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
 
   const custom = customRows({ entries, kind, aspect })
 
-  const groups: PickerGroup[] = [
-    { kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter },
-  ]
-
-  if (custom.length > 0) {
-    groups.push({ kind: 'custom', title: GROUP_TITLES.custom, rows: custom })
-  }
+  const groups: PickerGroup[] = []
 
   if (hasTools === true) {
     groups.push({ kind: 'tools', title: 'Tools', rows: toolRows(kind) })
+  }
+
+  groups.push({ kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter })
+
+  if (custom.length > 0) {
+    groups.push({ kind: 'custom', title: GROUP_TITLES.custom, rows: custom })
   }
 
   return groups

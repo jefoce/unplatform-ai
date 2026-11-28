@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultToolInputs, toolBarRunBody } from '@/features/generator/generate/tool-bar-body'
+import {
+  defaultToolInputs,
+  sourceBinding,
+  toolBarRunBody,
+  withToolInputs,
+} from '@/features/generator/generate/tool-bar-body'
 import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model/picker-groups'
 import { withToolEngine } from '@/features/image-generator/tool-engines'
+import { uploadDisplayOf } from '@/features/image-generator/tool-input-display-values'
 import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
 
 function toolInput(recordId: string): ToolModeInput {
@@ -47,7 +53,7 @@ describe('tool picker rows', () => {
     const withTools = pickerGroups({ models: [], entries: [], kind: 'image', hasTools: true })
     const withoutTools = pickerGroups({ models: [], entries: [], kind: 'image' })
 
-    expect(withTools.at(-1)?.title).toBe('Tools')
+    expect(withTools.at(0)?.title).toBe('Tools')
 
     expect(
       withoutTools.some((group) => {
@@ -131,5 +137,60 @@ describe('tool mode state', () => {
     const second = withToolEngine({ map: first, tool: 'restore', engine: 'builtin' })
 
     expect(second).toEqual({ upscale: 'custom', restore: 'builtin' })
+  })
+})
+
+describe('tool bar options', () => {
+  it('patches one parameter and drops keys the tool does not take', () => {
+    expect(withToolInputs({ scale: 2 }, { scale: 4 })).toEqual({ scale: 4 })
+    expect(withToolInputs({ scale: 2 }, { scale: 4, kind: 'faces' })).toEqual({ scale: 4 })
+  })
+
+  it('binds a custom source and leaves a builtin source alone', () => {
+    const custom = {
+      role: 'upscale' as const,
+      engine: 'custom' as const,
+      provider: null,
+      endpointId: 'endpoint-1',
+      modelId: 'model-1',
+      title: 'Custom',
+      kind: 'image' as const,
+      maskMax: 1,
+      tier: null,
+      installed: true,
+      minFreeMemoryMb: null,
+      sizeBytes: null,
+      toolOptions: [],
+      restore: null,
+      fps: null,
+    }
+
+    expect(sourceBinding(custom)).toEqual({
+      provider: 'custom',
+      endpointId: 'endpoint-1',
+      modelId: 'model-1',
+      pricing: { mode: 'model', usd: 0 },
+    })
+
+    expect(sourceBinding({ ...custom, engine: 'builtin' })).toBeUndefined()
+    expect(sourceBinding(null)).toBeUndefined()
+  })
+})
+
+describe('tool input display', () => {
+  it('names an upload by its original file name', () => {
+    const display = uploadDisplayOf(
+      {
+        source: { uploadId: 'upload-1' },
+        title: 'cat.png',
+        mediaKind: 'image',
+        recordId: null,
+        versionId: null,
+      },
+      { uploadId: 'upload-1' },
+    )
+
+    expect(display.title).toBe('cat.png')
+    expect(display.imageItem).toBeNull()
   })
 })

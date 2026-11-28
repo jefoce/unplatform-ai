@@ -1,0 +1,81 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import type { ToolKind } from '@/core/tools/tool-kind'
+import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
+import {
+  readToolEngines,
+  rememberToolEngine,
+  type ToolEngineMap,
+} from '@/features/image-generator/tool-engines'
+import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
+import { toastError } from '@/lib/notify'
+import { useAsyncAction } from '@/lib/use-async-action'
+
+import { useVideoToolModeStore } from './video-tool-mode-store'
+
+function remembersEngine(map: ToolEngineMap, toolKind: ToolKind): 'builtin' | 'custom' {
+  const engine = map[toolKind]
+
+  if (isNil(engine)) {
+    return 'builtin'
+  }
+
+  return engine
+}
+
+interface VideoToolBar {
+  toolKind: ToolKind | null
+  input: ToolModeInput | null
+  isDisabled: boolean
+  run: () => void
+}
+
+/**
+ * Run state for the video panel tool mode. Bar parameters stay at defaults.
+ */
+export function useVideoToolBar(): VideoToolBar {
+  const toolKind = useVideoToolModeStore((state) => {
+    return state.toolKind
+  })
+
+  const input = useVideoToolModeStore((state) => {
+    return state.input
+  })
+
+  const inputs = useVideoToolModeStore((state) => {
+    return state.inputs
+  })
+
+  const action = useAsyncAction(async () => {
+    if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
+      return
+    }
+
+    const engine = remembersEngine(readToolEngines(), toolKind)
+
+    await startToolBarRun({
+      kind: toolKind,
+      media: input.mediaKind,
+      source: input.source,
+      fromVersionId: input.versionId,
+      inputs,
+      engine,
+    })
+
+    rememberToolEngine(toolKind, engine)
+  })
+
+  const run = (): void => {
+    if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
+      return
+    }
+
+    void action.run().catch(toastError)
+  }
+
+  const hasRun = !isNil(toolKind) && !isNil(input) && !isNil(inputs)
+
+  return { toolKind, input, isDisabled: !hasRun, run }
+}

@@ -16,7 +16,13 @@ import { Popover } from '@/ui/Popover'
 import type { RememberModelParams } from '../store/store-state'
 import { ModelPickerContent } from './ModelPickerContent'
 import { ModelPickerTrigger, type ModelPickerVariant } from './ModelPickerTrigger'
-import { pickerGroups, type PickerKind, type PickerRow, toolKindOfId } from './picker-groups'
+import {
+  pickerGroups,
+  type PickerKind,
+  type PickerRow,
+  toolKindOfId,
+  toolRow,
+} from './picker-groups'
 import { currentRow, fallbackRow } from './picker-view'
 import { useCatalogRefresh } from './use-catalog-refresh'
 import { resolvedModel, usePickerDraft } from './use-model-picker'
@@ -98,6 +104,7 @@ interface ModelPickerProps {
   selectedId?: string
   onSelect?: (id: string) => void
   onSelectTool?: (tool: ToolKind) => void
+  activeTool?: ToolKind
   variant?: ModelPickerVariant
   kind?: PickerKind
 }
@@ -141,8 +148,14 @@ export function ModelPicker(props: ModelPickerProps) {
   }, [catalog])
 
   const entry = entries.get(selectedId) ?? null
+  let activeRow: PickerRow | null = null
+
+  if (!isNil(props.activeTool)) {
+    activeRow = toolRow(props.activeTool, kind)
+  }
 
   const current =
+    activeRow ??
     currentRow(groups, selectedId) ??
     fallbackRow({
       selectedId,
@@ -196,12 +209,18 @@ export function ModelPicker(props: ModelPickerProps) {
     modelMenu.off()
   }
 
+  let discount = entry?.pricing?.discount ?? 0
+
+  if (!isNil(activeRow)) {
+    discount = 0
+  }
+
   const picker = (
     <Popover open={modelMenu.value} onOpenChange={handleOpenChange}>
       <ModelPickerTrigger
         model={current}
         title={triggerTitle(current, isCatalogLoading)}
-        discount={entry?.pricing?.discount ?? 0}
+        discount={discount}
         variant={props.variant}
       />
       <ModelPickerContent
