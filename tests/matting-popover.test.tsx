@@ -7,6 +7,8 @@ import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-e
 import { MattingPopover } from '@/features/tools/matting-popover'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
+import { videoItem } from '../src/lib/feed/output-items'
+import { record } from './helpers/history'
 import { imageItem } from './helpers/image-details-fixture'
 
 function downloadStub(): ToolModelDownload {
@@ -78,6 +80,7 @@ interface HarnessProps {
   sources?: ToolAvailabilityEntry[]
   versionId?: string | null
   layout?: 'panel' | 'bar'
+  item?: Parameters<typeof MattingPopover>[0]['item']
   onSourceChange?: (source: ToolAvailabilityEntry) => void
   onEdgeChange?: (edge: 'soft' | 'hard') => void
 }
@@ -116,7 +119,12 @@ function renderPanel(props: HarnessProps = {}) {
   }
 
   render(
-    <MattingPopover item={imageItem()} versionId={null} layout={props.layout} onClose={vi.fn()} />,
+    <MattingPopover
+      item={props.item ?? imageItem()}
+      versionId={null}
+      layout={props.layout}
+      onClose={vi.fn()}
+    />,
   )
 }
 
@@ -175,6 +183,13 @@ describe('MattingPopover', () => {
 
     expect(screen.getByText('No background remover is available.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', true)
+  })
+
+  it('keeps the Remove verb for a video bar panel', () => {
+    renderPanel({ layout: 'bar', item: videoItem(record('video-1')) })
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Generate' })).toBeNull()
   })
 
   it('renders the same sections in the compact bar layout', () => {

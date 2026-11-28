@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
 import { MattingVideoNote } from './matting-video-note'
-import { toolPanelClass, toolRunLabel } from './panel-layout'
+import { toolPanelClass } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
 import { ToolDownloadSection } from './tool-download-section'
@@ -65,7 +65,7 @@ export function MattingPopover(props: ToolPanelProps) {
       )}
 
       <ToolPanelFooter
-        primaryLabel={toolRunLabel({ ...props, label: 'Remove' })}
+        primaryLabel="Remove"
         isPrimaryDisabled={isNil(panel.source) || matting.isRunning}
         isPrimaryLoading={matting.isRunning}
         isPrimaryHidden={isDone}
