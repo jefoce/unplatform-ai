@@ -54,13 +54,18 @@ async function smoothCase(context) {
       const root = document.querySelector('[data-smooth-panel]')
       if (root === null) return null
       const rows = [...root.querySelectorAll('[data-model-option]')].map((node) => node.innerText)
-      const button = [...root.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Generate')
-      return { rows, hasPrimary: button !== undefined, text: root.innerText }
+      const button = [...root.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Smooth')
+      return {
+        rows,
+        isPanel: !root.className.includes('flex-wrap'),
+        hasPrimary: button !== undefined,
+        text: root.innerText,
+      }
     })()`)
 
     const expected = ['2x', '4x', 'Slow motion']
 
-    if (panel === null || !panel.hasPrimary) {
+    if (panel === null || !panel.isPanel || !panel.hasPrimary) {
       throw new Error(`The Smooth panel is wrong: ${JSON.stringify(panel)}`)
     }
 

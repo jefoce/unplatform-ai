@@ -45,14 +45,14 @@ async function imageBarCase(context) {
       const root = document.querySelector('[data-upscale-popover]')
       const primary = root.querySelector('[data-upscale-run]')
       return {
-        isBar: root.className.includes('flex-wrap'),
+        isPanel: !root.className.includes('flex-wrap'),
         label: primary === null ? null : primary.innerText.trim(),
         hasPrice: root.innerText.includes('$'),
       }
     })()`)
 
-    if (!panel.isBar || panel.label !== 'Upscale' || panel.hasPrice) {
-      throw new Error(`The image bar panel is wrong: ${JSON.stringify(panel)}`)
+    if (!panel.isPanel || panel.label !== 'Upscale' || panel.hasPrice) {
+      throw new Error(`The image tool panel is wrong: ${JSON.stringify(panel)}`)
     }
 
     console.log(`# screenshot ${await driver.captureScreenshot('bar-mode-image')}`)
@@ -105,10 +105,10 @@ async function videoBarCase(context) {
       `(() => {
         const panel = document.querySelector('[data-upscale-popover]')
         const primary = panel === null ? null : panel.querySelector('[data-upscale-run]')
-        return panel !== null && panel.className.includes('flex-wrap') && primary !== null && primary.innerText.trim() === 'Generate'
+        return panel !== null && !panel.className.includes('flex-wrap') && primary !== null && primary.innerText.trim() === 'Upscale'
       })()`,
       WAIT_MS,
-      'the bar upscale panel with a Generate verb',
+      'the vertical upscale panel with an Upscale verb',
     )
 
     const price = await driver.evaluate(
