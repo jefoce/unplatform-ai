@@ -1,117 +1,282 @@
-import fs from 'node:fs/promises'
+import fs from 'node:fs'
 import path from 'node:path'
 
-import sharp from 'sharp'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { IMAGE_PRESETS } from '../src/core/presets/image'
-import { DEMO_FIXTURES, DemoFixturesSchema } from '../src/core/schemas/demo-fixtures'
+import { type DemoFixtures, DemoFixturesSchema } from '@/core/schemas/demo-fixtures'
 
-process.env.DEMO = '1'
-
-const { customMockInstances } = await import('../src/server/providers/mock/custom-mock')
-const { customMockCatalog } = await import('../src/server/providers/mock/custom-models')
-const { createCustomMockImageProvider } = await import('../src/server/providers/mock/custom-image')
-const { createCustomMockVideoProvider } = await import('../src/server/providers/mock/custom-video')
-
-const FIXTURES_DIR = path.join(process.cwd(), 'src/server/demo/fixtures')
-
-afterAll(() => {
-  delete process.env.DEMO
-  delete process.env.OPENROUTER_API_KEY
+vi.mock('@/server/secrets/keychain', () => {
+  return {
+    keychainBackend: async () => {
+      throw new Error('keychain touched')
+    },
+  }
 })
 
-describe('demo fixtures', () => {
-  it('lists one fixture for each media kind', () => {
-    const fixtures = DemoFixturesSchema.parse(DEMO_FIXTURES)
-
-    const kinds = fixtures.map((fixture) => {
-      return fixture.kind
-    })
-
-    expect(kinds.sort()).toEqual(['image', 'video'])
-  })
-
-  it('points every fixture at a file that exists', async () => {
-    for (const fixture of DEMO_FIXTURES) {
-      const file = path.join(FIXTURES_DIR, fixture.result)
-
-      await expect(fs.access(file)).resolves.toBeUndefined()
-    }
-  })
+vi.mock('@/server/secrets/bridge', () => {
+  return {
+    KeychainUnavailableError: class extends Error {},
+    bridgeBackend: () => {
+      throw new Error('keychain bridge touched')
+    },
+  }
 })
 
-describe('demo provider', () => {
-  it('serves one ComfyUI row with one model per kind', () => {
-    const instances = customMockInstances()
-    const catalog = customMockCatalog({ scenario: 'ready' })
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
 
-    expect(instances).toHaveLength(1)
-    expect(instances[0]?.id).toBe('demo-comfy')
-    expect(catalog.video).toHaveLength(1)
-    expect(catalog.image).toHaveLength(1)
-    expect(catalog.isReachable).toBe(true)
-  })
+const ROOT = process.env.STORAGE_ROOT ?? ''
+const FIXTURE_DIR = path.join(ROOT, 'demo-fixtures')
+const MEDIA_DIR = path.join(ROOT, 'media')
 
-  it('returns the image fixture from the image adapter', async () => {
-    const provider = createCustomMockImageProvider({ instanceId: 'demo-comfy' })
-    const preset = IMAGE_PRESETS[0]
+function writeMedia(name: string, bytes: Buffer = ONE_PIXEL_PNG): void {
+  fs.mkdirSync(MEDIA_DIR, { recursive: true })
+  fs.writeFileSync(path.join(MEDIA_DIR, name), bytes)
+}
 
-    const result = await provider.generate({
-      preset,
-      input: {
-        presetId: preset.id,
-        prompt: 'Demo fixture',
-        count: 1,
-        aspectRatio: '1:1',
-        resolution: null,
-        quality: null,
-        background: null,
-        references: [],
-        seed: null,
+function validFixtures(): DemoFixtures {
+  return {
+    version: 1,
+    settings: {
+      secrets: { OPENROUTER_API_KEY: 'sk-or-v1-****************abcd' },
+    },
+    generations: [
+      {
+        kind: 'video',
+        match: { fixtureId: 'demo-video' },
+        output: { video: 'media/clip.mp4' },
+        timeline: { pendingMs: 0, runningMs: 0 },
       },
-      references: [],
-    })
+      {
+        kind: 'image',
+        match: { presetId: 'minimax-h3-scale', prompt: 'a cat' },
+        output: { images: ['media/frame.png'] },
+        timeline: { pendingMs: 0, runningMs: 0 },
+      },
+    ],
+    tools: [
+      {
+        tool: 'upscale',
+        kind: 'image',
+        source: { recordId: 'rec-1', versionId: 'v1' },
+        options: { scale: 2 },
+        output: 'media/tool.png',
+        runningMs: 0,
+      },
+    ],
+    customEndpoint: {
+      badge: 'DEMO',
+      title: 'Demo ComfyUI',
+      models: [{ kind: 'video', presetId: 'minimax-h3-scale', title: 'Minimax H3' }],
+      runs: [
+        {
+          match: { presetId: 'minimax-h3-scale', prompt: 'a dog' },
+          output: { video: 'media/clip.mp4' },
+          timeline: { pendingMs: 0, runningMs: 0 },
+        },
+      ],
+    },
+  }
+}
 
-    const [item] = result.items
+function writeFixtures(name: string, fixtures: unknown): string {
+  const file = path.join(FIXTURE_DIR, name)
 
-    if (!item || !('b64' in item)) {
-      throw new Error('demo image has no fixture')
-    }
+  fs.writeFileSync(file, JSON.stringify(fixtures))
 
-    const metadata = await sharp(Buffer.from(item.b64, 'base64')).metadata()
+  return file
+}
 
-    expect(metadata.format).toBe('png')
-    expect(metadata.width).toBe(512)
-    expect(metadata.height).toBe(512)
+async function loadDemo(fixtures: unknown, name = 'fixtures.json') {
+  const file = writeFixtures(name, fixtures)
+
+  vi.resetModules()
+  process.env.DEMO_FIXTURES = file
+
+  return import('@/server/demo/fixtures')
+}
+
+beforeEach(() => {
+  fs.mkdirSync(FIXTURE_DIR, { recursive: true })
+  writeMedia('clip.mp4', Buffer.from('fake-mp4'))
+  writeMedia('frame.png')
+  writeMedia('tool.png')
+})
+
+afterEach(() => {
+  delete process.env.DEMO_FIXTURES
+  delete process.env.UPAI_DESKTOP
+})
+
+describe('demo fixtures schema', () => {
+  it('parses a valid file', () => {
+    const result = DemoFixturesSchema.safeParse(validFixtures())
+
+    expect(result.success).toBe(true)
   })
 
-  it('returns the video fixture from the video adapter', async () => {
-    const provider = createCustomMockVideoProvider({ instanceId: 'demo-comfy' })
+  it('reports the zod path of an invalid file', () => {
+    const invalid = { ...validFixtures(), version: 2 }
+    const result = DemoFixturesSchema.safeParse(invalid)
 
-    const response = await provider.fetchContent({
-      job: { jobId: 'demo', submittedAt: new Date(0).toISOString() },
-      index: 0,
-      fallback: null,
-    })
+    expect(result.success).toBe(false)
 
-    const bytes = Buffer.from(await response.arrayBuffer())
+    if (result.success) {
+      throw new Error('expected parse failure')
+    }
 
-    expect(response.headers.get('content-type')).toBe('video/mp4')
-    expect(bytes.subarray(4, 8).toString()).toBe('ftyp')
+    expect(result.error.issues[0]?.path.join('.')).toBe('version')
+  })
+
+  it('reports a nested match path', () => {
+    const invalid = {
+      ...validFixtures(),
+      generations: [
+        {
+          kind: 'video',
+          output: { video: 'media/clip.mp4' },
+          timeline: { pendingMs: 0, runningMs: 0 },
+        },
+      ],
+    }
+
+    const result = DemoFixturesSchema.safeParse(invalid)
+
+    expect(result.success).toBe(false)
+
+    if (result.success) {
+      throw new Error('expected parse failure')
+    }
+
+    expect(result.error.issues[0]?.path.join('.')).toBe('generations.0.match')
   })
 })
 
-describe('demo key guard', () => {
-  it('does not read a real key in demo mode', async () => {
-    process.env.OPENROUTER_API_KEY = 'sk-demo-should-not-load'
+describe('demo fixture matching', () => {
+  it('matches a generation by fixture id', async () => {
+    const { matchGeneration } = await loadDemo(validFixtures())
 
-    const { __resetSecretsForTests, getSecret, secretsReady } =
-      await import('../src/server/secrets')
+    const match = matchGeneration({
+      kind: 'video',
+      presetId: 'openrouter-video',
+      prompt: 'anything',
+      fixtureId: 'demo-video',
+    })
+
+    expect(match?.output.video).toBe('media/clip.mp4')
+  })
+
+  it('matches a generation by preset and prompt', async () => {
+    const { matchGeneration } = await loadDemo(validFixtures())
+
+    const match = matchGeneration({
+      kind: 'image',
+      presetId: 'custom.demo-comfy.minimax-h3-scale',
+      prompt: 'a cat',
+    })
+
+    expect(match?.output.images).toEqual(['media/frame.png'])
+  })
+
+  it('returns null for an unmatched generation', async () => {
+    const { matchGeneration } = await loadDemo(validFixtures())
+
+    const match = matchGeneration({
+      kind: 'image',
+      presetId: 'custom.demo-comfy.minimax-h3-scale',
+      prompt: 'a horse',
+    })
+
+    expect(match).toBeNull()
+  })
+
+  it('matches a tool by input and options', async () => {
+    const { matchTool } = await loadDemo(validFixtures())
+
+    const match = matchTool({
+      tool: 'upscale',
+      source: { recordId: 'rec-1', versionId: 'v1' },
+      options: { scale: 2 },
+    })
+
+    expect(match?.output).toBe('media/tool.png')
+  })
+
+  it('returns null for different tool options', async () => {
+    const { matchTool } = await loadDemo(validFixtures())
+
+    const match = matchTool({
+      tool: 'upscale',
+      source: { recordId: 'rec-1', versionId: 'v1' },
+      options: { scale: 4 },
+    })
+
+    expect(match).toBeNull()
+  })
+})
+
+describe('demo fixture paths', () => {
+  it('rejects a path that leaves STORAGE_ROOT', async () => {
+    const fixtures = validFixtures()
+    const [first] = fixtures.generations
+
+    if (!first) {
+      throw new Error('missing generation')
+    }
+
+    first.output = { video: '../escape.mp4' }
+
+    vi.resetModules()
+    process.env.DEMO_FIXTURES = writeFixtures('escape.json', fixtures)
+
+    await expect(import('@/server/demo/fixtures')).rejects.toThrow(/STORAGE_ROOT/)
+  })
+
+  it('rejects a path that does not exist', async () => {
+    const fixtures = validFixtures()
+    const [first] = fixtures.generations
+
+    if (!first) {
+      throw new Error('missing generation')
+    }
+
+    first.output = { video: 'media/missing.mp4' }
+
+    vi.resetModules()
+    process.env.DEMO_FIXTURES = writeFixtures('missing.json', fixtures)
+
+    await expect(import('@/server/demo/fixtures')).rejects.toThrow(/does not exist/)
+  })
+})
+
+describe('demo release guard', () => {
+  it('turns demo mode off on the desktop sidecar', async () => {
+    const file = writeFixtures('desktop.json', validFixtures())
+
+    vi.resetModules()
+    process.env.DEMO_FIXTURES = file
+    process.env.UPAI_DESKTOP = '1'
+
+    const demo = await import('@/server/demo/fixtures')
+    const { isDemoMode } = await import('@/server/config/mock-mode')
+
+    expect(demo.hasDemoFixtures()).toBe(true)
+    expect(isDemoMode()).toBe(false)
+  })
+})
+
+describe('demo secrets', () => {
+  it('loads the masked key without touching the keychain', async () => {
+    vi.resetModules()
+    process.env.DEMO_FIXTURES = writeFixtures('secrets.json', validFixtures())
+
+    const { __resetSecretsForTests, getSecret, secretsReady } = await import('@/server/secrets')
 
     __resetSecretsForTests()
     await secretsReady()
 
-    expect(getSecret('OPENROUTER_API_KEY')).toBeNull()
+    expect(getSecret('OPENROUTER_API_KEY')).toBe('sk-or-v1-****************abcd')
   })
 })
