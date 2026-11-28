@@ -17,6 +17,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A jobs button in the history toolbar lists running, waiting and finished video, image, tool and download jobs. Open or cancel a job from the list.
 - Cancel stops every tool run, including one still waiting in the queue.
 - A reference tile shows a version chip when its card holds more than one version, and the popover lists the used version first.
+- A reference picture, a start or end frame and the bar tool input show the same version chip, so the version you pick is the file the next job sends.
 - Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
 - Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 areas and 50 undo steps, or export the mask as PNG.
@@ -40,6 +41,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A tool runs on the version you selected, not on the card cover. The clean up and mask editors open on that version too.
 - Every tool stays in the list. A tool the version cannot run shows why instead of disappearing, and an earlier clean up, restore, blur or smooth motion run disables the next one.
 - Tools open from one panel on the stage. The card menu lists the same tools and opens the same panel.
+- A tool opened from the viewer bar renders as one compact row. A video run shows one Generate button and no price, while an image run keeps its own verb.
 - The mask canvas clips at a fixed frame at every zoom, down to 80%.
 - The Video tab puts Tools in the card menu, the Generate button spans the card, and the References box grows with its items.
 - Primary buttons share one accent fill and one focus ring.
