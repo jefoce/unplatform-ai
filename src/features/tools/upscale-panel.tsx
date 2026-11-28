@@ -81,7 +81,7 @@ export function UpscalePanel(props: ToolPanelProps) {
       />
 
       <ToolPanelFooter
-        primaryLabel={toolRunLabel(props.layout, 'Upscale')}
+        primaryLabel={toolRunLabel({ ...props, label: 'Upscale' })}
         isPrimaryDisabled={isDisabled}
         isPrimaryLoading={isRunning}
         primaryDataAttr="data-upscale-run"

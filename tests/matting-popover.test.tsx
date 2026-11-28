@@ -184,6 +184,6 @@ describe('MattingPopover', () => {
 
     expect(panel?.className).toContain('flex flex-wrap')
     expect(panel?.className).not.toContain('w-72')
-    expect(screen.getByRole('button', { name: 'Generate' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
   })
 })

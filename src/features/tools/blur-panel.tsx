@@ -89,7 +89,7 @@ export function BlurPanel(props: ToolPanelProps) {
       <ToolDownloadSection title="Download Blur background model?" download={download} />
 
       <ToolPanelFooter
-        primaryLabel={toolRunLabel(props.layout, 'Apply')}
+        primaryLabel={toolRunLabel({ ...props, label: 'Apply' })}
         isPrimaryDisabled={isRunning}
         optionsKey={optionsKey}
         onCancel={props.onClose}

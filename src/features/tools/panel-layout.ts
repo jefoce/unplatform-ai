@@ -1,3 +1,5 @@
+import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+
 import type { ToolPanelLayout } from './panels/types'
 
 const BAR_CLASSES = 'flex flex-wrap items-center gap-3'
@@ -25,11 +27,19 @@ export function toolPanelClass(params: ToolPanelClassParams): string {
   return panel
 }
 
+interface ToolRunLabelParams {
+  layout?: ToolPanelLayout
+  item: HistoryItem
+  label: string
+}
+
 /**
- * One run verb for every tool in the bar.
+ * Video runs use one Generate verb in the bar, image runs keep their own.
  */
-export function toolRunLabel(layout: ToolPanelLayout | undefined, label: string): string {
-  if (toolPanelLayout(layout) === 'bar') {
+export function toolRunLabel(params: ToolRunLabelParams): string {
+  const { layout, item, label } = params
+
+  if (isVideoItem(item) && toolPanelLayout(layout) === 'bar') {
     return 'Generate'
   }
 

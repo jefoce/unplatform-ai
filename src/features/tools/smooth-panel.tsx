@@ -162,7 +162,7 @@ export function SmoothPanel(props: ToolPanelProps) {
       <ToolDownloadSection title="Download Smooth motion model?" download={download} />
 
       <ToolPanelFooter
-        primaryLabel={toolRunLabel(props.layout, 'Smooth')}
+        primaryLabel={toolRunLabel({ ...props, label: 'Smooth' })}
         isPrimaryDisabled={isPrimaryDisabled}
         optionsKey={toolOptionsKey([selectedKey, selectedMode, optionValues])}
         onCancel={props.onClose}

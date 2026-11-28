@@ -51,7 +51,7 @@ async function imageBarCase(context) {
       }
     })()`)
 
-    if (!panel.isBar || panel.label !== 'Generate' || panel.hasPrice) {
+    if (!panel.isBar || panel.label !== 'Upscale' || panel.hasPrice) {
       throw new Error(`The image bar panel is wrong: ${JSON.stringify(panel)}`)
     }
 

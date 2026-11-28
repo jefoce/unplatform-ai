@@ -183,7 +183,7 @@ export function RestorePanel(props: ToolPanelProps) {
       />
 
       <ToolPanelFooter
-        primaryLabel={toolRunLabel(props.layout, 'Restore')}
+        primaryLabel={toolRunLabel({ ...props, label: 'Restore' })}
         isPrimaryDisabled={isPrimaryDisabled}
         optionsKey={optionsKey}
         onCancel={props.onClose}
