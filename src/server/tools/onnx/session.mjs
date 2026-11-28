@@ -6,6 +6,7 @@ import path from 'node:path'
  *
  * @typedef {object} SessionOptions
  * @property {readonly (string | ExecutionProviderConfig)[]} [executionProviders]
+ * @property {number} [intraOpNumThreads]
  * @property {boolean} [enableCpuMemArena]
  * @property {boolean} [enableMemPattern]
  */
@@ -25,10 +26,16 @@ export function providerName(options) {
 
 /**
  * CPU options every tool uses. Arena and memory pattern stay off.
+ * @param {number} [intraOpNumThreads]
  * @returns {SessionOptions}
  */
-export function cpuOptions() {
-  return { executionProviders: ['cpu'], enableCpuMemArena: false, enableMemPattern: false }
+export function cpuOptions(intraOpNumThreads) {
+  return {
+    executionProviders: ['cpu'],
+    intraOpNumThreads,
+    enableCpuMemArena: false,
+    enableMemPattern: false,
+  }
 }
 
 /**
@@ -78,7 +85,10 @@ export async function createSession(params) {
 
     logFallback(tool, modelPath, providerName(options), error)
 
-    const session = await ort.InferenceSession.create(modelPath, cpuOptions())
+    const session = await ort.InferenceSession.create(
+      modelPath,
+      cpuOptions(options.intraOpNumThreads),
+    )
 
     return { session, epUsed: 'cpu' }
   }

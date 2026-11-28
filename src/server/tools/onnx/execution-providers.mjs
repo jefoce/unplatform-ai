@@ -1,7 +1,8 @@
 // @ts-check
+import os from 'node:os'
 import path from 'node:path'
 
-import { MODEL_PROVIDERS } from './model-providers.generated.mjs'
+import { MODEL_PROVIDERS, MODEL_THREADS } from './model-providers.generated.mjs'
 
 /**
  * @typedef {{ name: string, deviceId?: number }} ProviderConfig
@@ -68,4 +69,21 @@ export function executionProvidersFor(modelPath, override) {
   }
 
   return providerList(autoProvider(modelPath))
+}
+
+/**
+ * Half the logical CPUs matches the physical core count the bench used.
+ * @returns {number}
+ */
+export function defaultIntraOpThreads() {
+  return Math.max(1, Math.floor(os.availableParallelism() / 2))
+}
+
+/**
+ * Threads for one model. The manifest value wins, else the measured default.
+ * @param {string} modelPath
+ * @returns {number}
+ */
+export function intraOpThreadsFor(modelPath) {
+  return MODEL_THREADS[modelIdOf(modelPath)] ?? defaultIntraOpThreads()
 }

@@ -1,6 +1,11 @@
 // @ts-check
-import { executionProvidersFor } from '../onnx/execution-providers.mjs'
+import { executionProvidersFor, intraOpThreadsFor } from '../onnx/execution-providers.mjs'
 import { startWorker } from '../onnx/worker-core.mjs'
 import { handle } from './preprocess.mjs'
 
-startWorker({ tool: 'matting', executionProviders: executionProvidersFor, handle })
+startWorker({
+  tool: 'matting',
+  executionProviders: executionProvidersFor,
+  intraOpNumThreads: intraOpThreadsFor,
+  handle,
+})

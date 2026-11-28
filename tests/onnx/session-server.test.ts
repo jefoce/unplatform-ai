@@ -57,11 +57,48 @@ describe('createOnnxSessionServer', () => {
       executionProviders: () => {
         return []
       },
+      intraOpNumThreads: () => {
+        return 4
+      },
       openSession,
     })
 
     await expect(server.open(['first.onnx', 'second.onnx'])).rejects.toThrow('open failed')
 
     expect(released).toEqual(['first.onnx'])
+  })
+
+  it('passes the thread count into the session options', async () => {
+    const openSession = vi.fn()
+
+    openSession.mockImplementation(
+      async (open: { modelPath: string; options: { intraOpNumThreads?: number } }) => {
+        return {
+          session: {
+            release: async () => {
+              return
+            },
+          },
+          epUsed: 'cpu',
+          options: open.options,
+        }
+      },
+    )
+
+    const server = createOnnxSessionServer({
+      ort,
+      tool: 'test',
+      executionProviders: () => {
+        return []
+      },
+      intraOpNumThreads: () => {
+        return 6
+      },
+      openSession,
+    })
+
+    await server.open(['only.onnx'])
+
+    expect(openSession.mock.calls[0]?.[0].options.intraOpNumThreads).toBe(6)
   })
 })

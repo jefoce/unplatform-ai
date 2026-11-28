@@ -15,3 +15,10 @@ export const MODEL_PROVIDERS = {
   'sam2-base': { win32: { provider: 'dml' } },
   'sam2-tiny': { win32: { provider: 'dml' } },
 }
+
+/**
+ * Engine thread counts from BUILTIN_MODELS.intraOpNumThreads.
+ * A model without an entry uses half the logical CPUs.
+ * @type {Record<string, number>}
+ */
+export const MODEL_THREADS = {}

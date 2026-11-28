@@ -95,6 +95,7 @@ function closeChannel() {
  * @typedef {object} StartWorkerParams
  * @property {string} tool
  * @property {(modelPath: string) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
+ * @property {(modelPath: string) => number} intraOpNumThreads
  * @property {(core: WorkerCore, message: unknown) => Promise<WorkerReply>} handle
  */
 
@@ -104,8 +105,8 @@ function closeChannel() {
  * @param {StartWorkerParams} params
  */
 export function startWorker(params) {
-  const { tool, executionProviders, handle } = params
-  const server = createOnnxSessionServer({ ort, tool, executionProviders })
+  const { tool, executionProviders, intraOpNumThreads, handle } = params
+  const server = createOnnxSessionServer({ ort, tool, executionProviders, intraOpNumThreads })
   /** @type {ReturnType<typeof setTimeout> | null} */
   let idleTimer = null
 

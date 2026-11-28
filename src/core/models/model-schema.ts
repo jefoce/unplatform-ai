@@ -65,6 +65,7 @@ export const BuiltinModelSchema = z
     mattingNormalization: z.enum(MATTING_NORMALIZATIONS).optional(),
     mattingFit: z.enum(MATTING_FITS).optional(),
     mattingKernel: z.enum(MATTING_KERNELS).optional(),
+    intraOpNumThreads: z.number().int().positive().optional(),
     depthMode: z.enum(DEPTH_MODES).optional(),
     depthInput: DepthInputSchema.optional(),
     providers: ModelProvidersSchema.optional(),
