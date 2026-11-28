@@ -235,12 +235,13 @@ export interface ResolveRefVersionParams {
   ref: MediaRef
   kind: 'image' | 'video'
   action?: string
+  outputId?: string
 }
 
 export async function resolveRefVersion(
   params: ResolveRefVersionParams,
 ): Promise<SourceImage | SourceVideo> {
-  const { ref, kind } = params
+  const { ref, kind, outputId } = params
   const versionId = refVersionId({ versionId: ref.versionId, refVersionId: ref.refVersionId })
 
   if (kind === 'video') {
@@ -251,7 +252,7 @@ export async function resolveRefVersion(
   }
 
   return resolveToolSource({
-    record: { source: { recordKind: 'image', recordId: ref.id } },
+    record: { source: { recordKind: 'image', recordId: ref.id, outputId } },
     fromVersionId: versionId,
     kind: 'image',
     action: params.action,

@@ -77,6 +77,10 @@ export function ReferenceItem(props: ReferenceItemProps) {
     props.onRemove(id)
   }
 
+  const handleVersionReplace = (next: UploadItem): void => {
+    props.onReplace(id, next)
+  }
+
   const handlePreview = (): void => {
     const index = previewUploads.findIndex((item) => {
       return item.id === id
@@ -107,6 +111,7 @@ export function ReferenceItem(props: ReferenceItemProps) {
         isUploadsLoading={isUploadsLoading}
         onOpenPreview={handleOpenPreview}
         onRemove={handleRemove}
+        onVersionReplace={handleVersionReplace}
         lifted
       />
     )
@@ -121,6 +126,7 @@ export function ReferenceItem(props: ReferenceItemProps) {
       isUploadsLoading={isUploadsLoading}
       onOpenPreview={handleOpenPreview}
       onRemove={handleRemove}
+      onVersionReplace={handleVersionReplace}
     />
   )
 }

@@ -19,6 +19,7 @@ interface SortableReferenceProps {
   removeHint?: string
   onOpenPreview?: () => void
   onRemove: () => void
+  onVersionReplace?: (upload: UploadItem) => void
 }
 
 /**
@@ -59,6 +60,7 @@ export function SortableReference(props: SortableReferenceProps) {
         removeHint={props.removeHint}
         onOpenPreview={props.onOpenPreview}
         onRemove={props.onRemove}
+        onVersionReplace={props.onVersionReplace}
       />
     </div>
   )

@@ -11,6 +11,7 @@ export interface ToolModeInput {
   title: string
   mediaKind: MediaKind
   recordId: string | null
+  versionId: string | null
 }
 
 interface ToolModeState {

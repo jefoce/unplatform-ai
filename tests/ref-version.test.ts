@@ -74,4 +74,18 @@ describe('resolveRefVersion', () => {
 
     expect(region.refVersionId).toBe('version-two')
   })
+
+  it('falls back to the selected output without a stack', async () => {
+    const card = await fixtures.createCard({ root: ROOT, width: 60, height: 40 })
+
+    const resolved = await source.resolveRefVersion({
+      ref: { id: card.recordId },
+      kind: 'image',
+      action: 'Frame',
+      outputId: card.outputId,
+    })
+
+    expect(resolved.parentVersionId).toBeNull()
+    expect(resolved.ref).toBe(`images/${card.recordId}-0.png`)
+  })
 })

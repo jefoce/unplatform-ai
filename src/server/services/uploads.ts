@@ -17,14 +17,14 @@ import { UploadError } from '../errors'
 import { removeOwnedFile, writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { removeEncoded } from '../media/image-cache'
-import { downloadPaths, STORAGE_TMP_DIR, tempSuffix, uploadPaths } from '../paths'
+import { STORAGE_TMP_DIR, tempSuffix, uploadPaths } from '../paths'
 import { getGeneration, listActiveGenerations } from '../repos/generations'
 import { listImages } from '../repos/images'
 import { listUploadRecords, loadUploadRecord, rememberUpload } from '../repos/upload-record'
 import { deleteUploadFiles, getUpload, saveFileUpload } from '../repos/uploads'
 import { getObjectStore } from '../storage/registry'
 import { withLock } from '../sync/lock'
-import { resolveSource } from '../tools/video/source'
+import { resolveRefVersion } from '../tools/source'
 import {
   forgetUpload,
   forgetUploadPathHashes,
@@ -47,6 +47,8 @@ interface LinkUploadParams {
   absPath: string
   folderId?: string
   relPath?: string
+  sourceRecordId?: string
+  refVersionId?: string | null
 }
 
 /** Reuses an upload with the same bytes, otherwise probes and stores them. */
@@ -110,6 +112,18 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
   const existing = await findLinkedUpload(target)
 
   if (existing) {
+    if (isNil(existing.sourceRecordId) && isNonEmptyString(params.sourceRecordId)) {
+      const linked: UploadItem = {
+        ...existing,
+        sourceRecordId: params.sourceRecordId,
+        refVersionId: params.refVersionId ?? null,
+      }
+
+      await writeJsonAtomic({ file: uploadPaths(existing.id, existing.ext).json, data: linked })
+
+      return { ...linked, missing: false }
+    }
+
     return { ...existing, missing: false }
   }
 
@@ -142,6 +156,11 @@ export async function createLinkUpload(params: LinkUploadParams): Promise<Upload
       sizeBytes: size,
       createdAt: new Date().toISOString(),
       ...meta,
+    }
+
+    if (isNonEmptyString(params.sourceRecordId)) {
+      item.sourceRecordId = params.sourceRecordId
+      item.refVersionId = params.refVersionId ?? null
     }
 
     try {
@@ -189,26 +208,17 @@ export async function createGenerationLinkUpload(
     throw new UploadError(404, 'Generation not found')
   }
 
-  if (!isNil(versionId)) {
-    const source = await resolveSource({
-      source: { recordKind: 'video', recordId: generationId },
-      fromVersionId: versionId ?? null,
-    })
-
-    return createLinkUpload({ absPath: source.file })
-  }
-
-  const video = downloadPaths(record.id).video
-
-  const stats = await fs.stat(video).catch(() => {
-    return null
+  const source = await resolveRefVersion({
+    ref: { id: generationId, versionId },
+    kind: 'video',
+    action: 'Link',
   })
 
-  if (isNil(stats) || !stats.isFile()) {
-    throw new UploadError(404, 'Video file not found')
-  }
-
-  return createLinkUpload({ absPath: video })
+  return createLinkUpload({
+    absPath: source.file,
+    sourceRecordId: generationId,
+    refVersionId: source.parentVersionId,
+  })
 }
 
 /** Unlinks the media path and json only. A link's target is never touched. */

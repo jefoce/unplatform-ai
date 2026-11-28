@@ -33,6 +33,7 @@ function recordInput(candidate: PickerOutputCandidate, mediaKind: MediaKind): To
     title: titleForMedia(mediaKind),
     mediaKind,
     recordId: candidate.recordId,
+    versionId: candidate.versionId ?? null,
   }
 }
 
@@ -72,6 +73,7 @@ export function openToolInputPicker(params: ToolInputPickerParams): void {
           title: item.originalName,
           mediaKind: item.kind,
           recordId: null,
+          versionId: null,
         })
       },
     },

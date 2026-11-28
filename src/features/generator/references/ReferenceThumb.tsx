@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { Tooltip } from '@/ui/Tooltip'
@@ -23,6 +24,7 @@ interface ReferenceThumbProps {
   removeHint?: string
   onOpenPreview?: () => void
   onRemove: () => void
+  onVersionReplace?: (upload: UploadItem) => void
 }
 
 interface ThumbStateParams {
@@ -282,6 +284,10 @@ export function ReferenceThumb(props: ReferenceThumbProps) {
           disabledHint={props.removeHint}
           onRemove={props.onRemove}
         />
+
+        {!isNil(upload) && !isNil(props.onVersionReplace) && (
+          <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
+        )}
       </div>
     </Tooltip>
   )

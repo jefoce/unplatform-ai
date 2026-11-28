@@ -5,6 +5,7 @@ import { FileImage, FileVideo, Plus, X } from 'lucide-react'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { Button } from '@/ui/Button'
 
 import { openToolInputPicker } from './tool-input-picker'
@@ -30,6 +31,10 @@ export function ToolBarInput(props: ToolBarInputProps) {
   }
 
   if (!isNil(input)) {
+    const handleVersion = (versionId: string): void => {
+      props.onPick({ ...input, versionId })
+    }
+
     return (
       <div
         data-tool-bar-input
@@ -38,7 +43,17 @@ export function ToolBarInput(props: ToolBarInputProps) {
         <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-fg-2">
           <InputIcon size={16} aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm">{input.title}</span>
+        <span className="relative min-w-0 flex-1">
+          <span className="block truncate text-sm">{input.title}</span>
+          {!isNil(input.recordId) && (
+            <ReferenceVersionChip
+              recordId={input.recordId}
+              versionCount={2}
+              selectedVersionId={input.versionId}
+              onSelect={handleVersion}
+            />
+          )}
+        </span>
         <Button variant="ghost" size="sm" onClick={handlePick}>
           Replace
         </Button>

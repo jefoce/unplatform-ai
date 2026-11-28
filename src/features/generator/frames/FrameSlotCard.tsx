@@ -5,6 +5,7 @@ import { AlertTriangle, Image as ImageIcon, Maximize2, X } from 'lucide-react'
 import type { MouseEvent } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
@@ -18,6 +19,7 @@ interface FrameSlotCardProps {
   isDisabled: boolean
   onPress: () => void
   onRemove: (event: MouseEvent<HTMLButtonElement>) => void
+  onVersionReplace?: (upload: UploadItem) => void
 }
 
 /**
@@ -71,6 +73,8 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
             </span>
           </span>
         )}
+
+        <LinkedVersionChip upload={upload} onReplace={props.onVersionReplace} />
 
         {!hasFrame && (
           <>

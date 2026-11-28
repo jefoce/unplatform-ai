@@ -304,6 +304,7 @@ export function FrameSlot(props: FrameSlotProps) {
           isDisabled={isDisabled}
           onPress={handleSlotPress}
           onRemove={handleRemoveClick}
+          onVersionReplace={handlePickFrame}
         />
       </span>
     </Tooltip>

@@ -60,6 +60,7 @@ export function useToolBar(): ToolBarState {
       kind: toolKind,
       media: TOOL_CATALOG[toolKind].media,
       source: input.source,
+      fromVersionId: input.versionId,
       inputs,
       engine,
     })

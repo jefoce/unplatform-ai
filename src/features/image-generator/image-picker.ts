@@ -102,6 +102,7 @@ async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
     const upload = await createImageOutputUpload({
       recordId: candidate.recordId,
       outputId: candidate.outputId,
+      versionId: candidate.versionId,
     })
 
     const state = useImageGeneratorStore.getState()

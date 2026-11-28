@@ -4,11 +4,11 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
-import { getImage, imageOutputFile } from '@/server/repos/images'
+import { getImage } from '@/server/repos/images'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { createLinkUpload } from '@/server/services/uploads'
 import { withLock } from '@/server/sync/lock'
-import { resolveToolSource } from '@/server/tools/source'
+import { resolveRefVersion } from '@/server/tools/source'
 
 const FrameBodySchema = z.object({
   versionId: z.string().min(1).optional(),
@@ -46,27 +46,24 @@ export async function POST(request: Request, { params }: FrameRouteContext) {
         return jsonError({ status: 404, error: 'Image not found' })
       }
 
-      const output = record.outputs.find((item) => {
+      const versionId = body.data.versionId
+
+      const hasOutput = record.outputs.some((item) => {
         return item.id === outputId
       })
 
-      if (!output) {
+      if (isNil(versionId) && !hasOutput) {
         return jsonError({ status: 404, error: 'Output not found' })
       }
 
-      const versionId = body.data.versionId
-      let file = imageOutputFile(output)
+      const source = await resolveRefVersion({
+        ref: { id, versionId },
+        kind: 'image',
+        action: 'Frame',
+        outputId,
+      })
 
-      if (!isNil(versionId)) {
-        const source = await resolveToolSource({
-          record: { source: { recordKind: 'image', recordId: id } },
-          fromVersionId: versionId,
-          kind: 'image',
-          action: 'Frame',
-        })
-
-        file = source.file
-      }
+      const file = source.file
 
       if (isNil(file)) {
         return jsonError({ status: 409, error: 'Image is not saved' })
@@ -80,7 +77,11 @@ export async function POST(request: Request, { params }: FrameRouteContext) {
         return jsonError({ status: 404, error: 'Image file not found' })
       }
 
-      const item = await createLinkUpload({ absPath: file })
+      const item = await createLinkUpload({
+        absPath: file,
+        sourceRecordId: id,
+        refVersionId: source.parentVersionId,
+      })
 
       return jsonResponse(item, { status: 201 })
     })

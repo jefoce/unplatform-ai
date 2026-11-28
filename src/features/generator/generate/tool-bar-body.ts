@@ -52,6 +52,7 @@ export interface ToolBarRunParams {
   kind: ToolKind
   media: MediaKind
   source: ToolSource
+  fromVersionId: string | null
   inputs: ToolInputs
   engine: (typeof TOOL_ENGINES)[number]
 }
@@ -61,13 +62,13 @@ export interface ToolBarRunParams {
  * and keeps the tool and its options for the picker trace.
  */
 export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
-  const { kind, media, source, inputs, engine } = params
+  const { kind, media, source, fromVersionId, inputs, engine } = params
 
   return {
     role: roleFor(kind, media),
     engine,
     source,
-    fromVersionId: null,
+    fromVersionId,
     inputs,
     origin: { kind: 'tool', tool: kind, options: {} },
     destination: 'new-item',

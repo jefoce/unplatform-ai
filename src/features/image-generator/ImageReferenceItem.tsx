@@ -54,6 +54,14 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
     return remove
   })
 
+  const replaceReference = useImageGeneratorStore((state) => {
+    return state.replaceReference
+  })
+
+  const handleVersionReplace = (next: UploadItem): void => {
+    replaceReference(id, next)
+  }
+
   const handleRemove = (): void => {
     removeReference(id)
   }
@@ -70,6 +78,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
 
   const available = isMaskExtra ? noPreviewActions : availablePreviewActions
   const removeHint = isMaskExtra ? 'Remove in Mask' : undefined
+  const versionReplace = isMaskExtra ? undefined : handleVersionReplace
 
   const handlePreview = (): void => {
     const items = referenceUploads(references, uploadsById)
@@ -100,6 +109,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       removeHint={removeHint}
       onOpenPreview={handlePreview}
       onRemove={handleRemove}
+      onVersionReplace={versionReplace}
     />
   )
 }

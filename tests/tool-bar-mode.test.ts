@@ -11,6 +11,7 @@ function toolInput(recordId: string): ToolModeInput {
     title: 'Saved image',
     mediaKind: 'image',
     recordId,
+    versionId: null,
   }
 }
 
@@ -68,6 +69,7 @@ describe('tool bar run body', () => {
       kind: 'upscale',
       media: 'image',
       source: { recordKind: 'image', recordId: 'record-1' },
+      fromVersionId: null,
       inputs: { scale: 2 },
       engine: 'builtin',
     })
@@ -78,11 +80,25 @@ describe('tool bar run body', () => {
     expect(body.fromVersionId).toBeNull()
   })
 
+  it('carries the picked reference version into the run', () => {
+    const body = toolBarRunBody({
+      kind: 'upscale',
+      media: 'image',
+      source: { recordKind: 'image', recordId: 'record-1' },
+      fromVersionId: 'version-2',
+      inputs: { scale: 2 },
+      engine: 'builtin',
+    })
+
+    expect(body.fromVersionId).toBe('version-2')
+  })
+
   it('uses the video role for a video source', () => {
     const body = toolBarRunBody({
       kind: 'upscale',
       media: 'video',
       source: { recordKind: 'video', recordId: 'record-2' },
+      fromVersionId: null,
       inputs: { scale: 2 },
       engine: 'builtin',
     })
