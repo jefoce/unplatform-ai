@@ -123,9 +123,12 @@ async function mattingCase(context) {
 
     await driver.click('[data-matting-popover] [data-matting-run]')
     await driver.waitFor(
-      `window.__e2e.exists('[data-matting-preview] img')`,
+      `(() => {
+        const image = document.querySelector('[data-matting-preview] img')
+        return image !== null && image.complete && image.naturalWidth > 0
+      })()`,
       WAIT_MS,
-      'the transparent preview',
+      'the loaded transparent preview',
     )
 
     await driver.waitFor(
