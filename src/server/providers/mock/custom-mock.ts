@@ -1,21 +1,19 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import type { ProviderInstance } from '@/core/providers/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
 import { isDemoMode } from '../../config/mock-mode'
+import { demoCustomEndpoint } from '../../demo/fixtures'
 import { customMockFixtures } from './custom-fixtures'
 import { mockReachable } from './custom-mock-state'
 import { type CustomMockCatalog, customMockCatalog, customMockScenario } from './custom-models'
 
 const MOCK_BASE_URL = 'http://mock'
 
-const DEMO_INSTANCE: ProviderInstance = {
-  id: 'demo-comfy',
-  kind: 'custom',
-  label: 'ComfyUI Demo',
-  badge: 'DEMO',
-}
+const DEMO_INSTANCE_ID = 'demo-comfy'
 
 /**
  * Demo instances for dev and e2e.
@@ -23,7 +21,13 @@ const DEMO_INSTANCE: ProviderInstance = {
  */
 export function customMockInstances(): readonly ProviderInstance[] {
   if (isDemoMode()) {
-    return [DEMO_INSTANCE]
+    const endpoint = demoCustomEndpoint()
+
+    if (isNil(endpoint)) {
+      return []
+    }
+
+    return [{ id: DEMO_INSTANCE_ID, kind: 'custom', label: endpoint.title, badge: endpoint.badge }]
   }
 
   return [
