@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { setMediaDrag } from '@/lib/media-drag'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { traceDrag } from '../drag-trace'
 import { MediaTileAudio } from './MediaTileAudio'
 import { MediaTileBadges } from './MediaTileBadges'
 import { MediaTileControls } from './MediaTileControls'
@@ -67,6 +68,7 @@ export function MediaTile(props: MediaTileProps) {
 
   const handleDragStart = (event: DragEvent<HTMLDivElement>): void => {
     setMediaDrag(event.dataTransfer, dragPayload)
+    traceDrag('dragstart', event.dataTransfer)
   }
 
   return (
