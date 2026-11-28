@@ -1,10 +1,14 @@
 import 'server-only'
 
+import { hasDemoFixtures } from '../demo/fixtures'
+import { desktopMode } from '../session'
+
 /**
- * Demo runs on fixtures: no provider key and no outbound call.
+ * Demo runs on the `DEMO_FIXTURES` file.
+ * A desktop sidecar never honors it, so the release env stays inert.
  */
 export function isDemoMode(): boolean {
-  return process.env.DEMO === '1'
+  return hasDemoFixtures() && !desktopMode()
 }
 
 /**

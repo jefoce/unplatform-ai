@@ -13,13 +13,12 @@ const nextConfig: NextConfig = {
     // Always inline both e2e flags so a release build folds the fast branch away.
     NEXT_PUBLIC_E2E_FAST: process.env.NEXT_PUBLIC_E2E_FAST ?? '',
     NEXT_PUBLIC_E2E_BUILD: process.env.NEXT_PUBLIC_E2E_BUILD ?? '',
-    NEXT_PUBLIC_DEMO: process.env.NEXT_PUBLIC_DEMO ?? '',
   },
   serverExternalPackages: ['sharp', '@napi-rs/keyring'],
   // Next skips chunks under .next/server/chunks when it traces a route, so list them again.
   // Every engine worker and its sibling modules are spawned by path at runtime, so trace them.
   outputFileTracingIncludes: {
-    '/*': ['.next/server/chunks/**', 'src/server/tools/**/*.mjs', 'src/server/demo/fixtures/**'],
+    '/*': ['.next/server/chunks/**', 'src/server/tools/**/*.mjs'],
   },
   outputFileTracingExcludes: {
     '*': [
