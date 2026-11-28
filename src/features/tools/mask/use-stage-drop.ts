@@ -118,7 +118,8 @@ export function useStageDrop(params: StageDropParams): StageDropState {
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     allowMediaDrop(event)
 
-    const payload = readMediaDrag(event.dataTransfer)
+    // WKWebView can return empty custom data on drop. The dragstart payload is the fallback.
+    const payload = currentMediaDragPayload() ?? readMediaDrag(event.dataTransfer)
     const area = areaRef.current
 
     setGhost(null)

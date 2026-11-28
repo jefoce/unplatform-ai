@@ -2,6 +2,7 @@
 
 import { type DragEvent, useState } from 'react'
 
+import { traceDrag } from '@/features/media-picker/drag-trace'
 import { carriesMedia } from '@/features/shared/drag-media'
 import { useEditorDragStore } from '@/features/shared/editor-open-store'
 
@@ -14,6 +15,7 @@ interface UseEditorDropTargetParams {
 export interface EditorDropTargetState {
   isDragging: boolean
   isOver: boolean
+  handleDragEnter: (event: DragEvent<HTMLDivElement>) => void
   handleDragOver: (event: DragEvent<HTMLDivElement>) => void
   handleDragLeave: (event: DragEvent<HTMLDivElement>) => void
   handleDrop: (event: DragEvent<HTMLDivElement>) => void
@@ -30,7 +32,17 @@ export function useEditorDropTarget(params: UseEditorDropTargetParams): EditorDr
     return state.isDragging
   })
 
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    traceDrag('dragenter', event.dataTransfer)
+
+    if (carriesMedia(event.dataTransfer.types)) {
+      event.preventDefault()
+      setIsOver(true)
+    }
+  }
+
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    traceDrag('dragover', event.dataTransfer)
     params.onDragOver?.(event)
 
     if (carriesMedia(event.dataTransfer.types)) {
@@ -45,9 +57,10 @@ export function useEditorDropTarget(params: UseEditorDropTargetParams): EditorDr
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    traceDrag('drop', event.dataTransfer)
     params.onDrop?.(event)
     setIsOver(false)
   }
 
-  return { isDragging, isOver, handleDragOver, handleDragLeave, handleDrop }
+  return { isDragging, isOver, handleDragEnter, handleDragOver, handleDragLeave, handleDrop }
 }

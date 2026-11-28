@@ -3,7 +3,7 @@
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import { blankMask } from '@/core/tools/mask/masks'
 
-import { type MaskAreaItem, refUsageOf } from './mask-area-model'
+import { type MaskAreaItem, type MaskRefReplaceParams, refUsageOf } from './mask-area-model'
 import type { MaskDocSnapshot } from './mask-doc'
 import { useMaskAreaList } from './use-mask-area-list'
 import { useMaskAreaRefs } from './use-mask-area-refs'
@@ -28,6 +28,7 @@ export interface MaskAreasState {
   onRemoveRef: (refId: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetVersion: (id: string, versionId: string | null) => void
+  onReplaceRef: (params: MaskRefReplaceParams) => void
   restore: (snapshot: MaskDocSnapshot) => void
   save: () => Promise<void>
 }

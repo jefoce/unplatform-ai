@@ -86,6 +86,7 @@ const AUDIO_FILE: FolderFile = {
 function folderTile() {
   return render(
     <FolderFileTile
+      folderId="f1"
       file={AUDIO_FILE}
       src="/thumb"
       audioSrc="/media/song"

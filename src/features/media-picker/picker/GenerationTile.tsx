@@ -7,6 +7,7 @@ import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
 import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
+import { traceDrag } from '@/features/media-picker/drag-trace'
 import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
@@ -135,6 +136,7 @@ export function GenerationTile(props: GenerationTileProps) {
     }
 
     setMediaDrag(event.dataTransfer, dragPayload)
+    traceDrag('dragstart', event.dataTransfer)
   }
 
   const isSelected = useMediaPickerStore((state) => {

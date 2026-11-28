@@ -7,6 +7,7 @@ import { readMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskRefItem } from '@/features/shared/mask-refs-store'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
+import { currentMediaDragPayload } from '@/lib/media-drag'
 import { toastError } from '@/lib/notify'
 
 import { allowMediaDrop } from './drag-drop'
@@ -22,6 +23,7 @@ interface MaskRefsAreaProps {
   areaNumbers: Record<string, number[]>
   onAddRef: (item: UploadItem) => void
   onRemove: (id: string) => void
+  onReplaceVersion: (id: string, item: UploadItem) => void
 }
 
 interface DroppedRefParams {
@@ -34,7 +36,8 @@ function addDroppedRef(params: DroppedRefParams): void {
 
   allowMediaDrop(event)
 
-  const payload = readMediaDrag(event.dataTransfer)
+  // WKWebView can return empty custom data on drop. The dragstart payload is the fallback.
+  const payload = currentMediaDragPayload() ?? readMediaDrag(event.dataTransfer)
 
   if (isNil(payload)) {
     return
@@ -103,12 +106,20 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
   }
 
   const handleRenderTile = (row: MaskRefRow) => {
-    return <MaskRefRowTile key={row.id} row={row} onRequestRemove={setPendingId} />
+    return (
+      <MaskRefRowTile
+        key={row.id}
+        row={row}
+        onRequestRemove={setPendingId}
+        onReplaceVersion={props.onReplaceVersion}
+      />
+    )
   }
 
   return (
     <div
       data-mask-refs-area
+      onDragEnter={dropTarget.handleDragEnter}
       onDragOver={dropTarget.handleDragOver}
       onDragLeave={dropTarget.handleDragLeave}
       onDrop={dropTarget.handleDrop}

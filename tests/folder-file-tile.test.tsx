@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FolderFile } from '@/core/api/folders'
 import { FolderFileTile } from '@/features/media-picker/folders/FolderFileTile'
 import { MediaTile } from '@/features/media-picker/tiles/MediaTile'
+import { currentMediaDragPayload } from '@/lib/media-drag'
 
 import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
@@ -21,6 +22,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  document.dispatchEvent(new Event('dragend'))
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -41,6 +43,7 @@ interface FolderTileParams {
 function renderFolderTile(params: FolderTileParams = {}) {
   return render(
     <FolderFileTile
+      folderId="f1"
       file={FILE}
       src="/thumb"
       audioSrc="/media/clip"
@@ -101,9 +104,24 @@ describe('folder file tile', () => {
     expect(onSelect).toHaveBeenCalledWith('clip.png')
   })
 
+  it('sets the folder drag payload on dragstart', () => {
+    renderFolderTile()
+
+    const tile = required(document.querySelector<HTMLElement>('[data-media-drag]'), 'drag tile')
+
+    fireEvent.dragStart(tile)
+
+    expect(currentMediaDragPayload()).toEqual({
+      kind: 'folder',
+      folderId: 'f1',
+      relPath: 'clip.png',
+    })
+  })
+
   it('hands a disabled reason to the focusable wrapper', () => {
     render(
       <FolderFileTile
+        folderId="f1"
         file={FILE}
         src="/thumb"
         audioSrc="/media/clip"

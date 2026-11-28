@@ -60,6 +60,7 @@ export function FolderGridTile(props: FolderGridTileProps) {
 
   return (
     <FolderFileTile
+      folderId={folderId}
       file={file}
       src={src}
       audioSrc={audioSrc}

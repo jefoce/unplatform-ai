@@ -58,6 +58,7 @@ export function EditStage(props: EditStageProps) {
     <div
       ref={areaRef}
       data-mask-stage
+      onDragEnter={dropTarget.handleDragEnter}
       onDragOver={dropTarget.handleDragOver}
       onDragLeave={dropTarget.handleDragLeave}
       onDrop={dropTarget.handleDrop}

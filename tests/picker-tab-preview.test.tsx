@@ -84,6 +84,7 @@ describe('picker tab previews', () => {
   it('shows a preview on a folder file tile', () => {
     render(
       <FolderFileTile
+        folderId="f1"
         file={{ name: 'cat.png', rel: 'pets/cat.png', kind: 'image', sizeBytes: 1, mtimeMs: 0 }}
         src="/api/media/folders/1/pets/cat.png"
         audioSrc="/api/media/folders/1/pets/cat.png"
