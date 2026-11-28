@@ -20,6 +20,12 @@ interface EditStripProps {
   recordId: string
   recordKind: RecordKind
   hasEdits: boolean
+
+  /**
+   * List row cap in px.
+   * Omitted in the modal, which caps at three rows.
+   */
+  maxHeight?: number
 }
 
 interface PreviewEditVersionParams {
@@ -48,7 +54,7 @@ function previewEditVersion(params: PreviewEditVersionParams): void {
  * Version list for one history card, oldest first and indented by branch.
  */
 export function EditStrip(props: EditStripProps) {
-  const { recordId, recordKind, hasEdits } = props
+  const { recordId, recordKind, hasEdits, maxHeight } = props
   const { stack, mutate } = useEditStack(recordId, hasEdits)
 
   const viewed = useHistoryVersionStore((state) => {
@@ -116,6 +122,7 @@ export function EditStrip(props: EditStripProps) {
         fromNumber={stack.versions.length}
         coverId={stack.coverId}
         currentId={currentId}
+        maxHeight={maxHeight}
         onOpen={actions.handleOpen}
         onPreview={handlePreview}
         onSetCover={actions.handleSetCover}

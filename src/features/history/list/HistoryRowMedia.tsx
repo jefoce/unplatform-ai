@@ -1,6 +1,7 @@
 'use client'
 
-import { type MouseEvent, useRef } from 'react'
+import { type MouseEvent, useEffect, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
@@ -23,11 +24,15 @@ interface HistoryRowMediaProps {
   isSelected: boolean
   isSelecting: boolean
   onSelect: (event: MouseEvent<HTMLDivElement>) => void
+  onMediaHeight: (height: number) => void
 }
 
-/** 16:9 media box left of the list row details. */
+/**
+ * 16:9 media box left of the list row details.
+ * Measures its height so the version strip can cap to it.
+ */
 export function HistoryRowMedia(props: HistoryRowMediaProps) {
-  const { item, isCompleted, isSelected, isSelecting } = props
+  const { item, isCompleted, isSelected, isSelecting, onMediaHeight } = props
   const record = item.source
 
   const zoom = useHistoryViewStore((state) => {
@@ -39,7 +44,30 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
   const mediaWidth = useMediaWidth(mediaRef)
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
   const poster = posterForWidth({ record, mediaWidth, devicePixelRatio })
+
   const shouldShowCard = isCompleted && !isSelecting
+
+  useEffect(() => {
+    const node = mediaRef.current
+
+    if (isNil(node)) {
+      return
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.contentRect.height ?? node.clientHeight
+
+      if (height > 0) {
+        onMediaHeight(Math.round(height))
+      }
+    })
+
+    observer.observe(node)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [onMediaHeight])
 
   return (
     <div
