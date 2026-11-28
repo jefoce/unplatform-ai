@@ -107,6 +107,18 @@ describe('JobsPopover', () => {
     expect(screen.getByText(/2nd in queue/)).not.toBeNull()
   })
 
+  it('shows nothing running when there are no jobs', () => {
+    const view = render(<JobsPopover entries={[]} onOpen={noop} onCancel={noop} />)
+
+    expect(screen.getByText('Nothing running')).not.toBeNull()
+    expect(screen.queryByText('No running tools')).toBeNull()
+
+    const popover = view.container.querySelector('[data-jobs-popover]')
+
+    expect(popover?.className).toContain('w-full')
+    expect(popover?.hasAttribute('data-jobs-empty')).toBe(true)
+  })
+
   it('opens the card of the picked row', () => {
     const entries = build({
       videoRecords: [video('v1', { status: 'in_progress' })],
