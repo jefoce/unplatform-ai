@@ -121,6 +121,30 @@ async function historyToolbar(context) {
   await driver.captureScreenshot(`b5-toolbar-${String(width)}`)
 }
 
+const HEADER_ACTIONS = `(() => {
+  const groups = [...document.querySelectorAll('[data-header-actions]')]
+  return groups.find((node) => node.getBoundingClientRect().width > 0) ?? null
+})()`
+
+async function headerActions(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(`window.__e2e.exists('[data-header-actions]')`, 15_000, 'the header actions')
+  report('header-actions', await driver.evaluate(readSurface(HEADER_ACTIONS)))
+  await driver.captureScreenshot(`b7-header-video-${String(width)}`)
+
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-island] [data-header-actions]')`,
+    15_000,
+    'the island header actions',
+  )
+  report('header-actions-image', await driver.evaluate(readSurface(HEADER_ACTIONS)))
+  await driver.captureScreenshot(`b7-header-image-${String(width)}`)
+}
+
 const SETTINGS_ROW = `document.querySelector('[data-settings-row]')`
 
 async function settingsRow(context) {
@@ -477,11 +501,14 @@ export const widths = [1440, 2560]
 
 export const globs = [
   'src/ui/**',
+  'src/app/layout.tsx',
   'src/features/generator/**',
   'src/features/image-generator/**',
   'src/features/history/**',
   'src/features/media-picker/**',
+  'src/features/settings/**',
   'src/features/tools/**',
+  'src/features/workspace/**',
 ]
 
 export const controlHeightCases = [
@@ -496,6 +523,10 @@ export const controlHeightCases = [
   {
     name: 'control-heights/settings-row',
     run: settingsRow,
+  },
+  {
+    name: 'control-heights/header-actions',
+    run: headerActions,
   },
   {
     name: 'control-heights/toast-anchor',

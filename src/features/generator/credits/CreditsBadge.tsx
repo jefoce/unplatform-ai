@@ -37,7 +37,9 @@ function summarize(credits: CreditsInfo | undefined): CreditsSummary {
   return { text: '--', amount: null }
 }
 
-/** Balance tone. */
+/**
+ * Balance tone.
+ */
 function toneFor(amount: number | null): string {
   if (isNil(amount)) {
     return 'text-fg-2'
@@ -54,7 +56,10 @@ function toneFor(amount: number | null): string {
   return 'text-fg'
 }
 
-/** OpenRouter balance pill. Warning colors only, never blocks Generate. */
+/**
+ * OpenRouter balance pill.
+ * Warning colors only, never blocks Generate.
+ */
 export function CreditsBadge() {
   const { credits, isLoading } = useCredits()
   const { text, amount } = summarize(credits)
@@ -79,7 +84,7 @@ export function CreditsBadge() {
             type="button"
             aria-label={label}
             aria-busy={isLoading}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/8 bg-white/2 px-2 text-xs font-medium"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg glass-control px-2 text-xs font-medium"
           >
             <Wallet size={12} className="text-fg-2" aria-hidden />
             {isLoading && (
