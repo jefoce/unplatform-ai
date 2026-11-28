@@ -40,14 +40,14 @@ function openJob(entry: JobEntry): void {
 
 /**
  * Jobs button and popover for the video toolbar.
- * Reads running and recent work across both feeds, tools and model downloads.
+ * Reads running and waiting work across both feeds, tools and model downloads.
  */
 export function JobsButton() {
   const downloads = useModelDownload()
   const entries = useJobs(downloads.models)
 
   const hasActive = entries.some((entry) => {
-    return entry.group !== 'finished'
+    return entry.group === 'running'
   })
 
   const handleCancel = (entry: JobEntry) => {

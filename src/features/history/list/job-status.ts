@@ -1,9 +1,10 @@
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import type { ImageRecordStatus } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
-import type { ToolStatus } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import type { JobGroup } from './job-types'
@@ -28,7 +29,7 @@ const IMAGE_STATUS_TEXT = {
   cancelled: 'Cancelled',
 } satisfies Record<ImageRecordStatus, string>
 
-export function videoGroup(status: JobStatus): JobGroup {
+export function videoGroup(status: JobStatus): JobGroup | null {
   if (status === 'pending') {
     return 'waiting'
   }
@@ -37,24 +38,24 @@ export function videoGroup(status: JobStatus): JobGroup {
     return 'running'
   }
 
-  return 'finished'
+  return null
 }
 
-export function imageGroup(status: ImageRecordStatus): JobGroup {
+export function imageGroup(status: ImageRecordStatus): JobGroup | null {
   if (status === 'submitting' || status === 'saving') {
     return 'running'
   }
 
-  return 'finished'
+  return null
 }
 
-export function toolGroup(status: ToolStatus, isDone: boolean): JobGroup {
-  if (status === 'queued' || status === 'waiting') {
-    return 'waiting'
+export function toolGroup(status: ToolStatus): JobGroup | null {
+  if (!isOneOf(TOOL_ACTIVE_STATUSES, status)) {
+    return null
   }
 
-  if (isDone) {
-    return 'finished'
+  if (status === 'queued' || status === 'waiting') {
+    return 'waiting'
   }
 
   return 'running'

@@ -9,7 +9,7 @@ export const JOB_CATEGORIES = ['video', 'image', 'tools', 'downloads'] as const
 
 export type JobCategory = (typeof JOB_CATEGORIES)[number]
 
-export const JOB_GROUPS = ['running', 'waiting', 'finished'] as const
+export const JOB_GROUPS = ['running', 'waiting'] as const
 
 export type JobGroup = (typeof JOB_GROUPS)[number]
 

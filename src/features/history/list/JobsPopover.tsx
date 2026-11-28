@@ -19,7 +19,6 @@ const CATEGORY_LABELS = {
 const GROUP_LABELS = {
   running: 'Running',
   waiting: 'Waiting',
-  finished: 'Finished',
 } satisfies Record<JobGroup, string>
 
 interface JobsPopoverProps {
@@ -29,7 +28,7 @@ interface JobsPopoverProps {
 }
 
 /**
- * Jobs panel grouped by category, then by running, waiting and finished.
+ * Jobs panel grouped by category, then by running and waiting.
  */
 export function JobsPopover(props: JobsPopoverProps) {
   const { entries } = props

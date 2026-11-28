@@ -26,8 +26,8 @@ async function jobsButtonAndPopover(context) {
     })
   })()`)
 
-  if (!groups.includes('finished')) {
-    throw new Error(`No finished job group: ${groups.join(',')}`)
+  if (groups.includes('finished')) {
+    throw new Error(`Finished job group is still shown: ${groups.join(',')}`)
   }
 
   console.log(`# screenshot ${await driver.captureScreenshot('jobs-button-and-popover')}`)

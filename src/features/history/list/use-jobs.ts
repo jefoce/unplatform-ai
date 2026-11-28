@@ -10,7 +10,6 @@ import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { type ToolRunView, toolRunViewsFor } from '@/features/tools/tool-run-status'
 import { fetchActiveImages } from '@/lib/api/images'
 import { ACTIVE_IMAGES_KEY } from '@/lib/api/swr-keys'
-import { useNow } from '@/lib/use-now'
 
 import type { JobEntry, ToolJobSource } from './job-types'
 import { buildJobEntries } from './jobs-model'
@@ -55,12 +54,11 @@ function toolSources(): ToolJobSource[] {
 }
 
 /**
- * Every generation, tool run and model download the jobs popover shows.
+ * Every generation, tool run and model download still running or waiting.
  * Reads caches that already poll, and adds no timer of its own.
  */
 export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
   const { records } = useHistoryFeed()
-  const now = useNow(true)
 
   useToolRunStore((state) => {
     return state.version
@@ -81,6 +79,5 @@ export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
       toolRuns: toolSources(),
       downloads,
     },
-    now,
   })
 }

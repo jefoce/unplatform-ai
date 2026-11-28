@@ -77,12 +77,10 @@ export function JobRow(props: JobRowProps) {
         </span>
       </button>
 
-      {entry.group !== 'finished' && (
-        <span className="flex shrink-0 items-center gap-1 text-xxs text-fg-3 tabular-nums">
-          <ProgressRing value={entry.progress} size={16} tone={ringTone} label={entry.title} />
-          {!isNil(entry.progress) && <span>{Math.round(entry.progress)}%</span>}
-        </span>
-      )}
+      <span className="flex shrink-0 items-center gap-1 text-xxs text-fg-3 tabular-nums">
+        <ProgressRing value={entry.progress} size={16} tone={ringTone} label={entry.title} />
+        {!isNil(entry.progress) && <span>{Math.round(entry.progress)}%</span>}
+      </span>
 
       {!isNil(entry.cancel) && (
         <IconButton label={`Cancel ${entry.title}`} size="sm" onClick={handleCancel}>

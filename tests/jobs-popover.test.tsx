@@ -12,8 +12,6 @@ import { JobsPopover } from '../src/features/history/list/JobsPopover'
 import { JobsTrigger } from '../src/features/history/list/JobsTrigger'
 import { record } from './helpers/history'
 
-const NOW = Date.parse('2026-01-01T00:10:00.000Z')
-
 function video(id: string, overrides: Partial<GenerationRecord> = {}): GenerationRecord {
   return { ...record(id), ...overrides }
 }
@@ -67,7 +65,6 @@ function build(sources: Partial<JobSources>): JobEntry[] {
       downloads: [],
       ...sources,
     },
-    now: NOW,
   })
 }
 

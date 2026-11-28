@@ -1,4 +1,4 @@
-import { groupBy, isEmpty, isNil, orderBy } from 'lodash-es'
+import { compact, groupBy, isEmpty, isNil, orderBy } from 'lodash-es'
 
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -23,14 +23,8 @@ import type {
   ToolJobTarget,
 } from './job-types'
 
-/**
- * Finished jobs stay in the popover for this long.
- */
-const RECENT_FINISHED_MS = 10 * 60 * 1000
-
 interface BuildJobEntriesParams {
   sources: JobSources
-  now: number
 }
 
 interface ThumbForParams {
@@ -73,7 +67,13 @@ function videoCancel(record: GenerationRecord): JobCancel | null {
   return null
 }
 
-function videoEntry(record: GenerationRecord): JobEntry {
+function videoEntry(record: GenerationRecord): JobEntry | null {
+  const group = videoGroup(record.status)
+
+  if (isNil(group)) {
+    return null
+  }
+
   const rawThumb = videoItem(record).thumbSrc
   let thumbSrc: string | null = null
 
@@ -87,7 +87,7 @@ function videoEntry(record: GenerationRecord): JobEntry {
   return {
     id: `video:${record.id}`,
     category: 'video',
-    group: videoGroup(record.status),
+    group,
     title: record.preset.title,
     statusText: videoStatusText(record),
     thumbSrc,
@@ -100,7 +100,13 @@ function videoEntry(record: GenerationRecord): JobEntry {
   }
 }
 
-function imageEntry(record: ImageRecord): JobEntry {
+function imageEntry(record: ImageRecord): JobEntry | null {
+  const group = imageGroup(record.status)
+
+  if (isNil(group)) {
+    return null
+  }
+
   const [first] = imageItems(record)
   let thumbSrc: string | null = null
   let cancel: JobCancel | null = null
@@ -122,7 +128,7 @@ function imageEntry(record: ImageRecord): JobEntry {
   return {
     id: `image:${record.id}`,
     category: 'image',
-    group: imageGroup(record.status),
+    group,
     title: record.preset.title,
     statusText: imageStatusText(record.status),
     thumbSrc,
@@ -135,8 +141,14 @@ function imageEntry(record: ImageRecord): JobEntry {
   }
 }
 
-function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry {
+function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | null {
   const { view, recordKind, versionId, createdAt, updatedAt } = source
+  const group = toolGroup(view.status)
+
+  if (isNil(group)) {
+    return null
+  }
+
   let cancel: JobCancel | null = null
 
   if (view.canCancel) {
@@ -155,7 +167,7 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry {
   return {
     id: `tool:${view.id}`,
     category: 'tools',
-    group: toolGroup(view.status, view.isDone),
+    group,
     title: view.label,
     statusText: toolStatusText(view),
     thumbSrc,
@@ -194,24 +206,6 @@ function downloadEntry(model: ModelInstallView): JobEntry {
     target: null,
     cancel: { kind: 'download', modelId: model.id },
   }
-}
-
-function isRecent(entry: JobEntry, now: number): boolean {
-  if (entry.group !== 'finished') {
-    return true
-  }
-
-  if (isNil(entry.finishedAt)) {
-    return false
-  }
-
-  const time = Date.parse(entry.finishedAt)
-
-  if (!Number.isFinite(time)) {
-    return false
-  }
-
-  return now - time <= RECENT_FINISHED_MS
 }
 
 function isActiveDownload(model: ModelInstallView): boolean {
@@ -269,14 +263,14 @@ function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
 }
 
 /**
- * One grouped list of every generation, tool run and model download worth showing.
- * Finished jobs drop out after ten minutes.
+ * One grouped list of every generation, tool run and model download still
+ * running or waiting.
  */
 export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
-  const { sources, now } = params
+  const { sources } = params
   const { videoRecords, imageRecords, toolRuns, downloads } = sources
 
-  const entries = [
+  const entries = compact([
     ...videoRecords.map(videoEntry),
     ...imageRecords.map(imageEntry),
     ...toolRuns.map((source) => {
@@ -285,9 +279,7 @@ export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
       return toolEntry(source, thumbSrc)
     }),
     ...downloads.filter(isActiveDownload).map(downloadEntry),
-  ].filter((entry) => {
-    return isRecent(entry, now)
-  })
+  ])
 
   return assignQueuePositions(entries)
 }

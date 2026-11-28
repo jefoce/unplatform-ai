@@ -9,8 +9,6 @@ import type { JobEntry, JobSources, ToolJobSource } from '../src/features/histor
 import { buildJobEntries } from '../src/features/history/list/jobs-model'
 import { record } from './helpers/history'
 
-const NOW = Date.parse('2026-01-01T00:10:00.000Z')
-
 function video(id: string, overrides: Partial<GenerationRecord> = {}): GenerationRecord {
   return { ...record(id), ...overrides }
 }
@@ -97,7 +95,6 @@ function build(sources: Partial<JobSources>): JobEntry[] {
       downloads: [],
       ...sources,
     },
-    now: NOW,
   })
 }
 
@@ -161,19 +158,17 @@ describe('buildJobEntries', () => {
     expect(afterWaiting[0]?.queuePosition).toBe(1)
   })
 
-  it('drops finished jobs older than ten minutes', () => {
+  it('drops every finished, failed or cancelled job', () => {
     const entries = build({
       videoRecords: [
-        video('old', { status: 'completed', updatedAt: '2025-12-31T23:50:00.000Z' }),
-        video('recent', { status: 'completed', updatedAt: '2026-01-01T00:06:00.000Z' }),
+        video('done', { status: 'completed' }),
+        video('cancelled', { status: 'cancelled' }),
       ],
+      imageRecords: [image('3f2504e0-4f89-41d3-9a0c-0305e82c3301', { status: 'completed' })],
+      toolRuns: [toolSource({ status: 'completed', isDone: true })],
     })
 
-    expect(
-      entries.map((entry) => {
-        return entry.id
-      }),
-    ).toEqual(['video:recent'])
+    expect(entries).toHaveLength(0)
   })
 
   it('keeps the cancel action of a waiting tool and a downloading model', () => {
