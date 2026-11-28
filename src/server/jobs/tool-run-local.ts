@@ -12,6 +12,7 @@ import { toolLabelForRole } from '@/core/tools/tool-catalog'
 import { toolErrorBody } from '@/core/tools/tool-errors'
 import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
 
+import { isDemoMode } from '../config/mock-mode'
 import { removeEditVersionFiles } from '../edits/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
 import { globalState } from '../global-state'
@@ -21,6 +22,7 @@ import { loadTool, updateTool } from '../repos/tools'
 import { createLimiter } from '../sync/limiter'
 import { withLock } from '../sync/lock'
 import { removeTempDir } from '../tools/video/frames'
+import { runDemoTool } from './tool-demo'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
@@ -200,6 +202,18 @@ export async function runLocalTool(id: string, signal: AbortSignal): Promise<Too
   }
 }
 
+async function runToolOutputs(record: ToolRecord, signal: AbortSignal): Promise<ToolOutput[]> {
+  if (isDemoMode()) {
+    const demo = await runDemoTool({ record, signal })
+
+    if (!isNil(demo)) {
+      return demo
+    }
+  }
+
+  return LOCAL_TOOL_RUNNERS[record.role]({ id: record.id, signal })
+}
+
 async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> {
   const record = await loadTool(id)
 
@@ -240,7 +254,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
   }
 
   try {
-    const outputs = await LOCAL_TOOL_RUNNERS[running.role]({ id: running.id, signal })
+    const outputs = await runToolOutputs(running, signal)
 
     if (signal.aborted) {
       await removeRunArtifacts(running)
