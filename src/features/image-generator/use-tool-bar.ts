@@ -5,7 +5,8 @@ import { isNil } from 'lodash-es'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { defaultToolInputs } from '@/features/generator/generate/tool-bar-body'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { toastError } from '@/lib/notify'
 import { useAsyncAction } from '@/lib/use-async-action'
@@ -18,7 +19,11 @@ const DEFAULT_ENGINE = 'builtin'
 interface ToolBarState {
   toolKind: ToolKind | null
   input: ToolModeInput | null
+  inputs: ToolInputs | null
+  source: ToolAvailabilityEntry | null
   setInput: (input: ToolModeInput | null) => void
+  setInputs: (inputs: ToolInputs) => void
+  setSource: (source: ToolAvailabilityEntry | null) => void
   isDisabled: boolean
   run: () => void
 }
@@ -39,30 +44,41 @@ export function useToolBar(): ToolBarState {
     return state.input
   })
 
+  const inputs = useToolModeStore((state) => {
+    return state.inputs
+  })
+
+  const source = useToolModeStore((state) => {
+    return state.source
+  })
+
   const setInput = useToolModeStore((state) => {
     return state.setInput
   })
 
-  let inputs: ToolInputs | null = null
+  const setInputs = useToolModeStore((state) => {
+    return state.setInputs
+  })
 
-  if (!isNil(toolKind)) {
-    inputs = defaultToolInputs(toolKind)
-  }
+  const setSource = useToolModeStore((state) => {
+    return state.setSource
+  })
 
   const action = useAsyncAction(async () => {
     if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
       return
     }
 
-    const engine = engineOf(readToolEngines(), toolKind)
+    const engine = source?.engine ?? engineOf(readToolEngines(), toolKind)
 
     await startToolBarRun({
       kind: toolKind,
       media: TOOL_CATALOG[toolKind].media,
       source: input.source,
       fromVersionId: input.versionId,
-      inputs,
+      inputs: toolInputsWithSource(inputs, source),
       engine,
+      binding: sourceBinding(source),
     })
 
     rememberToolEngine(toolKind, engine)
@@ -76,5 +92,15 @@ export function useToolBar(): ToolBarState {
     void action.run().catch(toastError)
   }
 
-  return { toolKind, input, setInput, isDisabled: isNil(input) || isNil(inputs), run }
+  return {
+    toolKind,
+    input,
+    inputs,
+    source,
+    setInput,
+    setInputs,
+    setSource,
+    isDisabled: isNil(input) || isNil(inputs),
+    run,
+  }
 }
