@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { RecordKind } from '../src/core/feed/grid-item'
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 import {
   deleteVersion,
@@ -67,8 +68,8 @@ const STACK: EditStack = {
   ],
 }
 
-function renderStrip(params: { hasEdits?: boolean } = {}) {
-  const { hasEdits = true } = params
+function renderStrip(params: { hasEdits?: boolean; recordKind?: RecordKind } = {}) {
+  const { hasEdits = true, recordKind = 'image' } = params
 
   return render(
     <SWRConfig
@@ -78,7 +79,7 @@ function renderStrip(params: { hasEdits?: boolean } = {}) {
         },
       }}
     >
-      <EditStrip recordId="record-1" recordKind="image" hasEdits={hasEdits} />
+      <EditStrip recordId="record-1" recordKind={recordKind} hasEdits={hasEdits} />
     </SWRConfig>,
   )
 }
@@ -249,6 +250,26 @@ describe('edit version row preview', () => {
     expect(state.viewed).toBeNull()
     expect(state.hovered).toBeNull()
     expect(setCover).not.toHaveBeenCalled()
+  })
+
+  it('keeps a video version mounted on hover', async () => {
+    renderStrip({ recordKind: 'video' })
+
+    const open = await screen.findByRole('button', { name: 'View V3 · Remove background' })
+
+    fireEvent.mouseEnter(open)
+
+    expect(useHistoryVersionStore.getState().hovered).toBeNull()
+  })
+
+  it('ignores hover previews for video records', async () => {
+    renderStrip({ recordKind: 'video' })
+
+    const open = await screen.findByRole('button', { name: 'View V3 · Remove background' })
+
+    fireEvent.mouseEnter(open)
+
+    expect(useHistoryVersionStore.getState().hovered).toBeNull()
   })
 
   it('keeps the clicked version selected after the pointer leaves', async () => {

@@ -22,6 +22,28 @@ interface EditStripProps {
   hasEdits: boolean
 }
 
+interface PreviewEditVersionParams {
+  recordId: string
+  recordKind: RecordKind
+  version: EditVersion | null
+}
+
+function previewEditVersion(params: PreviewEditVersionParams): void {
+  const { recordId, recordKind, version } = params
+
+  if (recordKind !== 'image') {
+    return
+  }
+
+  if (isNil(version)) {
+    useHistoryVersionStore.getState().previewVersion(null)
+
+    return
+  }
+
+  useHistoryVersionStore.getState().previewVersion({ recordId, versionId: version.id })
+}
+
 /**
  * Version list for one history card, oldest first and indented by branch.
  */
@@ -66,13 +88,7 @@ export function EditStrip(props: EditStripProps) {
   }
 
   const handlePreview = (version: EditVersion | null) => {
-    if (isNil(version)) {
-      useHistoryVersionStore.getState().previewVersion(null)
-
-      return
-    }
-
-    useHistoryVersionStore.getState().previewVersion({ recordId, versionId: version.id })
+    previewEditVersion({ recordId, recordKind, version })
   }
 
   const viewedVersion = viewedVersionOf(stack, viewed)

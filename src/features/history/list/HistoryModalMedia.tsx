@@ -11,7 +11,7 @@ import { useEditStack } from '@/features/history/details/use-edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import { thumbUrl } from '@/lib/api/media-urls'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
 import { HistoryModalContent } from './HistoryModalContent'
@@ -58,7 +58,13 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.hovered
   })
 
-  const version = viewedVersionOf(stack, hovered) ?? viewedVersionOf(stack, viewed)
+  let hoveredVersion: EditVersion | null = null
+
+  if (isImageItem(item)) {
+    hoveredVersion = viewedVersionOf(stack, hovered)
+  }
+
+  const version = hoveredVersion ?? viewedVersionOf(stack, viewed)
 
   const blurPreview = useBlurPreviewStore((state) => {
     if (state.recordId !== item.recordId) {
