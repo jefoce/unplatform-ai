@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toolPanelClass } from '@/features/tools/panel-layout'
+import { toolPanelClass, toolRunLabel } from '@/features/tools/panel-layout'
 
 describe('tool panel layout', () => {
   it('defaults to the panel classes', () => {
@@ -15,5 +15,11 @@ describe('tool panel layout', () => {
     expect(toolPanelClass({ layout: 'bar', panel: 'w-72 space-y-2' })).toBe(
       'flex flex-wrap items-center gap-3',
     )
+  })
+
+  it('uses the Generate verb only in the bar', () => {
+    expect(toolRunLabel(undefined, 'Upscale')).toBe('Upscale')
+    expect(toolRunLabel('panel', 'Upscale')).toBe('Upscale')
+    expect(toolRunLabel('bar', 'Upscale')).toBe('Generate')
   })
 })

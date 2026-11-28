@@ -48,12 +48,18 @@ export async function POST(request: Request, { params }: FrameRouteContext) {
 
       const versionId = body.data.versionId
 
-      const hasOutput = record.outputs.some((item) => {
+      const output = record.outputs.find((item) => {
         return item.id === outputId
       })
 
-      if (isNil(versionId) && !hasOutput) {
-        return jsonError({ status: 404, error: 'Output not found' })
+      if (isNil(versionId)) {
+        if (isNil(output)) {
+          return jsonError({ status: 404, error: 'Output not found' })
+        }
+
+        if (output.status !== 'saved') {
+          return jsonError({ status: 409, error: 'Image is not saved' })
+        }
       }
 
       const source = await resolveRefVersion({
