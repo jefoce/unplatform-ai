@@ -65,7 +65,7 @@ function allowedModesOf(source: ToolAvailabilityEntry | null): SmoothMode[] {
  */
 export function useSmoothPanel(params: UseSmoothPanelParams) {
   const { item, versionId } = params
-  const { smoothSources } = useToolSources(item.recordKind)
+  const { smoothSources, isLoading } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
 
   const download = useToolModelDownload({
@@ -134,6 +134,7 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
     isRunning: runs.isSmoothRunning,
     handleRun,
     sources,
+    isSourcesLoading: isLoading,
     selectedKey: toolSourceKeyOrNull(selected),
     handleSourceSelect,
     allowedModes: allowedModesOf(customSource),
