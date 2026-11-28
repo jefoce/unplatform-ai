@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 import { BAR_CONTROL_CLASSES } from '@/ui/Chip'
@@ -32,6 +33,16 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
     const Icon = PRESET_ICONS[model.icon]
     const isCustom = model.isCustom === true
 
+    let icon: ReactNode = null
+
+    if (!isCustom) {
+      icon = <Icon size={16} className="shrink-0 text-fg-2" aria-hidden />
+    }
+
+    if (!isNil(model.toolIcon)) {
+      icon = model.toolIcon
+    }
+
     return (
       <PopoverTrigger asChild>
         <button
@@ -43,7 +54,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
             BAR_CONTROL_CLASSES,
           )}
         >
-          {!isCustom && <Icon size={16} className="shrink-0 text-fg-2" aria-hidden />}
+          {icon}
           <span className="whitespace-nowrap">{title}</span>
           {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
           <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
@@ -52,18 +63,23 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
     )
   }
 
+  const isTool = !isNil(model.toolIcon)
+  const kindLabel = isTool ? 'Tool' : 'Model'
+
   return (
     <PopoverTrigger asChild>
       <button
         type="button"
+        data-model-chip
         className="flex w-full items-center justify-between rounded-xl glass-control px-4 py-3 text-left hover:bg-hover-strong"
       >
         <span className="flex flex-col">
           <span className="flex items-center gap-2 text-xs text-fg-2">
-            Model
+            {kindLabel}
             {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
           </span>
           <span className="flex items-center gap-1.5 text-sm font-medium">
+            {model.toolIcon}
             {title}
             {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
           </span>

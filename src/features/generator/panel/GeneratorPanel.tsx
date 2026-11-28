@@ -21,6 +21,8 @@ import { PanelHeader } from './PanelHeader'
 import { PanelPrompt } from './PanelPrompt'
 import { SettingsRow } from './SettingsRow'
 import { usePanelDraft } from './use-panel-draft'
+import { useVideoToolModeStore } from './video-tool-mode-store'
+import { VideoToolMode } from './VideoToolMode'
 
 const emptySubscribe = () => {
   return noop
@@ -59,12 +61,27 @@ function panelError(params: PanelErrorParams): string | undefined {
   return undefined
 }
 
+type PanelDraft = ReturnType<typeof usePanelDraft>
+
+function isPanelReady(draft: PanelDraft): boolean {
+  return draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
+}
+
 /** Left generate panel: tabs, prompt, settings, warnings, generate. */
 /* eslint-disable-next-line max-lines-per-function -- one panel owns its draft, price and gate */
 export function GeneratorPanel() {
   const draft = usePanelDraft()
 
-  const isReady = draft.validation.ok && draft.provider.isReady && !draft.isSecretsFailed
+  const videoToolKind = useVideoToolModeStore((state) => {
+    return state.toolKind
+  })
+
+  const enterVideoTool = useVideoToolModeStore((state) => {
+    return state.enter
+  })
+
+  const isToolMode = !isNil(videoToolKind)
+  const isReady = isPanelReady(draft)
 
   const {
     price,
@@ -132,6 +149,24 @@ export function GeneratorPanel() {
 
   const isFrames = tab === 'frames'
 
+  if (isToolMode) {
+    return (
+      <div
+        ref={handlePanelRef}
+        className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel"
+      >
+        <div
+          id="generator-panel"
+          data-generator-panel
+          className="min-h-0 flex-1 overflow-y-auto px-2 pt-3"
+        >
+          <PanelHeader isKeyMissing={draft.isKeyMissing} />
+          <VideoToolMode />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       ref={handlePanelRef}
@@ -158,7 +193,7 @@ export function GeneratorPanel() {
           onSubmit={handleSubmit}
           warnings={draft.validation.warnings}
         />
-        <ModelPicker />
+        <ModelPicker onSelectTool={enterVideoTool} />
         <SettingsRow />
       </div>
       <div className="px-2 py-3">

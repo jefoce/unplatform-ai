@@ -8,6 +8,7 @@ import type { ToolModeInput } from './tool-mode-store'
 
 interface ToolInputPickerParams {
   mediaKind: MediaKind
+  anchorKey?: string
   onPick: (input: ToolModeInput) => void
 }
 
@@ -54,15 +55,15 @@ function generationsFor(mediaKind: MediaKind): 'image' | 'video' | 'both' {
  * Picking a saved output or an upload replaces any current input.
  */
 export function openToolInputPicker(params: ToolInputPickerParams): void {
-  const { mediaKind, onPick } = params
+  const { mediaKind, onPick, anchorKey = 'image-prompt' } = params
   const generations = generationsFor(mediaKind)
 
   openMediaPicker({
-    openerKey: 'tool:bar-input',
+    openerKey: `tool:${anchorKey}`,
     kinds: [mediaKind],
     single: true,
     generations,
-    anchor: pickerAnchor('image-prompt'),
+    anchor: pickerAnchor(anchorKey),
     placement: 'top',
     width: 'anchor',
     mode: {
