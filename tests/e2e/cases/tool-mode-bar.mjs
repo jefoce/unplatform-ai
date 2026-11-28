@@ -1,11 +1,20 @@
-import fs from 'node:fs/promises'
+import sharp from 'sharp'
 
 import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
-const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
+const IMAGE = await sharp({
+  create: {
+    width: 16,
+    height: 16,
+    channels: 3,
+    background: { r: Date.now() % 256, g: 96, b: 192 },
+  },
+})
+  .png()
+  .toBuffer()
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
