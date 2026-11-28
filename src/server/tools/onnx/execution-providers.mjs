@@ -38,7 +38,7 @@ function providerList(setting) {
   const { provider, deviceId } = setting
 
   if (provider === 'cpu') {
-    return ['cpu']
+    return []
   }
 
   if (provider === 'coreml' && process.platform === 'darwin') {
@@ -53,7 +53,7 @@ function providerList(setting) {
     return [{ name: 'cuda', deviceId }, 'cpu']
   }
 
-  return ['cpu']
+  return []
 }
 
 /**
