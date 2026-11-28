@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
 import { ModelIdSchema } from '../models/model-schema'
-import { BlurStrengthSchema } from './blur-background'
+import { BlurFocusSchema, BlurStrengthSchema } from './blur-background'
 import { CleanUpEngineSchema, CleanUpMaskSchema } from './clean-up'
 import { RestoreKindSchema } from './restore'
 import { SmoothMotionModeSchema } from './smooth-motion'
@@ -85,6 +85,7 @@ export const RestoreToolInputSchema = z.object({
 
 export const BlurBackgroundToolInputSchema = z.object({
   strength: BlurStrengthSchema,
+  focus: BlurFocusSchema.optional(),
 })
 
 export const SmoothMotionToolInputSchema = z.object({

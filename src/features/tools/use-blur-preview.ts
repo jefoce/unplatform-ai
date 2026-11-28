@@ -20,6 +20,7 @@ interface UseBlurPreviewParams {
   recordId: string
   versionId: string | null
   strength: number
+  focus: number | null
   isOpen: boolean
 }
 
@@ -32,7 +33,7 @@ export interface BlurPreviewState {
  * Debounced Blur background preview for the version on stage.
  */
 export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
-  const { recordId, versionId, strength, isOpen } = params
+  const { recordId, versionId, strength, focus, isOpen } = params
   const [state, setState] = useState<BlurPreviewState>({ image: null, isRunning: false })
   const requestId = useRef(0)
 
@@ -56,6 +57,10 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       maxSide: BLUR_PREVIEW_MAX_SIDE_PX,
     }
 
+    if (!isNil(focus)) {
+      request.focus = focus
+    }
+
     try {
       const result = await apiPost<BlurPreviewResult>(BLUR_PREVIEW_ROUTE, request)
 
@@ -72,7 +77,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
         })
       }
     }
-  }, [recordId, versionId, strength])
+  }, [recordId, versionId, strength, focus])
 
   useEffect(() => {
     if (!isOpen || isNil(versionId)) {

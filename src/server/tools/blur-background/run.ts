@@ -24,6 +24,7 @@ import { resolveDepth } from './depth'
 import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
 import { createDepthExecutor, type DepthExecutor } from './session'
+import { createSubjectReader, loadSubjectMask } from './subject'
 
 interface RgbaSource extends RgbaImage {
   format: string | undefined
@@ -63,6 +64,7 @@ interface BlurDepthResult {
 interface BlurPreviewSource {
   image: RgbaSource
   depth: DepthMap
+  subject: DepthMap | null
 }
 
 interface BlurRunResult {
@@ -172,6 +174,7 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
 
   const image = await readSource(source.file)
   const depthSetup = await createDepth()
+  const subjectReader = await createSubjectReader()
 
   const depth = await loadDepth({
     image,
@@ -179,7 +182,19 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
     depthMode: depthSetup.depthMode,
   })
 
-  const pixels = await blurPixels({ image, depth, strength: request.strength })
+  let subject: DepthMap | undefined
+
+  if (!isNil(subjectReader)) {
+    subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
+  }
+
+  const pixels = await blurPixels({
+    image,
+    depth,
+    strength: request.strength,
+    focus: request.focus,
+    subject,
+  })
 
   const encoded = await encodeResult({
     pixels,
@@ -242,6 +257,7 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
 
     const image = await readSource(source.file)
     const depthSetup = await createDepth()
+    const subjectReader = await createSubjectReader()
 
     const depth = await loadDepth({
       image,
@@ -249,7 +265,16 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
       depthMode: depthSetup.depthMode,
     })
 
-    return { value: { image, depth }, isOk: true } satisfies TtlLoadResult<BlurPreviewSource>
+    let subject: DepthMap | null = null
+
+    if (!isNil(subjectReader)) {
+      subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
+    }
+
+    return {
+      value: { image, depth, subject },
+      isOk: true,
+    } satisfies TtlLoadResult<BlurPreviewSource>
   })
 
   const preview = await resized({ image: cached.image, maxSide: request.maxSide })
@@ -258,6 +283,8 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
     image: preview,
     depth: cached.depth,
     strength: request.strength,
+    focus: request.focus,
+    subject: cached.subject ?? undefined,
   })
 
   const encoded = await encodeResult({

@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react'
 
 import { Slider } from '@/ui/Slider'
 
+import { BlurFocusRow } from './blur-focus-row'
 import { toolPanelClass } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
@@ -23,6 +24,10 @@ export function BlurPanel(props: ToolPanelProps) {
     strength,
     setStrength,
     range,
+    focus,
+    isAutoFocus,
+    setFocus,
+    setAutoFocus,
     preview,
     download,
     isRunning,
@@ -39,7 +44,7 @@ export function BlurPanel(props: ToolPanelProps) {
     handleToolPanelKey({ event, onClose: props.onClose, onPrimary: handleRun })
   }
 
-  const optionsKey = `${selectedKey ?? ''}|${strength}|${JSON.stringify(optionValues)}`
+  const optionsKey = `${selectedKey ?? ''}|${strength}|${focus}|${isAutoFocus}|${JSON.stringify(optionValues)}`
 
   return (
     <div
@@ -62,6 +67,14 @@ export function BlurPanel(props: ToolPanelProps) {
           step={range.step}
           ariaLabel="Blur"
           onValueChange={setStrength}
+        />
+
+        <BlurFocusRow
+          focus={focus}
+          isAuto={isAutoFocus}
+          range={range}
+          onFocusChange={setFocus}
+          onAuto={setAutoFocus}
         />
 
         {preview.isRunning && <p className="text-xxs text-fg-3">Rendering preview…</p>}

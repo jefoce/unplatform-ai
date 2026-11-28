@@ -13,10 +13,12 @@ import {
 } from '@/core/models/model-types'
 import { ModelMissingError } from '@/core/tools/tool-errors'
 
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { listBuiltinModels } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
-import type { MattingExecutor } from '../matting/engine'
+import { type MattingExecutor, removeBackgroundImage } from '../matting/engine'
 import { createMattingSessionExecutor } from '../matting/session'
+import type { DepthMap } from './engine'
 import { isBlurMockMode } from './mock'
 
 /**
@@ -114,4 +116,54 @@ export function createSubjectExecutor(resolved: ResolvedSubject): MattingExecuto
   const { modelPath, normalization, fit, kernel } = resolved
 
   return createMattingSessionExecutor({ modelPath, normalization, fit, kernel })
+}
+
+export interface SubjectReader {
+  executor: MattingExecutor
+}
+
+export interface LoadSubjectParams {
+  source: string
+  reader: SubjectReader
+}
+
+/**
+ * Best installed subject pack, or null when none is ready. The run then
+ * blurs by depth alone.
+ */
+export async function createSubjectReader(): Promise<SubjectReader | null> {
+  if (isBlurMockMode()) {
+    return null
+  }
+
+  const availability = await subjectAvailability()
+
+  if (!availability.enabled) {
+    return null
+  }
+
+  return { executor: createSubjectExecutor(await resolveSubject()) }
+}
+
+/**
+ * Subject mask at the source size, the portrait that stays sharp.
+ */
+export async function loadSubjectMask(params: LoadSubjectParams): Promise<DepthMap> {
+  const { source, reader } = params
+  const result = await removeBackgroundImage({ source, edge: 'soft', executor: reader.executor })
+
+  const { data, info } = await sharpQueue.run(() => {
+    return sharp(result.mask, SHARP_INPUT_OPTIONS)
+      .greyscale()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+  })
+
+  return {
+    data: Float32Array.from(data, (value) => {
+      return value / 255
+    }),
+    width: info.width,
+    height: info.height,
+  }
 }

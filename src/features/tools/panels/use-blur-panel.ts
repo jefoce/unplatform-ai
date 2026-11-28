@@ -1,9 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { isNil } from 'lodash-es'
 
-import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
@@ -19,33 +17,15 @@ import { useBlurPreview } from '../use-blur-preview'
 import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
-import {
-  builtinToolSource,
-  customSourceOf,
-  type NumberOptionRange,
-  numberOptionRange,
-  toolOptionOf,
-} from './tool-options'
-import { useToolOptionValues } from './use-tool-option-values'
+import { builtinToolSource, customSourceOf } from './tool-options'
+import { useBlurFocus } from './use-blur-focus'
+import { useBlurSettings } from './use-blur-settings'
 
-const STRENGTH_FALLBACK = { min: 0, max: 100, step: 1, value: 40 }
+const BLUR_MODEL_IDS = ['u2net', 'depth-anything-3-small']
 
 interface UseBlurPanelParams {
   item: HistoryItem
   versionId: string | null
-}
-
-interface StrengthState {
-  sourceKey: string
-  value: number
-}
-
-function strengthRangeOf(option: UpaiToolOption | null): NumberOptionRange {
-  if (isNil(option)) {
-    return STRENGTH_FALLBACK
-  }
-
-  return numberOptionRange(option, STRENGTH_FALLBACK)
 }
 
 /**
@@ -74,23 +54,15 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   })
 
   const customSource = customSourceOf(selected)
-  const range = strengthRangeOf(toolOptionOf(customSource, 'strength'))
   const sourceKey = toolSourceKeyOrNull(selected) ?? 'builtin'
-  const optionValues = useToolOptionValues(customSource, ['strength'])
-
-  const [strengthState, setStrengthState] = useState<StrengthState>({
-    sourceKey,
-    value: range.value,
-  })
-
-  if (strengthState.sourceKey !== sourceKey) {
-    setStrengthState({ sourceKey, value: range.value })
-  }
+  const settings = useBlurSettings({ customSource, sourceKey })
+  const focusState = useBlurFocus()
 
   const preview = useBlurPreview({
     recordId: item.recordId,
     versionId,
-    strength: strengthState.value,
+    strength: settings.strength,
+    focus: focusState.focusRequest,
     isOpen: true,
   })
 
@@ -100,10 +72,6 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     }
   }, [])
 
-  const setStrength = (value: number) => {
-    setStrengthState({ sourceKey, value })
-  }
-
   const handleSourceSelect = (source: ToolAvailabilityEntry) => {
     setSelectedKey(toolSourceKey(source))
   }
@@ -112,16 +80,18 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     let modelIds: string[] = []
 
     if (selected?.engine !== 'custom') {
-      modelIds = ['depth-anything-3-small']
+      modelIds = BLUR_MODEL_IDS
     }
 
     download.check({
       modelIds,
       onReady: () => {
         void runs
-          .runBlur(strengthState.value, {
+          .runBlur({
+            strength: settings.strength,
+            focus: focusState.focusRequest,
             source: customSource,
-            toolOptions: optionValues.values,
+            toolOptions: settings.optionValues.values,
           })
           .then((result) => {
             openMissingModels(download, result?.record.error)
@@ -131,9 +101,13 @@ export function useBlurPanel(params: UseBlurPanelParams) {
   }
 
   return {
-    strength: strengthState.value,
-    setStrength,
-    range,
+    strength: settings.strength,
+    setStrength: settings.setStrength,
+    range: settings.range,
+    focus: focusState.focus,
+    isAutoFocus: focusState.isAutoFocus,
+    setFocus: focusState.setFocus,
+    setAutoFocus: focusState.setAutoFocus,
     preview,
     download,
     isRunning: runs.isBlurRunning,
@@ -141,8 +115,8 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     sources,
     selectedKey: toolSourceKeyOrNull(selected),
     handleSourceSelect,
-    extraOptions: optionValues.options,
-    optionValues: optionValues.values,
-    handleOptionChange: optionValues.onChange,
+    extraOptions: settings.optionValues.options,
+    optionValues: settings.optionValues.values,
+    handleOptionChange: settings.optionValues.onChange,
   }
 }

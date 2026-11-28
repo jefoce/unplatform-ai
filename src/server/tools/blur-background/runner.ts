@@ -41,6 +41,7 @@ export async function runBlurBackgroundTool(
       recordId: recordSourceId(record),
       fromVersionId: record.fromVersionId ?? undefined,
       strength: inputs.strength,
+      focus: inputs.focus,
     },
     signal,
   })

@@ -4,10 +4,16 @@ import { BLUR_PREVIEW_MAX_SIDE_PX } from '../constants'
 
 export const BlurStrengthSchema = z.number().min(0).max(100)
 
+/**
+ * Sharp depth plane from nearest (0) to farthest (100). Absent means Auto.
+ */
+export const BlurFocusSchema = z.number().min(0).max(100)
+
 export interface BlurBackgroundRequest {
   recordId: string
   fromVersionId?: string
   strength: number
+  focus?: number
 }
 
 export const BlurPreviewRequestSchema = z
@@ -15,6 +21,7 @@ export const BlurPreviewRequestSchema = z
     recordId: z.uuid(),
     versionId: z.uuid(),
     strength: BlurStrengthSchema,
+    focus: BlurFocusSchema.optional(),
     maxSide: z
       .number()
       .int()

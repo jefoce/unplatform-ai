@@ -46,6 +46,16 @@ interface RunToolParams {
   toolOptions: ToolOptionValues
 }
 
+interface RunBlurParams extends RunToolParams {
+  strength: number
+  focus: number | null
+}
+
+interface BlurRunInputs {
+  strength: number
+  focus?: number
+}
+
 function bindingOf(source: ToolAvailabilityEntry | null) {
   if (isNil(source) || source.engine !== 'custom') {
     return
@@ -119,13 +129,15 @@ export function useToolRuns(params: ToolRunsParams) {
     return run('restore', bodyFor({ role: 'restore', inputs: { kind }, source, toolOptions }))
   }
 
-  const runBlur = (strength: number, params: RunToolParams) => {
-    const { source, toolOptions } = params
+  const runBlur = (params: RunBlurParams) => {
+    const { strength, focus, source, toolOptions } = params
+    const inputs: BlurRunInputs = { strength }
 
-    return run(
-      'blur',
-      bodyFor({ role: 'blur_background', inputs: { strength }, source, toolOptions }),
-    )
+    if (!isNil(focus)) {
+      inputs.focus = focus
+    }
+
+    return run('blur', bodyFor({ role: 'blur_background', inputs, source, toolOptions }))
   }
 
   const runSmooth = (mode: SmoothMode, params: RunToolParams) => {

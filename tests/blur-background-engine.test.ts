@@ -93,6 +93,34 @@ describe('blur background engine', () => {
     expect(focusDepth(depth.data)).toBe(1)
   })
 
+  it('swaps the sharp half when the focus slider moves', async () => {
+    const image = checkerImage()
+    const near = await blurPixels({
+      image,
+      depth: splitDepth(),
+      strength: 100,
+      focus: 0,
+    })
+    const far = await blurPixels({
+      image,
+      depth: splitDepth(),
+      strength: 100,
+      focus: 100,
+    })
+
+    for (let y = 0; y < HEIGHT; y += 1) {
+      for (let x = 0; x < 80; x += 1) {
+        expect(pixelAt(near, x, y)).toEqual(pixelAt(image.data, x, y))
+      }
+    }
+
+    for (let y = 0; y < HEIGHT; y += 1) {
+      for (let x = 120; x < WIDTH; x += 1) {
+        expect(pixelAt(far, x, y)).toEqual(pixelAt(image.data, x, y))
+      }
+    }
+  })
+
   it('grows the radius with distance from focus', () => {
     const depth = new Float32Array([0.9, 0.5, 0.1])
     const radii = blurRadii({ depth, focus: 0.9, maxRadius: 4 })
