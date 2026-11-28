@@ -3,6 +3,7 @@ import { isBoolean, isNil } from 'lodash-es'
 import type { ImageListResult } from '@/core/api/image'
 import { isRecord } from '@/core/guards'
 import type { ImageOutput, ImageRecord } from '@/core/schemas/image-record'
+import { TOOLS_AVAILABLE_PREFIX } from '@/lib/api/swr-keys'
 
 export interface ImageFeedServer {
   records: ImageRecord[]
@@ -138,6 +139,10 @@ async function handleFetch(server: ImageFeedServer, input: RequestInfo | URL, in
   }
 
   if (method === 'GET' && url.startsWith('/api/models/builtin')) {
+    return jsonResponse([])
+  }
+
+  if (method === 'GET' && url.startsWith(TOOLS_AVAILABLE_PREFIX)) {
     return jsonResponse([])
   }
 
