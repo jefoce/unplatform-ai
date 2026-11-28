@@ -109,7 +109,9 @@ describe('folder file tile', () => {
 
     const tile = required(document.querySelector<HTMLElement>('[data-media-drag]'), 'drag tile')
 
-    fireEvent.dragStart(tile)
+    fireEvent.dragStart(tile, {
+      dataTransfer: { setData: vi.fn(), effectAllowed: 'none' },
+    })
 
     expect(currentMediaDragPayload()).toEqual({
       kind: 'folder',
