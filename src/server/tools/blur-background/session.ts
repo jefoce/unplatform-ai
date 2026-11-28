@@ -7,7 +7,7 @@ import { rgbBytes } from '../onnx/tensors.mjs'
 import type { DepthMap, RgbaImage } from './engine'
 
 export interface DepthExecutor {
-  run(image: RgbaImage): Promise<DepthMap>
+  run: (image: RgbaImage, signal?: AbortSignal) => Promise<DepthMap>
 }
 
 export interface DepthExecutorParams {
@@ -37,19 +37,22 @@ export function createDepthExecutor(params: DepthExecutorParams): DepthExecutor 
   })
 
   return {
-    async run(image) {
+    async run(image, signal) {
       return withModel(modelId, async (client: InferClient) => {
-        const output = await client.run({
-          kind: 'depth',
-          width: image.width,
-          height: image.height,
-          data: rgbBytes(image),
-          size,
-          multipleOf,
-          resample,
-          mean,
-          std,
-        })
+        const output = await client.run(
+          {
+            kind: 'depth',
+            width: image.width,
+            height: image.height,
+            data: rgbBytes(image),
+            size,
+            multipleOf,
+            resample,
+            mean,
+            std,
+          },
+          signal,
+        )
 
         return {
           data: new Float32Array(output.data),

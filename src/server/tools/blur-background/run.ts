@@ -40,6 +40,7 @@ interface ReadDepthParams {
   image: RgbaImage
   executor: DepthExecutor
   depthMode: DepthMode
+  signal?: AbortSignal
 }
 
 interface DepthSetup {
@@ -126,9 +127,9 @@ function resized(params: ResizeParams): Promise<RgbaImage> {
 }
 
 async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
-  const { image, executor, depthMode } = params
+  const { image, executor, depthMode, signal } = params
   const small = await resized({ image, maxSide: BLUR_PREVIEW_MAX_SIDE_PX })
-  const map = await executor.run(small)
+  const map = await executor.run(small, signal)
 
   return {
     data: orientDepth(normalizeDepth(map.data), depthMode),
@@ -180,6 +181,7 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
     image,
     executor: depthSetup.executor,
     depthMode: depthSetup.depthMode,
+    signal,
   })
 
   let subject: DepthMap | undefined

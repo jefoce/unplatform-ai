@@ -1,7 +1,8 @@
 import 'server-only'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
-import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
+import { createInferClient, type InferClient } from '../onnx/infer-client'
+import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
 import type { SmoothImage } from './smooth-frames'

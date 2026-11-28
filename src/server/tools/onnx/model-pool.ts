@@ -34,6 +34,7 @@ interface ModelPoolStats {
   busy: number
   estimatedMb: number
   childRssMb: number
+  pids: number[]
 }
 
 /**
@@ -122,6 +123,7 @@ function poolStats(loaded: Map<string, LoadedModel>): ModelPoolStats {
   let busy = 0
   let estimatedMb = 0
   let childRssMb = 0
+  const pids: number[] = []
 
   for (const entry of loaded.values()) {
     if (entry.holders > 0) {
@@ -130,9 +132,13 @@ function poolStats(loaded: Map<string, LoadedModel>): ModelPoolStats {
 
     estimatedMb += entry.estimatedMb
     childRssMb += Math.round(entry.worker.rssBytes / MB)
+
+    if (!isNil(entry.worker.pid)) {
+      pids.push(entry.worker.pid)
+    }
   }
 
-  return { loaded: loaded.size, busy, estimatedMb, childRssMb }
+  return { loaded: loaded.size, busy, estimatedMb, childRssMb, pids }
 }
 
 async function closePool(loaded: Map<string, LoadedModel>): Promise<void> {

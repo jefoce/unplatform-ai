@@ -21,6 +21,7 @@ export interface RestoreImageParams {
   kind: RestoreKind
   engines: RestoreEngineSet
   hasAlpha: boolean
+  signal?: AbortSignal
 }
 
 export interface RestoreResult extends EncodedImage {
@@ -28,7 +29,7 @@ export interface RestoreResult extends EncodedImage {
 }
 
 async function restoreFacesImage(params: RestoreImageParams): Promise<RestoreResult> {
-  const { sourceFile, engines, hasAlpha } = params
+  const { sourceFile, engines, hasAlpha, signal } = params
 
   if (isNil(engines.detector) || isNil(engines.faceGenerator)) {
     throw new Error('The faces engine needs a detector and a generator')
@@ -40,6 +41,7 @@ async function restoreFacesImage(params: RestoreImageParams): Promise<RestoreRes
     image,
     detector: engines.detector,
     generator: engines.faceGenerator,
+    signal,
   })
 
   const encoded = await encodeRgba({ ...restored.image, hasAlpha })
@@ -48,28 +50,28 @@ async function restoreFacesImage(params: RestoreImageParams): Promise<RestoreRes
 }
 
 async function restoreDenoiseImage(params: RestoreImageParams): Promise<RestoreResult> {
-  const { sourceFile, engines, hasAlpha } = params
+  const { sourceFile, engines, hasAlpha, signal } = params
 
   if (isNil(engines.denoiser)) {
     throw new Error('The denoise engine needs an executor')
   }
 
   const image = await decodeRgba(sourceFile)
-  const restored = await denoiseImage({ image, executor: engines.denoiser })
+  const restored = await denoiseImage({ image, executor: engines.denoiser, signal })
   const encoded = await encodeRgba({ ...restored, hasAlpha })
 
   return { ...encoded, isNoFaces: false }
 }
 
 async function restoreColorizeImage(params: RestoreImageParams): Promise<RestoreResult> {
-  const { sourceFile, engines, hasAlpha } = params
+  const { sourceFile, engines, hasAlpha, signal } = params
 
   if (isNil(engines.colorizer)) {
     throw new Error('The colorize engine needs an executor')
   }
 
   const image = await decodeRgba(sourceFile)
-  const restored = await colorizeImage({ image, executor: engines.colorizer })
+  const restored = await colorizeImage({ image, executor: engines.colorizer, signal })
   const encoded = await encodeRgba({ ...restored, hasAlpha })
 
   return { ...encoded, isNoFaces: false }

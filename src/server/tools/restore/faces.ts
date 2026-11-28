@@ -34,11 +34,11 @@ export interface DetectedFace {
 }
 
 export interface FaceDetector {
-  detect: (image: RgbaImage) => Promise<DetectedFace[]>
+  detect: (image: RgbaImage, signal?: AbortSignal) => Promise<DetectedFace[]>
 }
 
 export interface FaceGenerator {
-  run: (crop: RgbaImage) => Promise<RgbaImage>
+  run: (crop: RgbaImage, signal?: AbortSignal) => Promise<RgbaImage>
 }
 
 export interface RestoreFacesParams {
@@ -46,6 +46,7 @@ export interface RestoreFacesParams {
   detector: FaceDetector
   generator: FaceGenerator
   side?: number
+  signal?: AbortSignal
 }
 
 export interface RestoreFacesResult {
@@ -225,9 +226,9 @@ function faceMask(side: number): Uint8Array {
  * each result back through the inverse map under a soft mask.
  */
 export async function restoreFaces(params: RestoreFacesParams): Promise<RestoreFacesResult> {
-  const { image, detector, generator, side = RESTORE_MODEL_SIDE_PX } = params
+  const { image, detector, generator, side = RESTORE_MODEL_SIDE_PX, signal } = params
   const detection = await detectionInput(image)
-  const detected = await detector.detect(detection.image)
+  const detected = await detector.detect(detection.image, signal)
 
   const faces = detected.map((face) => {
     return scaleFace(face, detection.factor)
@@ -247,7 +248,7 @@ export async function restoreFaces(params: RestoreFacesParams): Promise<RestoreF
 
     const transform = solveSimilarity({ source: FFHQ_TEMPLATE, target: face.landmarks })
     const crop = warpSimilarity({ image, width: side, height: side, transform })
-    const restored = await generator.run(crop)
+    const restored = await generator.run(crop, signal)
     const inverse = invertSimilarity(transform)
     const bounds = faceBounds({ transform, side, image })
 
