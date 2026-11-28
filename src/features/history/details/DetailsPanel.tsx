@@ -48,8 +48,16 @@ interface DetailsPanelProps {
   item: HistoryItem
   onDeleted?: () => void
 
-  /** Keeps the model chip and price clear of the viewer close button. */
+  /**
+   * Keeps the model chip and price clear of the viewer close button.
+   */
   topRightInset?: boolean
+
+  /**
+   * Caps the version strip to the list row media height.
+   * Omitted in the modal, which keeps the three-row cap.
+   */
+  stripMaxHeight?: number
 }
 
 interface PanelHeader {
@@ -100,11 +108,12 @@ interface VideoBodyParams {
   isActive: boolean
   now: number
   onDeleted?: () => void
+  stripMaxHeight?: number
 }
 
 /** Prompt, inputs, settings and actions for one video record. */
 function videoBody(params: VideoBodyParams) {
-  const { record, isActive, now } = params
+  const { record, isActive, now, stripMaxHeight } = params
   const { counts, slots } = recordSlots(record)
   const plain = canonicalizePrompt(record.input.prompt, counts)
 
@@ -113,7 +122,12 @@ function videoBody(params: VideoBodyParams) {
       <DetailsPrompt plain={plain} counts={counts} slots={slots} snapshot={record.inputsSnapshot} />
       <InputThumbs items={thumbItems(record)} />
       <DetailsSettings record={record} />
-      <EditStrip recordId={record.id} recordKind="video" hasEdits={!isNil(record.edits)} />
+      <EditStrip
+        recordId={record.id}
+        recordKind="video"
+        hasEdits={!isNil(record.edits)}
+        maxHeight={stripMaxHeight}
+      />
       <DetailsActions record={record} isActive={isActive} now={now} onDeleted={params.onDeleted} />
     </>
   )
@@ -206,6 +220,7 @@ interface BodyParams {
   isActive: boolean
   now: number
   onDeleted?: () => void
+  stripMaxHeight?: number
 }
 
 function body(params: BodyParams) {
@@ -215,6 +230,7 @@ function body(params: BodyParams) {
       isActive: params.isActive,
       now: params.now,
       onDeleted: params.onDeleted,
+      stripMaxHeight: params.stripMaxHeight,
     })
   }
 
@@ -223,7 +239,7 @@ function body(params: BodyParams) {
 
 /** Details for one grid item, video or image. */
 export function DetailsPanel(props: DetailsPanelProps) {
-  const { item, topRightInset: hasTopRightInset = false } = props
+  const { item, stripMaxHeight, topRightInset: hasTopRightInset = false } = props
   const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
   const now = useNow(isActive)
   const header = panelHeader(item)
@@ -246,7 +262,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
 
       <DetailsSource record={item.source} />
 
-      {body({ item, isActive, now, onDeleted: props.onDeleted })}
+      {body({ item, isActive, now, onDeleted: props.onDeleted, stripMaxHeight })}
     </div>
   )
 }

@@ -1,8 +1,12 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+import type { CSSProperties } from 'react'
+
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
+import { cn } from '@/lib/cn'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
@@ -13,6 +17,7 @@ interface EditStripListProps {
   fromNumber: number
   coverId: string
   currentId: string
+  maxHeight?: number
   onOpen: (version: EditVersion) => void
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
@@ -25,10 +30,19 @@ interface EditStripListProps {
  * Rows in strip order with their callbacks, then one row per running tool.
  */
 export function EditStripList(props: EditStripListProps) {
-  const { rows, runs, coverId } = props
+  const { rows, runs, coverId, maxHeight } = props
+  const hasDefaultCap = isNil(maxHeight)
+  let style: CSSProperties | undefined
+
+  if (!hasDefaultCap) {
+    style = { maxHeight }
+  }
 
   return (
-    <ul className="flex max-h-28 flex-col gap-0.5 overflow-y-auto">
+    <ul
+      className={cn('flex flex-col gap-0.5 overflow-y-auto', hasDefaultCap && 'max-h-28')}
+      style={style}
+    >
       {rows.map((row) => {
         return (
           <EditStripRow

@@ -1,17 +1,21 @@
 'use client'
 
-import { type MouseEvent, useRef } from 'react'
+import { type MouseEvent, useEffect, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
+import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
 
+import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { CardVignette } from './CardVignette'
 import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
+import { rowVersionMedia } from './HistoryRowVersion'
 import { TILE_RADIUS } from './tile-radius'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
@@ -23,23 +27,64 @@ interface HistoryRowMediaProps {
   isSelected: boolean
   isSelecting: boolean
   onSelect: (event: MouseEvent<HTMLDivElement>) => void
+  onMediaHeight: (height: number) => void
 }
 
-/** 16:9 media box left of the list row details. */
+/**
+ * 16:9 media box left of the list row details.
+ * Plays the viewed version when one is selected.
+ */
 export function HistoryRowMedia(props: HistoryRowMediaProps) {
-  const { item, isCompleted, isSelected, isSelecting } = props
+  const { item, isCompleted, isSelected, isSelecting, onMediaHeight } = props
   const record = item.source
 
   const zoom = useHistoryViewStore((state) => {
     return state.zoom
   })
 
+  const { stack } = useEditStack(record.id, !isNil(record.edits))
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
+  const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)
   const mediaRef = useRef<HTMLDivElement>(null)
   const mediaWidth = useMediaWidth(mediaRef)
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
-  const poster = posterForWidth({ record, mediaWidth, devicePixelRatio })
+  const fallbackPoster = posterForWidth({ record, mediaWidth, devicePixelRatio })
+
+  const media = rowVersionMedia({
+    recordId: record.id,
+    version: viewedVersion,
+    fallbackSrc: item.mediaSrc,
+    fallbackPoster,
+  })
+
   const shouldShowCard = isCompleted && !isSelecting
+
+  useEffect(() => {
+    const node = mediaRef.current
+
+    if (isNil(node)) {
+      return
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.contentRect.height ?? node.clientHeight
+
+      if (height > 0) {
+        onMediaHeight(Math.round(height))
+      }
+    })
+
+    observer.observe(node)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [onMediaHeight])
 
   return (
     <div
@@ -60,8 +105,8 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       {isCompleted && (
         <LazyVideo
           id={item.id}
-          src={item.mediaSrc}
-          poster={poster}
+          src={media.src}
+          poster={media.poster}
           posterFit="cover"
           videoFit="contain"
           interactive={!isSelecting}

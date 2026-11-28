@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent } from 'react'
+import { type MouseEvent, useState } from 'react'
 
 import { DETAILS_MIN_WIDTH, ROW_MIN_HEIGHT } from '@/core/constants'
 import { isOwnEvent } from '@/lib/events'
@@ -18,6 +18,15 @@ interface HistoryRowProps {
 export function HistoryRow(props: HistoryRowProps) {
   const { item } = props
   const isCompleted = item.status === 'completed'
+  const [mediaHeight, setMediaHeight] = useState(0)
+  const hasMediaHeight = mediaHeight > 0
+  let rowHeight: number | undefined
+
+  if (hasMediaHeight) {
+    rowHeight = Math.max(mediaHeight, ROW_MIN_HEIGHT)
+  }
+
+  const stripMaxHeight = hasMediaHeight ? mediaHeight : undefined
 
   const { selected: isSelected, selecting: isSelecting, select } = useSelectionItem(item.id)
 
@@ -45,8 +54,9 @@ export function HistoryRow(props: HistoryRowProps) {
       className="group/card flex w-full items-stretch gap-3"
       style={{
         minHeight: ROW_MIN_HEIGHT,
+        height: rowHeight,
         contentVisibility: 'auto',
-        containIntrinsicSize: `auto ${ROW_MIN_HEIGHT}px`,
+        containIntrinsicSize: `auto ${rowHeight ?? ROW_MIN_HEIGHT}px`,
       }}
     >
       <HistoryRowMedia
@@ -55,10 +65,11 @@ export function HistoryRow(props: HistoryRowProps) {
         isSelected={isSelected}
         isSelecting={isSelecting}
         onSelect={handleSelect}
+        onMediaHeight={setMediaHeight}
       />
 
       <div className="min-h-0 flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
-        <DetailsPanel item={item} />
+        <DetailsPanel item={item} stripMaxHeight={stripMaxHeight} />
       </div>
     </div>
   )

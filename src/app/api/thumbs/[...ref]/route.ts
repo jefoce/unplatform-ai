@@ -1,14 +1,13 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clamp } from 'lodash-es'
-
-import { POSTER_WIDTHS, THUMB_WIDTH } from '@/core/constants'
+import { THUMB_WIDTH } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import { resolveMediaRef } from '@/server/fs/media-ref'
 import { streamFile } from '@/server/fs/range-response'
 import { errorResponse, jsonError, jsonResponse, type PathRouteContext } from '@/server/http'
 import { getBlurredThumbnail } from '@/server/media/blur-thumb'
+import { posterWidthFor } from '@/server/media/poster-width'
 import { getThumbnail, ThumbPendingError } from '@/server/media/thumbs'
 import { assertLocalRequest } from '@/server/request-guard'
 
@@ -46,8 +45,7 @@ export async function GET(request: Request, { params }: PathRouteContext) {
     const isRequested = Number.isNaN(parsedWidth) || parsedWidth === 0
 
     const requested = isRequested ? THUMB_WIDTH : parsedWidth
-    const maxWidth = Math.max(...POSTER_WIDTHS)
-    const width = Math.min(maxWidth, Math.ceil(clamp(requested, 32, maxWidth) / 80) * 80)
+    const width = posterWidthFor(requested)
 
     const thumb = await getThumbnail({ ...source, width })
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { THUMB_ENCODER_VERSION } from '../src/core/constants'
 import { imageThumbForWidth, posterForWidth } from '../src/lib/feed/output-items'
+import { posterWidthFor } from '../src/server/media/poster-width'
 import { thumbCacheKey } from '../src/server/media/thumbs'
 import { record } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
@@ -24,11 +25,18 @@ const posterWidth = (mediaWidth: number, devicePixelRatio: number): number => {
 }
 
 describe('measured thumb widths', () => {
-  it('rounds image width times DPR up to the next 80 px bucket', () => {
-    expect(imageWidth(400, 1)).toBe(400)
-    expect(imageWidth(401, 1)).toBe(480)
-    expect(imageWidth(401, 2)).toBe(880)
-    expect(imageWidth(500, 2)).toBe(1040)
+  it('snaps image width times DPR to a poster width', () => {
+    expect(imageWidth(400, 1)).toBe(640)
+    expect(imageWidth(401, 1)).toBe(640)
+    expect(imageWidth(401, 2)).toBe(960)
+    expect(imageWidth(500, 2)).toBe(1280)
+  })
+
+  it('snaps a requested route width to a poster width', () => {
+    expect(posterWidthFor(400)).toBe(640)
+    expect(posterWidthFor(1920)).toBe(1920)
+    expect(posterWidthFor(4000)).toBe(1920)
+    expect(posterWidthFor(0)).toBe(320)
   })
 
   it('rounds video width times DPR up to the next poster bucket', () => {
