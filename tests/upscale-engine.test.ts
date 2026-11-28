@@ -10,11 +10,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type * as RunOutputsModule from '@/server/jobs/tool-run-outputs'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
-import { upscaleImage } from '@/server/tools/upscale/engine'
-import { mockExecutor } from '@/server/tools/upscale/mock'
 import type * as RunModule from '@/server/tools/upscale/run'
 
 const ROOT = path.join(os.tmpdir(), `cf-upscale-${process.pid}-${Date.now()}`)
@@ -24,6 +23,7 @@ const PREVIOUS_MOCK = process.env.UPSCALE_MOCK
 process.env.STORAGE_ROOT = ROOT
 process.env.UPSCALE_MOCK = '1'
 
+let runOutputs: typeof RunOutputsModule
 let runModule: typeof RunModule
 let images: typeof ImagesModule
 let tools: typeof ToolsModule
@@ -146,6 +146,7 @@ beforeAll(async () => {
     fs.mkdir(path.join(ROOT, 'images'), { recursive: true }),
   ])
 
+  runOutputs = await import('@/server/jobs/tool-run-outputs')
   runModule = await import('@/server/tools/upscale/run')
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
@@ -162,51 +163,6 @@ afterAll(async () => {
   }
 
   await fs.rm(ROOT, { recursive: true, force: true })
-})
-
-describe('upscaleImage', () => {
-  it('upscales 4x and keeps the alpha channel', async () => {
-    const source = path.join(ROOT, 'alpha.png')
-
-    await sharp({
-      create: {
-        width: 120,
-        height: 80,
-        channels: 4,
-        background: { r: 200, g: 100, b: 50, alpha: 0.5 },
-      },
-    })
-      .png()
-      .toFile(source)
-
-    const result = await upscaleImage({ source, scale: 4, executor: mockExecutor, plan: null })
-    const metadata = await sharp(result.data).metadata()
-
-    expect(metadata.width).toBe(480)
-    expect(metadata.height).toBe(320)
-  })
-
-  it('downscales to 2x and encodes opaque pixels as JPEG', async () => {
-    const source = path.join(ROOT, 'opaque.png')
-
-    await sharp({
-      create: {
-        width: 120,
-        height: 80,
-        channels: 3,
-        background: { r: 10, g: 20, b: 30 },
-      },
-    })
-      .png()
-      .toFile(source)
-
-    const result = await upscaleImage({ source, scale: 2, executor: mockExecutor, plan: null })
-
-    expect(result.width).toBe(240)
-    expect(result.height).toBe(160)
-    expect(result.hasAlpha).toBe(false)
-    expect(result.format).toBe('jpeg')
-  })
 })
 
 async function readStack(recordId: string): Promise<EditStack> {
@@ -239,9 +195,13 @@ describe('runUpscaleTool', () => {
     const card = await createCard({ width: 120, height: 80 })
     const toolId = randomUUID()
 
-    await tools.saveTool(toolRecord({ ...card, toolId, scale: 2 }))
-    await runModule.runUpscaleTool({ id: toolId })
+    const tool = toolRecord({ ...card, toolId, scale: 2 })
 
+    await tools.saveTool(tool)
+
+    const outputs = await runModule.runUpscaleTool({ id: toolId })
+
+    await runOutputs.writeRunOutputs({ record: tool, outputs })
     const stack = await readStack(card.recordId)
     const root = stack.versions[0]
     const cover = stack.versions[1]
@@ -265,14 +225,23 @@ describe('runUpscaleTool', () => {
     const firstId = randomUUID()
     const secondId = randomUUID()
 
-    await tools.saveTool(toolRecord({ ...card, toolId: firstId, scale: 2 }))
-    await runModule.runUpscaleTool({ id: firstId })
+    const firstTool = toolRecord({ ...card, toolId: firstId, scale: 2 })
+
+    await tools.saveTool(firstTool)
+
+    const firstOutputs = await runModule.runUpscaleTool({ id: firstId })
+
+    await runOutputs.writeRunOutputs({ record: firstTool, outputs: firstOutputs })
 
     const firstStack = await readStack(card.recordId)
     const firstCover = firstStack.coverId
+    const secondTool = toolRecord({ ...card, toolId: secondId, scale: 4 })
 
-    await tools.saveTool(toolRecord({ ...card, toolId: secondId, scale: 4 }))
-    await runModule.runUpscaleTool({ id: secondId })
+    await tools.saveTool(secondTool)
+
+    const secondOutputs = await runModule.runUpscaleTool({ id: secondId })
+
+    await runOutputs.writeRunOutputs({ record: secondTool, outputs: secondOutputs })
 
     const secondStack = await readStack(card.recordId)
     const cover = secondStack.versions.at(-1)

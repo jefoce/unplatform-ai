@@ -8,18 +8,20 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
+import { isRecordSource } from '@/core/schemas/tool-record'
 import { CLEAN_UP_ENGINES, type CleanUpRequest } from '@/core/tools/clean-up'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { CleanUpToolInputSchema } from '@/core/tools/tool-inputs'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId, versionOutputs } from '../common'
+import { recordSourceId } from '../common'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
 import { resolveToolSource, rootVersion, type SourceImage } from '../source'
@@ -31,6 +33,11 @@ import { type CleanUpModelKind, createCleanUpExecutor } from './session'
 interface RunCleanUpParams {
   request: CleanUpRequest
   signal?: AbortSignal
+}
+
+interface CleanUpRun {
+  source: SourceImage
+  result: CleanUpResult
 }
 
 export interface CleanUpRunResult {
@@ -70,7 +77,7 @@ export async function builtinResult(params: BuiltinResultParams): Promise<CleanU
   return cleanUpImage({ sourceFile, mask, executor, signal })
 }
 
-async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
+async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRun> {
   const { request, signal } = params
 
   const source = await resolveToolSource({
@@ -96,7 +103,7 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
 
   signal?.throwIfAborted()
 
-  return appendCleanUpVersion({ source, result })
+  return { source, result }
 }
 
 interface AppendCleanUpVersionParams {
@@ -172,9 +179,11 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
 
   signal?.throwIfAborted()
 
-  const result = await runCleanUp({
+  const recordId = recordSourceId(record)
+
+  const { result } = await runCleanUp({
     request: {
-      recordId: recordSourceId(record),
+      recordId,
       fromVersionId: record.fromVersionId ?? undefined,
       engine: inputs.engine,
       mask: inputs.mask,
@@ -182,5 +191,16 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
     signal,
   })
 
-  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
+  const file = await writeRunTempFile({ recordId, ext: result.ext, data: result.data })
+
+  return [
+    {
+      file,
+      kind: 'image',
+      width: result.width,
+      height: result.height,
+      hasAlpha: result.hasAlpha,
+      label: TOOL_CATALOG.clean_up.label,
+    },
+  ]
 }

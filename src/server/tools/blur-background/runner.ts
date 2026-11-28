@@ -2,12 +2,13 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
+import { isRecordSource } from '@/core/schemas/tool-record'
 import { BlurBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId, versionOutputs } from '../common'
+import { recordSourceId } from '../common'
 import { runBlurBackground } from './run'
 
 export interface RunBlurBackgroundToolParams {
@@ -36,7 +37,7 @@ export async function runBlurBackgroundTool(
 
   signal?.throwIfAborted()
 
-  const result = await runBlurBackground({
+  const output = await runBlurBackground({
     request: {
       recordId: recordSourceId(record),
       fromVersionId: record.fromVersionId ?? undefined,
@@ -46,5 +47,5 @@ export async function runBlurBackgroundTool(
     signal,
   })
 
-  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
+  return [output]
 }

@@ -6,18 +6,18 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import type { EditVersion } from '@/core/schemas/edit-stack'
-import { isRecordSource, type ToolOutput, type ToolRecordSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecordSource } from '@/core/schemas/tool-record'
 import type { SmoothMotionRequest } from '@/core/tools/smooth-motion'
 import { smoothModeOptions, smoothModeRules } from '@/core/tools/smooth-motion-rules'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { SmoothMotionToolInputSchema } from '@/core/tools/tool-inputs'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
+import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
-import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId, versionOutputs } from '../common'
+import { recordSourceId } from '../common'
 import {
   encodeFrames,
   extractFrames,
@@ -25,8 +25,7 @@ import {
   removeTempDir,
   videoContainerFor,
 } from '../video/frames'
-import { resolveSource, rootVersion } from '../video/source'
-import { publishVersion } from '../video/version'
+import { resolveSource } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'
 import { createRifeEngine, type RifeEngine } from './session'
@@ -35,10 +34,6 @@ import { smoothFrames } from './smooth-frames'
 interface RunSmoothMotionParams {
   request: SmoothMotionRequest
   signal: AbortSignal
-}
-
-interface SmoothMotionRunResult {
-  versionId: string
 }
 
 async function engineFor(): Promise<RifeEngine> {
@@ -52,7 +47,7 @@ async function engineFor(): Promise<RifeEngine> {
 /**
  * Runs one Smooth motion mode and appends the video as a new version.
  */
-async function runSmoothMotion(params: RunSmoothMotionParams): Promise<SmoothMotionRunResult> {
+async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutput> {
   const { request, signal } = params
   const record: ToolRecordSource = { recordKind: 'video', recordId: request.recordId }
 
@@ -77,13 +72,6 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<SmoothMot
 
   const rules = smoothModeRules(request.mode)
   const engine = await engineFor()
-  const stack = await readEditStack(source.recordId)
-  let root: EditVersion | null = null
-
-  if (isNil(stack)) {
-    root = rootVersion(source)
-  }
-
   const outputDuration = rules.isSlow ? info.durationSec * 2 : info.durationSec
 
   const id = `smooth-motion-${randomUUID()}`
@@ -117,31 +105,17 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<SmoothMot
       shouldKeepAudio: rules.isAudioKept,
     })
 
-    const outputs = await publishVersion({
-      id: 'smooth-motion',
-      source,
-      root,
-      parentId: source.parentVersionId,
-      tempOut,
-      container,
+    const file = await copyRunTempFile({ recordId: source.recordId, source: tempOut })
+
+    return {
+      file,
+      kind: 'video',
       width: info.width,
       height: info.height,
       durationSec: outputDuration,
       hasAlpha: false,
       label: TOOL_CATALOG.smooth_motion.label,
-    })
-
-    if (isNil(outputs[0])) {
-      throw new Error('The Smooth motion version was not stored')
     }
-
-    const stored = await readEditStack(source.recordId)
-
-    if (isNil(stored?.coverId)) {
-      throw new Error('The Smooth motion version was not stored')
-    }
-
-    return { versionId: stored.coverId }
   } finally {
     await removeTempDir(tempDir)
   }
@@ -169,16 +143,17 @@ export async function runSmoothMotionTool(
     throw new HttpError(400, 'Smooth motion works on videos only')
   }
 
+  const recordId = recordSourceId(record)
   const inputs = SmoothMotionToolInputSchema.parse(record.inputs)
 
-  const result = await runSmoothMotion({
+  const output = await runSmoothMotion({
     request: {
-      recordId: recordSourceId(record),
+      recordId,
       fromVersionId: record.fromVersionId ?? undefined,
       mode: inputs.mode,
     },
     signal,
   })
 
-  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
+  return [output]
 }

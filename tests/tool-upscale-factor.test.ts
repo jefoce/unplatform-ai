@@ -1,21 +1,26 @@
 import { describe, expect, it } from 'vitest'
 
-import { toolAvailability } from '@/core/edits/tool-availability'
+import { TOOL_ENCODER_LIMIT_REASON, toolAvailability } from '@/core/edits/tool-availability'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
-function versionOf(
-  id: string,
-  parentId: string | null,
-  toolId: string,
-  label: string,
-): EditVersion {
+interface VersionParams {
+  id: string
+  parentId: string | null
+  toolId: string
+  label: string
+  side: number
+}
+
+function versionOf(params: VersionParams): EditVersion {
+  const { id, parentId, toolId, label, side } = params
+
   return {
     id,
     parentId,
     toolId,
     file: `${id}.png`,
-    width: 100,
-    height: 100,
+    width: side,
+    height: side,
     hasAlpha: false,
     label,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -23,14 +28,23 @@ function versionOf(
   }
 }
 
-function stackOfScales(scales: number[]): { stack: EditStack; versionId: string } {
-  const root = versionOf('root', null, 'original', 'Original')
+function stackOfScales(sides: number[]): { stack: EditStack; versionId: string } {
+  const root = versionOf({
+    id: 'root',
+    parentId: null,
+    toolId: 'original',
+    label: 'Original',
+    side: 100,
+  })
 
-  const chain = scales.reduce<EditVersion[]>((versions, scale) => {
+  const chain = sides.reduce<EditVersion[]>((versions, side, index) => {
     const parent = versions.at(-1) ?? root
-    const id = `upscale-${String(versions.length)}`
+    const id = `upscale-${String(index)}`
 
-    return [...versions, versionOf(id, parent.id, 'upscale-record', `Upscale ${String(scale)}x`)]
+    return [
+      ...versions,
+      versionOf({ id, parentId: parent.id, toolId: 'upscale-record', label: 'Upscale', side }),
+    ]
   }, [])
 
   const versions = [root, ...chain]
@@ -51,57 +65,89 @@ describe('upscale factor rule', () => {
     expect(state.upscale.scales).toEqual([2, 4])
   })
 
-  it('offers only 2x on a 2x version', () => {
-    const { stack, versionId } = stackOfScales([2])
+  it('offers 2x and 4x on a 2x version', () => {
+    const { stack, versionId } = stackOfScales([200])
+    const state = toolAvailability({ stack, versionId, isVideo: false })
+
+    expect(state.upscale.enabled).toBe(true)
+    expect(state.upscale.scales).toEqual([2, 4])
+  })
+
+  it('offers 2x and 4x on a 4x version', () => {
+    const { stack, versionId } = stackOfScales([400])
+    const state = toolAvailability({ stack, versionId, isVideo: false })
+
+    expect(state.upscale.enabled).toBe(true)
+    expect(state.upscale.scales).toEqual([2, 4])
+  })
+
+  it('does not measure the product across the ancestry', () => {
+    const { stack, versionId } = stackOfScales([200, 400])
+    const state = toolAvailability({ stack, versionId, isVideo: false })
+
+    expect(state.upscale.enabled).toBe(true)
+    expect(state.upscale.scales).toEqual([2, 4])
+  })
+
+  it('drops 4x when only the 2x output fits the encoder', () => {
+    const { stack, versionId } = stackOfScales([20000])
     const state = toolAvailability({ stack, versionId, isVideo: false })
 
     expect(state.upscale.enabled).toBe(true)
     expect(state.upscale.scales).toEqual([2])
   })
 
-  it('disables upscale on a 4x version', () => {
-    const { stack, versionId } = stackOfScales([4])
+  it('disables upscale above the encoder side limit', () => {
+    const { stack, versionId } = stackOfScales([40000])
     const state = toolAvailability({ stack, versionId, isVideo: false })
 
     expect(state.upscale.enabled).toBe(false)
-    expect(state.upscale.reason).toBe('Already at 4x')
+    expect(state.upscale.reason).toBe(TOOL_ENCODER_LIMIT_REASON)
     expect(state.upscale.scales).toEqual([])
-  })
-
-  it('measures the product across the ancestry', () => {
-    const { stack, versionId } = stackOfScales([2, 2])
-    const state = toolAvailability({ stack, versionId, isVideo: false })
-
-    expect(state.upscale.enabled).toBe(false)
-    expect(state.upscale.reason).toBe('Already at 4x')
   })
 })
 
 describe('user upscale stack', () => {
-  it('follows V3 from V2 and V4 from V3', () => {
-    const v1 = versionOf('v1', null, 'original', 'Original')
-    const v2 = versionOf('v2', v1.id, 'upscale-record', 'Upscale 2x')
-    const v3 = versionOf('v3', v2.id, 'upscale-record', 'Upscale 2x')
-    const v4 = versionOf('v4', v3.id, 'upscale-record', 'Upscale 2x')
+  it('keeps every repeated upscale available', () => {
+    const v1 = versionOf({
+      id: 'v1',
+      parentId: null,
+      toolId: 'original',
+      label: 'Original',
+      side: 100,
+    })
+
+    const v2 = versionOf({
+      id: 'v2',
+      parentId: v1.id,
+      toolId: 'upscale-record',
+      label: 'Upscale 2x',
+      side: 200,
+    })
+
+    const v3 = versionOf({
+      id: 'v3',
+      parentId: v2.id,
+      toolId: 'upscale-record',
+      label: 'Upscale 2x',
+      side: 400,
+    })
+
+    const v4 = versionOf({
+      id: 'v4',
+      parentId: v3.id,
+      toolId: 'upscale-record',
+      label: 'Upscale 2x',
+      side: 800,
+    })
+
     const stack: EditStack = { recordId: 'record', coverId: v2.id, versions: [v1, v2, v3, v4] }
 
-    const atV2 = toolAvailability({ stack, versionId: v2.id, isVideo: false })
+    for (const versionId of [v2.id, v3.id, v4.id, null]) {
+      const state = toolAvailability({ stack, versionId, isVideo: false })
 
-    expect(atV2.upscale.enabled).toBe(true)
-    expect(atV2.upscale.scales).toEqual([2])
-
-    const cover = toolAvailability({ stack, versionId: null, isVideo: false })
-
-    expect(cover.upscale.enabled).toBe(true)
-    expect(cover.upscale.scales).toEqual([2])
-
-    const atV3 = toolAvailability({ stack, versionId: v3.id, isVideo: false })
-
-    expect(atV3.upscale.enabled).toBe(false)
-    expect(atV3.upscale.reason).toBe('Already at 4x')
-
-    const atV4 = toolAvailability({ stack, versionId: v4.id, isVideo: false })
-
-    expect(atV4.upscale.enabled).toBe(false)
+      expect(state.upscale.enabled).toBe(true)
+      expect(state.upscale.scales).toEqual([2, 4])
+    }
   })
 })

@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
@@ -45,22 +44,6 @@ interface SourceVersion {
  * Builds the first stack version from the record output.
  * Only a record without any stack needs it.
  */
-export function rootVersion(source: SourceVideo): EditVersion {
-  return {
-    id: randomUUID(),
-    parentId: null,
-    toolId: 'original',
-    file: source.ref,
-    width: source.width,
-    height: source.height,
-    hasAlpha: source.hasAlpha,
-    durationSec: source.durationSec,
-    label: 'Original',
-    createdAt: new Date().toISOString(),
-    status: 'completed',
-  }
-}
-
 async function sourceVersionFromFile(file: string): Promise<SourceVersion> {
   const info = await probeVideo(file)
 

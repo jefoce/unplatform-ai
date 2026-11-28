@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 import type { ImageRecord } from '../src/core/schemas/image-record'
+import type { ToolRecord } from '../src/core/schemas/tool-record'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-restore-run-'))
 
@@ -16,6 +17,8 @@ process.env.RESTORE_MOCK = '1'
 
 const edits = await import('../src/server/repos/edit-stacks')
 const images = await import('../src/server/repos/images')
+const tools = await import('../src/server/repos/tools')
+const outputs = await import('../src/server/jobs/tool-run-outputs')
 const run = await import('../src/server/tools/restore/run')
 
 afterAll(async () => {
@@ -110,6 +113,24 @@ async function seed(): Promise<EditStack> {
   return stack
 }
 
+function toolRecord(params: { recordId: string; fromVersionId: string }): ToolRecord {
+  const now = '2026-01-01T00:00:00.000Z'
+
+  return {
+    id: randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    role: 'restore',
+    engine: 'builtin',
+    source: { recordKind: 'image', recordId: params.recordId },
+    fromVersionId: params.fromVersionId,
+    inputs: { kind: 'faces' },
+    status: 'running',
+    cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'unknown' },
+    outputs: [],
+  }
+}
+
 describe('restore run', () => {
   it('parents on the viewed version and keeps the source size', async () => {
     const stack = await seed()
@@ -119,17 +140,20 @@ describe('restore run', () => {
       throw new Error('seed stack has no viewed version')
     }
 
-    const result = await run.runRestore({
-      request: { recordId: stack.recordId, fromVersionId: viewed.id, kind: 'faces' },
-    })
+    const tool = toolRecord({ recordId: stack.recordId, fromVersionId: viewed.id })
+
+    await tools.saveTool(tool)
+    const runOutputs = await run.runRestoreTool({ id: tool.id })
+
+    await outputs.writeRunOutputs({ record: tool, outputs: runOutputs })
 
     const stored = await edits.readEditStack(stack.recordId)
 
     const created = stored?.versions.find((entry) => {
-      return entry.id === result.versionId
+      return entry.toolId === tool.id
     })
 
-    expect(result.outcome).toBe('restored')
+    expect(created).toBeDefined()
     expect(created?.parentId).toBe(viewed.id)
     expect(created?.width).toBe(96)
     expect(created?.height).toBe(96)

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { type ToolAvailability, toolAvailability } from '@/core/edits/tool-availability'
+import {
+  TOOL_ENCODER_LIMIT_REASON,
+  type ToolAvailability,
+  toolAvailability,
+} from '@/core/edits/tool-availability'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolKind } from '@/core/tools/tool-kind'
 
@@ -10,14 +14,14 @@ interface Case {
   ancestry: ToolKind[]
 }
 
-function versionOf(id: string, parentId: string | null, toolId: string): EditVersion {
+function versionOf(id: string, parentId: string | null, toolId: string, side = 100): EditVersion {
   return {
     id,
     parentId,
     toolId,
     file: `edits/record/${id}.png`,
-    width: 100,
-    height: 100,
+    width: side,
+    height: side,
     hasAlpha: false,
     label: toolId,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -25,14 +29,14 @@ function versionOf(id: string, parentId: string | null, toolId: string): EditVer
   }
 }
 
-function stackWith(ancestry: ToolKind[]): { stack: EditStack; versionId: string } {
-  const root = versionOf('root', null, 'original')
+function stackWith(ancestry: ToolKind[], side = 100): { stack: EditStack; versionId: string } {
+  const root = versionOf('root', null, 'original', side)
 
   const chain = ancestry.reduce<EditVersion[]>((versions, kind) => {
     const parent = versions.at(-1) ?? root
     const id = `${String(versions.length)}-${kind}`
 
-    return [...versions, versionOf(id, parent.id, kind)]
+    return [...versions, versionOf(id, parent.id, kind, side)]
   }, [])
 
   const versions = [root, ...chain]
@@ -56,10 +60,6 @@ function enabledMap(state: ToolAvailability): Record<ToolKind, boolean> {
   }
 }
 
-function reasonOf(state: ToolAvailability, kind: ToolKind): string | null {
-  return state[kind].reason
-}
-
 const IMAGE_ROWS: Case[] = [
   { label: 'no tool yet', isVideo: false, ancestry: [] },
   { label: 'upscaled', isVideo: false, ancestry: ['upscale'] },
@@ -78,118 +78,24 @@ const VIDEO_ROWS: Case[] = [
   { label: 'smoothed', isVideo: true, ancestry: ['smooth_motion'] },
 ]
 
-const IMAGE_ENABLED: Record<string, Record<ToolKind, boolean>> = {
-  'no tool yet': {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: true,
-    smooth_motion: false,
-    mask: true,
-  },
-  upscaled: {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: true,
-    smooth_motion: false,
-    mask: true,
-  },
-  'background removed': {
-    upscale: true,
-    remove_background: false,
-    clean_up: true,
-    restore: true,
-    blur_background: false,
-    smooth_motion: false,
-    mask: true,
-  },
-  'background blurred': {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: false,
-    smooth_motion: false,
-    mask: true,
-  },
-  smoothed: {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: true,
-    smooth_motion: false,
-    mask: true,
-  },
-  masked: {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: true,
-    smooth_motion: false,
-    mask: true,
-  },
-  'cleaned up': {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: true,
-    smooth_motion: false,
-    mask: true,
-  },
-  restored: {
-    upscale: true,
-    remove_background: true,
-    clean_up: true,
-    restore: true,
-    blur_background: true,
-    smooth_motion: false,
-    mask: true,
-  },
+const IMAGE_ENABLED: Record<ToolKind, boolean> = {
+  upscale: true,
+  remove_background: true,
+  clean_up: true,
+  restore: true,
+  blur_background: true,
+  smooth_motion: false,
+  mask: true,
 }
 
-const VIDEO_ENABLED: Record<string, Record<ToolKind, boolean>> = {
-  'no tool yet': {
-    upscale: true,
-    remove_background: true,
-    clean_up: false,
-    restore: false,
-    blur_background: false,
-    smooth_motion: true,
-    mask: false,
-  },
-  upscaled: {
-    upscale: true,
-    remove_background: true,
-    clean_up: false,
-    restore: false,
-    blur_background: false,
-    smooth_motion: true,
-    mask: false,
-  },
-  'background removed': {
-    upscale: true,
-    remove_background: false,
-    clean_up: false,
-    restore: false,
-    blur_background: false,
-    smooth_motion: true,
-    mask: false,
-  },
-  smoothed: {
-    upscale: true,
-    remove_background: true,
-    clean_up: false,
-    restore: false,
-    blur_background: false,
-    smooth_motion: false,
-    mask: false,
-  },
+const VIDEO_ENABLED: Record<ToolKind, boolean> = {
+  upscale: true,
+  remove_background: true,
+  clean_up: false,
+  restore: false,
+  blur_background: false,
+  smooth_motion: true,
+  mask: false,
 }
 
 describe('toolAvailability image table', () => {
@@ -197,24 +103,14 @@ describe('toolAvailability image table', () => {
     const { stack, versionId } = stackWith(row.ancestry)
     const state = toolAvailability({ stack, versionId, isVideo: row.isVideo })
 
-    expect(enabledMap(state)).toEqual(IMAGE_ENABLED[row.label])
+    expect(enabledMap(state)).toEqual(IMAGE_ENABLED)
   })
 
-  it('uses the verbatim reasons', () => {
-    const matting = stackWith(['remove_background'])
-    const blurred = stackWith(['blur_background'])
+  it('leaves a repeated tool available', () => {
+    const state = toolAvailability({ ...stackWith(['remove_background']), isVideo: false })
 
-    expect(reasonOf(toolAvailability({ ...matting, isVideo: false }), 'remove_background')).toBe(
-      'Background already removed',
-    )
-
-    expect(reasonOf(toolAvailability({ ...matting, isVideo: false }), 'blur_background')).toBe(
-      'Background already removed',
-    )
-
-    expect(reasonOf(toolAvailability({ ...blurred, isVideo: false }), 'blur_background')).toBe(
-      'Background already blurred',
-    )
+    expect(state.remove_background.enabled).toBe(true)
+    expect(state.blur_background.enabled).toBe(true)
   })
 })
 
@@ -223,12 +119,29 @@ describe('toolAvailability video table', () => {
     const { stack, versionId } = stackWith(row.ancestry)
     const state = toolAvailability({ stack, versionId, isVideo: row.isVideo })
 
-    expect(enabledMap(state)).toEqual(VIDEO_ENABLED[row.label])
+    expect(enabledMap(state)).toEqual(VIDEO_ENABLED)
   })
 
-  it('uses the verbatim motion reason', () => {
+  it('leaves smooth motion available after smoothing', () => {
     const state = toolAvailability({ ...stackWith(['smooth_motion']), isVideo: true })
 
-    expect(reasonOf(state, 'smooth_motion')).toBe('Motion already smoothed')
+    expect(state.smooth_motion.enabled).toBe(true)
+  })
+})
+
+describe('toolAvailability reasons', () => {
+  it('uses the media reason for unsupported tools', () => {
+    const image = toolAvailability({ ...stackWith([]), isVideo: false })
+    const video = toolAvailability({ ...stackWith([]), isVideo: true })
+
+    expect(image.smooth_motion.reason).toBe('Not available for images')
+    expect(video.clean_up.reason).toBe('Not available for videos')
+  })
+
+  it('disables upscale above the encoder side limit', () => {
+    const state = toolAvailability({ ...stackWith([], 40000), isVideo: false })
+
+    expect(state.upscale.enabled).toBe(false)
+    expect(state.upscale.reason).toBe(TOOL_ENCODER_LIMIT_REASON)
   })
 })

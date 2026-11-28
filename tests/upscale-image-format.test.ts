@@ -44,4 +44,30 @@ describe('upscale image format', () => {
     expect(jpeg.format).toBe('jpeg')
     expect(jpeg.data.subarray(0, 2).toString('hex')).toBe('ffd8')
   })
+
+  it('upscales 4x and keeps the alpha channel', async () => {
+    const alpha = path.join(ROOT, 'alpha.png')
+
+    await sharp({
+      create: {
+        width: 120,
+        height: 80,
+        channels: 4,
+        background: { r: 200, g: 100, b: 50, alpha: 0.5 },
+      },
+    })
+      .png()
+      .toFile(alpha)
+
+    const result = await upscaleImage({
+      source: alpha,
+      scale: 4,
+      executor: mockExecutor,
+      plan: null,
+    })
+    const metadata = await sharp(result.data).metadata()
+
+    expect(metadata.width).toBe(480)
+    expect(metadata.height).toBe(320)
+  })
 })

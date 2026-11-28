@@ -1,20 +1,18 @@
 import { isNil } from 'lodash-es'
 
-import { UPSCALE_TOTAL_MAX } from '../constants'
-import { isOneOf } from '../guards'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
-import { isToolKindForMedia, TOOL_CATALOG } from '../tools/tool-catalog'
-import { TOOL_KINDS, type ToolKind } from '../tools/tool-kind'
+import { isToolKindForMedia } from '../tools/tool-catalog'
+import type { ToolKind } from '../tools/tool-kind'
 
 const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
 
 /**
- * Smallest step of an upscale version that predates the scale in its label.
+ * JPEG maximum side in libvips, the smallest of the result encoders.
  */
-const DEFAULT_UPSCALE_SCALE = 2
+const ENCODER_MAX_SIDE_PX = 65_535
 
-const UPSCALE_LABEL_SCALE = /upscale\s+(\d+)x/i
+export const TOOL_ENCODER_LIMIT_REASON = `Too large for the encoder (max ${String(ENCODER_MAX_SIDE_PX)} px side)`
 
 export interface ToolAvailabilityState {
   enabled: boolean
@@ -35,152 +33,74 @@ const UNSUPPORTED_REASON = {
   video: 'Not available for videos',
 } satisfies Record<'image' | 'video', string>
 
-const ANCESTRY_REASON: Partial<Record<ToolKind, string>> = {
-  upscale: 'Already upscaled',
-  remove_background: 'Background already removed',
-  blur_background: 'Background already blurred',
-  smooth_motion: 'Motion already smoothed',
-}
-
-function kindFromLabel(label: string): ToolKind | null {
-  for (const kind of TOOL_KINDS) {
-    if (label.startsWith(TOOL_CATALOG[kind].label)) {
-      return kind
-    }
-  }
-
-  return null
-}
-
-function versionKind(version: EditVersion): ToolKind | null {
-  if (isOneOf(TOOL_KINDS, version.toolId)) {
-    return version.toolId
-  }
-
-  return kindFromLabel(version.label)
-}
-
-interface Ancestry {
-  kinds: Set<ToolKind>
-  upscaleFactor: number
-}
-
-function upscaleScaleOf(version: EditVersion): number {
-  const match = UPSCALE_LABEL_SCALE.exec(version.label)
-
-  if (isNil(match)) {
-    return DEFAULT_UPSCALE_SCALE
-  }
-
-  const scale = Number(match[1])
-
-  if (!Number.isFinite(scale) || scale <= 0) {
-    return DEFAULT_UPSCALE_SCALE
-  }
-
-  return scale
-}
-
-function ancestryOf(params: ToolAvailabilityParams): Ancestry {
+function selectedVersion(params: ToolAvailabilityParams): EditVersion | null {
   const { stack, versionId } = params
+  const id = versionId ?? stack.coverId
 
-  const byId = new Map(
-    stack.versions.map((version) => {
-      return [version.id, version]
-    }),
+  return (
+    stack.versions.find((version) => {
+      return version.id === id
+    }) ?? null
   )
-
-  const kinds = new Set<ToolKind>()
-  const seen = new Set<string>()
-  let upscaleFactor = 1
-  let current = byId.get(versionId ?? stack.coverId)
-
-  while (!isNil(current) && !seen.has(current.id)) {
-    seen.add(current.id)
-
-    const kind = versionKind(current)
-
-    if (!isNil(kind)) {
-      kinds.add(kind)
-
-      if (kind === 'upscale') {
-        upscaleFactor *= upscaleScaleOf(current)
-      }
-    }
-
-    if (isNil(current.parentId)) {
-      current = undefined
-      continue
-    }
-
-    current = byId.get(current.parentId)
-  }
-
-  return { kinds, upscaleFactor }
 }
 
-/**
- * Upscale targets that keep the version at or below the total factor cap.
- */
-function upscaleTargets(factor: number): UpscaleScale[] {
+function upscaleTargets(side: number): UpscaleScale[] {
   return UPSCALE_SCALES.filter((scale) => {
-    return factor * scale <= UPSCALE_TOTAL_MAX
+    return side * scale <= ENCODER_MAX_SIDE_PX
   })
 }
 
-function disabledReason(kind: ToolKind, ancestry: Ancestry): string | null {
-  const { kinds, upscaleFactor } = ancestry
-
-  if (kind === 'upscale') {
-    if (upscaleFactor < UPSCALE_TOTAL_MAX) {
-      return null
-    }
-
-    return `Already at ${String(UPSCALE_TOTAL_MAX)}x`
-  }
-
-  if (kind === 'blur_background' && kinds.has('remove_background')) {
-    return ANCESTRY_REASON.remove_background ?? null
-  }
-
-  if (!kinds.has(kind)) {
-    return null
-  }
-
-  return ANCESTRY_REASON[kind] ?? null
+interface AvailabilityContext {
+  media: 'image' | 'video'
+  side: number
 }
 
-interface AvailabilityContext {
-  ancestry: Ancestry
-  media: 'image' | 'video'
+function versionSide(version: EditVersion | null): number {
+  if (isNil(version)) {
+    return 0
+  }
+
+  return Math.max(version.width, version.height)
+}
+
+function mediaFor(isVideo: boolean): 'image' | 'video' {
+  if (isVideo) {
+    return 'video'
+  }
+
+  return 'image'
 }
 
 function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilityState {
-  const { ancestry, media } = context
-  const isSupported = isToolKindForMedia(kind, media)
+  const { media, side } = context
 
-  if (!isSupported) {
+  if (!isToolKindForMedia(kind, media)) {
     return { enabled: false, reason: UNSUPPORTED_REASON[media] }
   }
 
-  const reason = disabledReason(kind, ancestry)
-  const state: ToolAvailabilityState = { enabled: isNil(reason), reason }
-
-  if (kind === 'upscale') {
-    state.scales = upscaleTargets(ancestry.upscaleFactor)
+  if (kind !== 'upscale') {
+    return { enabled: true, reason: null }
   }
 
-  return state
+  const scales = upscaleTargets(side)
+
+  if (scales.length === 0) {
+    return { enabled: false, reason: TOOL_ENCODER_LIMIT_REASON, scales }
+  }
+
+  return { enabled: true, reason: null, scales }
 }
 
 /**
- * Tool state for one edit version, from the version and every parent to the original.
+ * Tool state for one edit version.
+ * Only the encoder side limit disables a tool, a repeated tool stays available.
  */
 export function toolAvailability(params: ToolAvailabilityParams): ToolAvailability {
   const { isVideo } = params
-  const ancestry = ancestryOf(params)
-  const media = isVideo ? 'video' : 'image'
-  const context: AvailabilityContext = { ancestry, media }
+  const version = selectedVersion(params)
+  const media = mediaFor(isVideo)
+  const side = versionSide(version)
+  const context: AvailabilityContext = { media, side }
 
   return {
     upscale: stateFor('upscale', context),

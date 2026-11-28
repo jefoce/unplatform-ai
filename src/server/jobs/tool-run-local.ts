@@ -10,11 +10,10 @@ import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 import { toolErrorBody } from '@/core/tools/tool-errors'
-import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/tool-types'
 
 import { removeEditVersionFiles } from '../edits/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
-import { globalState } from '../global-state'
 import { STORAGE_TMP_DIR } from '../paths'
 import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { loadTool, updateTool } from '../repos/tools'
@@ -24,6 +23,14 @@ import { removeTempDir } from '../tools/video/frames'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
+import { writeRunOutputs } from './tool-run-outputs'
+import {
+  claimWaitingOrder,
+  enqueueWaiting,
+  removeWaiting,
+  setActiveLabel,
+  syncWaiting,
+} from './tool-waiting'
 
 const limiter = createLimiter('toolLocal', TOOL_LOCAL_PARALLEL)
 
@@ -31,18 +38,19 @@ const limiter = createLimiter('toolLocal', TOOL_LOCAL_PARALLEL)
  * Runs model work on the one local tool queue, so a preview never
  * competes with a queued tool.
  */
-export function runLocalToolTask<T>(task: () => Promise<T>): Promise<T> {
-  return limiter.run(task)
-}
+export function runLocalToolTask<T>(task: () => Promise<T>, label: string): Promise<T> {
+  return limiter.run(async () => {
+    setActiveLabel(label)
+    await syncWaiting()
 
-interface LocalQueueState {
-  activeLabel: string | null
-  queued: number
+    try {
+      return await task()
+    } finally {
+      setActiveLabel(null)
+      await syncWaiting()
+    }
+  })
 }
-
-const queueState = globalState<LocalQueueState>('toolLocalQueue', () => {
-  return { activeLabel: null, queued: 0 }
-})
 
 async function markCancelled(id: string): Promise<void> {
   await updateTool(id, (record) => {
@@ -50,7 +58,13 @@ async function markCancelled(id: string): Promise<void> {
       return null
     }
 
-    return { ...record, status: 'cancelled', progress: undefined }
+    return {
+      ...record,
+      status: 'cancelled',
+      progress: undefined,
+      waitingFor: undefined,
+      queuePosition: undefined,
+    }
   })
 }
 
@@ -145,58 +159,53 @@ async function saveRun(params: SaveRunParams): Promise<void> {
   }
 }
 
-async function markWaiting(id: string): Promise<void> {
-  const label = queueState.activeLabel
-  const queuePosition = Math.max(queueState.queued - 1, 0)
-
-  await updateTool(id, (record) => {
-    if (record.status !== 'queued') {
-      return null
-    }
-
-    return { ...record, status: 'waiting', waitingFor: label ?? undefined, queuePosition }
-  })
-}
-
 /**
  * Runs one built-in tool job at a time.
- * A run that finds another active one waits with the running tool's label.
+ * A run that finds another active one waits in the ordered queue list.
  */
 export async function runLocalTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
+  claimWaitingOrder(id)
+
   const record = await loadTool(id)
 
   if (isNil(record) || record.engine !== 'builtin') {
     return 'done'
   }
 
-  queueState.queued += 1
-
-  if (isNil(queueState.activeLabel)) {
-    queueState.activeLabel = toolLabelForRole(record.role)
+  if (record.status === 'queued' || record.status === 'waiting') {
+    await enqueueWaiting(id)
   }
 
   try {
-    if (queueState.queued > 1) {
-      await markWaiting(id)
-    }
-
     return await limiter.run(async (): Promise<ToolOutcome> => {
+      removeWaiting(id)
+
       const current = await loadTool(id)
 
       if (isNil(current) || current.engine !== 'builtin') {
+        await syncWaiting()
+
         return 'done'
       }
 
-      queueState.activeLabel = toolLabelForRole(current.role)
+      if (!isOneOf(TOOL_CANCELLABLE_STATUSES, current.status)) {
+        await syncWaiting()
+
+        return 'done'
+      }
+
+      setActiveLabel(toolLabelForRole(current.role))
+      await syncWaiting()
 
       try {
         return await runLoaded(id, signal)
       } finally {
-        queueState.activeLabel = null
+        setActiveLabel(null)
+        await syncWaiting()
       }
     })
   } finally {
-    queueState.queued -= 1
+    removeWaiting(id)
   }
 }
 
@@ -249,7 +258,9 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
       return 'done'
     }
 
-    await saveRun({ id, record: running, outputs, signal })
+    const stored = await writeRunOutputs({ record: running, outputs })
+
+    await saveRun({ id, record: running, outputs: stored, signal })
   } catch (error) {
     if (signal.aborted) {
       await removeRunArtifacts(running)
