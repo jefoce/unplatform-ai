@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 import {
   activeToolRunsFor,
+  cancelToolRun,
   dismissToolRun,
   latestToolRunFor,
   toolRunViewsFor,
@@ -110,6 +112,25 @@ describe('tool run views', () => {
     expect(view?.isFailed).toBe(true)
     expect(view?.error?.message).toBe('Upscale failed')
     expect(activeToolRunsFor('record-one')).toHaveLength(0)
+  })
+
+  it('drops a cancelled waiting run and its activity at once', () => {
+    seedRun({
+      record: { ...toolRecord('waiting'), waitingFor: 'Upscale' },
+      error: null,
+      isDone: false,
+    })
+
+    setToolActivity({
+      toolKind: 'upscale',
+      recordId: 'record-one',
+      activity: { phase: 'waiting', position: 1, updatedAt: Date.now() },
+    })
+
+    cancelToolRun('run-one')
+
+    expect(toolRunViewsFor('record-one')).toHaveLength(0)
+    expect(useToolActivityStore.getState().byKey).toEqual({})
   })
 
   it('removes a dismissed run from every read', () => {

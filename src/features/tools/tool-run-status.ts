@@ -7,6 +7,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { TOOL_CANCELLABLE_STATUSES, toolErrorText, type ToolStatus } from '@/core/tools/tool-types'
 import { cancelTool } from '@/lib/api/tools'
 
+import { clearToolActivity } from './tool-activity-store'
 import {
   runEntries,
   runMeta,
@@ -156,7 +157,15 @@ export function useToolRunTick(): void {
  * Cancels one recorded run. Waiting runs are cancellable too.
  */
 export function cancelToolRun(id: string): void {
+  const meta = runMeta.get(id)
+
   void cancelTool(id)
+
+  if (!isNil(meta)) {
+    clearToolActivity({ toolKind: meta.kind, recordId: meta.recordId })
+  }
+
+  dismissToolRun(id)
 }
 
 /**
