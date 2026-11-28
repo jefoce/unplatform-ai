@@ -94,7 +94,7 @@ function closeChannel() {
 /**
  * @typedef {object} StartWorkerParams
  * @property {string} tool
- * @property {() => string[]} executionProviders
+ * @property {(modelPath: string) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
  * @property {(core: WorkerCore, message: unknown) => Promise<WorkerReply>} handle
  */
 

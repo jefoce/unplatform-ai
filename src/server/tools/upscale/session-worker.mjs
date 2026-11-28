@@ -1,6 +1,6 @@
 // @ts-check
-import { dmlOrCpu } from '../onnx/execution-providers.mjs'
+import { executionProvidersFor } from '../onnx/execution-providers.mjs'
 import { startWorker } from '../onnx/worker-core.mjs'
 import { handle } from './preprocess.mjs'
 
-startWorker({ tool: 'upscale', executionProviders: dmlOrCpu, handle })
+startWorker({ tool: 'upscale', executionProviders: executionProvidersFor, handle })

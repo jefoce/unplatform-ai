@@ -2,8 +2,10 @@
 import path from 'node:path'
 
 /**
+ * @typedef {{ name: string, deviceId?: number }} ExecutionProviderConfig
+ *
  * @typedef {object} SessionOptions
- * @property {readonly string[]} [executionProviders]
+ * @property {readonly (string | ExecutionProviderConfig)[]} [executionProviders]
  * @property {boolean} [enableCpuMemArena]
  * @property {boolean} [enableMemPattern]
  */
@@ -16,7 +18,9 @@ import path from 'node:path'
 export function providerName(options) {
   const [first] = options.executionProviders ?? []
 
-  return first ?? 'cpu'
+  if (typeof first === 'string') return first
+
+  return first?.name ?? 'cpu'
 }
 
 /**

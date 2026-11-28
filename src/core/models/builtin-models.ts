@@ -9,6 +9,7 @@ export const BUILTIN_MODELS = [
     id: 'birefnet-lite',
     role: 'matting',
     tier: 'quality',
+    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/birefnet-lite-de15b22.tar.zst',
     archiveBytes: 164_289_339,
@@ -73,6 +74,7 @@ export const BUILTIN_MODELS = [
     id: 'isnet-general-use',
     role: 'matting',
     tier: 'balanced',
+    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/isnet-general-use-v0.0.0.tar.zst',
     archiveBytes: 164_015_130,
@@ -125,6 +127,7 @@ export const BUILTIN_MODELS = [
     id: 'realesr-anime6b',
     role: 'upscale',
     tier: 'anime',
+    providers: { win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/realesr-anime6b-d5377ec.tar.zst',
     archiveBytes: 16_624_110,
@@ -136,6 +139,7 @@ export const BUILTIN_MODELS = [
     id: 'realesr-x4v3',
     role: 'upscale',
     tier: 'fast',
+    providers: { win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/realesr-x4v3-c6a9717.tar.zst',
     archiveBytes: 4_535_029,
@@ -158,6 +162,7 @@ export const BUILTIN_MODELS = [
     id: 'sam2-base',
     role: 'segment',
     tier: 'balanced',
+    providers: { win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-base-bab1859.tar.zst',
     archiveBytes: 302_607_926,
@@ -169,6 +174,7 @@ export const BUILTIN_MODELS = [
     id: 'sam2-tiny',
     role: 'segment',
     tier: 'fast',
+    providers: { win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-tiny-814a066.tar.zst',
     archiveBytes: 143_390_098,
@@ -180,6 +186,7 @@ export const BUILTIN_MODELS = [
     id: 'u2net',
     role: 'matting',
     tier: 'fast',
+    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/u2net-v0.0.0.tar.zst',
     archiveBytes: 165_683_607,
@@ -196,6 +203,7 @@ export const BUILTIN_MODELS = [
     id: 'upscale-quality',
     role: 'upscale',
     tier: 'quality',
+    providers: { win32: { provider: 'dml' } },
     // darktable-org/upscale-realplksr-onnx at 0bb636e
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/upscale-quality-0bb636e.tar.zst',

@@ -8,7 +8,7 @@ import { cpuOptions, createSession } from './session.mjs'
  * @typedef {object} ServerParams
  * @property {typeof import('onnxruntime-node')} ort
  * @property {string} tool
- * @property {() => string[]} executionProviders
+ * @property {(modelPath: string) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
  * @property {typeof createSession} [openSession]
  *
  * @typedef {object} OnnxSessionServer
@@ -58,10 +58,11 @@ export function createOnnxSessionServer(params) {
   const tensors = createTensorCache()
 
   /**
+   * @param {string} modelPath
    * @returns {import('./session.mjs').SessionOptions}
    */
-  function providerOptions() {
-    const providers = executionProviders()
+  function providerOptions(modelPath) {
+    const providers = executionProviders(modelPath)
 
     if (providers.length === 0) return cpuOptions()
 
@@ -96,12 +97,13 @@ export function createOnnxSessionServer(params) {
 
     await release()
 
-    const options = forceCpu ? cpuOptions() : providerOptions()
     /** @type {ModelSession[]} */
     const opened = []
 
     try {
       for (const modelPath of models) {
+        const options = forceCpu ? cpuOptions() : providerOptions(modelPath)
+
         opened.push(await openSession({ ort, modelPath, options, tool }))
       }
     } catch (error) {

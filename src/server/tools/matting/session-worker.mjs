@@ -1,6 +1,6 @@
 // @ts-check
-import { coremlOrDml } from '../onnx/execution-providers.mjs'
+import { executionProvidersFor } from '../onnx/execution-providers.mjs'
 import { startWorker } from '../onnx/worker-core.mjs'
 import { handle } from './preprocess.mjs'
 
-startWorker({ tool: 'matting', executionProviders: coremlOrDml, handle })
+startWorker({ tool: 'matting', executionProviders: executionProvidersFor, handle })
