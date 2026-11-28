@@ -47,10 +47,15 @@ const ZERO_GENERATION_COST = {
   billed: false,
 } as const
 
+/**
+ * Source and result versions to copy. `resultPath` holds an absolute file
+ * when the result is not a stored media ref.
+ */
 export interface SourceVersionResult {
   sourceRecordId: string
   parent: EditVersion | null
   result: EditVersion
+  resultPath?: string
 }
 
 export interface NewItem {
@@ -72,6 +77,7 @@ interface CopyVersionParams {
   version: EditVersion
   parentId: string | null
   label: string
+  sourcePath?: string
 }
 
 interface SaveStackParams {
@@ -81,15 +87,15 @@ interface SaveStackParams {
 }
 
 async function copyVersion(params: CopyVersionParams): Promise<EditVersion> {
-  const { recordId, version, parentId, label } = params
-  const resolved = await resolveMediaRef(version.file.split('/'))
-  const ext = path.extname(resolved.absolutePath)
+  const { recordId, version, parentId, label, sourcePath } = params
+  const absolutePath = sourcePath ?? (await resolveMediaRef(version.file.split('/'))).absolutePath
+  const ext = path.extname(absolutePath)
   const versionId = randomUUID()
   const name = editVersionFileName({ versionId, ext })
   const dir = editRecordDir(recordId)
 
   await fs.mkdir(dir, { recursive: true })
-  await copyAtomic(resolved.absolutePath, path.join(dir, name))
+  await copyAtomic(absolutePath, path.join(dir, name))
 
   return {
     id: versionId,
@@ -133,9 +139,18 @@ async function versionPair(params: BuildVersionParams): Promise<[EditVersion | n
     version: result,
     parentId: v1?.id ?? null,
     label: result.label,
+    sourcePath: versions.resultPath,
   })
 
   return [v1, v2]
+}
+
+async function resultAbsolutePath(versions: SourceVersionResult): Promise<string> {
+  if (!isNil(versions.resultPath)) {
+    return versions.resultPath
+  }
+
+  return (await resolveMediaRef(versions.result.file.split('/'))).absolutePath
 }
 
 export async function buildImage(params: BuildItemParams): Promise<NewItem> {
@@ -147,8 +162,8 @@ export async function buildImage(params: BuildItemParams): Promise<NewItem> {
     throw new Error(`Tool source ${sourceRecordId} is not an image`)
   }
 
-  const resolved = await resolveMediaRef(result.file.split('/'))
-  const ext = path.extname(resolved.absolutePath).toLowerCase()
+  const absolutePath = await resultAbsolutePath(versions)
+  const ext = path.extname(absolutePath).toLowerCase()
   const mediaType = MEDIA_TYPES[ext as keyof typeof MEDIA_TYPES]
 
   if (isNil(mediaType)) {
@@ -161,7 +176,7 @@ export async function buildImage(params: BuildItemParams): Promise<NewItem> {
   const target = path.join(IMAGES_DIR, file)
 
   await fs.mkdir(IMAGES_DIR, { recursive: true })
-  await copyAtomic(resolved.absolutePath, target)
+  await copyAtomic(absolutePath, target)
 
   const stats = await fs.stat(target)
   const [v1, v2] = await versionPair({ record, versions, recordId })
@@ -221,15 +236,15 @@ export async function buildGeneration(params: BuildItemParams): Promise<NewItem>
     throw new Error(`Tool source ${sourceRecordId} is not a generation`)
   }
 
-  const resolved = await resolveMediaRef(result.file.split('/'))
-  const ext = path.extname(resolved.absolutePath)
+  const absolutePath = await resultAbsolutePath(versions)
+  const ext = path.extname(absolutePath)
   const recordId = randomUUID()
   const now = new Date().toISOString()
   const video = `${recordId}${ext}`
   const target = path.join(DOWNLOADS_DIR, video)
 
   await fs.mkdir(DOWNLOADS_DIR, { recursive: true })
-  await copyAtomic(resolved.absolutePath, target)
+  await copyAtomic(absolutePath, target)
 
   const stats = await fs.stat(target)
   const [v1, v2] = await versionPair({ record, versions, recordId })

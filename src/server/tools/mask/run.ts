@@ -6,7 +6,6 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
@@ -16,7 +15,7 @@ import { syncRecordEditSummary } from '../../edits/record-summary'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { resolveMediaRef } from '../../fs/media-ref'
 import sharp, { sharpQueue } from '../../media/sharp'
-import { customRequest, requestHeaders } from '../../providers/custom/http'
+import { fetchCustomResultBuffer } from '../../providers/custom/result'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion } from '../source'
@@ -56,46 +55,6 @@ function appendVersion(params: AppendVersionParams): Promise<void> {
       versions: [...base.versions, version],
     })
   })
-}
-
-interface DownloadPngParams {
-  endpoint: CustomEndpoint
-  url: string
-  signal: AbortSignal
-}
-
-/**
- * Reads a job result from the endpoint origin. Any other host is rejected.
- */
-async function downloadMaskRunPng(params: DownloadPngParams): Promise<Buffer> {
-  const { endpoint, url, signal } = params
-  const target = new URL(url)
-  const base = new URL(endpoint.baseUrl)
-
-  if (target.origin !== base.origin) {
-    throw new Error('Tool result host is not allowed')
-  }
-
-  const prefix = `${base.pathname.replace(/\/$/, '')}/upai`
-
-  let pathname = target.pathname
-
-  if (pathname.startsWith(`${prefix}/`)) {
-    pathname = pathname.slice(prefix.length)
-  }
-
-  const res = await customRequest({
-    endpoint,
-    path: `${pathname}${target.search}`,
-    init: { headers: requestHeaders(false), signal },
-    timeoutMs: FETCH_TIMEOUTS.content,
-  })
-
-  if (!res.ok) {
-    throw new Error(`Tool result download failed (${res.status})`)
-  }
-
-  return Buffer.from(await res.arrayBuffer())
 }
 
 /**
@@ -213,7 +172,7 @@ interface SaveMaskRunResultParams {
 
 export async function saveMaskRunResult(params: SaveMaskRunResultParams): Promise<void> {
   const { record, endpoint, url, signal } = params
-  const png = await downloadMaskRunPng({ endpoint, url, signal })
+  const png = await fetchCustomResultBuffer({ endpoint, url, signal })
 
   const metadata = await sharpQueue.run(() => {
     return sharp(png).metadata()

@@ -3,7 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import sharp from 'sharp'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
@@ -12,6 +13,14 @@ import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
 
 import type * as FixturesModule from './helpers/edit-version-fixtures'
+
+const { downloadToolOutput } = vi.hoisted(() => {
+  return { downloadToolOutput: vi.fn() }
+})
+
+vi.mock('@/server/jobs/tool-output-download', () => {
+  return { downloadToolOutput }
+})
 
 const ROOT = path.join(os.tmpdir(), `tool-new-item-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -44,6 +53,16 @@ afterAll(async () => {
 
   await fs.rm(ROOT, { recursive: true, force: true })
 })
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await fs.access(file)
+
+    return true
+  } catch {
+    return false
+  }
+}
 
 describe('a new-item tool run', () => {
   it('creates an image record with the source and the result as versions', async () => {
@@ -103,6 +122,70 @@ describe('a new-item tool run', () => {
     })
 
     expect(toolVersions).toEqual([])
+  })
+})
+
+describe('tool run destinations', () => {
+  it('downloads a remote url output into a new item', async () => {
+    const { card } = await fixtures.createThreeVersionStack(ROOT)
+
+    const base = fixtures.toolRecord({
+      card,
+      role: 'upscale',
+      fromVersionId: null,
+      inputs: { scale: 2 },
+    })
+
+    const record = {
+      ...base,
+      engine: 'custom' as const,
+      destination: 'new-item' as const,
+      origin: { kind: 'tool' as const, tool: 'upscale' as const, options: {} },
+      outputs: [
+        {
+          index: 0,
+          kind: 'image' as const,
+          file: 'https://example.com/out.png',
+          role: 'primary' as const,
+        },
+      ],
+    }
+
+    const tempDir = path.join(ROOT, 'tmp', record.id)
+    const tempFile = path.join(tempDir, 'result.png')
+
+    await fs.mkdir(tempDir, { recursive: true })
+
+    await sharp({ create: { width: 60, height: 40, channels: 4, background: '#ff0000' } })
+      .png()
+      .toFile(tempFile)
+
+    downloadToolOutput.mockResolvedValue({
+      file: tempFile,
+      ext: '.png',
+      width: 60,
+      height: 40,
+      hasAlpha: true,
+    })
+
+    const { createToolItem } = await import('@/server/jobs/tool-new-item')
+    const item = await createToolItem(record)
+
+    if (isNil(item)) {
+      throw new Error('Expected a new item from the remote output')
+    }
+
+    const image = await images.getImage(item.recordId)
+
+    expect(image?.origin?.kind).toBe('tool')
+    expect(image?.derivedFrom).toBe(card.recordId)
+
+    const stack = await stacks.readEditStack(item.recordId)
+
+    expect(stack?.versions).toHaveLength(2)
+    expect(stack?.versions[1]?.parentId).toBe(stack?.versions[0]?.id)
+
+    expect(await exists(tempFile)).toBe(false)
   })
 
   it('keeps the version destination on the source record', async () => {
