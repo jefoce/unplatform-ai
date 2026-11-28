@@ -1,10 +1,9 @@
 import 'server-only'
 
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
-import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 
 import sharp, { sharpQueue } from '../../media/sharp'
-import type { TileExecutor } from './engine'
+import type { RunTileParams, TileExecutor } from './engine'
 
 /**
  * E2E and tests run without a model pack.
@@ -14,9 +13,9 @@ export function isUpscaleMockMode(): boolean {
 }
 
 export const mockExecutor: TileExecutor = {
-  async runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer> {
-    const width = input.width * scale
-    const height = input.height * scale
+  async runTile(input: PixelBuffer, params: RunTileParams): Promise<PixelBuffer> {
+    const width = input.width * params.scale
+    const height = input.height * params.scale
 
     const decoded = await sharpQueue.run(async () => {
       return sharp(input.data, {

@@ -9,12 +9,13 @@ import { planTiles, type TileRect } from '@/core/tools/tiling/tile-plan'
 import type { RgbaImage } from './image'
 
 export interface DenoiseExecutor {
-  runTile: (input: RgbaImage) => Promise<RgbaImage>
+  runTile: (input: RgbaImage, signal?: AbortSignal) => Promise<RgbaImage>
 }
 
 export interface DenoiseImageParams {
   image: RgbaImage
   executor: DenoiseExecutor
+  signal?: AbortSignal
 }
 
 interface CropRgbaParams {
@@ -76,7 +77,7 @@ function cropPadded(params: CropPaddedParams): RgbaImage {
  * The model always receives its native tile size, so no tile is resized.
  */
 export async function denoiseImage(params: DenoiseImageParams): Promise<RgbaImage> {
-  const { image, executor } = params
+  const { image, executor, signal } = params
 
   const plan = planTiles({
     width: image.width,
@@ -96,7 +97,7 @@ export async function denoiseImage(params: DenoiseImageParams): Promise<RgbaImag
       throw new Error('Tile plan index out of range')
     }
 
-    const output = await executor.runTile(cropPadded({ image, rect: tile.source }))
+    const output = await executor.runTile(cropPadded({ image, rect: tile.source }), signal)
 
     const valid = cropRgba({
       image: output,

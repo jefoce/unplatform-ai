@@ -18,8 +18,13 @@ import {
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
+export interface RunTileParams {
+  scale: UpscaleScale
+  signal?: AbortSignal
+}
+
 export interface TileExecutor {
-  runTile(input: PixelBuffer, scale: UpscaleScale): Promise<PixelBuffer>
+  runTile: (input: PixelBuffer, params: RunTileParams) => Promise<PixelBuffer>
   tileSize?: () => Promise<number>
 }
 
@@ -179,7 +184,7 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
     }
 
     const input = cropBuffer(buffer, tile.source)
-    const output = await executor.runTile(input, scale)
+    const output = await executor.runTile(input, { scale, signal })
 
     assertTileOutput({
       output,

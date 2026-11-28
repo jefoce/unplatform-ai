@@ -51,6 +51,7 @@ interface ProcessFrameParams {
   frame: string
   target: string
   mode: FrameMode
+  signal: AbortSignal
 }
 
 interface OutputSizeParams {
@@ -71,7 +72,7 @@ function requireAbort(signal: AbortSignal): void {
 }
 
 async function processFrame(params: ProcessFrameParams): Promise<void> {
-  const { frame, target, mode } = params
+  const { frame, target, mode, signal } = params
 
   if (mode.isMock) {
     await copyFrame({ source: frame, target })
@@ -96,6 +97,7 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
       executor: mode.upscaleExecutor,
       plan: mode.tilePlan,
       format: 'png',
+      signal,
     })
 
     await fs.writeFile(target, result.data)
@@ -111,6 +113,7 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
     source: frame,
     edge: mode.edge,
     executor: mode.mattingExecutor,
+    signal,
   })
 
   await fs.writeFile(target, await compositeGreenScreen(result.data))
@@ -126,7 +129,7 @@ export async function processFrames(params: ProcessFramesParams): Promise<void> 
 
     const target = path.join(outputDir, frameFileName(done))
 
-    await processFrame({ frame, target, mode })
+    await processFrame({ frame, target, mode, signal })
 
     done += 1
 

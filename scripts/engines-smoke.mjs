@@ -14,6 +14,7 @@ import sharp from 'sharp'
 const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
+const CANCEL = process.argv.includes('--cancel')
 const BUILT_INDEX = process.argv.indexOf('--built')
 const BUILT_READY_TIMEOUT_MS = 60_000
 
@@ -1164,7 +1165,107 @@ function restoreRunner(model) {
   return runColorizeModel
 }
 
+async function waitForChildGone(pids) {
+  const started = performance.now()
+
+  while (performance.now() - started < 5000) {
+    const current = poolModule.modelPool.stats().pids
+    const isGone = pids.every((pid) => {
+      return !current.includes(pid)
+    })
+
+    if (isGone) {
+      return Math.round(performance.now() - started)
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20)
+    })
+  }
+
+  return -1
+}
+
+/**
+ * Runs a real upscale, cancels it after a second and proves the child died and
+ * the pool starts a fresh one. Returns the number of failures.
+ */
+async function runCancelProbe() {
+  const model = manifest.listBuiltinModels().find((entry) => {
+    return entry.role === 'upscale' && entry.id === 'realesr-x4v3'
+  })
+
+  if (isNil(model)) {
+    throw new Error('realesr-x4v3 is not in the manifest')
+  }
+
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+  const executor = upscaleSession.createRealEsrExecutor({ modelPath })
+  const tileSize = await upscale.executorTileSize(executor)
+  const controller = new AbortController()
+  const run = upscale.upscaleImage({
+    source: PHOTO,
+    scale: 4,
+    executor,
+    plan: null,
+    tileSize,
+    signal: controller.signal,
+  })
+  const settled = run.then(
+    () => {
+      return null
+    },
+    (error) => {
+      return error instanceof Error ? error : new Error(String(error))
+    },
+  )
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1000)
+  })
+
+  const pids = poolModule.modelPool.stats().pids
+  const abortAt = performance.now()
+
+  controller.abort()
+
+  const error = await settled
+  const abortMs = Math.round(performance.now() - abortAt)
+
+  if (isNil(error)) {
+    throw new Error('The upscale finished before the cancel fired')
+  }
+
+  const goneMs = await waitForChildGone(pids)
+  const nextAt = performance.now()
+  const next = upscaleSession.createRealEsrExecutor({ modelPath })
+
+  await upscale.executorTileSize(next)
+
+  const nextMs = Math.round(performance.now() - nextAt)
+  const isKilled = goneMs >= 0 && goneMs < 1000
+  const isNext = nextMs < 2000
+  const isAbort = abortMs < 100
+
+  await poolModule.modelPool.close()
+
+  console.log(
+    `cancel: abort rejected in ${abortMs} ms, children ${pids.join(',')} gone in ${goneMs} ms, ` +
+      `next upscale ready in ${nextMs} ms`,
+  )
+  console.log(
+    `cancel: ${isAbort && isKilled && isNext ? 'pass' : 'FAIL'} ` +
+      `abort<100 ${isAbort}, kill<1000 ${isKilled}, next<2000 ${isNext}\n`,
+  )
+
+  return isAbort && isKilled && isNext ? 0 : 1
+}
+
 async function main() {
+  if (CANCEL) {
+    return runCancelProbe()
+  }
+
   if (FFMPEG === '') {
     throw new Error('Set UNPLATFORM_FFMPEG or FFMPEG_PATH to the ffmpeg binary')
   }

@@ -13,12 +13,13 @@ export interface AbPlane {
 }
 
 export interface ColorizeExecutor {
-  run: (gray: RgbaImage) => Promise<AbPlane>
+  run: (gray: RgbaImage, signal?: AbortSignal) => Promise<AbPlane>
 }
 
 export interface ColorizeParams {
   image: RgbaImage
   executor: ColorizeExecutor
+  signal?: AbortSignal
 }
 
 export interface GrayGateParams {
@@ -77,7 +78,7 @@ export async function isGrayImage(params: GrayGateParams): Promise<boolean> {
  * joins the predicted ab with the original L at full size.
  */
 export async function colorizeImage(params: ColorizeParams): Promise<RgbaImage> {
-  const { image, executor } = params
+  const { image, executor, signal } = params
   const l = lChannel(image)
 
   const gray = await resizeRaw({
@@ -95,7 +96,7 @@ export async function colorizeImage(params: ColorizeParams): Promise<RgbaImage> 
     data: new Uint8ClampedArray(gray),
   }
 
-  const predicted = await executor.run(modelGray)
+  const predicted = await executor.run(modelGray, signal)
 
   const ab = await resizeRaw({
     data: predicted.data,

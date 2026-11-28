@@ -10,6 +10,7 @@ import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { type ContentRect, contentRect } from './letterbox'
+import type { RunMaskParams } from './run-params'
 
 export interface MattingMask {
   width: number
@@ -25,13 +26,14 @@ export interface MattingModelInfo extends PixelSize {
 
 export interface MattingExecutor {
   modelInfo(): Promise<MattingModelInfo>
-  runMask(input: PixelBuffer, inputKey?: string): Promise<MattingMask>
+  runMask(input: PixelBuffer, params?: RunMaskParams): Promise<MattingMask>
 }
 
 export interface RemoveBackgroundImageParams {
   source: string
   edge: ToolEdgeMode
   executor: MattingExecutor
+  signal?: AbortSignal
 }
 
 export interface RemoveBackgroundImageResult {
@@ -257,12 +259,12 @@ async function readStoredMask(params: ApplyStoredMaskParams): Promise<Float32Arr
 export async function removeBackgroundImage(
   params: RemoveBackgroundImageParams,
 ): Promise<RemoveBackgroundImageResult> {
-  const { source, edge, executor } = params
+  const { source, edge, executor, signal } = params
 
   const original = await decodeImage(source)
   const model = await executor.modelInfo()
   const modelInput = await prepareForModel({ buffer: original, model })
-  const mask = await executor.runMask(modelInput.buffer, source)
+  const mask = await executor.runMask(modelInput.buffer, { inputKey: source, signal })
 
   assertMaskSize(mask, model)
 

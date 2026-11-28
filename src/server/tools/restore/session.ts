@@ -3,7 +3,8 @@ import 'server-only'
 import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
-import { createInferClient, type InferClient, type InferOutput } from '../onnx/infer-client'
+import { createInferClient, type InferClient } from '../onnx/infer-client'
+import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
 import { rgbBytes } from '../onnx/tensors.mjs'
 import type { AbPlane, ColorizeExecutor } from './colorize'
@@ -51,15 +52,18 @@ export function createFaceGenerator(params: RestoreExecutorParams): FaceGenerato
   const modelId = register(params)
 
   return {
-    async run(crop) {
+    async run(crop, signal) {
       return withModel(modelId, async (client: InferClient) => {
-        const output = await client.run({
-          kind: 'gfpgan',
-          width: crop.width,
-          height: crop.height,
-          data: rgbBytes(crop),
-          size: crop.width,
-        })
+        const output = await client.run(
+          {
+            kind: 'gfpgan',
+            width: crop.width,
+            height: crop.height,
+            data: rgbBytes(crop),
+            size: crop.width,
+          },
+          signal,
+        )
 
         return toRgba(output)
       })
@@ -71,15 +75,18 @@ export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor
   const modelId = register(params)
 
   return {
-    async run(gray) {
+    async run(gray, signal) {
       return withModel(modelId, async (client: InferClient) => {
-        const output = await client.run({
-          kind: 'ddcolor',
-          width: gray.width,
-          height: gray.height,
-          data: rgbBytes(gray),
-          size: gray.width,
-        })
+        const output = await client.run(
+          {
+            kind: 'ddcolor',
+            width: gray.width,
+            height: gray.height,
+            data: rgbBytes(gray),
+            size: gray.width,
+          },
+          signal,
+        )
 
         const data = new Uint8Array(output.data)
 
@@ -122,15 +129,18 @@ export function createDenoiser(params: RestoreExecutorParams): DenoiseExecutor {
   const modelId = register(params)
 
   return {
-    async runTile(crop) {
+    async runTile(crop, signal) {
       const restored = await withModel(modelId, async (client: InferClient) => {
-        const output = await client.run({
-          kind: 'nafnet',
-          width: crop.width,
-          height: crop.height,
-          data: rgbBytes(crop),
-          size: RESTORE_DENOISE_MODEL_SIDE_PX,
-        })
+        const output = await client.run(
+          {
+            kind: 'nafnet',
+            width: crop.width,
+            height: crop.height,
+            data: rgbBytes(crop),
+            size: RESTORE_DENOISE_MODEL_SIDE_PX,
+          },
+          signal,
+        )
 
         return toRgba(output)
       })
@@ -192,7 +202,7 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
   const modelId = register(params)
 
   return {
-    async detect(image) {
+    async detect(image, signal) {
       return withModel(modelId, async (client: InferClient) => {
         const square = await resizeRgba({
           image,
@@ -200,13 +210,16 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
           height: FACE_DETECT_SIDE_PX,
         })
 
-        const output = await client.run({
-          kind: 'yunet',
-          width: FACE_DETECT_SIDE_PX,
-          height: FACE_DETECT_SIDE_PX,
-          data: rgbBytes(square),
-          size: FACE_DETECT_SIDE_PX,
-        })
+        const output = await client.run(
+          {
+            kind: 'yunet',
+            width: FACE_DETECT_SIDE_PX,
+            height: FACE_DETECT_SIDE_PX,
+            data: rgbBytes(square),
+            size: FACE_DETECT_SIDE_PX,
+          },
+          signal,
+        )
 
         const data = new Float32Array(output.data)
         const count = output.height

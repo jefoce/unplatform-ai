@@ -36,6 +36,7 @@ import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerato
 
 export interface RunRestoreParams {
   request: RestoreRequest
+  signal?: AbortSignal
 }
 
 export interface RestoreRunResult {
@@ -160,7 +161,7 @@ interface VersionParams {
  * A faces run with no face adds no version and reports the panel outcome.
  */
 export async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
-  const { request } = params
+  const { request, signal } = params
 
   const source = await resolveToolSource({
     record: { source: { recordKind: 'image', recordId: request.recordId } },
@@ -180,6 +181,7 @@ export async function runRestore(params: RunRestoreParams): Promise<RestoreRunRe
     kind: request.kind,
     engines,
     hasAlpha: source.hasAlpha,
+    signal,
   })
 
   if (result.isNoFaces) {
@@ -222,6 +224,7 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
       fromVersionId: record.fromVersionId ?? undefined,
       kind: inputs.kind,
     },
+    signal,
   })
 
   signal?.throwIfAborted()

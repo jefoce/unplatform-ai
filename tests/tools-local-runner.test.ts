@@ -285,7 +285,7 @@ describe('session worker protocol', () => {
         channels: 4,
         data: new Uint8ClampedArray([1, 2, 3, 4, 5, 6, 7, 8]),
       },
-      2,
+      { scale: 2 },
     )
 
     expect(output.width).toBe(4)

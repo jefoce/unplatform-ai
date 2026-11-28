@@ -5,7 +5,8 @@ import { z } from 'zod'
 
 import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 
-import { engineEntry, type EngineWorker, exitError, spawnEngine } from '../onnx/engine-process'
+import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
 
 const EmbeddingReplySchema = z.object({
@@ -26,20 +27,6 @@ const MaskReplySchema = z.object({
   dims: z.array(z.number().int().positive()).length(4),
   data: z.instanceof(ArrayBuffer),
 })
-
-const ErrorReplySchema = z.object({
-  type: z.literal('error'),
-  id: z.number().int(),
-  message: z.string(),
-})
-
-const ReplySchema = z.discriminatedUnion('type', [
-  EncodedReplySchema,
-  MaskReplySchema,
-  ErrorReplySchema,
-])
-
-type SessionReply = z.infer<typeof ReplySchema>
 
 export interface Sam2Point {
   x: number
@@ -87,16 +74,6 @@ export interface Sam2Client {
   decode(params: Sam2DecodeParams): Promise<Sam2Mask>
 }
 
-interface PendingReply {
-  resolve: (reply: SessionReply) => void
-  reject: (error: Error) => void
-}
-
-interface RequestMessage {
-  type: 'encode' | 'decode'
-  [key: string]: unknown
-}
-
 function exactBuffer(source: Float32Array | Int32Array): ArrayBuffer {
   const buffer = new ArrayBuffer(source.byteLength)
 
@@ -131,11 +108,7 @@ function decodeBox(box: Sam2Box | undefined): Float32Array {
   return Float32Array.from([box.x1, box.y1, box.x2, box.y2])
 }
 
-function parseMask(reply: SessionReply): Sam2Mask {
-  if (reply.type !== 'mask') {
-    throw new Error('Segmentation worker returned the wrong reply for decode')
-  }
-
+function parseMask(reply: z.infer<typeof MaskReplySchema>): Sam2Mask {
   const width = reply.dims[3] ?? 0
   const height = reply.dims[2] ?? 0
   const logits = new Float32Array(reply.data)
@@ -147,77 +120,18 @@ function parseMask(reply: SessionReply): Sam2Mask {
   return { width, height, score: reply.score, logits }
 }
 
-type SendRequest = (message: RequestMessage, transfer: ArrayBuffer[]) => Promise<SessionReply>
-
-function trackWorker(worker: EngineWorker): SendRequest {
-  const pending = new Map<number, PendingReply>()
-  let nextId = 1
-
-  function rejectAll(error: Error): void {
-    for (const request of pending.values()) {
-      request.reject(error)
-    }
-
-    pending.clear()
-  }
-
-  function request(message: RequestMessage, transfer: ArrayBuffer[]): Promise<SessionReply> {
-    const id = nextId
-
-    nextId += 1
-
-    return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject })
-      worker.postMessage({ ...message, id }, transfer)
-    })
-  }
-
-  worker.onMessage((message) => {
-    const parsed = ReplySchema.safeParse(message)
-
-    if (!parsed.success) {
-      rejectAll(new Error('Segmentation worker sent an invalid reply'))
-
-      return
-    }
-
-    const reply = parsed.data
-    const waiter = pending.get(reply.id)
-
-    if (isNil(waiter)) {
-      return
-    }
-
-    pending.delete(reply.id)
-
-    if (reply.type === 'error') {
-      waiter.reject(new Error(reply.message))
-
-      return
-    }
-
-    waiter.resolve(reply)
-  })
-
-  worker.onError((error) => {
-    rejectAll(error)
-  })
-
-  worker.onExit((code) => {
-    rejectAll(exitError({ tool: 'segment', isReady: worker.isReady(), code }))
-  })
-
-  return request
-}
-
 function defaultWorker(): EngineWorker {
   return spawnEngine(engineEntry('segment'))
 }
 
 export function createSam2Client(params: Sam2ClientParams): Sam2Client {
   const { encoderPath, decoderPath, spawn } = params
-  const worker = spawn?.() ?? defaultWorker()
-  const request = trackWorker(worker)
+
+  const client: InferClient = createInferClient({
+    spawn: spawn ?? defaultWorker,
+    tool: 'segment',
+    modelPath: encoderPath,
+  })
 
   async function encode(tensor: Float32Array): Promise<Sam2Embeddings> {
     const expected = SEGMENT_MODEL_SIDE_PX * SEGMENT_MODEL_SIDE_PX * 3
@@ -228,22 +142,24 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
 
     const data = exactBuffer(tensor)
 
-    const reply = await request(
-      {
+    const reply = await client.request({
+      message: {
         type: 'encode',
         encoderPath,
         decoderPath,
         data,
       },
-      [data],
-    )
+      transfer: [data],
+    })
 
-    if (reply.type !== 'encoded') {
+    const parsed = EncodedReplySchema.safeParse(reply)
+
+    if (!parsed.success) {
       throw new Error('Segmentation worker returned the wrong reply for encode')
     }
 
     return {
-      maps: reply.maps.map((map) => {
+      maps: parsed.data.maps.map((map) => {
         return { dims: map.dims, data: new Float32Array(map.data) }
       }),
     }
@@ -260,8 +176,8 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
       return { dims: map.dims, data: exactBuffer(map.data) }
     })
 
-    const reply = await request(
-      {
+    const reply = await client.request({
+      message: {
         type: 'decode',
         encoderPath,
         decoderPath,
@@ -271,7 +187,7 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
         box: boxBuffer,
         maps,
       },
-      [
+      transfer: [
         pointBuffer,
         labelBuffer,
         boxBuffer,
@@ -279,9 +195,15 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
           return map.data
         }),
       ],
-    )
+    })
 
-    return parseMask(reply)
+    const parsed = MaskReplySchema.safeParse(reply)
+
+    if (!parsed.success) {
+      throw new Error('Segmentation worker returned the wrong reply for decode')
+    }
+
+    return parseMask(parsed.data)
   }
 
   return { encode, decode }

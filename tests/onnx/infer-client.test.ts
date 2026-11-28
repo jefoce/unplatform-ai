@@ -145,3 +145,48 @@ describe('infer client', () => {
     worker.emit(result)
   })
 })
+
+describe('infer client abort', () => {
+  it('rejects an abort in under 100 ms and kills the child', async () => {
+    const worker = new FakeWorker()
+
+    const client = createInferClient({
+      spawn: () => {
+        return worker
+      },
+      tool: 'test',
+      modelPath: '/m.onnx',
+    })
+
+    const controller = new AbortController()
+    const started = performance.now()
+    const run = client.run(input, controller.signal)
+    const rejected = expect(run).rejects.toThrow('The test run was cancelled')
+
+    controller.abort()
+    await rejected
+
+    expect(performance.now() - started).toBeLessThan(100)
+    expect(worker.terminated).toBe(true)
+  })
+
+  it('sends a custom request and resolves with the raw reply', async () => {
+    const worker = new FakeWorker()
+
+    const client = createInferClient({
+      spawn: () => {
+        return worker
+      },
+      tool: 'test',
+      modelPath: '/m.onnx',
+    })
+
+    const request = client.request({ message: { type: 'describe', width: 5, height: 7 } })
+
+    expect(worker.posted[0]).toMatchObject({ type: 'describe', width: 5, height: 7, id: 0 })
+
+    worker.emit({ type: 'meta', id: 0, width: 5, height: 7 })
+
+    await expect(request).resolves.toMatchObject({ type: 'meta', width: 5, height: 7 })
+  })
+})

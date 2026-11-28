@@ -1,65 +1,19 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-import { z } from 'zod'
+import { isNil, isString } from 'lodash-es'
 
 import { INFER_DEADLINE_MS } from '@/core/constants'
 
 import { type EngineWorker, exitError } from './engine-process'
-
-const INFER_DTYPES = ['u8', 'f32'] as const
-
-type InferDtype = (typeof INFER_DTYPES)[number]
-
-const InferResultSchema = z.object({
-  type: z.literal('result'),
-  id: z.number(),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-  channels: z.number().int().positive(),
-  dtype: z.enum(INFER_DTYPES),
-  data: z.instanceof(ArrayBuffer),
-})
-
-const InferErrorSchema = z.object({
-  type: z.literal('error'),
-  id: z.number().nullable(),
-  message: z.string(),
-})
-
-const InferReplySchema = z.union([InferResultSchema, InferErrorSchema])
-
-interface InferInput {
-  kind: string
-  width: number
-  height: number
-  data: Uint8Array
-  mask?: Uint8Array
-  data2?: Uint8Array
-  size?: number
-  multipleOf?: number
-  resample?: number
-  mean?: readonly number[]
-  std?: readonly number[]
-  scale?: number
-  timestep?: number
-}
-
-export interface InferOutput {
-  width: number
-  height: number
-  channels: number
-  dtype: InferDtype
-  data: ArrayBuffer
-}
-
-interface PendingInfer {
-  resolve: (output: InferOutput) => void
-  reject: (error: Error) => void
-  timer: NodeJS.Timeout
-  signal: AbortSignal | undefined
-  onAbort: (() => void) | undefined
-}
+import {
+  EngineReplyError,
+  type InferInput,
+  type InferOutput,
+  type InferReply,
+  type InferRequest,
+  InferResultSchema,
+  RawReplySchema,
+} from './infer-protocol'
 
 interface InferState {
   worker: EngineWorker | null
@@ -67,74 +21,150 @@ interface InferState {
   nextId: number
 }
 
-export interface InferClient {
-  run: (input: InferInput, signal?: AbortSignal) => Promise<InferOutput>
+interface PendingInfer {
+  resolve: (reply: InferReply) => void
+  reject: (error: Error) => void
+  timer: NodeJS.Timeout
+  signal: AbortSignal | undefined
+  onAbort: (() => void) | undefined
 }
 
-interface InferClientParams {
+interface ClientParams {
   spawn: () => EngineWorker
   tool: string
   modelPath: string
 }
 
-interface PostParams {
-  worker: EngineWorker
-  modelPath: string
-  input: InferInput
-  id: number
-}
-
-interface MessageHandlerParams {
+interface HandlerParams {
   state: InferState
   tool: string
   failAll: (error: Error) => void
 }
 
-interface StartInferParams {
+interface SendParams {
   state: InferState
   worker: EngineWorker
   tool: string
-  modelPath: string
-  input: InferInput
-  id: number
+  message: Record<string, unknown>
+  transfer: ArrayBuffer[]
   signal: AbortSignal | undefined
   failAll: (error: Error) => void
 }
 
-function toError(value: unknown): Error {
-  if (value instanceof Error) {
+interface InferPost {
+  message: Record<string, unknown>
+  transfer: ArrayBuffer[]
+}
+
+interface FailAllParams {
+  state: InferState
+  error: Error
+}
+
+export interface InferClient {
+  run: (input: InferInput, signal?: AbortSignal) => Promise<InferOutput>
+  request: (params: InferRequest) => Promise<InferReply>
+}
+
+/**
+ * Wraps an unknown throw so every rejection is an Error with a message.
+ */
+function toError(error: unknown): Error {
+  if (error instanceof Error) {
+    return error
+  }
+
+  return new Error(String(error))
+}
+
+/**
+ * Wraps the worker reply. Both the value and the error path carry the same
+ * context so a log line names the tool and the model.
+ */
+function settlePending(pending: PendingInfer, settle: () => void): void {
+  if (!isNil(pending.timer)) {
+    clearTimeout(pending.timer)
+  }
+
+  if (!isNil(pending.signal) && !isNil(pending.onAbort)) {
+    pending.signal.removeEventListener('abort', pending.onAbort)
+  }
+
+  settle()
+}
+
+function rejectPending(pending: PendingInfer, error: Error): void {
+  settlePending(pending, () => {
+    pending.reject(error)
+  })
+}
+
+function resolvePending(pending: PendingInfer, reply: InferReply): void {
+  settlePending(pending, () => {
+    pending.resolve(reply)
+  })
+}
+
+/**
+ * Stops every pending run with `error`. The caller of the aborted or timed out
+ * run terminates the worker, so the pool drops it and the next acquire spawns
+ * a fresh child.
+ */
+function replyCode(value: unknown): string | null {
+  if (isString(value)) {
     return value
   }
 
-  return new Error(String(value))
+  return null
 }
 
-function detachPending(entry: PendingInfer): void {
-  clearTimeout(entry.timer)
+function failAll(params: FailAllParams): void {
+  const { state, error } = params
+  const pending = [...state.pending.values()]
 
-  if (!isNil(entry.signal) && !isNil(entry.onAbort)) {
-    entry.signal.removeEventListener('abort', entry.onAbort)
+  state.pending.clear()
+  state.worker = null
+
+  for (const entry of pending) {
+    rejectPending(entry, new Error(error.message))
   }
 }
 
-function resolvePending(entry: PendingInfer, output: InferOutput): void {
-  detachPending(entry)
-  entry.resolve(output)
+function createMessageHandler(params: HandlerParams): (raw: unknown) => void {
+  const { state, tool, failAll: fail } = params
+
+  return (raw) => {
+    const parsed = RawReplySchema.safeParse(raw)
+
+    if (!parsed.success) {
+      fail(new Error(`The ${tool} worker sent an invalid message`))
+
+      return
+    }
+
+    const reply = parsed.data
+    const pending = state.pending.get(reply.id)
+
+    if (isNil(pending)) {
+      return
+    }
+
+    state.pending.delete(reply.id)
+
+    if (reply.type === 'error') {
+      rejectPending(pending, new EngineReplyError(String(reply.message), replyCode(reply.code)))
+
+      return
+    }
+
+    resolvePending(pending, reply)
+  }
 }
 
-function rejectPending(entry: PendingInfer, error: Error): void {
-  detachPending(entry)
-  entry.reject(error)
-}
-
-function postInput(params: PostParams): void {
-  const { worker, modelPath, input, id } = params
+function inferMessage(input: InferInput, modelPath: string): InferPost {
   const bytes = new Uint8Array(input.data)
-  const transfer = [bytes.buffer]
 
   const message: Record<string, unknown> = {
-    type: 'infer',
-    id,
     modelPath,
     kind: input.kind,
     width: input.width,
@@ -149,6 +179,8 @@ function postInput(params: PostParams): void {
     data: bytes.buffer,
   }
 
+  const transfer: ArrayBuffer[] = [bytes.buffer]
+
   if (!isNil(input.mask)) {
     const mask = new Uint8Array(input.mask)
 
@@ -157,80 +189,35 @@ function postInput(params: PostParams): void {
   }
 
   if (!isNil(input.data2)) {
-    const second = new Uint8Array(input.data2)
+    const data2 = new Uint8Array(input.data2)
 
-    message.data2 = second.buffer
-    transfer.push(second.buffer)
+    message.data2 = data2.buffer
+    transfer.push(data2.buffer)
   }
 
-  worker.postMessage(message, transfer)
+  return { message, transfer }
 }
 
-function createMessageHandler(params: MessageHandlerParams): (raw: unknown) => void {
-  const { state, tool, failAll } = params
+function sendRequest(params: SendParams): Promise<InferReply> {
+  const { state, worker, tool, message, transfer, signal, failAll: fail } = params
+  const id = state.nextId
 
-  return (raw) => {
-    const parsed = InferReplySchema.safeParse(raw)
-
-    if (!parsed.success) {
-      failAll(new Error(`The ${tool} worker sent an invalid message`))
-
-      return
-    }
-
-    const reply = parsed.data
-    let pending: PendingInfer | undefined
-
-    if (!isNil(reply.id)) {
-      pending = state.pending.get(reply.id)
-      state.pending.delete(reply.id)
-    }
-
-    if (isNil(pending)) {
-      return
-    }
-
-    if (reply.type === 'error') {
-      rejectPending(pending, new Error(reply.message))
-
-      return
-    }
-
-    resolvePending(pending, {
-      width: reply.width,
-      height: reply.height,
-      channels: reply.channels,
-      dtype: reply.dtype,
-      data: reply.data,
-    })
-  }
-}
-
-function startInfer(params: StartInferParams): Promise<InferOutput> {
-  const { state, worker, tool, modelPath, input, id, signal, failAll } = params
+  state.nextId += 1
 
   const onAbort = () => {
-    // The child keeps the model hot and would deliver the result later. Kill
-    // it so a cancelled run leaves nothing running and no result arrives.
-    failAll(new Error(`The ${tool} run was cancelled`))
+    fail(new Error(`The ${tool} run was cancelled`))
     void worker.terminate()
   }
 
-  return new Promise<InferOutput>((resolve, reject) => {
+  return new Promise<InferReply>((resolve, reject) => {
     const timer = setTimeout(() => {
-      failAll(new Error(`The ${tool} engine did not answer in time`))
+      fail(new Error(`The ${tool} engine did not answer in time`))
       void worker.terminate()
     }, INFER_DEADLINE_MS)
 
     timer.unref()
 
-    const entry: PendingInfer = {
-      resolve,
-      reject,
-      timer,
-      signal,
-      onAbort: undefined,
-    }
+    const entry: PendingInfer = { resolve, reject, timer, signal, onAbort: undefined }
 
     state.pending.set(id, entry)
 
@@ -240,7 +227,7 @@ function startInfer(params: StartInferParams): Promise<InferOutput> {
     }
 
     try {
-      postInput({ worker, modelPath, input, id })
+      worker.postMessage({ ...message, id }, transfer)
     } catch (error) {
       state.pending.delete(id)
       rejectPending(entry, toError(error))
@@ -248,28 +235,14 @@ function startInfer(params: StartInferParams): Promise<InferOutput> {
   })
 }
 
-/**
- * One worker per model, cached across calls. The pool decides when to unload,
- * and the worker reports an exit as an error on the way out.
- */
-export function createInferClient(params: InferClientParams): InferClient {
+export function createInferClient(params: ClientParams): InferClient {
   const { spawn, tool, modelPath } = params
   const state: InferState = { worker: null, pending: new Map(), nextId: 0 }
   const listening = new WeakSet<EngineWorker>()
 
-  function failAll(error: Error): void {
-    state.worker = null
-
-    const pending = [...state.pending.values()]
-
-    state.pending.clear()
-
-    for (const entry of pending) {
-      rejectPending(entry, error)
-    }
+  function failAllPending(error: Error): void {
+    failAll({ state, error })
   }
-
-  const handleMessage = createMessageHandler({ state, tool, failAll })
 
   function ensureWorker(): EngineWorker {
     if (!isNil(state.worker)) {
@@ -278,19 +251,12 @@ export function createInferClient(params: InferClientParams): InferClient {
 
     const worker = spawn()
 
-    worker.unref()
-
     if (!listening.has(worker)) {
       listening.add(worker)
-
-      worker.onMessage(handleMessage)
-
-      worker.onError((error) => {
-        failAll(toError(error))
-      })
+      worker.onMessage(createMessageHandler({ state, tool, failAll: failAllPending }))
 
       worker.onExit((code) => {
-        failAll(exitError({ tool, isReady: worker.isReady(), code }))
+        failAllPending(exitError({ tool, isReady: worker.isReady(), code }))
       })
     }
 
@@ -305,12 +271,52 @@ export function createInferClient(params: InferClientParams): InferClient {
     }
 
     const worker = ensureWorker()
-    const id = state.nextId
+    const posted = inferMessage(input, modelPath)
 
-    state.nextId += 1
+    const reply = await sendRequest({
+      state,
+      worker,
+      tool,
+      message: posted.message,
+      transfer: posted.transfer,
+      signal,
+      failAll: failAllPending,
+    })
 
-    return startInfer({ state, worker, tool, modelPath, input, id, signal, failAll })
+    const parsed = InferResultSchema.safeParse(reply)
+
+    if (!parsed.success) {
+      throw new Error(`The ${tool} worker sent an invalid message`)
+    }
+
+    return {
+      width: parsed.data.width,
+      height: parsed.data.height,
+      channels: parsed.data.channels,
+      dtype: parsed.data.dtype,
+      data: parsed.data.data,
+    }
   }
 
-  return { run }
+  async function request(input: InferRequest): Promise<InferReply> {
+    const { message, transfer = [], signal } = input
+
+    if (!isNil(signal) && signal.aborted) {
+      throw new Error(`The ${tool} run was cancelled`)
+    }
+
+    const worker = ensureWorker()
+
+    return sendRequest({
+      state,
+      worker,
+      tool,
+      message,
+      transfer,
+      signal,
+      failAll: failAllPending,
+    })
+  }
+
+  return { run, request }
 }
