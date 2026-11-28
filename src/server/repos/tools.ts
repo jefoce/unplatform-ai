@@ -11,6 +11,7 @@ import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { toolRecordPath, TOOLS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
+import { logToolStatus } from '../tool-log'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'
 
 const store = jsonDirStore<ToolRecord>({
@@ -79,7 +80,11 @@ export async function updateTool(
       return null
     }
 
-    return saveTool(next)
+    const saved = await saveTool(next)
+
+    logToolStatus({ id: saved.id, role: saved.role, from: current.status, to: saved.status })
+
+    return saved
   })
 }
 

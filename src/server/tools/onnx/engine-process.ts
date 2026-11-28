@@ -11,6 +11,7 @@ import { isNil } from 'lodash-es'
 import { ENGINE_START_STDERR_CHARS, ENGINE_START_STDERR_LINES } from '@/core/constants'
 import { isRecord } from '@/core/guards'
 
+import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
 
 /**
@@ -53,6 +54,8 @@ class EngineProcess implements EngineWorker {
     this.tool = tool
     this.recordId = recordId
 
+    logToolEngine({ recordId, pid: child.pid, event: 'spawned' })
+
     child.stderr?.setEncoding('utf8')
 
     child.stderr?.on('data', (chunk: string) => {
@@ -72,6 +75,7 @@ class EngineProcess implements EngineWorker {
     })
 
     child.on('exit', (code: number | null) => {
+      logToolEngine({ recordId: this.recordId, pid: this.child.pid, event: 'exited', code })
       this.logStartFailure(code)
     })
   }
@@ -133,6 +137,7 @@ class EngineProcess implements EngineWorker {
     })
 
     this.child.kill('SIGKILL')
+    logToolEngine({ recordId: this.recordId, pid: this.child.pid, event: 'killed' })
 
     // 'close' follows 'exit' and the IPC channel drain, so no message buffer outlives the worker.
     await closed
