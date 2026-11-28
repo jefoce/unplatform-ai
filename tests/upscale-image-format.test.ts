@@ -65,6 +65,7 @@ describe('upscale image format', () => {
       executor: mockExecutor,
       plan: null,
     })
+
     const metadata = await sharp(result.data).metadata()
 
     expect(metadata.width).toBe(480)
