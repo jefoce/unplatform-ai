@@ -1,27 +1,19 @@
 import 'server-only'
 
-import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
-
 import { isNil } from 'lodash-es'
 
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
-import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolOutput } from '@/core/schemas/tool-record'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
-import { appendEditVersion } from '../../edits/append-version'
-import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
-import { writeFileAtomic } from '../../fs/atomic-file'
+import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
-import { readEditStack } from '../../repos/edit-stacks'
-import { loadTool, updateTool } from '../../repos/tools'
-import { failModelMissing, primaryOutput } from '../common'
-import { resolveToolSource, type SourceImage } from '../source'
+import { loadTool } from '../../repos/tools'
+import { failModelMissing, recordSourceId } from '../common'
+import { resolveToolSource } from '../source'
 import { executorTileSize, type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
 import { createRealEsrExecutor, ModelMissingError } from './realesr'
@@ -29,21 +21,6 @@ import { createRealEsrExecutor, ModelMissingError } from './realesr'
 export interface RunUpscaleParams {
   id: string
   signal?: AbortSignal
-}
-
-function rootVersion(source: SourceImage): EditVersion {
-  return {
-    id: randomUUID(),
-    parentId: null,
-    toolId: 'original',
-    file: source.ref,
-    width: source.width,
-    height: source.height,
-    hasAlpha: source.hasAlpha,
-    label: 'Original',
-    createdAt: new Date().toISOString(),
-    status: 'completed',
-  }
 }
 
 async function createExecutor(modelId: string | undefined): Promise<TileExecutor> {
@@ -79,6 +56,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     throw new HttpError(400, 'Tool is not an upscaler')
   }
 
+  const recordId = recordSourceId(record)
   const inputs = UpscaleToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
@@ -95,13 +73,6 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       action: TOOL_CATALOG.upscale.verb,
     })
 
-    const stack = await readEditStack(source.recordId)
-    let root: EditVersion | null = null
-
-    if (isNil(stack)) {
-      root = rootVersion(source)
-    }
-
     const executor = await createExecutor(inputs.data.modelId)
     const tileSize = await executorTileSize(executor)
 
@@ -114,40 +85,19 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       signal,
     })
 
-    const versionId = randomUUID()
     const ext = result.format === 'png' ? 'png' : 'jpg'
-    const name = editVersionFileName({ versionId, ext })
-    const dir = editRecordDir(source.recordId)
+    const file = await writeRunTempFile({ recordId, ext, data: result.data })
 
-    await fs.mkdir(dir, { recursive: true })
-    await writeFileAtomic(path.join(dir, name), result.data)
-
-    await appendEditVersion({
-      recordId: source.recordId,
-      root,
-      parentId: record.fromVersionId,
-      version: {
-        id: versionId,
-        parentId: null,
-        toolId: id,
-        file: editVersionRef({ recordId: source.recordId, name }),
+    return [
+      {
+        file,
+        kind: 'image',
         width: result.width,
         height: result.height,
         hasAlpha: result.hasAlpha,
         label: `${TOOL_CATALOG.upscale.verb} ${String(inputs.data.scale)}x`,
-        createdAt: new Date().toISOString(),
-        status: 'completed',
       },
-    })
-
-    const file = path.join(dir, name)
-    const outputs = [primaryOutput({ file, width: result.width, height: result.height })]
-
-    await updateTool(id, (current) => {
-      return { ...current, outputs, progress: 100 }
-    })
-
-    return outputs
+    ]
   } catch (error) {
     if (error instanceof ModelMissingError) {
       await failModelMissing(id, error.models)

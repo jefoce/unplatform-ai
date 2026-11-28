@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { ToolOutput } from '@/core/schemas/tool-record'
+import type { ToolOutput } from '@/core/tools/tool-output'
 import type { ToolRole } from '@/core/tools/tool-types'
 
 import { runBlurBackgroundTool } from '../tools/blur-background/runner'

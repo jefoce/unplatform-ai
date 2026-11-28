@@ -23,7 +23,14 @@ import { removeTempDir } from '../tools/video/frames'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
-import { enqueueWaiting, removeWaiting, setActiveLabel, syncWaiting } from './tool-waiting'
+import { writeRunOutputs } from './tool-run-outputs'
+import {
+  claimWaitingOrder,
+  enqueueWaiting,
+  removeWaiting,
+  setActiveLabel,
+  syncWaiting,
+} from './tool-waiting'
 
 const limiter = createLimiter('toolLocal', TOOL_LOCAL_PARALLEL)
 
@@ -157,6 +164,8 @@ async function saveRun(params: SaveRunParams): Promise<void> {
  * A run that finds another active one waits in the ordered queue list.
  */
 export async function runLocalTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
+  claimWaitingOrder(id)
+
   const record = await loadTool(id)
 
   if (isNil(record) || record.engine !== 'builtin') {
@@ -249,7 +258,9 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
       return 'done'
     }
 
-    await saveRun({ id, record: running, outputs, signal })
+    const stored = await writeRunOutputs({ record: running, outputs })
+
+    await saveRun({ id, record: running, outputs: stored, signal })
   } catch (error) {
     if (signal.aborted) {
       await removeRunArtifacts(running)

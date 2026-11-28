@@ -1,10 +1,37 @@
 import 'server-only'
 
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import { isNil } from 'lodash-es'
+
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { UpaiJob } from '@/core/protocol/upai'
-import type { ToolOutput } from '@/core/schemas/tool-record'
-import type { ToolRole } from '@/core/tools/tool-types'
+import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
+import { toolLabelForRole } from '@/core/tools/tool-catalog'
+import type { ToolOutput as RunOutput } from '@/core/tools/tool-output'
+import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
+
+import { appendEditVersion } from '../edits/append-version'
+import {
+  editMaskFileName,
+  editRecordDir,
+  editVersionFileName,
+  editVersionRef,
+} from '../edits/edit-files'
+import { copyAtomic } from '../fs/export-files'
+import { STORAGE_TMP_DIR } from '../paths'
+import { recordSourceId } from '../tools/common'
+import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
+import { removeTempDir } from '../tools/video/frames'
+import type { SourceVideo } from '../tools/video/source'
+
+function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
+  return 'durationSec' in source
+}
 
 function kindOf(job: UpaiJob): MediaKind {
   if (isOneOf(MEDIA_KINDS, job.kind)) {
@@ -28,4 +55,158 @@ export function outputsOf(job: UpaiJob, role: ToolRole): ToolOutput[] {
 
     return { index, kind, file, role: outputRole, fps }
   })
+}
+
+function normalizeExt(ext: string): string {
+  const trimmed = ext.replace(/^\./, '').toLowerCase()
+
+  if (trimmed === 'jpeg') {
+    return 'jpg'
+  }
+
+  return trimmed
+}
+
+async function runTempDir(recordId: string): Promise<string> {
+  const dir = path.join(STORAGE_TMP_DIR, recordId)
+
+  await fs.mkdir(dir, { recursive: true })
+
+  return dir
+}
+
+export interface WriteRunTempFileParams {
+  recordId: string
+  ext: string
+  data: Buffer
+}
+
+/**
+ * Writes one runner result to the tool temp folder and returns its absolute path.
+ */
+export async function writeRunTempFile(params: WriteRunTempFileParams): Promise<string> {
+  const { recordId, ext, data } = params
+  const dir = await runTempDir(recordId)
+  const file = path.join(dir, `${randomUUID()}.${normalizeExt(ext)}`)
+
+  await fs.writeFile(file, data)
+
+  return file
+}
+
+export interface CopyRunTempFileParams {
+  recordId: string
+  source: string
+}
+
+/**
+ * Copies an encoded file into the tool temp folder and returns its absolute path.
+ */
+export async function copyRunTempFile(params: CopyRunTempFileParams): Promise<string> {
+  const { recordId, source } = params
+  const dir = await runTempDir(recordId)
+  const file = path.join(dir, `${randomUUID()}${path.extname(source)}`)
+
+  await copyAtomic(source, file)
+
+  return file
+}
+
+interface CopyMasksParams {
+  recordId: string
+  versionId: string
+  dir: string
+  masks: string[] | undefined
+}
+
+async function copyMasks(params: CopyMasksParams): Promise<string[] | undefined> {
+  const { recordId, versionId, dir, masks } = params
+
+  if (isNil(masks) || masks.length === 0) {
+    return undefined
+  }
+
+  const refs: string[] = []
+
+  for (const [index, mask] of masks.entries()) {
+    const name = editMaskFileName({ versionId, index, ext: path.extname(mask) })
+
+    await copyAtomic(mask, path.join(dir, name))
+    refs.push(editVersionRef({ recordId, name }))
+  }
+
+  return refs
+}
+
+export interface WriteRunOutputsParams {
+  record: ToolRecord
+  outputs: RunOutput[]
+}
+
+/**
+ * Stores the temp files of one local run as one edit version under its lock.
+ */
+export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolOutput[]> {
+  const { record, outputs } = params
+  const output = outputs[0]
+
+  if (isNil(output)) {
+    return []
+  }
+
+  const recordId = recordSourceId(record)
+  const isVideo = isVideoToolRole(record.role)
+  const fromVersionId = record.fromVersionId ?? null
+  let source: SourceImage | SourceVideo
+
+  if (isVideo) {
+    source = await resolveToolSource({ record, fromVersionId, kind: 'video' })
+  } else {
+    source = await resolveToolSource({ record, fromVersionId, kind: 'image' })
+  }
+
+  const versionId = randomUUID()
+  const dir = editRecordDir(recordId)
+
+  await fs.mkdir(dir, { recursive: true })
+
+  const name = editVersionFileName({ versionId, ext: path.extname(output.file) })
+  const file = path.join(dir, name)
+
+  await copyAtomic(output.file, file)
+
+  const masks = await copyMasks({ recordId, versionId, dir, masks: output.masks })
+  const width = output.width ?? source.width
+  const height = output.height ?? source.height
+  let durationSec = output.durationSec
+
+  if (isNil(durationSec) && isSourceVideo(source)) {
+    durationSec = source.durationSec
+  }
+
+  const version: EditVersion = {
+    id: versionId,
+    parentId: null,
+    toolId: record.id,
+    file: editVersionRef({ recordId, name }),
+    width,
+    height,
+    hasAlpha: output.hasAlpha ?? source.hasAlpha,
+    durationSec,
+    masks,
+    label: output.label ?? toolLabelForRole(record.role),
+    createdAt: new Date().toISOString(),
+    status: 'completed',
+  }
+
+  await appendEditVersion({
+    recordId,
+    root: rootVersion(source),
+    parentId: source.parentVersionId,
+    version,
+  })
+
+  await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
+
+  return [{ index: 0, kind: output.kind, file, role: 'primary', width, height, durationSec }]
 }

@@ -1,26 +1,19 @@
 import 'server-only'
 
-import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
-
 import { isNil } from 'lodash-es'
 
-import type { EditVersion } from '@/core/schemas/edit-stack'
-import { isRecordSource, type ToolOutput } from '@/core/schemas/tool-record'
+import { isRecordSource } from '@/core/schemas/tool-record'
 import { type RestoreKind, type RestoreRequest } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE, RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
-import { appendEditVersion } from '../../edits/append-version'
-import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
-import { writeFileAtomic } from '../../fs/atomic-file'
-import { readEditStack } from '../../repos/edit-stacks'
+import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { loadTool, updateTool } from '../../repos/tools'
-import { recordSourceId, versionOutputs } from '../common'
-import { resolveToolSource, rootVersion, type SourceImage } from '../source'
+import { recordSourceId } from '../common'
+import { resolveToolSource } from '../source'
 import { isGrayImage } from './colorize'
 import { type RestoreEngineSet, restoreImage, type RestoreResult } from './engine'
 import { decodeRgba } from './image'
@@ -34,12 +27,12 @@ import {
 import { resolveRestoreModels } from './models'
 import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerator } from './session'
 
-export interface RunRestoreParams {
+interface RunRestoreParams {
   request: RestoreRequest
 }
 
-export interface RestoreRunResult {
-  versionId: string | null
+interface RestoreRunResult {
+  result: RestoreResult | null
   outcome: 'restored' | 'no-faces'
   message: string | null
 }
@@ -110,56 +103,11 @@ async function assertColorizable(sourceFile: string): Promise<void> {
   }
 }
 
-async function version(params: VersionParams): Promise<string> {
-  const { source, result, kind } = params
-
-  const stack = await readEditStack(source.recordId)
-  let root: EditVersion | null = null
-
-  if (isNil(stack)) {
-    root = rootVersion(source)
-  }
-
-  const versionId = randomUUID()
-  const name = editVersionFileName({ versionId, ext: result.ext })
-  const dir = editRecordDir(source.recordId)
-
-  await fs.mkdir(dir, { recursive: true })
-  await writeFileAtomic(path.join(dir, name), result.data)
-
-  await appendEditVersion({
-    recordId: source.recordId,
-    root,
-    parentId: source.parentVersionId,
-    version: {
-      id: versionId,
-      parentId: null,
-      toolId: 'restore',
-      file: editVersionRef({ recordId: source.recordId, name }),
-      width: result.width,
-      height: result.height,
-      hasAlpha: result.hasAlpha,
-      masks: [],
-      label: LABEL[kind],
-      createdAt: new Date().toISOString(),
-      status: 'completed',
-    },
-  })
-
-  return versionId
-}
-
-interface VersionParams {
-  source: SourceImage
-  result: RestoreResult
-  kind: RestoreKind
-}
-
 /**
- * Runs a Restore row and appends its version.
- * A faces run with no face adds no version and reports the panel outcome.
+ * Runs a Restore row and returns its bytes.
+ * A faces run with no face returns no bytes and reports the panel outcome.
  */
-export async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
+async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
   const { request } = params
 
   const source = await resolveToolSource({
@@ -183,12 +131,10 @@ export async function runRestore(params: RunRestoreParams): Promise<RestoreRunRe
   })
 
   if (result.isNoFaces) {
-    return { versionId: null, outcome: 'no-faces', message: RESTORE_NO_FACES_MESSAGE }
+    return { result: null, outcome: 'no-faces', message: RESTORE_NO_FACES_MESSAGE }
   }
 
-  const versionId = await version({ source, result, kind: request.kind })
-
-  return { versionId, outcome: 'restored', message: null }
+  return { result, outcome: 'restored', message: null }
 }
 
 export interface RunRestoreToolParams {
@@ -212,13 +158,14 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     throw new HttpError(400, 'Restore works on images only')
   }
 
+  const recordId = recordSourceId(record)
   const inputs = RestoreToolInputSchema.parse(record.inputs)
 
   signal?.throwIfAborted()
 
-  const result = await runRestore({
+  const run = await runRestore({
     request: {
-      recordId: recordSourceId(record),
+      recordId,
       fromVersionId: record.fromVersionId ?? undefined,
       kind: inputs.kind,
     },
@@ -227,12 +174,23 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
   signal?.throwIfAborted()
 
   await updateTool(id, (current) => {
-    return { ...current, outcome: result.outcome, message: result.message ?? undefined }
+    return { ...current, outcome: run.outcome, message: run.message ?? undefined }
   })
 
-  if (isNil(result.versionId)) {
+  if (isNil(run.result)) {
     return []
   }
 
-  return versionOutputs({ recordId: recordSourceId(record), versionId: result.versionId })
+  const file = await writeRunTempFile({ recordId, ext: run.result.ext, data: run.result.data })
+
+  return [
+    {
+      file,
+      kind: 'image',
+      width: run.result.width,
+      height: run.result.height,
+      hasAlpha: run.result.hasAlpha,
+      label: LABEL[inputs.kind],
+    },
+  ]
 }

@@ -6,20 +6,20 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { UPSCALE_TILE_PX } from '@/core/constants'
-import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import { planTiles, type TilePlan, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import {
   RemoveBackgroundToolInputSchema,
   type ToolEdgeMode,
   UpscaleToolInputSchema,
 } from '@/core/tools/tool-inputs'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
+import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
-import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool, updateTool } from '../../repos/tools'
-import { failModelMissing } from '../common'
+import { failModelMissing, recordSourceId } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
 import { resolveToolSource } from '../source'
 import { executorTileSize } from '../upscale/engine'
@@ -35,8 +35,6 @@ import {
   type ToolPlan,
   versionLabel,
 } from './pipeline'
-import { rootVersion } from './source'
-import { publishVersion } from './version'
 
 export interface RunVideoToolParams {
   id: string
@@ -178,6 +176,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     throw new HttpError(404, 'Tool not found')
   }
 
+  const recordId = recordSourceId(record)
   const plan = readPlan(record)
   const isMock = isVideoToolMockMode()
 
@@ -188,13 +187,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
       kind: 'video',
     })
 
-    const stack = await readEditStack(source.recordId)
     const mode = await readMode(plan, isMock)
-    let root: EditVersion | null = null
-
-    if (isNil(stack)) {
-      root = rootVersion(source)
-    }
 
     requireAbort(signal)
 
@@ -240,27 +233,22 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
 
       requireAbort(signal)
 
-      const outputs = await publishVersion({
-        id,
-        source,
-        root,
-        parentId: record.fromVersionId ?? null,
-        tempOut,
-        container,
-        width: size.width,
-        height: size.height,
-        durationSec: meta.durationSec,
-        hasAlpha: false,
-        label: versionLabel(plan),
-      })
+      const file = await copyRunTempFile({ recordId, source: tempOut })
 
-      await updateTool(id, (current) => {
-        return { ...current, outputs, progress: 100 }
-      })
-
-      return outputs
+      return [
+        {
+          file,
+          kind: 'video',
+          width: size.width,
+          height: size.height,
+          durationSec: meta.durationSec,
+          hasAlpha: false,
+          label: versionLabel(plan),
+        },
+      ]
     } finally {
-      await removeTempDir(tempDir)
+      await removeTempDir(path.join(STORAGE_TMP_DIR, id, 'in'))
+      await removeTempDir(path.join(STORAGE_TMP_DIR, id, 'out'))
     }
   } catch (error) {
     if (error instanceof UpscaleModelMissingError || error instanceof MattingModelMissingError) {

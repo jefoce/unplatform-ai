@@ -4,9 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { ToolStatus } from '@/core/tools/tool-types'
 
-export const TOOL_ENGINE_EVENTS = ['spawned', 'killed', 'exited'] as const
-
-export type ToolEngineEvent = (typeof TOOL_ENGINE_EVENTS)[number]
+type ToolEngineEvent = 'spawned' | 'killed' | 'exited'
 
 export interface ToolStatusLog {
   id: string

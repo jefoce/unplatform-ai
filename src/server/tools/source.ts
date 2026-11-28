@@ -288,7 +288,11 @@ export async function resolveUploadSource(
   }
 }
 
-export function rootVersion(source: SourceImage): EditVersion {
+export interface RootSource extends SourceImage {
+  durationSec?: number
+}
+
+export function rootVersion(source: RootSource): EditVersion {
   return {
     id: randomUUID(),
     parentId: null,
@@ -297,6 +301,7 @@ export function rootVersion(source: SourceImage): EditVersion {
     width: source.width,
     height: source.height,
     hasAlpha: source.hasAlpha,
+    durationSec: source.durationSec,
     label: 'Original',
     createdAt: new Date().toISOString(),
     status: 'completed',

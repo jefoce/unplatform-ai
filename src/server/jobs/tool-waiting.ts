@@ -3,15 +3,18 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { globalState } from '../global-state'
-import { updateTool } from '../repos/tools'
+import { loadTool, updateTool } from '../repos/tools'
+import { withLock } from '../sync/lock'
 
 interface ToolWaitingState {
   activeLabel: string | null
   waitingIds: string[]
+  order: Record<string, number>
+  nextOrder: number
 }
 
 const state = globalState<ToolWaitingState>('toolWaiting', () => {
-  return { activeLabel: null, waitingIds: [] }
+  return { activeLabel: null, waitingIds: [], order: {}, nextOrder: 0 }
 })
 
 /**
@@ -22,35 +25,69 @@ export function setActiveLabel(label: string | null): void {
 }
 
 /**
- * Rewrites position and waiting label of every record still waiting.
+ * Records request order before any await, so a faster disk read
+ * cannot move a later run ahead.
  */
-export async function syncWaiting(): Promise<void> {
-  const ids = [...state.waitingIds]
+export function claimWaitingOrder(id: string): void {
+  if (isNil(state.order[id])) {
+    state.order[id] = state.nextOrder
+    state.nextOrder += 1
+  }
+}
 
-  for (const [index, id] of ids.entries()) {
-    await updateTool(id, (record) => {
-      if (record.status !== 'waiting') {
-        return null
+function dropAt(index: number): void {
+  state.waitingIds.splice(index, 1)
+}
+
+/**
+ * Rewrites position and waiting label of every record still waiting.
+ * Missing, cancelled and finished ids leave the list so positions stay gapless.
+ */
+export function syncWaiting(): Promise<void> {
+  return withLock('toolWaitingSync', async () => {
+    const ids = [...state.waitingIds]
+    let position = 0
+
+    for (const id of ids) {
+      const record = await loadTool(id)
+
+      if (isNil(record) || record.status !== 'waiting') {
+        const index = state.waitingIds.indexOf(id)
+
+        if (index >= 0) {
+          dropAt(index)
+        }
+
+        continue
       }
+
+      position += 1
 
       const waitingFor = state.activeLabel ?? undefined
-      const queuePosition = index + 1
 
-      if (record.waitingFor === waitingFor && record.queuePosition === queuePosition) {
-        return null
-      }
+      await updateTool(id, (current) => {
+        if (current.status !== 'waiting') {
+          return null
+        }
 
-      return { ...record, waitingFor, queuePosition }
-    })
-  }
+        if (current.waitingFor === waitingFor && current.queuePosition === position) {
+          return null
+        }
+
+        return { ...current, waitingFor, queuePosition: position }
+      })
+    }
+  })
 }
 
 export function removeWaiting(id: string): void {
   const index = state.waitingIds.indexOf(id)
 
   if (index >= 0) {
-    state.waitingIds.splice(index, 1)
+    dropAt(index)
   }
+
+  delete state.order[id]
 }
 
 /**
@@ -71,6 +108,10 @@ export async function enqueueWaiting(id: string): Promise<void> {
 
   if (!state.waitingIds.includes(id)) {
     state.waitingIds.push(id)
+
+    state.waitingIds.sort((left, right) => {
+      return (state.order[left] ?? 0) - (state.order[right] ?? 0)
+    })
   }
 
   await syncWaiting()

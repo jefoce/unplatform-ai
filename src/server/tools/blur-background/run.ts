@@ -1,25 +1,18 @@
 import 'server-only'
 
-import { randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
-
 import { isNil } from 'lodash-es'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 import type { DepthMode } from '@/core/models/model-types'
-import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blur-background'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import type { ToolOutput } from '@/core/tools/tool-output'
 
-import { appendEditVersion } from '../../edits/append-version'
-import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
-import { writeFileAtomic } from '../../fs/atomic-file'
+import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { readEditStack } from '../../repos/edit-stacks'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
-import { resolveToolSource, rootVersion } from '../source'
+import { resolveToolSource } from '../source'
 import { resolveDepth } from './depth'
 import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
@@ -57,19 +50,10 @@ interface RunPreviewParams {
   request: BlurPreviewRequest
 }
 
-interface BlurDepthResult {
-  modelId: string
-}
-
 interface BlurPreviewSource {
   image: RgbaSource
   depth: DepthMap
   subject: DepthMap | null
-}
-
-interface BlurRunResult {
-  versionId: string
-  depth: BlurDepthResult
 }
 
 export interface BlurPreviewResult {
@@ -162,7 +146,7 @@ async function createDepth(): Promise<DepthSetup> {
   }
 }
 
-export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunResult> {
+export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutput> {
   const { request, signal } = params
 
   const source = await resolveToolSource({
@@ -205,42 +189,19 @@ export async function runBlurBackground(params: RunBlurParams): Promise<BlurRunR
 
   signal?.throwIfAborted()
 
-  const stack = await readEditStack(source.recordId)
-  let root: EditVersion | null = null
-
-  if (isNil(stack)) {
-    root = rootVersion(source)
-  }
-
-  const versionId = randomUUID()
-  const name = editVersionFileName({ versionId, ext: encoded.ext })
-  const dir = editRecordDir(source.recordId)
-
-  await fs.mkdir(dir, { recursive: true })
-  await writeFileAtomic(path.join(dir, name), encoded.data)
-
-  await appendEditVersion({
+  const file = await writeRunTempFile({
     recordId: source.recordId,
-    root,
-    parentId: source.parentVersionId,
-    version: {
-      id: versionId,
-      parentId: null,
-      toolId: 'blur-background',
-      file: editVersionRef({ recordId: source.recordId, name }),
-      width: image.width,
-      height: image.height,
-      hasAlpha: image.hasAlpha,
-      masks: [],
-      label: TOOL_CATALOG.blur_background.label,
-      createdAt: new Date().toISOString(),
-      status: 'completed',
-    },
+    ext: encoded.ext,
+    data: encoded.data,
   })
 
   return {
-    versionId,
-    depth: { modelId: depthSetup.modelId },
+    file,
+    kind: 'image',
+    width: image.width,
+    height: image.height,
+    hasAlpha: image.hasAlpha,
+    label: TOOL_CATALOG.blur_background.label,
   }
 }
 
