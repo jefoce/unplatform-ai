@@ -65,6 +65,7 @@ interface EncodeEmbeddingsParams {
   image: DecodedImage
   frame: ModelFrame
   paths: Sam2ClientParams
+  signal: AbortSignal
 }
 
 function clampInt(value: number, max: number): number {
@@ -224,7 +225,7 @@ async function modelPaths(modelId: string | undefined): Promise<Sam2ClientParams
 }
 
 async function encodeEmbeddings(params: EncodeEmbeddingsParams): Promise<Sam2Embeddings> {
-  const { image, frame, paths } = params
+  const { image, frame, paths, signal } = params
   // Model path keeps two segment models from sharing one image's embeddings.
   const key = `${EMBEDDING_CACHE_VERSION}:${paths.encoderPath}:${image.hash}`
   const cached = segmentEmbeddings.get(key)
@@ -235,7 +236,7 @@ async function encodeEmbeddings(params: EncodeEmbeddingsParams): Promise<Sam2Emb
 
   const data = await prepareImage(image, frame)
 
-  const embeddings = await getSam2Client(paths).encode(data)
+  const embeddings = await getSam2Client(paths).encode(data, signal)
 
   segmentEmbeddings.set(key, embeddings)
 
@@ -261,15 +262,18 @@ export async function segmentImage(params: ToolSegmentParams): Promise<ToolSegme
   signal.throwIfAborted()
 
   const frame = modelFrame(image)
-  const embeddings = await encodeEmbeddings({ image, frame, paths })
+  const embeddings = await encodeEmbeddings({ image, frame, paths, signal })
 
   signal.throwIfAborted()
 
-  const mask = await getSam2Client(paths).decode({
-    embeddings,
-    points: mapPoints(inputs.points, frame),
-    box: mapBox(inputs.box, frame),
-  })
+  const mask = await getSam2Client(paths).decode(
+    {
+      embeddings,
+      points: mapPoints(inputs.points, frame),
+      box: mapBox(inputs.box, frame),
+    },
+    signal,
+  )
 
   signal.throwIfAborted()
 

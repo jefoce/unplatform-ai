@@ -36,6 +36,7 @@ interface PairParams {
   second: SmoothImage
   timestep: number
   engine: RifeEngine
+  signal: AbortSignal
 }
 
 function throwIfAborted(signal: AbortSignal): void {
@@ -96,11 +97,11 @@ async function resizeImage(params: ResizeImageParams): Promise<SmoothImage> {
 }
 
 async function interpolatePair(params: PairParams): Promise<SmoothImage> {
-  const { first, second, timestep, engine } = params
+  const { first, second, timestep, engine, signal } = params
   const longSide = Math.max(first.width, first.height)
 
   if (longSide <= SMOOTH_MOTION_HD_LONG_SIDE_PX) {
-    return engine.run({ first, second, timestep })
+    return engine.run({ first, second, timestep }, signal)
   }
 
   // The shipped export takes dynamic shapes and has no half scale input,
@@ -110,7 +111,7 @@ async function interpolatePair(params: PairParams): Promise<SmoothImage> {
   const height = Math.round(first.height * ratio)
   const smallFirst = await resizeImage({ image: first, width, height })
   const smallSecond = await resizeImage({ image: second, width, height })
-  const blended = await engine.run({ first: smallFirst, second: smallSecond, timestep })
+  const blended = await engine.run({ first: smallFirst, second: smallSecond, timestep }, signal)
 
   return resizeImage({ image: blended, width: first.width, height: first.height })
 }
@@ -174,7 +175,7 @@ export async function smoothFrames(params: SmoothFramesParams): Promise<number> 
       let mid = first
 
       if (!isCut) {
-        mid = await interpolatePair({ first, second, timestep, engine })
+        mid = await interpolatePair({ first, second, timestep, engine, signal })
       }
 
       await emit(mid)

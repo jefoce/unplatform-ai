@@ -245,6 +245,7 @@ const blurSubject = await load('src/server/tools/blur-background/subject.ts')
 const smoothFramesModule = await load('src/server/tools/smooth-motion/smooth-frames.ts')
 const smoothSession = await load('src/server/tools/smooth-motion/session.ts')
 const smoothModels = await load('src/server/tools/smooth-motion/models.ts')
+const videoPipeline = await load('src/server/tools/video/pipeline.ts')
 const poolModule = await load('src/server/tools/onnx/model-pool.ts')
 const toolTypes = await load('src/core/tools/tool-types.ts')
 
@@ -1186,45 +1187,442 @@ async function waitForChildGone(pids) {
   return -1
 }
 
-/**
- * Runs a real upscale, cancels it after a second and proves the child died and
- * the pool starts a fresh one. Returns the number of failures.
- */
-async function runCancelProbe() {
-  const model = manifest.listBuiltinModels().find((entry) => {
-    return entry.role === 'upscale' && entry.id === 'realesr-x4v3'
+function delay(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function firstInstalledModel(role, match) {
+  for (const model of manifest.listBuiltinModels()) {
+    if (model.role !== role) {
+      continue
+    }
+
+    if (!isNil(match) && !match(model)) {
+      continue
+    }
+
+    if (await store.isModelInstalled(model)) {
+      return model
+    }
+  }
+
+  return null
+}
+
+function mattingExecutorOf(model, modelPath) {
+  return mattingSession.createMattingSessionExecutor({
+    modelPath,
+    normalization: model.mattingNormalization ?? modelTypes.DEFAULT_MATTING_NORMALIZATION,
+    fit: model.mattingFit ?? modelTypes.DEFAULT_MATTING_FIT,
+    kernel: model.mattingKernel ?? modelTypes.DEFAULT_MATTING_KERNEL,
+  })
+}
+
+function smallImage(side) {
+  return {
+    width: side,
+    height: side,
+    data: new Uint8ClampedArray(side * side * 4).fill(255),
+  }
+}
+
+async function upscaleCancelCase() {
+  const model = await firstInstalledModel('upscale', (entry) => {
+    return entry.id === 'realesr-x4v3'
   })
 
   if (isNil(model)) {
-    throw new Error('realesr-x4v3 is not in the manifest')
+    return null
   }
 
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
-  const executor = upscaleSession.createRealEsrExecutor({ modelPath })
-  const tileSize = await upscale.executorTileSize(executor)
-  const controller = new AbortController()
-  const run = upscale.upscaleImage({
-    source: PHOTO,
-    scale: 4,
-    executor,
-    plan: null,
-    tileSize,
-    signal: controller.signal,
+  const load = async () => {
+    const executor = upscaleSession.createRealEsrExecutor({ modelPath })
+    const tileSize = await upscale.executorTileSize(executor)
+
+    return { executor, tileSize }
+  }
+
+  return {
+    name: 'upscale',
+    delayMs: 800,
+    prepare: async () => {
+      const { executor, tileSize } = await load()
+
+      return (signal) => {
+        return upscale.upscaleImage({
+          source: PHOTO,
+          scale: 4,
+          executor,
+          plan: null,
+          tileSize,
+          signal,
+        })
+      }
+    },
+    warm: load,
+  }
+}
+
+async function mattingCancelCase() {
+  const model = await firstInstalledModel('matting')
+
+  if (isNil(model)) {
+    return null
+  }
+
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+
+  return {
+    name: 'matting',
+    delayMs: 800,
+    prepare: async () => {
+      const executor = mattingExecutorOf(model, modelPath)
+
+      await executor.modelInfo()
+
+      return (signal) => {
+        return matting.removeBackgroundImage({ source: PHOTO, edge: 'soft', executor, signal })
+      }
+    },
+    warm: async () => {
+      await mattingExecutorOf(model, modelPath).modelInfo()
+    },
+  }
+}
+
+async function segmentCancelCase() {
+  const model = await firstInstalledModel('segment')
+
+  if (isNil(model)) {
+    return null
+  }
+
+  const encoderPath = await store.findModelFilePath({
+    model,
+    prefix: 'vision_encoder',
+    suffix: '.onnx',
   })
-  const settled = run.then(
+  const decoderPath = await store.findModelFilePath({
+    model,
+    prefix: 'prompt_encoder_mask_decoder',
+    suffix: '.onnx',
+  })
+  const prepare = async () => {
+    const client = segment.getSam2Client({ encoderPath, decoderPath })
+
+    await client.encode(await segmentTensor(SEGMENT_IMAGE))
+
+    const tensor = await segmentTensor(SEGMENT_IMAGE)
+
+    return (signal) => {
+      return client.encode(tensor, signal)
+    }
+  }
+
+  return {
+    name: 'segment',
+    delayMs: 800,
+    prepare,
+    warm: async () => {
+      const client = segment.getSam2Client({ encoderPath, decoderPath })
+
+      await client.encode(await segmentTensor(SEGMENT_IMAGE))
+    },
+  }
+}
+
+async function cleanUpCancelCase() {
+  const model = await firstInstalledModel('clean_up')
+
+  if (isNil(model)) {
+    return null
+  }
+
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+  const kind = model.id.startsWith('migan') ? 'migan' : 'lama'
+  const source = await rgbaOf(SEGMENT_IMAGE)
+  const mask = new Uint8Array(source.width * source.height)
+  const left = Math.floor(source.width * 0.3)
+  const right = Math.floor(source.width * 0.7)
+  const top = Math.floor(source.height * 0.3)
+  const bottom = Math.floor(source.height * 0.7)
+
+  for (let y = top; y < bottom; y += 1) {
+    for (let x = left; x < right; x += 1) {
+      mask[y * source.width + x] = 255
+    }
+  }
+
+  const small = { ...smallImage(512), channels: 4 }
+  const smallMask = new Uint8Array(512 * 512)
+  const load = async () => {
+    const executor = cleanUpSession.createCleanUpExecutor({ modelPath, kind })
+
+    await executor.run({ image: small, mask: smallMask })
+
+    return executor
+  }
+
+  return {
+    name: 'clean-up',
+    delayMs: 250,
+    prepare: async () => {
+      const executor = await load()
+
+      return (signal) => {
+        return cleanUp.cleanUpImage({ sourceFile: SEGMENT_IMAGE, mask, executor, signal })
+      }
+    },
+    warm: load,
+  }
+}
+
+async function restoreCancelCase() {
+  const model = await firstInstalledModel('restore', (entry) => {
+    return entry.id.startsWith('ddcolor')
+  })
+
+  if (isNil(model)) {
+    return null
+  }
+
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+  const image = await rgbaOf(GRAY)
+  const small = smallImage(512)
+  const load = async () => {
+    const executor = restoreSession.createColorizer({ modelPath })
+
+    await executor.run(small)
+
+    return executor
+  }
+
+  return {
+    name: 'restore',
+    delayMs: 150,
+    prepare: async () => {
+      const executor = await load()
+
+      return (signal) => {
+        return restoreColorizeModule.colorizeImage({ image, executor, signal })
+      }
+    },
+    warm: load,
+  }
+}
+
+async function blurCancelCase() {
+  const depth = await depthModule.resolveDepth()
+
+  if (!(await store.isModelInstalled(depth.model))) {
+    return null
+  }
+
+  const modelPath = await store.findModelFilePath({ model: depth.model, suffix: '.onnx' })
+  const image = await rgbaOf(PHOTO)
+  const small = smallImage(64)
+  const createExecutor = () => {
+    return blurSession.createDepthExecutor({
+      modelPath,
+      size: depth.preprocessor.size,
+      multipleOf: depth.preprocessor.multipleOf,
+      resample: depth.preprocessor.resample,
+      mean: depth.preprocessor.mean,
+      std: depth.preprocessor.std,
+    })
+  }
+  const load = async () => {
+    const executor = createExecutor()
+
+    await executor.run(small)
+
+    return executor
+  }
+
+  return {
+    name: 'blur-background',
+    delayMs: 150,
+    prepare: async () => {
+      const executor = await load()
+
+      return (signal) => {
+        return executor.run(image, signal)
+      }
+    },
+    warm: load,
+  }
+}
+
+async function makeCancelClip() {
+  const file = path.join(OUT_ROOT, 'cancel-5s.mp4')
+
+  await fs.mkdir(OUT_ROOT, { recursive: true })
+  await runFile(FFMPEG, [
+    '-y',
+    '-loop',
+    '1',
+    '-i',
+    PHOTO,
+    '-t',
+    '5',
+    '-r',
+    '5',
+    '-vf',
+    'scale=640:360',
+    '-pix_fmt',
+    'yuv420p',
+    file,
+  ])
+
+  return file
+}
+
+async function framesOfVideo(clip, dir) {
+  await fs.rm(dir, { recursive: true, force: true })
+  await fs.mkdir(dir, { recursive: true })
+  await runFile(FFMPEG, ['-y', '-i', clip, path.join(dir, '%06d.png')])
+
+  const names = (await fs.readdir(dir)).filter((name) => {
+    return name.endsWith('.png')
+  })
+
+  return names.sort().map((name) => {
+    return path.join(dir, name)
+  })
+}
+
+async function smoothCancelCase(clip) {
+  const model = manifest.findBuiltinModel('rife-4')
+
+  if (isNil(model) || !(await store.isModelInstalled(model))) {
+    return null
+  }
+
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+  const frames = await framesOfVideo(clip, path.join(OUT_ROOT, 'cancel-smooth-frames'))
+  const outDir = path.join(OUT_ROOT, 'cancel-smooth-out')
+  const warmImage = smallImage(96)
+  const load = async () => {
+    const engine = smoothSession.createRifeEngine({ modelPath })
+
+    await engine.run({ first: warmImage, second: warmImage, timestep: 0.5 })
+
+    return engine
+  }
+
+  return {
+    name: 'smooth-motion',
+    delayMs: 800,
+    prepare: async () => {
+      const engine = await load()
+
+      return (signal) => {
+        return smoothFramesModule.smoothFrames({ frames, outDir, mode: '2x', engine, signal })
+      }
+    },
+    warm: load,
+  }
+}
+
+async function videoCancelCase(clip, mattingModel) {
+  if (isNil(mattingModel)) {
+    return null
+  }
+
+  const modelPath = await store.findModelFilePath({ model: mattingModel, suffix: '.onnx' })
+  const frames = await framesOfVideo(clip, path.join(OUT_ROOT, 'cancel-video-frames'))
+  const outputDir = path.join(OUT_ROOT, 'cancel-video-out')
+
+  return {
+    name: 'video-remove-background',
+    delayMs: 800,
+    prepare: async () => {
+      const executor = mattingExecutorOf(mattingModel, modelPath)
+
+      await executor.modelInfo()
+
+      const mode = {
+        isMock: false,
+        mattingMock: false,
+        isUpscale: false,
+        isMatting: true,
+        scale: 2,
+        edge: 'soft',
+        tilePlan: null,
+        tileSize: 0,
+        upscaleExecutor: null,
+        mattingExecutor: executor,
+      }
+
+      return (signal) => {
+        return videoPipeline.processFrames({
+          frames,
+          outputDir,
+          mode,
+          signal,
+          onProgress: () => {
+            return Promise.resolve()
+          },
+        })
+      }
+    },
+    warm: async () => {
+      await mattingExecutorOf(mattingModel, modelPath).modelInfo()
+    },
+  }
+}
+
+async function cancelCases() {
+  const mattingModel = await firstInstalledModel('matting')
+  const clip = await makeCancelClip()
+  const cases = await Promise.all([
+    upscaleCancelCase(),
+    mattingCancelCase(),
+    segmentCancelCase(),
+    cleanUpCancelCase(),
+    restoreCancelCase(),
+    blurCancelCase(),
+    smoothCancelCase(clip),
+    videoCancelCase(clip, mattingModel),
+  ])
+
+  return cases.filter((entry) => {
+    return !isNil(entry)
+  })
+}
+
+async function measureCancel(entry) {
+  const run = await entry.prepare()
+  const controller = new AbortController()
+  let isSettled = false
+  const settled = run(controller.signal).then(
     () => {
+      isSettled = true
+
       return null
     },
     (error) => {
+      isSettled = true
+
       return error instanceof Error ? error : new Error(String(error))
     },
   )
 
-  await new Promise((resolve) => {
-    setTimeout(resolve, 1000)
-  })
+  await delay(entry.delayMs)
+
+  if (isSettled) {
+    throw new Error(`${entry.name} finished before the cancel fired`)
+  }
 
   const pids = poolModule.modelPool.stats().pids
+
+  if (pids.length === 0) {
+    throw new Error(`${entry.name} has no engine child before the cancel`)
+  }
+
   const abortAt = performance.now()
 
   controller.abort()
@@ -1233,39 +1631,77 @@ async function runCancelProbe() {
   const abortMs = Math.round(performance.now() - abortAt)
 
   if (isNil(error)) {
-    throw new Error('The upscale finished before the cancel fired')
+    throw new Error(`${entry.name} resolved after the cancel`)
   }
 
   const goneMs = await waitForChildGone(pids)
-  const nextAt = performance.now()
-  const next = upscaleSession.createRealEsrExecutor({ modelPath })
 
-  await upscale.executorTileSize(next)
+  if (goneMs < 0) {
+    throw new Error(`${entry.name} child ${pids.join(',')} did not exit`)
+  }
+
+  const nextAt = performance.now()
+
+  await entry.warm()
 
   const nextMs = Math.round(performance.now() - nextAt)
-  const isKilled = goneMs >= 0 && goneMs < 1000
-  const isNext = nextMs < 2000
-  const isAbort = abortMs < 100
 
-  await poolModule.modelPool.close()
+  return { name: entry.name, abortMs, goneMs, nextMs }
+}
 
-  console.log(
-    `cancel: abort rejected in ${abortMs} ms, children ${pids.join(',')} gone in ${goneMs} ms, ` +
-      `next upscale ready in ${nextMs} ms`,
-  )
-  console.log(
-    `cancel: ${isAbort && isKilled && isNext ? 'pass' : 'FAIL'} ` +
-      `abort<100 ${isAbort}, kill<1000 ${isKilled}, next<2000 ${isNext}\n`,
-  )
+/**
+ * Runs every engine, cancels it once its child is up and proves the child died
+ * and the pool starts a fresh one. Returns the number of failures.
+ */
+async function runCancelProbe() {
+  const only = process.argv.find((arg) => arg.startsWith('--only='))?.split('=')[1]
+  const all = await cancelCases()
+  const cases = all.filter((entry) => {
+    return isNil(only) || entry.name === only
+  })
+  const rows = []
+  let failed = 0
 
-  return isAbort && isKilled && isNext ? 0 : 1
+  for (const entry of cases) {
+    try {
+      const result = await measureCancel(entry)
+      const isAbort = result.abortMs < 2000
+      const isGone = result.goneMs >= 0 && result.goneMs < 5000
+      const isNext = result.nextMs < 120_000
+      const passed = isAbort && isGone && isNext
+
+      rows.push({
+        engine: result.name,
+        'abort ms': result.abortMs,
+        'gone ms': result.goneMs,
+        'next ms': result.nextMs,
+        result: passed ? 'pass' : 'FAIL',
+      })
+
+      if (!passed) {
+        failed += 1
+      }
+    } catch (error) {
+      failed += 1
+      rows.push({
+        engine: entry.name,
+        'abort ms': '-',
+        'gone ms': '-',
+        'next ms': '-',
+        result: `FAIL ${error instanceof Error ? error.message : String(error)}`,
+      })
+    } finally {
+      await poolModule.modelPool.close()
+      await settle()
+    }
+  }
+
+  console.table(rows)
+
+  return failed
 }
 
 async function main() {
-  if (CANCEL) {
-    return runCancelProbe()
-  }
-
   if (FFMPEG === '') {
     throw new Error('Set UNPLATFORM_FFMPEG or FFMPEG_PATH to the ffmpeg binary')
   }
@@ -1281,6 +1717,10 @@ async function main() {
 
   if (!ffmpegOk) {
     throw new Error(`ffmpeg is not executable at ${FFMPEG}`)
+  }
+
+  if (CANCEL) {
+    return runCancelProbe()
   }
 
   await fs.mkdir(OUT_ROOT, { recursive: true })

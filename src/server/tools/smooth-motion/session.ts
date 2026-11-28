@@ -17,7 +17,7 @@ interface RifeParams {
 }
 
 export interface RifeEngine {
-  run: (params: RifeParams) => Promise<SmoothImage>
+  run: (params: RifeParams, signal?: AbortSignal) => Promise<SmoothImage>
 }
 
 export interface RifeEngineParams {
@@ -60,17 +60,20 @@ export function createRifeEngine(params: RifeEngineParams): RifeEngine {
   })
 
   return {
-    async run(input) {
+    async run(input, signal) {
       return withModel(modelId, async (client: InferClient) => {
-        const output = await client.run({
-          kind: 'rife',
-          width: input.first.width,
-          height: input.first.height,
-          data: rgbBytes(input.first),
-          data2: rgbBytes(input.second),
-          timestep: input.timestep,
-          multipleOf: RIFE_PADDING,
-        })
+        const output = await client.run(
+          {
+            kind: 'rife',
+            width: input.first.width,
+            height: input.first.height,
+            data: rgbBytes(input.first),
+            data2: rgbBytes(input.second),
+            timestep: input.timestep,
+            multipleOf: RIFE_PADDING,
+          },
+          signal,
+        )
 
         return toImage(output)
       })

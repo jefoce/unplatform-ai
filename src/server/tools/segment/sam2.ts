@@ -70,8 +70,8 @@ export interface Sam2ClientParams {
 }
 
 export interface Sam2Client {
-  encode(data: Float32Array): Promise<Sam2Embeddings>
-  decode(params: Sam2DecodeParams): Promise<Sam2Mask>
+  encode(data: Float32Array, signal?: AbortSignal): Promise<Sam2Embeddings>
+  decode(params: Sam2DecodeParams, signal?: AbortSignal): Promise<Sam2Mask>
 }
 
 function exactBuffer(source: Float32Array | Int32Array): ArrayBuffer {
@@ -133,7 +133,7 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
     modelPath: encoderPath,
   })
 
-  async function encode(tensor: Float32Array): Promise<Sam2Embeddings> {
+  async function encode(tensor: Float32Array, signal?: AbortSignal): Promise<Sam2Embeddings> {
     const expected = SEGMENT_MODEL_SIDE_PX * SEGMENT_MODEL_SIDE_PX * 3
 
     if (tensor.length !== expected) {
@@ -150,6 +150,7 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
         data,
       },
       transfer: [data],
+      signal,
     })
 
     const parsed = EncodedReplySchema.safeParse(reply)
@@ -165,7 +166,7 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
     }
   }
 
-  async function decode(input: Sam2DecodeParams): Promise<Sam2Mask> {
+  async function decode(input: Sam2DecodeParams, signal?: AbortSignal): Promise<Sam2Mask> {
     const { embeddings, points } = input
     const pointData = decodePoints(points)
     const pointBuffer = exactBuffer(pointData.points)
@@ -195,6 +196,7 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
           return map.data
         }),
       ],
+      signal,
     })
 
     const parsed = MaskReplySchema.safeParse(reply)
@@ -224,14 +226,14 @@ export function getSam2Client(paths: Sam2ClientParams): Sam2Client {
   })
 
   return {
-    encode: (data) => {
+    encode: (data, signal) => {
       return withModel(modelId, (client: Sam2Client) => {
-        return client.encode(data)
+        return client.encode(data, signal)
       })
     },
-    decode: (params) => {
+    decode: (params, signal) => {
       return withModel(modelId, (client: Sam2Client) => {
-        return client.decode(params)
+        return client.decode(params, signal)
       })
     },
   }
