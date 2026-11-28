@@ -31,6 +31,7 @@ interface MattingOptionsProps {
   sources: ToolAvailabilityEntry[]
   source: ToolAvailabilityEntry | null
   edge: ToolEdgeMode
+  isLoading: boolean
   onSourceChange: (source: ToolAvailabilityEntry) => void
   onEdgeChange: (edge: ToolEdgeMode) => void
   onDownload: (modelId: string) => void
@@ -64,6 +65,17 @@ export function MattingOptions(props: MattingOptionsProps) {
 
   return (
     <>
+      <ModelSelect
+        sources={sources}
+        selectedKey={selectedSourceKey}
+        defaultModelId={defaultModelId}
+        label="Background remover model"
+        emptyText="No background remover is available."
+        isLoading={props.isLoading}
+        onSelect={handleSelectSource}
+        onDownload={props.onDownload}
+      />
+
       <div role="radiogroup" aria-label="Edge" className="space-y-1">
         {EDGE_OPTIONS.map((option) => {
           const handleSelect = () => {
@@ -81,16 +93,6 @@ export function MattingOptions(props: MattingOptionsProps) {
           )
         })}
       </div>
-
-      <ModelSelect
-        sources={sources}
-        selectedKey={selectedSourceKey}
-        defaultModelId={defaultModelId}
-        label="Background remover model"
-        emptyText="No background remover is available."
-        onSelect={handleSelectSource}
-        onDownload={props.onDownload}
-      />
     </>
   )
 }

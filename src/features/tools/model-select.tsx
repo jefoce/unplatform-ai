@@ -37,7 +37,7 @@ export function ModelSelect(props: ModelSelectProps) {
   const { sources, selectedKey } = props
   const [isOpen, setIsOpen] = useState(false)
 
-  if (sources.length === 0 && props.isLoading === true) {
+  if (props.isLoading === true) {
     return (
       <div data-model-select className="space-y-1">
         <div className="flex items-center justify-between gap-2 px-2">

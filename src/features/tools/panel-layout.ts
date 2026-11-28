@@ -4,6 +4,10 @@ import type { ToolPanelLayout } from './panels/types'
 
 const BAR_CLASSES = 'flex flex-wrap items-center gap-3'
 
+const TOOL_PANEL_WIDTH_CLASS = 'w-72'
+export const TOOL_PANEL_CLASSES = `${TOOL_PANEL_WIDTH_CLASS} space-y-2`
+export const TOOL_PANEL_ROOMY_CLASSES = `${TOOL_PANEL_WIDTH_CLASS} space-y-3`
+
 interface ToolPanelClassParams {
   layout: ToolPanelLayout | undefined
   panel: string

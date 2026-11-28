@@ -2,21 +2,40 @@
 
 import { isNil } from 'lodash-es'
 
+import type { PixelSize } from '@/core/media/geometry'
+
+import type { RestoreKind } from './restore-rows'
 import { ToolDownloadSection } from './tool-download-section'
 import type { ToolModelDownload } from './use-tool-model-download'
 
+const RESTORE_TITLES: Record<RestoreKind, string> = {
+  faces: 'Faces',
+  denoise: 'Denoise',
+  colorize: 'Colorize',
+}
+
+function resultLabelFor(size: PixelSize | null): string {
+  if (isNil(size)) {
+    return '—'
+  }
+
+  return `${String(size.width)} × ${String(size.height)}`
+}
+
 interface RestoreStatusProps {
+  kind: RestoreKind
+  resultSize: PixelSize | null
   message: string | null
-  downloadTitle: string
   download: ToolModelDownload
-  resultLabel: string
 }
 
 /**
  * Restore run message, model download and result size under the picker.
  */
 export function RestoreStatus(props: RestoreStatusProps) {
-  const { message, downloadTitle, download, resultLabel } = props
+  const { kind, resultSize, message, download } = props
+  const downloadTitle = `Download ${RESTORE_TITLES[kind]} model?`
+  const resultLabel = resultLabelFor(resultSize)
 
   return (
     <>

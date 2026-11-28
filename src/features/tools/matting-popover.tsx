@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button'
 import { MattingOptions } from './matting-options'
 import { MattingPreview } from './matting-preview'
 import { MattingVideoNote } from './matting-video-note'
-import { toolPanelClass } from './panel-layout'
+import { TOOL_PANEL_CLASSES, toolPanelClass } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useMattingPanel } from './panels/use-matting-panel'
 import { ToolDownloadSection } from './tool-download-section'
@@ -41,13 +41,14 @@ export function MattingPopover(props: ToolPanelProps) {
       role="dialog"
       aria-label="Remove background"
       data-matting-popover
-      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-2' })}
+      className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_CLASSES })}
       onKeyDown={handleKeyDown}
     >
       <MattingOptions
         sources={panel.sources}
         source={panel.source}
         edge={matting.edge}
+        isLoading={panel.isSourcesLoading}
         onSourceChange={panel.onSourceChange}
         onEdgeChange={panel.onEdgeChange}
         onDownload={panel.onDownload}
@@ -64,6 +65,8 @@ export function MattingPopover(props: ToolPanelProps) {
         />
       )}
 
+      <ToolDownloadSection title="Download Remove background model?" download={panel.download} />
+
       <ToolPanelFooter
         primaryLabel="Remove"
         isPrimaryDisabled={isNil(panel.source) || matting.isRunning}
@@ -77,8 +80,6 @@ export function MattingPopover(props: ToolPanelProps) {
         onPrimary={panel.onRun}
         extra={refineButton}
       />
-
-      <ToolDownloadSection title="Download Remove background model?" download={panel.download} />
     </div>
   )
 }
