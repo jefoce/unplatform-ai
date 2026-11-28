@@ -244,6 +244,7 @@ Rejected candidates:
 | `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only.                                                               |
 | `OPENROUTER_MOCK`           | `1` turns on the mock provider                                                                                                         |
 | `CUSTOM_ENDPOINT_MOCK`      | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network                                          |
+| `DEMO_FIXTURES`             | Path to the demo fixtures JSON. Sets demo mode and seeds records, folders and the ComfyUI row from it.                                  |
 | `STORAGE_ROOT`              | Data folder, default `~/.unplatform-ai`                                                                                                |
 | `R2_ACCOUNT_ID`             | Cloudflare account ID. Dev and browser server only.                                                                                    |
 | `R2_ACCESS_KEY_ID`          | R2 token access key. Dev and browser server only.                                                                                      |
@@ -261,6 +262,7 @@ Rejected candidates:
 | `RESTORE_MOCK`              | `1` runs Restore with stub engines instead of the model pack                                                                           |
 | `SMOOTH_MOTION_MOCK`        | `1` copies the first frame of each pair instead of running RIFE                                                                        |
 | `APP_TOKEN`                 | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL.  |
+| `DEMO_SESSION_TOKEN`        | Fixed session token for demo runs. Unset falls back to `APP_TOKEN` and the browser session file.                                       |
 | `APP_TOKEN_FILE`            | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it.       |
 | `UPAI_DESKTOP`              | `1` forces desktop mode. The shell normally marks desktop mode with `APP_TOKEN_FILE`. Desktop mode never prints a browser session URL. |
 | `PARENT_PID`                | Tauri process id, set by Tauri. The server exits when it disappears.                                                                   |
