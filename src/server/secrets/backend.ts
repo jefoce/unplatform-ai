@@ -4,8 +4,10 @@ import { isNil } from 'lodash-es'
 
 import type { SecretName } from '@/core/secret-names'
 
+import { isDemoMode } from '../config/mock-mode'
 import { desktopMode } from '../session'
 import { bridgeBackend, KeychainUnavailableError } from './bridge'
+import { demoBackend } from './demo'
 import { fileBackend } from './file'
 import { keychainBackend } from './keychain'
 import type { SecretBackend } from './types'
@@ -32,6 +34,10 @@ function wantsFileBackend(): boolean {
 }
 
 export async function pickBackend(): Promise<SecretBackend> {
+  if (isDemoMode()) {
+    return demoBackend()
+  }
+
   if (wantsFileBackend()) {
     return fileBackend()
   }

@@ -1,13 +1,55 @@
 import 'server-only'
 
-import type { ToolSegmentResult } from '@/core/api/tools'
+import fs from 'node:fs/promises'
 
+import { isNil } from 'lodash-es'
+
+import type { ToolSegmentResult } from '@/core/api/tools'
+import { isRecordSource, type ToolSource } from '@/core/schemas/tool-record'
+
+import { isDemoMode } from '../../config/mock-mode'
+import { demoFilePath, type DemoToolSourceRef, matchTool } from '../../demo/fixtures'
 import sharp, { sharpQueue } from '../../media/sharp'
 import type { ToolSegmentParams } from '../segmenter'
 import { resolveSource } from '../source'
 
 export function isSegmentMockMode(): boolean {
-  return process.env.SEGMENT_MOCK === '1'
+  return isDemoMode() || process.env.SEGMENT_MOCK === '1'
+}
+
+function demoSource(source: ToolSource): DemoToolSourceRef {
+  if (isRecordSource(source)) {
+    return { recordId: source.recordId, versionId: source.outputId }
+  }
+
+  return { uploadId: source.uploadId }
+}
+
+async function fixtureMask(source: ToolSource): Promise<ToolSegmentResult | null> {
+  const fixture = matchTool({ tool: 'segment', source: demoSource(source) })
+  const relative = fixture?.mask
+
+  if (isNil(relative)) {
+    return null
+  }
+
+  const file = demoFilePath(relative)
+
+  if (isNil(file)) {
+    return null
+  }
+
+  const png = await fs.readFile(file)
+
+  return { mask: `data:image/png;base64,${png.toString('base64')}`, score: 0.99 }
+}
+
+async function demoMask(source: ToolSource): Promise<ToolSegmentResult | null> {
+  if (!isDemoMode()) {
+    return null
+  }
+
+  return fixtureMask(source)
 }
 
 /**
@@ -15,6 +57,16 @@ export function isSegmentMockMode(): boolean {
  * E2E and tests run without the model pack.
  */
 export async function mockSegmentImage(params: ToolSegmentParams): Promise<ToolSegmentResult> {
+  const mask = await demoMask(params.source)
+
+  if (!isNil(mask)) {
+    return mask
+  }
+
+  return drawMockMask(params)
+}
+
+async function drawMockMask(params: ToolSegmentParams): Promise<ToolSegmentResult> {
   const { source, inputs } = params
   const image = await resolveSource(source, 'Click segmentation')
 

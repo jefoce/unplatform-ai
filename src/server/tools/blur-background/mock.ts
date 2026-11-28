@@ -1,10 +1,11 @@
 import 'server-only'
 
+import { isDemoMode } from '../../config/mock-mode'
 import type { DepthMap, RgbaImage } from './engine'
 import type { DepthExecutor } from './session'
 
 export function isBlurMockMode(): boolean {
-  return process.env.BLUR_MOCK === '1'
+  return isDemoMode() || process.env.BLUR_MOCK === '1'
 }
 
 function mockDepth(image: RgbaImage): DepthMap {

@@ -6,13 +6,14 @@ import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
 import { DEFAULT_MATTING_FIT, DEFAULT_MATTING_KERNEL } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
+import { isDemoMode } from '../../config/mock-mode'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
 
 /**
  * Tests and e2e run without the model pack, the runtime or the network.
  */
 export function isMattingMockMode(): boolean {
-  return process.env.MATTING_MOCK === '1'
+  return isDemoMode() || process.env.MATTING_MOCK === '1'
 }
 
 /**

@@ -444,6 +444,7 @@ fn enable_linux_gpu(window: &WebviewWindow<Wry>) {
 }
 
 /// Env names a release sidecar inherits from the desktop process. Everything else stays behind.
+/// Mock and demo switches (`OPENROUTER_MOCK`, `DEMO_FIXTURES`) are deliberately absent.
 const INHERITED_ENV_NAMES: &[&str] = &[
     "PATH",
     "PATHEXT",
@@ -1070,6 +1071,7 @@ mod tests {
             ("NODE_EXTRA_CA_CERTS", "/tmp/ca.pem"),
             ("OPENROUTER_MOCK", "1"),
             ("UPSCALE_MOCK", "1"),
+            ("DEMO_FIXTURES", "/tmp/demo.json"),
             ("E2E_BASE_URL", "http://127.0.0.1:3000"),
         ]);
         let explicit = env_pairs(&[("PORT", "47821"), ("NODE_ENV", "production")]);
@@ -1085,6 +1087,20 @@ mod tests {
                 "unexpected {name}"
             );
         }
+    }
+
+    #[test]
+    fn release_sidecar_strips_demo_env() {
+        let inherited = env_pairs(&[
+            ("PATH", "/usr/bin"),
+            ("DEMO_FIXTURES", "/tmp/demo.json"),
+            ("DEMO", "1"),
+            ("NEXT_PUBLIC_DEMO", "1"),
+        ]);
+
+        let envs = sidecar_env(inherited, env_pairs(&[]), true);
+
+        assert_eq!(envs, env_pairs(&[("PATH", "/usr/bin")]));
     }
 
     #[test]

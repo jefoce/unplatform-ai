@@ -2,6 +2,7 @@ import 'server-only'
 
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
+import { isDemoMode } from '../../config/mock-mode'
 import sharp, { sharpQueue } from '../../media/sharp'
 import type { RunTileParams, TileExecutor } from './engine'
 
@@ -9,7 +10,7 @@ import type { RunTileParams, TileExecutor } from './engine'
  * E2E and tests run without a model pack.
  */
 export function isUpscaleMockMode(): boolean {
-  return process.env.UPSCALE_MOCK === '1'
+  return isDemoMode() || process.env.UPSCALE_MOCK === '1'
 }
 
 export const mockExecutor: TileExecutor = {

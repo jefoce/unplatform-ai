@@ -1,9 +1,10 @@
 import 'server-only'
 
+import { isDemoMode } from '../../config/mock-mode'
 import type { RifeEngine } from './session'
 
 export function isSmoothMotionMockMode(): boolean {
-  return process.env.SMOOTH_MOTION_MOCK === '1'
+  return isDemoMode() || process.env.SMOOTH_MOTION_MOCK === '1'
 }
 
 /**

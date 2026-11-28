@@ -1,16 +1,35 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import type { ProviderInstance } from '@/core/providers/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
+import { isDemoMode } from '../../config/mock-mode'
+import { demoCustomEndpoint } from '../../demo/fixtures'
 import { customMockFixtures } from './custom-fixtures'
 import { mockReachable } from './custom-mock-state'
 import { type CustomMockCatalog, customMockCatalog, customMockScenario } from './custom-models'
 
 const MOCK_BASE_URL = 'http://mock'
 
-/** Demo instances for dev and e2e. Every job state is reachable from one of them. */
+const DEMO_INSTANCE_ID = 'demo-comfy'
+
+/**
+ * Demo instances for dev and e2e.
+ * Every job state is reachable from one of them.
+ */
 export function customMockInstances(): readonly ProviderInstance[] {
+  if (isDemoMode()) {
+    const endpoint = demoCustomEndpoint()
+
+    if (isNil(endpoint)) {
+      return []
+    }
+
+    return [{ id: DEMO_INSTANCE_ID, kind: 'custom', label: endpoint.title, badge: endpoint.badge }]
+  }
+
   return [
     { id: 'mock-ready', kind: 'custom', label: 'Mock ComfyUI', badge: 'CU1' },
     { id: 'mock-stale', kind: 'custom', label: 'Mock stale workflow', badge: 'CU2' },

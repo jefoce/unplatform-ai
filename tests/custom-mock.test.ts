@@ -28,8 +28,10 @@ const { customMockVideoPrompt } = await import('../src/server/services/custom-mo
 
 const { customMockFixtures } = await import('../src/server/providers/mock/custom-fixtures')
 
-const { CUSTOM_MOCK_STALE_REASON, customMockCatalog } =
-  await import('../src/server/providers/mock/custom-models')
+const { CUSTOM_MOCK_STALE_REASON } =
+  await import('../src/server/providers/mock/custom-model-shapes')
+
+const { customMockCatalog } = await import('../src/server/providers/mock/custom-models')
 
 const { createCustomMockVideoProvider } = await import('../src/server/providers/mock/custom-video')
 
@@ -39,7 +41,7 @@ const { getImageProvider, getVideoProvider, instanceKind, listInstances } =
 const { lastHealthOf } = await import('../src/server/services/endpoint-test-mock')
 
 const { __resetCustomMockDeletesForTests: resetDeletes, deletedCustomMockResults } =
-  await import('../src/server/providers/mock/custom-jobs')
+  await import('../src/server/providers/mock/custom-job-deletes')
 
 const { catalogStatus } = await import('../src/server/services/catalog-status')
 
