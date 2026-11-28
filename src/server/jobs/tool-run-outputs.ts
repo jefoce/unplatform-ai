@@ -87,7 +87,7 @@ export interface WriteRunTempFileParams {
 export async function writeRunTempFile(params: WriteRunTempFileParams): Promise<string> {
   const { recordId, ext, data } = params
   const dir = await runTempDir(recordId)
-  const file = path.join(dir, `${randomUUID()}.${normalizeExt(ext)}`)
+  const file = path.join(/*turbopackIgnore: true*/ dir, `${randomUUID()}.${normalizeExt(ext)}`)
 
   await fs.writeFile(file, data)
 

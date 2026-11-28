@@ -109,7 +109,7 @@ export async function downloadToolOutput(
 
   const dir = path.join(STORAGE_TMP_DIR, record.id)
   const name = `${randomUUID()}${extensionOf(output.file, fallbackExtension(output.kind))}`
-  const file = path.join(dir, name)
+  const file = path.join(/*turbopackIgnore: true*/ dir, name)
 
   await fs.mkdir(dir, { recursive: true })
   await fs.writeFile(file, buffer, { mode: 0o600 })

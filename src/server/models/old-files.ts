@@ -61,9 +61,9 @@ async function adoptModelBackups(): Promise<void> {
     }
 
     const backup = path.join(root, entry.name)
-    const target = path.join(root, id)
+    const target = path.join(/*turbopackIgnore: true*/ root, id)
 
-    const existing = await fs.stat(target).catch(() => {
+    const existing = await fs.stat(/*turbopackIgnore: true*/ target).catch(() => {
       return null
     })
 
