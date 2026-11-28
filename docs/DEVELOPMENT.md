@@ -646,3 +646,21 @@ When an Apple Developer ID is available:
 3. Submit with `xcrun notarytool submit` and wait for acceptance.
 4. Staple with `xcrun stapler staple`.
 5. Re-test Keychain prompts. A stable signature should stop them returning after updates.
+
+## 20. Demo mode
+
+Set `DEMO=1` for the server and `NEXT_PUBLIC_DEMO=1` for the client to run the app on fixtures. No provider key is read and no outbound call is made.
+
+```bash
+DEMO=1 NEXT_PUBLIC_DEMO=1 pnpm dev
+```
+
+The model picker shows one ComfyUI row, `ComfyUI Demo`, with one video model and one image model. The fixtures live in `DEMO_FIXTURES` (`src/core/schemas/demo-fixtures.ts`) and their media in `src/server/demo/fixtures`. A generation stores the fixture media and serves it through the normal `/api/media` URLs. Tool runs use the mock engines, so no ONNX model pack loads.
+
+The server turns demo mode into the mock providers and the fast timings. The secret load is skipped, so a key already in the keychain or the environment stays unused.
+
+```bash
+node scripts/demo-smoke.mjs
+```
+
+The smoke boots a dev server with `DEMO=1`, blocks every non-loopback `fetch` inside the server, checks the demo row, generates one image, runs one upscale and prints both result paths.
