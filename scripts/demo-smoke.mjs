@@ -251,10 +251,10 @@ async function main() {
         presetId: imageEntry.presetId,
         prompt: 'Demo smoke image',
         count: 1,
-        aspectRatio: '1:1',
-        resolution: null,
-        quality: null,
-        background: null,
+        aspectRatio: imageEntry.preset.defaultAspectRatio,
+        resolution: imageEntry.preset.defaultResolution,
+        quality: imageEntry.preset.defaultQuality,
+        background: imageEntry.preset.defaultBackground,
         references: [],
         seed: 1,
       },
@@ -300,6 +300,21 @@ async function main() {
       throw new Error('demo tool has no saved output')
     }
 
+    const imagePath = path.join(storageRoot, 'images', imageFile)
+    const toolPath = path.isAbsolute(toolFile) ? toolFile : path.join(storageRoot, toolFile)
+
+    await fs.access(imagePath)
+    await fs.access(toolPath)
+
+    const media = await fetch(`${base}/api/media/images/${encodeURIComponent(imageFile)}`, {
+      headers: { cookie: `upai_session=${cookie}` },
+    })
+    const mediaBytes = await media.arrayBuffer()
+
+    if (!media.ok || mediaBytes.byteLength === 0) {
+      throw new Error(`image media URL returned ${media.status}`)
+    }
+
     const log = output.join('')
 
     if (log.includes('DEMO outbound blocked')) {
@@ -307,8 +322,8 @@ async function main() {
     }
 
     console.log(`comfyui row: demo-comfy (${custom.length} models)`)
-    console.log(`image result: ${imageFile} -> ${path.join(storageRoot, imageFile)}`)
-    console.log(`tool result: ${toolFile} -> ${path.join(storageRoot, toolFile)}`)
+    console.log(`image result: ${imageFile} -> ${imagePath}`)
+    console.log(`tool result: ${toolFile} -> ${toolPath}`)
     console.log('demo smoke: ok (no provider key, no outbound call)')
   } catch (error) {
     const log = output.join('').split('\n').slice(-40).join('\n')
