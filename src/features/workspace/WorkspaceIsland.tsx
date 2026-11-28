@@ -5,12 +5,9 @@ import { Settings } from 'lucide-react'
 import { isOneOf } from '@/core/guards'
 import { CreditsBadge } from '@/features/generator/credits/CreditsBadge'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
-import { FilterPopover } from '@/features/history/filters/FilterPopover'
 import { useIsFeedScrolled } from '@/features/history/list/feed-scroll'
-import { JobsButton } from '@/features/history/list/JobsButton'
+import { HistoryControls } from '@/features/history/list/HistoryControls'
 import type { HistoryView } from '@/features/history/list/view-store'
-import { ViewToggle } from '@/features/history/list/ViewToggle'
-import { ZoomSlider } from '@/features/history/list/ZoomSlider'
 import { openSettings } from '@/features/settings/settings-store'
 import {
   setWorkspaceTab,
@@ -28,7 +25,7 @@ const SURFACE_CLASSES =
   'flex h-12 items-center rounded-2xl border border-line-strong glass px-2 shadow-toolbar linux:bg-page-2'
 
 const ISLAND_CLASSES =
-  'pointer-events-auto flex w-full items-center justify-between gap-2 transition-opacity duration-200 ease-out'
+  'pointer-events-auto flex w-full items-center justify-between gap-2 pr-4 transition-opacity duration-200 ease-out'
 
 const REST_CLASSES = 'opacity-100'
 
@@ -100,7 +97,7 @@ export function WorkspaceIsland() {
           size="sm"
           className="ml-1 w-36"
         />
-        <div className="flex items-center gap-1.5">
+        <div data-header-actions="" className="flex items-center gap-1.5">
           <button
             type="button"
             aria-label={settingsLabel}
@@ -120,14 +117,16 @@ export function WorkspaceIsland() {
           <CreditsBadge />
         </div>
       </div>
-      <div className="flex items-center gap-2" data-landmark="island-view-controls">
-        <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
-        <ViewToggle views={IMAGE_VIEWS} view={view} onViewChange={handleViewChange} />
-        <JobsButton />
-        <FilterPopover activeCount={countImageFilters(filters)}>
-          <ImageFilterForm />
-        </FilterPopover>
-      </div>
+      <HistoryControls
+        view={view}
+        views={IMAGE_VIEWS}
+        onViewChange={handleViewChange}
+        zoom={zoom}
+        onZoomChange={setZoom}
+        activeCount={countImageFilters(filters)}
+        filter={<ImageFilterForm />}
+        landmark="island-view-controls"
+      />
     </header>
   )
 }
