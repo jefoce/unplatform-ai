@@ -10,7 +10,7 @@ import { isGrayThumbnail } from '@/core/tools/restore-gate'
 import { moveLocal, readLocal, writeLocal } from '@/lib/local-store'
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
-import { toolPanelClass } from './panel-layout'
+import { toolPanelClass, toolRunLabel } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
 import { RestoreCustomRows } from './restore-custom-rows'
@@ -183,7 +183,7 @@ export function RestorePanel(props: ToolPanelProps) {
       />
 
       <ToolPanelFooter
-        primaryLabel="Restore"
+        primaryLabel={toolRunLabel(props.layout, 'Restore')}
         isPrimaryDisabled={isPrimaryDisabled}
         optionsKey={optionsKey}
         onCancel={props.onClose}

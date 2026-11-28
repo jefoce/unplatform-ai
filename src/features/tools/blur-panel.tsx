@@ -5,7 +5,7 @@ import type { KeyboardEvent } from 'react'
 import { Slider } from '@/ui/Slider'
 
 import { BlurFocusRow } from './blur-focus-row'
-import { toolPanelClass } from './panel-layout'
+import { toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useBlurPanel } from './panels/use-blur-panel'
@@ -89,7 +89,7 @@ export function BlurPanel(props: ToolPanelProps) {
       <ToolDownloadSection title="Download Blur background model?" download={download} />
 
       <ToolPanelFooter
-        primaryLabel="Apply"
+        primaryLabel={toolRunLabel(props.layout, 'Apply')}
         isPrimaryDisabled={isRunning}
         optionsKey={optionsKey}
         onCancel={props.onClose}

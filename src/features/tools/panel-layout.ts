@@ -24,3 +24,14 @@ export function toolPanelClass(params: ToolPanelClassParams): string {
 
   return panel
 }
+
+/**
+ * One run verb for every tool in the bar.
+ */
+export function toolRunLabel(layout: ToolPanelLayout | undefined, label: string): string {
+  if (toolPanelLayout(layout) === 'bar') {
+    return 'Generate'
+  }
+
+  return label
+}

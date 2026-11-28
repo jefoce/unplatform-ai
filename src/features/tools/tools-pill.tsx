@@ -7,12 +7,14 @@ import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
+import type { ToolPanelLayout } from './panels/types'
 import { ToolsPillPanel } from './tools-pill-panel'
 import { useToolsPillState } from './use-tools-pill-state'
 
 interface ToolsPillProps {
   item: HistoryItem
   kind: RecordKind
+  layout?: ToolPanelLayout
 }
 
 // The viewer dialog takes focus when it opens. Keep the requested panel open.
@@ -24,7 +26,7 @@ const handleFocusOutside = (event: Event) => {
  * Stage pill that opens the tool menu, then the chosen tool panel.
  */
 export function ToolsPill(props: ToolsPillProps) {
-  const state = useToolsPillState({ item: props.item })
+  const state = useToolsPillState({ item: props.item, layout: props.layout })
 
   return (
     <Popover open={state.isOpen} onOpenChange={state.onOpenChange}>

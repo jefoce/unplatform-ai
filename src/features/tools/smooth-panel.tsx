@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import { formatSecondsShort } from '@/lib/format'
 
-import { toolPanelClass } from './panel-layout'
+import { toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
@@ -162,7 +162,7 @@ export function SmoothPanel(props: ToolPanelProps) {
       <ToolDownloadSection title="Download Smooth motion model?" download={download} />
 
       <ToolPanelFooter
-        primaryLabel="Smooth"
+        primaryLabel={toolRunLabel(props.layout, 'Smooth')}
         isPrimaryDisabled={isPrimaryDisabled}
         optionsKey={toolOptionsKey([selectedKey, selectedMode, optionValues])}
         onCancel={props.onClose}

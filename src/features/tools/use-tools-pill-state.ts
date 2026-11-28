@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem, recordCoverVersion } from '@/lib/feed/output-items'
 
+import type { ToolPanelLayout } from './panels/types'
 import { toolAvailabilityOf } from './tool-availability-view'
 import type { ToolsPillPanelProps } from './tools-pill-panel'
 import { useEditAvailabilityStack } from './use-edit-availability-stack'
@@ -12,6 +13,7 @@ import { useToolMode } from './use-tool-mode'
 
 interface UseToolsPillStateParams {
   item: HistoryItem
+  layout?: ToolPanelLayout
 }
 
 export interface ToolsPillState {
@@ -54,6 +56,7 @@ export function useToolsPillState(params: UseToolsPillStateParams): ToolsPillSta
     mode: toolMode.mode,
     availability,
     versionId: targetVersionId,
+    layout: params.layout,
     onSelectTool: toolMode.onSelectTool,
     onClose: toolMode.onClose,
   }

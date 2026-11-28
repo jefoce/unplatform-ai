@@ -1,7 +1,7 @@
 'use client'
 
 import { ModelSelect } from './model-select'
-import { toolPanelClass } from './panel-layout'
+import { toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
@@ -81,7 +81,7 @@ export function UpscalePanel(props: ToolPanelProps) {
       />
 
       <ToolPanelFooter
-        primaryLabel="Upscale"
+        primaryLabel={toolRunLabel(props.layout, 'Upscale')}
         isPrimaryDisabled={isDisabled}
         isPrimaryLoading={isRunning}
         primaryDataAttr="data-upscale-run"

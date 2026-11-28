@@ -7,6 +7,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { TOOL_PANELS } from './panels/registry'
+import type { ToolPanelLayout } from './panels/types'
 import { ToolRunContext } from './tool-run-target'
 import { ToolsMenu } from './tools-menu'
 
@@ -19,6 +20,7 @@ export interface ToolsPillPanelProps {
   mode: ToolsMode
   availability: ToolAvailability
   versionId: string | null
+  layout?: ToolPanelLayout
   onSelectTool: (tool: ToolKind) => void
   onClose: () => void
 }
@@ -51,7 +53,7 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
     <ToolRunContext.Provider
       value={{ recordId: item.recordId, itemId: item.id, onClose: props.onClose }}
     >
-      <Panel item={item} versionId={versionId} onClose={props.onClose} />
+      <Panel item={item} versionId={versionId} layout={props.layout} onClose={props.onClose} />
     </ToolRunContext.Provider>
   )
 }

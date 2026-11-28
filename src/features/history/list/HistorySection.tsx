@@ -24,7 +24,7 @@ export function renderHistoryToolbar(item: HistoryItem): ReactNode {
 
   return (
     <div className="flex items-center gap-2">
-      <ToolsPill item={item} kind="video" />
+      <ToolsPill item={item} kind="video" layout="bar" />
       <ViewerUseButton target={{ kind: 'record', record: item.source }} />
     </div>
   )
