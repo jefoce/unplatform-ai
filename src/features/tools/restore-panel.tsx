@@ -4,13 +4,12 @@ import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import type { PixelSize } from '@/core/media/geometry'
 import { RESTORE_KINDS } from '@/core/tools/restore'
 import { isGrayThumbnail } from '@/core/tools/restore-gate'
 import { moveLocal, readLocal, writeLocal } from '@/lib/local-store'
 import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 
-import { toolPanelClass, toolRunLabel } from './panel-layout'
+import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'
 import { useRestorePanel } from './panels/use-restore-panel'
 import { RestoreCustomRows } from './restore-custom-rows'
@@ -19,7 +18,6 @@ import { RestoreStatus } from './restore-status'
 import { sizeOf } from './tool-item-meta'
 import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
-import { useBuiltinModels } from './use-builtin-models'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
 const RESTORE_CHOICE_KEY = STORAGE_KEYS.restoreKind
@@ -28,12 +26,6 @@ const RESTORE_THUMB_PX = 64
 const RGBA_CHANNELS = 4
 
 moveLocal(LEGACY_STORAGE_KEYS.restoreKind, RESTORE_CHOICE_KEY)
-
-const RESTORE_TITLES: Record<RestoreKind, string> = {
-  faces: 'Faces',
-  denoise: 'Denoise',
-  colorize: 'Colorize',
-}
 
 function initialKind(): RestoreKind {
   const stored = readLocal(RESTORE_CHOICE_KEY, RestoreChoiceSchema)
@@ -67,14 +59,6 @@ function grayFromImageSrc(imageSrc: string, onResult: (isGray: boolean) => void)
   return () => {
     image.onload = null
   }
-}
-
-function resultLabelFor(size: PixelSize | null): string {
-  if (isNil(size)) {
-    return '—'
-  }
-
-  return `${String(size.width)} × ${String(size.height)}`
 }
 
 /**
@@ -111,6 +95,7 @@ export function RestorePanel(props: ToolPanelProps) {
     isDownloading,
     runMessage,
     sources,
+    isSourcesLoading,
     customSource,
     handleCustomSelect,
     handleBuiltinSelect,
@@ -119,10 +104,8 @@ export function RestorePanel(props: ToolPanelProps) {
     handleOptionChange,
   } = useRestorePanel({ item, versionId, onClose: props.onClose })
 
-  const resultSize = sizeOf(item)
   const [kind, setKind] = useState<RestoreKind>(initialKind)
   const hasColor = useHasColor(item.mediaSrc)
-  const models = useBuiltinModels()
 
   const selectedKind = selectedRestoreKind(kind)
 
@@ -151,12 +134,11 @@ export function RestorePanel(props: ToolPanelProps) {
   return (
     <div
       data-restore-panel
-      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-3' })}
+      className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_ROOMY_CLASSES })}
       onKeyDown={handleKeyDown}
     >
       <RestoreRows
         kinds={RESTORE_KINDS}
-        models={models}
         selectedKind={selectedKind}
         hasCustomSelection={!isNil(customSource)}
         hasColor={hasColor}
@@ -168,6 +150,7 @@ export function RestorePanel(props: ToolPanelProps) {
 
       <RestoreCustomRows
         sources={sources}
+        isLoading={isSourcesLoading}
         selectedSource={customSource}
         onSelect={handleCustomSelect}
         extraOptions={extraOptions}
@@ -176,10 +159,10 @@ export function RestorePanel(props: ToolPanelProps) {
       />
 
       <RestoreStatus
+        kind={selectedKind}
+        resultSize={sizeOf(item)}
         message={runMessage}
-        downloadTitle={`Download ${RESTORE_TITLES[selectedKind]} model?`}
         download={download}
-        resultLabel={resultLabelFor(resultSize)}
       />
 
       <ToolPanelFooter

@@ -36,7 +36,7 @@ export function useRestorePanel(params: UseRestorePanelParams) {
   const { item, versionId, onClose } = params
   const runs = useToolRuns({ item, versionId })
   const download = useToolModelDownload({ owner: { toolKind: 'restore', recordId: item.recordId } })
-  const { restoreSources } = useToolSources(item.recordKind)
+  const { restoreSources, isLoading } = useToolSources(item.recordKind)
   const [customSource, setCustomSource] = useState<ToolAvailabilityEntry | null>(null)
   const [runMessage, setRunMessage] = useState<string | null>(null)
   const optionValues = useToolOptionValues(customSource, [])
@@ -97,6 +97,7 @@ export function useRestorePanel(params: UseRestorePanelParams) {
     isDownloading: download.isDownloading,
     runMessage,
     sources: restoreSources,
+    isSourcesLoading: isLoading,
     customSource,
     handleCustomSelect,
     handleBuiltinSelect,

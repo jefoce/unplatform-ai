@@ -6,11 +6,24 @@ import { ModelOptionRow } from './model-option-row'
 
 export type SmoothMode = (typeof SMOOTH_MOTION_MODES)[number]
 
+export const SMOOTH_MAX_FPS = 120
+
 export interface SmoothModeInfo {
   mode: SmoothMode
   title: string
   factor: number
   description: string
+}
+
+/**
+ * Output frame rate for one option.
+ */
+export function smoothOutputFps(row: SmoothModeInfo, sourceFps: number): number {
+  if (row.mode === 'slow') {
+    return sourceFps
+  }
+
+  return sourceFps * row.factor
 }
 
 interface SmoothModeRowProps {

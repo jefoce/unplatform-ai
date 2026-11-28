@@ -2,14 +2,14 @@
 
 import { useMemo } from 'react'
 
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import type { ToolPanelLayout } from './panels/types'
 import { toolAvailabilityOf } from './tool-availability-view'
 import type { ToolsPillPanelProps } from './tools-pill-panel'
 import { useEditAvailabilityStack } from './use-edit-availability-stack'
-import { toolTargetVersionIdOf, useToolMode } from './use-tool-mode'
+import { useToolMode } from './use-tool-mode'
 
 interface UseToolsPillStateParams {
   item: HistoryItem
@@ -28,19 +28,11 @@ export interface ToolsPillState {
 export function useToolsPillState(params: UseToolsPillStateParams): ToolsPillState {
   const { item } = params
 
-  const toolsRun = useHistoryVersionStore((state) => {
-    if (state.toolsRun?.recordId !== item.recordId) {
-      return null
-    }
-
-    return state.toolsRun
-  })
-
   const viewed = useHistoryVersionStore((state) => {
     return state.viewed
   })
 
-  const targetVersionId = toolsRun?.versionId ?? toolTargetVersionIdOf(item, viewed)
+  const targetVersionId = stageVersionIdOf(item, viewed)
   const toolMode = useToolMode({ item })
 
   const stack = useEditAvailabilityStack({

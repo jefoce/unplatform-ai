@@ -33,7 +33,7 @@ interface UseBlurPanelParams {
  */
 export function useBlurPanel(params: UseBlurPanelParams) {
   const { item, versionId } = params
-  const { blurSources } = useToolSources(item.recordKind)
+  const { blurSources, isLoading } = useToolSources(item.recordKind)
   const runs = useToolRuns({ item, versionId })
 
   const download = useToolModelDownload({
@@ -113,6 +113,7 @@ export function useBlurPanel(params: UseBlurPanelParams) {
     isRunning: runs.isBlurRunning,
     handleRun,
     sources,
+    isSourcesLoading: isLoading,
     selectedKey: toolSourceKeyOrNull(selected),
     handleSourceSelect,
     extraOptions: settings.optionValues.options,

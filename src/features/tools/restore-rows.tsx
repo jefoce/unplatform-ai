@@ -2,11 +2,11 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ModelInstallView } from '@/core/models/model-types'
 import type { RESTORE_KINDS } from '@/core/tools/restore'
 import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
 
 import { RestoreRow } from './restore-row'
+import { useBuiltinModels } from './use-builtin-models'
 
 export type RestoreKind = (typeof RESTORE_KINDS)[number]
 
@@ -44,7 +44,6 @@ function reasonFor(kind: RestoreKind, hasColor: boolean): string | null {
 
 interface RestoreRowsProps {
   kinds: readonly RestoreKind[]
-  models: ModelInstallView[]
   selectedKind: RestoreKind
   hasCustomSelection: boolean
   hasColor: boolean
@@ -58,12 +57,14 @@ interface RestoreRowsProps {
  * Built-in Restore rows with install and color state.
  */
 export function RestoreRows(props: RestoreRowsProps) {
+  const models = useBuiltinModels()
+
   return (
     <div role="radiogroup" aria-label="Restore" className="space-y-1">
       {props.kinds.map((rowKind) => {
         const row = RESTORE_ROWS[rowKind]
 
-        const model = props.models.find((entry) => {
+        const model = models.find((entry) => {
           return entry.id === row.modelId
         })
 

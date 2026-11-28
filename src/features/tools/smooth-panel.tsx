@@ -5,18 +5,23 @@ import { isNil } from 'lodash-es'
 
 import { formatSecondsShort } from '@/lib/format'
 
-import { toolPanelClass, toolRunLabel } from './panel-layout'
+import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useSmoothPanel } from './panels/use-smooth-panel'
-import { type SmoothMode, type SmoothModeInfo, SmoothModeRow } from './smooth-mode-row'
+import {
+  SMOOTH_MAX_FPS,
+  type SmoothMode,
+  type SmoothModeInfo,
+  smoothOutputFps,
+} from './smooth-mode-row'
+import { SmoothModeRows } from './smooth-mode-rows'
 import { ToolDownloadSection } from './tool-download-section'
 import { toolOptionsKey } from './tool-options-key'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { ToolSourceRows } from './tool-source-rows'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
-const SMOOTH_MAX_FPS = 120
 const SMOOTH_DEFAULT_FPS = 24
 const SLOW_MOTION_NOTE = 'Slow motion removes the sound'
 
@@ -41,14 +46,6 @@ function pickMode(modes: SmoothMode[], mode: SmoothMode): SmoothMode {
   }
 
   return modes[0] ?? SMOOTH_DEFAULT_ROW.mode
-}
-
-function outputFps(row: SmoothModeInfo, sourceFps: number): number {
-  if (row.mode === 'slow') {
-    return sourceFps
-  }
-
-  return sourceFps * row.factor
 }
 
 function outputDuration(row: SmoothModeInfo, durationSec: number | null): number | null {
@@ -85,6 +82,7 @@ export function SmoothPanel(props: ToolPanelProps) {
     handleRun,
     download,
     sources,
+    isSourcesLoading,
     selectedKey,
     handleSourceSelect,
     allowedModes,
@@ -107,47 +105,37 @@ export function SmoothPanel(props: ToolPanelProps) {
   })
 
   const row = selected ?? SMOOTH_DEFAULT_ROW
-  const resultFps = reportedFps ?? outputFps(row, fps)
+  const resultFps = reportedFps ?? smoothOutputFps(row, fps)
   const resultDurationLabel = durationLabelOf(outputDuration(row, durationSec))
 
   const handlePrimary = () => {
     handleRun(selectedMode)
   }
 
-  const isPrimaryDisabled = isRunning || outputFps(row, fps) > SMOOTH_MAX_FPS
+  const isPrimaryDisabled = isRunning || smoothOutputFps(row, fps) > SMOOTH_MAX_FPS
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handlePrimary)
 
   return (
     <div
       data-smooth-panel
-      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-3' })}
+      className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_ROOMY_CLASSES })}
       onKeyDown={handleKeyDown}
     >
-      <p className="text-xs font-medium text-fg" title="Frame interpolation">
-        Smooth motion
-      </p>
+      <ToolSourceRows
+        sources={sources}
+        isLoading={isSourcesLoading}
+        selectedKey={selectedKey}
+        onSelect={handleSourceSelect}
+      />
 
-      <div role="radiogroup" aria-label="Smooth motion" className="space-y-1">
-        {visibleRows.map((row) => {
-          const rowFps = outputFps(row, fps)
-          const isOverMax = rowFps > SMOOTH_MAX_FPS
-
-          return (
-            <SmoothModeRow
-              key={row.mode}
-              row={row}
-              rowFps={rowFps}
-              isOverMax={isOverMax}
-              isSelected={selectedMode === row.mode}
-              isDisabled={isOverMax || isRunning}
-              onSelect={setMode}
-            />
-          )
-        })}
-      </div>
-
-      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
+      <SmoothModeRows
+        rows={visibleRows}
+        fps={fps}
+        selectedMode={selectedMode}
+        isRunning={isRunning}
+        onSelect={setMode}
+      />
 
       <PanelToolOptions
         options={extraOptions}

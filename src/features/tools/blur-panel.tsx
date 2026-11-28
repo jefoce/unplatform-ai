@@ -5,7 +5,7 @@ import type { KeyboardEvent } from 'react'
 import { Slider } from '@/ui/Slider'
 
 import { BlurFocusRow } from './blur-focus-row'
-import { toolPanelClass, toolRunLabel } from './panel-layout'
+import { TOOL_PANEL_ROOMY_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useBlurPanel } from './panels/use-blur-panel'
@@ -33,6 +33,7 @@ export function BlurPanel(props: ToolPanelProps) {
     isRunning,
     handleRun,
     sources,
+    isSourcesLoading,
     selectedKey,
     handleSourceSelect,
     extraOptions,
@@ -49,9 +50,16 @@ export function BlurPanel(props: ToolPanelProps) {
   return (
     <div
       data-blur-panel
-      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-3' })}
+      className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_ROOMY_CLASSES })}
       onKeyDown={handleKeyDown}
     >
+      <ToolSourceRows
+        sources={sources}
+        isLoading={isSourcesLoading}
+        selectedKey={selectedKey}
+        onSelect={handleSourceSelect}
+      />
+
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-fg">Blur</span>
@@ -77,8 +85,6 @@ export function BlurPanel(props: ToolPanelProps) {
 
         {preview.isRunning && <p className="text-xxs text-fg-3">Rendering preview…</p>}
       </div>
-
-      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
 
       <PanelToolOptions
         options={extraOptions}

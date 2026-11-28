@@ -27,7 +27,7 @@ interface UseMattingPanelParams {
  */
 export function useMattingPanel(params: UseMattingPanelParams) {
   const { item, versionId, onClose } = params
-  const { mattingSources } = useToolSources(item.recordKind)
+  const { mattingSources, isLoading } = useToolSources(item.recordKind)
 
   const download = useToolModelDownload({
     owner: { toolKind: 'remove_background', recordId: item.recordId },
@@ -97,6 +97,7 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     download,
     role,
     sources: mattingSources,
+    isSourcesLoading: isLoading,
     source,
     canRefine,
     progressLabel,

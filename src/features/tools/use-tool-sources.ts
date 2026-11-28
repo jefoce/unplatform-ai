@@ -10,8 +10,8 @@ import { availableTools } from '@/lib/api/tools'
 import { sortToolSources } from './tool-sources'
 
 export interface ToolSources {
+  isLoading: boolean
   upscaleSources: ToolAvailabilityEntry[]
-  isUpscaleLoading: boolean
   mattingSources: ToolAvailabilityEntry[]
   segmentSources: ToolAvailabilityEntry[]
   restoreSources: ToolAvailabilityEntry[]
@@ -32,61 +32,33 @@ function rolesFor(kind: RecordKind): ToolRoles {
   return { upscale: 'upscale', matting: 'remove_background' }
 }
 
-interface LoadSourcesParams {
-  role: ToolRole
-  kind: RecordKind
-}
-
-async function loadSources(params: LoadSourcesParams): Promise<ToolAvailabilityEntry[]> {
-  return availableTools({ role: params.role, kind: params.kind })
+function sourcesForRole(entries: ToolAvailabilityEntry[], role: ToolRole): ToolAvailabilityEntry[] {
+  return sortToolSources(
+    entries.filter((entry) => {
+      return entry.role === role
+    }),
+  )
 }
 
 /**
- * Every stage tool catalog, from the same availability endpoint.
+ * Every stage tool catalog from one role-less availability request.
  */
 export function useToolSources(kind: RecordKind): ToolSources {
   const roles = rolesFor(kind)
 
-  const { data: upscaleSources, isLoading: isUpscaleLoading } = useSWR(
-    toolsAvailableKey({ role: roles.upscale, kind }),
-    () => {
-      return loadSources({ role: roles.upscale, kind })
-    },
-  )
-
-  const { data: mattingSources } = useSWR(toolsAvailableKey({ role: roles.matting, kind }), () => {
-    return loadSources({ role: roles.matting, kind })
+  const { data, isLoading } = useSWR(toolsAvailableKey({}), () => {
+    return availableTools({})
   })
 
-  const { data: segmentSources } = useSWR(
-    toolsAvailableKey({ role: 'segment', kind: 'image' }),
-    () => {
-      return loadSources({ role: 'segment', kind: 'image' })
-    },
-  )
-
-  const { data: restoreSources } = useSWR(
-    toolsAvailableKey({ role: 'restore', kind: 'image' }),
-    () => {
-      return loadSources({ role: 'restore', kind: 'image' })
-    },
-  )
-
-  const { data: blurSources } = useSWR(toolsAvailableKey({ role: 'blur_background', kind }), () => {
-    return loadSources({ role: 'blur_background', kind })
-  })
-
-  const { data: smoothSources } = useSWR(toolsAvailableKey({ role: 'smooth_motion', kind }), () => {
-    return loadSources({ role: 'smooth_motion', kind })
-  })
+  const entries = data ?? []
 
   return {
-    upscaleSources: sortToolSources(upscaleSources ?? []),
-    isUpscaleLoading,
-    mattingSources: sortToolSources(mattingSources ?? []),
-    segmentSources: sortToolSources(segmentSources ?? []),
-    restoreSources: sortToolSources(restoreSources ?? []),
-    blurSources: sortToolSources(blurSources ?? []),
-    smoothSources: sortToolSources(smoothSources ?? []),
+    isLoading,
+    upscaleSources: sourcesForRole(entries, roles.upscale),
+    mattingSources: sourcesForRole(entries, roles.matting),
+    segmentSources: sourcesForRole(entries, 'segment'),
+    restoreSources: sourcesForRole(entries, 'restore'),
+    blurSources: sourcesForRole(entries, 'blur_background'),
+    smoothSources: sourcesForRole(entries, 'smooth_motion'),
   }
 }

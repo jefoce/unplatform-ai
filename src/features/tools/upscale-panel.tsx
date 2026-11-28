@@ -1,7 +1,7 @@
 'use client'
 
 import { ModelSelect } from './model-select'
-import { toolPanelClass, toolRunLabel } from './panel-layout'
+import { TOOL_PANEL_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
 import type { ToolPanelProps } from './panels/types'
 import { useUpscalePanel } from './panels/use-upscale-panel'
@@ -48,16 +48,9 @@ export function UpscalePanel(props: ToolPanelProps) {
       role="dialog"
       aria-label="Upscale"
       data-upscale-popover
-      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-2' })}
+      className={toolPanelClass({ layout: props.layout, panel: TOOL_PANEL_CLASSES })}
       onKeyDown={handleKeyDown}
     >
-      {isTargetVisible && (
-        <>
-          <p className="px-2 pt-1 text-xs font-medium text-fg-2">Target</p>
-          <UpscaleTargets scales={scales} scale={selectedScale} onSelect={handleSelectScale} />
-        </>
-      )}
-
       <ModelSelect
         sources={sources}
         selectedKey={sourceId}
@@ -68,6 +61,13 @@ export function UpscalePanel(props: ToolPanelProps) {
         onSelect={setSourceId}
         onDownload={handleDownload}
       />
+
+      {isTargetVisible && (
+        <>
+          <p className="px-2 pt-1 text-xs font-medium text-fg-2">Target</p>
+          <UpscaleTargets scales={scales} scale={selectedScale} onSelect={handleSelectScale} />
+        </>
+      )}
 
       <PanelToolOptions
         options={extraOptions}
@@ -82,6 +82,8 @@ export function UpscalePanel(props: ToolPanelProps) {
         progress={upscale.progress}
       />
 
+      <ToolDownloadSection title="Download upscale model?" download={download} />
+
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Upscale' })}
         isPrimaryDisabled={isDisabled}
@@ -91,8 +93,6 @@ export function UpscalePanel(props: ToolPanelProps) {
         onCancel={handleCancel}
         onPrimary={handleRun}
       />
-
-      <ToolDownloadSection title="Download upscale model?" download={download} />
     </div>
   )
 }
