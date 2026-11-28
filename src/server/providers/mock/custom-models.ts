@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { isOneOf } from '@/core/guards'
 import type { UpaiCapabilities, UpaiModel } from '@/core/protocol/upai'
 
+import { isDemoMode } from '../../config/mock-mode'
 import type { EndpointSignal, ProviderImageModel, ProviderModel } from '../types'
 import { customMockFixtures } from './custom-fixtures'
 
@@ -108,6 +109,15 @@ function customMockScenarioFor(instanceId: string): CustomMockScenario | null {
 export function customMockCatalog(params: CustomMockCatalogParams): CustomMockCatalog {
   const { scenario } = params
   const fixtures = customMockFixtures()
+
+  if (isDemoMode()) {
+    return {
+      video: scaleVideoModels(fixtures.videoModels).slice(0, 1),
+      image: describeImageModels(fixtures.imageModels).slice(0, 1),
+      isReachable: true,
+    }
+  }
+
   const video = scaleVideoModels(fixtures.videoModels)
   let image = fixtures.imageModels
 
