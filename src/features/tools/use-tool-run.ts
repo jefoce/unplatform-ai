@@ -103,11 +103,24 @@ export function useToolRun<Request extends ToolRunRequestBase>(
       setProgress(0)
 
       try {
-        const started = await Promise.all(requests.map(start))
+        const started: ToolRecord[] = []
 
-        activeIds.current = started.map((record) => {
-          return record.id
-        })
+        await Promise.all(
+          requests.map(async (request) => {
+            const record = await start(request)
+
+            started.push(record)
+            activeIds.current.push(record.id)
+
+            if (signal.aborted) {
+              void cancelTool(record.id)
+            }
+          }),
+        )
+
+        if (signal.aborted) {
+          return
+        }
 
         const records = await waitRecords({
           records: started,

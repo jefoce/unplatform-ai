@@ -9,6 +9,7 @@ import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
 import { getEditStack } from '@/lib/api/edits'
 import { createTool, getTool } from '@/lib/api/tools'
+import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 
 vi.mock('@/lib/api/tools', () => {
   return { createTool: vi.fn(), getTool: vi.fn() }
@@ -122,6 +123,15 @@ describe('trackToolRun', () => {
       recordId: 'record-one',
       versionId: 'version-one',
     })
+  })
+
+  it('resolves before the feed refresh finishes', async () => {
+    vi.mocked(createTool).mockResolvedValue(toolRecord('queued'))
+    vi.mocked(refreshHistoryFeeds).mockReturnValueOnce(new Promise<void>(() => {}))
+
+    const tool = await startToolRun(body())
+
+    expect(tool.id).toBe('tool-one')
   })
 
   it('leaves the stage untouched when another record fills it', async () => {

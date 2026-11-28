@@ -248,7 +248,7 @@ export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
 
   void pollRun(record.id)
 
-  await Promise.all([refreshHistoryFeeds(), refreshImages()])
+  void Promise.all([refreshHistoryFeeds(), refreshImages()])
 
   return record
 }
