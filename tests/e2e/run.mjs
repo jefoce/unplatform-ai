@@ -45,6 +45,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/card-actions.mjs',
   'tests/e2e/cases/clean-up.mjs',
   'tests/e2e/cases/control-heights.mjs',
+  'tests/e2e/cases/toolbar-align.mjs',
   'tests/e2e/cases/csp.mjs',
   'tests/e2e/cases/credits.mjs',
   'tests/e2e/cases/custom.mjs',
