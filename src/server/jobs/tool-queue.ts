@@ -10,6 +10,7 @@ import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/to
 import { globalState } from '../global-state'
 import { getTool, listTools, updateTool } from '../repos/tools'
 import { runWithEngineRecord } from '../tools/onnx/engine-context'
+import { dropWaitingTool } from './tool-waiting'
 
 export type ToolOutcome = 'done' | 'requeue'
 
@@ -116,8 +117,16 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
         return null
       }
 
-      return { ...record, status: 'cancelled', progress: undefined }
+      return {
+        ...record,
+        status: 'cancelled',
+        progress: undefined,
+        waitingFor: undefined,
+        queuePosition: undefined,
+      }
     })
+
+    await dropWaitingTool(id)
   }
 
   function stop(): void {

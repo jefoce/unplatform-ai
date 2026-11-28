@@ -126,7 +126,7 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
 
   const result = await runLocalToolTask(() => {
     return builtinResult({ sourceFile: source.file, mask, engine, signal })
-  })
+  }, `${TOOL_CATALOG.clean_up.label} preview`)
 
   if (!isNil(source.session)) {
     await writeCleanUpSession(source.sessionId, source.session)
