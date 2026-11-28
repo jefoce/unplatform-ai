@@ -15,6 +15,7 @@
     "e2e": "node scripts/e2e-serial.mjs",
     "test": "vitest run",
     "engines:smoke": "node scripts/engines-smoke.mjs",
+    "engines:bench": "node scripts/engines-bench.mjs",
     "knip": "knip",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.workers.json",
     "desktop:prepare": "node scripts/notices.mjs && node scripts/build-lock.mjs next build && node scripts/prepare-desktop.mjs",
