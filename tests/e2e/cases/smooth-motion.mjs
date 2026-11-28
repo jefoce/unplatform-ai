@@ -54,7 +54,7 @@ async function smoothCase(context) {
       const root = document.querySelector('[data-smooth-panel]')
       if (root === null) return null
       const rows = [...root.querySelectorAll('[data-model-option]')].map((node) => node.innerText)
-      const button = [...root.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Smooth')
+      const button = [...root.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Generate')
       return { rows, hasPrimary: button !== undefined, text: root.innerText }
     })()`)
 
