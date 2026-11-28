@@ -171,14 +171,15 @@ async function videoToolCase(context) {
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
-    await driver.clickLabel('tool-video.mp4')
+    await pickerTab(driver, 'Video generations')
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
     await driver.waitFor(
       `(() => {
         const title = document.querySelector('[data-tool-bar-input-title]')
-        return title !== null && title.innerText.includes('tool-video.mp4')
+        return title !== null && title.innerText.includes(${JSON.stringify(record.preset.title)})
       })()`,
       WAIT_MS,
-      'the upload name',
+      'the record input name',
     )
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
