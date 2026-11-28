@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MEDIA_DRAG_TYPE } from '@/core/media/drag-payload'
+import { MEDIA_DRAG_TYPE, readMediaDrag } from '@/core/media/drag-payload'
 import { currentMediaDragPayload, setMediaDrag } from '@/lib/media-drag'
 
 function fakeTransfer(): DataTransfer {
@@ -24,6 +24,20 @@ describe('currentMediaDragPayload', () => {
     )
 
     expect(currentMediaDragPayload()).toEqual({ kind: 'upload', uploadId: 'u1' })
+  })
+
+  it('parses a folder file payload before it has an upload', () => {
+    const transfer = {
+      getData: () => {
+        return JSON.stringify({ kind: 'folder', folderId: 'f1', relPath: 'face.png' })
+      },
+    } as unknown as DataTransfer
+
+    expect(readMediaDrag(transfer)).toEqual({
+      kind: 'folder',
+      folderId: 'f1',
+      relPath: 'face.png',
+    })
   })
 
   it('clears the payload on dragend', () => {

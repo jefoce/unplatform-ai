@@ -1,21 +1,25 @@
 'use client'
 
-import { type ReactNode, useId } from 'react'
+import { type DragEvent, type ReactNode, useId } from 'react'
 import { isNil } from 'lodash-es'
 import { Film, Image as ImageIcon, Play } from 'lucide-react'
 
 import type { FolderFile } from '@/core/api/folders'
+import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
 import { cn } from '@/lib/cn'
+import { setMediaDrag } from '@/lib/media-drag'
 import { RetryImage } from '@/ui/RetryImage'
 import { Spinner } from '@/ui/Spinner'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { traceDrag } from '../drag-trace'
 import { AudioTileBody } from '../tiles/AudioTileBody'
 import { MediaTileBadges } from '../tiles/MediaTileBadges'
 import { MediaTileControls } from '../tiles/MediaTileControls'
 import { PICKER_TILE_CLASSES, SELECTED_TILE_CLASSES } from '../tiles/tile-classes'
 
 interface FolderFileTileProps {
+  folderId: string
   file: FolderFile
   src: string
   audioSrc: string
@@ -89,6 +93,7 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
 /** File tile in the read-only folder grid. */
 export function FolderFileTile(props: FolderFileTileProps) {
   const {
+    folderId,
     file,
     src,
     audioSrc,
@@ -105,6 +110,7 @@ export function FolderFileTile(props: FolderFileTileProps) {
   const hasReason = isDisabled && !isNil(disabledReason)
   const tabIndexValue = hasReason ? 0 : undefined
   const describedById = hasReason ? reasonId : undefined
+  const dragPayload: MediaDragPayload = { kind: 'folder', folderId, relPath: file.rel }
 
   const handleSelect = () => {
     props.onSelect(file.rel)
@@ -114,11 +120,19 @@ export function FolderFileTile(props: FolderFileTileProps) {
     props.onExpand(file)
   }
 
+  const handleDragStart = (event: DragEvent<HTMLDivElement>) => {
+    setMediaDrag(event.dataTransfer, dragPayload)
+    traceDrag('dragstart', event.dataTransfer)
+  }
+
   return (
     <Tooltip content={disabledReason}>
       <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
         <div
           title={file.name}
+          draggable
+          onDragStart={handleDragStart}
+          data-media-drag={mediaDragJson(dragPayload)}
           className={cn(
             PICKER_TILE_CLASSES,
             'text-left',

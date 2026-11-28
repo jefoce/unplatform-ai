@@ -5,6 +5,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { fetchUploadsByIds } from '@/lib/api/generations'
 import { createImageOutputUpload } from '@/lib/api/images'
+import { linkFolderFile } from '@/lib/api/uploads'
 
 /**
  * Turns a dropped picker tile into an upload, null when it went away.
@@ -12,6 +13,10 @@ import { createImageOutputUpload } from '@/lib/api/images'
 export async function resolveMediaDrag(payload: MediaDragPayload): Promise<UploadItem | null> {
   if (payload.kind === 'output') {
     return createImageOutputUpload({ recordId: payload.recordId, outputId: payload.outputId })
+  }
+
+  if (payload.kind === 'folder') {
+    return linkFolderFile({ folderId: payload.folderId, relPath: payload.relPath })
   }
 
   const uploads = await fetchUploadsByIds([payload.uploadId])
