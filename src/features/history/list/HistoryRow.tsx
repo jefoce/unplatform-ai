@@ -57,10 +57,7 @@ export function HistoryRow(props: HistoryRowProps) {
         onSelect={handleSelect}
       />
 
-      <div
-        className="min-h-0 flex-1 self-stretch overflow-hidden"
-        style={{ minWidth: DETAILS_MIN_WIDTH }}
-      >
+      <div className="min-h-0 flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
         <DetailsPanel item={item} />
       </div>
     </div>

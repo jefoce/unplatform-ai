@@ -221,6 +221,19 @@ describe('edit version strip', () => {
   })
 })
 
+describe('edit version list height', () => {
+  it('caps the version list at three rows and scrolls the rest', async () => {
+    renderStrip()
+
+    await screen.findByText('V1 · Original')
+
+    const list = document.querySelector('[data-edit-strip] ul')
+
+    expect(list?.className).toContain('max-h-28')
+    expect(list?.className).toContain('overflow-y-auto')
+  })
+})
+
 describe('edit version row preview', () => {
   it('puts resolution and duration on one line', async () => {
     renderStrip()

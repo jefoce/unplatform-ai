@@ -28,7 +28,7 @@ export function EditStripList(props: EditStripListProps) {
   const { rows, runs, coverId } = props
 
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="flex max-h-28 flex-col gap-0.5 overflow-y-auto">
       {rows.map((row) => {
         return (
           <EditStripRow
