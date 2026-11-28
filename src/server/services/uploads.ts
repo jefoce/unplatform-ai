@@ -24,6 +24,7 @@ import { listUploadRecords, loadUploadRecord, rememberUpload } from '../repos/up
 import { deleteUploadFiles, getUpload, saveFileUpload } from '../repos/uploads'
 import { getObjectStore } from '../storage/registry'
 import { withLock } from '../sync/lock'
+import { resolveSource } from '../tools/video/source'
 import {
   forgetUpload,
   forgetUploadPathHashes,
@@ -178,11 +179,23 @@ export async function loadUploads(input: GenerationInput): Promise<UploadsById> 
 }
 
 /** Symlinks a completed generation's mp4 as a video reference. */
-export async function createGenerationLinkUpload(generationId: string): Promise<UploadItem> {
+export async function createGenerationLinkUpload(
+  generationId: string,
+  versionId?: string,
+): Promise<UploadItem> {
   const record = await getGeneration(generationId)
 
   if (record?.status !== 'completed') {
     throw new UploadError(404, 'Generation not found')
+  }
+
+  if (!isNil(versionId)) {
+    const source = await resolveSource({
+      source: { recordKind: 'video', recordId: generationId },
+      fromVersionId: versionId ?? null,
+    })
+
+    return createLinkUpload({ absPath: source.file })
   }
 
   const video = downloadPaths(record.id).video

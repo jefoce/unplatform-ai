@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { MaskRegionSchema } from '@/core/mask/regions'
 import { refVersionId } from '@/core/schemas/reference'
 import type * as SourceModule from '@/server/tools/source'
 
@@ -54,5 +55,23 @@ describe('resolveRefVersion', () => {
     })
 
     expect(cover.parentVersionId).toBe(removed.id)
+
+    const maskPinned = await source.resolveRefVersion({
+      ref: { id: card.recordId, refVersionId: upscaled.id },
+      kind: 'image',
+    })
+
+    expect(maskPinned.parentVersionId).toBe(upscaled.id)
+  })
+
+  it('keeps a mask region ref version', () => {
+    const region = MaskRegionSchema.parse({
+      index: 1,
+      maskId: 'mask-1',
+      refIds: ['ref-one'],
+      refVersionId: 'version-two',
+    })
+
+    expect(region.refVersionId).toBe('version-two')
   })
 })

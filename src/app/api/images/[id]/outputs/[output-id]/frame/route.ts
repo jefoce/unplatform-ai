@@ -1,12 +1,18 @@
 import fs from 'node:fs/promises'
 
 import { isNil } from 'lodash-es'
+import { z } from 'zod'
 
-import { errorResponse, jsonError, jsonResponse } from '@/server/http'
+import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { getImage, imageOutputFile } from '@/server/repos/images'
-import { assertLocalRequest } from '@/server/request-guard'
+import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { createLinkUpload } from '@/server/services/uploads'
 import { withLock } from '@/server/sync/lock'
+import { resolveToolSource } from '@/server/tools/source'
+
+const FrameBodySchema = z.object({
+  versionId: z.string().min(1).optional(),
+})
 
 interface FrameParams {
   id: string
@@ -23,6 +29,16 @@ export async function POST(request: Request, { params }: FrameRouteContext) {
     assertLocalRequest(request)
     const { id, 'output-id': outputId } = await params
 
+    const raw = await readJsonBody(request).catch(() => {
+      return {}
+    })
+
+    const body = FrameBodySchema.safeParse(raw)
+
+    if (!body.success) {
+      return zodError(body.error)
+    }
+
     return await withLock(id, async () => {
       const record = await getImage(id)
 
@@ -38,7 +54,19 @@ export async function POST(request: Request, { params }: FrameRouteContext) {
         return jsonError({ status: 404, error: 'Output not found' })
       }
 
-      const file = imageOutputFile(output)
+      const versionId = body.data.versionId
+      let file = imageOutputFile(output)
+
+      if (!isNil(versionId)) {
+        const source = await resolveToolSource({
+          record: { source: { recordKind: 'image', recordId: id } },
+          fromVersionId: versionId,
+          kind: 'image',
+          action: 'Frame',
+        })
+
+        file = source.file
+      }
 
       if (isNil(file)) {
         return jsonError({ status: 409, error: 'Image is not saved' })

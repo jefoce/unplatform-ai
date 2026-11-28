@@ -12,7 +12,10 @@ const FolderLinkSchema = z.object({ folderId: z.string().min(1), relPath: z.stri
 
 const AbsPathLinkSchema = z.object({ absPath: z.string().min(1) })
 
-const GenerationLinkSchema = z.object({ generationId: z.string().min(1) })
+const GenerationLinkSchema = z.object({
+  generationId: z.string().min(1),
+  versionId: z.string().min(1).optional(),
+})
 
 const BodySchema = z.union([FolderLinkSchema, AbsPathLinkSchema, GenerationLinkSchema])
 
@@ -28,7 +31,9 @@ export async function POST(request: Request) {
     const input = body.data
 
     if ('generationId' in input) {
-      return jsonResponse(await createGenerationLinkUpload(input.generationId), { status: 201 })
+      return jsonResponse(await createGenerationLinkUpload(input.generationId, input.versionId), {
+        status: 201,
+      })
     }
 
     if ('absPath' in input) {

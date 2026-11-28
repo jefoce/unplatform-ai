@@ -13,6 +13,7 @@ export const MaskRegionSchema = z.object({
   index: z.number().int().min(1).max(MASK_LIMIT),
   maskId: z.string().min(1),
   refIds: z.array(z.string().min(1)),
+  refVersionId: z.string().min(1).nullable().optional(),
 })
 
 export type MaskRegion = z.infer<typeof MaskRegionSchema>

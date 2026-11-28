@@ -19,6 +19,7 @@ interface UploadMediaTarget {
 interface RecordMediaTarget {
   kind: 'record'
   record: GenerationRecord
+  versionId?: string
 }
 
 export type MediaTarget = UploadMediaTarget | RecordMediaTarget

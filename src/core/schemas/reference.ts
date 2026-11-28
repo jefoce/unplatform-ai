@@ -4,6 +4,7 @@
 export interface MediaRef {
   id: string
   versionId?: string
+  refVersionId?: string | null
 }
 
 interface RefVersionParams {

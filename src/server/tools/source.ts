@@ -241,7 +241,7 @@ export async function resolveRefVersion(
   params: ResolveRefVersionParams,
 ): Promise<SourceImage | SourceVideo> {
   const { ref, kind } = params
-  const versionId = refVersionId({ versionId: ref.versionId })
+  const versionId = refVersionId({ versionId: ref.versionId, refVersionId: ref.refVersionId })
 
   if (kind === 'video') {
     return resolveVideoSource({
