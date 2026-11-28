@@ -12,6 +12,7 @@ const EditVersionSchema = z.object({
   hasAlpha: z.boolean(),
   durationSec: z.number().min(0).optional(),
   masks: z.array(z.string().min(1)).optional(),
+  epUsed: z.string().optional(),
   label: z.string().min(1),
   createdAt: z.string(),
   status: z.enum(EDIT_VERSION_STATUSES),

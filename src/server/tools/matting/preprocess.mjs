@@ -40,13 +40,31 @@ const MIN_MASK_MAX = 0.01
  */
 
 /**
+ * @typedef {object} MaskFrame
+ * @property {number} width
+ * @property {number} height
+ * @property {number} channels
+ * @property {ArrayBuffer} data
+ */
+
+/**
+ * @typedef {object} MaskBatchRequest
+ * @property {'maskBatch'} type
+ * @property {number} id
+ * @property {string} modelPath
+ * @property {MaskFrame[]} frames
+ * @property {'half' | 'imagenet'} normalization
+ * @property {number} [idleMs]
+ */
+
+/**
  * @returns {string[]}
  */
 
 /**
  * NCHW float32 input for the model.
  * u2net trains on ImageNet statistics and ISNet expects RGB centered at 0.5.
- * @param {MaskRequest & { data: ArrayBuffer }} input
+ * @param {{ width: number, height: number, channels: number, data: ArrayBuffer, normalization: 'half' | 'imagenet' }} input
  * @returns {import('onnxruntime-node').Tensor}
  */
 function maskTensor(input) {
@@ -203,6 +221,92 @@ async function runMask(core, message) {
 }
 
 /**
+ * Runs one batch of frames on one open session.
+ * @param {import('../onnx/worker-core.mjs').ModelSession} model
+ * @param {MaskBatchRequest} message
+ * @returns {Promise<MaskResult[]>}
+ */
+async function inferMaskBatch(model, message) {
+  const inputName = model.session.inputNames[0]
+
+  if (!inputName) {
+    throw new Error('The matting model has no input')
+  }
+
+  const masks = []
+
+  for (const frame of message.frames) {
+    const tensor = maskTensor({ ...frame, normalization: message.normalization })
+    const outputs = await model.session.run({ [inputName]: tensor })
+    const output = Object.values(outputs)[0]
+
+    if (!(output instanceof ort.Tensor) || !(output.data instanceof Float32Array)) {
+      throw new Error('The matting model returned no float mask')
+    }
+
+    const data = output.data
+    const { width, height } = maskShape(output, data)
+    const mask = maskFromTensor(data)
+
+    masks.push({
+      width,
+      height,
+      data: /** @type {ArrayBuffer} */ (mask.buffer),
+      isUsable: maskIsUsable(mask),
+    })
+  }
+
+  return masks
+}
+
+/**
+ * @param {import('../onnx/worker-core.mjs').WorkerCore} core
+ * @param {MaskBatchRequest} message
+ * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
+ */
+async function runMaskBatch(core, message) {
+  core.clearIdle()
+
+  try {
+    const { value, epUsed } = await core.run({
+      modelPath: message.modelPath,
+      models: [message.modelPath],
+      execute: (sessions) => {
+        const [model] = sessions
+
+        if (!model) {
+          throw new Error('Matting session is missing')
+        }
+
+        return inferMaskBatch(model, message)
+      },
+      isUsable: (result) => {
+        return /** @type {MaskResult[]} */ (result).every((mask) => {
+          return mask.isUsable
+        })
+      },
+    })
+    const masks = /** @type {MaskResult[]} */ (value)
+
+    return {
+      result: {
+        type: 'maskBatch',
+        id: message.id,
+        masks: masks.map((mask) => {
+          return { width: mask.width, height: mask.height, data: mask.data, epUsed }
+        }),
+        epUsed,
+      },
+      transfer: masks.map((mask) => {
+        return mask.data
+      }),
+    }
+  } finally {
+    core.armIdle(message.idleMs)
+  }
+}
+
+/**
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {DescribeRequest} message
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
@@ -247,6 +351,10 @@ export async function handle(core, message) {
 
   if (type === 'mask') {
     return runMask(core, /** @type {MaskRequest} */ (message))
+  }
+
+  if (type === 'maskBatch') {
+    return runMaskBatch(core, /** @type {MaskBatchRequest} */ (message))
   }
 
   throw new Error(`Unknown matting request ${String(type)}`)

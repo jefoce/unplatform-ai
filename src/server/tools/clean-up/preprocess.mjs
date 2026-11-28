@@ -288,7 +288,7 @@ export async function handle(core, message) {
   core.clearIdle()
 
   try {
-    const { value } = await core.run({
+    const { value, epUsed } = await core.run({
       modelPath: request.modelPath,
       models: [request.modelPath],
       execute: (sessions) => {
@@ -314,6 +314,7 @@ export async function handle(core, message) {
         channels: 3,
         dtype: 'u8',
         data,
+        epUsed,
       },
       transfer: [data],
     }

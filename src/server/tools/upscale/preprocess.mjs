@@ -306,13 +306,13 @@ async function inferTile(input, modelState) {
  * @param {import('../onnx/worker-core.mjs').WorkerCore} core
  * @param {UpscaleRequest} message
  * @param {PixelBuffer} input
- * @returns {Promise<PixelBuffer>}
+ * @returns {Promise<{ output: PixelBuffer, epUsed: string }>}
  */
 async function runTile(core, message, input) {
   core.clearIdle()
 
   try {
-    const { value } = await core.run({
+    const { value, epUsed } = await core.run({
       modelPath: message.modelPath,
       models: [message.modelPath],
       execute: (sessions) => {
@@ -327,9 +327,14 @@ async function runTile(core, message, input) {
     })
     const output = /** @type {PixelBuffer} */ (value)
 
-    if (message.scale === MODEL_SCALE) return output
+    if (message.scale === MODEL_SCALE) {
+      return { output, epUsed }
+    }
 
-    return resizeBuffer(output, input.width * message.scale, input.height * message.scale)
+    return {
+      output: await resizeBuffer(output, input.width * message.scale, input.height * message.scale),
+      epUsed,
+    }
   } finally {
     core.armIdle(message.idleMs)
   }
@@ -344,7 +349,7 @@ async function describeModel(core, request) {
   core.clearIdle()
 
   try {
-    const { value } = await core.run({
+    const { value, epUsed } = await core.run({
       modelPath: request.modelPath,
       models: [request.modelPath],
       execute: async (sessions) => {
@@ -360,7 +365,13 @@ async function describeModel(core, request) {
     const size = /** @type {{ width: number, height: number }} */ (value)
 
     return {
-      result: { type: 'describe', id: request.id, width: size.width, height: size.height },
+      result: {
+        type: 'describe',
+        id: request.id,
+        width: size.width,
+        height: size.height,
+        epUsed,
+      },
     }
   } finally {
     core.armIdle(request.idleMs)
@@ -379,7 +390,7 @@ export async function handle(core, message) {
 
   const request = /** @type {UpscaleRequest} */ (message)
   const input = preprocess(request)
-  const output = await runTile(core, request, input)
+  const { output, epUsed } = await runTile(core, request, input)
   const data = /** @type {ArrayBuffer} */ (output.data.buffer)
 
   return {
@@ -390,6 +401,7 @@ export async function handle(core, message) {
       height: output.height,
       channels: output.channels,
       data,
+      epUsed,
     },
     transfer: [data],
   }

@@ -140,7 +140,7 @@ async function runCrop(core, request, tool) {
   const mean = signed ? 0.5 : 0
   const scale = signed ? 2 : 1
 
-  const { value } = await core.run({
+  const { value, epUsed } = await core.run({
     modelPath: request.modelPath,
     models: [request.modelPath],
     execute: async (sessions) => {
@@ -200,6 +200,7 @@ async function runCrop(core, request, tool) {
         channels: 2,
         dtype: 'u8',
         data: buffer,
+        epUsed,
       },
       transfer: [buffer],
     }
@@ -217,6 +218,7 @@ async function runCrop(core, request, tool) {
       channels: 3,
       dtype: 'u8',
       data: buffer,
+      epUsed,
     },
     transfer: [buffer],
   }
@@ -363,7 +365,7 @@ async function detectFaces(core, request) {
   const height = request.height
   const size = request.size ?? 640
 
-  const { value } = await core.run({
+  const { value, epUsed } = await core.run({
     modelPath: request.modelPath,
     models: [request.modelPath],
     execute: async (sessions) => {
@@ -430,6 +432,7 @@ async function detectFaces(core, request) {
       channels: 1,
       dtype: 'f32',
       data: buffer,
+      epUsed,
     },
     transfer: [buffer],
   }

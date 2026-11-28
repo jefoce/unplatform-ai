@@ -186,7 +186,7 @@ async function inferDepth(core, request) {
     std,
   })
 
-  const { value } = await core.run({
+  const { value, epUsed } = await core.run({
     modelPath: request.modelPath,
     models: [request.modelPath],
     execute: async (sessions) => {
@@ -227,6 +227,7 @@ async function inferDepth(core, request) {
       channels: 1,
       dtype: 'f32',
       data,
+      epUsed,
     },
     transfer: [data],
   }

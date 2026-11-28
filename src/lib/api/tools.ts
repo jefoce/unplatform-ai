@@ -14,6 +14,7 @@ import type {
   CleanUpPreviewResponse,
 } from '@/core/tools/clean-up-preview'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { readEngineDevice } from '@/lib/engine-device'
 import { apiDelete, apiPost, apiRequest, fetcher } from '@/lib/fetcher'
 
 import { CLEAN_UP_ENGINES_KEY, toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
@@ -23,7 +24,14 @@ export const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
 const CLEAN_UP_PREVIEW_ROUTE = '/api/tools/clean-up/preview'
 
 export function createTool(body: ToolCreateBody): Promise<ToolRecord> {
-  return apiPost<ToolRecord>(TOOLS_KEY, body)
+  const setting = readEngineDevice()
+  let request = body
+
+  if (setting.device !== 'auto') {
+    request = { ...body, engineDevice: setting }
+  }
+
+  return apiPost<ToolRecord>(TOOLS_KEY, request)
 }
 
 export function listTools(): Promise<ToolRecord[]> {

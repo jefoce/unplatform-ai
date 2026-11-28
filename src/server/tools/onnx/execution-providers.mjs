@@ -58,14 +58,42 @@ function providerList(setting) {
 }
 
 /**
+ * Manual device serialized by the server before it forks the worker.
+ * @returns {EngineDeviceSetting | null}
+ */
+function processDeviceOverride() {
+  const raw = process.env.UNPLATFORM_ENGINE_DEVICE
+
+  if (!raw) {
+    return null
+  }
+
+  try {
+    const value = JSON.parse(raw)
+
+    if (!value || typeof value.device !== 'string' || value.device === 'auto') {
+      return null
+    }
+
+    const deviceId = typeof value.deviceId === 'number' ? value.deviceId : undefined
+
+    return { device: /** @type {EngineDevice} */ (value.device), deviceId }
+  } catch {
+    return null
+  }
+}
+
+/**
  * Execution providers for one model. A manual device overrides the table.
  * @param {string} modelPath
  * @param {EngineDeviceSetting} [override]
  * @returns {(string | ProviderConfig)[]}
  */
 export function executionProvidersFor(modelPath, override) {
-  if (override && override.device !== 'auto') {
-    return providerList({ provider: override.device, deviceId: override.deviceId })
+  const setting = override ?? processDeviceOverride()
+
+  if (setting && setting.device !== 'auto') {
+    return providerList({ provider: setting.device, deviceId: setting.deviceId })
   }
 
   return providerList(autoProvider(modelPath))

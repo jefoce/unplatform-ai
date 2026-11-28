@@ -31,8 +31,10 @@ function version(params: {
   width?: number
   height?: number
   durationSec?: number
+  epUsed?: string
 }): EditVersion {
   const { id, parentId, label, status = 'completed', width = 64, height = 64, durationSec } = params
+  const { epUsed } = params
 
   return {
     id,
@@ -46,6 +48,7 @@ function version(params: {
     createdAt: '2026-01-01T00:00:00.000Z',
     status,
     durationSec,
+    epUsed,
   }
 }
 
@@ -61,6 +64,7 @@ const STACK: EditStack = {
       width: 1360,
       height: 768,
       durationSec: 5,
+      epUsed: 'coreml',
     }),
     version({ id: THIRD_ID, parentId: SECOND_ID, label: 'Remove background' }),
     version({ id: FOURTH_ID, parentId: THIRD_ID, label: 'Mask edit' }),
@@ -241,7 +245,7 @@ describe('edit version row preview', () => {
     const label = await screen.findByText('V2 · Upscale 4x')
     const meta = label.closest('[data-edit-version]')?.querySelector('[data-version-size]')
 
-    expect(meta?.textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('1360×768 · 5 s')
+    expect(meta?.textContent?.replaceAll(/\s+/g, ' ').trim()).toBe('1360×768 · 5 s · CoreML')
   })
 
   it('previews a version on hover without selecting it', async () => {

@@ -295,6 +295,7 @@ export function createInferClient(params: ClientParams): InferClient {
       channels: parsed.data.channels,
       dtype: parsed.data.dtype,
       data: parsed.data.data,
+      epUsed: parsed.data.epUsed,
     }
   }
 

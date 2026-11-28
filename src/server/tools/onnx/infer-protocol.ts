@@ -12,6 +12,7 @@ export const InferResultSchema = z.object({
   channels: z.number().int().positive(),
   dtype: z.enum(INFER_DTYPES),
   data: z.instanceof(ArrayBuffer),
+  epUsed: z.string().optional(),
 })
 
 export const RawReplySchema = z
@@ -45,6 +46,7 @@ export interface InferOutput {
   channels: number
   dtype: InferDtype
   data: ArrayBuffer
+  epUsed?: string
 }
 
 export interface InferRequest {

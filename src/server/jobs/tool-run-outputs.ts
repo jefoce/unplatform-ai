@@ -158,6 +158,7 @@ function storeUploadOutput(output: RunOutput): ToolOutput[] {
       height: output.height,
       durationSec: output.durationSec,
       hasAlpha: output.hasAlpha,
+      epUsed: output.epUsed,
     },
   ]
 }
@@ -224,6 +225,7 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
     hasAlpha: output.hasAlpha ?? source.hasAlpha,
     durationSec,
     masks,
+    epUsed: output.epUsed,
     label: output.label ?? toolLabelForRole(record.role),
     createdAt: new Date().toISOString(),
     status: 'completed',
@@ -238,5 +240,16 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
 
   await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
 
-  return [{ index: 0, kind: output.kind, file, role: 'primary', width, height, durationSec }]
+  return [
+    {
+      index: 0,
+      kind: output.kind,
+      file,
+      role: 'primary',
+      width,
+      height,
+      durationSec,
+      epUsed: output.epUsed,
+    },
+  ]
 }

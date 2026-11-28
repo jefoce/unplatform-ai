@@ -6,8 +6,8 @@ import type { KeyboardEvent } from 'react'
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
-import { formatSecondsShort } from '@/lib/format'
 
+import { EditStripMeta } from './EditStripMeta'
 import { EditStripThumb } from './EditStripThumb'
 
 interface EditStripOpenButtonProps {
@@ -25,19 +25,6 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
   const isCompleted = version.status === 'completed'
   const isFailed = version.status === 'failed'
   const dotClass = isFailed ? 'bg-danger' : 'bg-fg-3'
-  let sizeText = ''
-
-  if (version.width > 0 && version.height > 0) {
-    sizeText = `${version.width}×${version.height}`
-  }
-
-  let durationText = ''
-
-  if (!isNil(version.durationSec)) {
-    durationText = `${formatSecondsShort(version.durationSec).slice(0, -1)} s`
-  }
-
-  const separator = sizeText === '' ? '' : ' · '
 
   const handleOpen = () => {
     if (!isCompleted) {
@@ -87,15 +74,7 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
             <span className="shrink-0 text-xxs text-fg-3">from V{row.fromNumber}</span>
           )}
         </span>
-        <span data-version-size className="block truncate text-xxs text-fg-3 tabular-nums">
-          {sizeText}
-          {!isNil(version.durationSec) && (
-            <span data-version-duration>
-              {separator}
-              {durationText}
-            </span>
-          )}
-        </span>
+        <EditStripMeta version={version} />
       </span>
     </button>
   )

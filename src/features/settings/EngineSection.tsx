@@ -6,9 +6,8 @@ import useSWR from 'swr'
 
 import type { EngineDeviceSetting } from '@/core/settings/engine-device'
 import { fetchSystemCapabilities } from '@/lib/api/system'
+import { readEngineDevice, writeEngineDevice } from '@/lib/engine-device'
 import { OptionPopover } from '@/ui/OptionPopover'
-
-import { readEngineDevice, writeEngineDevice } from './engine-device-store'
 
 const CAPABILITIES_KEY = 'system-capabilities'
 

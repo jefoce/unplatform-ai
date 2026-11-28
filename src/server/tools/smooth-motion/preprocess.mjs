@@ -182,7 +182,7 @@ async function inferRife(core, request) {
   const padWidth = padTo(width, multiple)
   const padHeight = padTo(height, multiple)
 
-  const { value } = await core.run({
+  const { value, epUsed } = await core.run({
     modelPath,
     models: [modelPath],
     execute: async (sessions) => {
@@ -203,6 +203,7 @@ async function inferRife(core, request) {
     result: {
       type: 'result',
       id: request.id,
+      epUsed,
       width,
       height,
       channels: 3,

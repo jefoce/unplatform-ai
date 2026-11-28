@@ -1,12 +1,14 @@
+import { z } from 'zod'
+
 export const ENGINE_DEVICES = ['auto', 'cpu', 'coreml', 'dml', 'cuda'] as const
 
-type EngineDevice = (typeof ENGINE_DEVICES)[number]
+export const EngineDeviceSettingSchema = z.object({
+  device: z.enum(ENGINE_DEVICES),
+  deviceId: z.number().int().min(0).optional(),
+})
 
 /**
  * Device choice for the built-in engines.
  * `deviceId` selects one GPU on a multi-device host.
  */
-export interface EngineDeviceSetting {
-  device: EngineDevice
-  deviceId?: number
-}
+export type EngineDeviceSetting = z.infer<typeof EngineDeviceSettingSchema>

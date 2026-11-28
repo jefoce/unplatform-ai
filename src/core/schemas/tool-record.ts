@@ -50,6 +50,7 @@ const ToolOutputSchema = z
     durationSec: z.number().optional(),
     fps: z.number().optional(),
     hasAlpha: z.boolean().optional(),
+    epUsed: z.string().optional(),
   })
   .loose()
 

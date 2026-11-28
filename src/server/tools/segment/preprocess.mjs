@@ -99,7 +99,7 @@ async function inferEncode(message, modelState) {
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
  */
 async function runEncode(core, message) {
-  const { value } = await core.run({
+  const { value, epUsed } = await core.run({
     modelPath: message.encoderPath,
     models: [message.encoderPath, message.decoderPath],
     execute: (sessions) => {
@@ -117,7 +117,7 @@ async function runEncode(core, message) {
   core.armIdle(message.idleMs)
 
   return {
-    result: { type: 'encoded', id: message.id, maps },
+    result: { type: 'encoded', id: message.id, maps, epUsed },
     transfer: maps.map((map) => {
       return map.data
     }),
@@ -247,8 +247,10 @@ async function runDecode(core, message) {
 
   core.armIdle(message.idleMs)
 
+  const epUsed = decoder.epUsed ?? encoder.epUsed
+
   return {
-    result: { type: 'mask', id: message.id, ...mask },
+    result: { type: 'mask', id: message.id, ...mask, epUsed },
     transfer: [mask.data],
   }
 }

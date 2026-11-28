@@ -104,6 +104,7 @@ export async function runRemoveBackgroundTool(
         hasAlpha: true,
         masks: [mask],
         label: TOOL_CATALOG.remove_background.label,
+        epUsed: result.epUsed,
       },
     ]
   } catch (error) {

@@ -13,4 +13,5 @@ export interface ToolOutput {
   hasAlpha?: boolean
   durationSec?: number
   masks?: string[]
+  epUsed?: string
 }
