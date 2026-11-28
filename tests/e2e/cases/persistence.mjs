@@ -116,6 +116,15 @@ async function draftsPersistAndReuse(context) {
     'the draft reference',
   )
 
+  // Uploads dedupe by content, so match the restored tile by id, not by file name.
+  const referenceId = await driver.evaluate(
+    `document.querySelector('[data-image-references] [data-reference-id]')?.getAttribute('data-reference-id') ?? null`,
+  )
+
+  if (referenceId === null) {
+    throw new Error('The draft reference has no id')
+  }
+
   await driver.reload()
   await driver.waitFor(
     `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
@@ -138,7 +147,7 @@ async function draftsPersistAndReuse(context) {
     'the persisted image prompt',
   )
   await driver.waitFor(
-    `window.__e2e.exists('[data-image-references] [aria-label="Remove persist-ref.png"]')`,
+    `window.__e2e.exists('[data-image-references] [data-reference-id=${JSON.stringify(referenceId)}]')`,
     30_000,
     'the restored image reference',
   )
