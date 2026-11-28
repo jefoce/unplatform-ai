@@ -144,6 +144,14 @@ async function appendVersion(params) {
   throw new Error(`The warm up ${role} run timed out`)
 }
 
+async function waitForLabel(driver, label) {
+  await driver.waitFor(
+    `document.querySelector('[aria-label=' + ${JSON.stringify(JSON.stringify(label))} + ']') !== null`,
+    WAIT_MS,
+    `the ${label} control`,
+  )
+}
+
 async function assertVersionChip(driver, panel, number) {
   const chip = `${panel} [data-tool-bar-input] [aria-label^="Version "]`
 
@@ -292,6 +300,7 @@ async function imageBarCase(context) {
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, 'tool-bar-image.png')
     await driver.clickLabel('tool-bar-image.png')
     await assertInputTitle(driver, 'tool-bar-image.png')
     await assertInputThumb(driver)
@@ -299,6 +308,7 @@ async function imageBarCase(context) {
     await driver.clickText('Replace')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await assertInputTitle(driver, record.preset.title)
     await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
@@ -365,6 +375,7 @@ async function videoBarCase(context) {
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Video generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await assertInputTitle(driver, record.preset.title)
     await assertVersionChip(driver, '[data-video-tool-mode]', 2)
