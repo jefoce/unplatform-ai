@@ -12,7 +12,7 @@ import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
-import { resolveToolSource } from '../source'
+import { resolveToolSource, type SourceImage } from '../source'
 import { resolveDepth } from './depth'
 import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
@@ -44,6 +44,8 @@ interface DepthSetup {
 
 interface RunBlurParams {
   request: BlurBackgroundRequest
+  source: SourceImage
+  tempId: string
   signal?: AbortSignal
 }
 
@@ -148,14 +150,7 @@ async function createDepth(): Promise<DepthSetup> {
 }
 
 export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutput> {
-  const { request, signal } = params
-
-  const source = await resolveToolSource({
-    record: { source: { recordKind: 'image', recordId: request.recordId } },
-    fromVersionId: request.fromVersionId ?? null,
-    kind: 'image',
-    action: TOOL_CATALOG.blur_background.verb,
-  })
+  const { request, source, tempId, signal } = params
 
   const image = await readSource(source.file)
   const depthSetup = await createDepth()
@@ -192,7 +187,7 @@ export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutp
   signal?.throwIfAborted()
 
   const file = await writeRunTempFile({
-    recordId: source.recordId,
+    recordId: tempId,
     ext: encoded.ext,
     data: encoded.data,
   })

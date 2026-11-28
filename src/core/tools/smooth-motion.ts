@@ -7,7 +7,5 @@ export const SmoothMotionModeSchema = z.enum(SMOOTH_MOTION_MODES)
 export type SmoothMotionMode = (typeof SMOOTH_MOTION_MODES)[number]
 
 export interface SmoothMotionRequest {
-  recordId: string
-  fromVersionId?: string
   mode: SmoothMotionMode
 }

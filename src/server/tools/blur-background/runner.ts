@@ -3,12 +3,14 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { isRecordSource } from '@/core/schemas/tool-record'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { BlurBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId } from '../common'
+import { toolRunId } from '../common'
+import { resolveToolSource } from '../source'
 import { runBlurBackground } from './run'
 
 export interface RunBlurBackgroundToolParams {
@@ -29,7 +31,7 @@ export async function runBlurBackgroundTool(
     throw new HttpError(404, 'Tool not found')
   }
 
-  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
+  if (isRecordSource(record.source) && record.source.recordKind !== 'image') {
     throw new HttpError(400, 'Blur background works on images only')
   }
 
@@ -37,13 +39,17 @@ export async function runBlurBackgroundTool(
 
   signal?.throwIfAborted()
 
+  const source = await resolveToolSource({
+    record,
+    fromVersionId: record.fromVersionId ?? null,
+    kind: 'image',
+    action: TOOL_CATALOG.blur_background.verb,
+  })
+
   const output = await runBlurBackground({
-    request: {
-      recordId: recordSourceId(record),
-      fromVersionId: record.fromVersionId ?? undefined,
-      strength: inputs.strength,
-      focus: inputs.focus,
-    },
+    request: { strength: inputs.strength, focus: inputs.focus },
+    source,
+    tempId: toolRunId(record),
     signal,
   })
 

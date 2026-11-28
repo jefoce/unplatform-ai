@@ -6,7 +6,6 @@ import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { toolErrorBody } from '@/core/tools/tool-errors'
 import { TOOL_MODEL_MISSING_ERROR, type ToolMissingModel } from '@/core/tools/tool-types'
 
-import { HttpError } from '../errors'
 import { errorResponse, jsonResponse } from '../http'
 import { updateTool } from '../repos/tools'
 
@@ -24,14 +23,15 @@ export function toolErrorResponse(error: unknown): Response {
 }
 
 /**
- * Record id a tool reads its source from, rejecting upload sources.
+ * Id that namespaces the run temp files.
+ * The source record id, or the tool id for an upload source.
  */
-export function recordSourceId(record: ToolRecord): string {
-  if (!isRecordSource(record.source)) {
-    throw new HttpError(400, 'This tool works on history records only')
+export function toolRunId(record: ToolRecord): string {
+  if (isRecordSource(record.source)) {
+    return record.source.recordId
   }
 
-  return record.source.recordId
+  return record.id
 }
 
 /**

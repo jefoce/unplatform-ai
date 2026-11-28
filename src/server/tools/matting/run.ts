@@ -17,7 +17,7 @@ import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
-import { failModelMissing, recordSourceId } from '../common'
+import { failModelMissing, toolRunId } from '../common'
 import { resolveToolSource } from '../source'
 import { type MattingExecutor, removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
@@ -66,7 +66,7 @@ export async function runRemoveBackgroundTool(
     throw new HttpError(400, 'Tool is not a background remover')
   }
 
-  const recordId = recordSourceId(record)
+  const recordId = toolRunId(record)
   const inputs = RemoveBackgroundToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {

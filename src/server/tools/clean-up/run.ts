@@ -21,7 +21,7 @@ import { writeFileAtomic } from '../../fs/atomic-file'
 import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId } from '../common'
+import { toolRunId } from '../common'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
 import { resolveToolSource, rootVersion, type SourceImage } from '../source'
@@ -32,6 +32,7 @@ import { type CleanUpModelKind, createCleanUpExecutor } from './session'
 
 interface RunCleanUpParams {
   request: CleanUpRequest
+  source: SourceImage
   signal?: AbortSignal
 }
 
@@ -78,14 +79,7 @@ export async function builtinResult(params: BuiltinResultParams): Promise<CleanU
 }
 
 async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRun> {
-  const { request, signal } = params
-
-  const source = await resolveToolSource({
-    record: { source: { recordKind: 'image', recordId: request.recordId } },
-    fromVersionId: request.fromVersionId ?? null,
-    kind: 'image',
-    action: TOOL_CATALOG.clean_up.verb,
-  })
+  const { request, source, signal } = params
 
   const maskPng = decodeMaskDataUrl(request.mask)
   const mask = await readMaskRaw({ png: maskPng, width: source.width, height: source.height })
@@ -171,7 +165,7 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
     throw new HttpError(404, 'Tool not found')
   }
 
-  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
+  if (isRecordSource(record.source) && record.source.recordKind !== 'image') {
     throw new HttpError(400, 'Clean up works on images only')
   }
 
@@ -179,15 +173,18 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
 
   signal?.throwIfAborted()
 
-  const recordId = recordSourceId(record)
+  const recordId = toolRunId(record)
+
+  const source = await resolveToolSource({
+    record,
+    fromVersionId: record.fromVersionId ?? null,
+    kind: 'image',
+    action: TOOL_CATALOG.clean_up.verb,
+  })
 
   const { result } = await runCleanUp({
-    request: {
-      recordId,
-      fromVersionId: record.fromVersionId ?? undefined,
-      engine: inputs.engine,
-      mask: inputs.mask,
-    },
+    request: { engine: inputs.engine, mask: inputs.mask },
+    source,
     signal,
   })
 

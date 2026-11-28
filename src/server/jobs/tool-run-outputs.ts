@@ -10,7 +10,7 @@ import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { UpaiJob } from '@/core/protocol/upai'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 import type { ToolOutput as RunOutput } from '@/core/tools/tool-output'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
@@ -24,7 +24,7 @@ import {
 } from '../edits/edit-files'
 import { copyAtomic } from '../fs/export-files'
 import { STORAGE_TMP_DIR } from '../paths'
-import { recordSourceId } from '../tools/common'
+import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
 import { removeTempDir } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
@@ -144,6 +144,40 @@ export interface WriteRunOutputsParams {
 }
 
 /**
+ * Upload sources have no stack to append to. Keep the temp file so the
+ * new item builder can copy it as the result version.
+ */
+function storeUploadOutput(output: RunOutput): ToolOutput[] {
+  return [
+    {
+      index: 0,
+      kind: output.kind,
+      file: output.file,
+      role: 'primary',
+      width: output.width,
+      height: output.height,
+      durationSec: output.durationSec,
+      hasAlpha: output.hasAlpha,
+    },
+  ]
+}
+
+interface RunSourceParams {
+  record: ToolRecord
+  fromVersionId: string | null
+}
+
+async function runSource(params: RunSourceParams): Promise<SourceImage | SourceVideo> {
+  const { record, fromVersionId } = params
+
+  if (isVideoToolRole(record.role)) {
+    return resolveToolSource({ record, fromVersionId, kind: 'video' })
+  }
+
+  return resolveToolSource({ record, fromVersionId, kind: 'image' })
+}
+
+/**
  * Stores the temp files of one local run as one edit version under its lock.
  */
 export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolOutput[]> {
@@ -154,16 +188,12 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
     return []
   }
 
-  const recordId = recordSourceId(record)
-  const isVideo = isVideoToolRole(record.role)
-  const fromVersionId = record.fromVersionId ?? null
-  let source: SourceImage | SourceVideo
-
-  if (isVideo) {
-    source = await resolveToolSource({ record, fromVersionId, kind: 'video' })
-  } else {
-    source = await resolveToolSource({ record, fromVersionId, kind: 'image' })
+  if (!isRecordSource(record.source)) {
+    return storeUploadOutput(output)
   }
+
+  const recordId = toolRunId(record)
+  const source = await runSource({ record, fromVersionId: record.fromVersionId ?? null })
 
   const versionId = randomUUID()
   const dir = editRecordDir(recordId)

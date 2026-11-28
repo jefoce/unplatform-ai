@@ -19,7 +19,7 @@ import { HttpError } from '../../errors'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool, updateTool } from '../../repos/tools'
-import { failModelMissing, recordSourceId } from '../common'
+import { failModelMissing, toolRunId } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
 import { resolveToolSource } from '../source'
 import { executorTileSize } from '../upscale/engine'
@@ -176,7 +176,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     throw new HttpError(404, 'Tool not found')
   }
 
-  const recordId = recordSourceId(record)
+  const recordId = toolRunId(record)
   const plan = readPlan(record)
   const isMock = isVideoToolMockMode()
 

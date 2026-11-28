@@ -13,6 +13,7 @@ import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadGeneration } from '../../repos/generations'
+import { getUpload } from '../../repos/uploads'
 import { probeVideo } from './frames'
 
 export interface SourceVideo {
@@ -137,6 +138,31 @@ async function resolveCoverVersion(
 }
 
 /**
+ * Reads an uploaded video as the source, probed once for its media info.
+ */
+async function resolveUploadVideo(uploadId: string): Promise<SourceVideo> {
+  const upload = await getUpload(uploadId)
+
+  if (isNil(upload) || upload.kind !== 'video') {
+    throw new HttpError(404, 'Video upload not found')
+  }
+
+  const resolved = await resolveMediaRef(['uploads', upload.id])
+  const info = await probeVideo(resolved.absolutePath)
+
+  return {
+    recordId: '',
+    file: resolved.absolutePath,
+    ref: resolved.ref,
+    width: info.width,
+    height: info.height,
+    durationSec: info.durationSec,
+    hasAlpha: info.hasAlpha,
+    parentVersionId: null,
+  }
+}
+
+/**
  * Reads the selected version, then the stack cover, then the record output.
  * An unknown explicit version fails instead of falling back.
  */
@@ -144,7 +170,7 @@ export async function resolveSource(params: ResolveSourceParams): Promise<Source
   const { source, fromVersionId } = params
 
   if (!isRecordSource(source)) {
-    throw new HttpError(400, 'Video tools work on history videos only')
+    return resolveUploadVideo(source.uploadId)
   }
 
   if (source.recordKind !== 'video') {

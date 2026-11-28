@@ -12,16 +12,16 @@ import { toolLabelForRole } from '@/core/tools/tool-catalog'
 
 import { removeEditVersionFiles } from '../edits/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
+import { STORAGE_TMP_DIR } from '../paths'
 import { readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { withLock } from '../sync/lock'
 import { resolveToolSource, type SourceImage } from '../tools/source'
+import { removeTempDir } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
-import {
-  buildGeneration,
-  buildImage,
-  type NewItem,
-  type SourceVersionResult,
-} from './tool-item-build'
+import { type NewItem, originalVersion, type SourceVersionResult } from './tool-item-build'
+import { buildImage } from './tool-item-image'
+import { buildGeneration } from './tool-item-video'
+import { uploadVersions } from './tool-new-upload'
 import { downloadToolOutput } from './tool-output-download'
 
 interface SourceVersionParams {
@@ -67,6 +67,7 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
   }
 
   const sourceRecordId = record.source.recordId
+  const kind = record.source.recordKind
 
   return withLock(sourceRecordId, async () => {
     const stack = await readEditStack(sourceRecordId)
@@ -89,7 +90,12 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
 
     await removeVersion({ recordId: sourceRecordId, stack, version: result })
 
-    return { sourceRecordId, parent: parent ?? null, result }
+    return {
+      kind,
+      sourceRecordId,
+      parent: parent ?? null,
+      result,
+    }
   })
 }
 
@@ -105,33 +111,6 @@ function outputUrl(output: ToolOutput): string | null {
   }
 
   return output.file
-}
-
-interface OriginalVersionParams {
-  source: SourceImage | SourceVideo
-}
-
-function originalVersion(params: OriginalVersionParams): EditVersion {
-  const { source } = params
-  let durationSec: number | undefined
-
-  if ('durationSec' in source) {
-    durationSec = source.durationSec
-  }
-
-  return {
-    id: randomUUID(),
-    parentId: null,
-    toolId: 'original',
-    file: source.ref,
-    width: source.width,
-    height: source.height,
-    hasAlpha: source.hasAlpha,
-    durationSec,
-    label: 'Original',
-    createdAt: new Date().toISOString(),
-    status: 'completed',
-  }
 }
 
 interface RemoteVersionParams {
@@ -164,6 +143,7 @@ async function remoteVersion(params: RemoteVersionParams): Promise<SourceVersion
   const downloaded = await downloadToolOutput({ record, output })
 
   return {
+    kind: sourceKind,
     sourceRecordId,
     parent: originalVersion({ source }),
     resultPath: downloaded.file,
@@ -227,7 +207,7 @@ async function removeTemp(params: RemoveTempParams): Promise<void> {
  * Returns null when the run keeps appending to its source record.
  */
 export async function createToolItem(record: ToolRecord): Promise<NewItem | null> {
-  if (record.destination !== 'new-item' || !isRecordSource(record.source)) {
+  if (record.destination !== 'new-item') {
     return null
   }
 
@@ -237,7 +217,7 @@ export async function createToolItem(record: ToolRecord): Promise<NewItem | null
 
   const local = await sourceVersion({ record })
   const isRemote = isNil(local)
-  const versions = local ?? (await remoteVersions({ record }))
+  const versions = local ?? (await remoteVersions({ record })) ?? (await uploadVersions(record))
 
   if (isNil(versions)) {
     return null
@@ -245,7 +225,7 @@ export async function createToolItem(record: ToolRecord): Promise<NewItem | null
 
   let item: NewItem
 
-  if (record.source.recordKind === 'image') {
+  if (versions.kind === 'image') {
     item = await buildImage({ record, versions })
   } else {
     item = await buildGeneration({ record, versions })
@@ -253,6 +233,8 @@ export async function createToolItem(record: ToolRecord): Promise<NewItem | null
 
   if (isRemote) {
     await removeTemp({ file: versions.resultPath })
+  } else if (isNil(versions.sourceRecordId)) {
+    await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
   } else {
     await removeEditVersionFiles(versions.sourceRecordId, versions.result)
     await syncRecordEditSummary(versions.sourceRecordId)

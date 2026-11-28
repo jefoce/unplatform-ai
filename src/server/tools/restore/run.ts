@@ -12,8 +12,8 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 import { HttpError } from '../../errors'
 import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { loadTool, updateTool } from '../../repos/tools'
-import { recordSourceId } from '../common'
-import { resolveToolSource } from '../source'
+import { toolRunId } from '../common'
+import { resolveToolSource, type SourceImage } from '../source'
 import { isGrayImage } from './colorize'
 import { type RestoreEngineSet, restoreImage, type RestoreResult } from './engine'
 import { decodeRgba } from './image'
@@ -29,6 +29,7 @@ import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerato
 
 interface RunRestoreParams {
   request: RestoreRequest
+  source: SourceImage
   signal?: AbortSignal
 }
 
@@ -109,14 +110,7 @@ async function assertColorizable(sourceFile: string): Promise<void> {
  * A faces run with no face returns no bytes and reports the panel outcome.
  */
 async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
-  const { request, signal } = params
-
-  const source = await resolveToolSource({
-    record: { source: { recordKind: 'image', recordId: request.recordId } },
-    fromVersionId: request.fromVersionId ?? null,
-    kind: 'image',
-    action: TOOL_CATALOG.restore.verb,
-  })
+  const { request, source, signal } = params
 
   if (request.kind === 'colorize') {
     await assertColorizable(source.file)
@@ -156,21 +150,25 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     throw new HttpError(404, 'Tool not found')
   }
 
-  if (!isRecordSource(record.source) || record.source.recordKind !== 'image') {
+  if (isRecordSource(record.source) && record.source.recordKind !== 'image') {
     throw new HttpError(400, 'Restore works on images only')
   }
 
-  const recordId = recordSourceId(record)
+  const recordId = toolRunId(record)
   const inputs = RestoreToolInputSchema.parse(record.inputs)
 
   signal?.throwIfAborted()
 
+  const source = await resolveToolSource({
+    record,
+    fromVersionId: record.fromVersionId ?? null,
+    kind: 'image',
+    action: TOOL_CATALOG.restore.verb,
+  })
+
   const run = await runRestore({
-    request: {
-      recordId,
-      fromVersionId: record.fromVersionId ?? undefined,
-      kind: inputs.kind,
-    },
+    request: { kind: inputs.kind },
+    source,
     signal,
   })
 

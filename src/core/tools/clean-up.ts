@@ -17,8 +17,6 @@ export const CleanUpMaskSchema = z.string().min(1)
 export type CleanUpEngine = z.infer<typeof CleanUpEngineSchema>
 
 export interface CleanUpRequest {
-  recordId: string
-  fromVersionId?: string
   engine: CleanUpEngine
   mask: string
 }

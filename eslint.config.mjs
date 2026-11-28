@@ -80,6 +80,8 @@ const SAVE_WRITE_FILES = [
   'src/server/jobs/run-submit.ts',
   'src/server/jobs/submit-record.ts',
   'src/server/jobs/tool-item-build.ts',
+  'src/server/jobs/tool-item-image.ts',
+  'src/server/jobs/tool-item-video.ts',
 ]
 
 export default defineConfig([

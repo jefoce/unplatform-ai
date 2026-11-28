@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises'
+
 import sharp from 'sharp'
 
 import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
@@ -15,6 +17,7 @@ const IMAGE = await sharp({
 })
   .png()
   .toBuffer()
+const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -288,8 +291,7 @@ async function imageBarCase(context) {
   })
   await uploadFile({ server, name: 'tool-bar-image.png', type: 'image/png', bytes: IMAGE })
 
-  const before = await idsOf(server, '/api/images?limit=100')
-  let createdId = null
+  const createdIds = []
 
   try {
     await openApp(context)
@@ -314,6 +316,12 @@ async function imageBarCase(context) {
     await assertInputTitle(driver, 'tool-bar-image.png')
     await assertInputThumb(driver)
 
+    const beforeUpload = await idsOf(server, '/api/images?limit=100')
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    const uploadRun = await waitForVersionPair(server, '/api/images?limit=100', beforeUpload)
+    createdIds.push(uploadRun.created.id)
+
     await driver.clickText('Replace')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
@@ -326,15 +334,17 @@ async function imageBarCase(context) {
     await driver.clickText('Target 2x')
     await chooseOption(driver, '4x')
     await assertPrimaryText(driver, 'Upscale')
+
+    const before = await idsOf(server, '/api/images?limit=100')
     await clickVisible(driver, '[data-tool-bar-primary]')
 
     const result = await waitForVersionPair(server, '/api/images?limit=100', before)
-    createdId = result.created.id
+    createdIds.push(result.created.id)
 
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-image')}`)
   } finally {
-    if (createdId !== null) {
-      await server.api(`/api/images/${createdId}`, { method: 'DELETE' }).catch(() => null)
+    for (const id of createdIds) {
+      await server.api(`/api/images/${id}`, { method: 'DELETE' }).catch(() => null)
     }
 
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
@@ -355,9 +365,9 @@ async function videoBarCase(context) {
     inputs: { mode: '2x' },
     source: { recordKind: 'video', recordId: record.id },
   })
+  await uploadFile({ server, name: 'tool-bar-video.mp4', type: 'video/mp4', bytes: VIDEO })
 
-  const before = await idsOf(server, '/api/generations?limit=100')
-  let createdId = null
+  const createdIds = []
 
   try {
     await openApp(context)
@@ -383,6 +393,20 @@ async function videoBarCase(context) {
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, 'tool-bar-video.mp4')
+    await driver.clickLabel('tool-bar-video.mp4')
+    await assertInputTitle(driver, 'tool-bar-video.mp4')
+    await assertInputThumb(driver)
+
+    const beforeUpload = await idsOf(server, '/api/generations?limit=100')
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
+
+    const uploadRun = await waitForVersionPair(server, '/api/generations?limit=100', beforeUpload)
+    createdIds.push(uploadRun.created.id)
+
+    await driver.clickText('Replace')
+    await waitPicker(driver)
     await pickerTab(driver, 'Video generations')
     await waitForLabel(driver, `Use ${record.preset.title} generation`)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
@@ -390,15 +414,16 @@ async function videoBarCase(context) {
     await assertVersionChip(driver, '[data-video-tool-mode]', 2)
     await assertInputThumb(driver)
 
+    const before = await idsOf(server, '/api/generations?limit=100')
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
 
     const result = await waitForVersionPair(server, '/api/generations?limit=100', before)
-    createdId = result.created.id
+    createdIds.push(result.created.id)
 
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-video')}`)
   } finally {
-    if (createdId !== null) {
-      await server.api(`/api/generations/${createdId}`, { method: 'DELETE' }).catch(() => null)
+    for (const id of createdIds) {
+      await server.api(`/api/generations/${id}`, { method: 'DELETE' }).catch(() => null)
     }
 
     await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)

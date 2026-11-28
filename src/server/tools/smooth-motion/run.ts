@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { isRecordSource, type ToolRecordSource } from '@/core/schemas/tool-record'
+import { isRecordSource } from '@/core/schemas/tool-record'
 import type { SmoothMotionRequest } from '@/core/tools/smooth-motion'
 import { smoothModeOptions, smoothModeRules } from '@/core/tools/smooth-motion-rules'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
@@ -17,7 +17,7 @@ import { HttpError } from '../../errors'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId } from '../common'
+import { toolRunId } from '../common'
 import {
   encodeFrames,
   extractFrames,
@@ -25,7 +25,7 @@ import {
   removeTempDir,
   videoContainerFor,
 } from '../video/frames'
-import { resolveSource } from '../video/source'
+import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'
 import { createRifeEngine, type RifeEngine } from './session'
@@ -33,6 +33,8 @@ import { smoothFrames } from './smooth-frames'
 
 interface RunSmoothMotionParams {
   request: SmoothMotionRequest
+  source: SourceVideo
+  tempId: string
   signal: AbortSignal
 }
 
@@ -48,13 +50,7 @@ async function engineFor(): Promise<RifeEngine> {
  * Runs one Smooth motion mode and appends the video as a new version.
  */
 async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutput> {
-  const { request, signal } = params
-  const record: ToolRecordSource = { recordKind: 'video', recordId: request.recordId }
-
-  const source = await resolveSource({
-    source: record,
-    fromVersionId: request.fromVersionId ?? null,
-  })
+  const { request, source, tempId, signal } = params
 
   const info = await probeVideo(source.file)
 
@@ -105,7 +101,7 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
       shouldKeepAudio: rules.isAudioKept,
     })
 
-    const file = await copyRunTempFile({ recordId: source.recordId, source: tempOut })
+    const file = await copyRunTempFile({ recordId: tempId, source: tempOut })
 
     return {
       file,
@@ -139,19 +135,21 @@ export async function runSmoothMotionTool(
     throw new HttpError(404, 'Tool not found')
   }
 
-  if (!isRecordSource(record.source) || record.source.recordKind !== 'video') {
+  if (isRecordSource(record.source) && record.source.recordKind !== 'video') {
     throw new HttpError(400, 'Smooth motion works on videos only')
   }
 
-  const recordId = recordSourceId(record)
   const inputs = SmoothMotionToolInputSchema.parse(record.inputs)
 
+  const source = await resolveSource({
+    source: record.source,
+    fromVersionId: record.fromVersionId ?? null,
+  })
+
   const output = await runSmoothMotion({
-    request: {
-      recordId,
-      fromVersionId: record.fromVersionId ?? undefined,
-      mode: inputs.mode,
-    },
+    request: { mode: inputs.mode },
+    source,
+    tempId: toolRunId(record),
     signal,
   })
 

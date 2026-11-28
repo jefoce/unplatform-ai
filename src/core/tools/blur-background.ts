@@ -10,8 +10,6 @@ export const BlurStrengthSchema = z.number().min(0).max(100)
 export const BlurFocusSchema = z.number().min(0).max(100)
 
 export interface BlurBackgroundRequest {
-  recordId: string
-  fromVersionId?: string
   strength: number
   focus?: number
 }

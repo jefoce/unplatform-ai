@@ -49,6 +49,7 @@ const ToolOutputSchema = z
     height: z.number().optional(),
     durationSec: z.number().optional(),
     fps: z.number().optional(),
+    hasAlpha: z.boolean().optional(),
   })
   .loose()
 

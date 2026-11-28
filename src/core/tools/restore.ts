@@ -17,7 +17,5 @@ export const RESTORE_MODEL_IDS = {
 } as const satisfies Record<RestoreKind, readonly string[]>
 
 export interface RestoreRequest {
-  recordId: string
-  fromVersionId?: string
   kind: RestoreKind
 }

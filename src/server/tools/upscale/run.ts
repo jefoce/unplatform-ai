@@ -12,7 +12,7 @@ import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
-import { failModelMissing, recordSourceId } from '../common'
+import { failModelMissing, toolRunId } from '../common'
 import { resolveToolSource } from '../source'
 import { executorTileSize, type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
@@ -56,7 +56,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     throw new HttpError(400, 'Tool is not an upscaler')
   }
 
-  const recordId = recordSourceId(record)
+  const recordId = toolRunId(record)
   const inputs = UpscaleToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {

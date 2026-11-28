@@ -13,7 +13,7 @@ import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
 import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { loadTool } from '../../repos/tools'
-import { recordSourceId } from '../common'
+import { toolRunId } from '../common'
 import { resolveToolSource } from '../source'
 import { applyMaskOps, composeRgba, encodeMaskPng, encodePng, readRgb, resizeMask } from './image'
 
@@ -60,7 +60,7 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
     throw new HttpError(400, 'Tool is not a mask apply job')
   }
 
-  const recordId = recordSourceId(record)
+  const recordId = toolRunId(record)
   const inputs = MaskApplyToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
