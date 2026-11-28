@@ -84,9 +84,11 @@ export function JobsButton() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <JobsTrigger count={entries.length} hasActive={hasActive} />
-      </PopoverTrigger>
+      <div className="flex h-10 items-center">
+        <PopoverTrigger asChild>
+          <JobsTrigger count={entries.length} hasActive={hasActive} />
+        </PopoverTrigger>
+      </div>
       <PopoverContent align="end" className="w-80">
         <JobsPopover entries={entries} onOpen={openJob} onCancel={handleCancel} />
       </PopoverContent>
