@@ -201,7 +201,7 @@ async function checkerEverywhere(context) {
     'the loaded viewer image',
   )
 
-  const viewerImage = '[role="dialog"] img:not([aria-hidden="true"]):not([src*="/api/thumbs"])'
+  const viewerImage = '[role="dialog"] [data-zoom-content] img:not([aria-hidden="true"])'
   await assertChecker(driver, 'viewer', await rectOf(driver, viewerImage))
 
   const thumb = '[data-version-thumb] [data-alpha-checker]'
