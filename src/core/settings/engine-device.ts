@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const ENGINE_DEVICES = ['auto', 'cpu', 'coreml', 'dml', 'cuda'] as const
+const ENGINE_DEVICES = ['auto', 'cpu', 'coreml', 'dml', 'cuda'] as const
 
 export const EngineDeviceSettingSchema = z.object({
   device: z.enum(ENGINE_DEVICES),

@@ -12,8 +12,8 @@ import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-proc
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { EngineReplyError } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
-import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
 import type { RunMaskParams } from './run-params'
+import type { MattingExecutor, MattingMask, MattingModelInfo } from './types'
 
 const MetaReplySchema = z.object({
   type: z.literal('meta'),

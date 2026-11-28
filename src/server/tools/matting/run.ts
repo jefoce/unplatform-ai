@@ -19,9 +19,10 @@ import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
 import { failModelMissing, toolRunId } from '../common'
 import { resolveToolSource } from '../source'
-import { type MattingExecutor, removeBackgroundImage } from './engine'
+import { removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
 import { createMattingSessionExecutor, ModelMissingError } from './session'
+import type { MattingExecutor } from './types'
 
 export interface RunRemoveBackgroundParams {
   id: string

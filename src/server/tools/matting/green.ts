@@ -10,8 +10,8 @@ import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import sharp, { sharpQueue } from '../../media/sharp'
-import type { MattingMask, MattingModelInfo } from './engine'
 import type { ContentRect } from './letterbox'
+import type { MattingMask, MattingModelInfo } from './types'
 
 interface MaskResizeParams {
   mask: Float32Array
@@ -37,7 +37,7 @@ export interface GreenFrameParams {
   edge: ToolEdgeMode
 }
 
-export function assertMaskSize(mask: MattingMask, model: PixelSize): void {
+function assertMaskSize(mask: MattingMask, model: PixelSize): void {
   const isSizeMatch = mask.width === model.width && mask.height === model.height
   const isDataMatch = mask.data.length === mask.width * mask.height
 

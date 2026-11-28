@@ -5,11 +5,8 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import {
-  type MattingExecutor,
-  type MattingMask,
-  removeBackgroundImage,
-} from '@/server/tools/matting/engine'
+import { removeBackgroundImage } from '@/server/tools/matting/engine'
+import type { MattingExecutor, MattingMask } from '@/server/tools/matting/types'
 
 const ROOT = path.join(os.tmpdir(), `matting-compose-${process.pid}-${Date.now()}`)
 const FIXTURES = path.join(process.cwd(), 'tests', 'fixtures', 'matting')

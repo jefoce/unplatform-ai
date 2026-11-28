@@ -14,12 +14,12 @@ import {
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
-import { type MattingExecutor } from '../matting/engine'
 import { isMattingMockMode, mockMattingExecutor } from '../matting/mock'
 import {
   createMattingSessionExecutor,
   ModelMissingError as MattingModelMissingError,
 } from '../matting/session'
+import type { MattingExecutor } from '../matting/types'
 import { type TileExecutor } from '../upscale/engine'
 import { isUpscaleMockMode, mockExecutor } from '../upscale/mock'
 import {

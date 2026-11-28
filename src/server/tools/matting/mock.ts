@@ -7,7 +7,7 @@ import { DEFAULT_MATTING_FIT, DEFAULT_MATTING_KERNEL } from '@/core/models/model
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import { isDemoMode } from '../../config/mock-mode'
-import type { MattingExecutor, MattingMask, MattingModelInfo } from './engine'
+import type { MattingExecutor, MattingMask, MattingModelInfo } from './types'
 
 /**
  * Tests and e2e run without the model pack, the runtime or the network.

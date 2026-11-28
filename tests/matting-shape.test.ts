@@ -7,8 +7,9 @@ import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
-import { type MattingExecutor, removeBackgroundImage } from '@/server/tools/matting/engine'
+import { removeBackgroundImage } from '@/server/tools/matting/engine'
 import { contentRect } from '@/server/tools/matting/letterbox'
+import type { MattingExecutor } from '@/server/tools/matting/types'
 
 interface SourceParams {
   width: number
