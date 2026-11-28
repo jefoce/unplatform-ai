@@ -6,7 +6,6 @@ import { isNonEmptyString } from '@/core/guards'
 import { R2_NAMES, SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import type { SecretKeyStatus, SecretSource, SecretStatus } from '@/core/types'
 
-import { isDemoMode } from '../config/mock-mode'
 import { HttpError } from '../errors'
 import { globalState } from '../global-state'
 import { withLock } from '../sync/lock'
@@ -67,12 +66,6 @@ export function reloadSecrets(): Promise<void> {
 async function load(): Promise<void> {
   state.loadError = null
 
-  if (isDemoMode()) {
-    loadDemoSecrets()
-
-    return
-  }
-
   try {
     const { backend, stored } = await readStored(state.backend ?? (await pickBackend()))
 
@@ -107,19 +100,6 @@ async function load(): Promise<void> {
     for (const listener of state.listeners) {
       listener()
     }
-  }
-}
-
-/**
- * Demo mode clears values without touching a backend.
- */
-function loadDemoSecrets(): void {
-  state.values.clear()
-  state.backend = null
-  state.loaded = true
-
-  for (const listener of state.listeners) {
-    listener()
   }
 }
 
