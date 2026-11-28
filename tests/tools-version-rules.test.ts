@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -5,8 +6,11 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type * as ToolsRoute from '@/app/api/tools/route'
+import { TOOL_ENCODER_LIMIT_REASON } from '@/core/edits/tool-availability'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import { saveEditStack } from '@/server/repos/edit-stacks'
 
-import { createThreeVersionStack } from './helpers/edit-version-fixtures'
+import { createCard, createThreeVersionStack } from './helpers/edit-version-fixtures'
 
 const ROOT = path.join(os.tmpdir(), `tools-version-rules-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -45,6 +49,35 @@ function upscaleBody(recordId: string, fromVersionId: string): unknown {
   }
 }
 
+function versionOf(side: number): EditVersion {
+  const id = randomUUID()
+
+  return {
+    id,
+    parentId: null,
+    toolId: 'original',
+    file: `edits/record/${id}.png`,
+    width: side,
+    height: 100,
+    hasAlpha: false,
+    label: 'Original',
+    createdAt: new Date().toISOString(),
+    status: 'completed',
+  }
+}
+
+async function saveSingleVersionStack(
+  side: number,
+): Promise<{ recordId: string; versionId: string }> {
+  const card = await createCard({ root: ROOT, width: 10, height: 10 })
+  const version = versionOf(side)
+  const stack: EditStack = { recordId: card.recordId, coverId: version.id, versions: [version] }
+
+  await saveEditStack(stack)
+
+  return { recordId: card.recordId, versionId: version.id }
+}
+
 beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
   listRoute = await import('@/app/api/tools/route')
@@ -56,17 +89,16 @@ afterAll(async () => {
 })
 
 describe('tool version rules', () => {
-  it('refuses upscale on a version that is already upscaled', async () => {
+  it('allows upscale on a version that is already upscaled', async () => {
     const stack = await createThreeVersionStack(ROOT)
     const body = upscaleBody(stack.card.recordId, stack.upscaled.id)
 
     const response = await listRoute.POST(request('http://127.0.0.1:3000/api/tools', body))
 
-    expect(response.status).toBe(409)
-    expect((await response.json()).error).toBe('Already at 4x')
+    expect(response.status).toBe(201)
   })
 
-  it('refuses blur on a version whose background is removed', async () => {
+  it('allows blur on a version whose background is removed', async () => {
     const stack = await createThreeVersionStack(ROOT)
 
     const body = {
@@ -79,7 +111,16 @@ describe('tool version rules', () => {
 
     const response = await listRoute.POST(request('http://127.0.0.1:3000/api/tools', body))
 
+    expect(response.status).toBe(201)
+  })
+
+  it('refuses upscale above the encoder side limit', async () => {
+    const stack = await saveSingleVersionStack(40000)
+    const body = upscaleBody(stack.recordId, stack.versionId)
+
+    const response = await listRoute.POST(request('http://127.0.0.1:3000/api/tools', body))
+
     expect(response.status).toBe(409)
-    expect((await response.json()).error).toBe('Background already removed')
+    expect((await response.json()).error).toBe(TOOL_ENCODER_LIMIT_REASON)
   })
 })

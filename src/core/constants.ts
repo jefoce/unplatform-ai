@@ -170,11 +170,6 @@ export const UPSCALE_TILE_PX = 512
 export const UPSCALE_TILE_OVERLAP_PX = 32
 
 /**
- * Largest total upscale factor one version may reach.
- */
-export const UPSCALE_TOTAL_MAX = 4
-
-/**
  * Matting input side for a model whose input height or width is symbolic.
  * A fixed input shape comes from the session.
  */

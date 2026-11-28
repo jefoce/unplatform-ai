@@ -501,7 +501,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `UPLOAD_CLEANUP_MS`               | 3600000                                              | Age before stale temp files are deleted                                        |
 | `UPSCALE_TILE_OVERLAP_PX`         | 32                                                   | Overlap between neighbouring upscale tiles                                     |
 | `UPSCALE_TILE_PX`                 | 512                                                  | Upscale input tile side                                                        |
-| `UPSCALE_TOTAL_MAX`               | 4                                                    | Largest total upscale factor one version may reach                              |
 | `ZOOM_DEFAULT`                    | 5                                                    | Default zoom step                                                              |
 | `ZOOM_MAX`                        | 5                                                    | Maximum zoom step                                                              |
 | `ZOOM_MIN`                        | 0                                                    | Minimum zoom step                                                              |
@@ -559,19 +558,19 @@ Every run records the version it started from. An image panel sends the version 
 
 ### Tool availability
 
-`toolAvailability` walks the selected version and every parent up to the original, then returns `{ enabled, reason }` for all seven kinds. It never looks at siblings or children. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
+`toolAvailability` reads the selected version, then returns `{ enabled, reason }` for all seven kinds. Only the result encoder side limit can disable a tool, so any tool can repeat on the same version. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
 
-| Kind                | Image | Video | Disabled when                                 |
-| ------------------- | ----- | ----- | --------------------------------------------- |
-| `upscale`           | yes   | yes   | An ancestor already upscaled                  |
-| `remove_background` | yes   | yes   | An ancestor already removed the background    |
-| `clean_up`          | yes   | no    | Never, it can repeat                          |
-| `restore`           | yes   | no    | Never, it can repeat                          |
-| `blur_background`   | yes   | no    | An ancestor blurred or removed the background |
-| `smooth_motion`     | no    | yes   | An ancestor already smoothed the motion       |
-| `mask`              | yes   | no    | Never, it can repeat                          |
+| Kind                | Image | Video | Disabled when                               |
+| ------------------- | ----- | ----- | ------------------------------------------- |
+| `upscale`           | yes   | yes   | The 2x output side passes the encoder limit |
+| `remove_background` | yes   | yes   | Never, it can repeat                        |
+| `clean_up`          | yes   | no    | Never, it can repeat                        |
+| `restore`           | yes   | no    | Never, it can repeat                        |
+| `blur_background`   | yes   | no    | Never, it can repeat                        |
+| `smooth_motion`     | no    | yes   | Never, it can repeat                        |
+| `mask`              | yes   | no    | Never, it can repeat                        |
 
-A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable` and answers 409 with the same reason, so a stale panel cannot run a forbidden tool. The stage, the card menu and the Tools pill all read this one table.
+The upscale `scales` list keeps only the factors whose output side fits the encoder limit, so a large version loses 4x before it loses 2x. A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable` and answers 409 with the same reason, so a stale panel cannot run a forbidden tool. The stage, the card menu and the Tools pill all read this one table.
 
 ### ONNX workers
 
