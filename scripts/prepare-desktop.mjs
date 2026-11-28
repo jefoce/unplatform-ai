@@ -10,6 +10,7 @@ import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import { copyEngines } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
+import { collapseVersionedDylib } from './lib/onnxruntime-dylib.mjs'
 
 const MIB = 1024 * 1024
 
@@ -518,29 +519,6 @@ async function copyNativePackages(platform) {
 }
 
 /**
- * pnpm unpacks onnxruntime's versioned dylib symlink as a second full copy.
- * The binding loads the unversioned name, so the second copy adds only bytes.
- */
-async function dropOnnxRuntimeDuplicateDylib(dir) {
-  const names = await fs.readdir(dir)
-  for (const name of names) {
-    const match = name.match(/^(libonnxruntime\.\d+)\.\d+\.\d+\.dylib$/)
-    if (!match) continue
-
-    const alias = `${match[1]}.dylib`
-    if (!names.includes(alias)) continue
-
-    const [versioned, plain] = await Promise.all(
-      [name, alias].map((file) => fs.stat(path.join(dir, file))),
-    )
-
-    if (versioned.size !== plain.size) continue
-
-    await fs.rm(path.join(dir, name), { force: true })
-  }
-}
-
-/**
  * Next traces the onnxruntime .node binding but not the runtime library beside it.
  * Turbopack dereferences the hashed external folder, so the library has to land there.
  */
@@ -579,7 +557,7 @@ async function copyOnnxRuntimeBinaries(platform) {
     const target = path.join(root, 'bin', 'napi-v6', name, arch)
     await fs.rm(target, { recursive: true, force: true })
     await fs.cp(source, target, { recursive: true, dereference: true })
-    await dropOnnxRuntimeDuplicateDylib(target)
+    await collapseVersionedDylib(target)
   }
 }
 

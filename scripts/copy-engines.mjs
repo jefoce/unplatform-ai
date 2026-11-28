@@ -3,6 +3,8 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { collapseVersionedDylib } from './lib/onnxruntime-dylib.mjs'
+
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
 async function copyWorkerModules(source, target) {
@@ -74,12 +76,14 @@ async function copyOnnxRuntime(standalone) {
   )
 
   if (isTarget) {
+    await collapseVersionedDylib(target)
     return
   }
 
   await fs.rm(target, { recursive: true, force: true })
   await fs.mkdir(target, { recursive: true })
   await fs.cp(source, target, { recursive: true, dereference: true })
+  await collapseVersionedDylib(target)
 }
 
 /**
