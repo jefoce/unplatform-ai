@@ -9,6 +9,22 @@ import { WorkspaceIsland } from '@/features/workspace/WorkspaceIsland'
 
 import { required } from './helpers/required'
 
+vi.mock('@/features/history/list/use-jobs', () => {
+  return {
+    useJobs: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/features/models/use-model-download', () => {
+  return {
+    useModelDownload: () => {
+      return { models: [], cancel: vi.fn() }
+    },
+  }
+})
+
 vi.mock('@/features/generator/use-provider-ready', () => {
   return {
     useProviderReady: () => {
@@ -241,6 +257,17 @@ describe('island alignment', () => {
     const last = required(right.children[right.children.length - 1], 'filter')
 
     expect(last.textContent).toContain('Filter')
+  })
+})
+
+describe('jobs button placement', () => {
+  it('shows the jobs button left of the filter', () => {
+    renderIsland()
+
+    const jobs = required(document.querySelector('[data-jobs-trigger]'), 'jobs button')
+    const filter = screen.getByRole('button', { name: /Filter/ })
+
+    expect(jobs.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

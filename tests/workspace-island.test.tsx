@@ -25,6 +25,22 @@ vi.mock('@/features/generator/credits/CreditsBadge', () => {
   }
 })
 
+vi.mock('@/features/history/list/use-jobs', () => {
+  return {
+    useJobs: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/features/models/use-model-download', () => {
+  return {
+    useModelDownload: () => {
+      return { models: [], cancel: vi.fn() }
+    },
+  }
+})
+
 const provider = vi.hoisted(() => {
   return { current: { isKeyMissing: false, isReady: true, reason: null as string | null } }
 })

@@ -39,7 +39,7 @@ function openJob(entry: JobEntry): void {
 }
 
 /**
- * Jobs button and popover for the video toolbar.
+ * Jobs button and popover for both workspace tabs.
  * Reads running and waiting work across both feeds, tools and model downloads.
  */
 export function JobsButton() {
@@ -80,10 +80,6 @@ export function JobsButton() {
     }
 
     void downloads.cancel(cancel.modelId)
-  }
-
-  if (entries.length === 0) {
-    return null
   }
 
   return (

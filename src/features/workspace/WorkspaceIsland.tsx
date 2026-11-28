@@ -7,6 +7,7 @@ import { CreditsBadge } from '@/features/generator/credits/CreditsBadge'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { FilterPopover } from '@/features/history/filters/FilterPopover'
 import { useIsFeedScrolled } from '@/features/history/list/feed-scroll'
+import { JobsButton } from '@/features/history/list/JobsButton'
 import type { HistoryView } from '@/features/history/list/view-store'
 import { ViewToggle } from '@/features/history/list/ViewToggle'
 import { ZoomSlider } from '@/features/history/list/ZoomSlider'
@@ -122,6 +123,7 @@ export function WorkspaceIsland() {
       <div className="flex items-center gap-2" data-landmark="island-view-controls">
         <ZoomSlider zoom={zoom} onZoomChange={setZoom} />
         <ViewToggle views={IMAGE_VIEWS} view={view} onViewChange={handleViewChange} />
+        <JobsButton />
         <FilterPopover activeCount={countImageFilters(filters)}>
           <ImageFilterForm />
         </FilterPopover>

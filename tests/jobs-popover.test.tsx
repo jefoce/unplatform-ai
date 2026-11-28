@@ -128,10 +128,10 @@ describe('JobsPopover', () => {
 })
 
 describe('JobsTrigger', () => {
-  it('hides when there is no job', () => {
-    const view = render(<JobsTrigger count={0} hasActive={false} />)
+  it('shows a zero count when there is no job', () => {
+    render(<JobsTrigger count={0} hasActive={false} />)
 
-    expect(view.container.innerHTML).toBe('')
+    expect(screen.getByRole('button', { name: '0 jobs' })).not.toBeNull()
   })
 
   it('shows the count inside the ring', () => {
