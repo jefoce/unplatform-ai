@@ -5,8 +5,9 @@ import { z } from 'zod'
 import { create } from 'zustand'
 
 import { readLocal } from '@/lib/local-store'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
 
-export const DRAG_TRACE_KEY = 'unplatform-ai:debug-drag'
+export const DRAG_TRACE_KEY = STORAGE_KEYS.debugDrag
 
 const TRACE_LIMIT = 8
 const TraceFlagSchema = z.boolean()

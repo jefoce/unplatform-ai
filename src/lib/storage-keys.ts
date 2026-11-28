@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   toolEngines: 'unplatform-ai:tool-engines',
   glassLevel: 'unplatform-ai:glass-level',
   engineDevice: 'unplatform-ai:engine-device',
+  debugDrag: 'unplatform-ai:debug-drag',
 } as const
 
 /**
