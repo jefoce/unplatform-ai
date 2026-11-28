@@ -69,6 +69,7 @@ const CUSTOM: ToolAvailabilityEntry = {
 
 interface HarnessProps {
   sources: ToolAvailabilityEntry[]
+  isLoading?: boolean
   onDownload: (modelId: string) => void
   defaultModelId?: string | null
 }
@@ -83,6 +84,7 @@ function Harness(props: HarnessProps) {
       selectedKey={selectedKey}
       defaultModelId={props.defaultModelId ?? 'realesr-x4v3'}
       emptyText="No upscaler is available."
+      isLoading={props.isLoading}
       onSelect={setSelectedKey}
       onDownload={props.onDownload}
     />
@@ -133,6 +135,13 @@ describe('ModelSelect', () => {
     render(<Harness sources={[BALANCED]} defaultModelId="isnet-general-use" onDownload={vi.fn()} />)
 
     expect(screen.getByText('needs ~4 GB')).toBeTruthy()
+  })
+
+  it('shows a loading row while the sources load', () => {
+    render(<Harness sources={[]} isLoading onDownload={vi.fn()} />)
+
+    expect(screen.getByText('Loading models')).toBeTruthy()
+    expect(screen.queryByText('No upscaler is available.')).toBeNull()
   })
 
   it('keeps the empty note when no source is available', () => {

@@ -64,16 +64,6 @@ export function MattingOptions(props: MattingOptionsProps) {
 
   return (
     <>
-      <ModelSelect
-        sources={sources}
-        selectedKey={selectedSourceKey}
-        defaultModelId={defaultModelId}
-        label="Background remover model"
-        emptyText="No background remover is available."
-        onSelect={handleSelectSource}
-        onDownload={props.onDownload}
-      />
-
       <div role="radiogroup" aria-label="Edge" className="space-y-1">
         {EDGE_OPTIONS.map((option) => {
           const handleSelect = () => {
@@ -91,6 +81,16 @@ export function MattingOptions(props: MattingOptionsProps) {
           )
         })}
       </div>
+
+      <ModelSelect
+        sources={sources}
+        selectedKey={selectedSourceKey}
+        defaultModelId={defaultModelId}
+        label="Background remover model"
+        emptyText="No background remover is available."
+        onSelect={handleSelectSource}
+        onDownload={props.onDownload}
+      />
     </>
   )
 }

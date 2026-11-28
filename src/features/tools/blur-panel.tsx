@@ -49,11 +49,9 @@ export function BlurPanel(props: ToolPanelProps) {
   return (
     <div
       data-blur-panel
-      className={toolPanelClass({ layout: props.layout, panel: 'space-y-3' })}
+      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-3' })}
       onKeyDown={handleKeyDown}
     >
-      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
-
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-fg">Blur</span>
@@ -79,6 +77,8 @@ export function BlurPanel(props: ToolPanelProps) {
 
         {preview.isRunning && <p className="text-xxs text-fg-3">Rendering preview…</p>}
       </div>
+
+      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
 
       <PanelToolOptions
         options={extraOptions}

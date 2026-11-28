@@ -19,6 +19,7 @@ export function UpscalePanel(props: ToolPanelProps) {
 
   const {
     sources,
+    isSourcesLoading,
     upscale,
     download,
     defaultModelId,
@@ -50,22 +51,23 @@ export function UpscalePanel(props: ToolPanelProps) {
       className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-2' })}
       onKeyDown={handleKeyDown}
     >
-      <ModelSelect
-        sources={sources}
-        selectedKey={sourceId}
-        defaultModelId={defaultModelId}
-        label="Upscale model"
-        emptyText="No upscaler is available."
-        onSelect={setSourceId}
-        onDownload={handleDownload}
-      />
-
       {isTargetVisible && (
         <>
           <p className="px-2 pt-1 text-xs font-medium text-fg-2">Target</p>
           <UpscaleTargets scales={scales} scale={selectedScale} onSelect={handleSelectScale} />
         </>
       )}
+
+      <ModelSelect
+        sources={sources}
+        selectedKey={sourceId}
+        defaultModelId={defaultModelId}
+        label="Upscale model"
+        emptyText="No upscaler is available."
+        isLoading={isSourcesLoading}
+        onSelect={setSourceId}
+        onDownload={handleDownload}
+      />
 
       <PanelToolOptions
         options={extraOptions}

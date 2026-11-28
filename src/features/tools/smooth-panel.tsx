@@ -121,14 +121,12 @@ export function SmoothPanel(props: ToolPanelProps) {
   return (
     <div
       data-smooth-panel
-      className={toolPanelClass({ layout: props.layout, panel: 'space-y-3' })}
+      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-3' })}
       onKeyDown={handleKeyDown}
     >
       <p className="text-xs font-medium text-fg" title="Frame interpolation">
         Smooth motion
       </p>
-
-      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
 
       <div role="radiogroup" aria-label="Smooth motion" className="space-y-1">
         {visibleRows.map((row) => {
@@ -148,6 +146,8 @@ export function SmoothPanel(props: ToolPanelProps) {
           )
         })}
       </div>
+
+      <ToolSourceRows sources={sources} selectedKey={selectedKey} onSelect={handleSourceSelect} />
 
       <PanelToolOptions
         options={extraOptions}

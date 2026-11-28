@@ -95,7 +95,7 @@ interface UseUpscalePanelParams {
  */
 export function useUpscalePanel(params: UseUpscalePanelParams) {
   const { item, versionId, onClose } = params
-  const { upscaleSources } = useToolSources(item.recordKind)
+  const { upscaleSources, isUpscaleLoading } = useToolSources(item.recordKind)
   const download = useToolModelDownload({ owner: { toolKind: 'upscale', recordId: item.recordId } })
   const upscale = useUpscaleRun(download)
   const isVideo = isVideoItem(item)
@@ -159,6 +159,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
 
   return {
     sources: upscaleSources,
+    isSourcesLoading: isUpscaleLoading,
     upscale,
     download,
     role,

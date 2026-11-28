@@ -151,7 +151,7 @@ export function RestorePanel(props: ToolPanelProps) {
   return (
     <div
       data-restore-panel
-      className={toolPanelClass({ layout: props.layout, panel: 'space-y-3' })}
+      className={toolPanelClass({ layout: props.layout, panel: 'w-72 space-y-3' })}
       onKeyDown={handleKeyDown}
     >
       <RestoreRows

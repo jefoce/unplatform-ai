@@ -29,6 +29,12 @@ export function RestoreCustomRows(props: RestoreCustomRowsProps) {
 
   return (
     <div data-restore-custom className="space-y-2">
+      <PanelToolOptions
+        options={props.extraOptions}
+        values={props.optionValues}
+        onChange={props.onOptionChange}
+      />
+
       <div role="radiogroup" aria-label="Restore engines" className="space-y-1">
         {props.sources.map((source) => {
           return (
@@ -43,12 +49,6 @@ export function RestoreCustomRows(props: RestoreCustomRowsProps) {
           )
         })}
       </div>
-
-      <PanelToolOptions
-        options={props.extraOptions}
-        values={props.optionValues}
-        onChange={props.onOptionChange}
-      />
     </div>
   )
 }

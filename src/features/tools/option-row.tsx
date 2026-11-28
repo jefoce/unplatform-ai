@@ -104,9 +104,9 @@ export function OptionRow(props: OptionRowProps) {
         className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left"
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="block truncate text-xs font-medium text-fg">{title}</span>
+          <span className="block text-xs font-medium wrap-break-word text-fg">{title}</span>
           {!isNil(subtitle) && subtitle.length > 0 && (
-            <span className="block truncate text-xxs text-fg-3">{subtitle}</span>
+            <span className="block text-xxs wrap-break-word text-fg-3">{subtitle}</span>
           )}
           {badge}
         </span>

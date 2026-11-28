@@ -11,6 +11,7 @@ import { sortToolSources } from './tool-sources'
 
 export interface ToolSources {
   upscaleSources: ToolAvailabilityEntry[]
+  isUpscaleLoading: boolean
   mattingSources: ToolAvailabilityEntry[]
   segmentSources: ToolAvailabilityEntry[]
   restoreSources: ToolAvailabilityEntry[]
@@ -46,9 +47,12 @@ async function loadSources(params: LoadSourcesParams): Promise<ToolAvailabilityE
 export function useToolSources(kind: RecordKind): ToolSources {
   const roles = rolesFor(kind)
 
-  const { data: upscaleSources } = useSWR(toolsAvailableKey({ role: roles.upscale, kind }), () => {
-    return loadSources({ role: roles.upscale, kind })
-  })
+  const { data: upscaleSources, isLoading: isUpscaleLoading } = useSWR(
+    toolsAvailableKey({ role: roles.upscale, kind }),
+    () => {
+      return loadSources({ role: roles.upscale, kind })
+    },
+  )
 
   const { data: mattingSources } = useSWR(toolsAvailableKey({ role: roles.matting, kind }), () => {
     return loadSources({ role: roles.matting, kind })
@@ -78,6 +82,7 @@ export function useToolSources(kind: RecordKind): ToolSources {
 
   return {
     upscaleSources: sortToolSources(upscaleSources ?? []),
+    isUpscaleLoading,
     mattingSources: sortToolSources(mattingSources ?? []),
     segmentSources: sortToolSources(segmentSources ?? []),
     restoreSources: sortToolSources(restoreSources ?? []),
