@@ -105,6 +105,7 @@ async function previewMaskOf(params: PreviewMaskParams): Promise<Uint8Array> {
 
 interface RunPreviewParams {
   request: CleanUpPreviewRequest
+  signal?: AbortSignal
 }
 
 /**
@@ -112,7 +113,7 @@ interface RunPreviewParams {
  * The engine work shares the local tool queue and the model pool.
  */
 export async function runCleanUpPreview(params: RunPreviewParams): Promise<CleanUpPreviewResponse> {
-  const { request } = params
+  const { request, signal } = params
   const engine = previewEngineOf(request.engine)
   const base = await previewBaseOf(request.base)
   const source = await previewSourceOf(request, base)
@@ -124,7 +125,7 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
   })
 
   const result = await runLocalToolTask(() => {
-    return builtinResult({ sourceFile: source.file, mask, engine })
+    return builtinResult({ sourceFile: source.file, mask, engine, signal })
   })
 
   if (!isNil(source.session)) {

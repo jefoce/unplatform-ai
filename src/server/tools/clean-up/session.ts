@@ -33,15 +33,18 @@ export function createCleanUpExecutor(params: CleanUpExecutorParams): CleanUpExe
   })
 
   return {
-    async run({ image, mask }) {
+    async run({ image, mask }, signal) {
       return withModel(modelId, async (client: InferClient) => {
-        const output = await client.run({
-          kind,
-          width: image.width,
-          height: image.height,
-          data: new Uint8Array(image.data),
-          mask,
-        })
+        const output = await client.run(
+          {
+            kind,
+            width: image.width,
+            height: image.height,
+            data: new Uint8Array(image.data),
+            mask,
+          },
+          signal,
+        )
 
         if (output.dtype !== 'u8' || output.channels !== 3) {
           throw new Error('The clean up worker returned an unexpected image')

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useLayoutEffect, useRef } from 'react'
+import { type RefObject,useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
@@ -75,6 +75,16 @@ function scheduleEdit(params: ScheduleEditParams): void {
   })
 }
 
+function useCancelDebounceOnUnmount(debounceRef: RefObject<TrailingDebounce>): void {
+  useEffect(() => {
+    const debounce = debounceRef.current
+
+    return () => {
+      debounce.cancel()
+    }
+  }, [debounceRef])
+}
+
 /**
  * Debounced local preview of every painted selection. Results stack
  * so Undo and Redo step through them, and Apply stores the visible one.
@@ -90,6 +100,8 @@ export function useCleanUpPreview(params: UseCleanUpPreviewParams): CleanUpPrevi
     stackRef.current = stack
     latestRef.current = { width, height, onClearMask }
   })
+
+  useCancelDebounceOnUnmount(debounceRef)
 
   const current = currentPreviewResult(stack)
 

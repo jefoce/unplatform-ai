@@ -14,7 +14,7 @@ import type {
   CleanUpPreviewResponse,
 } from '@/core/tools/clean-up-preview'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
+import { apiDelete, apiPost, apiRequest, fetcher } from '@/lib/fetcher'
 
 import { CLEAN_UP_ENGINES_KEY, toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
@@ -54,8 +54,15 @@ export function segmentTool(body: ToolSegmentBody): Promise<ToolSegmentResult> {
   return apiPost<ToolSegmentResult>('/api/tools/segment', body)
 }
 
-export function previewCleanUp(body: CleanUpPreviewRequest): Promise<CleanUpPreviewResponse> {
-  return apiPost<CleanUpPreviewResponse>(CLEAN_UP_PREVIEW_ROUTE, body)
+export function previewCleanUp(
+  body: CleanUpPreviewRequest,
+  signal?: AbortSignal,
+): Promise<CleanUpPreviewResponse> {
+  return apiRequest<CleanUpPreviewResponse>(CLEAN_UP_PREVIEW_ROUTE, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    signal,
+  })
 }
 
 export function applyCleanUpPreview(body: CleanUpApplyRequest): Promise<CleanUpApplyResponse> {

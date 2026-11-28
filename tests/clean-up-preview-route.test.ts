@@ -154,6 +154,7 @@ describe('clean up preview route', () => {
 
     expect(response.status).toBe(409)
     expect(body.code).toBe('model_missing')
+    expect(mocks.builtinResult.mock.calls[0]?.[0].signal).toBeInstanceOf(AbortSignal)
   })
 
   it('sweeps the session on apply', async () => {

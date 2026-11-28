@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject,useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
@@ -43,6 +43,36 @@ interface RunHookLatest {
   onResult: (result: CleanUpPreviewResult, replace: boolean) => void
 }
 
+function useAbortAllOnUnmount(controllersRef: RefObject<Set<AbortController>>): void {
+  useEffect(() => {
+    const controllers = controllersRef.current
+
+    return () => {
+      for (const controller of controllers) {
+        controller.abort()
+      }
+    }
+  }, [controllersRef])
+}
+
+interface AbortHandles {
+  abortRef: RefObject<AbortController | null>
+  controllersRef: RefObject<Set<AbortController>>
+}
+
+function startAbort(params: AbortHandles): AbortController {
+  const { abortRef, controllersRef } = params
+
+  abortRef.current?.abort()
+
+  const controller = new AbortController()
+
+  controllersRef.current.add(controller)
+  abortRef.current = controller
+
+  return controller
+}
+
 /**
  * Owns the preview request. A newer request always wins over an older
  * response, and an engine change reruns the visible selection.
@@ -52,12 +82,16 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
   const [isRunning, setIsRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const requestRef = useRef(0)
+  const abortRef = useRef<AbortController | null>(null)
+  const controllersRef = useRef(new Set<AbortController>())
   const latestRef = useRef<RunHookLatest>({ target, engine, download, onResult })
   const previousEngineRef = useRef(engine)
 
   useLayoutEffect(() => {
     latestRef.current = { target, engine, download, onResult }
   })
+
+  useAbortAllOnUnmount(controllersRef)
 
   const showError = useCallback((cause: unknown): void => {
     const latest = latestRef.current
@@ -90,18 +124,22 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
       }
 
       const id = requestRef.current + 1
+      const controller = startAbort({ abortRef, controllersRef })
 
       requestRef.current = id
       setIsRunning(true)
       setError(null)
 
       try {
-        const response = await previewCleanUp({
-          source,
-          base: request.base ?? undefined,
-          mask: request.mask,
-          engine: currentEngine,
-        })
+        const response = await previewCleanUp(
+          {
+            source,
+            base: request.base ?? undefined,
+            mask: request.mask,
+            engine: currentEngine,
+          },
+          controller.signal,
+        )
 
         if (requestRef.current !== id) {
           return
@@ -113,7 +151,10 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
           showError(cause)
         }
       } finally {
+        controllersRef.current.delete(controller)
+
         if (requestRef.current === id) {
+          abortRef.current = null
           setIsRunning(false)
         }
       }

@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       return zodError(body.error)
     }
 
-    const result = await runCleanUpPreview({ request: body.data })
+    const result = await runCleanUpPreview({ request: body.data, signal: request.signal })
 
     return jsonResponse(result)
   } catch (error) {

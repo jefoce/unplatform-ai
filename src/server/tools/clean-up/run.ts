@@ -46,13 +46,14 @@ interface BuiltinResultParams {
   sourceFile: string
   mask: Uint8Array
   engine: CleanUpEngineId
+  signal?: AbortSignal
 }
 
 export async function builtinResult(params: BuiltinResultParams): Promise<CleanUpResult> {
-  const { sourceFile, mask, engine } = params
+  const { sourceFile, mask, engine, signal } = params
 
   if (isCleanUpMockMode()) {
-    return cleanUpImage({ sourceFile, mask, executor: mockCleanUpExecutor })
+    return cleanUpImage({ sourceFile, mask, executor: mockCleanUpExecutor, signal })
   }
 
   const resolved = await resolveCleanUpBuiltin(engine)
@@ -66,7 +67,7 @@ export async function builtinResult(params: BuiltinResultParams): Promise<CleanU
     kind: MODEL_KIND[engine],
   })
 
-  return cleanUpImage({ sourceFile, mask, executor })
+  return cleanUpImage({ sourceFile, mask, executor, signal })
 }
 
 async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
@@ -86,7 +87,12 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRunResult> {
     throw new HttpError(400, 'A custom Clean up runs as a custom tool')
   }
 
-  const result = await builtinResult({ sourceFile: source.file, mask, engine: request.engine })
+  const result = await builtinResult({
+    sourceFile: source.file,
+    mask,
+    engine: request.engine,
+    signal,
+  })
 
   signal?.throwIfAborted()
 

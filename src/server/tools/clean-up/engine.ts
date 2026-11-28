@@ -37,7 +37,7 @@ interface CleanUpRunInput {
 }
 
 export interface CleanUpExecutor {
-  run(params: CleanUpRunInput): Promise<PixelBuffer>
+  run(params: CleanUpRunInput, signal?: AbortSignal): Promise<PixelBuffer>
 }
 
 export interface CleanUpResult {
@@ -140,6 +140,7 @@ interface CleanUpImageParams {
   sourceFile: string
   mask: Uint8Array
   executor: CleanUpExecutor
+  signal?: AbortSignal
 }
 
 /**
@@ -147,7 +148,7 @@ interface CleanUpImageParams {
  * Every pixel outside the feathered mask keeps its source bytes.
  */
 export async function cleanUpImage(params: CleanUpImageParams): Promise<CleanUpResult> {
-  const { sourceFile, mask, executor } = params
+  const { sourceFile, mask, executor, signal } = params
   const source = await readSource(sourceFile)
   const bbox = cleanUpBbox({ mask, width: source.width, height: source.height })
 
@@ -174,15 +175,18 @@ export async function cleanUpImage(params: CleanUpImageParams): Promise<CleanUpR
     resizeMaskToModel(crop.squareSide, squareMask),
   ])
 
-  const predicted = await executor.run({
-    image: {
-      width: CLEAN_UP_MODEL_SIDE,
-      height: CLEAN_UP_MODEL_SIDE,
-      channels: 3,
-      data: new Uint8ClampedArray(modelImage),
+  const predicted = await executor.run(
+    {
+      image: {
+        width: CLEAN_UP_MODEL_SIDE,
+        height: CLEAN_UP_MODEL_SIDE,
+        channels: 3,
+        data: new Uint8ClampedArray(modelImage),
+      },
+      mask: modelMask,
     },
-    mask: modelMask,
-  })
+    signal,
+  )
 
   const modelAtCrop = await resizeModelResult({ image: predicted, side: crop.squareSide })
   const alpha = cleanUpPaintAlpha({ mask, width: source.width, height: source.height })
