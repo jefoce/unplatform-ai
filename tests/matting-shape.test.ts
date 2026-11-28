@@ -44,7 +44,9 @@ function solidExecutor(params: {
       return { width: 320, height: 320, data: new Float32Array(320 * 320).fill(1) }
     },
     async runMaskBatch(batch: PixelBuffer[]) {
-      for (const input of batch) {inputs.push(input)}
+      for (const input of batch) {
+        inputs.push(input)
+      }
 
       return batch.map(() => {
         return { width: 320, height: 320, data: new Float32Array(320 * 320).fill(1) }

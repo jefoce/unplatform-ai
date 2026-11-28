@@ -1,4 +1,4 @@
-import { type EngineDeviceSetting,EngineDeviceSettingSchema } from '@/core/settings/engine-device'
+import { type EngineDeviceSetting, EngineDeviceSettingSchema } from '@/core/settings/engine-device'
 
 import { readLocal, writeLocal } from './local-store'
 import { STORAGE_KEYS } from './storage-keys'

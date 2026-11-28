@@ -66,4 +66,3 @@ export async function encodeFrames(params: EncodeFramesParams): Promise<void> {
     signal,
   })
 }
-
