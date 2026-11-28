@@ -13,6 +13,7 @@ export interface ImageFeedServer {
 }
 
 const CREATED_AT = '2026-01-01T00:00:00.000Z'
+const EMPTY_GET_PREFIXES = ['/api/models/builtin', TOOLS_AVAILABLE_PREFIX]
 
 export function createFeedServer(): ImageFeedServer {
   return { records: [], activeCount: 0, patchGate: null, patchBodies: [] }
@@ -138,11 +139,12 @@ async function handleFetch(server: ImageFeedServer, input: RequestInfo | URL, in
     return jsonResponse({})
   }
 
-  if (method === 'GET' && url.startsWith('/api/models/builtin')) {
-    return jsonResponse([])
-  }
-
-  if (method === 'GET' && url.startsWith(TOOLS_AVAILABLE_PREFIX)) {
+  if (
+    method === 'GET' &&
+    EMPTY_GET_PREFIXES.some((prefix) => {
+      return url.startsWith(prefix)
+    })
+  ) {
     return jsonResponse([])
   }
 
