@@ -65,7 +65,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
     source,
     fromVersionId: target.versionId,
     inputs: { engine, mask: encoded },
-    ...(isNil(target.destination) ? {} : { destination: target.destination }),
+    destination: target.destination,
   })
 
   const record = await trackToolRun(started.id).onComplete()
@@ -104,7 +104,7 @@ async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
     source,
     fromVersionId: target.versionId,
     inputs: { prompt: CLEAN_UP_PROMPT },
-    ...(isNil(target.destination) ? {} : { destination: target.destination }),
+    destination: target.destination,
     binding: {
       provider: 'custom',
       endpointId: selected.endpointId,

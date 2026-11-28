@@ -1,6 +1,6 @@
 'use client'
 
-import { openCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
+import { openToolCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 interface OpenToolCleanUpParams {
@@ -15,5 +15,5 @@ interface OpenToolCleanUpParams {
 export function openToolCleanUp(params: OpenToolCleanUpParams): void {
   const { item, versionId } = params
 
-  openCleanUpEditor(item, versionId, 'new-item')
+  openToolCleanUpEditor(item, versionId)
 }

@@ -4,6 +4,8 @@ import { TOOL_KINDS } from './tool-kind'
 
 export const TOOL_DESTINATIONS = ['version', 'new-item'] as const
 
+export type ToolDestination = (typeof TOOL_DESTINATIONS)[number]
+
 /**
  * How a tool run reached the panel, kept for the picker trace.
  */
