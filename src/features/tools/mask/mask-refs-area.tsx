@@ -7,6 +7,7 @@ import { readMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskRefItem } from '@/features/shared/mask-refs-store'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
+import { currentMediaDragPayload } from '@/lib/media-drag'
 import { toastError } from '@/lib/notify'
 
 import { allowMediaDrop } from './drag-drop'
@@ -34,7 +35,8 @@ function addDroppedRef(params: DroppedRefParams): void {
 
   allowMediaDrop(event)
 
-  const payload = readMediaDrag(event.dataTransfer)
+  // WKWebView can return empty custom data on drop. The dragstart payload is the fallback.
+  const payload = currentMediaDragPayload() ?? readMediaDrag(event.dataTransfer)
 
   if (isNil(payload)) {
     return
