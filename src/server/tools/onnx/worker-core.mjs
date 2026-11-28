@@ -120,6 +120,8 @@ export function startWorker(params) {
   async function dispose() {
     clearIdle()
     await server.release()
+
+    if (isChildProcess) process.exit(0)
   }
 
   /**
