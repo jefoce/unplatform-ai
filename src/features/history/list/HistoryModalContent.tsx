@@ -4,16 +4,17 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { videoRecordAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
+import { STAGE_THUMB_WIDTH, StageImage } from '@/features/preview/StageImage'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import {
   type HistoryItem,
+  imageThumbForWidth,
   itemAspect,
   posterSrc,
   type VideoGridItem,
 } from '@/lib/feed/output-items'
 import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaBox } from '@/ui/MediaBox'
-import { MediaImage } from '@/ui/MediaImage'
 import { recordZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
@@ -100,18 +101,31 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
     previewSrc = preview
   }
 
+  const stageSrc = imageThumbForWidth({
+    item,
+    mediaWidth: STAGE_THUMB_WIDTH,
+    devicePixelRatio: 1,
+  })
+
+  const image = (
+    <StageImage
+      src={item.mediaSrc}
+      stageSrc={stageSrc}
+      alt={item.prompt}
+      fit="cover"
+      previewSrc={previewSrc}
+    />
+  )
+
+  let content = image
+
+  if (item.hasAlpha) {
+    content = <AlphaChecker className="absolute inset-0">{image}</AlphaChecker>
+  }
+
   return (
     <ZoomLayer resetKey={item.id} stateKey={recordZoomKey(item.recordId)} aspect={aspectOf(item)}>
-      <MediaBox aspect={aspectOf(item)}>
-        {item.hasAlpha && (
-          <AlphaChecker className="absolute inset-0">
-            <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" previewSrc={previewSrc} />
-          </AlphaChecker>
-        )}
-        {!item.hasAlpha && (
-          <MediaImage src={item.mediaSrc} alt={item.prompt} fit="cover" previewSrc={previewSrc} />
-        )}
-      </MediaBox>
+      <MediaBox aspect={aspectOf(item)}>{content}</MediaBox>
     </ZoomLayer>
   )
 }

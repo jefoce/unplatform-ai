@@ -8,18 +8,19 @@ import { LazyVideo } from '@/features/player/LazyVideo'
 import type { SeekKeys } from '@/features/player/use-player-input'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { MediaBox } from '@/ui/MediaBox'
-import { MediaImage } from '@/ui/MediaImage'
 import { previewZoomKey } from '@/ui/zoom-store'
 import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import type { PreviewItem } from './preview-store'
 import { PreviewAudio } from './PreviewAudio'
+import { StageImage, stageThumbUrl } from './StageImage'
 
 interface PreviewBodyProps {
   item: PreviewItem | undefined
   playerId: string
   seekKeys?: SeekKeys
   autoPlay?: boolean
+  onReady?: () => void
 }
 
 interface LoadedSize {
@@ -98,13 +99,16 @@ export function PreviewBody(props: PreviewBodyProps) {
     if (!isNil(aspect)) {
       setLoadedSize({ src, aspect })
     }
+
+    props.onReady?.()
   }
 
   return (
     <ZoomLayer resetKey={item.id} stateKey={previewZoomKey(item.id)} aspect={aspect}>
       <MediaBox aspect={aspect}>
-        <MediaImage
+        <StageImage
           src={src}
+          stageSrc={stageThumbUrl(ref)}
           alt={item.originalName}
           fit="contain"
           previewSrc={thumbUrl({ ref, w: 960 })}

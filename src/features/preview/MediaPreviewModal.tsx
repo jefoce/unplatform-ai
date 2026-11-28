@@ -151,6 +151,38 @@ function useSelectionRefresh(): () => void {
   return requestRefresh
 }
 
+interface NeighbourPreloadParams {
+  item: PreviewItem | undefined
+  index: number
+  items: PreviewItem[]
+  bodyKey: string
+}
+
+/**
+ * Preloads the neighbour posters once the visible item has painted.
+ * Images report a paint through the returned callback, other kinds paint at once.
+ */
+function useNeighbourPreload(params: NeighbourPreloadParams): () => void {
+  const { item, index, items, bodyKey } = params
+  const [paintedKey, setPaintedKey] = useState<string | null>(null)
+  const hasImmediatePaint = !isNil(item) && item.kind !== 'image'
+  const isPainted = hasImmediatePaint || paintedKey === bodyKey
+
+  const handlePaint = useCallback(() => {
+    setPaintedKey(bodyKey)
+  }, [bodyKey])
+
+  useEffect(() => {
+    if (!isPainted) {
+      return
+    }
+
+    preloadPosters([stagePoster(items[index - 1]), stagePoster(items[index + 1])])
+  }, [index, isPainted, items])
+
+  return handlePaint
+}
+
 interface MediaPreviewModalProps {
   toolbar?: (item: PreviewItem) => ReactNode
 }
@@ -180,13 +212,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
   const item = items.at(index)
   const playerId = item ? `preview:${item.id}` : ''
   const bodyKey = previewBodyKey(item)
-
-  useEffect(() => {
-    const list = request?.items ?? []
-
-    preloadPosters([stagePoster(list[index - 1]), stagePoster(list[index + 1])])
-  }, [index, request])
-
+  const handleBodyPaint = useNeighbourPreload({ item, index, items, bodyKey })
   const backdropPoster = stagePoster(item)
 
   const requestRefresh = useSelectionRefresh()
@@ -245,6 +271,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
             playerId={playerId}
             seekKeys="shiftArrows"
             autoPlay
+            onReady={handleBodyPaint}
           />
         </MediaStage>
 

@@ -175,13 +175,16 @@ export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): st
   })
 }
 
-/** Device-pixel thumb width rounded up to the next 80 px bucket. */
+/**
+ * Device-pixel thumb width rounded up to the next poster width.
+ * Six caches then cover the whole feed.
+ */
 function thumbWidthFor(mediaWidth: number, devicePixelRatio: number): number | undefined {
   if (mediaWidth <= 0) {
     return undefined
   }
 
-  return Math.ceil((mediaWidth * Math.max(devicePixelRatio, 1)) / 80) * 80
+  return posterWidth(mediaWidth * Math.max(devicePixelRatio, 1))
 }
 
 interface PosterForWidthParams {
