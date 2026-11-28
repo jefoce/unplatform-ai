@@ -2,20 +2,16 @@
 
 import { create } from 'zustand'
 
-import {
-  PROVIDER_KIND_IDS,
-  type ProviderKindId,
-  STORAGE_PROVIDER_IDS,
-  type StorageProviderId,
-} from '@/core/providers/types'
+import { PROVIDER_KIND_IDS, STORAGE_PROVIDER_IDS } from '@/core/providers/types'
 
 export const SETTINGS_SECTION_IDS = [
   ...PROVIDER_KIND_IDS,
   ...STORAGE_PROVIDER_IDS,
   'storage',
+  'engine',
 ] as const
 
-export type SettingsSection = ProviderKindId | StorageProviderId | 'storage'
+export type SettingsSection = (typeof SETTINGS_SECTION_IDS)[number]
 
 interface SettingsState {
   open: boolean

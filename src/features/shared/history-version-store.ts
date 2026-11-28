@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import { type HistoryItem, recordCoverVersion } from '@/lib/feed/output-items'
 
 export interface ViewedVersion {
   recordId: string
@@ -90,6 +91,15 @@ export function viewedVersionIdOf(recordId: string, viewed: ViewedVersion | null
   }
 
   return viewed.versionId
+}
+
+/**
+ * Version a tool runs on: the viewed one when it belongs to the item, else the cover.
+ */
+export function stageVersionIdOf(item: HistoryItem): string | null {
+  const { viewed } = useHistoryVersionStore.getState()
+
+  return viewedVersionIdOf(item.recordId, viewed) ?? recordCoverVersion(item)
 }
 
 /**

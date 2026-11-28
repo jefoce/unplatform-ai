@@ -36,6 +36,24 @@ const DepthInputSchema = z.object({
 
 export type DepthInput = z.infer<typeof DepthInputSchema>
 
+const ModelProviderSettingSchema = z.object({
+  provider: z.string().min(1),
+  deviceId: z.number().int().min(0).optional(),
+})
+
+export type ModelProviderSetting = z.infer<typeof ModelProviderSettingSchema>
+
+/**
+ * Native engine provider per platform, filled from the measured bench.
+ */
+const ModelProvidersSchema = z
+  .object({
+    darwin: ModelProviderSettingSchema,
+    win32: ModelProviderSettingSchema,
+    linux: ModelProviderSettingSchema,
+  })
+  .partial()
+
 export const BuiltinModelSchema = z
   .object({
     id: ModelIdSchema,
@@ -51,6 +69,7 @@ export const BuiltinModelSchema = z
     mattingKernel: z.enum(MATTING_KERNELS).optional(),
     depthMode: z.enum(DEPTH_MODES).optional(),
     depthInput: DepthInputSchema.optional(),
+    providers: ModelProvidersSchema.optional(),
   })
   .superRefine((model, ctx) => {
     const archiveUrl = parseUrl(model.archiveUrl)

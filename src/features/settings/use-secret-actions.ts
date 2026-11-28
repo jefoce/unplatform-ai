@@ -39,7 +39,7 @@ export function useSecretActions(params: UseSecretActionsParams) {
   }, [])
 
   const onTest = async (target: SettingsSection) => {
-    if (target === 'storage') {
+    if (target === 'storage' || target === 'engine') {
       return
     }
 

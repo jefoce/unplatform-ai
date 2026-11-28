@@ -102,6 +102,8 @@ export const ToolRecordSchema = z
     outputs: z.array(ToolOutputSchema),
     outcome: z.enum(TOOL_RECORD_OUTCOMES).optional(),
     message: z.string().optional(),
+    // Known values: app-closed, user, shutdown. Any other text passes through.
+    reason: z.string().optional(),
     sessionId: z.string().optional(),
     savedAs: z.string().optional(),
   })

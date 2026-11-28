@@ -137,8 +137,10 @@ function getDraftFlags(params: DraftFlagsParams): DraftFlags {
             }),
         ]
       }),
-    ) as Record<Exclude<SettingsSection, 'storage'>, boolean>),
+    ) as Record<Exclude<SettingsSection, 'storage' | 'engine'>, boolean>),
     storage: true,
+    // The engine device is a local choice, never a missing secret.
+    engine: true,
   }
 
   const storageValid = Object.fromEntries(
