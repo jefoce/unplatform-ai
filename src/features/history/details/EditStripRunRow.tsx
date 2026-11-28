@@ -55,7 +55,12 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     detail = activityDetailOf(activity, fromNumber)
   }
 
-  const progress = !isIdle && !isNil(activity.percent) ? activity.percent : run.progress
+  let progress = run.progress
+
+  if (!isIdle && !isNil(activity.percent)) {
+    progress = activity.percent
+  }
+
   let thumb = <Spinner size={14} />
 
   if (!isNil(progress)) {

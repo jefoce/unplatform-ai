@@ -95,12 +95,14 @@ describe('blur background engine', () => {
 
   it('swaps the sharp half when the focus slider moves', async () => {
     const image = checkerImage()
+
     const near = await blurPixels({
       image,
       depth: splitDepth(),
       strength: 100,
       focus: 0,
     })
+
     const far = await blurPixels({
       image,
       depth: splitDepth(),
