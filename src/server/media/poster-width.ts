@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { POSTER_WIDTHS, THUMB_WIDTH } from '@/core/constants'
 
 const MAX_POSTER_WIDTH = Math.max(...POSTER_WIDTHS)
