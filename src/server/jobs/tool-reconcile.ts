@@ -5,13 +5,19 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 
 import { getTool, listTools, updateTool } from '../repos/tools'
 import { createToolItem } from './tool-new-item'
 import { startTool } from './tool-queue'
 
-export type ToolRestartAction = 'start' | 'requeue' | 'resume' | 'recheck' | 'fail' | 'none'
+export type ToolRestartAction = 'start' | 'cancel' | 'resume' | 'recheck' | 'fail' | 'none'
+
+/**
+ * Statuses a builtin run could not survive a quit from.
+ */
+const BOOT_CANCELLED_STATUSES = ['queued', 'waiting', 'running'] as const
 
 /**
  * Error shown when a custom tool cannot resume after a restart.
@@ -19,24 +25,33 @@ export type ToolRestartAction = 'start' | 'requeue' | 'resume' | 'recheck' | 'fa
 export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed. Run it again.'
 
 /**
+ * Reason a run interrupted by a quit carries. The UI reads it to say the run stopped.
+ */
+export const TOOL_APP_CLOSED_REASON = 'app-closed'
+
+/**
  * What boot must do with a record left behind by the last process.
- * A local job lost its worker, so it restarts from zero.
+ * A builtin run lost its worker, so it stops instead of resuming.
  */
 export function restartActionOf(record: ToolRecord): ToolRestartAction {
-  if (record.status === 'queued' || record.status === 'waiting') {
-    return 'start'
-  }
-
   if (record.status === 'saving') {
     return 'recheck'
   }
 
-  if (record.status !== 'running') {
+  if (record.engine === 'builtin') {
+    if (isOneOf(BOOT_CANCELLED_STATUSES, record.status)) {
+      return 'cancel'
+    }
+
     return 'none'
   }
 
-  if (record.engine === 'builtin') {
-    return 'requeue'
+  if (record.status === 'queued' || record.status === 'waiting') {
+    return 'start'
+  }
+
+  if (record.status !== 'running') {
+    return 'none'
   }
 
   // A custom job without a session id never recorded its submit, so resuming submits twice.
@@ -149,6 +164,25 @@ async function resumeRecord(record: ToolRecord): Promise<void> {
     return
   }
 
+  if (action === 'cancel') {
+    await updateTool(record.id, (current) => {
+      if (!isOneOf(BOOT_CANCELLED_STATUSES, current.status)) {
+        return null
+      }
+
+      return {
+        ...current,
+        status: 'cancelled',
+        reason: TOOL_APP_CLOSED_REASON,
+        progress: undefined,
+        waitingFor: undefined,
+        queuePosition: undefined,
+      }
+    })
+
+    return
+  }
+
   if (action === 'fail') {
     await updateTool(record.id, (current) => {
       if (current.status !== 'running') {
@@ -159,20 +193,6 @@ async function resumeRecord(record: ToolRecord): Promise<void> {
     })
 
     return
-  }
-
-  if (action === 'requeue') {
-    const requeued = await updateTool(record.id, (current) => {
-      if (current.status !== 'running') {
-        return null
-      }
-
-      return { ...current, status: 'queued', progress: 0, error: undefined }
-    })
-
-    if (isNil(requeued)) {
-      return
-    }
   }
 
   // A run can take minutes, so schedule it and return to the caller.

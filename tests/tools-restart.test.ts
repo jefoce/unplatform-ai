@@ -37,11 +37,19 @@ function runner(seen: string[]): ToolQueue.ToolRunner {
 
 describe('restart actions', () => {
   it('picks the action for each status and engine', () => {
-    expect(reconcile.restartActionOf(makeTool({ status: 'queued' }))).toBe('start')
-    expect(reconcile.restartActionOf(makeTool({ status: 'waiting' }))).toBe('start')
+    expect(reconcile.restartActionOf(makeTool({ status: 'queued' }))).toBe('cancel')
+    expect(reconcile.restartActionOf(makeTool({ status: 'waiting' }))).toBe('cancel')
 
     expect(reconcile.restartActionOf(makeTool({ status: 'running', engine: 'builtin' }))).toBe(
-      'requeue',
+      'cancel',
+    )
+
+    expect(reconcile.restartActionOf(makeTool({ status: 'queued', engine: 'custom' }))).toBe(
+      'start',
+    )
+
+    expect(reconcile.restartActionOf(makeTool({ status: 'waiting', engine: 'custom' }))).toBe(
+      'start',
     )
 
     expect(reconcile.restartActionOf(makeTool({ status: 'running', engine: 'custom' }))).toBe(
@@ -60,7 +68,7 @@ describe('restart actions', () => {
 })
 
 describe('resume tools', () => {
-  it('restarts a local job from queued', async () => {
+  it('cancels a builtin run left by the last process', async () => {
     const tool = makeTool({ status: 'running', engine: 'builtin' })
     const seen: string[] = []
 
@@ -68,13 +76,29 @@ describe('resume tools', () => {
     queue.configureToolQueue(runner(seen))
     await reconcile.resumeTools()
 
-    await vi.waitFor(async () => {
-      expect((await repo.getTool(tool.id))?.status).toBe('completed')
-    })
+    const result = await repo.getTool(tool.id)
 
-    expect(seen).toEqual(['queued'])
+    expect(result?.status).toBe('cancelled')
+    expect(result?.reason).toBe(reconcile.TOOL_APP_CLOSED_REASON)
+    expect(result?.error).toBeUndefined()
+    expect(seen).toEqual([])
   })
 
+  it('starts no builtin runner after a quit', async () => {
+    const seen: string[] = []
+
+    await repo.saveTool(makeTool({ status: 'queued' }))
+    await repo.saveTool(makeTool({ status: 'waiting' }))
+    await repo.saveTool(makeTool({ status: 'running' }))
+
+    queue.configureToolQueue(runner(seen))
+    await reconcile.resumeTools()
+
+    expect(seen).toEqual([])
+  })
+})
+
+describe('resume remote tools', () => {
   it('resumes polling a remote job in place', async () => {
     const tool = makeTool({ status: 'running', engine: 'custom', sessionId: 'session-one' })
     const seen: string[] = []
@@ -91,7 +115,11 @@ describe('resume tools', () => {
   })
 
   it('returns while a resumed run is still running', async () => {
-    const tool = makeTool({ status: 'running', engine: 'builtin' })
+    const tool = makeTool({
+      status: 'running',
+      engine: 'custom',
+      sessionId: 'session-one',
+    })
 
     await repo.saveTool(tool)
 
