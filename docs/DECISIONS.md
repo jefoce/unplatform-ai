@@ -640,7 +640,7 @@ CoreML compiles the model on the first session and takes 4 to 6 s. Later session
 | Tool | macOS | Windows | Linux |
 | --- | --- | --- | --- |
 | Real-ESRGAN | CPU, arena and memory pattern off | DirectML | CPU, arena and memory pattern off |
-| Matting | CoreML | DirectML | CPU |
+| Matting | CPU | DirectML | CPU |
 | SAM 2.1 encoder and decoder | CPU | DirectML | CPU |
 
 Real-ESRGAN on CoreML peaks at 19.2 GB with no speed gain over CPU, so macOS uses CPU. The SAM 2.1 decoder on CoreML fails when `input_boxes` is the zero-element tensor `[1,0,4]`, so SAM stays on CPU except on Windows.
@@ -718,7 +718,7 @@ Rejected: keeping the whole tree on the record, which makes the feed parse every
 
 Decision: SAM 2.1 runs both sessions on CPU on macOS and Linux, and on DirectML on Windows.
 
-Why: CoreML rejects the decoder graph because `input_boxes` can hold zero elements in a point-only prompt, so the session cannot build and every click fails. The CPU encoder still meets the 2 s click budget at a 1024 px side. The matting model keeps CoreML because its fixed input has no empty tensor.
+Why: CoreML rejects the decoder graph because `input_boxes` can hold zero elements in a point-only prompt, so the session cannot build and every click fails. The CPU encoder still meets the 2 s click budget at a 1024 px side. The matting models stay on CPU on macOS because their CoreML builds were never measured.
 
 Rejected: a CoreML decoder with a dummy box, which changes the prompt and the mask.
 

@@ -9,7 +9,7 @@ export const BUILTIN_MODELS = [
     id: 'birefnet-lite',
     role: 'matting',
     tier: 'quality',
-    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
+    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/birefnet-lite-de15b22.tar.zst',
     archiveBytes: 164_289_339,
@@ -74,7 +74,7 @@ export const BUILTIN_MODELS = [
     id: 'isnet-general-use',
     role: 'matting',
     tier: 'balanced',
-    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
+    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/isnet-general-use-v0.0.0.tar.zst',
     archiveBytes: 164_015_130,
@@ -186,7 +186,7 @@ export const BUILTIN_MODELS = [
     id: 'u2net',
     role: 'matting',
     tier: 'fast',
-    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
+    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/u2net-v0.0.0.tar.zst',
     archiveBytes: 165_683_607,

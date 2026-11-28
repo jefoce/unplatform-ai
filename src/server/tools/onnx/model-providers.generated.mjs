@@ -6,9 +6,9 @@
  * @type {Record<string, Partial<Record<string, { provider: string, deviceId?: number }>>>}
  */
 export const MODEL_PROVIDERS = {
-  'birefnet-lite': { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
-  'isnet-general-use': { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
-  u2net: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
+  'birefnet-lite': { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
+  'isnet-general-use': { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
+  u2net: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
   'realesr-anime6b': { win32: { provider: 'dml' } },
   'realesr-x4v3': { win32: { provider: 'dml' } },
   'upscale-quality': { win32: { provider: 'dml' } },
