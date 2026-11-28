@@ -3,7 +3,14 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { type DemoFixtures, DemoFixturesSchema } from '@/core/schemas/demo-fixtures'
+import {
+  DEMO_FIXTURE_VERSION,
+  type DemoCustomRun,
+  type DemoFixtures,
+  DemoFixturesSchema,
+  type DemoGeneration,
+  type DemoSettings,
+} from '@/core/schemas/demo-fixtures'
 
 vi.mock('@/server/secrets/keychain', () => {
   return {
@@ -38,10 +45,10 @@ function writeMedia(name: string, bytes: Buffer = ONE_PIXEL_PNG): void {
 
 function validFixtures(): DemoFixtures {
   return {
-    version: 1,
+    version: DEMO_FIXTURE_VERSION,
     settings: {
       secrets: { OPENROUTER_API_KEY: 'sk-or-v1-****************abcd' },
-    },
+    } satisfies DemoSettings,
     generations: [
       {
         kind: 'video',
@@ -55,7 +62,7 @@ function validFixtures(): DemoFixtures {
         output: { images: ['media/frame.png'] },
         timeline: { pendingMs: 0, runningMs: 0 },
       },
-    ],
+    ] satisfies DemoGeneration[],
     tools: [
       {
         tool: 'upscale',
@@ -76,7 +83,7 @@ function validFixtures(): DemoFixtures {
           output: { video: 'media/clip.mp4' },
           timeline: { pendingMs: 0, runningMs: 0 },
         },
-      ],
+      ] satisfies DemoCustomRun[],
     },
   }
 }

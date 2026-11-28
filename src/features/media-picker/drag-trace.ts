@@ -11,7 +11,7 @@ export const DRAG_TRACE_KEY = 'unplatform-ai:debug-drag'
 const TRACE_LIMIT = 8
 const TraceFlagSchema = z.boolean()
 
-export interface DragTraceEntry {
+interface DragTraceEntry {
   id: number
   name: string
   types: string[]

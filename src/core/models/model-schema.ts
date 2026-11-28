@@ -41,8 +41,6 @@ const ModelProviderSettingSchema = z.object({
   deviceId: z.number().int().min(0).optional(),
 })
 
-export type ModelProviderSetting = z.infer<typeof ModelProviderSettingSchema>
-
 /**
  * Native engine provider per platform, filled from the measured bench.
  */

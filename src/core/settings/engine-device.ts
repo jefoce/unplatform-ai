@@ -1,6 +1,6 @@
 export const ENGINE_DEVICES = ['auto', 'cpu', 'coreml', 'dml', 'cuda'] as const
 
-export type EngineDevice = (typeof ENGINE_DEVICES)[number]
+type EngineDevice = (typeof ENGINE_DEVICES)[number]
 
 /**
  * Device choice for the built-in engines.
