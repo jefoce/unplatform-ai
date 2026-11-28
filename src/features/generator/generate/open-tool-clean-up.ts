@@ -10,10 +10,10 @@ interface OpenToolCleanUpParams {
 
 /**
  * Opens the clean up editor on a tool-mode input. Tool runs create a new item,
- * so the editor applies to the same source version rather than the card cover.
+ * so the editor reports the new-item destination to the run.
  */
 export function openToolCleanUp(params: OpenToolCleanUpParams): void {
   const { item, versionId } = params
 
-  openCleanUpEditor(item, versionId)
+  openCleanUpEditor(item, versionId, 'new-item')
 }

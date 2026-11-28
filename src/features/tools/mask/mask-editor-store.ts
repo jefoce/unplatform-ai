@@ -8,6 +8,7 @@ import type {
   MaskEditorRef,
   MaskRefsBridge,
 } from '@/features/shared/mask-editor-request'
+import type { ToolDestination } from '@/core/tools/tool-origin'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import type { MaskEditorMode } from './mask-editor-types'
@@ -23,6 +24,7 @@ export interface MaskEditorRequest {
   refs?: MaskEditorRef[]
   maskRefsBridge?: MaskRefsBridge
   mode?: MaskEditorMode
+  destination?: ToolDestination
 }
 
 interface MaskEditorStore {
@@ -73,11 +75,18 @@ export function openMaskEditor(item: ImageGridItem, versionId?: string): void {
 
 /**
  * Opens the clean up editor on one card version.
+ * A tool-mode run passes new-item so the result leaves the card untouched.
  */
-export function openCleanUpEditor(item: ImageGridItem, versionId?: string | null): void {
-  useMaskEditorStore
-    .getState()
-    .open({ ...maskTargetOf(item, versionId ?? undefined), mode: 'clean-up' })
+export function openCleanUpEditor(
+  item: ImageGridItem,
+  versionId?: string | null,
+  destination?: ToolDestination,
+): void {
+  useMaskEditorStore.getState().open({
+    ...maskTargetOf(item, versionId ?? undefined),
+    mode: 'clean-up',
+    ...(isNil(destination) ? {} : { destination }),
+  })
 }
 
 /**
