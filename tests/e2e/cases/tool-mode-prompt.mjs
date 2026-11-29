@@ -191,6 +191,190 @@ async function videoToolCase(context) {
   }
 }
 
+async function waitToolRecord(server, recordId, role) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const tools = await server.api('/api/tools')
+    const match = tools
+      .filter((entry) => {
+        return entry.role === role && entry.source?.recordId === recordId
+      })
+      .at(-1)
+
+    if (match !== undefined) {
+      return match
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No ${role} record for ${recordId}`)
+}
+
+function pickerRect(driver) {
+  return driver.evaluate(`window.__e2e.rect('[data-landmark="picker-content"]')`)
+}
+
+async function videoSettingsCase(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e video settings ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+
+  await uploadFile({ server, name: 'tool-video.mp4', type: 'video/mp4', bytes: VIDEO })
+
+  let tool = null
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await openToolPicker(driver, '[data-generator-panel]')
+    await pickTool(driver, 'upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-settings] [aria-label="Target: 2x"]')`,
+      WAIT_MS,
+      'the upscale target setting',
+    )
+
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Video generations')
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
+    await driver.waitFor(
+      `(() => {
+        const title = document.querySelector('[data-tool-bar-input-title]')
+        return title !== null && title.innerText.includes(${JSON.stringify(record.preset.title)})
+      })()`,
+      WAIT_MS,
+      'the record input name',
+    )
+
+    await driver.clickLabel('Target: 2x')
+    await chooseOption(driver, '4x')
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
+
+    tool = await waitToolRecord(server, record.id, 'upscale_video')
+
+    if (tool.inputs?.scale !== 4) {
+      throw new Error(`The upscale record scale is ${JSON.stringify(tool.inputs)}`)
+    }
+
+    console.log(`video settings target ${String(tool.inputs.scale)} on ${tool.id}`)
+  } finally {
+    if (tool !== null) {
+      await server.api(`/api/tools/${tool.id}/cancel`, { method: 'POST' }).catch(() => null)
+    }
+
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function videoPickerCase(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e video picker ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await driver.clickText('References')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-references-box]')`,
+      WAIT_MS,
+      'the references box',
+    )
+    await clickVisible(driver, '[data-references-box] button')
+    await waitPicker(driver)
+
+    const referencesRect = await pickerRect(driver)
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-landmark="picker-content"]')`,
+      WAIT_MS,
+      'the references picker to close',
+    )
+
+    await openToolPicker(driver, '[data-generator-panel]')
+    await pickTool(driver, 'upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode]')`,
+      WAIT_MS,
+      'the video tool mode',
+    )
+
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
+    await waitPicker(driver)
+
+    const toolRect = await pickerRect(driver)
+
+    if (
+      referencesRect === null ||
+      toolRect === null ||
+      Math.round(referencesRect.x) !== Math.round(toolRect.x) ||
+      Math.round(referencesRect.width) !== Math.round(toolRect.width)
+    ) {
+      throw new Error(
+        `Picker rect mismatch: references ${JSON.stringify(referencesRect)} tool ${JSON.stringify(toolRect)}`,
+      )
+    }
+
+    await pickerTab(driver, 'Video generations')
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
+    await driver.waitFor(
+      `(() => {
+        const title = document.querySelector('[data-tool-bar-input-title]')
+        const thumb = document.querySelector('[data-tool-bar-input-thumb]')
+        return title !== null && thumb !== null && title.innerText.includes(${JSON.stringify(record.preset.title)})
+      })()`,
+      WAIT_MS,
+      'the picked video thumb and name',
+    )
+
+    console.log(
+      `video picker references ${String(referencesRect.x)}/${String(referencesRect.width)} tool ${String(toolRect.x)}/${String(toolRect.width)}`,
+    )
+  } finally {
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function cleanUpChipCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e clean up chip ${String(Date.now())}`)
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await pickTool(driver, 'clean_up')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="clean_up"]')`,
+      WAIT_MS,
+      'the clean up tool mode',
+    )
+
+    const chip = await driver.evaluate(
+      `(() => {
+        const node = document.querySelector('[data-image-prompt-bar] [aria-label="Tool model"]')
+        return node === null ? null : node.innerText.trim()
+      })()`,
+    )
+
+    if (chip === null) {
+      throw new Error('The clean up tool mode has no model chip')
+    }
+
+    console.log(`clean up chip ${chip}`)
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440]
 
 export const globs = [
@@ -207,5 +391,17 @@ export const toolModePromptCases = [
   {
     name: 'tools/tool-mode-video',
     run: videoToolCase,
+  },
+  {
+    name: 'tools/tool-mode-video-settings',
+    run: videoSettingsCase,
+  },
+  {
+    name: 'tools/tool-mode-video-picker',
+    run: videoPickerCase,
+  },
+  {
+    name: 'tools/tool-mode-clean-up-chip',
+    run: cleanUpChipCase,
   },
 ]
