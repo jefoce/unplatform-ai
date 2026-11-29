@@ -16,7 +16,7 @@ import { type ToolModeInput, useToolModeStore } from './tool-mode-store'
 
 const DEFAULT_ENGINE = 'builtin'
 
-interface ToolBarState {
+export interface ToolBarState {
   toolKind: ToolKind | null
   input: ToolModeInput | null
   inputs: ToolInputs | null

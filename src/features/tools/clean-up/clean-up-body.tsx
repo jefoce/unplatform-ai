@@ -40,7 +40,7 @@ function previewEngineOf(selected: ToolAvailabilityEntry | null): CleanUpEngineI
  */
 export function CleanUpBody(props: CleanUpBodyProps) {
   const { editor } = props
-  const engines = useCleanUpEngines()
+  const engines = useCleanUpEngines(editor.target?.source ?? null)
   const isBuiltin = !isNil(engines.selected) && engines.selected.engine === 'builtin'
 
   const download = useToolModelDownload({

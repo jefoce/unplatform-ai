@@ -4,6 +4,7 @@ import useSWR from 'swr'
 import { editCoverRef, formatEditVersionLabel } from '@/core/edits/edit-stack-types'
 import { type EditStack, EditStackSchema, type EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolDestination } from '@/core/tools/tool-origin'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import { getEditStack } from '@/lib/api/edits'
 import { mediaUrl } from '@/lib/api/media-urls'
@@ -31,6 +32,7 @@ export interface MaskEditorTarget {
   label: string
   mode: MaskEditorMode
   destination?: ToolDestination
+  source?: ToolAvailabilityEntry
 }
 
 export interface MaskTargetState {
@@ -67,6 +69,7 @@ function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
     label: 'mask primary',
     mode: request.mode ?? 'mask',
     destination: request.destination,
+    source: request.source,
   }
 }
 
@@ -97,6 +100,7 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
     label: 'saved output',
     mode: request.mode ?? 'mask',
     destination: request.destination,
+    source: request.source,
   }
 }
 
@@ -126,6 +130,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     label,
     mode: params.request.mode ?? 'mask',
     destination: params.request.destination,
+    source: params.request.source,
   }
 }
 

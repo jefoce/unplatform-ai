@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import { isOneOf } from '@/core/guards'
 import { RESTORE_KINDS } from '@/core/tools/restore'
@@ -8,12 +9,17 @@ import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ToolDownloadSection } from '@/features/tools/tool-download-section'
-import { toolSourceKey } from '@/features/tools/tool-sources'
+import { pickToolSource } from '@/features/tools/tool-sources'
 import { useToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { useToolSources } from '@/features/tools/use-tool-sources'
 
 import { withToolInputs } from './tool-bar-body'
-import { type ChipSelectors, parameterChipFor, sourcesForTool } from './ToolBarOptionChips'
+import {
+  type ChipSelectors,
+  isModelShown,
+  parameterChipFor,
+  sourcesForTool,
+} from './ToolBarOptionChips'
 import { toolModelChip } from './ToolBarOptionParts'
 
 interface ToolBarOptionsProps {
@@ -22,18 +28,6 @@ interface ToolBarOptionsProps {
   source: ToolAvailabilityEntry | null
   onInputsChange: (inputs: ToolInputs) => void
   onSourceChange: (source: ToolAvailabilityEntry | null) => void
-}
-
-function isModelShown(toolKind: ToolKind, count: number): boolean {
-  if (toolKind === 'blur_background') {
-    return false
-  }
-
-  if (toolKind === 'smooth_motion') {
-    return count > 1
-  }
-
-  return count > 0
 }
 
 /**
@@ -55,10 +49,7 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   }
 
   const handleModelSelect = (key: string): void => {
-    const picked =
-      list.find((candidate) => {
-        return toolSourceKey(candidate) === key
-      }) ?? null
+    const picked = pickToolSource({ sources: list, sourceKey: key })
 
     props.onSourceChange(picked)
 
@@ -101,8 +92,19 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
     handlePatch({ focus: undefined })
   }
 
+  let modelChip: ReactNode = null
+
+  if (isModelShown(toolKind, list.length)) {
+    modelChip = toolModelChip({
+      sources: list,
+      selected: source,
+      onSelect: handleModelSelect,
+      onDownload: handleDownload,
+    })
+  }
+
   if (isNil(inputs)) {
-    return null
+    return modelChip
   }
 
   const selectors: ChipSelectors = {
@@ -117,13 +119,7 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
 
   return (
     <>
-      {isModelShown(toolKind, list.length) &&
-        toolModelChip({
-          sources: list,
-          selected: source,
-          onSelect: handleModelSelect,
-          onDownload: handleDownload,
-        })}
+      {modelChip}
       {parameterChipFor({ toolKind, inputs, selectors })}
       <ToolDownloadSection title="Download tool model?" download={download} />
     </>

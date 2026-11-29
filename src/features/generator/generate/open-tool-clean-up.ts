@@ -1,11 +1,13 @@
 'use client'
 
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { openToolCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 interface OpenToolCleanUpParams {
   item: ImageGridItem
   versionId: string | null
+  source: ToolAvailabilityEntry | null
 }
 
 /**
@@ -13,7 +15,7 @@ interface OpenToolCleanUpParams {
  * so the editor reports the new-item destination to the run.
  */
 export function openToolCleanUp(params: OpenToolCleanUpParams): void {
-  const { item, versionId } = params
+  const { item, versionId, source } = params
 
-  openToolCleanUpEditor(item, versionId)
+  openToolCleanUpEditor({ item, versionId, source })
 }

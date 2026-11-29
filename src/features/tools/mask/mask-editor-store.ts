@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
 import type { ToolDestination } from '@/core/tools/tool-origin'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type {
   MaskEditorOpenRequest,
   MaskEditorRef,
@@ -25,6 +26,7 @@ export interface MaskEditorRequest {
   maskRefsBridge?: MaskRefsBridge
   mode?: MaskEditorMode
   destination?: ToolDestination
+  source?: ToolAvailabilityEntry
 }
 
 interface MaskEditorStore {
@@ -85,11 +87,20 @@ export function openCleanUpEditor(item: ImageGridItem, versionId?: string | null
 /**
  * Opens the clean up editor for a tool-mode run. The result becomes a new item.
  */
-export function openToolCleanUpEditor(item: ImageGridItem, versionId?: string | null): void {
+interface OpenToolCleanUpEditorParams {
+  item: ImageGridItem
+  versionId?: string | null
+  source?: ToolAvailabilityEntry | null
+}
+
+export function openToolCleanUpEditor(params: OpenToolCleanUpEditorParams): void {
+  const { item, versionId, source } = params
+
   useMaskEditorStore.getState().open({
     ...maskTargetOf(item, versionId ?? undefined),
     mode: 'clean-up',
     destination: 'new-item',
+    source: source ?? undefined,
   })
 }
 

@@ -5,7 +5,12 @@ import { isNil, uniqBy } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { pickToolSource, sortToolSources, toolSourceKey } from '@/features/tools/tool-sources'
+import {
+  pickToolSource,
+  sortToolSources,
+  toolSourceKey,
+  toolSourceKeyOrNull,
+} from '@/features/tools/tool-sources'
 import { useBuiltinModels } from '@/features/tools/use-builtin-models'
 import { CLEAN_UP_ENGINES_KEY, toolsAvailableKey } from '@/lib/api/swr-keys'
 import { availableTools, cleanUpEngines } from '@/lib/api/tools'
@@ -64,8 +69,13 @@ function isCustom(source: ToolAvailabilityEntry): boolean {
 /**
  * Fast and Quality first, then the custom engines that accept a mask.
  */
-export function useCleanUpEngines(): CleanUpEnginesState {
-  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+export function useCleanUpEngines(
+  initialSource: ToolAvailabilityEntry | null,
+): CleanUpEnginesState {
+  const [selectedKey, setSelectedKey] = useState<string | null>(() => {
+    return toolSourceKeyOrNull(initialSource)
+  })
+
   const models = useBuiltinModels()
 
   const { data: customEngines } = useSWR(CLEAN_UP_ENGINES_KEY, cleanUpEngines)

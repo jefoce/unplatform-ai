@@ -14,7 +14,7 @@ import type { ImageGridItem } from '@/lib/feed/output-items'
 import { toolProgressLabel } from './tool-progress-label'
 import { ToolBarControls } from './ToolBarControls'
 import { ToolBarInput } from './ToolBarInput'
-import { useToolBar } from './use-tool-bar'
+import { type ToolBarState, useToolBar } from './use-tool-bar'
 import { useToolInputDisplay } from './use-tool-input-display'
 
 interface ToolImagePromptBarProps {
@@ -30,22 +30,25 @@ function inputReason(isMissing: boolean): string | undefined {
 }
 
 interface RunToolParams {
+  tool: ToolBarState
   isCleanUpReady: boolean
   cleanUpItem: ImageGridItem | null
-  versionId: string | null
-  run: () => void
 }
 
 function runTool(params: RunToolParams): void {
-  const { isCleanUpReady, cleanUpItem, versionId, run } = params
+  const { tool, isCleanUpReady, cleanUpItem } = params
 
   if (isCleanUpReady && !isNil(cleanUpItem)) {
-    openToolCleanUp({ item: cleanUpItem, versionId })
+    openToolCleanUp({
+      item: cleanUpItem,
+      versionId: tool.input?.versionId ?? null,
+      source: tool.source,
+    })
 
     return
   }
 
-  run()
+  tool.run()
 }
 
 /**
@@ -82,12 +85,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   })
 
   const handleRun = (): void => {
-    runTool({
-      isCleanUpReady,
-      cleanUpItem,
-      versionId: tool.input?.versionId ?? null,
-      run: tool.run,
-    })
+    runTool({ tool, isCleanUpReady, cleanUpItem })
   }
 
   return (
