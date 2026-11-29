@@ -2,6 +2,11 @@ import { gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 async function openFirstTile(driver, label) {
+  await driver.waitFor(
+    `window.__e2e.all('[role="button"]').some((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})`,
+    20_000,
+    `the ${label} tile`,
+  )
   await tileClick(driver, label)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer')
 }
