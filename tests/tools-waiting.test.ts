@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type * as TaskModule from '@/server/jobs/tool-local-task'
 import type * as QueueModule from '@/server/jobs/tool-queue'
 import type * as RegistryModule from '@/server/jobs/tool-registry'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
@@ -19,7 +20,7 @@ const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 process.env.STORAGE_ROOT = ROOT
 
 let runLocalTool: typeof RunLocalModule.runLocalTool
-let runLocalToolTask: typeof RunLocalModule.runLocalToolTask
+let runLocalToolTask: typeof TaskModule.runLocalToolTask
 let cancelTool: typeof QueueModule.cancelTool
 let registry: typeof RegistryModule
 let tools: typeof ToolsModule
@@ -49,7 +50,7 @@ beforeAll(async () => {
   await fs.mkdir(path.join(ROOT, 'tools'), { recursive: true })
 
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
-  runLocalToolTask = (await import('@/server/jobs/tool-run-local')).runLocalToolTask
+  runLocalToolTask = (await import('@/server/jobs/tool-local-task')).runLocalToolTask
   cancelTool = (await import('@/server/jobs/tool-queue')).cancelTool
   registry = await import('@/server/jobs/tool-registry')
   tools = await import('@/server/repos/tools')

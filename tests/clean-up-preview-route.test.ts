@@ -42,7 +42,7 @@ vi.mock('@/server/tools/clean-up/run', () => {
   }
 })
 
-vi.mock('@/server/jobs/tool-run-local', () => {
+vi.mock('@/server/jobs/tool-local-task', () => {
   return {
     runLocalToolTask: (task: () => Promise<unknown>) => {
       return task()

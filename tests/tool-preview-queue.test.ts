@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { runLocalToolPreview, runLocalToolTask } from '@/server/jobs/tool-run-local'
+import { runLocalToolPreview, runLocalToolTask } from '@/server/jobs/tool-local-task'
 
 describe('tool preview queue', () => {
   it('waits for a running job and a cancelled preview leaves the job alone', async () => {

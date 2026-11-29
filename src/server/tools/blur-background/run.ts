@@ -8,7 +8,7 @@ import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blu
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
-import { runLocalToolPreview } from '../../jobs/tool-run-local'
+import { runLocalToolPreview } from '../../jobs/tool-local-task'
 import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'

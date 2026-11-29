@@ -19,7 +19,7 @@ import {
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { HttpError } from '../../errors'
-import { runLocalToolPreview } from '../../jobs/tool-run-local'
+import { runLocalToolPreview } from '../../jobs/tool-local-task'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
 import { resolveSource } from '../source'

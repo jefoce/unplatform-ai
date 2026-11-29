@@ -4,7 +4,6 @@ import path from 'node:path'
 
 import { isNil, last } from 'lodash-es'
 
-import { TOOL_LOCAL_PARALLEL } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
@@ -19,10 +18,10 @@ import { syncRecordEditSummary } from '../edits/record-summary'
 import { STORAGE_TMP_DIR } from '../paths'
 import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { loadTool, updateTool } from '../repos/tools'
-import { createLimiter } from '../sync/limiter'
 import { withLock } from '../sync/lock'
 import { removeTempDir } from '../tools/video/frames'
 import { runDemoTool } from './tool-demo'
+import { limiter } from './tool-local-task'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
@@ -34,52 +33,6 @@ import {
   setActiveLabel,
   syncWaiting,
 } from './tool-waiting'
-
-const limiter = createLimiter('toolLocal', TOOL_LOCAL_PARALLEL)
-
-/**
- * Runs model work on the one local tool queue, so a preview never
- * competes with a queued tool.
- */
-export function runLocalToolTask<T>(task: () => Promise<T>, label: string): Promise<T> {
-  return limiter.run(async () => {
-    setActiveLabel(label)
-    await syncWaiting()
-
-    try {
-      return await task()
-    } finally {
-      setActiveLabel(null)
-      await syncWaiting()
-    }
-  })
-}
-
-interface LocalPreviewParams<T> {
-  label: string
-  signal: AbortSignal | undefined
-  task: () => Promise<T>
-}
-
-/**
- * Runs one tool preview on the local queue, so it waits for a running job.
- * A preview cancelled before its turn never reaches the shared engine child.
- */
-export function runLocalToolPreview<T>(params: LocalPreviewParams<T>): Promise<T> {
-  const { label, signal, task } = params
-
-  if (!isNil(signal) && signal.aborted) {
-    return Promise.reject(signal.reason)
-  }
-
-  return runLocalToolTask(() => {
-    if (!isNil(signal)) {
-      signal.throwIfAborted()
-    }
-
-    return task()
-  }, label)
-}
 
 async function markCancelled(id: string): Promise<void> {
   await updateTool(id, (record) => {
