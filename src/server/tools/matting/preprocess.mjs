@@ -3,6 +3,7 @@ import * as ort from 'onnxruntime-node'
 
 import { modelInputSize } from '../onnx/session.mjs'
 import { toTensor } from '../onnx/tensors.mjs'
+import { greenFrameBytes } from './green-frame.mjs'
 import { inputTensorData, maskFromTensor } from './input-tensor.mjs'
 
 const MIN_MASK_MAX = 0.01
@@ -48,11 +49,31 @@ const MIN_MASK_MAX = 0.01
  */
 
 /**
+ * @typedef {object} ContentBox
+ * @property {number} width
+ * @property {number} height
+ * @property {number} left
+ * @property {number} top
+ */
+
+/**
+ * @typedef {object} GreenComposite
+ * @property {'soft' | 'hard'} edge
+ * @property {keyof import('sharp').KernelEnum} kernel
+ * @property {readonly [number, number, number]} green
+ * @property {number} alphaMin
+ * @property {number} hardThreshold
+ */
+
+/**
  * @typedef {object} MaskBatchRequest
  * @property {'maskBatch'} type
  * @property {number} id
  * @property {string} modelPath
  * @property {MaskFrame[]} frames
+ * @property {MaskFrame[]} [originals]
+ * @property {(ContentBox | null)[]} [contents]
+ * @property {GreenComposite} [composite]
  * @property {'half' | 'imagenet'} normalization
  * @property {number} [idleMs]
  */
@@ -289,6 +310,32 @@ async function runMaskBatch(core, message) {
       },
     })
     const masks = /** @type {MaskResult[]} */ (value)
+
+    if (message.composite && message.originals) {
+      const frames = []
+
+      for (const [index, mask] of masks.entries()) {
+        const original = message.originals[index]
+
+        if (!original) {
+          throw new Error('The matting batch returned a mask for an unknown frame')
+        }
+
+        frames.push(
+          await greenFrameBytes({
+            original,
+            mask: { width: mask.width, height: mask.height, data: mask.data },
+            content: message.contents?.[index] ?? null,
+            ...message.composite,
+          }),
+        )
+      }
+
+      return {
+        result: { type: 'maskBatch', id: message.id, frames, epUsed },
+        transfer: frames,
+      }
+    }
 
     return {
       result: {

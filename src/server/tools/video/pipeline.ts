@@ -8,12 +8,11 @@ import { isNil } from 'lodash-es'
 import type { TilePlan, UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
-import { removeBackgroundImage } from '../matting/engine'
+import { decodeImage, encodePng, prepareMattingInput } from '../matting/engine'
 import type { MattingExecutor } from '../matting/types'
 import { type TileExecutor, upscaleImage } from '../upscale/engine'
-import { compositeGreenScreen } from './executors'
 import { frameFileName, videoContainerFor, type VideoInfo } from './frames'
-import { copyFrame, writeMockGreenFrame } from './mock'
+import { copyFrame } from './mock'
 import { type SourceVideo } from './source'
 
 // Frame work ends below 100 so encode and publish still move the bar.
@@ -81,43 +80,60 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
     return
   }
 
-  if (mode.mattingMock) {
-    await writeMockGreenFrame({ source: frame, target })
+  if (mode.isMatting) {
+    const executor = mode.mattingExecutor
 
-    return
-  }
-
-  if (mode.isUpscale) {
-    if (isNil(mode.upscaleExecutor)) {
-      throw new Error('Upscale executor is missing')
+    if (isNil(executor) || isNil(executor.runGreenBatch)) {
+      throw new Error('The matting executor cannot composite the green screen')
     }
 
-    const result = await upscaleImage({
-      source: frame,
-      scale: mode.scale,
-      executor: mode.upscaleExecutor,
-      plan: mode.tilePlan,
-      format: 'png',
+    const original = await decodeImage(frame)
+    const model = await executor.modelInfo()
+    const input = await prepareMattingInput({ buffer: original, model })
+
+    const [rgb] = await executor.runGreenBatch({
+      originals: [original],
+      inputs: [input.buffer],
+      model,
+      contents: [input.content],
+      edge: mode.edge,
       signal,
     })
 
-    await fs.writeFile(target, result.data)
+    if (isNil(rgb)) {
+      throw new Error('The matting worker returned no frame')
+    }
+
+    const png = await encodePng({
+      width: original.width,
+      height: original.height,
+      channels: 3,
+      data: new Uint8ClampedArray(rgb),
+    })
+
+    await fs.writeFile(target, png)
 
     return
   }
 
-  if (isNil(mode.mattingExecutor)) {
-    throw new Error('Matting executor is missing')
+  if (!mode.isUpscale) {
+    throw new Error('Only upscale frames use the image loop')
   }
 
-  const result = await removeBackgroundImage({
+  if (isNil(mode.upscaleExecutor)) {
+    throw new Error('Upscale executor is missing')
+  }
+
+  const result = await upscaleImage({
     source: frame,
-    edge: mode.edge,
-    executor: mode.mattingExecutor,
+    scale: mode.scale,
+    executor: mode.upscaleExecutor,
+    plan: mode.tilePlan,
+    format: 'png',
     signal,
   })
 
-  await fs.writeFile(target, await compositeGreenScreen(result.data))
+  await fs.writeFile(target, result.data)
 }
 
 export async function processFrames(params: ProcessFramesParams): Promise<void> {

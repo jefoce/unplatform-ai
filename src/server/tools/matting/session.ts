@@ -12,8 +12,9 @@ import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-proc
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { EngineReplyError } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
+import { frameEntryOf, sendGreenBatch } from './green-batch'
 import type { RunMaskParams } from './run-params'
-import type { MattingExecutor, MattingMask, MattingModelInfo } from './types'
+import type { MattingExecutor, MattingMask, MattingModelInfo, RunGreenBatchParams } from './types'
 
 const MetaReplySchema = z.object({
   type: z.literal('meta'),
@@ -52,6 +53,7 @@ interface SessionClient {
   modelInfo: () => Promise<MattingModelInfo>
   runMask: (input: PixelBuffer, params?: RunMaskParams) => Promise<MattingMask>
   runMaskBatch: (inputs: PixelBuffer[], params?: RunMaskParams) => Promise<MattingMask[]>
+  runGreenBatch: (params: RunGreenBatchParams) => Promise<Buffer[]>
 }
 
 export interface MattingSessionExecutorParams {
@@ -120,17 +122,6 @@ interface SendMaskBatchParams {
   normalization: MattingNormalization
   inputs: PixelBuffer[]
   signal: AbortSignal | undefined
-}
-
-function frameEntryOf(input: PixelBuffer) {
-  const bytes = new Uint8Array(input.data)
-
-  return {
-    width: input.width,
-    height: input.height,
-    channels: input.channels,
-    data: bytes.buffer,
-  }
 }
 
 async function sendMaskBatch(params: SendMaskBatchParams): Promise<MattingMask[]> {
@@ -257,7 +248,11 @@ function createSessionClient(params: SessionClientParams): SessionClient {
     return runMaskWithRetry({ state, input, params, send: sendMask })
   }
 
-  return { modelInfo, runMask, runMaskBatch }
+  async function runGreenBatch(params: RunGreenBatchParams): Promise<Buffer[]> {
+    return sendGreenBatch({ client, modelPath, normalization, params })
+  }
+
+  return { modelInfo, runMask, runMaskBatch, runGreenBatch }
 }
 
 export function createMattingSessionExecutor(
@@ -288,6 +283,11 @@ export function createMattingSessionExecutor(
     async runMaskBatch(inputs: PixelBuffer[], params?: RunMaskParams): Promise<MattingMask[]> {
       return withModel(modelId, (client: SessionClient) => {
         return client.runMaskBatch(inputs, params)
+      })
+    },
+    async runGreenBatch(params: RunGreenBatchParams): Promise<Buffer[]> {
+      return withModel(modelId, (client: SessionClient) => {
+        return client.runGreenBatch(params)
       })
     },
   }

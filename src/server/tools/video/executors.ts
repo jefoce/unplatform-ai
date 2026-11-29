@@ -2,7 +2,6 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { GREEN_SCREEN_ALPHA_MIN, GREEN_SCREEN_RGB } from '@/core/constants'
 import type { BuiltinModel } from '@/core/models/model-schema'
 import {
   DEFAULT_MATTING_FIT,
@@ -11,7 +10,6 @@ import {
   DEFAULT_MODEL_ID_BY_ROLE,
 } from '@/core/models/model-types'
 
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { isMattingMockMode, mockMattingExecutor } from '../matting/mock'
@@ -55,45 +53,6 @@ async function mattingModel(modelId: string | null): Promise<BuiltinModel> {
   }
 
   return model
-}
-
-/**
- * Puts the matte over the green screen.
- * The result is an opaque PNG with no alpha channel.
- */
-export async function compositeGreenScreen(data: Buffer): Promise<Buffer> {
-  const [r, g, b] = GREEN_SCREEN_RGB
-
-  return sharpQueue.run(async () => {
-    const { data: pixels, info } = await sharp(data, SHARP_INPUT_OPTIONS)
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-
-    for (let index = 0; index < pixels.length; index += 4) {
-      const alpha = pixels[index + 3] ?? 0
-
-      if (alpha < GREEN_SCREEN_ALPHA_MIN) {
-        pixels[index] = r
-        pixels[index + 1] = g
-        pixels[index + 2] = b
-      } else {
-        const ratio = alpha / 255
-
-        pixels[index] = Math.round((pixels[index] ?? 0) * ratio + r * (1 - ratio))
-        pixels[index + 1] = Math.round((pixels[index + 1] ?? 0) * ratio + g * (1 - ratio))
-        pixels[index + 2] = Math.round((pixels[index + 2] ?? 0) * ratio + b * (1 - ratio))
-      }
-
-      pixels[index + 3] = 255
-    }
-
-    return sharp(pixels, {
-      raw: { width: info.width, height: info.height, channels: 4 },
-    })
-      .png()
-      .toBuffer()
-  })
 }
 
 export async function createUpscaleExecutor(modelId: string | null): Promise<TileExecutor> {

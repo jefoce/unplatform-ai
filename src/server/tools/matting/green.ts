@@ -2,12 +2,9 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { GREEN_SCREEN_ALPHA_MIN, GREEN_SCREEN_RGB } from '@/core/constants'
 import type { PixelSize } from '@/core/media/geometry'
 import type { MattingKernel } from '@/core/models/model-types'
-import { edgeAlpha } from '@/core/tools/matting/edges'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
-import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
 import sharp, { sharpQueue } from '../../media/sharp'
 import type { ContentRect } from './letterbox'
@@ -27,14 +24,6 @@ interface MaskAlphaParams {
   model: MattingModelInfo
   mask: MattingMask
   content: ContentRect | null
-}
-
-export interface GreenFrameParams {
-  original: PixelBuffer
-  model: MattingModelInfo
-  mask: MattingMask
-  content: ContentRect | null
-  edge: ToolEdgeMode
 }
 
 function assertMaskSize(mask: MattingMask, model: PixelSize): void {
@@ -104,26 +93,4 @@ export async function maskAlpha(params: MaskAlphaParams): Promise<Float32Array> 
     targetHeight: original.height,
     kernel: model.kernel,
   })
-}
-
-/**
- * Puts the matte over the green screen and returns three-channel raw pixels.
- */
-export async function greenFrameFromMask(params: GreenFrameParams): Promise<Buffer> {
-  const { original, model, mask, content, edge } = params
-  const resized = await maskAlpha({ original, model, mask, content })
-  const alpha = edgeAlpha({ mask: resized, edge })
-  const [red, green, blue] = GREEN_SCREEN_RGB
-  const data = Buffer.alloc(original.width * original.height * 3)
-
-  for (const [index, element] of alpha.entries()) {
-    const source = index * 3
-    const ratio = element >= GREEN_SCREEN_ALPHA_MIN / 255 ? element : 0
-
-    data[source] = Math.round((original.data[source] ?? 0) * ratio + red * (1 - ratio))
-    data[source + 1] = Math.round((original.data[source + 1] ?? 0) * ratio + green * (1 - ratio))
-    data[source + 2] = Math.round((original.data[source + 2] ?? 0) * ratio + blue * (1 - ratio))
-  }
-
-  return data
 }

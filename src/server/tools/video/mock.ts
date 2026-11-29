@@ -8,7 +8,6 @@ import { GREEN_SCREEN_RGB } from '@/core/constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import { isDemoMode } from '../../config/mock-mode'
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
 /**
  * Video tools copy frames when this is set.
@@ -52,37 +51,4 @@ export function mockGreenFrameRgb(input: PixelBuffer): Buffer {
   }
 
   return data
-}
-
-interface GreenFrameParams {
-  source: string
-  target: string
-}
-
-/**
- * Composites a fake oval matte over green without a model.
- * The center stays, the border turns green.
- */
-export async function writeMockGreenFrame(params: GreenFrameParams): Promise<void> {
-  const { source, target } = params
-
-  await sharpQueue.run(async () => {
-    const { data, info } = await sharp(source, SHARP_INPUT_OPTIONS)
-      .removeAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-
-    const rgb = mockGreenFrameRgb({
-      width: info.width,
-      height: info.height,
-      channels: 3,
-      data: new Uint8ClampedArray(data),
-    })
-
-    await sharp(rgb, {
-      raw: { width: info.width, height: info.height, channels: 3 },
-    })
-      .png()
-      .toFile(target)
-  })
 }

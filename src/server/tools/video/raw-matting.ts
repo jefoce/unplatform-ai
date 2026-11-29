@@ -6,7 +6,6 @@ import { VIDEO_RAW_BATCH_FRAMES } from '@/core/constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import { prepareMattingInput } from '../matting/engine'
-import { greenFrameFromMask } from '../matting/green'
 import type { ContentRect } from '../matting/letterbox'
 import { mockGreenFrameRgb } from './mock'
 import type { FrameMode } from './pipeline'
@@ -44,6 +43,7 @@ interface FlushRawBatchParams {
   batch: RawBatch
   mode: FrameMode
   encoder: RawFramesEncoder
+  signal: AbortSignal
 }
 
 function rawFrameOf(params: RawFrameParams): PixelBuffer {
@@ -85,7 +85,7 @@ async function prepareRawBatch(params: PrepareRawBatchParams): Promise<RawBatch>
 }
 
 async function flushMattingBatch(params: FlushRawBatchParams): Promise<void> {
-  const { batch, mode, encoder } = params
+  const { batch, mode, encoder, signal } = params
 
   if (mode.mattingMock) {
     for (const original of batch.originals) {
@@ -102,24 +102,21 @@ async function flushMattingBatch(params: FlushRawBatchParams): Promise<void> {
   }
 
   const model = await executor.modelInfo()
-  const masks = await executor.runMaskBatch(batch.modelInputs)
 
-  for (const [index, mask] of masks.entries()) {
-    const original = batch.originals[index]
-    const content = batch.contents[index] ?? null
+  if (isNil(executor.runGreenBatch)) {
+    throw new Error('The matting executor cannot composite the green screen')
+  }
 
-    if (isNil(original)) {
-      throw new Error('The matting batch returned a mask for an unknown frame')
-    }
+  const frames = await executor.runGreenBatch({
+    originals: batch.originals,
+    inputs: batch.modelInputs,
+    model,
+    contents: batch.contents,
+    edge: mode.edge,
+    signal,
+  })
 
-    const frame = await greenFrameFromMask({
-      original,
-      model,
-      mask,
-      content,
-      edge: mode.edge,
-    })
-
+  for (const frame of frames) {
     await encoder.write(frame)
   }
 }
@@ -147,7 +144,7 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
 
     const prepared = await prepareRawBatch({ originals: batch.originals, mode })
 
-    await flushMattingBatch({ batch: prepared, mode, encoder })
+    await flushMattingBatch({ batch: prepared, mode, encoder, signal })
 
     done += prepared.originals.length
     batch = { originals: [], modelInputs: [], contents: [] }
@@ -158,7 +155,7 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
   if (batch.originals.length > 0) {
     const prepared = await prepareRawBatch({ originals: batch.originals, mode })
 
-    await flushMattingBatch({ batch: prepared, mode, encoder })
+    await flushMattingBatch({ batch: prepared, mode, encoder, signal })
 
     done += prepared.originals.length
   }
