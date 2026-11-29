@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isKeptSrcPath } from '../scripts/kept-src.mjs'
+import { canonicalizeOnnxRuntime } from '../scripts/lib/onnxruntime-dylib.mjs'
 import {
   packArchive,
   RUNTIME_ROOT,
@@ -181,6 +182,82 @@ describe('packArchive', () => {
     await unpackArchive(archive, out)
 
     expect(await readTree(out)).toEqual(await readTree(source))
+  })
+})
+
+/**
+ * Writes a traced onnxruntime package with both dylib names as regular files.
+ */
+async function writeOnnxPackage(root: string, binRelative: string): Promise<void> {
+  const bin = path.join(root, binRelative)
+
+  await fs.mkdir(bin, { recursive: true })
+  await fs.mkdir(path.join(root, 'dist'), { recursive: true })
+  await fs.writeFile(path.join(root, 'dist', 'index.js'), '')
+  await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
+  await fs.writeFile(path.join(bin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
+  await fs.writeFile(path.join(bin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
+}
+
+/**
+ * Counts regular libonnxruntime files, without following any directory link.
+ */
+async function countRegularLibs(dir: string): Promise<number> {
+  let count = 0
+
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const target = path.join(dir, entry.name)
+
+    if (entry.isSymbolicLink()) {
+      continue
+    }
+
+    if (entry.isDirectory()) {
+      count += await countRegularLibs(target)
+      continue
+    }
+
+    if (entry.name.startsWith('libonnxruntime') && entry.name.endsWith('.dylib')) {
+      count++
+    }
+  }
+
+  return count
+}
+
+describe('canonicalizeOnnxRuntime', () => {
+  it('packs one regular libonnxruntime and links the traced copy to it', async () => {
+    const root = await tempDir()
+    const resources = path.join(root, 'resources')
+    const binRelative = path.join('bin', 'napi-v6', 'darwin', 'arm64')
+    const canonical = path.join(resources, 'node_modules', 'onnxruntime-node')
+    const hashed = path.join(resources, '.next', 'node_modules', 'onnxruntime-node-abc123')
+    const sourceBin = path.join(root, 'source', 'onnxruntime-node', binRelative)
+    const archive = path.join(root, 'server.tar.zst')
+    const out = path.join(root, 'out')
+
+    await writeOnnxPackage(canonical, binRelative)
+    await writeOnnxPackage(hashed, binRelative)
+    await fs.mkdir(sourceBin, { recursive: true })
+    await fs.writeFile(path.join(sourceBin, 'onnxruntime_binding.node'), 'binding')
+    await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
+    await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
+
+    await canonicalizeOnnxRuntime({ resourcesDir: resources, sourceBin, binRelative })
+
+    const canonicalBin = path.join(canonical, binRelative)
+    const versioned = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.31.1.dylib'))
+    const hashedLink = await fs.lstat(hashed)
+
+    expect(versioned.isSymbolicLink()).toBe(true)
+    expect(hashedLink.isSymbolicLink()).toBe(true)
+    expect(await countRegularLibs(resources)).toBe(1)
+
+    await packArchive(resources, archive)
+    await fs.mkdir(out)
+    await unpackArchive(archive, out)
+
+    expect(await countRegularLibs(out)).toBe(1)
   })
 })
 

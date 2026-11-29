@@ -17,7 +17,9 @@ const BASELINE = path.join(ROOT, 'scripts', 'size-baseline.json')
 const RUNTIME_ROOT = path.join(os.homedir(), '.unplatform-ai', 'runtime')
 const args = process.argv.slice(2)
 
-/** Bytes of a file or directory tree. */
+/**
+ * Bytes of a file or directory tree, following every symlink.
+ */
 export async function pathSize(target) {
   const stat = await fs.stat(target).catch(() => null)
   if (!stat) return 0
@@ -30,11 +32,40 @@ export async function pathSize(target) {
   return total
 }
 
-/** First entry under `dir` whose name ends with `suffix`. */
+/**
+ * Bytes on disk, counting a link once and never following it.
+ * This matches `du`: a dereferenced copy is the only reason a folder grows.
+ */
+export async function diskSize(target) {
+  const stat = await fs.lstat(target).catch(() => null)
+  if (!stat) return 0
+  if (stat.isSymbolicLink() || stat.isFile()) return stat.size
+
+  let total = 0
+  for (const entry of await fs.readdir(target)) {
+    total += await diskSize(path.join(target, entry))
+  }
+  return total
+}
+
+/**
+ * First entry under `dir` whose name ends with `suffix`.
+ */
 async function findOne(dir, suffix) {
   const entries = await fs.readdir(dir).catch(() => [])
   const match = entries.find((entry) => entry.endsWith(suffix))
   return match ? path.join(dir, match) : null
+}
+
+/**
+ * Bytes per top-level entry, each counted like `du`.
+ */
+async function topFolders(dir) {
+  const entries = []
+  for (const entry of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    entries.push({ name: entry.name, bytes: await diskSize(path.join(dir, entry.name)) })
+  }
+  return entries.sort((a, b) => b.bytes - a.bytes)
 }
 
 /** Human size in MiB with one decimal. */
@@ -96,10 +127,12 @@ function streamedSize(archive) {
   })
 }
 
-/** Extracted runtime folder size, or the archive size when it has no folder yet. */
+/**
+ * Extracted runtime folder size, or the archive size when it has no folder yet.
+ */
 async function runtimeSize(params) {
   const { archive, runtimeDir, hasArchive } = params
-  const staged = await pathSize(runtimeDir)
+  const staged = await diskSize(runtimeDir)
   if (staged > 0) return staged
   if (!hasArchive) return 0
 
@@ -153,12 +186,22 @@ export async function collect(params = {}) {
     runtimeDir: extracted,
     hasArchive,
   })
+  const hasRuntime = await fs.access(extracted).then(
+    () => true,
+    () => false,
+  )
+  const hasServerDir = await fs.access(serverDir).then(
+    () => true,
+    () => false,
+  )
+  const source = hasRuntime ? extracted : hasServerDir ? serverDir : null
 
   const parts = {
     serverBinary: await pathSize(path.join(macos, 'unplatform-ai-server')),
     shell: await pathSize(path.join(macos, 'unplatform-ai')),
     ffmpeg: await pathSize(path.join(macos, 'unplatform-ai-ffmpeg')),
     serverResources: await pathSize(serverPath),
+    onnxRuntime: source ? await diskSize(path.join(source, 'node_modules', 'onnxruntime-node')) : 0,
     appTotal,
     runtimeTotal,
     installTotal: appTotal + runtimeTotal,
@@ -170,6 +213,7 @@ export async function collect(params = {}) {
     version,
     app: path.relative(root, app),
     parts,
+    breakdown: source ? await topFolders(source) : [],
     top: hasArchive ? [] : await topNodeModules(path.join(serverDir, 'node_modules')),
   }
 }
@@ -202,6 +246,23 @@ export async function main() {
   lines.push('', `top ${TOP_LIMIT} node_modules entries`)
   for (const entry of report.top) {
     lines.push(`${entry.name.padEnd(48)} ${formatMiB(entry.bytes)}`)
+  }
+
+  if (report.breakdown.length > 0) {
+    lines.push('', 'server components (counted once, like du)')
+    for (const entry of report.breakdown) {
+      lines.push(`${entry.name.padEnd(28)} ${formatMiB(entry.bytes)}`)
+    }
+
+    if (report.parts.onnxRuntime > 0) {
+      lines.push(`${'onnxruntime'.padEnd(28)} ${formatMiB(report.parts.onnxRuntime)}`)
+    }
+
+    lines.push(
+      '',
+      'The archive stores one libonnxruntime and links the rest, so the extracted',
+      'folder matches the listed size. A dereferenced copy is what pushes du past it.',
+    )
   }
 
   if (args.includes('--write-baseline')) {

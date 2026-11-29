@@ -10,7 +10,7 @@ import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import { copyEngines } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
-import { collapseVersionedDylib } from './lib/onnxruntime-dylib.mjs'
+import { canonicalizeOnnxRuntime } from './lib/onnxruntime-dylib.mjs'
 
 const MIB = 1024 * 1024
 
@@ -520,45 +520,15 @@ async function copyNativePackages(platform) {
 
 /**
  * Next traces the onnxruntime .node binding but not the runtime library beside it.
- * Turbopack dereferences the hashed external folder, so the library has to land there.
+ * One canonical package holds the library and every traced copy links to it.
  */
 async function copyOnnxRuntimeBinaries(platform) {
-  const externalRoot = path.join(RESOURCES_DIR, '.next', 'node_modules')
-  const externalNames = await fs.readdir(externalRoot).catch(() => [])
-  const roots = externalNames
-    .filter((name) => name.startsWith('onnxruntime-node-'))
-    .map((name) => path.join(externalRoot, name))
-
-  if (roots.length === 0) roots.push(path.join(RESOURCES_DIR, 'node_modules', 'onnxruntime-node'))
-
-  const staged = []
-  for (const root of roots) {
-    const isStaged = await fs.access(path.join(root, 'dist', 'index.js')).then(
-      () => true,
-      () => false,
-    )
-
-    if (isStaged) staged.push(root)
-  }
-
-  if (staged.length === 0) return
-
   const [system, arch] = platform.name.split('-')
   const name = system === 'win' ? 'win32' : system
-  const source = path.join(ROOT, 'node_modules', 'onnxruntime-node', 'bin', 'napi-v6', name, arch)
-  const exists = await fs.access(source).then(
-    () => true,
-    () => false,
-  )
+  const binRelative = path.join('bin', 'napi-v6', name, arch)
+  const sourceBin = path.join(ROOT, 'node_modules', 'onnxruntime-node', binRelative)
 
-  if (!exists) fail(`Missing onnxruntime-node binaries for ${name}/${arch}: ${source}`)
-
-  for (const root of staged) {
-    const target = path.join(root, 'bin', 'napi-v6', name, arch)
-    await fs.rm(target, { recursive: true, force: true })
-    await fs.cp(source, target, { recursive: true, dereference: true })
-    await collapseVersionedDylib(target)
-  }
+  await canonicalizeOnnxRuntime({ resourcesDir: RESOURCES_DIR, sourceBin, binRelative })
 }
 
 const MACHO_MAGIC = new Set([
