@@ -67,8 +67,18 @@ function normalizeExt(ext: string): string {
   return trimmed
 }
 
-async function runTempDir(recordId: string): Promise<string> {
-  const dir = path.join(STORAGE_TMP_DIR, recordId)
+/**
+ * The one scratch folder of a tool run, shared by the queue and its runners.
+ */
+export function runTempDirPath(toolRunId: string): string {
+  return path.join(STORAGE_TMP_DIR, toolRunId)
+}
+
+/**
+ * Creates the scratch folder a run writes into and returns its absolute path.
+ */
+export async function runTempDir(toolRunId: string): Promise<string> {
+  const dir = runTempDirPath(toolRunId)
 
   await fs.mkdir(dir, { recursive: true })
 
@@ -238,7 +248,7 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
     version,
   })
 
-  await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
+  await removeTempDir(runTempDirPath(recordId))
 
   return [
     {

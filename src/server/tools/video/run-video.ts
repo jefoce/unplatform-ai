@@ -145,7 +145,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
       mode.tilePlan = tilePlanFor({ meta, mode, plan })
     }
 
-    const tempDir = path.join(STORAGE_TMP_DIR, id)
+    const tempDir = path.join(STORAGE_TMP_DIR, recordId)
     const container = containerFor(source)
 
     await fs.mkdir(tempDir, { recursive: true })
@@ -182,8 +182,8 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         },
       ]
     } finally {
-      await removeTempDir(path.join(STORAGE_TMP_DIR, id, 'in'))
-      await removeTempDir(path.join(STORAGE_TMP_DIR, id, 'out'))
+      await removeTempDir(path.join(STORAGE_TMP_DIR, recordId, 'in'))
+      await removeTempDir(path.join(STORAGE_TMP_DIR, recordId, 'out'))
     }
   } catch (error) {
     if (error instanceof UpscaleModelMissingError || error instanceof MattingModelMissingError) {

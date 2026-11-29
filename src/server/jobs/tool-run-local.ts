@@ -1,7 +1,5 @@
 import 'server-only'
 
-import path from 'node:path'
-
 import { isNil, last } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
@@ -15,17 +13,17 @@ import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/to
 import { isDemoMode } from '../config/mock-mode'
 import { removeEditVersionFiles } from '../edits/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
-import { STORAGE_TMP_DIR } from '../paths'
 import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { loadTool, updateTool } from '../repos/tools'
 import { withLock } from '../sync/lock'
+import { toolRunId } from '../tools/common'
 import { removeTempDir } from '../tools/video/frames'
 import { runDemoTool } from './tool-demo'
 import { limiter } from './tool-local-task'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
-import { writeRunOutputs } from './tool-run-outputs'
+import { runTempDir, runTempDirPath, writeRunOutputs } from './tool-run-outputs'
 import {
   claimWaitingOrder,
   enqueueWaiting,
@@ -54,7 +52,7 @@ async function markCancelled(id: string): Promise<void> {
  * Drops the versions a failed or cancelled run wrote, then its scratch dir.
  */
 async function removeRunArtifacts(record: ToolRecord): Promise<void> {
-  await removeTempDir(path.join(STORAGE_TMP_DIR, record.id))
+  await removeTempDir(runTempDirPath(toolRunId(record)))
 
   if (!isRecordSource(record.source)) {
     return
@@ -151,8 +149,14 @@ export async function runLocalTool(id: string, signal: AbortSignal): Promise<Too
   const record = await loadTool(id)
 
   if (isNil(record) || record.engine !== 'builtin') {
+    removeWaiting(id)
+
     return 'done'
   }
+
+  const runId = toolRunId(record)
+
+  await runTempDir(runId)
 
   if (record.status === 'queued' || record.status === 'waiting') {
     await enqueueWaiting(id)
@@ -188,6 +192,7 @@ export async function runLocalTool(id: string, signal: AbortSignal): Promise<Too
     })
   } finally {
     removeWaiting(id)
+    await removeTempDir(runTempDirPath(runId))
   }
 }
 

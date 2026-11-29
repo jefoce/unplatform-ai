@@ -49,7 +49,7 @@ describe('runLocalTool cancel', () => {
 
     const toolId = record.id
     const controller = new AbortController()
-    const scratch = path.join(tmpRoot, toolId)
+    const scratch = path.join(tmpRoot, card.recordId)
     let markStarted: (() => void) | undefined
 
     const started = new Promise<void>((resolve) => {
