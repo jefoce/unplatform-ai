@@ -47,6 +47,9 @@ vi.mock('@/server/jobs/tool-run-local', () => {
     runLocalToolTask: (task: () => Promise<unknown>) => {
       return task()
     },
+    runLocalToolPreview: (params: { task: () => Promise<unknown> }) => {
+      return params.task()
+    },
   }
 })
 

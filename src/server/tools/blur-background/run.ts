@@ -8,6 +8,7 @@ import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blu
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
+import { runLocalToolPreview } from '../../jobs/tool-run-local'
 import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
@@ -51,6 +52,7 @@ interface RunBlurParams {
 
 interface RunPreviewParams {
   request: BlurPreviewRequest
+  signal?: AbortSignal
 }
 
 interface BlurPreviewSource {
@@ -202,8 +204,20 @@ export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutp
   }
 }
 
-export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
-  const { request } = params
+export function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
+  const { request, signal } = params
+
+  return runLocalToolPreview({
+    label: `${TOOL_CATALOG.blur_background.label} preview`,
+    signal,
+    task: () => {
+      return previewBlur({ request, signal })
+    },
+  })
+}
+
+async function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult> {
+  const { request, signal } = params
 
   const cached = await previewCache.get(`${request.recordId}:${request.versionId}`, async () => {
     const source = await resolveToolSource({
@@ -221,6 +235,7 @@ export async function runBlurPreview(params: RunPreviewParams): Promise<BlurPrev
       image,
       executor: depthSetup.executor,
       depthMode: depthSetup.depthMode,
+      signal,
     })
 
     let subject: DepthMap | null = null

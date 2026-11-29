@@ -55,6 +55,32 @@ export function runLocalToolTask<T>(task: () => Promise<T>, label: string): Prom
   })
 }
 
+interface LocalPreviewParams<T> {
+  label: string
+  signal: AbortSignal | undefined
+  task: () => Promise<T>
+}
+
+/**
+ * Runs one tool preview on the local queue, so it waits for a running job.
+ * A preview cancelled before its turn never reaches the shared engine child.
+ */
+export function runLocalToolPreview<T>(params: LocalPreviewParams<T>): Promise<T> {
+  const { label, signal, task } = params
+
+  if (!isNil(signal) && signal.aborted) {
+    return Promise.reject(signal.reason)
+  }
+
+  return runLocalToolTask(() => {
+    if (!isNil(signal)) {
+      signal.throwIfAborted()
+    }
+
+    return task()
+  }, label)
+}
+
 async function markCancelled(id: string): Promise<void> {
   await updateTool(id, (record) => {
     if (record.status === 'cancelled') {

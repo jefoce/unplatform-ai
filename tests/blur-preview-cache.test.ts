@@ -58,4 +58,21 @@ describe('blur preview cache', () => {
 
     expect(resolveToolSource).toHaveBeenCalledTimes(1)
   })
+
+  it('leaves the source and the engine untouched when the preview is cancelled', async () => {
+    const controller = new AbortController()
+
+    controller.abort()
+
+    const request = { recordId: 'record-1', versionId: 'version-1', maxSide: 8 }
+
+    await expect(
+      runBlurPreview({
+        request: { ...request, strength: 10 },
+        signal: controller.signal,
+      }),
+    ).rejects.toBeDefined()
+
+    expect(resolveToolSource).not.toHaveBeenCalled()
+  })
 })

@@ -19,7 +19,7 @@ import {
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { HttpError } from '../../errors'
-import { runLocalToolTask } from '../../jobs/tool-run-local'
+import { runLocalToolPreview } from '../../jobs/tool-run-local'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
 import { resolveSource } from '../source'
@@ -124,9 +124,13 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
     height: source.height,
   })
 
-  const result = await runLocalToolTask(() => {
-    return builtinResult({ sourceFile: source.file, mask, engine, signal })
-  }, `${TOOL_CATALOG.clean_up.label} preview`)
+  const result = await runLocalToolPreview({
+    label: `${TOOL_CATALOG.clean_up.label} preview`,
+    signal,
+    task: () => {
+      return builtinResult({ sourceFile: source.file, mask, engine, signal })
+    },
+  })
 
   if (!isNil(source.session)) {
     await writeCleanUpSession(source.sessionId, source.session)
