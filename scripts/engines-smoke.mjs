@@ -28,7 +28,38 @@ const GRAY = path.join(FIXTURES, 'gray.jpg')
 const CLIP = path.join(FIXTURES, 'clip.mp4')
 const SEGMENT_IMAGE = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768.png')
 const SEGMENT_MASK = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768-mask.png')
-const FFMPEG = process.env.UNPLATFORM_FFMPEG?.trim() || process.env.FFMPEG_PATH?.trim() || ''
+
+// The shipped sidecar, never the host ffmpeg. An env override still wins.
+function targetTriple() {
+  const arch = { arm64: 'aarch64', x64: 'x86_64' }[process.arch]
+
+  if (!arch) {
+    throw new Error(`Unsupported CPU architecture: ${process.arch}`)
+  }
+
+  if (process.platform === 'darwin') {
+    return `${arch}-apple-darwin`
+  }
+
+  if (process.platform === 'linux') {
+    return `${arch}-unknown-linux-gnu`
+  }
+
+  if (process.platform === 'win32') {
+    return `${arch}-pc-windows-msvc`
+  }
+
+  throw new Error(`Unsupported platform: ${process.platform}`)
+}
+
+function appFfmpegPath() {
+  const suffix = process.platform === 'win32' ? '.exe' : ''
+
+  return path.join(ROOT, 'src-tauri', 'binaries', `unplatform-ai-ffmpeg-${targetTriple()}${suffix}`)
+}
+
+const FFMPEG =
+  process.env.UNPLATFORM_FFMPEG?.trim() || process.env.FFMPEG_PATH?.trim() || appFfmpegPath()
 const OUT_ROOT =
   process.env.UNPLATFORM_ENGINES_OUT?.trim() ??
   path.join(process.env.TMPDIR ?? os.tmpdir(), 'unplatform-engines-smoke')
@@ -1702,9 +1733,7 @@ async function runCancelProbe() {
 }
 
 async function main() {
-  if (FFMPEG === '') {
-    throw new Error('Set UNPLATFORM_FFMPEG or FFMPEG_PATH to the ffmpeg binary')
-  }
+  console.log('[engines] ffmpeg', FFMPEG)
 
   const ffmpegOk = await fs.access(FFMPEG, fsConstants.X_OK).then(
     () => {
@@ -1716,7 +1745,9 @@ async function main() {
   )
 
   if (!ffmpegOk) {
-    throw new Error(`ffmpeg is not executable at ${FFMPEG}`)
+    throw new Error(
+      `ffmpeg is not executable at ${FFMPEG}. Run pnpm ffmpeg:build or set FFMPEG_PATH`,
+    )
   }
 
   if (CANCEL) {
