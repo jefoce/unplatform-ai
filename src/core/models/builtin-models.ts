@@ -27,6 +27,9 @@ export const BUILTIN_MODELS = [
     id: 'ddcolor-tiny',
     role: 'restore',
     tier: 'colorize',
+    // The compiled-model store could not be reused across engine processes here,
+    // so the slow cold CoreML build stays off and the measured cpu half runs.
+    providers: { darwin: { provider: 'cpu' } },
     // edgetools/ddcolor at 4755ae9
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/ddcolor-tiny-4755ae9.tar.zst',
@@ -62,6 +65,8 @@ export const BUILTIN_MODELS = [
     id: 'gfpgan-1-4',
     role: 'restore',
     tier: 'faces',
+    // CoreML MLProgram built once into the app cache: 75 ms against 383 ms on cpu.
+    providers: { darwin: { provider: 'coreml', mlProgram: true } },
     // neurobytemind/GFPGANv1.4.onnx at e3fd467
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/gfpgan-1-4-e3fd467.tar.zst',
@@ -74,7 +79,11 @@ export const BUILTIN_MODELS = [
     id: 'isnet-general-use',
     role: 'matting',
     tier: 'balanced',
-    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
+    // A single frame stays on the cheaper cpu half. A video job crosses over to CoreML.
+    providers: {
+      darwin: { provider: 'cpu', videoProvider: 'coreml' },
+      win32: { provider: 'dml' },
+    },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/isnet-general-use-v0.0.0.tar.zst',
     archiveBytes: 164_015_130,
@@ -139,7 +148,8 @@ export const BUILTIN_MODELS = [
     id: 'realesr-x4v3',
     role: 'upscale',
     tier: 'fast',
-    providers: { win32: { provider: 'dml' } },
+    // CoreML is faster on this small model without the MLProgram build.
+    providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/realesr-x4v3-c6a9717.tar.zst',
     archiveBytes: 4_535_029,
@@ -150,6 +160,7 @@ export const BUILTIN_MODELS = [
   {
     id: 'rife-4',
     role: 'interpolate',
+    providers: { darwin: { provider: 'cpu' } },
     // FuryTMP/RIFE_v4.9 at d30537a
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/rife-4-d30537a.tar.zst',
@@ -162,7 +173,7 @@ export const BUILTIN_MODELS = [
     id: 'sam2-base',
     role: 'segment',
     tier: 'balanced',
-    providers: { win32: { provider: 'dml' } },
+    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-base-bab1859.tar.zst',
     archiveBytes: 302_607_926,
@@ -174,7 +185,7 @@ export const BUILTIN_MODELS = [
     id: 'sam2-tiny',
     role: 'segment',
     tier: 'fast',
-    providers: { win32: { provider: 'dml' } },
+    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-tiny-814a066.tar.zst',
     archiveBytes: 143_390_098,
@@ -186,7 +197,11 @@ export const BUILTIN_MODELS = [
     id: 'u2net',
     role: 'matting',
     tier: 'fast',
-    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
+    // A single frame stays on the cheaper cpu half. A video job crosses over to CoreML.
+    providers: {
+      darwin: { provider: 'cpu', videoProvider: 'coreml' },
+      win32: { provider: 'dml' },
+    },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/u2net-v0.0.0.tar.zst',
     archiveBytes: 165_683_607,
@@ -203,7 +218,8 @@ export const BUILTIN_MODELS = [
     id: 'upscale-quality',
     role: 'upscale',
     tier: 'quality',
-    providers: { win32: { provider: 'dml' } },
+    // CoreML MLProgram built once into the app cache: 80 ms against 1184 ms on cpu.
+    providers: { darwin: { provider: 'coreml', mlProgram: true }, win32: { provider: 'dml' } },
     // darktable-org/upscale-realplksr-onnx at 0bb636e
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/upscale-quality-0bb636e.tar.zst',
@@ -215,6 +231,7 @@ export const BUILTIN_MODELS = [
   {
     id: 'yunet',
     role: 'face_detect',
+    providers: { darwin: { provider: 'cpu' } },
     // pollen-robotics/face_detection_yunet_2023mar at cae5105
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/yunet-cae5105.tar.zst',

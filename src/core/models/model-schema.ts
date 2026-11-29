@@ -39,6 +39,10 @@ export type DepthInput = z.infer<typeof DepthInputSchema>
 const ModelProviderSettingSchema = z.object({
   provider: z.string().min(1),
   deviceId: z.number().int().min(0).optional(),
+  // CoreML compiled-model cache for the models whose cold build is the slow half.
+  mlProgram: z.boolean().optional(),
+  // Provider for a video job. The bench crossover puts a single frame on cpu.
+  videoProvider: z.string().min(1).optional(),
 })
 
 /**

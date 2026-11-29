@@ -10,7 +10,14 @@ import {
 } from '@/server/tools/onnx/execution-providers.mjs'
 import { MODEL_PROVIDERS, MODEL_THREADS } from '@/server/tools/onnx/model-providers.generated.mjs'
 
-const UNMEASURED_DARWIN = ['birefnet-lite', 'isnet-general-use', 'u2net'] as const
+const CPU_DARWIN = [
+  'birefnet-lite',
+  'ddcolor-tiny',
+  'rife-4',
+  'sam2-base',
+  'sam2-tiny',
+  'yunet',
+] as const
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -29,8 +36,8 @@ describe('model providers', () => {
     expect(MODEL_PROVIDERS).toEqual(fromManifest)
   })
 
-  it('keeps unmeasured darwin models on cpu', () => {
-    for (const id of UNMEASURED_DARWIN) {
+  it('keeps the measured cpu darwin models on the cpu half', () => {
+    for (const id of CPU_DARWIN) {
       expect(MODEL_PROVIDERS[id]?.darwin).toEqual({ provider: 'cpu' })
     }
   })
@@ -66,6 +73,32 @@ describe('executionProvidersFor', () => {
     expect(providers).toEqual(process.platform === 'win32' ? [{ name: 'dml' }, 'cpu'] : [])
   })
 
+  it('moves a video job to the per-job provider', () => {
+    if (process.platform !== 'darwin') {
+      return
+    }
+
+    expect(
+      executionProvidersFor('/models/u2net/model.onnx', { device: 'auto' }, { frameCount: 1 }),
+    ).toEqual([])
+
+    expect(
+      executionProvidersFor('/models/u2net/model.onnx', { device: 'auto' }, { frameCount: 5 }),
+    ).toEqual([{ name: 'coreml' }, 'cpu'])
+  })
+
+  it('builds the MLProgram cache for a measured model', () => {
+    if (process.platform !== 'darwin') {
+      return
+    }
+
+    const [provider] = executionProvidersFor('/models/upscale-quality/model.onnx', {
+      device: 'auto',
+    })
+
+    expect(provider).toMatchObject({ name: 'coreml', coreMlFlags: 0x012 })
+  })
+
   it('lets a manual cpu override the manifest', () => {
     expect(executionProvidersFor('/models/realesr-x4v3/model.onnx', { device: 'cpu' })).toEqual([])
   })
@@ -81,7 +114,7 @@ describe('executionProvidersFor', () => {
       return
     }
 
-    expect(executionProvidersFor('/models/realesr-x4v3/model.onnx', { device: 'coreml' })).toEqual([
+    expect(executionProvidersFor('/models/migan-512/model.onnx', { device: 'coreml' })).toEqual([
       { name: 'coreml' },
       'cpu',
     ])

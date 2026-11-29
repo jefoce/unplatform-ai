@@ -189,6 +189,7 @@ async function runMask(core, message) {
     const { value, epUsed } = await core.run({
       modelPath: message.modelPath,
       models: [message.modelPath],
+      job: { frameCount: 1 },
       execute: (sessions) => {
         const [model] = sessions
 
@@ -271,6 +272,7 @@ async function runMaskBatch(core, message) {
     const { value, epUsed } = await core.run({
       modelPath: message.modelPath,
       models: [message.modelPath],
+      job: { frameCount: message.frames.length },
       execute: (sessions) => {
         const [model] = sessions
 

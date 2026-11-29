@@ -8,12 +8,12 @@ import { cpuOptions, createSession } from './session.mjs'
  * @typedef {object} ServerParams
  * @property {typeof import('onnxruntime-node')} ort
  * @property {string} tool
- * @property {(modelPath: string) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
+ * @property {(modelPath: string, override?: { device: 'auto' | 'cpu' | 'coreml' | 'dml' | 'cuda', deviceId?: number }, job?: { frameCount: number }) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
  * @property {(modelPath: string) => number} intraOpNumThreads
  * @property {typeof createSession} [openSession]
  *
  * @typedef {object} OnnxSessionServer
- * @property {(models: string[], forceCpu?: boolean) => Promise<ModelSession[]>} open
+ * @property {(models: string[], forceCpu?: boolean, job?: { frameCount: number }) => Promise<ModelSession[]>} open
  * @property {() => Promise<void>} release
  * @property {(key: string) => boolean} hasTensor
  * @property {(key: string, build: () => import('onnxruntime-node').Tensor) => import('onnxruntime-node').Tensor} tensor
@@ -60,10 +60,11 @@ export function createOnnxSessionServer(params) {
 
   /**
    * @param {string} modelPath
+   * @param {{ frameCount: number }} [job]
    * @returns {import('./session.mjs').SessionOptions}
    */
-  function providerOptions(modelPath) {
-    const providers = executionProviders(modelPath)
+  function providerOptions(modelPath, job) {
+    const providers = executionProviders(modelPath, undefined, job)
     const threads = intraOpNumThreads(modelPath)
 
     if (providers.length === 0) return cpuOptions(threads)
@@ -89,10 +90,12 @@ export function createOnnxSessionServer(params) {
    * Opens the sessions for this role, or reuses the cached set.
    * @param {string[]} models
    * @param {boolean} [forceCpu]
+   * @param {{ frameCount: number }} [job]
    * @returns {Promise<ModelSession[]>}
    */
-  async function open(models, forceCpu = false) {
-    const key = models.join('\n')
+  async function open(models, forceCpu = false, job) {
+    const jobKey = job && job.frameCount > 1 ? 'video' : 'image'
+    const key = `${models.join('\n')}\n${jobKey}`
     const epUsed = sessions?.[0]?.epUsed
 
     if (sessions && key === sessionKey && (!forceCpu || epUsed === 'cpu')) return sessions
@@ -106,7 +109,7 @@ export function createOnnxSessionServer(params) {
       for (const modelPath of models) {
         const options = forceCpu
           ? cpuOptions(intraOpNumThreads(modelPath))
-          : providerOptions(modelPath)
+          : providerOptions(modelPath, job)
 
         opened.push(await openSession({ ort, modelPath, options, tool }))
       }

@@ -62,7 +62,7 @@ function closeChannel() {
 
 /**
  * @typedef {object} WorkerCore
- * @property {(models: string[], forceCpu?: boolean) => Promise<ModelSession[]>} init
+ * @property {(models: string[], forceCpu?: boolean, job?: { frameCount: number }) => Promise<ModelSession[]>} init
  * @property {(params: RunParams) => Promise<RunResult>} run
  * @property {() => Promise<void>} dispose
  * @property {(idleMs?: number) => void} armIdle
@@ -75,6 +75,7 @@ function closeChannel() {
  * @typedef {object} RunParams
  * @property {string} modelPath
  * @property {string[]} models
+ * @property {{ frameCount: number }} [job]
  * @property {(sessions: ModelSession[]) => Promise<unknown>} execute
  * @property {(value: unknown) => boolean} [isUsable]
  */
@@ -94,7 +95,7 @@ function closeChannel() {
 /**
  * @typedef {object} StartWorkerParams
  * @property {string} tool
- * @property {(modelPath: string) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
+ * @property {(modelPath: string, override?: { device: 'auto' | 'cpu' | 'coreml' | 'dml' | 'cuda', deviceId?: number }, job?: { frameCount: number }) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
  * @property {(modelPath: string) => number} intraOpNumThreads
  * @property {(core: WorkerCore, message: unknown) => Promise<WorkerReply>} handle
  */
@@ -143,10 +144,11 @@ export function startWorker(params) {
   /**
    * @param {string[]} models
    * @param {boolean} [forceCpu]
+   * @param {{ frameCount: number }} [job]
    * @returns {Promise<ModelSession[]>}
    */
-  async function init(models, forceCpu = false) {
-    return server.open(models, forceCpu)
+  async function init(models, forceCpu = false, job) {
+    return server.open(models, forceCpu, job)
   }
 
   /**
@@ -158,7 +160,7 @@ export function startWorker(params) {
       tool,
       modelPath: runParams.modelPath,
       open: async (forceCpu) => {
-        const sessions = await init(runParams.models, forceCpu)
+        const sessions = await init(runParams.models, forceCpu, runParams.job)
 
         return { sessions, epUsed: sessions[0]?.epUsed ?? 'cpu' }
       },

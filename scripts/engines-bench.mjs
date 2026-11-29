@@ -18,6 +18,7 @@ const SIDE_BY_ROLE = {
   upscale: 256,
   segment: 1024,
   restore: 512,
+  clean_up: 512,
   depth: 518,
   smooth: 256,
   face_detect: 640,
@@ -126,6 +127,59 @@ function configsForPlatform() {
   return configs.filter((config) => args.configs.includes(config.name))
 }
 
+const FIXED_SHAPES = {
+  input_labels: [1, 1, 1],
+  input_points: [1, 1, 1, 2],
+  input_boxes: [1, 1, 4],
+}
+
+function dimsFor(meta, side) {
+  const fixed = FIXED_SHAPES[meta.name]
+
+  if (fixed !== undefined) {
+    return fixed
+  }
+
+  // Depth Anything 3 takes (batch, num_images, 3, height, width).
+  if (meta.name === 'pixel_values' && meta.shape.length === 5) {
+    return [1, 1, 3, side, side]
+  }
+
+  return meta.shape.map((dim, index) => {
+    if (typeof dim === 'number' && dim > 0) {
+      return dim
+    }
+
+    if (index === 0) {
+      return 1
+    }
+
+    if (index === 1) {
+      return 3
+    }
+
+    return side
+  })
+}
+
+function tensorOf(meta, dims) {
+  const size = product(dims)
+
+  if (meta.type === 'uint8') {
+    return new ort.Tensor('uint8', new Uint8Array(size), dims)
+  }
+
+  if (meta.type === 'int64') {
+    return new ort.Tensor('int64', new BigInt64Array(size), dims)
+  }
+
+  if (meta.type === 'float32') {
+    return new ort.Tensor('float32', new Float32Array(size), dims)
+  }
+
+  throw new Error(`Input ${meta.name} is ${meta.type}, which is not benchmarked`)
+}
+
 function inputTensors(session, model) {
   const side = SIDE_BY_ROLE[model.role] ?? 256
   const feeds = {}
@@ -135,33 +189,9 @@ function inputTensors(session, model) {
       throw new Error(`Input ${meta.name} is not a tensor`)
     }
 
-    if (meta.type !== 'float32') {
-      throw new Error(`Input ${meta.name} is ${meta.type}, only float32 is benchmarked`)
-    }
+    const dims = dimsFor(meta, side)
 
-    const dims = meta.shape.map((dim, index) => {
-      if (typeof dim === 'number' && dim > 0) {
-        return dim
-      }
-
-      if (index === 0) {
-        return 1
-      }
-
-      if (index === 1) {
-        return 3
-      }
-
-      return side
-    })
-
-    if (meta.shape.length !== 4) {
-      throw new Error(
-        `Input ${meta.name} has rank ${meta.shape.length}, only rank 4 is benchmarked`,
-      )
-    }
-
-    feeds[meta.name] = new ort.Tensor('float32', new Float32Array(product(dims)), dims)
+    feeds[meta.name] = tensorOf(meta, dims)
   }
 
   return feeds
