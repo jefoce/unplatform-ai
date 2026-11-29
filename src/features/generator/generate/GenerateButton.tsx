@@ -5,11 +5,22 @@ import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 import { accentSurfaceClass } from '@/ui/accent-button'
+import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { buttonContent, priceHint } from './generate-button-content'
 
 type GenerateButtonVariant = 'panel' | 'compact'
+
+/**
+ * Tool verb, live run text and the matching cancel action.
+ */
+interface ToolGenerateState {
+  label: string
+  activityText: string | null
+  isRunning: boolean
+  cancel: () => void
+}
 
 interface GenerateButtonProps {
   variant?: GenerateButtonVariant
@@ -23,8 +34,7 @@ interface GenerateButtonProps {
   listPrice?: number | null
   discount?: number
   isApproximate?: boolean
-  label?: string
-  activityText?: string | null
+  tool?: ToolGenerateState
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -32,9 +42,19 @@ const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
   compact: 'block shrink-0',
 }
 
+const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
+  panel: 'flex w-full items-center gap-2',
+  compact: 'flex shrink-0 items-center gap-3',
+}
+
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
   panel: 'h-12 w-full gap-2 px-4 text-base font-semibold disabled:pointer-events-none',
   compact: 'h-20 w-30 flex-col gap-1',
+}
+
+const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
+  panel: 'min-w-0 flex-1',
+  compact: '',
 }
 
 interface TooltipTextParams {
@@ -102,6 +122,76 @@ function hintElement(text: string | null | undefined, hintId: string) {
   )
 }
 
+function wrapperClassOf(isTool: boolean, variant: GenerateButtonVariant): string {
+  if (isTool) {
+    return TOOL_WRAPPER_CLASSES[variant]
+  }
+
+  return WRAPPER_CLASSES[variant]
+}
+
+function buttonClassOf(isTool: boolean, variant: GenerateButtonVariant): string {
+  if (!isTool) {
+    return ''
+  }
+
+  return TOOL_BUTTON_CLASSES[variant]
+}
+
+function toolLabel(tool: ToolGenerateState | undefined): string | undefined {
+  if (isNil(tool)) {
+    return undefined
+  }
+
+  return tool.label
+}
+
+function toolActivityText(tool: ToolGenerateState | undefined): string | undefined {
+  if (isNil(tool)) {
+    return undefined
+  }
+
+  return tool.activityText ?? undefined
+}
+
+function cancelControl(tool: ToolGenerateState | undefined) {
+  if (isNil(tool) || !tool.isRunning) {
+    return null
+  }
+
+  return (
+    <Button variant="secondary" size="md" onClick={tool.cancel}>
+      Cancel
+    </Button>
+  )
+}
+
+interface ContentParams {
+  buttonProps: GenerateButtonProps
+  variant: GenerateButtonVariant
+  isWorking: boolean
+  isDisabled: boolean
+  isPriceVisible: boolean
+  tool: ToolGenerateState | undefined
+}
+
+function contentOf(params: ContentParams) {
+  const { buttonProps, variant, isWorking, isDisabled, isPriceVisible, tool } = params
+
+  return buttonContent({
+    isCompact: variant === 'compact',
+    isBusy: isWorking,
+    isDisabled,
+    price: buttonProps.price,
+    isPriceVisible,
+    listPrice: buttonProps.listPrice ?? null,
+    discount: buttonProps.discount ?? 0,
+    isApproximate: buttonProps.isApproximate ?? false,
+    label: toolLabel(tool),
+    activityText: toolActivityText(tool),
+  })
+}
+
 /**
  * Primary generate action with price, validation tooltip and in-flight spinner.
  */
@@ -113,12 +203,11 @@ export function GenerateButton(props: GenerateButtonProps) {
     disabled: isDisabled,
     error,
     price,
-    label,
-    activityText,
+    tool,
   } = props
 
   const isPriceVisible = props.isPriceVisible !== false
-  const isTool = !isNil(label)
+  const isTool = !isNil(tool)
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
 
   const hint = hintForTool(isTool, { isPriceLoading, price })
@@ -139,7 +228,7 @@ export function GenerateButton(props: GenerateButtonProps) {
 
   return (
     <Tooltip content={tooltipText({ isDisabled, error, hint })}>
-      <span className={WRAPPER_CLASSES[variant]} data-landmark="generate-action">
+      <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
         <button
           type="button"
           onClick={props.onGenerate}
@@ -150,22 +239,13 @@ export function GenerateButton(props: GenerateButtonProps) {
           className={cn(
             'flex items-center justify-center rounded-xl transition-transform duration-200',
             BUTTON_CLASSES[variant],
+            buttonClassOf(isTool, variant),
             accentSurfaceClass(isBlocked),
           )}
         >
-          {buttonContent({
-            isCompact: variant === 'compact',
-            isBusy: isWorking,
-            isDisabled,
-            price,
-            isPriceVisible,
-            listPrice: props.listPrice ?? null,
-            discount: props.discount ?? 0,
-            isApproximate: props.isApproximate ?? false,
-            label,
-            activityText,
-          })}
+          {contentOf({ buttonProps: props, variant, isWorking, isDisabled, isPriceVisible, tool })}
         </button>
+        {cancelControl(tool)}
         {hintElement(error, errorId)}
         {hintElement(hint, hintId)}
       </span>

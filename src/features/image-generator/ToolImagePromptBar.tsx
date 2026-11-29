@@ -10,7 +10,6 @@ import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-u
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import type { ImageGridItem } from '@/lib/feed/output-items'
-import { Button } from '@/ui/Button'
 
 import { toolProgressLabel } from './tool-progress-label'
 import { ToolBarControls } from './ToolBarControls'
@@ -127,14 +126,13 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                 error={inputReason(isNil(tool.input))}
                 price={null}
                 isPriceVisible={false}
-                label={TOOL_CATALOG[toolKind].verb}
-                activityText={run.text}
+                tool={{
+                  label: TOOL_CATALOG[toolKind].verb,
+                  activityText: run.text,
+                  isRunning: run.isRunning,
+                  cancel: run.cancel,
+                }}
               />
-              {run.isRunning && (
-                <Button variant="secondary" size="md" onClick={run.cancel}>
-                  Cancel
-                </Button>
-              )}
             </div>
           </div>
         </div>
