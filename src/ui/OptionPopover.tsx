@@ -24,6 +24,12 @@ interface OptionPopoverProps<T extends string> {
   disabled?: boolean
   className?: string
   contentClassName?: string
+
+  /**
+   * Trigger that already wraps its own PopoverTrigger,
+   * used instead of the default bar chip.
+   */
+  trigger?: ReactNode
 }
 
 /** Single-choice option menu with a header, optional icons and details. */
@@ -37,6 +43,7 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
     disabled: isDisabled = false,
     className,
     contentClassName,
+    trigger,
   } = props
 
   const [isOpen, setIsOpen] = useState(false)
@@ -54,8 +61,10 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
     }
   }
 
-  return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+  let triggerNode: ReactNode = trigger
+
+  if (isNil(triggerNode)) {
+    triggerNode = (
       <Tooltip content={label}>
         <PopoverTrigger asChild>
           <Chip
@@ -71,6 +80,12 @@ export function OptionPopover<T extends string>(props: OptionPopoverProps<T>) {
           </Chip>
         </PopoverTrigger>
       </Tooltip>
+    )
+  }
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      {triggerNode}
       <PopoverContent
         role="radiogroup"
         aria-label={label}

@@ -21,8 +21,20 @@ import { OptionPopover } from '@/ui/OptionPopover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
 
-const UPSCALE_VALUES = ['2', '4'] as const
-const UPSCALE_LABELS = { '2': '2x', '4': '4x' } as const
+export function isModelShown(toolKind: ToolKind, count: number): boolean {
+  if (toolKind === 'blur_background') {
+    return false
+  }
+
+  if (toolKind === 'smooth_motion') {
+    return count > 1
+  }
+
+  return count > 0
+}
+
+export const UPSCALE_VALUES = ['2', '4'] as const
+export const UPSCALE_LABELS = { '2': '2x', '4': '4x' } as const
 
 const RESTORE_VALUES = ['faces', 'denoise', 'colorize'] as const
 const RESTORE_LABELS = { faces: 'Faces', denoise: 'Denoise', colorize: 'Colorize' } as const
@@ -33,8 +45,8 @@ const RESTORE_DETAILS = {
   colorize: 'Add color to a mono image.',
 } as const
 
-const SMOOTH_VALUES = ['2x', '4x', 'slow'] as const
-const SMOOTH_LABELS = { '2x': '2x', '4x': '4x', slow: 'Slow motion' } as const
+export const SMOOTH_VALUES = ['2x', '4x', 'slow'] as const
+export const SMOOTH_LABELS = { '2x': '2x', '4x': '4x', slow: 'Slow motion' } as const
 
 const SMOOTH_DETAILS = {
   '2x': 'Double the frame rate.',
@@ -42,8 +54,8 @@ const SMOOTH_DETAILS = {
   slow: 'Stretch the clip in time.',
 } as const
 
-const EDGE_VALUES = ['soft', 'hard'] as const
-const EDGE_LABELS = { soft: 'Soft', hard: 'Hard' } as const
+export const EDGE_VALUES = ['soft', 'hard'] as const
+export const EDGE_LABELS = { soft: 'Soft', hard: 'Hard' } as const
 const EDGE_DETAILS = { soft: 'Feathered cut edge.', hard: 'Crisp cut edge.' } as const
 
 function restoreDetail(value: (typeof RESTORE_VALUES)[number]): string {

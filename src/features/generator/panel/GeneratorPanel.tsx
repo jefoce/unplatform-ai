@@ -25,6 +25,7 @@ import { useVideoToolBar } from './use-video-tool-bar'
 import { useVideoToolModeStore } from './video-tool-mode-store'
 import { VideoToolAction } from './VideoToolAction'
 import { VideoToolMode } from './VideoToolMode'
+import { VideoToolSettings } from './VideoToolSettings'
 
 const emptySubscribe = () => {
   return noop
@@ -182,7 +183,7 @@ export function GeneratorPanel() {
             onSelect={handleSelectVideoPreset}
             onSelectTool={enterVideoTool}
           />
-          <SettingsRow />
+          <VideoToolSettings toolKind={toolKind} />
         </div>
         <div className="px-2 py-3">
           <VideoToolAction

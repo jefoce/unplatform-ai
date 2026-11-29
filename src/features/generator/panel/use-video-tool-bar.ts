@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import {
   readToolEngines,
@@ -49,20 +50,25 @@ export function useVideoToolBar(): VideoToolBar {
     return state.inputs
   })
 
+  const source = useVideoToolModeStore((state) => {
+    return state.source
+  })
+
   const action = useAsyncAction(async () => {
     if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
       return
     }
 
-    const engine = remembersEngine(readToolEngines(), toolKind)
+    const engine = source?.engine ?? remembersEngine(readToolEngines(), toolKind)
 
     await startToolBarRun({
       kind: toolKind,
       media: input.mediaKind,
       source: input.source,
       fromVersionId: input.versionId,
-      inputs,
+      inputs: toolInputsWithSource(inputs, source),
       engine,
+      binding: sourceBinding(source),
     })
 
     rememberToolEngine(toolKind, engine)
