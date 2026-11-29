@@ -18,6 +18,32 @@ const COREML_FLAG_CREATE_MLPROGRAM = 0x010
 const COREML_MLPROGRAM_FLAGS = COREML_FLAG_ENABLE_ON_SUBGRAPH | COREML_FLAG_CREATE_MLPROGRAM
 
 /**
+ * Video CoreML crossover from scripts/engines-bench.mjs on the host.
+ * Means are ms per frame at the matting side, create is the one-time CoreML build.
+ * @type {Record<string, { cpuMean: number, coremlMean: number, coremlCreate: number }>}
+ */
+const VIDEO_BENCH = {
+  u2net: { cpuMean: 145, coremlMean: 69, coremlCreate: 5690 },
+  'isnet-general-use': { cpuMean: 365, coremlMean: 169, coremlCreate: 5764 },
+}
+
+/**
+ * CoreML pays off only when the saved per-frame time beats its build cost.
+ * @param {string} modelId
+ * @param {number} frameCount
+ * @returns {boolean}
+ */
+function videoCoreMlPays(modelId, frameCount) {
+  const bench = VIDEO_BENCH[modelId]
+
+  if (!bench) {
+    return false
+  }
+
+  return frameCount * (bench.cpuMean - bench.coremlMean) > bench.coremlCreate
+}
+
+/**
  * Model id from the installed folder, which is named after the manifest id.
  * @param {string} modelPath
  * @returns {string}
@@ -53,7 +79,9 @@ function autoProvider(modelPath, job) {
   }
 
   if (job && job.frameCount > 1 && entry.videoProvider) {
-    return { ...entry, provider: entry.videoProvider }
+    if (videoCoreMlPays(id, job.frameCount)) {
+      return { ...entry, provider: entry.videoProvider }
+    }
   }
 
   return entry

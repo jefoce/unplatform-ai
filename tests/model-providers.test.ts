@@ -73,7 +73,7 @@ describe('executionProvidersFor', () => {
     expect(providers).toEqual(process.platform === 'win32' ? [{ name: 'dml' }, 'cpu'] : [])
   })
 
-  it('moves a video job to the per-job provider', () => {
+  it('moves a long video job to the per-job provider', () => {
     if (process.platform !== 'darwin') {
       return
     }
@@ -83,7 +83,7 @@ describe('executionProvidersFor', () => {
     ).toEqual([])
 
     expect(
-      executionProvidersFor('/models/u2net/model.onnx', { device: 'auto' }, { frameCount: 5 }),
+      executionProvidersFor('/models/u2net/model.onnx', { device: 'auto' }, { frameCount: 100 }),
     ).toEqual([{ name: 'coreml' }, 'cpu'])
   })
 
@@ -119,4 +119,41 @@ describe('executionProvidersFor', () => {
       'cpu',
     ])
   })
+})
+
+describe('video provider crossover', () => {
+  const BENCH = [
+    { model: 'u2net', cpuMean: 145, coremlMean: 69, coremlCreate: 5690, below: 74, above: 75 },
+    {
+      model: 'isnet-general-use',
+      cpuMean: 365,
+      coremlMean: 169,
+      coremlCreate: 5764,
+      below: 29,
+      above: 30,
+    },
+  ] as const
+
+  for (const bench of BENCH) {
+    it(`switches ${bench.model} to CoreML above the measured break-even frame`, () => {
+      if (process.platform !== 'darwin') {
+        return
+      }
+
+      const delta = bench.cpuMean - bench.coremlMean
+
+      expect(Math.floor(bench.coremlCreate / delta)).toBe(bench.below)
+
+      const at = (frameCount: number) => {
+        return executionProvidersFor(
+          `/models/${bench.model}/model.onnx`,
+          { device: 'auto' },
+          { frameCount },
+        )
+      }
+
+      expect(at(bench.below)).toEqual([])
+      expect(at(bench.above)).toEqual([{ name: 'coreml' }, 'cpu'])
+    })
+  }
 })
