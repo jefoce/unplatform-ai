@@ -210,7 +210,7 @@ pnpm engines:bench --model u2net --model isnet-general-use --model birefnet-lite
 
 `createMs` is the session open, `firstMs` the first run and `meanMs` the mean of the timed runs. A model that fails prints its error in the row, so one bad config does not stop the group.
 
-The CoreML configs use the app cache, `$STORAGE_ROOT/.cache/coreml/mlprogram`, default `~/.unplatform-ai/.cache/coreml/mlprogram`. The bench resolves the cache the same way the app does, so a host bench warms the store the next app run reads. It does not use a temp dir.
+The CoreML configs use the app cache, `$STORAGE_ROOT/.cache/coreml/mlprogram`, default `~/.unplatform-ai/.cache/coreml/mlprogram`. The bench resolves the cache the same way the app does, so a host bench warms the store the next app run reads. onnxruntime writes a scratch `.mlmodel` under `TMPDIR` before it saves there, so `TMPDIR` must be writable.
 
 #### ddcolor CoreML cache check
 
