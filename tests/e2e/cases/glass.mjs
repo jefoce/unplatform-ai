@@ -334,6 +334,38 @@ function slotStyleExpression(elementExpression) {
   })()`
 }
 
+function filterStyleExpression() {
+  return slotStyleExpression(`(() => {
+    const node = [...document.querySelectorAll('main[data-landmark="studio-main"]:not([hidden]) button')].find((entry) => {
+      return entry.getClientRects().length > 0 && entry.innerText.trim().startsWith('Filter')
+    })
+    return node ?? null
+  })()`)
+}
+
+async function enterImageTool(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = document.querySelector('[data-image-prompt-bar] [data-model-chip]')
+    if (node === null) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(clicked, 'No image model chip')
+
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, 15_000, 'the tool picker')
+
+  const picked = await driver.evaluate(`window.__e2e.click('[data-tool-picker-row="upscale"]')`)
+
+  assert(picked, 'No upscale tool row')
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"] [data-tool-bar-input]')`,
+    15_000,
+    'the image tool input slot',
+  )
+}
+
 async function enterVideoTool(driver) {
   const clicked = await driver.evaluate(`(() => {
     const node = window.__e2e.all('[data-generator-panel] [data-model-chip]').find((entry) => entry.getClientRects().length > 0)
@@ -387,20 +419,61 @@ async function toolInputSlot(context) {
     const slot = await driver.evaluate(
       slotStyleExpression(`document.querySelector('[data-video-tool-mode] [data-tool-bar-input]')`),
     )
+    const filter = await driver.evaluate(filterStyleExpression())
 
     assert(references !== null, `No references box style at ${level}`)
     assert(slot !== null, `No tool input slot style at ${level}`)
+    assert(filter !== null, `No Filter button style at ${level}`)
     assert(
       slot.filter === references.filter,
       `${level} input slot backdrop-filter ${slot.filter} != references ${references.filter}`,
+    )
+    assert(
+      filter.filter === slot.filter,
+      `${level} Filter backdrop-filter ${filter.filter} != input slot ${slot.filter}`,
     )
     assert(
       slot.background === references.background,
       `${level} input slot background ${slot.background} != references ${references.background}`,
     )
 
-    readings.push({ level, references, slot })
+    readings.push({ level, references, slot, filter })
   }
+
+  await setStoredGlass(driver, 'full')
+  await gotoTab(driver, 'Image')
+  const imageFilter = await driver.evaluate(filterStyleExpression())
+
+  await enterImageTool(driver)
+
+  const imageBody = await driver.evaluate(
+    slotStyleExpression(
+      `document.querySelector('[data-image-prompt-bar] [data-landmark="prompt-bar-body"]')`,
+    ),
+  )
+  const imageSlot = await driver.evaluate(
+    slotStyleExpression(`document.querySelector('[data-image-prompt-bar] [data-tool-bar-input]')`),
+  )
+
+  assert(imageFilter !== null, 'No Filter button style on the Image tab')
+  assert(imageBody !== null, 'No image prompt body style')
+  assert(imageSlot !== null, 'No image tool input slot style')
+  assert(
+    imageSlot.filter === imageBody.filter,
+    `image input slot backdrop-filter ${imageSlot.filter} != prompt body ${imageBody.filter}`,
+  )
+  assert(
+    imageFilter.filter === imageSlot.filter,
+    `image Filter backdrop-filter ${imageFilter.filter} != input slot ${imageSlot.filter}`,
+  )
+
+  readings.push({
+    tab: 'image',
+    level: 'full',
+    body: imageBody,
+    slot: imageSlot,
+    filter: imageFilter,
+  })
 
   console.log(`# tool-input-slot ${JSON.stringify({ width, readings })}`)
   await driver.captureScreenshot(`b9-tool-input-slot-${String(width)}`)
