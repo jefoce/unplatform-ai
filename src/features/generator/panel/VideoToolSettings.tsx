@@ -17,11 +17,13 @@ import { withToolInputs } from '../generate/tool-bar-body'
 import {
   EDGE_LABELS,
   EDGE_VALUES,
- isModelShown,  SMOOTH_LABELS,
+  isModelShown,
+  SMOOTH_LABELS,
   SMOOTH_VALUES,
   sourcesForTool,
   UPSCALE_LABELS,
-  UPSCALE_VALUES } from '../generate/ToolBarOptionChips'
+  UPSCALE_VALUES,
+} from '../generate/ToolBarOptionChips'
 import { SettingsOptionPopover } from '../options/SettingsOptionPopover'
 import { useVideoToolModeStore } from './video-tool-mode-store'
 import { VideoToolModel } from './VideoToolModel'
