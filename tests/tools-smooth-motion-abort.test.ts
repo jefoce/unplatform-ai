@@ -5,7 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { createRifeEngine } from '@/server/tools/smooth-motion/session'
+import { createRifeEngine, type RifeEngine } from '@/server/tools/smooth-motion/session'
 import { smoothFrames, type SmoothImage } from '@/server/tools/smooth-motion/smooth-frames'
 
 import { createSilentWorker } from './helpers/silent-worker'
@@ -92,5 +92,47 @@ describe('smooth frames abort', () => {
 
     expect(performance.now() - startedAt).toBeLessThan(100)
     expect(fake.isTerminated()).toBe(true)
+  })
+})
+
+describe('smooth frames abort between frames', () => {
+  it('calls engine abort when no request is pending', async () => {
+    let isAborted = false
+
+    const engine: RifeEngine = {
+      async run(params) {
+        return params.first
+      },
+      abort() {
+        isAborted = true
+      },
+    }
+
+    const framePath = path.join(root, 'between.png')
+    const outDir = path.join(root, 'between-out')
+
+    await sharp({
+      create: { width: 4, height: 4, channels: 3, background: '#808080' },
+    })
+      .png()
+      .toFile(framePath)
+
+    const controller = new AbortController()
+
+    const run = smoothFrames({
+      frames: [framePath, framePath],
+      outDir,
+      mode: '2x',
+      engine,
+      signal: controller.signal,
+      onProgress: ({ done }) => {
+        if (done === 1) {
+          controller.abort()
+        }
+      },
+    })
+
+    await expect(run).rejects.toThrow('Tool cancelled')
+    expect(isAborted).toBe(true)
   })
 })

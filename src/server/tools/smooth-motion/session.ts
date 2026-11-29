@@ -18,6 +18,7 @@ interface RifeParams {
 
 export interface RifeEngine {
   run: (params: RifeParams, signal?: AbortSignal) => Promise<SmoothImage>
+  abort: () => void
 }
 
 export interface RifeEngineParams {
@@ -77,6 +78,9 @@ export function createRifeEngine(params: RifeEngineParams): RifeEngine {
 
         return toImage(output)
       })
+    },
+    abort() {
+      void modelPool.terminate(modelId)
     },
   }
 }

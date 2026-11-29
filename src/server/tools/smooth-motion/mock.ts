@@ -15,4 +15,7 @@ export const mockRifeEngine: RifeEngine = {
   async run(params) {
     return params.first
   },
+  abort() {
+    // The mock copies frames synchronously and spawns no worker.
+  },
 }

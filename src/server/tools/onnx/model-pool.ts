@@ -52,6 +52,7 @@ export interface ModelPool {
   register<TClient = InferClient>(spec: ModelPoolSpec<TClient>): string
   acquire<TClient = InferClient>(modelId: string): Promise<ModelPoolEntry<TClient>>
   release(modelId: string): void
+  terminate(modelId: string): Promise<void>
   stats(): ModelPoolStats
   close(): Promise<void>
 }
@@ -153,6 +154,46 @@ async function closePool(loaded: Map<string, LoadedModel>): Promise<void> {
   await Promise.all(closing)
 }
 
+/**
+ * Drops one model and kills its child, so a cancelled run leaves nothing alive.
+ * The entry goes first, so a concurrent acquire spawns a fresh child.
+ */
+async function terminateModel(loaded: Map<string, LoadedModel>, modelId: string): Promise<void> {
+  const entry = loaded.get(modelId)
+
+  if (isNil(entry)) {
+    return
+  }
+
+  loaded.delete(modelId)
+
+  await entry.worker.terminate()
+}
+
+interface IdleParams {
+  modelId: string
+  entry: LoadedModel
+  loaded: Map<string, LoadedModel>
+}
+
+/**
+ * Evicts the model once it stays unused for the idle window.
+ */
+function scheduleIdle(params: IdleParams): void {
+  const { modelId, entry, loaded } = params
+
+  const timer = setTimeout(() => {
+    const current = loaded.get(modelId)
+
+    if (!isNil(current) && current.holders === 0) {
+      void evict(current, loaded)
+    }
+  }, MODEL_POOL_IDLE_MS)
+
+  timer.unref()
+  entry.idleTimer = timer
+}
+
 export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): ModelPool {
   const specs = new Map<string, ModelPoolSpec<unknown>>()
   const loaded = new Map<string, LoadedModel>()
@@ -243,17 +284,11 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
 
     clearIdle(entry)
     void unloadAboveCap(loaded)
+    scheduleIdle({ modelId, entry, loaded })
+  }
 
-    const timer = setTimeout(() => {
-      const current = loaded.get(modelId)
-
-      if (!isNil(current) && current.holders === 0) {
-        void evict(current, loaded)
-      }
-    }, MODEL_POOL_IDLE_MS)
-
-    timer.unref()
-    entry.idleTimer = timer
+  function terminate(modelId: string): Promise<void> {
+    return terminateModel(loaded, modelId)
   }
 
   function stats(): ModelPoolStats {
@@ -264,7 +299,7 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
     return closePool(loaded)
   }
 
-  return { register, acquire, release, stats, close }
+  return { register, acquire, release, terminate, stats, close }
 }
 
 export const modelPool = createModelPool()

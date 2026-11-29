@@ -39,8 +39,10 @@ interface PairParams {
   signal: AbortSignal
 }
 
-function throwIfAborted(signal: AbortSignal): void {
+function throwIfAborted(signal: AbortSignal, engine: RifeEngine): void {
   if (signal.aborted) {
+    engine.abort()
+
     throw new Error('Tool cancelled')
   }
 }
@@ -111,6 +113,9 @@ async function interpolatePair(params: PairParams): Promise<SmoothImage> {
   const height = Math.round(first.height * ratio)
   const smallFirst = await resizeImage({ image: first, width, height })
   const smallSecond = await resizeImage({ image: second, width, height })
+
+  throwIfAborted(signal, engine)
+
   const blended = await engine.run({ first: smallFirst, second: smallSecond, timestep }, signal)
 
   return resizeImage({ image: blended, width: first.width, height: first.height })
@@ -136,6 +141,7 @@ interface WriteFrameParams {
 /**
  * Writes the smoothed frame sequence.
  * Progress counts output frames, and a scene cut repeats the first frame.
+ * An abort between frames kills the worker, where no request is pending.
  */
 export async function smoothFrames(params: SmoothFramesParams): Promise<number> {
   const { frames, outDir, mode, engine, signal, onProgress } = params
@@ -159,10 +165,12 @@ export async function smoothFrames(params: SmoothFramesParams): Promise<number> 
     onProgress?.({ done, total })
   }
 
+  throwIfAborted(signal, engine)
+
   await emit(first)
 
   for (let index = 1; index < frames.length; index += 1) {
-    throwIfAborted(signal)
+    throwIfAborted(signal, engine)
 
     const file = frames[index] ?? ''
     const second = await readFrame(file)
@@ -170,7 +178,7 @@ export async function smoothFrames(params: SmoothFramesParams): Promise<number> 
     const isCut = isSceneCut({ first: previousThumb, second: thumb })
 
     for (const timestep of times) {
-      throwIfAborted(signal)
+      throwIfAborted(signal, engine)
 
       let mid = first
 
@@ -189,8 +197,12 @@ export async function smoothFrames(params: SmoothFramesParams): Promise<number> 
 
   // Repeat the last frame so the output lasts the source duration exactly.
   while (done < total) {
+    throwIfAborted(signal, engine)
+
     await emit(first)
   }
+
+  throwIfAborted(signal, engine)
 
   return done
 }

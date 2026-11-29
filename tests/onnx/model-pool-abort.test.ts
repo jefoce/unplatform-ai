@@ -48,17 +48,21 @@ class FakeWorker implements EngineWorker {
   }
 }
 
+function recordingSpawn(states: WorkerState[]): () => FakeWorker {
+  return () => {
+    const state: WorkerState = { terminated: false }
+
+    states.push(state)
+
+    return new FakeWorker(state)
+  }
+}
+
 describe('model pool abort', () => {
   it('drops an aborted model and spawns a fresh child on the next acquire', async () => {
     const states: WorkerState[] = []
 
-    const spawn = () => {
-      const state: WorkerState = { terminated: false }
-
-      states.push(state)
-
-      return new FakeWorker(state)
-    }
+    const spawn = recordingSpawn(states)
 
     const modelPath = '/models/repool/model.onnx'
     const pool = createModelPool()
@@ -89,6 +93,37 @@ describe('model pool abort', () => {
     expect(pool.stats().loaded).toBe(0)
 
     pool.release(modelId)
+
+    const second = await pool.acquire<InferClient>(modelId)
+
+    expect(states).toHaveLength(2)
+    expect(second.worker).not.toBe(first.worker)
+  })
+
+  it('terminate kills an idle model and the next acquire spawns a fresh child', async () => {
+    const states: WorkerState[] = []
+
+    const spawn = recordingSpawn(states)
+
+    const modelPath = '/models/repool-idle/model.onnx'
+    const pool = createModelPool()
+
+    const modelId = pool.register<InferClient>({
+      tool: 'repool-idle',
+      modelPath,
+      spawn,
+      createClient: (workerSpawn) => {
+        return createInferClient({ spawn: workerSpawn, tool: 'repool-idle', modelPath })
+      },
+    })
+
+    const first = await pool.acquire<InferClient>(modelId)
+
+    pool.release(modelId)
+    await pool.terminate(modelId)
+
+    expect(states[0]?.terminated).toBe(true)
+    expect(pool.stats().loaded).toBe(0)
 
     const second = await pool.acquire<InferClient>(modelId)
 
