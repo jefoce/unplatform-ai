@@ -5,7 +5,7 @@ import { type RefObject, type SyntheticEvent, useEffect, useRef, useState } from
 import { thumbUrl } from '@/lib/api/media-urls'
 import { MediaImage } from '@/ui/MediaImage'
 
-export const STAGE_THUMB_WIDTH = 1280
+const STAGE_THUMB_WIDTH = 1280
 
 interface StageImageProps {
   src: string

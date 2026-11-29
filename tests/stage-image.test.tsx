@@ -23,6 +23,10 @@ function mainImage(container: HTMLElement): HTMLImageElement {
 }
 
 describe('StageImage', () => {
+  it('requests the stage thumb at the stage width', () => {
+    expect(STAGE).toContain('w=1280')
+  })
+
   it('shows the stage thumb at fit and the original above 100% zoom', async () => {
     const { container } = render(
       <div data-zoom-content="" data-zoom-scale="1">
