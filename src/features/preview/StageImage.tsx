@@ -66,6 +66,7 @@ function useZoomScale(containerRef: RefObject<HTMLSpanElement | null>): number {
 /**
  * Viewer image that loads the original only once the user zooms past fit.
  * The stage-sized thumb covers the fit view.
+ * No fade here: the stage swaps many items and a 150 ms fade reads as a stall.
  */
 export function StageImage(props: StageImageProps) {
   const { src, stageSrc, alt, fit, previewSrc } = props
@@ -81,6 +82,7 @@ export function StageImage(props: StageImageProps) {
         alt={alt}
         fit={fit}
         previewSrc={previewSrc}
+        shouldFadeIn={false}
         onLoad={props.onLoad}
       />
     </span>

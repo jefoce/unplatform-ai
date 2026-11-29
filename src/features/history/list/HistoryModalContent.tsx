@@ -4,11 +4,10 @@ import { isEmpty, isNil } from 'lodash-es'
 
 import { videoRecordAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
-import { STAGE_THUMB_WIDTH, StageImage } from '@/features/preview/StageImage'
+import { StageImage } from '@/features/preview/StageImage'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import {
   type HistoryItem,
-  imageThumbForWidth,
   itemAspect,
   posterSrc,
   type VideoGridItem,
@@ -101,16 +100,12 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
     previewSrc = preview
   }
 
-  const stageSrc = imageThumbForWidth({
-    item,
-    mediaWidth: STAGE_THUMB_WIDTH,
-    devicePixelRatio: 1,
-  })
-
+  // A 1280 stage thumb renders slower than the original from local disk.
+  // The grid thumb paints first, then the original fades in.
   const image = (
     <StageImage
       src={item.mediaSrc}
-      stageSrc={stageSrc}
+      stageSrc={item.mediaSrc}
       alt={item.prompt}
       fit="cover"
       previewSrc={previewSrc}

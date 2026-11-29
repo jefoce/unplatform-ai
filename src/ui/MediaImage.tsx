@@ -15,6 +15,7 @@ interface MediaImageProps {
   alt: string
   fit: ImageFit
   previewSrc?: string
+  shouldFadeIn?: boolean
   onLoad?: (event: SyntheticEvent<HTMLImageElement>) => void
 }
 
@@ -24,10 +25,11 @@ const FIT_CLASSES = {
 } satisfies Record<ImageFit, string>
 
 /**
- * Full image over the cached thumb or a neutral cover, faded in once it loads.
+ * Full image over the cached thumb or a neutral cover.
+ * Fades in once it loads unless shouldFadeIn is false.
  */
 export function MediaImage(props: MediaImageProps) {
-  const { src, alt, fit, previewSrc } = props
+  const { src, alt, fit, previewSrc, shouldFadeIn = true } = props
   const { imageSrc, isLoaded, isFailed, handleLoad, handleError } = useImageSource(src)
   const imageRef = useRef<HTMLImageElement>(null)
   const fitClass = FIT_CLASSES[fit]
@@ -53,7 +55,7 @@ export function MediaImage(props: MediaImageProps) {
 
   let fade: CSSProperties | undefined
 
-  if (!isLoaded) {
+  if (!isLoaded && shouldFadeIn) {
     fade = { opacity: 0 }
   }
 
@@ -82,7 +84,8 @@ export function MediaImage(props: MediaImageProps) {
         decoding="async"
         style={fade}
         className={cn(
-          'absolute inset-0 size-full rounded-[inherit] transition-opacity duration-150',
+          'absolute inset-0 size-full rounded-[inherit]',
+          shouldFadeIn && 'transition-opacity duration-150',
           fitClass,
         )}
         onLoad={handleLoadEvent}

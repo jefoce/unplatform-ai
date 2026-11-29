@@ -105,7 +105,8 @@ describe('preview image box', () => {
 
     expect(thumb?.getAttribute('src')).toBe('/api/thumbs/uploads/faded?w=960')
     expect(image.getAttribute('decoding')).toBe('async')
-    expect(image.style.opacity).toBe('0')
+    expect(image.style.opacity).toBe('')
+    expect(image.classList.contains('transition-opacity')).toBe(false)
 
     fireEvent.load(image)
 

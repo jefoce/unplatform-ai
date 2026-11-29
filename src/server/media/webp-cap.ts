@@ -11,6 +11,7 @@ const FLOOR_QUALITY = 50
 const QUALITY_STEPS = 3
 const FAST_EFFORT = 4
 const FINAL_EFFORT = 6
+const FINALIZE_SKIP_DIVISOR = 8
 const MAX_SCALE_STEPS = 3
 const SCALE_FACTOR = 0.85
 const MIN_WIDTH = 32
@@ -90,6 +91,12 @@ interface FinalizeParams {
 /** Prefers the effort 6 result, then the effort 4 one at the same quality. */
 async function finalize(params: FinalizeParams): Promise<RoundResult> {
   const { raster, effortFour, quality, maxBytes } = params
+
+  // A thumb far under the cap gains nothing from the slow second encode.
+  if (effortFour.length <= maxBytes / FINALIZE_SKIP_DIVISOR) {
+    return { buffer: effortFour, quality, isUnderCap: true }
+  }
+
   const final = await encode({ raster, quality, effort: FINAL_EFFORT })
 
   if (final.length <= maxBytes) {
