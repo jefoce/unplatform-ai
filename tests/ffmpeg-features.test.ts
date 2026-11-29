@@ -29,12 +29,14 @@ function enabledFeatures(profile: string): Record<FfmpegFeatureKind, string[]> {
 
   for (const line of profile.split('\n')) {
     const match = /^--enable-(demuxer|muxer|decoder|encoder|filter)=(.+)$/.exec(line)
+    const kind = match?.[1]
+    const names = match?.[2]
 
-    if (match === null || !isOneOf(FFMPEG_FEATURE_KINDS, match[1])) {
+    if (match === null || !isOneOf(FFMPEG_FEATURE_KINDS, kind) || names === undefined) {
       continue
     }
 
-    features[match[1]].push(...match[2].split(','))
+    features[kind].push(...names.split(','))
   }
 
   return features
