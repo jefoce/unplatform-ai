@@ -21,7 +21,9 @@ import { PanelHeader } from './PanelHeader'
 import { PanelPrompt } from './PanelPrompt'
 import { SettingsRow } from './SettingsRow'
 import { usePanelDraft } from './use-panel-draft'
+import { useVideoToolBar } from './use-video-tool-bar'
 import { useVideoToolModeStore } from './video-tool-mode-store'
+import { VideoToolAction } from './VideoToolAction'
 import { VideoToolMode } from './VideoToolMode'
 
 const emptySubscribe = () => {
@@ -72,15 +74,16 @@ function isPanelReady(draft: PanelDraft): boolean {
 export function GeneratorPanel() {
   const draft = usePanelDraft()
 
-  const videoToolKind = useVideoToolModeStore((state) => {
-    return state.toolKind
-  })
-
   const enterVideoTool = useVideoToolModeStore((state) => {
     return state.enter
   })
 
-  const isToolMode = !isNil(videoToolKind)
+  const exitVideoTool = useVideoToolModeStore((state) => {
+    return state.exit
+  })
+
+  const videoTool = useVideoToolBar()
+  const toolKind = videoTool.toolKind
   const isReady = isPanelReady(draft)
 
   const {
@@ -113,13 +116,15 @@ export function GeneratorPanel() {
 
   const isMounted = useSyncExternalStore(emptySubscribe, getMounted, getUnmounted)
 
-  const { tab, frames, references, upsertUploads } = useGeneratorStore(
+  const { tab, frames, references, upsertUploads, presetId, setPreset } = useGeneratorStore(
     useShallow((state) => {
       return {
         tab: state.tab,
         frames: state.frames,
         references: state.references,
         upsertUploads: state.upsertUploads,
+        presetId: state.presetId,
+        setPreset: state.setPreset,
       }
     }),
   )
@@ -149,10 +154,16 @@ export function GeneratorPanel() {
 
   const isFrames = tab === 'frames'
 
-  if (isToolMode) {
+  if (!isNil(toolKind)) {
+    const handleSelectVideoPreset = (id: string): void => {
+      exitVideoTool()
+      setPreset(id)
+    }
+
     return (
       <div
         ref={handlePanelRef}
+        data-video-tool-mode=""
         className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel"
       >
         <div
@@ -161,7 +172,24 @@ export function GeneratorPanel() {
           className="min-h-0 flex-1 overflow-y-auto px-2 pt-3"
         >
           <PanelHeader isKeyMissing={draft.isKeyMissing} />
-          <VideoToolMode />
+          <VideoToolMode tool={videoTool} />
+          <ModelPicker
+            variant="panel"
+            kind="video"
+            activeTool={toolKind}
+            selectedId={presetId}
+            onSelect={handleSelectVideoPreset}
+            onSelectTool={enterVideoTool}
+          />
+          <SettingsRow />
+        </div>
+        <div className="px-2 py-3">
+          <VideoToolAction
+            toolKind={toolKind}
+            recordId={videoTool.recordId}
+            isDisabled={videoTool.isDisabled}
+            onRun={videoTool.run}
+          />
         </div>
       </div>
     )

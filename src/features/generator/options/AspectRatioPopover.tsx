@@ -2,14 +2,12 @@
 
 import { getPreset } from '@/core/presets'
 import type { AspectChoice } from '@/core/presets/video/types'
-import { cn } from '@/lib/cn'
-import { CHIP_TEXT_CLASSES } from '@/ui/Chip'
-import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
+import { Popover, PopoverContent } from '@/ui/Popover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 import { useGeneratorStore } from '../store/store'
 import { AspectOption } from './AspectOption'
+import { SettingsTrigger } from './SettingsTrigger'
 
 /** Aspect ratio button and preset list with conditional Auto. */
 export function AspectRatioPopover() {
@@ -60,19 +58,10 @@ export function AspectRatioPopover() {
 
   return (
     <Popover onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'flex flex-1 items-center gap-1 rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
-            CONTROL_HEIGHT_CLASSES.md,
-            CHIP_TEXT_CLASSES,
-          )}
-        >
-          <RatioIcon ratio={aspectRatio} size={16} />
-          {label}
-        </button>
-      </PopoverTrigger>
+      <SettingsTrigger>
+        <RatioIcon ratio={aspectRatio} size={16} />
+        {label}
+      </SettingsTrigger>
       <PopoverContent align="center" className="w-40 space-y-1">
         {options.map((option) => {
           return (

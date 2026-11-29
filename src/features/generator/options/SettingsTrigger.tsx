@@ -1,0 +1,32 @@
+'use client'
+
+import type { ReactNode } from 'react'
+
+import { cn } from '@/lib/cn'
+import { CHIP_TEXT_CLASSES } from '@/ui/Chip'
+import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
+import { PopoverTrigger } from '@/ui/Popover'
+
+interface SettingsTriggerProps {
+  children: ReactNode
+}
+
+/**
+ * Equal-width button that opens one video settings popover.
+ */
+export function SettingsTrigger(props: SettingsTriggerProps) {
+  return (
+    <PopoverTrigger asChild>
+      <button
+        type="button"
+        className={cn(
+          'flex flex-1 items-center gap-1 rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
+          CONTROL_HEIGHT_CLASSES.md,
+          CHIP_TEXT_CLASSES,
+        )}
+      >
+        {props.children}
+      </button>
+    </PopoverTrigger>
+  )
+}

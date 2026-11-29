@@ -4,13 +4,13 @@ import { Clock } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { getPreset } from '@/core/presets'
-import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
+import { Popover, PopoverContent } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
 
 import { useGeneratorStore } from '../store/store'
 import { durationLimit } from './duration-limit'
 import { DurationChip } from './DurationChip'
+import { SettingsTrigger } from './SettingsTrigger'
 
 /** Duration setting button and slider popover isCapped by reference video length. */
 export function DurationPopover() {
@@ -52,15 +52,10 @@ export function DurationPopover() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={`flex ${CONTROL_HEIGHT_CLASSES.md} flex-1 items-center gap-1 rounded-control glass-control px-2 text-sm font-medium text-fg hover:bg-hover-strong`}
-        >
-          <Clock size={16} />
-          {draft.duration}s
-        </button>
-      </PopoverTrigger>
+      <SettingsTrigger>
+        <Clock size={16} />
+        {draft.duration}s
+      </SettingsTrigger>
       <PopoverContent align="start" className="w-64 space-y-3">
         <div className="flex items-center justify-between text-xs text-fg-2">
           <span>Duration</span>

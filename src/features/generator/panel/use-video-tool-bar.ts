@@ -25,9 +25,10 @@ function remembersEngine(map: ToolEngineMap, toolKind: ToolKind): 'builtin' | 'c
   return engine
 }
 
-interface VideoToolBar {
+export interface VideoToolBar {
   toolKind: ToolKind | null
   input: ToolModeInput | null
+  recordId: string | null
   isDisabled: boolean
   run: () => void
 }
@@ -77,5 +78,11 @@ export function useVideoToolBar(): VideoToolBar {
 
   const hasRun = !isNil(toolKind) && !isNil(input) && !isNil(inputs)
 
-  return { toolKind, input, isDisabled: !hasRun, run }
+  let recordId: string | null = null
+
+  if (!isNil(input)) {
+    recordId = input.recordId
+  }
+
+  return { toolKind, input, recordId, isDisabled: !hasRun, run }
 }
