@@ -79,6 +79,10 @@ export function sourcesForTool(sources: ToolSources, toolKind: ToolKind): ToolAv
     return sources.smoothSources
   }
 
+  if (toolKind === 'clean_up') {
+    return sources.cleanUpSources
+  }
+
   return []
 }
 
@@ -126,12 +130,14 @@ function restoreChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   )
 }
 
-function blurLabel(strength: number, focus: number | undefined): string {
+export function blurLabel(strength: number, focus: number | undefined): string {
+  const prefix = `Blur ${String(strength)} \u00b7 Focus`
+
   if (isNil(focus)) {
-    return String(strength)
+    return `${prefix} Auto`
   }
 
-  return `${String(strength)} \u00b7 ${String(focus)}`
+  return `${prefix} ${String(focus)}`
 }
 
 function blurChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
@@ -144,7 +150,7 @@ function blurChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Chip size="bar" aria-label={`Blur: ${label}`}>
+        <Chip size="bar" aria-label={label}>
           <span className="flex size-4 shrink-0 items-center justify-center">
             <Focus size={14} aria-hidden />
           </span>

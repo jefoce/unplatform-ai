@@ -4,8 +4,8 @@ import useSWR from 'swr'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
-import { toolsAvailableKey } from '@/lib/api/swr-keys'
-import { availableTools } from '@/lib/api/tools'
+import { CLEAN_UP_ENGINES_KEY, toolsAvailableKey } from '@/lib/api/swr-keys'
+import { availableTools, cleanUpEngines } from '@/lib/api/tools'
 
 import { sortToolSources } from './tool-sources'
 
@@ -17,6 +17,7 @@ export interface ToolSources {
   restoreSources: ToolAvailabilityEntry[]
   blurSources: ToolAvailabilityEntry[]
   smoothSources: ToolAvailabilityEntry[]
+  cleanUpSources: ToolAvailabilityEntry[]
 }
 
 interface ToolRoles {
@@ -50,6 +51,8 @@ export function useToolSources(kind: RecordKind): ToolSources {
     return availableTools({})
   })
 
+  const { data: cleanUpData } = useSWR(CLEAN_UP_ENGINES_KEY, cleanUpEngines)
+
   const entries = data ?? []
 
   return {
@@ -60,5 +63,6 @@ export function useToolSources(kind: RecordKind): ToolSources {
     restoreSources: sourcesForRole(entries, 'restore'),
     blurSources: sourcesForRole(entries, 'blur_background'),
     smoothSources: sourcesForRole(entries, 'smooth_motion'),
+    cleanUpSources: sortToolSources(cleanUpData ?? []),
   }
 }

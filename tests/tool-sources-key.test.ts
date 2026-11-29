@@ -6,13 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { useToolSources } from '@/features/tools/use-tool-sources'
+import { CLEAN_UP_ENGINES_KEY } from '@/lib/api/swr-keys'
 
 vi.mock('swr', () => {
   return { default: vi.fn() }
 })
 
 vi.mock('@/lib/api/tools', () => {
-  return { availableTools: vi.fn() }
+  return { availableTools: vi.fn(), cleanUpEngines: vi.fn() }
 })
 
 function source(role: ToolRole, modelId: string): ToolAvailabilityEntry {
@@ -44,9 +45,17 @@ const ENTRIES = [
   source('smooth_motion', 'smooth-model'),
 ]
 
+const CLEAN_UP = [source('clean_up', 'clean-up-model')]
+
 describe('tool source availability', () => {
   beforeEach(() => {
-    vi.mocked(useSWR).mockReturnValue({ data: ENTRIES, isLoading: false } as never)
+    vi.mocked(useSWR).mockImplementation((key) => {
+      if (key === CLEAN_UP_ENGINES_KEY) {
+        return { data: CLEAN_UP, isLoading: false } as never
+      }
+
+      return { data: ENTRIES, isLoading: false } as never
+    })
   })
 
   it('reads every role from one role-less key', () => {
@@ -54,8 +63,9 @@ describe('tool source availability', () => {
       return useToolSources('image')
     })
 
-    expect(useSWR).toHaveBeenCalledTimes(1)
+    expect(useSWR).toHaveBeenCalledTimes(2)
     expect(vi.mocked(useSWR).mock.calls[0]?.[0]).toBe('/api/tools/available')
+    expect(vi.mocked(useSWR).mock.calls[1]?.[0]).toBe(CLEAN_UP_ENGINES_KEY)
 
     expect(
       result.current.upscaleSources.map((entry) => {
@@ -92,5 +102,11 @@ describe('tool source availability', () => {
         return entry.modelId
       }),
     ).toEqual(['smooth-model'])
+
+    expect(
+      result.current.cleanUpSources.map((entry) => {
+        return entry.modelId
+      }),
+    ).toEqual(['clean-up-model'])
   })
 })
