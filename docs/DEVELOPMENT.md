@@ -282,6 +282,7 @@ Rejected candidates:
 | `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
 | `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
+| `UNPLATFORM_ENGINE_DEVICE`  | Device setting the server passes to the engine child, JSON like `{"device":"coreml"}`                                                  |
 | `UNPLATFORM_ENGINES_OUT`    | Output directory for `pnpm engines:smoke`, default `$TMPDIR/unplatform-engines-smoke`                                                  |
 | `UNPLATFORM_MODELS_DIR`     | Models root for `pnpm engines:smoke`, used to run against a reduced set                                                                |
 | `UNPLATFORM_FFMPEG`         | ffmpeg binary for `pnpm engines:smoke`, preferred over `FFMPEG_PATH`                                                                   |
