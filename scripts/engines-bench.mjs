@@ -8,7 +8,10 @@ import { isNil } from 'lodash-es'
 import * as ort from 'onnxruntime-node'
 
 const ROOT = new URL('..', import.meta.url).pathname
-const CACHE_DIR = path.join(process.env.HOME ?? '', '.unplatform-ai', '.cache', 'coreml')
+// Same store the app uses: STORAGE_ROOT override, else the default data folder.
+const STORAGE_ROOT =
+  process.env.STORAGE_ROOT?.trim() || path.join(process.env.HOME ?? '', '.unplatform-ai')
+const CACHE_DIR = path.join(STORAGE_ROOT, '.cache', 'coreml')
 const DEFAULT_INFERENCES = 10
 const COREML_FLAG_ENABLE_ON_SUBGRAPH = 0x002
 const COREML_FLAG_CREATE_MLPROGRAM = 0x010

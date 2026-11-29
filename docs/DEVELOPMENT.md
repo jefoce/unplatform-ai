@@ -186,6 +186,43 @@ ffmpeg comes from `UNPLATFORM_FFMPEG`, then `FFMPEG_PATH`, and the run stops wit
 
 Every built-in model is reported. One that is not installed shows `model_missing` instead of being skipped, and only a missing `--only=<id>` target counts as a failure. `UNPLATFORM_MODELS_DIR` points the run at another models root, so a reduced set (u2net and sam2-tiny only) still lists the rest as `model_missing`. The exit code is 1 when any check fails. It needs the models installed and is not part of CI.
 
+### Engine bench run
+
+`pnpm engines:bench` times the ONNX sessions the tool runners use. It reads installed models only and skips one that is not installed. `--model <id>` and `--config <name>` are repeatable, `--inferences <n>` sets the timed runs after the first (default 10), and `--json <path>` writes the table. Configs are `cpu-1`, `cpu-half`, `cpu-all`, `coreml` and `coreml-mlprogram`. The CoreML configs run only where onnxruntime reports the coreml backend.
+
+Run one per-model group at a time so peak memory stays flat:
+
+- matting: `u2net`, `isnet-general-use`, `birefnet-lite`
+- upscale: `realesr-x4v3`, `realesr-anime6b`, `upscale-quality`
+- segment: `sam2-tiny`, `sam2-base`
+- restore: `gfpgan-1-4`, `nafnet-sidd`, `ddcolor-tiny`
+- clean up: `migan-512`, `lama-fp32`
+- depth: `depth-anything-3-small`
+- interpolate: `rife-4`
+- face detect: `yunet`
+
+For example the matting group:
+
+```bash
+pnpm engines:bench --model u2net --model isnet-general-use --model birefnet-lite \
+  --config cpu-half --config coreml --config coreml-mlprogram --json "$TMPDIR/matting.json"
+```
+
+`createMs` is the session open, `firstMs` the first run and `meanMs` the mean of the timed runs. A model that fails prints its error in the row, so one bad config does not stop the group.
+
+The CoreML configs use the app cache, `$STORAGE_ROOT/.cache/coreml/mlprogram`, default `~/.unplatform-ai/.cache/coreml/mlprogram`. The bench resolves the cache the same way the app does, so a host bench warms the store the next app run reads. It does not use a temp dir.
+
+#### ddcolor CoreML cache check
+
+`ddcolor-tiny` stays on cpu because the compiled model was not reused across engine processes. Check it on the host with two separate processes:
+
+```bash
+pnpm engines:bench --model ddcolor-tiny --config coreml-mlprogram --inferences 1 --json "$TMPDIR/ddcolor-cold.json"
+pnpm engines:bench --model ddcolor-tiny --config coreml-mlprogram --inferences 1 --json "$TMPDIR/ddcolor-warm.json"
+```
+
+Compare `createMs` in the two files. The second process should report a small `createMs` because it loads the compiled model from the app cache. A second full build means the cache is not reused across processes, so the model keeps `provider: 'cpu'`.
+
 ### Packaging model archives
 
 `node scripts/models/package-models.mjs --self-test` checks the deterministic packer. `--list` shows the source table. A maintainer run downloads each resolved model and license under `UPAI_MODELS_DIR`, writes one `<id>-<rev>.tar.zst` per model plus `manifest.json`, and with the default `--upload` creates or fills the draft `models-v1` release. See [scripts/models/README.md](../scripts/models/README.md) for the flags.
