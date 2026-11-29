@@ -16,7 +16,6 @@ import {
   type ToolRunView,
   useToolRunTick,
 } from '@/features/tools/tool-run-status'
-import { Button } from '@/ui/Button'
 
 import { useBarToolRunId } from './bar-tool-run'
 
@@ -86,21 +85,25 @@ function runText(params: RunTextParams): string {
   return label
 }
 
-interface ToolRunButtonProps {
+export interface ToolRunStateParams {
   toolKind: ToolKind
   recordId: string | null
   label: string
   progressLabel: string
-  isDisabled: boolean
-  onRun: () => void
+}
+
+export interface ToolRunState {
+  isRunning: boolean
+  text: string
+  cancel: () => void
 }
 
 /**
- * Prompt-bar primary action for tool mode. Reads the shared activity key
- * so an active run shows its own progress and a Cancel button.
+ * Shared tool run state. Reads the activity key so an active run shows its
+ * own progress and exposes the matching cancel action.
  */
-export function ToolRunButton(props: ToolRunButtonProps) {
-  const { toolKind, recordId, label, progressLabel, isDisabled } = props
+export function useToolRunState(params: ToolRunStateParams): ToolRunState {
+  const { toolKind, recordId, label, progressLabel } = params
 
   useToolRunTick()
 
@@ -121,10 +124,8 @@ export function ToolRunButton(props: ToolRunButtonProps) {
 
   const isActivityRunning = !isNil(run) && isActiveActivity(activity)
   const isUploadRunning = !isNil(uploadEntry) && !uploadEntry.isDone
-  const isRunning = isActivityRunning || isUploadRunning
-  const text = runText({ label, progressLabel, activity, run, uploadEntry })
 
-  const handleCancel = (): void => {
+  const cancel = (): void => {
     if (!isNil(run)) {
       cancelToolRun(run.id)
 
@@ -136,23 +137,9 @@ export function ToolRunButton(props: ToolRunButtonProps) {
     }
   }
 
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <Button
-        variant="primary"
-        size="md"
-        data-tool-bar-primary
-        loading={isRunning}
-        disabled={isDisabled || isRunning}
-        onClick={props.onRun}
-      >
-        {text}
-      </Button>
-      {isRunning && (
-        <Button variant="secondary" size="md" onClick={handleCancel}>
-          Cancel
-        </Button>
-      )}
-    </div>
-  )
+  return {
+    isRunning: isActivityRunning || isUploadRunning,
+    text: runText({ label, progressLabel, activity, run, uploadEntry }),
+    cancel,
+  }
 }

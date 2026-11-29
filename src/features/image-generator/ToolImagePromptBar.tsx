@@ -5,9 +5,12 @@ import { isNil } from 'lodash-es'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-up'
-import { ToolRunButton } from '@/features/generator/generate/ToolRunButton'
+import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import type { ImageGridItem } from '@/lib/feed/output-items'
+import { Button } from '@/ui/Button'
 
 import { toolProgressLabel } from './tool-progress-label'
 import { ToolBarControls } from './ToolBarControls'
@@ -17,6 +20,33 @@ import { useToolInputDisplay } from './use-tool-input-display'
 
 interface ToolImagePromptBarProps {
   toolKind: ToolKind
+}
+
+function inputReason(isMissing: boolean): string | undefined {
+  if (isMissing) {
+    return 'Add an input to run this tool'
+  }
+
+  return undefined
+}
+
+interface RunToolParams {
+  isCleanUpReady: boolean
+  cleanUpItem: ImageGridItem | null
+  versionId: string | null
+  run: () => void
+}
+
+function runTool(params: RunToolParams): void {
+  const { isCleanUpReady, cleanUpItem, versionId, run } = params
+
+  if (isCleanUpReady && !isNil(cleanUpItem)) {
+    openToolCleanUp({ item: cleanUpItem, versionId })
+
+    return
+  }
+
+  run()
 }
 
 /**
@@ -44,16 +74,21 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
 
   const cleanUpItem = display.imageItem
   const isCleanUpReady = toolKind === 'clean_up' && !isNil(cleanUpItem)
-  const isDisabled = tool.isDisabled && !isCleanUpReady
+
+  const run = useToolRunState({
+    toolKind,
+    recordId: tool.input?.recordId ?? null,
+    label: TOOL_CATALOG[toolKind].verb,
+    progressLabel: toolProgressLabel(toolKind),
+  })
 
   const handleRun = (): void => {
-    if (isCleanUpReady) {
-      openToolCleanUp({ item: cleanUpItem, versionId: tool.input?.versionId ?? null })
-
-      return
-    }
-
-    tool.run()
+    runTool({
+      isCleanUpReady,
+      cleanUpItem,
+      versionId: tool.input?.versionId ?? null,
+      run: tool.run,
+    })
   }
 
   return (
@@ -83,14 +118,23 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
               <ToolBarControls toolKind={toolKind} />
 
-              <ToolRunButton
-                toolKind={toolKind}
-                recordId={tool.input?.recordId ?? null}
+              <GenerateButton
+                variant="compact"
+                onGenerate={handleRun}
+                isGenerating={run.isRunning}
+                isPriceLoading={false}
+                disabled={tool.isDisabled && !isCleanUpReady}
+                error={inputReason(isNil(tool.input))}
+                price={null}
+                isPriceVisible={false}
                 label={TOOL_CATALOG[toolKind].verb}
-                progressLabel={toolProgressLabel(toolKind)}
-                isDisabled={isDisabled}
-                onRun={handleRun}
+                activityText={run.text}
               />
+              {run.isRunning && (
+                <Button variant="secondary" size="md" onClick={run.cancel}>
+                  Cancel
+                </Button>
+              )}
             </div>
           </div>
         </div>

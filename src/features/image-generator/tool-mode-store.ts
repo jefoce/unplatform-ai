@@ -1,5 +1,6 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
 import type { MediaKind } from '@/core/media/media-types'
@@ -22,6 +23,8 @@ export interface ToolModeState {
   input: ToolModeInput | null
   inputs: ToolInputs | null
   source: ToolAvailabilityEntry | null
+  inputsByTool: Partial<Record<ToolKind, ToolInputs>>
+  sourceByTool: Partial<Record<ToolKind, ToolAvailabilityEntry>>
   enter: (tool: ToolKind) => void
   exit: () => void
   setInput: (input: ToolModeInput | null) => void
@@ -40,8 +43,17 @@ export function createToolModeStore() {
       input: null,
       inputs: null,
       source: null,
+      inputsByTool: {},
+      sourceByTool: {},
       enter: (tool) => {
-        set({ toolKind: tool, input: null, inputs: defaultToolInputs(tool), source: null })
+        set((state) => {
+          return {
+            toolKind: tool,
+            input: null,
+            inputs: state.inputsByTool[tool] ?? defaultToolInputs(tool),
+            source: state.sourceByTool[tool] ?? null,
+          }
+        })
       },
       exit: () => {
         set({ toolKind: null, input: null, inputs: null, source: null })
@@ -50,10 +62,22 @@ export function createToolModeStore() {
         set({ input })
       },
       setInputs: (inputs) => {
-        set({ inputs })
+        set((state) => {
+          if (isNil(state.toolKind)) {
+            return { inputs }
+          }
+
+          return { inputs, inputsByTool: { ...state.inputsByTool, [state.toolKind]: inputs } }
+        })
       },
       setSource: (source) => {
-        set({ source })
+        set((state) => {
+          if (isNil(state.toolKind)) {
+            return { source }
+          }
+
+          return { source, sourceByTool: { ...state.sourceByTool, [state.toolKind]: source } }
+        })
       },
     }
   })

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { ToolRunButton } from '@/features/generator/generate/ToolRunButton'
+import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 
@@ -44,6 +44,17 @@ function runningRecord(): ToolRecord {
   }
 }
 
+function renderRun() {
+  return renderHook(() => {
+    return useToolRunState({
+      toolKind: 'upscale',
+      recordId: 'record-one',
+      label: 'Upscale',
+      progressLabel: 'Upscaling',
+    })
+  })
+}
+
 beforeEach(() => {
   runEntries.clear()
   runMeta.clear()
@@ -51,10 +62,8 @@ beforeEach(() => {
   useToolActivityStore.setState({ byKey: {} })
 })
 
-afterEach(cleanup)
-
-describe('tool mode primary action', () => {
-  it('shows the run status and a Cancel action', () => {
+describe('tool run state', () => {
+  it('shows the run status and cancels the matching run', () => {
     runMeta.set('run-one', {
       recordId: 'record-one',
       itemId: 'output-one',
@@ -71,20 +80,12 @@ describe('tool mode primary action', () => {
       activity: { phase: 'running', percent: 40, updatedAt: 0 },
     })
 
-    render(
-      <ToolRunButton
-        toolKind="upscale"
-        recordId="record-one"
-        label="Upscale"
-        progressLabel="Upscaling"
-        isDisabled={false}
-        onRun={vi.fn()}
-      />,
-    )
+    const { result } = renderRun()
 
-    expect(screen.getByText('Upscaling 40%')).toBeDefined()
+    expect(result.current.text).toBe('Upscaling 40%')
+    expect(result.current.isRunning).toBe(true)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    result.current.cancel()
 
     expect(cancelTool).toHaveBeenCalledWith('run-one')
   })

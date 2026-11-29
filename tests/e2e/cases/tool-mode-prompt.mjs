@@ -131,7 +131,7 @@ async function imageToolCase(context) {
       'the record input name',
     )
 
-    await driver.clickText('Target 2x')
+    await driver.clickLabel('Target: 2x')
     await chooseOption(driver, '4x')
     await driver.waitFor(
       `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Upscale'`,

@@ -24,6 +24,9 @@ interface ToolBarInputProps {
   onClear: () => void
 }
 
+const SLOT_CLASSES =
+  'flex h-36 w-full items-center gap-3 rounded-2xl border border-line glass-control p-4'
+
 /**
  * The single input slot tool mode shows in place of the reference area.
  */
@@ -45,8 +48,8 @@ export function ToolBarInput(props: ToolBarInputProps) {
     const title = display.title ?? input.title
 
     let thumb: ReactNode = (
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-fg-2">
-        <InputIcon size={16} aria-hidden />
+      <span className="flex size-20 shrink-0 items-center justify-center rounded-xl glass-control text-fg-2">
+        <InputIcon size={28} aria-hidden />
       </span>
     )
 
@@ -56,17 +59,14 @@ export function ToolBarInput(props: ToolBarInputProps) {
         <img
           src={display.thumbSrc}
           alt=""
-          className="size-8 shrink-0 rounded-md object-cover"
+          className="size-20 shrink-0 rounded-xl object-cover"
           data-tool-bar-input-thumb
         />
       )
     }
 
     return (
-      <div
-        data-tool-bar-input
-        className="flex items-center gap-2 rounded-lg border border-line bg-white/5 p-2"
-      >
+      <div data-tool-bar-input className={SLOT_CLASSES}>
         {thumb}
         <span className="relative min-w-0 flex-1">
           <span className="block truncate text-sm" data-tool-bar-input-title>
@@ -101,10 +101,10 @@ export function ToolBarInput(props: ToolBarInputProps) {
       type="button"
       data-tool-bar-input
       onClick={handlePick}
-      className="flex items-center gap-2 rounded-lg border border-line bg-white/5 p-2 text-left text-sm text-fg-2 hover:bg-hover"
+      className="flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-line glass-control p-4 text-sm text-fg-2 hover:bg-hover-strong"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5">
-        <Plus size={16} aria-hidden />
+      <span className="flex aspect-square w-16 items-center justify-center rounded-xl glass-control text-fg-2">
+        <Plus size={18} aria-hidden />
       </span>
       Add one {mediaKind}
     </button>

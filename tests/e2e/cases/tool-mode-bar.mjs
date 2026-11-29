@@ -109,7 +109,8 @@ async function assertModelChipFirst(driver, panel, optionLabel) {
     if (panel === null) return null
     const model = panel.querySelector('[data-model-chip]')
     const options = [...panel.querySelectorAll('button')].filter((node) => {
-      return node.getClientRects().length > 0 && node.innerText.trim().startsWith(${JSON.stringify(optionLabel)})
+      const label = node.getAttribute('aria-label') ?? ''
+      return node.getClientRects().length > 0 && label.startsWith(${JSON.stringify(`${optionLabel}:`)})
     })
     const option = options[0]
     if (model === null || option === undefined) return null
@@ -345,7 +346,7 @@ async function imageBarCase(context) {
     await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
     await assertInputThumb(driver)
 
-    await driver.clickText('Target 2x')
+    await driver.clickLabel('Target: 2x')
     await chooseOption(driver, '4x')
     await assertPrimaryText(driver, 'Upscale')
 

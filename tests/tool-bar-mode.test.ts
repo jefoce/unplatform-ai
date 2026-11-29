@@ -132,6 +132,20 @@ describe('tool mode state', () => {
     expect(useToolModeStore.getState().input).toBeNull()
   })
 
+  it('restores the saved settings of each tool', () => {
+    useToolModeStore.getState().enter('upscale')
+    useToolModeStore.getState().setInputs({ scale: 4 })
+
+    useToolModeStore.getState().enter('restore')
+    useToolModeStore.getState().setInputs({ kind: 'denoise' })
+
+    useToolModeStore.getState().enter('upscale')
+    expect(useToolModeStore.getState().inputs).toEqual({ scale: 4 })
+
+    useToolModeStore.getState().enter('restore')
+    expect(useToolModeStore.getState().inputs).toEqual({ kind: 'denoise' })
+  })
+
   it('remembers one engine per tool and keeps the others', () => {
     const first = withToolEngine({ map: {}, tool: 'upscale', engine: 'custom' })
     const second = withToolEngine({ map: first, tool: 'restore', engine: 'builtin' })

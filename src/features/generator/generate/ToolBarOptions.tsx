@@ -24,6 +24,18 @@ interface ToolBarOptionsProps {
   onSourceChange: (source: ToolAvailabilityEntry | null) => void
 }
 
+function isModelShown(toolKind: ToolKind, count: number): boolean {
+  if (toolKind === 'blur_background') {
+    return false
+  }
+
+  if (toolKind === 'smooth_motion') {
+    return count > 1
+  }
+
+  return count > 0
+}
+
 /**
  * Tool parameter chips for the prompt bar, led by the tier picker.
  */
@@ -105,7 +117,7 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
 
   return (
     <>
-      {list.length > 0 &&
+      {isModelShown(toolKind, list.length) &&
         toolModelChip({
           sources: list,
           selected: source,

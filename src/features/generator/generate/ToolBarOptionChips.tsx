@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { Activity, Focus, ImageUp, Scissors, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import {
@@ -14,28 +15,48 @@ import {
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { BlurFocusRow } from '@/features/tools/blur-focus-row'
-import { UpscaleTargets } from '@/features/tools/upscale-targets'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
+import { Chip } from '@/ui/Chip'
+import { OptionPopover } from '@/ui/OptionPopover'
+import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
 
-import { chipPopover, choiceRows, type ToolChoice } from './ToolBarOptionParts'
+const UPSCALE_VALUES = ['2', '4'] as const
+const UPSCALE_LABELS = { '2': '2x', '4': '4x' } as const
 
-const RESTORE_CHOICES = [
-  { value: 'faces', title: 'Faces', subtitle: 'Restore and sharpen faces.' },
-  { value: 'denoise', title: 'Denoise', subtitle: 'Remove noise and grain.' },
-  { value: 'colorize', title: 'Colorize', subtitle: 'Add color to a mono image.' },
-] as const satisfies readonly ToolChoice[]
+const RESTORE_VALUES = ['faces', 'denoise', 'colorize'] as const
+const RESTORE_LABELS = { faces: 'Faces', denoise: 'Denoise', colorize: 'Colorize' } as const
 
-const SMOOTH_CHOICES = [
-  { value: '2x', title: '2x', subtitle: 'Double the frame rate.' },
-  { value: '4x', title: '4x', subtitle: 'Quadruple the frame rate.' },
-  { value: 'slow', title: 'Slow motion', subtitle: 'Stretch the clip in time.' },
-] as const satisfies readonly ToolChoice[]
+const RESTORE_DETAILS = {
+  faces: 'Restore and sharpen faces.',
+  denoise: 'Remove noise and grain.',
+  colorize: 'Add color to a mono image.',
+} as const
 
-const EDGE_CHOICES = [
-  { value: 'soft', title: 'Soft', subtitle: 'Feathered cut edge.' },
-  { value: 'hard', title: 'Hard', subtitle: 'Crisp cut edge.' },
-] as const satisfies readonly ToolChoice[]
+const SMOOTH_VALUES = ['2x', '4x', 'slow'] as const
+const SMOOTH_LABELS = { '2x': '2x', '4x': '4x', slow: 'Slow motion' } as const
+
+const SMOOTH_DETAILS = {
+  '2x': 'Double the frame rate.',
+  '4x': 'Quadruple the frame rate.',
+  slow: 'Stretch the clip in time.',
+} as const
+
+const EDGE_VALUES = ['soft', 'hard'] as const
+const EDGE_LABELS = { soft: 'Soft', hard: 'Hard' } as const
+const EDGE_DETAILS = { soft: 'Feathered cut edge.', hard: 'Crisp cut edge.' } as const
+
+function restoreDetail(value: (typeof RESTORE_VALUES)[number]): string {
+  return RESTORE_DETAILS[value]
+}
+
+function smoothDetail(value: (typeof SMOOTH_VALUES)[number]): string {
+  return SMOOTH_DETAILS[value]
+}
+
+function edgeDetail(value: (typeof EDGE_VALUES)[number]): string {
+  return EDGE_DETAILS[value]
+}
 
 export function sourcesForTool(sources: ToolSources, toolKind: ToolKind): ToolAvailabilityEntry[] {
   if (toolKind === 'upscale') {
@@ -61,14 +82,6 @@ export function sourcesForTool(sources: ToolSources, toolKind: ToolKind): ToolAv
   return []
 }
 
-function choiceTitle(choices: readonly ToolChoice[], value: string): string {
-  const choice = choices.find((candidate) => {
-    return candidate.value === value
-  })
-
-  return choice?.title ?? value
-}
-
 export interface ChipSelectors {
   onScale: (value: string) => void
   onRestore: (value: string) => void
@@ -82,26 +95,43 @@ export interface ChipSelectors {
 function upscaleChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   const parsed = UpscaleToolInputSchema.safeParse(inputs)
   const scale = parsed.success ? parsed.data.scale : 2
+  const value = scale === 4 ? '4' : '2'
 
-  return chipPopover({
-    label: `Target ${String(scale)}x`,
-    children: <UpscaleTargets scales={[2, 4]} scale={scale} onSelect={selectors.onScale} />,
-  })
+  return (
+    <OptionPopover
+      label="Target"
+      options={UPSCALE_VALUES}
+      labels={UPSCALE_LABELS}
+      value={value}
+      onValueChange={selectors.onScale}
+      icon={<ImageUp size={14} aria-hidden />}
+    />
+  )
 }
 
 function restoreChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   const parsed = RestoreToolInputSchema.safeParse(inputs)
   const kind = parsed.success ? parsed.data.kind : 'faces'
 
-  return chipPopover({
-    label: choiceTitle(RESTORE_CHOICES, kind),
-    children: choiceRows({
-      label: 'Restore',
-      choices: RESTORE_CHOICES,
-      value: kind,
-      onSelect: selectors.onRestore,
-    }),
-  })
+  return (
+    <OptionPopover
+      label="Restore"
+      options={RESTORE_VALUES}
+      labels={RESTORE_LABELS}
+      value={kind}
+      onValueChange={selectors.onRestore}
+      icon={<WandSparkles size={14} aria-hidden />}
+      optionDetail={restoreDetail}
+    />
+  )
+}
+
+function blurLabel(strength: number, focus: number | undefined): string {
+  if (isNil(focus)) {
+    return String(strength)
+  }
+
+  return `${String(strength)} \u00b7 ${String(focus)}`
 }
 
 function blurChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
@@ -109,12 +139,19 @@ function blurChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   const strength = parsed.success ? parsed.data.strength : 40
   const focus = parsed.success ? parsed.data.focus : undefined
   const isAuto = isNil(focus)
-  const label = isAuto ? 'Blur' : 'Blur + focus'
+  const label = blurLabel(strength, focus)
 
-  return chipPopover({
-    label,
-    children: (
-      <div className="space-y-3">
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Chip size="bar" aria-label={`Blur: ${label}`}>
+          <span className="flex size-4 shrink-0 items-center justify-center">
+            <Focus size={14} aria-hidden />
+          </span>
+          {label}
+        </Chip>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="z-50 w-64 space-y-3">
         <div className="space-y-1">
           <span className="text-xs font-medium text-fg">Strength</span>
           <Slider
@@ -133,39 +170,43 @@ function blurChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
           onFocusChange={selectors.onFocus}
           onAuto={selectors.onAutoFocus}
         />
-      </div>
-    ),
-  })
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 function smoothChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   const parsed = SmoothMotionToolInputSchema.safeParse(inputs)
   const mode = parsed.success ? parsed.data.mode : '2x'
 
-  return chipPopover({
-    label: choiceTitle(SMOOTH_CHOICES, mode),
-    children: choiceRows({
-      label: 'Smooth mode',
-      choices: SMOOTH_CHOICES,
-      value: mode,
-      onSelect: selectors.onSmooth,
-    }),
-  })
+  return (
+    <OptionPopover
+      label="Mode"
+      options={SMOOTH_VALUES}
+      labels={SMOOTH_LABELS}
+      value={mode}
+      onValueChange={selectors.onSmooth}
+      icon={<Activity size={14} aria-hidden />}
+      optionDetail={smoothDetail}
+    />
+  )
 }
 
 function mattingChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
   const parsed = RemoveBackgroundToolInputSchema.safeParse(inputs)
   const edge = parsed.success ? parsed.data.edge : 'soft'
 
-  return chipPopover({
-    label: choiceTitle(EDGE_CHOICES, edge),
-    children: choiceRows({
-      label: 'Remove background edge',
-      choices: EDGE_CHOICES,
-      value: edge,
-      onSelect: selectors.onEdge,
-    }),
-  })
+  return (
+    <OptionPopover
+      label="Edge"
+      options={EDGE_VALUES}
+      labels={EDGE_LABELS}
+      value={edge}
+      onValueChange={selectors.onEdge}
+      icon={<Scissors size={14} aria-hidden />}
+      optionDetail={edgeDetail}
+    />
+  )
 }
 
 interface ParameterChipParams {
