@@ -109,7 +109,7 @@ export async function runDemoTool(params: RunDemoToolParams): Promise<ToolOutput
   const { record, signal } = params
   const fixture = matchTool(demoToolInput(record))
 
-  if (isNil(fixture) || !isRecordSource(record.source)) {
+  if (isNil(fixture)) {
     return null
   }
 

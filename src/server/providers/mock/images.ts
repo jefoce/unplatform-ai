@@ -1,5 +1,8 @@
 import 'server-only'
 
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import { isNil } from 'lodash-es'
 
 import { isKeyOf } from '@/core/guards'
@@ -10,6 +13,7 @@ import type { ImageParam, ImagePreset, ImageResolution } from '@/core/presets/im
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { TestResult } from '@/core/types'
 
+import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { globalState } from '../../global-state'
 import sharp from '../../media/sharp'
 import { ProviderError } from '../provider-error'
@@ -32,6 +36,12 @@ const SHORT_SIDE: Record<ImageResolution, number> = {
 }
 
 const DEFAULT_SHORT_SIDE = 1024
+
+const MEDIA_TYPE_BY_EXT: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+}
 
 const failures = globalState<Map<string, number>>('mockImageFailures', () => {
   return new Map()
@@ -168,8 +178,20 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
 
   const size = sizeFor(input)
 
+  const match = matchGeneration({
+    kind: 'image',
+    presetId: params.preset.id,
+    prompt: input.prompt,
+  })
+
   const items = await Promise.all(
     Array.from({ length: input.count }, async (_, index) => {
+      const fixture = await fixtureItem(match?.output.images?.[index])
+
+      if (!isNil(fixture)) {
+        return fixture
+      }
+
       const png = await sharp({
         create: {
           width: size.width,
@@ -186,6 +208,27 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   )
 
   return { items, costUsd: 0 }
+}
+
+interface FixtureItem {
+  b64: string
+  mediaType: string
+}
+
+async function fixtureItem(relative: string | undefined): Promise<FixtureItem | null> {
+  if (isNil(relative)) {
+    return null
+  }
+
+  const file = demoFilePath(relative)
+
+  if (isNil(file)) {
+    return null
+  }
+
+  const b64 = (await fs.readFile(file)).toString('base64')
+
+  return { b64, mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png' }
 }
 
 function providerModel(preset: ImagePreset): ProviderImageModel {

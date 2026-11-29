@@ -513,6 +513,8 @@ async function runShard(params) {
     `\n# ${label} of ${String(shardCount)} ${String(files)} files ${String(entries.length)} cases`,
   )
   let serverEnv = {}
+  let serverRoot = null
+  let serverBrowserMode = false
   let server = null
   let browser = null
   let logIndex = 0
@@ -528,12 +530,25 @@ async function runShard(params) {
     for (const entry of entries) {
       // A case with its own serverEnv gets a fresh server so the env applies.
       const nextEnv = entry.serverEnv ?? {}
+      const nextRoot = entry.storageRoot ?? null
+      const nextBrowserMode = entry.browserMode === true
 
-      if (entry.fresh === true || !isSameEnv(nextEnv, serverEnv)) {
+      if (
+        entry.fresh === true ||
+        nextRoot !== serverRoot ||
+        nextBrowserMode !== serverBrowserMode ||
+        !isSameEnv(nextEnv, serverEnv)
+      ) {
         await server.stop()
         await cleanupStorage(server)
         serverEnv = nextEnv
-        server = await startServer({ serverEnv })
+        serverRoot = nextRoot
+        serverBrowserMode = nextBrowserMode
+        server = await startServer({
+          serverEnv,
+          storageRoot: nextRoot ?? undefined,
+          browserMode: nextBrowserMode,
+        })
         context.setServer(server)
         logIndex = 0
         seed = null
