@@ -38,6 +38,11 @@ const getUnmounted = () => {
   return false
 }
 
+/**
+ * Model mode's height, kept in tool mode so Generate stays put.
+ */
+const PANEL_CLASSES = 'flex h-173.5 max-h-full min-h-0 flex-col overflow-hidden rounded-panel'
+
 interface PanelErrorParams {
   validationError?: string
   providerReason: string | null
@@ -161,11 +166,7 @@ export function GeneratorPanel() {
     }
 
     return (
-      <div
-        ref={handlePanelRef}
-        data-video-tool-mode=""
-        className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel"
-      >
+      <div ref={handlePanelRef} data-video-tool-mode="" className={PANEL_CLASSES}>
         <div
           id="generator-panel"
           data-generator-panel
@@ -196,10 +197,7 @@ export function GeneratorPanel() {
   }
 
   return (
-    <div
-      ref={handlePanelRef}
-      className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel"
-    >
+    <div ref={handlePanelRef} className={PANEL_CLASSES}>
       <div
         id="generator-panel"
         data-generator-panel

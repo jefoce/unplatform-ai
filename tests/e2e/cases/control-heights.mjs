@@ -366,22 +366,6 @@ function assertRectEqual(name, expected, actual) {
   }
 }
 
-function assertSizeEqual(name, expected, actual) {
-  if (expected === null || actual === null) {
-    throw new Error(`Missing ${name} rect`)
-  }
-
-  for (const key of ['width', 'height']) {
-    if (Math.abs(expected[key] - actual[key]) > 1) {
-      throw new Error(`${name} ${key} differs: ${String(expected[key])} vs ${String(actual[key])}`)
-    }
-  }
-
-  if (expected.radius !== actual.radius) {
-    throw new Error(`${name} radius differs: ${expected.radius} vs ${actual.radius}`)
-  }
-}
-
 function assertTriggerEqual(name, model, setting) {
   if (model === null || setting === null) {
     throw new Error(`Missing ${name} trigger`)
@@ -513,9 +497,7 @@ async function videoToolBar(context) {
     ),
   )
 
-  // The video panel sizes to its content, so the footer follows the shorter tool mode.
-  // The Generate control keeps its own box in both modes.
-  assertSizeEqual('video Generate', normalGenerate, toolGenerate)
+  assertRectEqual('video Generate', normalGenerate, toolGenerate)
 
   if (normalFooter === null || toolFooter === null) {
     throw new Error('Missing video generate footer')
