@@ -19,7 +19,9 @@ interface ToolBarInputProps {
   input: ToolModeInput | null
   display: ToolInputDisplay
   mediaKind?: MediaKind
-  anchorKey?: string
+  anchorKey: string
+  placement?: 'right' | 'top'
+  width?: 'anchor' | 'default'
   onPick: (input: ToolModeInput) => void
   onClear: () => void
 }
@@ -37,7 +39,13 @@ export function ToolBarInput(props: ToolBarInputProps) {
   const InputIcon = mediaKind === 'video' ? FileVideo : FileImage
 
   const handlePick = (): void => {
-    openToolInputPicker({ mediaKind, anchorKey: props.anchorKey, onPick: props.onPick })
+    openToolInputPicker({
+      mediaKind,
+      anchorKey: props.anchorKey,
+      placement: props.placement,
+      width: props.width,
+      onPick: props.onPick,
+    })
   }
 
   if (!isNil(input)) {

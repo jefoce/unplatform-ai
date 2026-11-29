@@ -110,6 +110,9 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
               toolKind={toolKind}
               input={tool.input}
               display={display}
+              anchorKey="image-prompt"
+              placement="top"
+              width="anchor"
               onPick={tool.setInput}
               onClear={handleClearInput}
             />
