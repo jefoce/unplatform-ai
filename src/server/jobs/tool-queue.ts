@@ -52,6 +52,42 @@ async function failTool(id: string, error: unknown): Promise<void> {
   })
 }
 
+interface DropControllerParams {
+  state: ToolQueueState
+  id: string
+  controller: AbortController
+}
+
+function dropController(params: DropControllerParams): void {
+  const { state, id, controller } = params
+
+  if (state.controllers.get(id) === controller) {
+    state.controllers.delete(id)
+  }
+}
+
+interface EnrollParams {
+  state: ToolQueueState
+  id: string
+}
+
+/**
+ * Claims the id before any await, so a later start sees it owned and stops.
+ */
+function enroll(params: EnrollParams): AbortController | null {
+  const { state, id } = params
+
+  if (state.stopped || isNil(state.runner) || state.controllers.has(id)) {
+    return null
+  }
+
+  const controller = new AbortController()
+
+  state.controllers.set(id, controller)
+
+  return controller
+}
+
 export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   const state = globalState<ToolQueueState>(`toolQueue:${options.key}`, createState)
 
@@ -67,9 +103,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     } catch (error) {
       await failTool(id, error)
     } finally {
-      if (state.controllers.get(id) === controller) {
-        state.controllers.delete(id)
-      }
+      dropController({ state, id, controller })
     }
 
     if (outcome === 'requeue') {
@@ -78,19 +112,27 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   }
 
   async function start(id: string): Promise<void> {
-    if (state.stopped || isNil(state.runner) || state.controllers.has(id)) {
+    const controller = enroll({ state, id })
+
+    if (isNil(controller)) {
       return
     }
 
-    const record = await options.load(id)
+    let record: ToolRecord | null = null
+
+    try {
+      record = await options.load(id)
+    } catch (error) {
+      dropController({ state, id, controller })
+
+      throw error
+    }
 
     if (isNil(record) || !isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+      dropController({ state, id, controller })
+
       return
     }
-
-    const controller = new AbortController()
-
-    state.controllers.set(id, controller)
 
     await activate(id, controller)
   }
@@ -99,13 +141,9 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     const records = await options.list()
 
     await Promise.all(
-      records
-        .filter((record) => {
-          return isOneOf(TOOL_ACTIVE_STATUSES, record.status)
-        })
-        .map((record) => {
-          return start(record.id)
-        }),
+      records.map((record) => {
+        return start(record.id)
+      }),
     )
   }
 

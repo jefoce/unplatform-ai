@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto'
+
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as ToolQueue from '@/server/jobs/tool-queue'
+import { createToolQueue } from '@/server/jobs/tool-queue'
 import type * as ToolsRepo from '@/server/repos/tools'
 
 import {
@@ -86,6 +89,52 @@ describe('tool queue', () => {
     await queue.startTool(tool.id)
 
     expect(calls).toEqual([])
+  })
+
+  it('runs one job when resume and start race in the boot window', async () => {
+    const tool = makeTool()
+    const calls: string[] = []
+    const signals: AbortSignal[] = []
+
+    const loads = Promise.withResolvers<void>()
+
+    const queue = createToolQueue({
+      key: `bootRace:${randomUUID()}`,
+      load: async () => {
+        await loads.promise
+
+        return tool
+      },
+      list: async () => {
+        return [tool]
+      },
+    })
+
+    queue.configure(async (id, signal) => {
+      calls.push(id)
+      signals.push(signal)
+      await waitForAbort(signal)
+
+      return 'done'
+    })
+
+    const resuming = queue.resume()
+    const starting = queue.start(tool.id)
+
+    loads.resolve()
+
+    await vi.waitFor(() => {
+      expect(calls).toEqual([tool.id])
+    })
+
+    expect(queue.isOwned(tool.id)).toBe(true)
+
+    await queue.cancel(tool.id)
+    await Promise.all([resuming, starting])
+
+    expect(signals[0]?.aborted).toBe(true)
+    expect(calls).toEqual([tool.id])
+    expect(queue.isOwned(tool.id)).toBe(false)
   })
 
   it('cancels a running record', async () => {
