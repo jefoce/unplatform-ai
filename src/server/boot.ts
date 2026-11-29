@@ -19,6 +19,7 @@ import { runLocalTool } from './jobs/tool-run-local'
 import { runRemoteTool } from './jobs/tool-run-remote'
 import { installLogTimestamps } from './log-timestamps'
 import { assertFfmpeg } from './media/ffmpeg'
+import { ffmpegCapabilities } from './media/ffmpeg-capabilities'
 import { migrateOldModelFolders } from './models/old-files'
 import { sweepModels } from './models/sweep'
 import { startParentWatch } from './parent-watch'
@@ -127,6 +128,14 @@ export async function bootServer(): Promise<void> {
   const ffmpeg = assertFfmpeg()
 
   console.log('[unplatform-ai] storage', STORAGE_ROOT, 'ffmpeg', ffmpeg.path, ffmpeg.exists)
+
+  void ffmpegCapabilities().then((capabilities) => {
+    if (capabilities.isReady) {
+      return
+    }
+
+    console.error('[unplatform-ai] ffmpeg missing', capabilities.missing.join(', '))
+  })
 
   // Readiness already happened. Rename old model folders in the background so boot never waits on disk.
   void migrateOldModelFolders().catch((error) => {

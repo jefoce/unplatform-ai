@@ -102,11 +102,14 @@ interface ExecFfmpegParams {
 
 interface ExecFfmpegResult {
   error: ExecFileException | null
+  stdout: string
   stderr: string
 }
 
-/** Runs one ffmpeg child, tracks it for shutdown, and turns a timeout into a clear error. */
-function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
+/**
+ * Runs one ffmpeg child, tracks it for shutdown, and turns a timeout into a clear error.
+ */
+export function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
   const { args, timeoutMs, signal } = params
   const bin = assertFfmpeg()
 
@@ -126,7 +129,7 @@ function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
         signal,
       },
       // eslint-disable-next-line @typescript-eslint/max-params -- fixed signature (execFile)
-      (error, _stdout, stderr) => {
+      (error, stdout, stderr) => {
         running.delete(child)
 
         if (error?.name === 'AbortError') {
@@ -141,7 +144,7 @@ function execFfmpeg(params: ExecFfmpegParams): Promise<ExecFfmpegResult> {
           return
         }
 
-        resolve({ error, stderr })
+        resolve({ error, stdout, stderr })
       },
     )
 
