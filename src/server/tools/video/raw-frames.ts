@@ -38,6 +38,11 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
     stderr = `${stderr}${chunk.toString()}`.slice(-2000)
   })
 
+  // A spawn failure emits `error`, which would crash the process without a listener.
+  child.on('error', (error) => {
+    stderr = `${stderr}${error.message}`.slice(-2000)
+  })
+
   let pending = Buffer.alloc(0)
 
   try {
@@ -181,6 +186,11 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
 
       reject(new Error(`ffmpeg encode failed: ${stderr}`))
     })
+  })
+
+  // close() and abort() settle it, but the child can fail while frames still stream.
+  void done.catch(() => {
+    return null
   })
 
   let isClosed = false

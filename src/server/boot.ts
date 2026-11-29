@@ -44,6 +44,7 @@ import { registerShutdownSignals } from './shutdown'
 import { registerObjectStoreSecretsListener } from './storage/registry'
 import { sweepCleanUpTemps } from './tools/clean-up/temp'
 import { registerSegmentTool } from './tools/segment/segmenter'
+import { registerUnhandledRejectionHandler } from './unhandled-rejection'
 
 async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
   const record = await loadTool(id)
@@ -78,6 +79,7 @@ export function logBrowserSession(): void {
 /** Composition root: wires every server dependency in one place. */
 export async function bootServer(): Promise<void> {
   installLogTimestamps()
+  registerUnhandledRejectionHandler()
   await acquireInstanceLock()
   registerShutdownSignals()
 
