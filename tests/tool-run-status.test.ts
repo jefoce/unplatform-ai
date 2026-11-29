@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 import {
@@ -11,6 +12,7 @@ import {
   latestToolRunFor,
   toolRunViewsFor,
 } from '@/features/tools/tool-run-status'
+import { adoptStoppedToolRun } from '@/features/tools/tool-run-stopped'
 
 vi.mock('@/lib/api/tools', () => {
   return { cancelTool: vi.fn(), createTool: vi.fn(), getTool: vi.fn() }
@@ -102,6 +104,22 @@ describe('tool run views', () => {
     expect(view?.waitingFor).toBe('Restore')
     expect(view?.canCancel).toBe(true)
     expect(activeToolRunsFor('record-one')).toHaveLength(1)
+  })
+
+  it('keeps an app-closed run in the strip until dismissed', () => {
+    const record = { ...toolRecord('cancelled'), reason: TOOL_APP_CLOSED_REASON }
+
+    adoptStoppedToolRun(record)
+
+    const view = latestToolRunFor('record-one', 'output-one')
+
+    expect(view?.isInterrupted).toBe(true)
+    expect(view?.error?.message).toBe(TOOL_STOPPED_MESSAGE)
+    expect(activeToolRunsFor('record-one')).toHaveLength(1)
+
+    dismissToolRun('run-one')
+
+    expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 
   it('drops a failed run from the strip but keeps its error for the panel', () => {

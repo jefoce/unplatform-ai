@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
+import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import type { JobEntry, JobSources, ToolJobSource } from '../src/features/history/list/job-types'
@@ -61,6 +62,7 @@ function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
       isDone: false,
       isFailed: false,
       isCancelled: false,
+      isInterrupted: false,
       isWaiting: false,
       canCancel: true,
       ...overrides,
@@ -184,5 +186,29 @@ describe('buildJobEntries', () => {
 
     expect(tool?.cancel).toEqual({ kind: 'tool', runId: 'run-one' })
     expect(download?.cancel).toEqual({ kind: 'download', modelId: 'realesr-x4v3' })
+  })
+})
+
+describe('buildJobEntries app closed', () => {
+  it('keeps an app-closed tool run with its stopped text and a retry', () => {
+    const entries = build({
+      toolRuns: [
+        toolSource({
+          status: 'cancelled',
+          isCancelled: true,
+          isInterrupted: true,
+          isFailed: true,
+        }),
+      ],
+    })
+
+    expect(entries).toHaveLength(1)
+
+    const [entry] = entries
+
+    expect(entry?.group).toBe('running')
+    expect(entry?.statusText).toBe(TOOL_STOPPED_MESSAGE)
+    expect(entry?.retry).toEqual({ kind: 'tool', runId: 'run-one' })
+    expect(entry?.cancel).toEqual({ kind: 'tool-dismiss', runId: 'run-one' })
   })
 })

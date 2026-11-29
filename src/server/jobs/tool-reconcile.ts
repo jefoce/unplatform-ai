@@ -7,6 +7,7 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 
 import { getTool, listTools, updateTool } from '../repos/tools'
 import { createToolItem } from './tool-new-item'
@@ -18,16 +19,6 @@ export type ToolRestartAction = 'start' | 'cancel' | 'resume' | 'recheck' | 'fai
  * Statuses a builtin run could not survive a quit from.
  */
 const BOOT_CANCELLED_STATUSES = ['queued', 'waiting', 'running'] as const
-
-/**
- * Error shown when a custom tool cannot resume after a restart.
- */
-export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed. Run it again.'
-
-/**
- * Reason a run interrupted by a quit carries. The UI reads it to say the run stopped.
- */
-export const TOOL_APP_CLOSED_REASON = 'app-closed'
 
 /**
  * What boot must do with a record left behind by the last process.

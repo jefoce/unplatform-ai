@@ -1,7 +1,7 @@
 'use client'
 
 import { compact, isNil } from 'lodash-es'
-import { Boxes, Film, Image as ImageIcon, type LucideIcon, Wand2, X } from 'lucide-react'
+import { Boxes, Film, Image as ImageIcon, type LucideIcon, RotateCcw, Wand2, X } from 'lucide-react'
 
 import { IconButton } from '@/ui/IconButton'
 import { ProgressRing } from '@/ui/ProgressRing'
@@ -23,6 +23,7 @@ interface JobRowProps {
   entry: JobEntry
   onOpen: (entry: JobEntry) => void
   onCancel: (entry: JobEntry) => void
+  onRetry: (entry: JobEntry) => void
 }
 
 /**
@@ -51,6 +52,13 @@ export function JobRow(props: JobRowProps) {
   const handleCancel = () => {
     props.onCancel(entry)
   }
+
+  const handleRetry = () => {
+    props.onRetry(entry)
+  }
+
+  const isDismiss = !isNil(entry.retry)
+  const cancelLabel = isDismiss ? `Dismiss ${entry.title}` : `Cancel ${entry.title}`
 
   return (
     <li
@@ -82,8 +90,14 @@ export function JobRow(props: JobRowProps) {
         {!isNil(entry.progress) && <span>{Math.round(entry.progress)}%</span>}
       </span>
 
+      {!isNil(entry.retry) && (
+        <IconButton label={`Run again ${entry.title}`} size="sm" onClick={handleRetry}>
+          <RotateCcw size={14} aria-hidden />
+        </IconButton>
+      )}
+
       {!isNil(entry.cancel) && (
-        <IconButton label={`Cancel ${entry.title}`} size="sm" onClick={handleCancel}>
+        <IconButton label={cancelLabel} size="sm" onClick={handleCancel}>
           <X size={14} aria-hidden />
         </IconButton>
       )}

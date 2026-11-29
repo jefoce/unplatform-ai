@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import type * as ToolQueue from '@/server/jobs/tool-queue'
 import type * as ToolReconcile from '@/server/jobs/tool-reconcile'
 import type * as ToolsRepo from '@/server/repos/tools'
@@ -79,7 +80,7 @@ describe('resume tools', () => {
     const result = await repo.getTool(tool.id)
 
     expect(result?.status).toBe('cancelled')
-    expect(result?.reason).toBe(reconcile.TOOL_APP_CLOSED_REASON)
+    expect(result?.reason).toBe(TOOL_APP_CLOSED_REASON)
     expect(result?.error).toBeUndefined()
     expect(seen).toEqual([])
   })
@@ -175,7 +176,7 @@ describe('resume remote tools', () => {
 
     expect(seen).toEqual([])
     expect(result?.status).toBe('failed')
-    expect(result?.error).toBe(reconcile.TOOL_STOPPED_MESSAGE)
+    expect(result?.error).toBe(TOOL_STOPPED_MESSAGE)
   })
 })
 

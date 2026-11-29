@@ -4,7 +4,13 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { TOOL_CANCELLABLE_STATUSES, toolErrorText, type ToolStatus } from '@/core/tools/tool-types'
+import {
+  TOOL_APP_CLOSED_REASON,
+  TOOL_CANCELLABLE_STATUSES,
+  TOOL_STOPPED_MESSAGE,
+  toolErrorText,
+  type ToolStatus,
+} from '@/core/tools/tool-types'
 import { cancelTool } from '@/lib/api/tools'
 
 import { clearToolActivity } from './tool-activity-store'
@@ -33,6 +39,7 @@ export interface ToolRunView {
   isFailed: boolean
   isCancelled: boolean
   isWaiting: boolean
+  isInterrupted: boolean
   canCancel: boolean
 }
 
@@ -59,6 +66,10 @@ function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
     return entry.error
   }
 
+  if (status === 'cancelled' && entry.record?.reason === TOOL_APP_CLOSED_REASON) {
+    return new Error(TOOL_STOPPED_MESSAGE)
+  }
+
   if (status !== 'failed') {
     return null
   }
@@ -73,6 +84,7 @@ function viewOf(params: ViewParams): ToolRunView {
   const progress = record?.progress ?? null
   const waitingFor = record?.waitingFor ?? null
   const error = errorOfView(entry, status)
+  const isInterrupted = status === 'cancelled' && record?.reason === TOOL_APP_CLOSED_REASON
 
   return {
     id,
@@ -88,6 +100,7 @@ function viewOf(params: ViewParams): ToolRunView {
     isFailed: !isNil(error),
     isCancelled: status === 'cancelled',
     isWaiting: status === 'waiting',
+    isInterrupted,
     canCancel: isOneOf(TOOL_CANCELLABLE_STATUSES, status),
   }
 }
@@ -136,7 +149,7 @@ export function latestToolRunFor(recordId: string, itemId: string): ToolRunView 
  */
 export function activeToolRunsFor(recordId: string): ToolRunView[] {
   return toolRunViewsFor(recordId).filter((view) => {
-    if (view.isWaiting) {
+    if (view.isWaiting || view.isInterrupted) {
       return true
     }
 

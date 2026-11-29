@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import type { JobEntry, JobSources, ToolJobSource } from '../src/features/history/list/job-types'
@@ -31,6 +32,7 @@ function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
       isDone: false,
       isFailed: false,
       isCancelled: false,
+      isInterrupted: false,
       isWaiting: false,
       canCancel: true,
       ...overrides,
@@ -79,7 +81,7 @@ describe('JobsPopover', () => {
     const entries = build({ toolRuns: [toolSource()], downloads: [DOWNLOAD] })
     const onCancel = vi.fn()
 
-    render(<JobsPopover entries={entries} onOpen={noop} onCancel={onCancel} />)
+    render(<JobsPopover entries={entries} onOpen={noop} onCancel={onCancel} onRetry={noop} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Upscale' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel RealESR' }))
@@ -93,6 +95,37 @@ describe('JobsPopover', () => {
     })
   })
 
+  it('keeps an app-closed tool run with Run again and dismiss', () => {
+    const entries = build({
+      toolRuns: [
+        toolSource({
+          status: 'cancelled',
+          isCancelled: true,
+          isInterrupted: true,
+          isFailed: true,
+        }),
+      ],
+    })
+
+    const onRetry = vi.fn()
+    const onCancel = vi.fn()
+
+    render(<JobsPopover entries={entries} onOpen={noop} onCancel={onCancel} onRetry={onRetry} />)
+
+    expect(screen.getByText(TOOL_STOPPED_MESSAGE)).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run again Upscale' }))
+
+    expect(onRetry).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss Upscale' }))
+
+    expect(onCancel.mock.calls[0]?.[0]?.cancel).toEqual({
+      kind: 'tool-dismiss',
+      runId: 'run-one',
+    })
+  })
+
   it('shows the queue position of a waiting job', () => {
     const entries = build({
       videoRecords: [
@@ -101,14 +134,14 @@ describe('JobsPopover', () => {
       ],
     })
 
-    render(<JobsPopover entries={entries} onOpen={noop} onCancel={noop} />)
+    render(<JobsPopover entries={entries} onOpen={noop} onCancel={noop} onRetry={noop} />)
 
     expect(screen.getByText(/1st in queue/)).not.toBeNull()
     expect(screen.getByText(/2nd in queue/)).not.toBeNull()
   })
 
   it('shows nothing running when there are no jobs', () => {
-    const view = render(<JobsPopover entries={[]} onOpen={noop} onCancel={noop} />)
+    const view = render(<JobsPopover entries={[]} onOpen={noop} onCancel={noop} onRetry={noop} />)
 
     expect(screen.getByText('Nothing running')).not.toBeNull()
     expect(screen.queryByText('No running tools')).toBeNull()
@@ -126,7 +159,9 @@ describe('JobsPopover', () => {
 
     const onOpen = vi.fn()
 
-    const view = render(<JobsPopover entries={entries} onOpen={onOpen} onCancel={noop} />)
+    const view = render(
+      <JobsPopover entries={entries} onOpen={onOpen} onCancel={noop} onRetry={noop} />,
+    )
 
     const popover = view.container.querySelector('[data-jobs-popover]')
 

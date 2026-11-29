@@ -57,6 +57,16 @@ export const TOOL_ACTIVE_STATUSES = [
  */
 export const TOOL_CANCELLABLE_STATUSES = ['queued', 'running', 'waiting', 'saving'] as const
 
+/**
+ * Reason a run interrupted by a quit carries. The UI reads it to say the run stopped.
+ */
+export const TOOL_APP_CLOSED_REASON = 'app-closed'
+
+/**
+ * Text shown when a run stopped because the app closed.
+ */
+export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed.'
+
 export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
 
 /**

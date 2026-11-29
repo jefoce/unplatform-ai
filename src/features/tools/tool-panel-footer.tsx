@@ -36,6 +36,10 @@ interface ToolPanelFooterProps {
 }
 
 function isRunVisible(run: ToolRunView): boolean {
+  if (run.isInterrupted) {
+    return true
+  }
+
   if (run.isCancelled) {
     return false
   }

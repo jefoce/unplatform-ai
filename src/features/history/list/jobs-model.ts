@@ -19,6 +19,7 @@ import type {
   JobCancel,
   JobEntry,
   JobSources,
+  ToolJobRetry,
   ToolJobSource,
   ToolJobTarget,
 } from './job-types'
@@ -97,6 +98,7 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
     finishedAt: record.updatedAt,
     target,
     cancel,
+    retry: null,
   }
 }
 
@@ -138,20 +140,25 @@ function imageEntry(record: ImageRecord): JobEntry | null {
     finishedAt: record.updatedAt,
     target,
     cancel,
+    retry: null,
   }
 }
 
 function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | null {
   const { view, recordKind, versionId, createdAt, updatedAt } = source
-  const group = toolGroup(view.status)
+  const group = toolGroup(view)
 
   if (isNil(group)) {
     return null
   }
 
   let cancel: JobCancel | null = null
+  let retry: ToolJobRetry | null = null
 
-  if (view.canCancel) {
+  if (view.isInterrupted) {
+    cancel = { kind: 'tool-dismiss', runId: view.id }
+    retry = { kind: 'tool', runId: view.id }
+  } else if (view.canCancel) {
     cancel = { kind: 'tool', runId: view.id }
   }
 
@@ -177,6 +184,7 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | n
     finishedAt: updatedAt,
     target,
     cancel,
+    retry,
   }
 }
 
@@ -205,6 +213,7 @@ function downloadEntry(model: ModelInstallView): JobEntry {
     finishedAt: null,
     target: null,
     cancel: { kind: 'download', modelId: model.id },
+    retry: null,
   }
 }
 

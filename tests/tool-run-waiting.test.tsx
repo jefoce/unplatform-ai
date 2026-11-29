@@ -20,6 +20,7 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     isDone: false,
     isFailed: false,
     isCancelled: false,
+    isInterrupted: false,
     isWaiting: true,
     canCancel: true,
     ...overrides,

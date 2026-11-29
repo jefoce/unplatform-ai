@@ -8,6 +8,7 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { type ToolRunView, toolRunViewsFor } from '@/features/tools/tool-run-status'
+import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { fetchActiveImages } from '@/lib/api/images'
 import { ACTIVE_IMAGES_KEY } from '@/lib/api/swr-keys'
 
@@ -59,6 +60,8 @@ function toolSources(): ToolJobSource[] {
  */
 export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
   const { records } = useHistoryFeed()
+
+  useStoppedToolRuns()
 
   useToolRunStore((state) => {
     return state.version

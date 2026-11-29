@@ -6,7 +6,9 @@ import { cancelGeneration } from '@/features/generator/generate/cancel-generatio
 import { useModelDownload } from '@/features/models/use-model-download'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
-import { cancelToolRun } from '@/features/tools/tool-run-status'
+import { cancelToolRun, dismissToolRun } from '@/features/tools/tool-run-status'
+import { rerunToolRun } from '@/features/tools/tool-run-stopped'
+import { toastError } from '@/lib/notify'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { cancelImageGrace } from '../actions/image-actions'
@@ -36,6 +38,19 @@ function openJob(entry: JobEntry): void {
     versionId: target.versionId,
     tool: target.toolKind,
   })
+}
+
+/**
+ * Runs a stopped tool again from its stored source and options.
+ */
+function handleRetry(entry: JobEntry): void {
+  const retry = entry.retry
+
+  if (isNil(retry)) {
+    return
+  }
+
+  void rerunToolRun(retry.runId).catch(toastError)
 }
 
 /**
@@ -79,6 +94,12 @@ export function JobsButton() {
       return
     }
 
+    if (cancel.kind === 'tool-dismiss') {
+      dismissToolRun(cancel.runId)
+
+      return
+    }
+
     void downloads.cancel(cancel.modelId)
   }
 
@@ -90,7 +111,12 @@ export function JobsButton() {
         </PopoverTrigger>
       </div>
       <PopoverContent align="end" className="w-80">
-        <JobsPopover entries={entries} onOpen={openJob} onCancel={handleCancel} />
+        <JobsPopover
+          entries={entries}
+          onOpen={openJob}
+          onCancel={handleCancel}
+          onRetry={handleRetry}
+        />
       </PopoverContent>
     </Popover>
   )

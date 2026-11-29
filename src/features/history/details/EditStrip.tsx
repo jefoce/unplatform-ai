@@ -7,6 +7,7 @@ import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
+import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
 
@@ -65,6 +66,7 @@ export function EditStrip(props: EditStripProps) {
   const showFull = useBoolean(false)
 
   useToolRunTick()
+  useStoppedToolRuns()
   const runs = activeToolRunsFor(recordId)
 
   if (isNil(stack)) {

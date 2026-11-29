@@ -4,7 +4,11 @@ import { isOneOf } from '@/core/guards'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import type { ImageRecordStatus } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
-import { TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
+import {
+  TOOL_ACTIVE_STATUSES,
+  TOOL_STOPPED_MESSAGE,
+  type ToolStatus,
+} from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import type { JobGroup } from './job-types'
@@ -49,12 +53,16 @@ export function imageGroup(status: ImageRecordStatus): JobGroup | null {
   return null
 }
 
-export function toolGroup(status: ToolStatus): JobGroup | null {
-  if (!isOneOf(TOOL_ACTIVE_STATUSES, status)) {
+export function toolGroup(view: ToolRunView): JobGroup | null {
+  if (view.isInterrupted) {
+    return 'running'
+  }
+
+  if (!isOneOf(TOOL_ACTIVE_STATUSES, view.status)) {
     return null
   }
 
-  if (status === 'queued' || status === 'waiting') {
+  if (view.status === 'queued' || view.status === 'waiting') {
     return 'waiting'
   }
 
@@ -76,6 +84,10 @@ export function imageStatusText(status: ImageRecordStatus): string {
 }
 
 export function toolStatusText(view: ToolRunView): string {
+  if (view.isInterrupted) {
+    return TOOL_STOPPED_MESSAGE
+  }
+
   if (!view.isWaiting) {
     return TOOL_STATUS_TEXT[view.status]
   }

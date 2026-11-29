@@ -1,11 +1,14 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { X } from 'lucide-react'
+import { CircleAlert, RotateCcw, X } from 'lucide-react'
 
 import type { ToolActivity } from '@/core/tools/tool-activity'
+import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { isActiveActivity, useToolActivity } from '@/features/tools/tool-activity-store'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import { dismissToolRun, type ToolRunView } from '@/features/tools/tool-run-status'
+import { rerunToolRun } from '@/features/tools/tool-run-stopped'
+import { toastError } from '@/lib/notify'
 import { Button } from '@/ui/Button'
 import { ProgressRing } from '@/ui/ProgressRing'
 import { Spinner } from '@/ui/Spinner'
@@ -17,6 +20,10 @@ interface EditStripRunRowProps {
 }
 
 function detailOf(run: ToolRunView, fromNumber: number): string {
+  if (run.isInterrupted) {
+    return TOOL_STOPPED_MESSAGE
+  }
+
   if (run.isWaiting) {
     return `Waiting for ${run.waitingFor ?? 'the running tool'}`
   }
@@ -51,7 +58,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
   const isIdle = !isActiveActivity(activity)
   let detail = detailOf(run, fromNumber)
 
-  if (!isIdle) {
+  if (!isIdle && !run.isInterrupted) {
     detail = activityDetailOf(activity, fromNumber)
   }
 
@@ -63,13 +70,35 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
 
   let thumb = <Spinner size={14} />
 
-  if (!isNil(progress)) {
+  if (run.isInterrupted) {
+    thumb = <CircleAlert size={14} className="text-danger" aria-hidden />
+  } else if (!isNil(progress)) {
     thumb = <ProgressRing value={progress} size={18} label={`${run.label} progress`} />
   }
 
   const handleCancel = () => {
     props.onCancel(run.id)
   }
+
+  const handleDismiss = () => {
+    dismissToolRun(run.id)
+  }
+
+  const handleRerun = () => {
+    void rerunToolRun(run.id).catch(toastError)
+  }
+
+  const handleClose = () => {
+    if (run.isInterrupted) {
+      handleDismiss()
+
+      return
+    }
+
+    handleCancel()
+  }
+
+  const cancelLabel = run.isInterrupted ? `Dismiss ${run.label}` : `Cancel ${run.label}`
 
   return (
     <li
@@ -89,12 +118,24 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         <p className="truncate text-xxs text-fg-3">{detail}</p>
       </div>
 
+      {run.isInterrupted && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="size-7 px-0 text-fg-2"
+          aria-label={`Run again ${run.label}`}
+          onClick={handleRerun}
+        >
+          <RotateCcw size={14} aria-hidden />
+        </Button>
+      )}
+
       <Button
         size="sm"
         variant="ghost"
         className="size-7 px-0 text-fg-2"
-        aria-label={`Cancel ${run.label}`}
-        onClick={handleCancel}
+        aria-label={cancelLabel}
+        onClick={handleClose}
       >
         <X size={14} aria-hidden />
       </Button>

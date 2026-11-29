@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { EditStripRunRow } from '@/features/history/details/EditStripRunRow'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
@@ -19,6 +20,7 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     isDone: false,
     isFailed: false,
     isCancelled: false,
+    isInterrupted: false,
     isWaiting: false,
     canCancel: true,
     ...overrides,
@@ -63,5 +65,25 @@ describe('running version row', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Upscale 2x' }))
 
     expect(onCancel).toHaveBeenCalledWith('run-one')
+  })
+
+  it('shows the stopped text and a Run again action for an app-closed run', () => {
+    render(
+      <EditStripRunRow
+        run={view({
+          status: 'cancelled',
+          isCancelled: true,
+          isInterrupted: true,
+          isFailed: true,
+          error: new Error(TOOL_STOPPED_MESSAGE),
+        })}
+        fromNumber={4}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(TOOL_STOPPED_MESSAGE)).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Run again Upscale 2x' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Dismiss Upscale 2x' })).toBeDefined()
   })
 })

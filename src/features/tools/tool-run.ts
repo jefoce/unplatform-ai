@@ -89,7 +89,7 @@ export const useToolRunStore = create<ToolRunState>()(
 
 const NOOP = () => {}
 
-function metaOf(body: ToolCreateBody): ToolRunMeta | null {
+export function metaOf(body: ToolCreateBody): ToolRunMeta | null {
   const { source } = body
 
   if (!isRecordSource(source)) {

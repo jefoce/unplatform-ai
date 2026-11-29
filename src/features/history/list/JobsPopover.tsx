@@ -27,6 +27,7 @@ interface JobsPopoverProps {
   entries: JobEntry[]
   onOpen: (entry: JobEntry) => void
   onCancel: (entry: JobEntry) => void
+  onRetry: (entry: JobEntry) => void
 }
 
 /**
@@ -85,6 +86,7 @@ export function JobsPopover(props: JobsPopoverProps) {
                           entry={entry}
                           onOpen={props.onOpen}
                           onCancel={props.onCancel}
+                          onRetry={props.onRetry}
                         />
                       )
                     })}

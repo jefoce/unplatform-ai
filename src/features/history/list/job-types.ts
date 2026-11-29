@@ -47,12 +47,23 @@ interface ToolJobCancel {
   runId: string
 }
 
+interface ToolJobDismiss {
+  kind: 'tool-dismiss'
+  runId: string
+}
+
 interface DownloadJobCancel {
   kind: 'download'
   modelId: string
 }
 
-export type JobCancel = VideoJobCancel | ImageJobCancel | ToolJobCancel | DownloadJobCancel
+export type JobCancel =
+  VideoJobCancel | ImageJobCancel | ToolJobCancel | ToolJobDismiss | DownloadJobCancel
+
+export interface ToolJobRetry {
+  kind: 'tool'
+  runId: string
+}
 
 export interface JobEntry {
   id: string
@@ -67,6 +78,7 @@ export interface JobEntry {
   finishedAt: string | null
   target: JobTarget | null
   cancel: JobCancel | null
+  retry: ToolJobRetry | null
 }
 
 /**
