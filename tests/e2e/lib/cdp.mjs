@@ -28,7 +28,26 @@ const HOVER_QUERIES = [
 export const TEMP_BASE =
   process.env.E2E_TMPDIR?.trim() || path.join(os.tmpdir(), 'unplatform-ai-e2e')
 
-/** Removes leftover Chrome profiles from earlier runs. Read errors are ignored. */
+/**
+ * Removes a temp tree with retries, then tolerates a leftover ENOTEMPTY.
+ * A child that is still writing must not fail a passing run.
+ */
+export async function removeTempDir(dir, remove = fs.rm) {
+  try {
+    await remove(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch (error) {
+    if (error?.code !== 'ENOTEMPTY') {
+      throw error
+    }
+
+    console.warn(`# temp cleanup left ${dir}`)
+  }
+}
+
+/**
+ * Removes leftover Chrome profiles from earlier runs.
+ * Read errors are ignored.
+ */
 export async function clearStaleChromeProfiles() {
   await fs.mkdir(TEMP_BASE, { recursive: true })
 
@@ -36,7 +55,7 @@ export async function clearStaleChromeProfiles() {
 
   for (const entry of entries) {
     if (entry.startsWith('chrome-')) {
-      await fs.rm(path.join(TEMP_BASE, entry), { recursive: true, force: true })
+      await removeTempDir(path.join(TEMP_BASE, entry))
     }
   }
 }

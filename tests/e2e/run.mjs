@@ -7,6 +7,7 @@ import {
   assertHoverMedia,
   clearStaleChromeProfiles,
   findChrome,
+  removeTempDir,
   startBrowser,
   stopBrowser,
   TEMP_BASE,
@@ -443,7 +444,7 @@ async function cleanupStorage(server) {
     return
   }
 
-  await fs.rm(resolved, { recursive: true, force: true })
+  await removeTempDir(resolved)
 }
 
 function isSameEnv(left, right) {
