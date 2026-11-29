@@ -322,6 +322,90 @@ async function linuxClamp(context) {
   }
 }
 
+function slotStyleExpression(elementExpression) {
+  return `(() => {
+    const node = ${elementExpression}
+    if (node === null || node === undefined) return null
+    const style = getComputedStyle(node)
+    return {
+      filter: (style.backdropFilter || style.webkitBackdropFilter || 'none').trim(),
+      background: style.backgroundColor,
+    }
+  })()`
+}
+
+async function enterVideoTool(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = window.__e2e.all('[data-generator-panel] [data-model-chip]').find((entry) => entry.getClientRects().length > 0)
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(clicked, 'No visible model chip')
+
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, 15_000, 'the tool picker')
+
+  const picked = await driver.evaluate(
+    `window.__e2e.click('[data-tool-picker-row="smooth_motion"]')`,
+  )
+
+  assert(picked, 'No smooth motion tool row')
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-video-tool-mode] [data-tool-bar-input]')`,
+    15_000,
+    'the tool input slot',
+  )
+}
+
+async function toolInputSlot(context) {
+  const { driver, width } = context
+
+  await context.fixture('savedVideo')
+  await driver.send('Emulation.setEmulatedMedia', { features: [] })
+  await openApp(context)
+
+  const readings = []
+
+  for (const level of ['full', 'light']) {
+    await setStoredGlass(driver, level)
+    await gotoTab(driver, 'Video')
+    await driver.clickText('References')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-references-box] > button')`,
+      15_000,
+      `the references box at ${level}`,
+    )
+
+    const references = await driver.evaluate(
+      slotStyleExpression(`document.querySelector('[data-references-box] > button')`),
+    )
+
+    await enterVideoTool(driver)
+
+    const slot = await driver.evaluate(
+      slotStyleExpression(`document.querySelector('[data-video-tool-mode] [data-tool-bar-input]')`),
+    )
+
+    assert(references !== null, `No references box style at ${level}`)
+    assert(slot !== null, `No tool input slot style at ${level}`)
+    assert(
+      slot.filter === references.filter,
+      `${level} input slot backdrop-filter ${slot.filter} != references ${references.filter}`,
+    )
+    assert(
+      slot.background === references.background,
+      `${level} input slot background ${slot.background} != references ${references.background}`,
+    )
+
+    readings.push({ level, references, slot })
+  }
+
+  console.log(`# tool-input-slot ${JSON.stringify({ width, readings })}`)
+  await driver.captureScreenshot(`b9-tool-input-slot-${String(width)}`)
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/ui/**', 'src/app/globals.css']
@@ -333,4 +417,5 @@ export const glassCases = [
   { name: 'glass/off-solid', run: offSolid },
   { name: 'glass/reduced-transparency', run: reducedTransparency },
   { name: 'glass/linux-clamp', run: linuxClamp },
+  { name: 'glass/tool-input-slot', run: toolInputSlot },
 ]

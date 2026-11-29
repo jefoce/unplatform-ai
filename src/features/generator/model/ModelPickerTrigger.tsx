@@ -2,8 +2,7 @@ import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { cn } from '@/lib/cn'
-import { BAR_CONTROL_CLASSES } from '@/ui/Chip'
+import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
 import { discountLabel } from '@/ui/Price'
 
@@ -45,20 +44,12 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
 
     return (
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          data-model-chip
-          data-landmark="image-model-chip"
-          className={cn(
-            'flex shrink-0 items-center gap-1.5 px-2.5 text-left hover:bg-white/10',
-            BAR_CONTROL_CLASSES,
-          )}
-        >
+        <Chip size="bar" data-model-chip data-landmark="image-model-chip">
           {icon}
           <span className="whitespace-nowrap">{title}</span>
           {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
           <ChevronRight size={12} className="shrink-0 text-fg-2" aria-hidden />
-        </button>
+        </Chip>
       </PopoverTrigger>
     )
   }

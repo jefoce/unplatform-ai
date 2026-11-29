@@ -323,6 +323,214 @@ async function toolPanel(context) {
   )
 }
 
+async function clickVisible(driver, selector) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No visible ${selector}`)
+  }
+}
+
+function readBox(elementExpression) {
+  return `(() => {
+    const node = ${elementExpression}
+    if (node === null || node === undefined) return null
+    const rect = node.getBoundingClientRect()
+    const style = getComputedStyle(node)
+    return {
+      x: Math.round(rect.x * 100) / 100,
+      y: Math.round(rect.y * 100) / 100,
+      width: Math.round(rect.width * 100) / 100,
+      height: Math.round(rect.height * 100) / 100,
+      radius: style.borderRadius,
+      paddingBottom: style.paddingBottom,
+      classes: (node.getAttribute('class') ?? '').split(/\\s+/).filter(Boolean).sort().join(' '),
+    }
+  })()`
+}
+
+function assertRectEqual(name, expected, actual) {
+  if (expected === null || actual === null) {
+    throw new Error(`Missing ${name} rect`)
+  }
+
+  for (const key of ['x', 'y', 'width', 'height']) {
+    if (Math.abs(expected[key] - actual[key]) > 1) {
+      throw new Error(`${name} ${key} differs: ${String(expected[key])} vs ${String(actual[key])}`)
+    }
+  }
+}
+
+function assertSizeEqual(name, expected, actual) {
+  if (expected === null || actual === null) {
+    throw new Error(`Missing ${name} rect`)
+  }
+
+  for (const key of ['width', 'height']) {
+    if (Math.abs(expected[key] - actual[key]) > 1) {
+      throw new Error(`${name} ${key} differs: ${String(expected[key])} vs ${String(actual[key])}`)
+    }
+  }
+
+  if (expected.radius !== actual.radius) {
+    throw new Error(`${name} radius differs: ${expected.radius} vs ${actual.radius}`)
+  }
+}
+
+function assertTriggerEqual(name, model, setting) {
+  if (model === null || setting === null) {
+    throw new Error(`Missing ${name} trigger`)
+  }
+
+  if (Math.abs(model.height - setting.height) > TOLERANCE) {
+    throw new Error(`${name} height differs: ${String(model.height)} vs ${String(setting.height)}`)
+  }
+
+  if (Math.abs(model.y - setting.y) > TOLERANCE) {
+    throw new Error(`${name} top differs: ${String(model.y)} vs ${String(setting.y)}`)
+  }
+
+  if (model.radius !== setting.radius) {
+    throw new Error(`${name} radius differs: ${model.radius} vs ${setting.radius}`)
+  }
+
+  if (model.classes !== setting.classes) {
+    throw new Error(`${name} classes differ: ${model.classes} vs ${setting.classes}`)
+  }
+}
+
+async function enterToolMode(driver, panel, tool) {
+  await clickVisible(driver, `${panel} [data-model-chip]`)
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, 15_000, 'the tool picker')
+  await clickVisible(driver, `[data-tool-picker-row="${tool}"]`)
+}
+
+async function imageToolBar(context) {
+  const { driver, width } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar]')`,
+    15_000,
+    'the image prompt bar',
+  )
+
+  const normalGenerate = await driver.evaluate(
+    readBox(
+      `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')`,
+    ),
+  )
+  const normalBody = await driver.evaluate(
+    readBox(`document.querySelector('[data-image-prompt-bar] [data-landmark="prompt-bar-body"]')`),
+  )
+
+  await enterToolMode(driver, '[data-image-prompt-bar]', 'upscale')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+    15_000,
+    'the image tool bar',
+  )
+
+  const toolGenerate = await driver.evaluate(
+    readBox(
+      `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')`,
+    ),
+  )
+  const toolBody = await driver.evaluate(
+    readBox(`document.querySelector('[data-image-prompt-bar] [data-landmark="prompt-bar-body"]')`),
+  )
+  const model = await driver.evaluate(
+    readBox(`document.querySelector('[data-image-prompt-bar] [data-model-chip]')`),
+  )
+  const setting = await driver.evaluate(
+    readBox(`document.querySelector('[data-image-prompt-bar] button[aria-label^="Target:"]')`),
+  )
+
+  assertRectEqual('image Generate', normalGenerate, toolGenerate)
+
+  if (normalBody === null || toolBody === null) {
+    throw new Error('Missing image prompt body')
+  }
+
+  if (normalBody.paddingBottom !== toolBody.paddingBottom) {
+    throw new Error(
+      `Image prompt bottom padding differs: ${normalBody.paddingBottom} vs ${toolBody.paddingBottom}`,
+    )
+  }
+
+  assertTriggerEqual('image tool trigger', model, setting)
+
+  console.log(
+    `# image-tool-bar ${JSON.stringify({ width, normalGenerate, toolGenerate, model, setting })}`,
+  )
+  await driver.captureScreenshot(`b8-image-tool-bar-${String(width)}`)
+}
+
+async function videoToolBar(context) {
+  const { driver, width } = context
+
+  await context.fixture('savedVideo')
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-generator-panel]')`,
+    15_000,
+    'the generator panel',
+  )
+
+  const normalGenerate = await driver.evaluate(
+    readBox(
+      `document.querySelector('main[data-landmark="studio-main"]:not([hidden]) aside [data-landmark="generate-action"] button')`,
+    ),
+  )
+  const normalFooter = await driver.evaluate(
+    readBox(
+      `document.querySelector('main[data-landmark="studio-main"]:not([hidden]) aside [data-landmark="generate-action"]').parentElement`,
+    ),
+  )
+
+  await enterToolMode(driver, '[data-generator-panel]', 'smooth_motion')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-video-tool-mode]')`,
+    15_000,
+    'the video tool mode',
+  )
+
+  const toolGenerate = await driver.evaluate(
+    readBox(
+      `document.querySelector('[data-video-tool-mode] [data-landmark="generate-action"] button')`,
+    ),
+  )
+  const toolFooter = await driver.evaluate(
+    readBox(
+      `document.querySelector('[data-video-tool-mode] [data-landmark="generate-action"]').parentElement`,
+    ),
+  )
+
+  // The video panel sizes to its content, so the footer follows the shorter tool mode.
+  // The Generate control keeps its own box in both modes.
+  assertSizeEqual('video Generate', normalGenerate, toolGenerate)
+
+  if (normalFooter === null || toolFooter === null) {
+    throw new Error('Missing video generate footer')
+  }
+
+  if (normalFooter.paddingBottom !== toolFooter.paddingBottom) {
+    throw new Error(
+      `Video generate bottom padding differs: ${normalFooter.paddingBottom} vs ${toolFooter.paddingBottom}`,
+    )
+  }
+
+  console.log(`# video-tool-bar ${JSON.stringify({ width, normalGenerate, toolGenerate })}`)
+  await driver.captureScreenshot(`b8-video-tool-bar-${String(width)}`)
+}
+
 async function maskSurfaces(context) {
   const { driver } = context
 
@@ -547,6 +755,14 @@ export const controlHeightCases = [
   {
     name: 'control-heights/tool-panel',
     run: toolPanel,
+  },
+  {
+    name: 'control-heights/image-tool-bar',
+    run: imageToolBar,
+  },
+  {
+    name: 'control-heights/video-tool-bar',
+    run: videoToolBar,
   },
   {
     name: 'control-heights/mask',
