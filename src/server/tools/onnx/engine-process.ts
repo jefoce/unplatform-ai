@@ -10,7 +10,7 @@ import { isNil } from 'lodash-es'
 
 import { ENGINE_START_STDERR_CHARS, ENGINE_START_STDERR_LINES } from '@/core/constants'
 import { isRecord } from '@/core/guards'
-import type { EngineDeviceSetting } from '@/core/settings/engine-device'
+import { readEngineDevice } from '@/server/settings/store'
 
 import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
@@ -212,21 +212,6 @@ class EngineProcess implements EngineWorker {
   }
 }
 
-let engineDeviceOverride: EngineDeviceSetting | null = null
-
-/**
- * Global manual device choice. Every engine worker takes it over the manifest.
- */
-export function setEngineDeviceOverride(setting: EngineDeviceSetting | null): void {
-  if (isNil(setting) || setting.device === 'auto') {
-    engineDeviceOverride = null
-
-    return
-  }
-
-  engineDeviceOverride = setting
-}
-
 const ENGINE_DIR = 'engines'
 const ENGINE_FILE = 'session-worker.mjs'
 
@@ -271,19 +256,31 @@ function isReadyMessage(message: unknown): boolean {
 }
 
 /**
+ * Environment for a new engine child.
+ * The saved device setting is read here, so a change reaches the next spawn.
+ */
+export function engineDeviceEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const setting = readEngineDevice()
+
+  if (setting.device === 'auto') {
+    return base
+  }
+
+  return { ...base, UNPLATFORM_ENGINE_DEVICE: JSON.stringify(setting) }
+}
+
+/**
  * Forks the worker entry as an engine process with advanced IPC,
  * so ArrayBuffers cross without base64.
  */
 export function spawnEngine(entry: string, recordId?: string): EngineWorker {
   const tool = path.basename(path.dirname(entry))
 
-  let env = process.env
-
-  if (!isNil(engineDeviceOverride)) {
-    env = { ...process.env, UNPLATFORM_ENGINE_DEVICE: JSON.stringify(engineDeviceOverride) }
-  }
-
-  const child = fork(entry, [], { serialization: 'advanced', silent: true, env })
+  const child = fork(entry, [], {
+    serialization: 'advanced',
+    silent: true,
+    env: engineDeviceEnv(),
+  })
 
   return new EngineProcess({ child, tool, recordId: recordId ?? engineRecordId() })
 }

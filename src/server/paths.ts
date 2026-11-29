@@ -47,6 +47,7 @@ export const THUMBS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.ca
 export const COMPAT_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache', 'compat')
 export const FOLDERS_FILE = path.join(DATA_DIR, 'folders.json')
 export const CLEANUP_QUEUE_FILE = path.join(DATA_DIR, 'cleanup-queue.json')
+export const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 
 export interface DownloadPaths {
   json: string

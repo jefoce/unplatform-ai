@@ -1,15 +1,18 @@
 'use client'
 
-import { type RefObject, useState } from 'react'
+import { type RefObject } from 'react'
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { EngineDeviceSetting } from '@/core/settings/engine-device'
+import { fetchEngineDevice, saveEngineDevice } from '@/lib/api/settings'
+import { ENGINE_DEVICE_KEY } from '@/lib/api/swr-keys'
 import { fetchSystemCapabilities } from '@/lib/api/system'
-import { readEngineDevice, writeEngineDevice } from '@/lib/engine-device'
+import { toastError } from '@/lib/notify'
 import { OptionPopover } from '@/ui/OptionPopover'
 
 const CAPABILITIES_KEY = 'system-capabilities'
+const DEFAULT_SETTING: EngineDeviceSetting = { device: 'auto' }
 
 interface DeviceOption {
   id: string
@@ -54,7 +57,10 @@ interface EngineSectionProps {
 export function EngineSection(props: EngineSectionProps) {
   const { sectionRef } = props
   const { data } = useSWR(CAPABILITIES_KEY, fetchSystemCapabilities, { revalidateOnFocus: false })
-  const [setting, setSetting] = useState(readEngineDevice)
+
+  const { data: setting = DEFAULT_SETTING, mutate } = useSWR(ENGINE_DEVICE_KEY, fetchEngineDevice, {
+    revalidateOnFocus: false,
+  })
 
   const options = deviceOptions(data?.platform)
 
@@ -84,8 +90,12 @@ export function EngineSection(props: EngineSectionProps) {
       return
     }
 
-    setSetting(next.setting)
-    writeEngineDevice(next.setting)
+    void mutate(next.setting, { revalidate: false })
+
+    saveEngineDevice(next.setting).catch((error: unknown) => {
+      toastError(error)
+      void mutate()
+    })
   }
 
   return (

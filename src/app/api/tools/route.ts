@@ -14,7 +14,6 @@ import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { toolEstimate } from '@/server/services/tool-estimate'
 import { assertToolAvailable } from '@/server/tools/availability'
 import { toolErrorResponse } from '@/server/tools/common'
-import { setEngineDeviceOverride } from '@/server/tools/onnx/engine-process'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,9 +39,7 @@ export async function POST(request: Request) {
     const { role, engine, source, fromVersionId, inputs, toolOptions, binding, sessionId } =
       body.data
 
-    const { origin, destination, engineDevice } = body.data
-
-    setEngineDeviceOverride(engineDevice ?? null)
+    const { origin, destination } = body.data
 
     if (engine === 'custom' && isNil(binding)) {
       throw new HttpError(400, 'A custom tool needs a binding')

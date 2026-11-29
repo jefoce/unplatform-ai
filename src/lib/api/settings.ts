@@ -4,8 +4,9 @@ import { mutate } from 'swr'
 
 import type { ProviderKindId, StorageProviderId } from '@/core/providers/types'
 import type { SecretName } from '@/core/secret-names'
+import type { EngineDeviceSetting } from '@/core/settings/engine-device'
 import type { SecretStatus, TestResult } from '@/core/types'
-import { SECRETS_KEY } from '@/lib/api/swr-keys'
+import { ENGINE_DEVICE_KEY, SECRETS_KEY } from '@/lib/api/swr-keys'
 import { apiPost, apiRequest, fetcher } from '@/lib/fetcher'
 
 import { refreshRemoteStatus } from './remote'
@@ -40,7 +41,23 @@ export async function saveSecrets(
   return next
 }
 
-/** Tests credentials already saved on the server. */
+/**
+ * Tests credentials already saved on the server.
+ */
 export function testSecretTarget(target: SecretTarget): Promise<TestResult> {
   return apiPost<TestResult>('/api/settings/test', { target })
+}
+
+export function fetchEngineDevice(): Promise<EngineDeviceSetting> {
+  return fetcher<EngineDeviceSetting>(ENGINE_DEVICE_KEY)
+}
+
+/**
+ * Saves the engine device on the server, where the next spawn reads it.
+ */
+export function saveEngineDevice(setting: EngineDeviceSetting): Promise<EngineDeviceSetting> {
+  return apiRequest<EngineDeviceSetting>(ENGINE_DEVICE_KEY, {
+    method: 'PUT',
+    body: JSON.stringify(setting),
+  })
 }
