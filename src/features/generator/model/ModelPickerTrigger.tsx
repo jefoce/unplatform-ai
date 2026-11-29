@@ -6,7 +6,7 @@ import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
 import { discountLabel } from '@/ui/Price'
 
-import type { PickerRow } from './picker-groups'
+import type { PickerKind, PickerRow } from './picker-groups'
 import { PRESET_ICONS } from './preset-icon'
 
 export type ModelPickerVariant = 'panel' | 'bar'
@@ -15,6 +15,7 @@ interface ModelPickerTriggerProps {
   model: PickerRow
   title: string
   discount: number
+  kind: PickerKind
   variant?: ModelPickerVariant
 }
 
@@ -24,7 +25,7 @@ function isWarning(model: PickerRow): boolean {
 
 /** Button that opens the model picker, with the custom endpoint badge. */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
-  const { model, title, discount, variant = 'panel' } = props
+  const { model, title, discount, kind, variant = 'panel' } = props
   const label = discountLabel(discount)
   const hasWarning = isWarning(model)
 
@@ -44,7 +45,12 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
 
     return (
       <PopoverTrigger asChild>
-        <Chip size="bar" data-model-chip data-landmark="image-model-chip">
+        <Chip
+          size="bar"
+          data-model-chip
+          data-demo-model-trigger={kind}
+          data-landmark="image-model-chip"
+        >
           {icon}
           <span className="whitespace-nowrap">{title}</span>
           {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
@@ -62,6 +68,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
       <button
         type="button"
         data-model-chip
+        data-demo-model-trigger={kind}
         className="flex w-full items-center justify-between rounded-xl glass-control px-4 py-3 text-left hover:bg-hover-strong"
       >
         <span className="flex flex-col">

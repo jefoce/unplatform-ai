@@ -34,6 +34,7 @@ export function ModelToolRow(props: ModelToolRowProps) {
   return (
     <button
       type="button"
+      data-demo-model={model.id}
       data-tool-picker-row={model.toolKind}
       onClick={handleSelect}
       aria-pressed={isSelected}

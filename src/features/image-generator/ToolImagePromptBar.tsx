@@ -119,6 +119,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
 
               <GenerateButton
                 variant="compact"
+                demoKind="image"
                 onGenerate={handleRun}
                 isGenerating={run.isRunning}
                 isPriceLoading={false}

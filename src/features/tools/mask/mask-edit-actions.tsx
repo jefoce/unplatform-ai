@@ -49,6 +49,7 @@ export function MaskEditActions(props: MaskEditActionsProps) {
         <Button
           variant="primary"
           size="footer"
+          data-demo-apply="mask"
           className={MASK_CONTROL_CLASSES}
           loading={isApplying}
           disabled={!canApply}

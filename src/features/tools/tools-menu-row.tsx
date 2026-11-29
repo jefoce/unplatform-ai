@@ -33,6 +33,7 @@ export function ToolsMenuRow(props: ToolsMenuRowProps) {
   return (
     <ToolsMenuItem
       value={entryValue(item.kind)}
+      demoTool={item.kind}
       icon={item.icon}
       label={item.label}
       isDisabled={!state.enabled}

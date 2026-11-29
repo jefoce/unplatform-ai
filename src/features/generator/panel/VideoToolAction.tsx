@@ -36,6 +36,7 @@ export function VideoToolAction(props: VideoToolActionProps) {
   return (
     <GenerateButton
       variant="panel"
+      demoKind="video"
       onGenerate={props.onRun}
       isGenerating={run.isRunning}
       isPriceLoading={false}

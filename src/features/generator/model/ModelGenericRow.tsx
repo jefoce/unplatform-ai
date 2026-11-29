@@ -54,6 +54,7 @@ export function ModelGenericRow(props: ModelRowProps) {
   return (
     <button
       type="button"
+      data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
       aria-pressed={isSelected}

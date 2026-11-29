@@ -27,7 +27,10 @@ export function ImageCountStepper(props: ImageCountStepperProps) {
   }
 
   return (
-    <div className={cn('flex shrink-0 items-center gap-0 px-1', BAR_CONTROL_CLASSES)}>
+    <div
+      data-demo-image-count={count}
+      className={cn('flex shrink-0 items-center gap-0 px-1', BAR_CONTROL_CLASSES)}
+    >
       <button
         type="button"
         aria-label="Decrease image count"

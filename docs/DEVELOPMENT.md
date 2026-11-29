@@ -782,8 +782,10 @@ The UI exposes stable `data-demo-*` attributes. Values are ids, never positions.
 | `data-demo-generate`      | `video` or `image`    | both Generate buttons              |
 | `data-demo-tool`          | the tool id           | mask editor and tools menu entries |
 | `data-demo-apply`         | `mask` or `clean-up`  | the editors' Apply buttons         |
-| `data-demo-record`        | the record or item id | every history card                 |
+| `data-demo-record`        | the record id         | every history card                 |
 | `data-demo-jobs`          |                       | the jobs button                    |
+
+`tests/demo-hooks.test.tsx` checks that every hook resolves once per rendered instance.
 
 ### CSP
 

@@ -181,6 +181,7 @@ export function HistoryTile(props: HistoryTileProps) {
     <div
       role="button"
       tabIndex={tabIndex}
+      data-demo-record={item.recordId}
       aria-disabled={isDisabled}
       aria-label={selectLabel}
       onClick={handleClick}

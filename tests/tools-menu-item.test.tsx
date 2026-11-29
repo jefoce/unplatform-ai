@@ -14,6 +14,7 @@ describe('tools menu item', () => {
     render(
       <ToolsMenuItem
         value="upscale"
+        demoTool="upscale"
         icon={<Sparkles aria-hidden />}
         label="Upscale"
         isDisabled
@@ -37,6 +38,7 @@ describe('tools menu item', () => {
     render(
       <ToolsMenuItem
         value="upscale"
+        demoTool="upscale"
         icon={<Sparkles aria-hidden />}
         label="Upscale"
         isDisabled={false}

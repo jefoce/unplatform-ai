@@ -8,6 +8,7 @@ export interface SegmentedOption<T extends string> {
   icon?: ReactNode
   disabled?: boolean
   disabledReason?: string
+  dataDemo?: string
 }
 
 export interface SegmentedControlProps<T extends string> {

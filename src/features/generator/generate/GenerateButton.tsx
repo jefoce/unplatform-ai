@@ -24,6 +24,7 @@ interface ToolGenerateState {
 
 interface GenerateButtonProps {
   variant?: GenerateButtonVariant
+  demoKind?: 'video' | 'image'
   onGenerate: () => void
   isGenerating: boolean
   isPriceLoading: boolean
@@ -233,6 +234,7 @@ export function GenerateButton(props: GenerateButtonProps) {
           type="button"
           onClick={props.onGenerate}
           disabled={isBlocked || isGenerating}
+          data-demo-generate={props.demoKind}
           data-tool-bar-primary={toolBarPrimary}
           aria-busy={busyValue(isWorking)}
           aria-describedby={describedBy(describedIds)}

@@ -80,6 +80,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
   return (
     <button
       type="button"
+      data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
       className={cn(

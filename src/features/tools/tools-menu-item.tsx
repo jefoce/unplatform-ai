@@ -10,6 +10,7 @@ const ITEM_CLASSES =
 
 interface ToolsMenuItemProps {
   value: string
+  demoTool: string
   icon: ReactNode
   label: string
   isDisabled: boolean
@@ -29,6 +30,7 @@ export function ToolsMenuItem(props: ToolsMenuItemProps) {
       type="button"
       role="menuitem"
       data-tools-entry={props.value}
+      data-demo-tool={props.demoTool}
       className={ITEM_CLASSES}
       disabled={isDisabled}
       onClick={props.onSelect}

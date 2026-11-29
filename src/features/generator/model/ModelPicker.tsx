@@ -221,6 +221,7 @@ export function ModelPicker(props: ModelPickerProps) {
         model={current}
         title={triggerTitle(current, isCatalogLoading)}
         discount={discount}
+        kind={kind}
         variant={props.variant}
       />
       <ModelPickerContent

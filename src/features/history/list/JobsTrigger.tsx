@@ -32,6 +32,7 @@ export const JobsTrigger = forwardRef<HTMLButtonElement, JobsTriggerProps>(
         type={type}
         {...rest}
         data-jobs-trigger=""
+        data-demo-jobs=""
         aria-label={`${String(count)} jobs`}
         className={cn(
           'relative inline-flex size-(--control-md) shrink-0 items-center justify-center rounded-control glass-control text-fg transition hover:bg-surface-2',

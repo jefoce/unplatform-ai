@@ -51,6 +51,7 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
             <Button
               size="icon"
               variant={variant}
+              data-demo-tool={entry.tool}
               aria-label={entry.label}
               aria-pressed={entry.tool === editor.tool}
               onClick={handleSelect}

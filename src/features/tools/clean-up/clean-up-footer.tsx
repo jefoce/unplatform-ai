@@ -38,6 +38,7 @@ export function CleanUpFooter(props: CleanUpFooterProps) {
           variant="primary"
           size="md"
           data-clean-up-submit
+          data-demo-apply="clean-up"
           loading={props.isApplying}
           disabled={!props.canApply}
           onClick={props.onApply}

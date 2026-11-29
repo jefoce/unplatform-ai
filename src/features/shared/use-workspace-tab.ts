@@ -10,8 +10,8 @@ export const WORKSPACE_TABS = ['video', 'image'] as const
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number]
 
 export const WORKSPACE_TAB_OPTIONS: SegmentedOption<WorkspaceTab>[] = [
-  { value: 'video', label: 'Video' },
-  { value: 'image', label: 'Image' },
+  { value: 'video', label: 'Video', dataDemo: 'video' },
+  { value: 'image', label: 'Image', dataDemo: 'image' },
 ]
 
 const TAB_EVENT = STORAGE_KEYS.workspaceTab

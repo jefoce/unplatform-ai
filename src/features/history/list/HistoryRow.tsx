@@ -52,6 +52,7 @@ export function HistoryRow(props: HistoryRowProps) {
   return (
     <div
       className="group/card flex w-full items-stretch gap-3"
+      data-demo-record={item.recordId}
       style={{
         minHeight: ROW_MIN_HEIGHT,
         height: rowHeight,

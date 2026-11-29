@@ -42,6 +42,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
             key={option.value}
             type="button"
             role="tab"
+            data-demo-workspace={option.dataDemo}
             aria-selected={isActive}
             title={option.disabledReason}
             disabled={option.disabled}
