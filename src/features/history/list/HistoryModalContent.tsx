@@ -1,7 +1,8 @@
 'use client'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
+import { isNonEmptyString } from '@/core/guards'
 import { videoRecordAspect } from '@/core/media/aspect'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { StageImage } from '@/features/preview/StageImage'
@@ -94,14 +95,13 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
 
   let previewSrc: string | undefined
 
-  const preview = viewerPlaceholder ?? item.thumbSrc
-
-  if (!isEmpty(preview)) {
-    previewSrc = preview
+  if (isNonEmptyString(viewerPlaceholder)) {
+    previewSrc = viewerPlaceholder
   }
 
-  // A 1280 stage thumb renders slower than the original from local disk.
-  // The grid thumb paints first, then the original fades in.
+  // A 1280 stage thumb renders slower than the original from local disk, so the
+  // viewer opens on the original. Only a grid thumb the tile already loaded
+  // paints first. A stepped item has none, so it adds no second thumb width.
   const image = (
     <StageImage
       src={item.mediaSrc}
