@@ -24,7 +24,7 @@ describe('tool GenerateButton', () => {
 
     const [button] = screen.getAllByRole('button')
 
-    expect(screen.getByText('Upscale')).toBeTruthy()
+    expect(screen.getByText('Upscale').className).not.toContain('uppercase')
     expect(screen.queryByText('Cancel')).toBeNull()
     expect(button?.hasAttribute('data-tool-bar-primary')).toBe(true)
     expect(screen.queryByText('Price unavailable')).toBeNull()

@@ -244,6 +244,7 @@ describe('compact GenerateButton', () => {
     )
 
     expect(screen.getByText('~$0.02')).toBeTruthy()
+    expect(screen.getByText('Generate').className).toContain('uppercase')
   })
 
   it('spins while submitting', () => {

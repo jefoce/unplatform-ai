@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
+import { cn } from '@/lib/cn'
 import { Price } from '@/ui/Price'
 import { Spinner } from '@/ui/Spinner'
 
@@ -141,7 +142,7 @@ function compactContent(params: CompactContentParams) {
 
   return (
     <>
-      <span className="flex items-center gap-1.5 text-xs font-bold uppercase">
+      <span className={cn('flex items-center gap-1.5 text-xs font-bold', !isTool && 'uppercase')}>
         {actionText({ label, activityText, isWorking })}
         {isWorking && <Spinner size={12} tone={tone} />}
       </span>
