@@ -13,7 +13,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Restore has three rows: Restore faces with GFPGAN, Denoise with NAFNet SIDD, and Colorize a black-and-white photo. Denoise appears once its model is installed. Each row shows why it cannot run and adds its result as a version.
 - Blur background keeps the subject sharp and blurs the rest by depth. The subject mask keeps a portrait sharp while a Focus slider sets the sharp depth plane from 0 to 100. A strength slider sets how far the focus falls, and a preview renders before the full run. Depth Anything V3 Small is its only depth model and must be installed first.
 - Clean up renders a preview while the full run continues, so the painted area fills in before the result lands.
-- The image prompt bar runs a tool on the typed prompt. Pick a tool in the Tools group of the model picker and the bar shows that tool's inputs, with Run in place of Generate.
+- The prompt bar on both tabs runs a tool on the typed prompt. Pick a tool in the Tools group of the model picker and the bar shows that tool's inputs, with Run in place of Generate.
 - A jobs button in the history toolbar lists running, waiting and finished video, image, tool and download jobs. Open or cancel a job from the list.
 - Cancel stops every tool run, including one still waiting in the queue.
 - A reference tile shows a version chip when its card holds more than one version, and the popover lists the used version first.
@@ -34,6 +34,8 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A Glass setting with Full, Light and Off. Full is the default.
 - A tool run that needs a model you do not have opens a dialog with every needed pack, its size and its license, then starts the download so the run begins when it is ready.
 - Settings > Storage lists model folders left by an earlier version, each with its size and a confirmed Remove.
+- Demo mode replays recorded fixtures, so a demo run needs no provider key and sends no request.
+- Settings shows the engine device each tool run used, and a bench ranks the providers for every installed model.
 
 ### Changed
 
@@ -44,11 +46,14 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A tool opened from the viewer bar renders as one compact row. A video run shows one Generate button and no price, while an image run keeps its own verb.
 - The mask canvas clips at a fixed frame at every zoom, down to 80%.
 - The Video tab puts Tools in the card menu, the Generate button spans the card, and the References box grows with its items.
+- Tool mode keeps the model controls in place: aspect ratio, resolution and duration open from the same triggers as model mode.
 - Primary buttons share one accent fill and one focus ring.
 - Glass tints are stronger: Light at 88% and Full at 80%.
 - Every border is solid. Dashed and dotted empty states are gone.
 - The preview keeps its zoom and pan when you switch versions, and each compare pane shows its own backdrop.
 - Full glass drops to Light when frames run slow, and Linux offers Light and Off only.
+- Opening an image uses the original file and skips a second thumbnail, so the viewer appears sooner.
+- The app links one ONNX runtime instead of a copy per engine, which keeps the download smaller.
 - The app is larger: the ONNX runtime adds 47.2 MB on macOS arm64, 68.6 MB on Windows and 48.1 MB on Linux (measured). The model packs stay out of the installer and take 1,711.4 MiB (1,794,581,943 bytes) across 16 built-in models. Each model downloads on first use.
 - Every tool runs through one queue, so restore, blur, smooth motion and clean up take turns.
 - Tool models share one pool that keeps at most 3 loaded and frees a model after 5 idle minutes.
@@ -60,6 +65,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The docs cover the tools, the model downloads and the version stack.
 - The Segment engine choice sits in its own row under the mask toolbar.
 - A local model engine runs in its own child process, so a crash or a memory spike stops that engine instead of the app.
+- Video background removal streams raw frames through one loop, so a long clip uses less memory.
 - Removing a folder, an old model folder or a selection asks in one in-app dialog instead of the browser prompt.
 
 ### Fixed
@@ -86,6 +92,8 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The mask tool buttons stay square instead of stretching to the toolbar height.
 - A thumbnail stays painted while the full image loads, so opening a version no longer flashes.
 - Video reference labels keep their capital letters, the Tools menu labels are shorter, and an image error uses the provider's own wording.
+- Clicking a video version opens that version instead of the card cover.
+- Clean up started in tool mode creates a new item instead of replacing the source.
 
 ## 0.5.2 - 2026-11-19
 
