@@ -311,28 +311,17 @@ async function editStack(context) {
     await driver.mouseClick(`${tile} [role="button"]`)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
     await driver.waitFor(
-      `window.__e2e.exists('[role="dialog"] [aria-label="Save V2 · Upscale 4x as a new card"]')`,
+      `!window.__e2e.exists('[role="dialog"] [aria-label*="as a new card"]')`,
       WAIT_MS,
-      'the save V2 action',
-    )
-    await driver.click(`[role="dialog"] [aria-label="Save V2 · Upscale 4x as a new card"]`)
-    await driver.waitFor(
-      `document.body.innerText.includes('Saved as new card')`,
-      WAIT_MS,
-      'the detach toast',
+      'no save as new card action',
     )
     await driver.clickLabel('Close')
     await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
-    await driver.waitFor(
-      `window.__e2e.all('[id^="history-item-"]').length >= 2`,
-      WAIT_MS,
-      'the detached card',
-    )
 
     await assertToolInputSize(server, seeded)
 
     console.log(
-      `edit-stack ${String(width)}: badge, cover, export, detach, blurred thumbs and V2 tool input passed`,
+      `edit-stack ${String(width)}: badge, cover, export, blurred thumbs and V2 tool input passed`,
     )
   } finally {
     await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)

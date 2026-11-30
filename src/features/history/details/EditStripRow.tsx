@@ -1,8 +1,9 @@
 'use client'
 
-import { CopyPlus, Image as ImageIcon, Trash2 } from 'lucide-react'
+import { Image as ImageIcon, Trash2 } from 'lucide-react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/Button'
@@ -11,6 +12,7 @@ import { EditStripOpenButton } from './EditStripOpenButton'
 
 interface EditStripRowProps {
   row: EditTreeRow
+  recordKind: RecordKind
   isCover: boolean
   isCurrent: boolean
   isCompact: boolean
@@ -18,7 +20,6 @@ interface EditStripRowProps {
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
-  onDetach: (version: EditVersion) => void
 }
 
 /**
@@ -29,6 +30,7 @@ export function EditStripRow(props: EditStripRowProps) {
   const { row, isCover, isCurrent, isCompact } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
+  const isVideo = props.recordKind === 'video'
 
   const handleSetCover = () => {
     props.onSetCover(version)
@@ -36,10 +38,6 @@ export function EditStripRow(props: EditStripRowProps) {
 
   const handleDelete = () => {
     props.onDelete(version)
-  }
-
-  const handleDetach = () => {
-    props.onDetach(version)
   }
 
   return (
@@ -58,26 +56,18 @@ export function EditStripRow(props: EditStripRowProps) {
       {!isCompact && isCover && <span className="text-xxs text-fg-2">Cover</span>}
       {!isCompact && (
         <>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="size-7 px-0"
-            aria-label={`Set ${row.label} as cover`}
-            disabled={!isCompleted || isCover}
-            onClick={handleSetCover}
-          >
-            <ImageIcon size={14} aria-hidden />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="size-7 px-0"
-            aria-label={`Save ${row.label} as a new card`}
-            disabled={!isCompleted}
-            onClick={handleDetach}
-          >
-            <CopyPlus size={14} aria-hidden />
-          </Button>
+          {!isVideo && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="size-7 px-0"
+              aria-label={`Set ${row.label} as cover`}
+              disabled={!isCompleted || isCover}
+              onClick={handleSetCover}
+            >
+              <ImageIcon size={14} aria-hidden />
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"

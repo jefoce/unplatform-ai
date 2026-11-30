@@ -3,11 +3,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { removeEditVersion } from '../src/core/edits/version-tree'
-import {
-  deleteVersion,
-  detachVersion,
-  setCover,
-} from '../src/features/history/actions/edit-version-actions'
+import { deleteVersion, setCover } from '../src/features/history/actions/edit-version-actions'
 import { VERSION_STRIP_MAX_HEIGHT } from '../src/features/history/details/version-strip'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
@@ -28,7 +24,6 @@ beforeEach(() => {
   vi.mocked(getEditStack).mockResolvedValue(STACK)
   vi.mocked(setCover).mockResolvedValue(true)
   vi.mocked(deleteVersion).mockResolvedValue(true)
-  vi.mocked(detachVersion).mockResolvedValue('new-record')
 })
 
 afterEach(() => {
@@ -144,20 +139,20 @@ describe('edit version strip', () => {
     expect(deleteVersion).not.toHaveBeenCalled()
   })
 
-  it('saves a version as a new card', async () => {
+  it('does not offer saving a version as a new card', async () => {
     renderStrip()
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Save V3 · Remove background as a new card' }),
-    )
+    await screen.findByText('V1 · Original')
 
-    await waitFor(() => {
-      expect(detachVersion).toHaveBeenCalledWith({
-        recordId: 'record-1',
-        versionId: THIRD_ID,
-        recordKind: 'image',
-      })
-    })
+    expect(screen.queryByRole('button', { name: /as a new card/u })).toBeNull()
+  })
+
+  it('hides the cover button on a video version', async () => {
+    renderStrip({ recordKind: 'video' })
+
+    await screen.findByText('V1 · Original')
+
+    expect(screen.queryByRole('button', { name: 'Set V1 · Original as cover' })).toBeNull()
   })
 })
 

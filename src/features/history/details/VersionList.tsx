@@ -121,6 +121,7 @@ export function VersionList(props: VersionListProps) {
       <EditStripList
         rows={rows}
         runs={runs}
+        recordKind={recordKind}
         fromNumber={stack.versions.length}
         coverId={stack.coverId}
         currentId={currentId}
@@ -129,7 +130,6 @@ export function VersionList(props: VersionListProps) {
         onPreview={handlePreview}
         onSetCover={actions.handleSetCover}
         onDelete={actions.handleDelete}
-        onDetach={actions.handleDetach}
         onCancelRun={cancelToolRun}
       />
       <DeleteConfirm

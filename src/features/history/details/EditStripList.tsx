@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import type { CSSProperties } from 'react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
@@ -14,6 +15,7 @@ import { VERSION_STRIP_ROWS } from './version-strip'
 interface EditStripListProps {
   rows: EditTreeRow[]
   runs: ToolRunView[]
+  recordKind: RecordKind
   fromNumber: number
   coverId: string
   currentId: string
@@ -22,7 +24,6 @@ interface EditStripListProps {
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
-  onDetach: (version: EditVersion) => void
   onCancelRun: (id: string) => void
 }
 
@@ -48,6 +49,7 @@ export function EditStripList(props: EditStripListProps) {
             <EditStripRow
               key={row.version.id}
               row={row}
+              recordKind={props.recordKind}
               isCover={row.version.id === coverId}
               isCurrent={row.version.id === props.currentId}
               isCompact={isCompact}
@@ -55,7 +57,6 @@ export function EditStripList(props: EditStripListProps) {
               onPreview={props.onPreview}
               onSetCover={props.onSetCover}
               onDelete={props.onDelete}
-              onDetach={props.onDetach}
             />
           )
         })}
