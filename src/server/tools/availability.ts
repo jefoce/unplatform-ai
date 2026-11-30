@@ -7,14 +7,28 @@ import { FFMPEG_VIDEO_TOOLS_REASON } from '@/core/media/ffmpeg-features'
 import type { ToolKind } from '@/core/tools/tool-kind'
 
 import { HttpError } from '../errors'
-import { ffmpegCapabilities } from '../media/ffmpeg-capabilities'
+import { readFfmpegCapabilities } from '../media/ffmpeg-capabilities'
 import { readEditStack } from '../repos/edit-stacks'
 
 interface AssertToolAvailableParams {
   kind: ToolKind
-  recordId: string
+  recordId: string | null
   versionId: string | null
   isVideo: boolean
+}
+
+/**
+ * Rejects video work when the live ffmpeg misses a component.
+ * Runs on every start so a replaced binary is seen.
+ */
+export async function assertVideoToolReady(): Promise<void> {
+  const capabilities = await readFfmpegCapabilities()
+
+  if (capabilities.isReady) {
+    return
+  }
+
+  throw new HttpError(409, capabilities.reason ?? FFMPEG_VIDEO_TOOLS_REASON)
 }
 
 /**
@@ -25,11 +39,11 @@ export async function assertToolAvailable(params: AssertToolAvailableParams): Pr
   const { kind, recordId, versionId, isVideo } = params
 
   if (isVideo) {
-    const capabilities = await ffmpegCapabilities()
+    await assertVideoToolReady()
+  }
 
-    if (!capabilities.isReady) {
-      throw new HttpError(409, capabilities.reason ?? FFMPEG_VIDEO_TOOLS_REASON)
-    }
+  if (isNil(recordId)) {
+    return
   }
 
   const stack = await readEditStack(recordId)

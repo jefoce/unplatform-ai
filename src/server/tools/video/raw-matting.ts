@@ -84,15 +84,18 @@ async function prepareRawBatch(params: PrepareRawBatchParams): Promise<RawBatch>
   }
 }
 
-async function flushMattingBatch(params: FlushRawBatchParams): Promise<void> {
+async function flushMattingBatch(params: FlushRawBatchParams): Promise<number> {
   const { batch, mode, encoder, signal } = params
 
   if (mode.mattingMock) {
+    let written = 0
+
     for (const original of batch.originals) {
       await encoder.write(mockGreenFrameRgb(original))
+      written += 1
     }
 
-    return
+    return written
   }
 
   const executor = mode.mattingExecutor
@@ -116,8 +119,39 @@ async function flushMattingBatch(params: FlushRawBatchParams): Promise<void> {
     signal,
   })
 
+  let written = 0
+
   for (const frame of frames) {
     await encoder.write(frame)
+    written += 1
+  }
+
+  return written
+}
+
+interface AssertRawFrameCountsParams {
+  decoded: number
+  encoded: number
+  totalFrames: number
+}
+
+/**
+ * Fails a raw run whose decoded or encoded count misses the source count.
+ * One frame of slack absorbs a container rounding difference.
+ */
+export function assertRawFrameCounts(params: AssertRawFrameCountsParams): void {
+  const { decoded, encoded, totalFrames } = params
+
+  if (decoded === 0) {
+    throw new Error('The video decode produced no frames')
+  }
+
+  if (Math.abs(decoded - totalFrames) > 1) {
+    throw new Error(`Decoded ${String(decoded)} frames, expected ${String(totalFrames)}`)
+  }
+
+  if (Math.abs(encoded - totalFrames) > 1) {
+    throw new Error(`Encoded ${String(encoded)} frames, expected ${String(totalFrames)}`)
   }
 }
 
@@ -129,9 +163,12 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
   const { frames, encoder, mode, width, height, totalFrames, signal, onProgress } = params
   let batch: RawBatch = { originals: [], modelInputs: [], contents: [] }
   let done = 0
+  let decoded = 0
+  let encoded = 0
 
   for await (const frame of frames) {
     signal.throwIfAborted()
+    decoded += 1
 
     batch = {
       ...batch,
@@ -144,7 +181,7 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
 
     const prepared = await prepareRawBatch({ originals: batch.originals, mode })
 
-    await flushMattingBatch({ batch: prepared, mode, encoder, signal })
+    encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })
 
     done += prepared.originals.length
     batch = { originals: [], modelInputs: [], contents: [] }
@@ -155,12 +192,13 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
   if (batch.originals.length > 0) {
     const prepared = await prepareRawBatch({ originals: batch.originals, mode })
 
-    await flushMattingBatch({ batch: prepared, mode, encoder, signal })
+    encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })
 
     done += prepared.originals.length
   }
 
   await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX))
+  assertRawFrameCounts({ decoded, encoded, totalFrames })
 
   const executor = mode.mattingExecutor
 

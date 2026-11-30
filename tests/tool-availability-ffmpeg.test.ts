@@ -2,25 +2,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assertToolAvailable } from '@/server/tools/availability'
 
-const state = vi.hoisted(() => {
-  return { isReady: false }
+const mock = vi.hoisted(() => {
+  const state = { isReady: false }
+
+  const read = async () => {
+    return {
+      isReady: state.isReady,
+      missing: state.isReady ? [] : ['demuxer rawvideo'],
+      reason: state.isReady ? null : 'Video tools need an updated ffmpeg',
+    }
+  }
+
+  return { state, read }
 })
 
 vi.mock('@/server/media/ffmpeg-capabilities', () => {
   return {
-    ffmpegCapabilities: async () => {
-      return {
-        isReady: state.isReady,
-        missing: state.isReady ? [] : ['demuxer rawvideo'],
-        reason: state.isReady ? null : 'Video tools need an updated ffmpeg',
-      }
-    },
+    ffmpegCapabilities: mock.read,
+    readFfmpegCapabilities: mock.read,
   }
 })
 
 describe('assertToolAvailable with ffmpeg', () => {
   beforeEach(() => {
-    state.isReady = false
+    mock.state.isReady = false
   })
 
   it('rejects a video tool when the build misses a component', async () => {
@@ -46,7 +51,7 @@ describe('assertToolAvailable with ffmpeg', () => {
   })
 
   it('allows a video tool when the build has every component', async () => {
-    state.isReady = true
+    mock.state.isReady = true
 
     await expect(
       assertToolAvailable({

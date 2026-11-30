@@ -477,6 +477,12 @@ export const VIDEO_TOOL_MAX_FRAMES = 7_200
 export const VIDEO_RAW_BATCH_FRAMES = 4
 
 /**
+ * Smallest file a tool run may store.
+ * A truncated encode lands under this.
+ */
+export const TOOL_OUTPUT_MIN_BYTES = { video: 1024, image: 16 } as const
+
+/**
  * Child stderr kept for an engine that fails before its ready handshake.
  */
 export const ENGINE_START_STDERR_LINES = 20

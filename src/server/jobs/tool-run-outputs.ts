@@ -6,6 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { TOOL_OUTPUT_MIN_BYTES } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { UpaiJob } from '@/core/protocol/upai'
@@ -23,10 +24,11 @@ import {
   editVersionRef,
 } from '../edits/edit-files'
 import { copyAtomic } from '../fs/export-files'
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { STORAGE_TMP_DIR } from '../paths'
 import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
-import { removeTempDir } from '../tools/video/frames'
+import { probeVideo, removeTempDir } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
 
 function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
@@ -189,15 +191,54 @@ async function runSource(params: RunSourceParams): Promise<SourceImage | SourceV
 }
 
 /**
+ * Rejects an empty or broken tool result before it becomes a version.
+ * Video size comes from the encoded file, never the source.
+ */
+export async function checkRunOutput(output: RunOutput): Promise<RunOutput> {
+  try {
+    const stats = await fs.stat(output.file)
+
+    if (stats.size < TOOL_OUTPUT_MIN_BYTES[output.kind]) {
+      throw new Error('The tool produced an empty file')
+    }
+
+    if (output.kind === 'video') {
+      const info = await probeVideo(output.file)
+
+      return {
+        ...output,
+        width: info.width,
+        height: info.height,
+        durationSec: info.durationSec,
+      }
+    }
+
+    await sharpQueue.run(() => {
+      return sharp(output.file, SHARP_INPUT_OPTIONS).stats()
+    })
+
+    return output
+  } catch (error) {
+    await fs.unlink(output.file).catch(() => {
+      return null
+    })
+
+    throw error
+  }
+}
+
+/**
  * Stores the temp files of one local run as one edit version under its lock.
  */
 export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolOutput[]> {
   const { record, outputs } = params
-  const output = outputs[0]
+  const raw = outputs[0]
 
-  if (isNil(output)) {
+  if (isNil(raw)) {
     return []
   }
+
+  const output = await checkRunOutput(raw)
 
   if (!isRecordSource(record.source)) {
     return storeUploadOutput(output)

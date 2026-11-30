@@ -12,6 +12,7 @@ import { HttpError } from '../../errors'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
+import { assertVideoToolReady } from '../availability'
 import { failModelMissing, toolRunId } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
 import { resolveToolSource } from '../source'
@@ -123,6 +124,8 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
   if (isNil(record)) {
     throw new HttpError(404, 'Tool not found')
   }
+
+  await assertVideoToolReady()
 
   const recordId = toolRunId(record)
   const plan = readPlan(record)

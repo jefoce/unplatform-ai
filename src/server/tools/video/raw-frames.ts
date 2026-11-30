@@ -44,6 +44,14 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
   })
 
   let pending = Buffer.alloc(0)
+  let isClosed = false
+
+  const closed = new Promise<number | null>((resolve) => {
+    child.on('close', (code) => {
+      isClosed = true
+      resolve(code)
+    })
+  })
 
   try {
     for await (const chunk of stdout) {
@@ -55,12 +63,14 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
       }
     }
   } finally {
-    if (isNil(child.exitCode)) {
+    if (!isClosed) {
       child.kill('SIGKILL')
     }
   }
 
-  if (!signal.aborted && child.exitCode !== 0 && !isNil(child.exitCode)) {
+  const exitCode = await closed
+
+  if (!signal.aborted && !isNil(exitCode) && exitCode !== 0) {
     throw new Error(`ffmpeg decode failed: ${stderr}`)
   }
 }

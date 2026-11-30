@@ -75,7 +75,10 @@ async function listComponents(args: string[]): Promise<string> {
   return stdout
 }
 
-async function readCapabilities(): Promise<FfmpegCapabilities> {
+/**
+ * Reads the live binary. A replaced ffmpeg is seen on the next call.
+ */
+export async function readFfmpegCapabilities(): Promise<FfmpegCapabilities> {
   try {
     const [demuxers, muxers, decoders, encoders, filters] = await Promise.all([
       listComponents(['-demuxers']),
@@ -111,7 +114,7 @@ let pending: Promise<FfmpegCapabilities> | null = null
  */
 export function ffmpegCapabilities(): Promise<FfmpegCapabilities> {
   if (isNil(pending)) {
-    pending = readCapabilities()
+    pending = readFfmpegCapabilities()
   }
 
   return pending

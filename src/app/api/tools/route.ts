@@ -45,17 +45,17 @@ export async function POST(request: Request) {
       throw new HttpError(400, 'A custom tool needs a binding')
     }
 
-    if (isRecordSource(source)) {
-      const kind = toolKindForRole(role)
+    const kind = toolKindForRole(role)
+    const isRecord = isRecordSource(source)
+    const recordId = isRecord ? source.recordId : null
 
-      if (!isNil(kind)) {
-        await assertToolAvailable({
-          kind,
-          recordId: source.recordId,
-          versionId: fromVersionId ?? null,
-          isVideo: isVideoToolRole(role),
-        })
-      }
+    if (!isNil(kind)) {
+      await assertToolAvailable({
+        kind,
+        recordId,
+        versionId: fromVersionId ?? null,
+        isVideo: isVideoToolRole(role),
+      })
     }
 
     const now = new Date().toISOString()
