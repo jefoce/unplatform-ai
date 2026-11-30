@@ -11,6 +11,10 @@ const EXPECTED = [
   { role: 'restore', label: 'Restore' },
 ]
 
+const EXPECTED_LABELS = EXPECTED.map((expected) => {
+  return expected.label
+})
+
 const sleep = (ms) => {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
@@ -208,14 +212,21 @@ async function queueCase(context) {
     await closeViewer(driver)
 
     await waitForJobsPopover(driver)
+    await driver.waitFor(
+      `(() => {
+        const titles = [...document.querySelectorAll('[data-job-row] span.truncate')].map((node) => {
+          return node.innerText.trim()
+        })
+        return ${JSON.stringify(EXPECTED_LABELS)}.every((label) => titles.includes(label))
+      })()`,
+      WAIT_MS,
+      'the three job rows',
+    )
+
     const titles = (await jobRowTitles(driver)).filter((title) => {
-      return EXPECTED.some((expected) => {
-        return expected.label === title
-      })
+      return EXPECTED_LABELS.includes(title)
     })
-    const order = EXPECTED.map((expected) => {
-      return expected.label
-    })
+    const order = EXPECTED_LABELS
 
     if (titles.join('|') !== order.join('|')) {
       throw new Error(`The jobs popover order is ${titles.join(',')}`)

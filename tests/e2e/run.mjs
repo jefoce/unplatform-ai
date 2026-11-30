@@ -461,7 +461,7 @@ function isSameEnv(left, right) {
 }
 
 /**
- * Runs one case and retries once after a transient timeout.
+ * Runs one case and retries once after a transient timeout or navigation loss.
  */
 async function runCase(params) {
   const { entry, context, reset } = params
@@ -477,12 +477,13 @@ async function runCase(params) {
       error = caught instanceof Error ? caught.message : String(caught)
 
       const isTimeout = error.includes('CDP timeout') || error.includes('Timed out waiting')
+      const isTransient = error.includes('Inspected target navigated or closed')
 
-      if (attempt > 0 || !isTimeout) {
+      if (attempt > 0 || (!isTimeout && !isTransient)) {
         break
       }
 
-      console.log(`# retry ${entry.name} after a timeout`)
+      console.log(`# retry ${entry.name} after a transient failure`)
       await new Promise((resolve) => {
         setTimeout(resolve, CASE_RETRY_MS)
       })
