@@ -91,11 +91,15 @@ export function withMask(params: WithMaskParams): MaskAreaItem[] {
 export function maskOfArea(params: MaskOfAreaParams): Uint8Array | null {
   const { area, width, height } = params
 
+  if (!isNil(area.mask)) {
+    return area.mask
+  }
+
   if (area.shape === 'rect' && !isNil(area.rect)) {
     return rectMask({ rect: clampRect(area.rect), width, height })
   }
 
-  return area.mask
+  return null
 }
 
 export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {

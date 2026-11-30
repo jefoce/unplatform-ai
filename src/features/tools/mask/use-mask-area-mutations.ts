@@ -115,12 +115,14 @@ export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAr
       return
     }
 
+    const mask = rectMask({ rect, width, height })
+
     setAreas((current) => {
-      return updateArea({ areas: current, id, patch: { shape, rect } })
+      return updateArea({ areas: current, id, patch: { shape, rect, mask } })
     })
 
     if (id === activeId) {
-      load(rectMask({ rect, width, height }))
+      load(mask)
     }
   }
 
