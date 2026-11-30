@@ -8,13 +8,13 @@ interface MaskActionBarProps {
 }
 
 /**
- * Toolbar row, full modal width, content left aligned.
+ * Toolbar row, full preview width, content centered under the stage.
  */
 export function MaskActionBar(props: MaskActionBarProps) {
   const { editor } = props
 
   return (
-    <div data-mask-bar className="flex w-full shrink-0 flex-wrap items-center justify-start gap-2">
+    <div data-mask-bar className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2">
       <MaskToolbar editor={editor} />
     </div>
   )

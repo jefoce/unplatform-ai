@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Sparkles } from 'lucide-react'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelOptionList } from '@/features/tools/model-option-list'
@@ -60,7 +60,6 @@ export function CleanUpEnginePicker(props: CleanUpEnginePickerProps) {
 
   return (
     <div data-clean-up-engine className="flex min-w-0 items-center gap-2">
-      <span className="text-xxs text-fg-3">Engine</span>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Chip
@@ -69,6 +68,9 @@ export function CleanUpEnginePicker(props: CleanUpEnginePickerProps) {
             data-clean-up-engine-chip
             disabled={isDisabled}
           >
+            <span className="flex size-4 shrink-0 items-center justify-center">
+              <Sparkles size={14} aria-hidden />
+            </span>
             {modelOptionLabelOrNone(selected)}
             <ChevronDown size={12} aria-hidden />
           </Chip>

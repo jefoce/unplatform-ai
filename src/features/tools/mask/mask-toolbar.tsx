@@ -25,8 +25,8 @@ export function MaskToolbar(props: MaskToolbarProps) {
   const isMaskMode = editor.mode === 'mask'
 
   return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex w-full flex-wrap items-center gap-2">
+    <div className="flex w-full flex-col items-center gap-2">
+      <div className="flex w-full flex-wrap items-center justify-center gap-2">
         <div data-mask-group className={cn(MASK_GROUP_CLASSES, 'gap-2')}>
           <MaskToolButtons editor={editor} />
         </div>

@@ -174,6 +174,8 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           <div className="min-h-0 flex-1">
             <MaskEditStage editor={editor} onDropRef={handleDropRef} />
           </div>
+
+          <MaskActionBar editor={editor} />
         </div>
 
         <div className="flex min-h-0 w-90 shrink-0 flex-col gap-2">
@@ -195,10 +197,15 @@ export function MaskEditBody(props: MaskEditBodyProps) {
             onDropUpload={handleDropUpload}
             onReplaceVersion={handleReplaceRef}
           />
+
+          {!editor.hasContent && (
+            <p data-mask-hint className="px-1 text-xs text-fg-3">
+              Need at least one mask
+            </p>
+          )}
         </div>
       </div>
 
-      <MaskActionBar editor={editor} />
       <MaskEditFooter editor={editor} />
 
       <ToolDownloadSection title="Download segmentation model?" download={editor.segmentDownload} />

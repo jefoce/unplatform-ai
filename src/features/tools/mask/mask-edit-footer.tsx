@@ -12,14 +12,13 @@ interface MaskEditFooterProps {
  */
 export function MaskEditFooter(props: MaskEditFooterProps) {
   const { editor } = props
-  const hint = editor.hasContent ? null : 'Need at least one mask'
 
   return (
     <MaskEditActions
       width={editor.width}
       height={editor.height}
       label={editor.versionLabel}
-      hint={hint}
+      hint={null}
       isApplying={editor.isApplying}
       canApply={editor.canApply}
       canExport={editor.canExport}

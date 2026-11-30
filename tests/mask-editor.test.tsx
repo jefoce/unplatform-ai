@@ -171,7 +171,10 @@ describe('mask editor apply', () => {
     const apply = screen.getByRole('button', { name: 'Apply' })
 
     expect(apply).toHaveProperty('disabled', true)
-    expect(screen.getByText('Need at least one mask')).toBeTruthy()
+
+    const hint = screen.getByText('Need at least one mask')
+
+    expect(hint.closest('[data-mask-hint]')).not.toBeNull()
   })
 })
 
