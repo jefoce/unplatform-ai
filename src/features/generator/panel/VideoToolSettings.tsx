@@ -122,7 +122,7 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
       {isModelShown(toolKind, list.length) && (
         <VideoToolModel
           sources={list}
-          source={source}
+          source={source ?? pickToolSource({ sources: list, sourceKey: null })}
           onSelect={handleModelSelect}
           onDownloadModels={download.openFor}
         />

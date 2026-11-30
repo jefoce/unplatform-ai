@@ -7,7 +7,7 @@ import type { MediaKind } from '@/core/media/media-types'
 import { type ModelTier, TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-types'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import { type ToolAvailabilityEntry, type ToolRole } from '@/core/tools/tool-types'
+import { isVideoToolRole, type ToolAvailabilityEntry, type ToolRole } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { listBuiltinModels } from '../models/manifest'
@@ -136,7 +136,7 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
         role: toolRole,
         modelId: model.id,
         title: model.id,
-        kind: 'image' as const,
+        kind: isVideoToolRole(toolRole) ? ('video' as const) : ('image' as const),
         pack: { installed: isInstalled, downloadable: !isInstalled },
         tier: model.tier,
         installed: isInstalled,

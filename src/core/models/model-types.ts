@@ -85,7 +85,7 @@ export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole | null> = {
   restore: null,
   face_detect: null,
   depth: null,
-  interpolate: null,
+  interpolate: 'smooth_motion',
 }
 
 export const DEFAULT_MODEL_ID_BY_ROLE: Record<ToolModelRole, string> = {

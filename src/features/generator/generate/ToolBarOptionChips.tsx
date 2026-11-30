@@ -35,7 +35,7 @@ export function isModelShown(toolKind: ToolKind, count: number): boolean {
   }
 
   if (toolKind === 'smooth_motion') {
-    return count > 1
+    return count > 0
   }
 
   return count > 0

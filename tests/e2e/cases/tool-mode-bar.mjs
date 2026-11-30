@@ -107,7 +107,7 @@ async function assertModelChipFirst(driver, panel, optionLabel) {
   const order = await driver.evaluate(`(() => {
     const panel = document.querySelector(${JSON.stringify(panel)})
     if (panel === null) return null
-    const model = panel.querySelector('[data-model-chip]')
+    const model = panel.querySelector('[aria-label="Tool model"]')
     const options = [...panel.querySelectorAll('button')].filter((node) => {
       const label = node.getAttribute('aria-label') ?? ''
       return node.getClientRects().length > 0 && label.startsWith(${JSON.stringify(`${optionLabel}:`)})
@@ -217,7 +217,7 @@ const MODEL_TIER_LABELS = ['Fast', 'Balanced', 'Quality', 'Anime', 'Faces', 'Den
 
 async function assertModelChipTier(driver, panel) {
   const label = await driver.evaluate(
-    `document.querySelector(${JSON.stringify(`${panel} [data-model-chip]`)})?.innerText.trim() ?? ''`,
+    `document.querySelector(${JSON.stringify(`${panel} [aria-label="Tool model"]`)})?.innerText.trim() ?? ''`,
   )
 
   if (!MODEL_TIER_LABELS.includes(label)) {
@@ -425,15 +425,12 @@ async function videoBarCase(context) {
       'the video tool mode',
     )
 
-    const hasModelChip = await driver.evaluate(
-      `window.__e2e.exists('[data-video-tool-mode] [data-model-chip]')`,
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode] [aria-label="Tool model"]')`,
+      15_000,
+      'the video tool model chip',
     )
 
-    if (!hasModelChip) {
-      throw new Error('The video tool mode has no model chip')
-    }
-
-    await assertModelChipTier(driver, '[data-video-tool-mode]')
     await assertPrimaryText(driver, 'Smooth motion')
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')

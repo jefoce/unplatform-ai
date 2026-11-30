@@ -99,7 +99,7 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   if (isModelShown(toolKind, list.length)) {
     modelChip = toolModelChip({
       sources: list,
-      selected: source,
+      selected: source ?? pickToolSource({ sources: list, sourceKey: null }),
       onSelect: handleModelSelect,
       onDownload: handleDownload,
     })
