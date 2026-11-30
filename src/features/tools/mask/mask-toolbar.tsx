@@ -9,7 +9,6 @@ import { Tooltip } from '@/ui/Tooltip'
 import { MaskBrushControls } from './mask-brush-controls'
 import { MASK_CONTROL_CLASSES, MASK_GROUP_CLASSES } from './mask-control'
 import type { MaskEditorState } from './mask-editor-state'
-import { MaskEngineRow } from './mask-engine-row'
 import { MaskHistoryButtons } from './mask-history-buttons'
 import { MaskRefinePopover } from './mask-refine-popover'
 import { MaskToolButtons } from './mask-tool-buttons'
@@ -31,7 +30,6 @@ export function MaskToolbar(props: MaskToolbarProps) {
         <div data-mask-group className={cn(MASK_GROUP_CLASSES, 'gap-2')}>
           <MaskToolButtons editor={editor} />
         </div>
-        {isMaskMode && editor.tool === 'segment' && <MaskEngineRow editor={editor} />}
         <div data-mask-group className={cn(MASK_GROUP_CLASSES, 'gap-3 px-2')}>
           <MaskBrushControls editor={editor} />
         </div>

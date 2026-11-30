@@ -67,7 +67,7 @@ describe('mask editor', () => {
     openEditor('version-one')
     render(<MaskEditMode />)
 
-    const segment = screen.getByRole('button', { name: /Segment/ })
+    const segment = screen.getByRole('button', { name: 'Segment' })
 
     expect(screen.getByRole('dialog', { name: 'Mask editor' })).toBeTruthy()
     expect(segment).toHaveProperty('disabled', false)
@@ -207,14 +207,16 @@ describe('mask renderer', () => {
 })
 
 describe('mask segment control', () => {
-  it('shows the segment model select only while Segment is active', () => {
+  it('folds the segment tier into the Segment button', () => {
     openEditor('version-one')
     render(<MaskEditMode />)
 
+    const control = document.querySelector('[data-mask-segment]')
+    const trigger = screen.getByRole('button', { name: /Segment tier/ })
+
+    expect(control).not.toBeNull()
+    expect(trigger).toBeTruthy()
     expect(document.querySelector('[data-mask-engine-row]')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: /Segment/ }))
-
-    expect(document.querySelector('[data-mask-engine-row]')).not.toBeNull()
+    expect(screen.queryByText('Model')).toBeNull()
   })
 })

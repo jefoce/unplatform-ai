@@ -5,13 +5,14 @@ import { useMaskBrushPreviewStore } from './mask-brush-preview-store'
 interface MaskBrushPreviewProps {
   radius: number
   hardness: number
+  displayScale: number
 }
 
 /**
  * Brush footprint at the stage center while a size slider is active.
  */
 export function MaskBrushPreview(props: MaskBrushPreviewProps) {
-  const { radius, hardness } = props
+  const { radius, hardness, displayScale } = props
 
   const isHovering = useMaskBrushPreviewStore((state) => {
     return state.isHovering
@@ -22,7 +23,7 @@ export function MaskBrushPreview(props: MaskBrushPreviewProps) {
   })
 
   const isShown = isHovering || isPressed
-  const diameter = Math.max(2, radius * 2)
+  const diameter = Math.max(2, radius * 2 * displayScale)
   const hardStop = Math.round(Math.min(1, Math.max(0, hardness)) * 100)
 
   const background = isPressed

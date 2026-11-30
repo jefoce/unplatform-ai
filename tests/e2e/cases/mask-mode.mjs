@@ -736,9 +736,13 @@ async function toolOrder(driver) {
   return driver.evaluate(`(() => {
     const group = document.querySelector('[data-mask-bar] [data-mask-group]')
     if (group === null) return []
-    return Array.from(group.querySelectorAll('button[aria-label]')).map((node) => {
-      return node.getAttribute('aria-label')
-    })
+    return Array.from(group.querySelectorAll('button[aria-label]'))
+      .filter((node) => {
+        return !(node.getAttribute('aria-label') ?? '').startsWith('Segment tier')
+      })
+      .map((node) => {
+        return node.getAttribute('aria-label')
+      })
   })()`)
 }
 
@@ -770,16 +774,20 @@ async function toolButtonRects(driver) {
   return driver.evaluate(`(() => {
     const group = document.querySelector('[data-mask-bar] [data-mask-group]')
     if (group === null) return []
-    return Array.from(group.querySelectorAll('button[aria-label]')).map((node) => {
-      const rect = node.getBoundingClientRect()
-      return {
-        label: node.getAttribute('aria-label'),
-        x: Math.round(rect.x),
-        y: Math.round(rect.y),
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-      }
-    })
+    return Array.from(group.querySelectorAll('button[aria-label]'))
+      .filter((node) => {
+        return !(node.getAttribute('aria-label') ?? '').startsWith('Segment tier')
+      })
+      .map((node) => {
+        const rect = node.getBoundingClientRect()
+        return {
+          label: node.getAttribute('aria-label'),
+          x: Math.round(rect.x),
+          y: Math.round(rect.y),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      })
   })()`)
 }
 
@@ -791,14 +799,17 @@ async function maskBarWidths(driver) {
   })()`)
 }
 
-async function maskEngineRow(driver) {
+async function maskSegmentControl(driver) {
   return driver.evaluate(`(() => {
-    const row = document.querySelector('[data-mask-engine-row]')
-    if (row === null) return null
+    const node = document.querySelector('[data-mask-segment]')
+    if (node === null) return null
+    const trigger = node.querySelector('[aria-label^="Segment tier"]')
     return {
-      disabled: row.getAttribute('aria-disabled'),
-      inBar: row.closest('[data-mask-bar]') !== null,
-      hasSelect: row.querySelector('[data-model-select]') !== null,
+      inBar: node.closest('[data-mask-bar]') !== null,
+      height: Math.round(node.getBoundingClientRect().height),
+      triggerHeight: trigger === null ? 0 : Math.round(trigger.getBoundingClientRect().height),
+      hasTrigger: trigger !== null,
+      hasModelLabel: (node.textContent ?? '').includes('Model'),
     }
   })()`)
 }
@@ -820,10 +831,14 @@ async function maskSessionCase(context) {
 
     const rectsBefore = await toolButtonRects(driver)
     const widthsBefore = await maskBarWidths(driver)
-    const engine = await maskEngineRow(driver)
+    const segment = await maskSegmentControl(driver)
 
-    if (engine !== null) {
-      throw new Error(`The segment engine row shows before Segment: ${JSON.stringify(engine)}`)
+    if (segment === null || !segment.inBar || !segment.hasTrigger || segment.hasModelLabel) {
+      throw new Error(`The segment control is ${JSON.stringify(segment)}`)
+    }
+
+    if (Math.abs(segment.height - (rectsBefore[0]?.height ?? 0)) > 0.5) {
+      throw new Error(`The segment control height is ${String(segment.height)}`)
     }
 
     const offSquare = rectsBefore.find((rect) => {
@@ -844,7 +859,6 @@ async function maskSessionCase(context) {
 
       const rects = await toolButtonRects(driver)
       const widths = await maskBarWidths(driver)
-      const current = await maskEngineRow(driver)
 
       if (JSON.stringify(rects) !== JSON.stringify(rectsBefore)) {
         throw new Error(`The tool buttons moved when ${label} was selected`)
@@ -852,14 +866,6 @@ async function maskSessionCase(context) {
 
       if (JSON.stringify(widths) !== JSON.stringify(widthsBefore)) {
         throw new Error(`The toolbar resized when ${label} was selected: ${JSON.stringify(widths)}`)
-      }
-
-      if (label === 'Segment') {
-        if (current === null || !current.hasSelect || !current.inBar) {
-          throw new Error(`The segment engine row is ${JSON.stringify(current)} with ${label}`)
-        }
-      } else if (current !== null) {
-        throw new Error(`The segment engine row shows with ${label}`)
       }
     }
 

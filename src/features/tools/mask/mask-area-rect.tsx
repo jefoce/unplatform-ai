@@ -101,7 +101,7 @@ export function MaskAreaRectView(props: RectViewProps) {
                 src={src}
                 alt={refLabel ?? ''}
                 draggable={false}
-                className="size-full scale-70 object-cover"
+                className="size-full object-contain"
               />
             )}
           </button>

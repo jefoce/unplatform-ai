@@ -7,6 +7,7 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import type { MaskEditorState } from './mask-editor-state'
 import type { MaskEditTool } from './mask-editor-types'
+import { MaskSegmentButton } from './mask-segment-button'
 
 interface MaskToolButtonsProps {
   editor: MaskEditorState
@@ -39,6 +40,10 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
   return (
     <div className="flex items-center gap-1">
       {entries.map((entry) => {
+        if (entry.tool === 'segment') {
+          return <MaskSegmentButton key={entry.tool} editor={editor} />
+        }
+
         const Icon = entry.icon
         const variant = entry.tool === editor.tool ? 'primary' : 'ghost'
 

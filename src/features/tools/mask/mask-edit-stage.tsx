@@ -44,6 +44,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
   }
 
   const tint = editor.mode === 'clean-up' ? CLEAN_UP_TINT : TINT
+  const isBrushCursor = editor.tool === 'brush' || editor.tool === 'erase'
 
   return (
     <div className="relative flex size-full min-h-0">
@@ -55,6 +56,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
           height={editor.height}
           brushRadius={editor.radius}
           brushHardness={editor.hardness}
+          isBrushCursor={isBrushCursor}
           isPanMode={editor.isPanMode}
           findAreaAt={handleFindArea}
           onDropRef={props.onDropRef}

@@ -29,6 +29,18 @@ function maskSignature(mask: Uint8Array | null): string {
   return `${mask.length}:${hash >>> 0}`
 }
 
+function cursorClassOf(tool: MaskEditTool, isPanMode: boolean): string {
+  if (isPanMode) {
+    return ''
+  }
+
+  if (tool === 'brush' || tool === 'erase') {
+    return 'cursor-none'
+  }
+
+  return 'cursor-crosshair'
+}
+
 interface MaskCanvasProps {
   width: number
   height: number
@@ -55,7 +67,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
   const liveRef = useRef<HTMLCanvasElement>(null)
   const [shapePreview, setShapePreview] = useState<MaskShapePreview | null>(null)
   const viewScale = useContext(MaskZoomContext)
-  const cursorClass = props.isPanMode ? '' : 'cursor-crosshair'
+  const cursorClass = cursorClassOf(props.tool, props.isPanMode)
 
   const rendererRef = useMaskRenderer({
     canvasRef,
