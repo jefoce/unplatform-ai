@@ -641,6 +641,34 @@ async function videoToolBar(context) {
     )
   }
 
+  const bounds = await driver.evaluate(`(() => {
+    const main = document.querySelector('main[data-landmark="studio-main"]:not([hidden])')
+    const aside = main?.querySelector('aside')
+    const section = main?.querySelector('section')
+    const footer = main?.querySelector('[data-video-tool-mode] [data-generate-footer]')
+    if (!aside || !section || !footer) return null
+    const a = aside.getBoundingClientRect()
+    const s = section.getBoundingClientRect()
+    const f = footer.getBoundingClientRect()
+    return { asideBottom: a.bottom, asideHeight: a.height, sectionHeight: s.height, footerBottom: f.bottom }
+  })()`)
+
+  if (bounds === null) {
+    throw new Error('Missing video panel bounds')
+  }
+
+  if (bounds.asideHeight > bounds.sectionHeight + 1) {
+    throw new Error(
+      `The video panel is ${String(bounds.asideHeight)} px high, over the history ${String(bounds.sectionHeight)} px`,
+    )
+  }
+
+  if (bounds.footerBottom > bounds.asideBottom + 1) {
+    throw new Error(
+      `The video generate footer clips at ${String(bounds.footerBottom)} over ${String(bounds.asideBottom)}`,
+    )
+  }
+
   console.log(`# video-tool-bar ${JSON.stringify({ width, normalGenerate, toolGenerate })}`)
   await driver.captureScreenshot(`b8-video-tool-bar-${String(width)}`)
 }

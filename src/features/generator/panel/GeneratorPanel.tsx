@@ -40,9 +40,9 @@ const getUnmounted = () => {
 }
 
 /**
- * Model mode's height, kept in tool mode so Generate stays put.
+ * Content height, capped by the history column so nothing is cut off.
  */
-const PANEL_CLASSES = 'flex h-173.5 max-h-full min-h-0 flex-col overflow-hidden rounded-panel'
+const PANEL_CLASSES = 'flex max-h-full min-h-0 flex-col overflow-hidden rounded-panel'
 
 interface PanelErrorParams {
   validationError?: string
