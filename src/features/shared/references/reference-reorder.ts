@@ -9,6 +9,11 @@ export interface ReferenceReorder {
   hover: (activeId: string, overId: string) => void
   drop: () => void
   cancel: () => void
+  /**
+   * Moves one reference by a signed step.
+   * Returns its new index, -1 when not found.
+   */
+  moveBy: (id: string, delta: number) => number
 }
 
 export const ReferenceReorderContext = createContext<ReferenceReorder | null>(null)

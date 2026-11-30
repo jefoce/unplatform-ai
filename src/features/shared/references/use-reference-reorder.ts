@@ -65,9 +65,41 @@ export function useReferenceReorder(params: UseReferenceReorderParams): Referenc
     setPreviewOrder(null)
   }, [])
 
+  const moveBy = useCallback(
+    (id: string, delta: number): number => {
+      const from = references.indexOf(id)
+
+      if (from < 0) {
+        return -1
+      }
+
+      const to = Math.max(0, Math.min(references.length - 1, from + delta))
+
+      if (to === from) {
+        return from
+      }
+
+      const next = [...references]
+      const moved = next[from]
+
+      if (isNil(moved)) {
+        return -1
+      }
+
+      next.splice(from, 1)
+      next.splice(to, 0, moved)
+      setActiveId(null)
+      setPreviewOrder(null)
+      commit(next)
+
+      return to
+    },
+    [commit, references],
+  )
+
   const order = previewOrder ?? references
 
   return useMemo(() => {
-    return { order, activeId, start, hover, drop, cancel }
-  }, [order, activeId, start, hover, drop, cancel])
+    return { order, activeId, start, hover, drop, cancel, moveBy }
+  }, [order, activeId, start, hover, drop, cancel, moveBy])
 }

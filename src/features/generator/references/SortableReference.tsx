@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useRef } from 'react'
+import { type KeyboardEvent, useContext, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -36,8 +36,10 @@ export function SortableReference(props: SortableReferenceProps) {
   const { id, upload, label, note } = props
   const reorder = useContext(ReferenceReorderContext)
   const isDragging = !isNil(reorder) && reorder.activeId === id
+  const canReorder = !isNil(reorder)
   const reorderPayload: PointerDragPayload = { kind: 'reference-reorder', refId: id }
   const elRef = useRef<HTMLDivElement>(null)
+  const [announcement, setAnnouncement] = useState('')
 
   const handleDragStart = (): void => {
     reorder?.start(id)
@@ -57,6 +59,34 @@ export function SortableReference(props: SortableReferenceProps) {
     }
 
     reorder.hover(payload.refId, id)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (isNil(reorder) || !event.altKey) {
+      return
+    }
+
+    let delta = 0
+
+    if (event.key === 'ArrowLeft') {
+      delta = -1
+    } else if (event.key === 'ArrowRight') {
+      delta = 1
+    } else {
+      return
+    }
+
+    event.preventDefault()
+
+    const to = reorder.moveBy(id, delta)
+
+    if (to < 0) {
+      return
+    }
+
+    const name = label ?? 'Reference'
+
+    setAnnouncement(`${name} moved to position ${String(to + 1)}`)
   }
 
   let ghostSrc: string | undefined
@@ -81,7 +111,6 @@ export function SortableReference(props: SortableReferenceProps) {
   })
 
   const isAudio = upload?.kind === 'audio'
-  const canReorder = !isNil(reorder)
   const handlePointerDown = canReorder ? drag.onPointerDown : undefined
   const draggingMarker = isDragging ? 'true' : undefined
 
@@ -89,6 +118,8 @@ export function SortableReference(props: SortableReferenceProps) {
     <div
       ref={elRef}
       onPointerDown={handlePointerDown}
+      onKeyDown={canReorder ? handleKeyDown : undefined}
+      tabIndex={canReorder ? 0 : undefined}
       className={cn(
         isAudio && 'col-span-2 aspect-[2.12/1]',
         !isAudio && 'aspect-square',
@@ -110,6 +141,10 @@ export function SortableReference(props: SortableReferenceProps) {
         onRemove={props.onRemove}
         onVersionReplace={props.onVersionReplace}
       />
+
+      <span className="sr-only" aria-live="polite">
+        {announcement}
+      </span>
     </div>
   )
 }

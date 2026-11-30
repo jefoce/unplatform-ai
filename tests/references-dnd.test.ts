@@ -142,4 +142,47 @@ describe('reference drag order', () => {
 
     expect(useGeneratorStore.getState().references).toEqual(order)
   })
+
+  it('moves a reference one step and reports its new index', () => {
+    const order = [image1.id, image2.id, audio1.id, audio2.id]
+
+    seed(order)
+
+    const { result } = renderHook(() => {
+      return useReferencesDnd(order)
+    })
+
+    let to = -2
+
+    act(() => {
+      to = result.current.moveBy(image1.id, 1)
+    })
+
+    expect(to).toBe(1)
+    expect(useGeneratorStore.getState().references).toEqual([
+      image2.id,
+      image1.id,
+      audio1.id,
+      audio2.id,
+    ])
+  })
+
+  it('clamps a step at the end and keeps the order', () => {
+    const order = [image1.id, image2.id]
+
+    seed(order)
+
+    const { result } = renderHook(() => {
+      return useReferencesDnd(order)
+    })
+
+    let to = -2
+
+    act(() => {
+      to = result.current.moveBy(image2.id, 1)
+    })
+
+    expect(to).toBe(1)
+    expect(useGeneratorStore.getState().references).toEqual(order)
+  })
 })
