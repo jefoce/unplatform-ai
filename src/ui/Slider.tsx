@@ -12,6 +12,7 @@ type SliderTone = 'default' | 'glass'
 interface SliderProps {
   value: number
   onValueChange: (value: number) => void
+  onValueCommit?: (value: number) => void
   min: number
   max: number
   step?: number
@@ -61,10 +62,19 @@ export function Slider(props: SliderProps) {
     props.onValueChange(nextValue)
   }
 
+  const handleValueCommit = ([nextValue]: number[]) => {
+    if (isNil(nextValue)) {
+      return
+    }
+
+    props.onValueCommit?.(nextValue)
+  }
+
   return (
     <SliderPrimitive.Root
       value={[value]}
       onValueChange={handleValueChange}
+      onValueCommit={handleValueCommit}
       min={min}
       max={max}
       step={step}

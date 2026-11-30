@@ -74,6 +74,14 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.image
   })
 
+  const blurBand = useBlurPreviewStore((state) => {
+    if (state.recordId !== item.recordId || !state.isBandVisible) {
+      return null
+    }
+
+    return state.band
+  })
+
   return (
     <MediaStage
       backdrop={versionBackdrop(item, version) ?? backdrop}
@@ -98,6 +106,15 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
           src={blurPreview}
           alt=""
           data-blur-preview
+          className="pointer-events-none absolute inset-0 size-full object-contain"
+        />
+      )}
+      {!isNil(blurBand) && (
+        // eslint-disable-next-line @next/next/no-img-element -- The band is a data URL sized by the server.
+        <img
+          src={blurBand}
+          alt=""
+          data-blur-focus-band
           className="pointer-events-none absolute inset-0 size-full object-contain"
         />
       )}

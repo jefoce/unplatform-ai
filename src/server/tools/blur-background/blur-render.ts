@@ -25,7 +25,13 @@ export async function blurBuffer(params: BlurBufferParams): Promise<Buffer> {
   }
 
   return sharpQueue.run(() => {
-    return sharp(data, { raw: { width, height, channels } }).blur(sigma).raw().toBuffer()
+    const pipeline = sharp(data, { raw: { width, height, channels } }).blur(sigma)
+
+    if (channels === 1) {
+      return pipeline.toColourspace('b-w').raw().toBuffer()
+    }
+
+    return pipeline.raw().toBuffer()
   })
 }
 

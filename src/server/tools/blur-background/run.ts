@@ -15,7 +15,14 @@ import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { resolveToolSource, type SourceImage } from '../source'
 import { resolveDepth } from './depth'
-import { blurPixels, type DepthMap, normalizeDepth, orientDepth, type RgbaImage } from './engine'
+import {
+  blurPixels,
+  type DepthMap,
+  focusBandPixels,
+  normalizeDepth,
+  orientDepth,
+  type RgbaImage,
+} from './engine'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
 import { createDepthExecutor, type DepthExecutor } from './session'
 import { createSubjectReader, loadSubjectMask } from './subject'
@@ -63,6 +70,7 @@ interface BlurPreviewSource {
 
 export interface BlurPreviewResult {
   image: string
+  band?: string
 }
 
 // The decoded image rides with the depth map, so a strength change skips the decode.
@@ -267,5 +275,28 @@ async function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult>
     format: 'png',
   })
 
-  return { image: `data:image/png;base64,${encoded.data.toString('base64')}` }
+  let band: string | undefined
+
+  if (!isNil(request.focus)) {
+    const bandPixels = focusBandPixels({
+      depth: cached.depth,
+      width: preview.width,
+      height: preview.height,
+      focus: request.focus,
+    })
+
+    const encodedBand = await encodeResult({
+      pixels: bandPixels,
+      width: preview.width,
+      height: preview.height,
+      format: 'png',
+    })
+
+    band = `data:image/png;base64,${encodedBand.data.toString('base64')}`
+  }
+
+  return {
+    image: `data:image/png;base64,${encoded.data.toString('base64')}`,
+    band,
+  }
 }

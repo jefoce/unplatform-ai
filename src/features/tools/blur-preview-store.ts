@@ -5,12 +5,16 @@ import { create } from 'zustand'
 interface BlurPreviewShowParams {
   recordId: string
   image: string
+  band: string | null
 }
 
 interface BlurPreviewState {
   recordId: string | null
   image: string | null
+  band: string | null
+  isBandVisible: boolean
   show: (params: BlurPreviewShowParams) => void
+  setBandVisible: (isVisible: boolean) => void
   clear: () => void
 }
 
@@ -21,11 +25,16 @@ export const useBlurPreviewStore = create<BlurPreviewState>((set) => {
   return {
     recordId: null,
     image: null,
-    show: ({ recordId, image }) => {
-      set({ recordId, image })
+    band: null,
+    isBandVisible: false,
+    show: ({ recordId, image, band }) => {
+      set({ recordId, image, band })
+    },
+    setBandVisible: (isBandVisible) => {
+      set({ isBandVisible })
     },
     clear: () => {
-      set({ recordId: null, image: null })
+      set({ recordId: null, image: null, band: null, isBandVisible: false })
     },
   }
 })

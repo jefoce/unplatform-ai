@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { blurPixels, type DepthMap, type RgbaImage } from '@/server/tools/blur-background/engine'
+import {
+  blurPixels,
+  type DepthMap,
+  focusBandPixels,
+  type RgbaImage,
+} from '@/server/tools/blur-background/engine'
 
 const WIDTH = 160
 const HEIGHT = 160
@@ -193,6 +198,31 @@ describe('portrait blur', () => {
     expect(deltaE(subject, ring)).toBeGreaterThanOrEqual(10)
   })
 
+  it('keeps every far background row at the same mean brightness', async () => {
+    const scene = portraitScene()
+
+    const data = await blurPixels({
+      image: scene.image,
+      depth: scene.depth,
+      subject: scene.subject,
+      strength: 100,
+    })
+
+    const rows: number[] = []
+
+    for (let y = SUBJECT_BOTTOM + 10; y < HEIGHT; y += 1) {
+      let sum = 0
+
+      for (let x = 0; x < WIDTH; x += 1) {
+        sum += data[(y * WIDTH + x) * 4] ?? 0
+      }
+
+      rows.push(sum / WIDTH)
+    }
+
+    expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1.5)
+  })
+
   it('keeps the far region sharper when focus is far', async () => {
     const scene = portraitScene()
 
@@ -214,6 +244,22 @@ describe('portrait blur', () => {
     const nearImage: RgbaImage = { data: near, width: WIDTH, height: HEIGHT }
 
     expect(gradientEnergy(farImage)).toBeGreaterThan(gradientEnergy(nearImage))
+  })
+})
+
+describe('blur focus band', () => {
+  it('tints only the depth slab around the focus plane', () => {
+    const scene = portraitScene()
+
+    const band = focusBandPixels({
+      depth: scene.depth,
+      width: WIDTH,
+      height: HEIGHT,
+      focus: 0.9,
+    })
+
+    expect(band[(60 * WIDTH + 80) * 4 + 3]).toBeGreaterThan(0)
+    expect(band[(10 * WIDTH + 10) * 4 + 3]).toBe(0)
   })
 })
 

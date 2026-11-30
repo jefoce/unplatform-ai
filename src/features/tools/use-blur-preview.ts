@@ -14,6 +14,7 @@ const BLUR_PREVIEW_DEBOUNCE_MS = 150
 
 interface BlurPreviewResult {
   image: string
+  band?: string
 }
 
 interface UseBlurPreviewParams {
@@ -69,7 +70,12 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       }
 
       setState({ image: result.image, isRunning: false })
-      useBlurPreviewStore.getState().show({ recordId, image: result.image })
+
+      useBlurPreviewStore.getState().show({
+        recordId,
+        image: result.image,
+        band: result.band ?? null,
+      })
     } catch {
       if (requestId.current === current) {
         setState((previous) => {
