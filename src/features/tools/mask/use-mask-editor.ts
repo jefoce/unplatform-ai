@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { maskHasContent } from '@/core/tools/mask/masks'
 import type { ToolBox } from '@/core/tools/tool-inputs'
 
 import type { MaskMagicOutlineState } from './mask-area-model'
@@ -141,7 +140,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     hasContent: areas.hasContent,
   })
 
-  const operations = useMaskOperations({ history, target })
+  const operations = useMaskOperations({ history, target, activeAreaId: areas.activeId })
   const isSpaceDown = useSpacePan(!isNil(request))
   const view = maskViewOf(target)
   const activeTool = allowedTool(view.mode, tool)
@@ -149,12 +148,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
     useMaskEditorSettings(request)
 
-  const apply = useMaskApply({
-    target,
-    masks: areas.masks,
-    hasContent: areas.hasContent || maskHasContent(history.mask),
-    save: areas.save,
-  })
+  const apply = useMaskApply({ target, areas, activeMask: history.mask, save: areas.save })
 
   const cancelGuard = useMaskCancelGuard({
     isOpen: !isNil(request),
@@ -166,11 +160,13 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   useMaskKeys({
     isOpen: !isNil(request),
     radius,
+    activeAreaId: areas.activeId,
     onToolChange: setTool,
     onOperation: operations.onOperation,
     onRadiusChange,
     onUndo: history.undo,
     onRedo: history.redo,
+    onDeleteArea: areas.onDeleteArea,
   })
 
   const selectTool = toolSelector({

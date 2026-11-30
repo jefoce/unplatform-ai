@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import {
@@ -13,6 +14,7 @@ import type { MaskEditorTarget } from './use-mask-target'
 interface UseMaskOperationsParams {
   history: MaskHistoryState
   target: MaskEditorTarget | null
+  activeAreaId: string | null
 }
 
 export interface MaskOperationsState {
@@ -25,7 +27,12 @@ export interface MaskOperationsState {
 }
 
 export function useMaskOperations(params: UseMaskOperationsParams): MaskOperationsState {
-  const { history, target } = params
+  const { history, target, activeAreaId } = params
+  const activeAreaIdRef = useRef(activeAreaId)
+
+  useEffect(() => {
+    activeAreaIdRef.current = activeAreaId
+  }, [activeAreaId])
 
   const onOperation = (operation: MaskOperation) => {
     if (isNil(history.mask) || isNil(target)) {
@@ -35,6 +42,7 @@ export function useMaskOperations(params: UseMaskOperationsParams): MaskOperatio
     const mask = history.mask
     const { width, height } = target
     const px = operation === 'feather' ? MASK_FEATHER_STEP_PX : MASK_GROW_STEP_PX
+    const areaId = activeAreaId
 
     if (!isHeavyMaskOperation(operation)) {
       history.commit(
@@ -46,12 +54,16 @@ export function useMaskOperations(params: UseMaskOperationsParams): MaskOperatio
 
     void runHeavyMaskOperation({ operation, mask, width, height, px })
       .then((next) => {
-        history.commit(next)
+        if (activeAreaIdRef.current === areaId) {
+          history.commit(next)
+        }
       })
       .catch(() => {
-        history.commit(
-          applyMaskOperation({ operation, mask, width, height, growPx: px, featherPx: px }),
-        )
+        if (activeAreaIdRef.current === areaId) {
+          history.commit(
+            applyMaskOperation({ operation, mask, width, height, growPx: px, featherPx: px }),
+          )
+        }
       })
   }
 

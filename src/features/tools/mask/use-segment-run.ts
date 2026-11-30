@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
@@ -24,6 +24,7 @@ interface UseSegmentRunParams {
   target: MaskEditorTarget | null
   width: number
   height: number
+  activeAreaId: string | null
   onMask: (mask: Uint8Array) => void
   selected: ToolAvailabilityEntry | null
 }
@@ -73,11 +74,15 @@ function errorModelIds(message: string, selected: ToolAvailabilityEntry | null):
   return selectedModelIds(selected)
 }
 
+function isSameArea(areaId: string | null, current: string | null): boolean {
+  return !isNil(areaId) && current === areaId
+}
+
 /**
  * Runs one segmentation with the selected tier and handles the missing pack path.
  */
 export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
-  const { target, width, height, onMask, selected } = params
+  const { target, width, height, activeAreaId, onMask, selected } = params
 
   const download = useToolModelDownload({
     owner: toolActivityOwnerOf({ toolKind: 'mask', target }),
@@ -85,11 +90,18 @@ export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
 
   const [isSegmenting, setIsSegmenting] = useState(false)
   const isRunning = useRef(false)
+  const activeAreaIdRef = useRef(activeAreaId)
+
+  useEffect(() => {
+    activeAreaIdRef.current = activeAreaId
+  }, [activeAreaId])
 
   async function runSegment(next: MaskPrompt): Promise<void> {
     if (isNil(target) || width <= 0 || height <= 0 || isRunning.current) {
       return
     }
+
+    const areaId = activeAreaId
 
     isRunning.current = true
     setIsSegmenting(true)
@@ -110,7 +122,9 @@ export function useSegmentRun(params: UseSegmentRunParams): SegmentRunState {
       const result = await segmentTool({ source, inputs })
       const mask = await loadMaskBytes({ src: result.mask, width, height })
 
-      onMask(mask)
+      if (isSameArea(areaId, activeAreaIdRef.current)) {
+        onMask(mask)
+      }
     } catch (error) {
       const missingIds = errorModelIds(messageOf(error), selected)
 

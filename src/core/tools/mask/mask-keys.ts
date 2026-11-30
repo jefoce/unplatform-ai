@@ -12,6 +12,7 @@ export const MASK_KEY_ACTIONS = [
   'size-up',
   'undo',
   'redo',
+  'delete',
 ] as const
 
 export type MaskKeyAction = (typeof MASK_KEY_ACTIONS)[number]
@@ -26,6 +27,8 @@ const KEY_BINDINGS = {
   i: 'invert',
   '[': 'size-down',
   ']': 'size-up',
+  delete: 'delete',
+  backspace: 'delete',
 } as const satisfies Record<string, MaskKeyAction>
 
 export interface MaskKeyTarget {

@@ -1,9 +1,15 @@
 'use client'
 
-import type { MaskAreaItem, MaskRefReplaceParams } from './mask-area-model'
+import { type MaskAreaItem, type MaskRefReplaceParams, nextMaskOf } from './mask-area-model'
 
 interface UseMaskAreaRefsParams {
+  areas: MaskAreaItem[]
+  activeId: string | null
+  width: number
+  height: number
   setAreas: (update: (current: MaskAreaItem[]) => MaskAreaItem[]) => void
+  setActiveId: (id: string | null) => void
+  load: (mask: Uint8Array) => void
 }
 
 export interface MaskAreaRefActions {
@@ -18,7 +24,7 @@ export interface MaskAreaRefActions {
  * Reference links owned by each area.
  */
 export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActions {
-  const { setAreas } = params
+  const { areas, activeId, width, height, setAreas, setActiveId, load } = params
 
   const onAssignRef = (id: string, refId: string | null) => {
     setAreas((current) => {
@@ -45,11 +51,28 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
   }
 
   const onRemoveRef = (refId: string) => {
-    setAreas((current) => {
-      return current.filter((area) => {
-        return area.refId !== refId
-      })
+    const current = areas
+
+    const remaining = current.filter((area) => {
+      return area.refId !== refId
     })
+
+    setAreas(() => {
+      return remaining
+    })
+
+    const isActiveRemoved = current.some((area) => {
+      return area.id === activeId && area.refId === refId
+    })
+
+    if (!isActiveRemoved) {
+      return
+    }
+
+    const next = remaining[0]
+
+    setActiveId(next?.id ?? null)
+    load(nextMaskOf({ area: next, width, height }))
   }
 
   const onSetVersion = (id: string, versionId: string | null) => {

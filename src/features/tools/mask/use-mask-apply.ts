@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { useSWRConfig } from 'swr'
 
-import { maskBounds } from '@/core/tools/mask/masks'
+import { maskBounds, maskHasContent } from '@/core/tools/mask/masks'
 import { requestMaskApply } from '@/features/shared/mask-apply-request'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
@@ -13,12 +13,13 @@ import { toastError } from '@/lib/notify'
 
 import { closeMaskEditor } from './mask-editor-store'
 import { encodeMask } from './mask-encode'
+import type { MaskAreasState } from './use-mask-areas'
 import type { MaskEditorTarget } from './use-mask-target'
 
 interface UseMaskApplyParams {
   target: MaskEditorTarget | null
-  masks: Uint8Array[]
-  hasContent: boolean
+  areas: MaskAreasState
+  activeMask: Uint8Array | null
   save: () => Promise<void>
 }
 
@@ -33,12 +34,18 @@ export interface MaskApplyState {
  * Never starts a generation.
  */
 export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
-  const { target, masks, hasContent, save } = params
+  const { target, areas, activeMask, save } = params
   const { mutate } = useSWRConfig()
   const [isApplying, setIsApplying] = useState(false)
+  const { masks, hasContent } = areas
 
   const canApply =
-    !isApplying && hasContent && !isNil(target) && target.width > 0 && target.height > 0
+    !isApplying &&
+    masks.length > 0 &&
+    (hasContent || maskHasContent(activeMask)) &&
+    !isNil(target) &&
+    target.width > 0 &&
+    target.height > 0
 
   const handleApply = () => {
     if (!canApply) {

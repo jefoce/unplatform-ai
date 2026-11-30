@@ -51,6 +51,12 @@ describe('mask keys', () => {
     expect(resolveMaskKey(keyEvent({ key: 'B' }))).toBe('brush')
   })
 
+  it('maps the delete keys', () => {
+    expect(resolveMaskKey(keyEvent({ key: 'Delete' }))).toBe('delete')
+    expect(resolveMaskKey(keyEvent({ key: 'Backspace' }))).toBe('delete')
+    expect(MASK_KEY_ACTIONS).toContain('delete')
+  })
+
   it('maps undo and redo on both command keys', () => {
     expect(resolveMaskKey(keyEvent({ key: 'z', metaKey: true }))).toBe('undo')
     expect(resolveMaskKey(keyEvent({ key: 'z', ctrlKey: true }))).toBe('undo')

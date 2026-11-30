@@ -35,7 +35,16 @@ export interface MaskSegmentState {
 export function useMaskSegment(params: UseMaskSegmentParams): MaskSegmentState {
   const { target, width, height, activeKey, onMask } = params
   const models = useSegmentModels()
-  const run = useSegmentRun({ target, width, height, onMask, selected: models.selected })
+
+  const run = useSegmentRun({
+    target,
+    width,
+    height,
+    activeAreaId: activeKey,
+    onMask,
+    selected: models.selected,
+  })
+
   const prompt = useMaskPrompt({ target, activeKey, execute: run.execute })
 
   return {

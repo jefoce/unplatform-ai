@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
@@ -31,6 +32,11 @@ export interface MaskAreaMutations {
  */
 export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAreaMutations {
   const { areas, setAreas, activeId, setActiveId, history, width, height, load } = params
+  const areasRef = useRef(areas)
+
+  useEffect(() => {
+    areasRef.current = areas
+  }, [areas])
 
   const onUpdateRect = (id: string, rect: MaskAreaRect) => {
     const next = clampRect(rect)
@@ -46,15 +52,27 @@ export function useMaskAreaMutations(params: UseMaskAreaMutationsParams): MaskAr
   }
 
   const onDeleteArea = (id: string) => {
-    const remaining = areas.filter((area) => {
+    const current = areasRef.current
+
+    const remaining = current.filter((area) => {
       return area.id !== id
     })
+
+    if (remaining.length === current.length) {
+      return
+    }
+
+    areasRef.current = remaining
 
     setAreas(() => {
       return remaining
     })
 
-    if (id !== activeId) {
+    if (
+      remaining.some((area) => {
+        return area.id === activeId
+      })
+    ) {
       return
     }
 

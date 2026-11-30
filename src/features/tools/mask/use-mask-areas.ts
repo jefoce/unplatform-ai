@@ -56,7 +56,15 @@ export function useMaskAreas(params: UseMaskAreasParams): MaskAreasState {
     load: base.history.load,
   })
 
-  const refs = useMaskAreaRefs({ setAreas: base.setAreas })
+  const refs = useMaskAreaRefs({
+    areas: base.areas,
+    activeId: base.activeId,
+    width: base.width,
+    height: base.height,
+    setAreas: base.setAreas,
+    setActiveId: base.setActiveId,
+    load: base.history.load,
+  })
 
   const restore = (snapshot: MaskDocSnapshot) => {
     const active = snapshot.areas.find((area) => {
