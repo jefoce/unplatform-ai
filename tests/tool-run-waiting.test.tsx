@@ -49,8 +49,10 @@ describe('active tool action', () => {
     expect(screen.getByText('Waiting \u00b7 2nd')).toBeDefined()
 
     const cancel = screen.getByRole('button', { name: 'Cancel' })
+    const progress = screen.getByText('Waiting \u00b7 2nd')
 
     expect(cancel.hasAttribute('disabled')).toBe(false)
+    expect(cancel.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('cancels a waiting run', () => {

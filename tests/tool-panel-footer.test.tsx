@@ -111,6 +111,19 @@ describe('tool panel footer', () => {
     expect(runEntries.size).toBe(0)
   })
 
+  it('keeps Cancel on the left of the primary action', () => {
+    renderFooter()
+
+    const cancel = document.querySelector('[data-tool-cancel]')
+    const primary = document.querySelector('[data-tool-primary]')
+
+    if (cancel === null || primary === null) {
+      throw new Error('The footer is missing a button')
+    }
+
+    expect(cancel.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('clears the error when an option changes', () => {
     showFailedRun()
 

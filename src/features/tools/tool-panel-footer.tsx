@@ -233,23 +233,25 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
     <div className="space-y-1.5 pt-1">
       <ToolRunFailure message={state.message} />
 
-      <div data-tool-panel-footer className="flex justify-end gap-2">
+      <div data-tool-panel-footer className="flex items-center justify-between gap-2">
         <ToolCancelButton label={cancelLabel} onCancel={actions.handleCancel} />
-        {props.extra}
-        {props.isPrimaryHidden !== true && (
-          <Button
-            size="md"
-            variant="primary"
-            className="min-w-20"
-            data-tool-primary
-            disabled={isPrimaryDisabled}
-            loading={isPrimaryLoading}
-            onClick={actions.handlePrimary}
-            {...primaryAttrs}
-          >
-            {primaryLabel}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {props.extra}
+          {props.isPrimaryHidden !== true && (
+            <Button
+              size="md"
+              variant="primary"
+              className="min-w-20"
+              data-tool-primary
+              disabled={isPrimaryDisabled}
+              loading={isPrimaryLoading}
+              onClick={actions.handlePrimary}
+              {...primaryAttrs}
+            >
+              {primaryLabel}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   )

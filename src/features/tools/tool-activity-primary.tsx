@@ -13,7 +13,7 @@ interface ToolActivityPrimaryProps {
 }
 
 /**
- * Primary action while a run is active.
+ * Active run row: Cancel on the left, progress on the right.
  * The text and the cancel state come from the shared tool activity.
  */
 export function ToolActivityPrimary(props: ToolActivityPrimaryProps) {
@@ -21,12 +21,15 @@ export function ToolActivityPrimary(props: ToolActivityPrimaryProps) {
   const isCancelDisabled = isNil(state.run) || !state.run.canCancel
 
   return (
-    <div data-tool-panel-footer data-tool-run className="flex items-center justify-end gap-2 pt-1">
+    <div
+      data-tool-panel-footer
+      data-tool-run
+      className="flex w-full items-center justify-between gap-2 pt-1"
+    >
+      <ToolCancelButton label="Cancel" isDisabled={isCancelDisabled} onCancel={props.onCancel} />
       <Button size="md" variant="primary" className="min-w-20" data-tool-primary loading>
         {state.text}
       </Button>
-
-      <ToolCancelButton label="Cancel" isDisabled={isCancelDisabled} onCancel={props.onCancel} />
     </div>
   )
 }
