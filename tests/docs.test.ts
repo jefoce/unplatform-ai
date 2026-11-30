@@ -242,7 +242,7 @@ describe('storage and code maps', () => {
   it('lists every storage folder in the README', () => {
     const readme = fs.readFileSync(file('README.md'), 'utf8')
 
-    for (const folder of ['downloads', 'images', 'uploads', 'data', '.cache', 'runtime']) {
+    for (const folder of ['videos', 'images', 'uploads', 'data', '.cache', 'runtime']) {
       expect(readme, folder).toContain(`- \`${folder}\``)
     }
   })

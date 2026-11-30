@@ -61,10 +61,10 @@ export function downloadRefUrl(ref: string): string {
 /** Download URL for a stored video file, optionally forcing a download. */
 export function downloadMediaUrl(file: string, isDownload = false): string {
   if (isDownload) {
-    return downloadRefUrl(`downloads/${file}`)
+    return downloadRefUrl(`videos/${file}`)
   }
 
-  return `/api/media/downloads/${file}`
+  return `/api/media/videos/${file}`
 }
 
 export function uploadThumbUrl(id: string, width = 160): string {

@@ -74,7 +74,7 @@ describe('video grid items', () => {
     expect(item.recordId).toBe('video-1')
     expect(item.recordKind).toBe('video')
     expect(item.canSelect).toBe(true)
-    expect(item.mediaSrc).toBe('/api/media/downloads/video-1.mp4')
+    expect(item.mediaSrc).toBe('/api/media/videos/video-1.mp4')
     expect(item.source).toBe(source)
   })
 })

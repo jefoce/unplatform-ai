@@ -11,7 +11,7 @@ import {
   zodError,
 } from '@/server/http'
 import { extractBoundaryFrame } from '@/server/media/boundary-frame'
-import { downloadPaths, DOWNLOADS_DIR, tempSuffix } from '@/server/paths'
+import { downloadPaths, tempSuffix, VIDEOS_DIR } from '@/server/paths'
 import { getGeneration } from '@/server/repos/generations'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { createFileUpload } from '@/server/services/uploads'
@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: IdRouteContext) {
       return jsonError({ status: 409, error: 'Video is not ready' })
     }
 
-    const temp = path.join(DOWNLOADS_DIR, `${record.id}.frame${tempSuffix()}.png`)
+    const temp = path.join(VIDEOS_DIR, `${record.id}.frame${tempSuffix()}.png`)
 
     try {
       try {

@@ -8,14 +8,14 @@ import { ACTIVE_STATUSES } from '@/core/types'
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
-import { downloadPaths, DOWNLOADS_DIR } from '../paths'
+import { downloadPaths, VIDEOS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
 import { deleteEditStack } from './edit-stacks'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'
 
 const store = jsonDirStore<GenerationRecord>({
   key: 'generationIndex',
-  dir: DOWNLOADS_DIR,
+  dir: VIDEOS_DIR,
   fileOf: (id) => {
     return downloadPaths(id).json
   },
@@ -36,7 +36,9 @@ export function generationWriteCount(): number {
   return store.revision()
 }
 
-/** Reads every record once, reloading when the downloads directory changes. */
+/**
+ * Reads every record once, reloading when the videos directory changes.
+ */
 export async function listGenerations(): Promise<GenerationRecord[]> {
   return store.list()
 }

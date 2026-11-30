@@ -858,6 +858,14 @@ Why: each target used to test drag types on its own, so a text drag could light 
 
 Rejected: per-target drag checks, and letting the window overlay stay visible inside an editor.
 
+## 2026-12-01 - Videos replace the downloads folder
+
+Decision: generated videos, previews and records live in `$STORAGE_ROOT/videos`. Boot moves a legacy `downloads` folder once, with a rename or a copy that is verified before the source is removed, then writes `data/downloads-moved.json`. New refs use `videos/...` and old `downloads/...` refs resolve from the videos folder first, then the legacy folder.
+
+Why: the folder holds the user's videos, not only downloads. The marker and the retry path make a crash during the move safe. The old namespace stays readable so existing records and edit stacks keep working.
+
+Rejected: rewriting every stored ref, and leaving new videos in a folder named downloads.
+
 ## Deferred on purpose
 
 | Item | Why not now | Bring it back when |

@@ -563,7 +563,7 @@ async function main() {
       'Generation did not complete',
     )
 
-    const video = await api(`/api/media/downloads/${completed.id}.mp4`)
+    const video = await api(`/api/media/videos/${completed.id}.mp4`)
     const videoBytes = await video.arrayBuffer()
     if (video.status !== 200 || videoBytes.byteLength === 0) {
       throw new Error(
@@ -578,7 +578,7 @@ async function main() {
       )
     }
 
-    const thumb = await api(`/api/thumbs/downloads/${encodeURIComponent(preview)}?w=320`)
+    const thumb = await api(`/api/thumbs/videos/${encodeURIComponent(preview)}?w=320`)
     const thumbBytes = new Uint8Array(await thumb.arrayBuffer())
     const contentType = thumb.headers.get('content-type') ?? ''
     if (thumb.status !== 200 || thumbBytes.byteLength === 0) {

@@ -13,7 +13,7 @@ delete process.env.APP_TOKEN
 const { MASKS_DIR, SWEEP_DIRS, sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
 const { sweepModels } = await import('@/server/models/sweep')
 
-const { COMPAT_DIR, DATA_DIR, DOWNLOADS_DIR, EDITS_DIR, IMAGES_DIR, THUMBS_DIR, TOOLS_DIR } =
+const { COMPAT_DIR, DATA_DIR, VIDEOS_DIR, EDITS_DIR, IMAGES_DIR, THUMBS_DIR, TOOLS_DIR } =
   await import('@/server/paths')
 
 const editStackDir = path.join(EDITS_DIR, randomUUID())
@@ -30,7 +30,7 @@ const strayTemps = [
   path.join(THUMBS_DIR, `x.webp.tmp-${randomUUID()}`),
   path.join(THUMBS_DIR, `${hash('a')}.tmp-${randomUUID()}.png`),
   path.join(COMPAT_DIR, `${hash('b')}.tmp-${randomUUID()}.mp4`),
-  path.join(DOWNLOADS_DIR, `${randomUUID()}.frame.tmp-${randomUUID()}.png`),
+  path.join(VIDEOS_DIR, `${randomUUID()}.frame.tmp-${randomUUID()}.png`),
   path.join(DATA_DIR, `endpoint-models.json.tmp-${randomUUID()}`),
   path.join(TOOLS_DIR, `tool-out.tmp-${randomUUID()}.png`),
   path.join(MASKS_DIR, `${randomUUID()}.png.tmp-${randomUUID()}`),
@@ -41,12 +41,12 @@ const strayTemps = [
 const legacyTemps = [
   path.join(THUMBS_DIR, `${hash('c')}.${randomUUID()}.tmp.png`),
   path.join(COMPAT_DIR, `${hash('d')}.${randomUUID()}.tmp.m4a`),
-  path.join(DOWNLOADS_DIR, `${randomUUID()}.frame-${randomUUID()}.tmp.png`),
+  path.join(VIDEOS_DIR, `${randomUUID()}.frame-${randomUUID()}.tmp.png`),
 ]
 
 const keepFile = path.join(DATA_DIR, 'keep.json')
-const recordFile = path.join(DOWNLOADS_DIR, `${randomUUID()}.json`)
-const partFile = path.join(DOWNLOADS_DIR, `${randomUUID()}.mp4.part`)
+const recordFile = path.join(VIDEOS_DIR, `${randomUUID()}.json`)
+const partFile = path.join(VIDEOS_DIR, `${randomUUID()}.mp4.part`)
 
 async function exists(file: string): Promise<boolean> {
   return access(file).then(

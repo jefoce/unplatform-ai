@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isMockMode } from './config/mock-mode'
 import { flushCleanupQueue } from './fs/cleanup-queue'
+import { migrateDownloadsDir } from './fs/migrate-downloads'
 import { sweepInterruptedTemps } from './fs/temp-sweep'
 import { acquireInstanceLock } from './instance-lock'
 import { reconcileImages } from './jobs/image-reconcile'
@@ -60,6 +61,18 @@ async function runTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
   return runRemoteTool(id, signal)
 }
 
+async function moveDownloads(): Promise<void> {
+  try {
+    const result = await migrateDownloadsDir()
+
+    if (result.status !== 'none') {
+      console.log('[unplatform-ai] moved downloads to videos', result.status)
+    }
+  } catch (error) {
+    console.error('[unplatform-ai] downloads move failed', error)
+  }
+}
+
 /**
  * Prints the browser session URL as its own block.
  * Desktop mode prints nothing.
@@ -81,6 +94,7 @@ export async function bootServer(): Promise<void> {
   installLogTimestamps()
   registerUnhandledRejectionHandler()
   await acquireInstanceLock()
+  await moveDownloads()
   registerShutdownSignals()
 
   logBrowserSession()

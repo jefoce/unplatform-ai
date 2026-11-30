@@ -28,7 +28,8 @@ function storageRoot(): string {
 const LOGS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'logs')
 
 export const LOCK_FILE = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'server.lock')
-export const DOWNLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'downloads')
+export const VIDEOS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'videos')
+export const LEGACY_DOWNLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'downloads')
 export const IMAGES_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'images')
 export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'uploads')
 
@@ -67,7 +68,7 @@ export async function ensureDirs(): Promise<void> {
 
   await Promise.all(
     [
-      DOWNLOADS_DIR,
+      VIDEOS_DIR,
       IMAGES_DIR,
       UPLOADS_DIR,
       TOOLS_DIR,
@@ -86,7 +87,7 @@ export async function ensureDirs(): Promise<void> {
 }
 
 export function downloadPaths(id: string): DownloadPaths {
-  const base = path.join(DOWNLOADS_DIR, id)
+  const base = path.join(VIDEOS_DIR, id)
 
   return {
     json: `${base}.json`,
@@ -155,14 +156,14 @@ interface CleanupResult {
 export async function cleanupStale(): Promise<CleanupResult> {
   const cutoff = Date.now() - UPLOAD_CLEANUP_MS
 
-  const [downloads, images, uploads, temps] = await Promise.all([
-    removeStale(DOWNLOADS_DIR, cutoff),
+  const [videos, images, uploads, temps] = await Promise.all([
+    removeStale(VIDEOS_DIR, cutoff),
     removeStale(IMAGES_DIR, cutoff),
     removeStale(UPLOADS_DIR, cutoff),
     removeStale(STORAGE_TMP_DIR, cutoff),
   ])
 
-  return { removed: downloads + images + uploads + temps }
+  return { removed: videos + images + uploads + temps }
 }
 
 function logCleanupError(name: string, error: unknown): void {

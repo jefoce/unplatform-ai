@@ -125,7 +125,7 @@ function videoRef(record: GenerationRecord): string {
     return cover
   }
 
-  return `downloads/${record.output?.video ?? `${record.id}.mp4`}`
+  return `videos/${record.output?.video ?? `${record.id}.mp4`}`
 }
 
 /**
@@ -156,7 +156,7 @@ export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): st
 
   if (!isNil(preview) && preview !== '') {
     return thumbSrc({
-      ref: `downloads/${preview}`,
+      ref: `videos/${preview}`,
       version: record.updatedAt,
       width: posterWidth(widthPx),
     })
@@ -169,7 +169,7 @@ export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): st
   }
 
   return thumbSrc({
-    ref: `downloads/${video}`,
+    ref: `videos/${video}`,
     version: record.updatedAt,
     width: posterWidth(widthPx),
   })

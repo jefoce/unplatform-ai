@@ -50,11 +50,11 @@ const context = (id: string) => {
 }
 
 async function storeRecord(record: GenerationRecord): Promise<void> {
-  await fs.writeFile(path.join(root, 'downloads', `${record.id}.json`), JSON.stringify(record))
+  await fs.writeFile(path.join(root, 'videos', `${record.id}.json`), JSON.stringify(record))
 }
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 beforeEach(() => {

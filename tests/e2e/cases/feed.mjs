@@ -331,7 +331,7 @@ async function videoPosterAfterComplete(context) {
   )
 
   const focusBefore = await countFocusEvents(driver)
-  const selector = `#history-item-${record.id} img[src*="/api/thumbs/downloads/"]`
+  const selector = `#history-item-${record.id} img[src*="/api/thumbs/videos/"]`
 
   await driver.waitFor(
     `(() => {

@@ -12,7 +12,7 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { copyAtomic } from '../fs/export-files'
-import { DOWNLOADS_DIR } from '../paths'
+import { VIDEOS_DIR } from '../paths'
 import { getGeneration, saveGeneration } from '../repos/generations'
 import {
   type BuildItemParams,
@@ -79,9 +79,9 @@ export async function buildGeneration(params: BuildItemParams): Promise<NewItem>
   const recordId = randomUUID()
   const now = new Date().toISOString()
   const video = `${recordId}${ext}`
-  const target = path.join(DOWNLOADS_DIR, video)
+  const target = path.join(VIDEOS_DIR, video)
 
-  await fs.mkdir(DOWNLOADS_DIR, { recursive: true })
+  await fs.mkdir(VIDEOS_DIR, { recursive: true })
   await copyAtomic(absolutePath, target)
 
   const stats = await fs.stat(target)

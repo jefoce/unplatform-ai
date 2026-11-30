@@ -50,7 +50,7 @@ async function sourceVersionFromFile(file: string): Promise<SourceVersion> {
 
   return {
     file,
-    ref: `downloads/${path.basename(file)}`,
+    ref: `videos/${path.basename(file)}`,
     width: info.width,
     height: info.height,
     durationSec: info.durationSec,
@@ -81,7 +81,7 @@ async function resolveRecordOutput(record: GenerationRecord): Promise<SourceVide
     throw new HttpError(404, 'Video file not found')
   }
 
-  const resolved = await resolveMediaRef(['downloads', path.basename(output.video)])
+  const resolved = await resolveMediaRef(['videos', path.basename(output.video)])
   const version = await sourceVersionFromFile(resolved.absolutePath)
 
   return {

@@ -267,6 +267,7 @@ Rejected candidates:
 
 - The R2 cap counts the listed `refs/` objects when the store can list, else the tracked upload sizes. The sweep removes unused keys after `REMOTE_UNUSED_DAYS` and untracked objects older than `REMOTE_LINK_TTL_SEC`.
 - The cap check and the put run under one `remoteCap` lock.
+- Videos live in `$STORAGE_ROOT/videos`. Boot moves a legacy `downloads` folder there once, by rename or by a verified copy, and `downloads/...` refs keep resolving through the legacy folder.
 - Downloads call the authenticated content endpoint with `record.job.id`, then fall back to `job.urls` when that call fails.
 - A failed download can be retried from the record while the provider copy is valid, through `POST /api/generations/{id}/download`. It never submits again.
 - `RetryImage` retries a thumb twice, then shows the placeholder for its kind.

@@ -14,12 +14,13 @@ import { UploadItemSchema } from '@/core/schemas/upload-item'
 
 import { HttpError } from '../errors'
 import {
-  DOWNLOADS_DIR,
   EDITS_DIR,
   FOLDERS_FILE,
   IMAGES_DIR,
+  LEGACY_DOWNLOADS_DIR,
   uploadPaths,
   UPLOADS_DIR,
+  VIDEOS_DIR,
 } from '../paths'
 import { isOwnedName, readJson } from './json-file'
 import { resolveInside, resolveRealInside, SafePathError } from './safe-path'
@@ -44,8 +45,8 @@ export async function resolveMediaRef(segments: string[]): Promise<ResolvedMedia
   const ref = mediaRefToString(segments)
   const [namespace, ...rest] = segments
 
-  if (namespace === 'downloads') {
-    return resolveDownload(rest, ref)
+  if (namespace === 'downloads' || namespace === 'videos') {
+    return resolveDownload({ rest, ref, namespace })
   }
 
   if (namespace === 'images') {
@@ -67,11 +68,18 @@ export async function resolveMediaRef(segments: string[]): Promise<ResolvedMedia
   throw new MediaRefError(400, `Unknown media ref: ${ref}`)
 }
 
-function resolveDownload(rest: string[], ref: string): ResolvedMediaRef {
+interface ResolveDownloadParams {
+  rest: string[]
+  ref: string
+  namespace: 'downloads' | 'videos'
+}
+
+async function resolveDownload(params: ResolveDownloadParams): Promise<ResolvedMediaRef> {
+  const { rest, ref, namespace } = params
   const [name] = rest
 
   if (rest.length !== 1 || isNil(name)) {
-    throw new MediaRefError(400, `Invalid downloads ref: ${ref}`)
+    throw new MediaRefError(400, `Invalid ${namespace} ref: ${ref}`)
   }
 
   const kind = kindFromName(name)
@@ -80,7 +88,21 @@ function resolveDownload(rest: string[], ref: string): ResolvedMediaRef {
     throw new MediaRefError(400, `Unsupported media type: ${name}`)
   }
 
-  return { absolutePath: inside(DOWNLOADS_DIR, name), kind, ref }
+  const current = inside(VIDEOS_DIR, name)
+
+  if (await isFile(current)) {
+    return { absolutePath: current, kind, ref }
+  }
+
+  return { absolutePath: inside(LEGACY_DOWNLOADS_DIR, name), kind, ref }
+}
+
+async function isFile(file: string): Promise<boolean> {
+  const stat = await fs.stat(file).catch(() => {
+    return null
+  })
+
+  return stat?.isFile() === true
 }
 
 function resolveImage(rest: string[], ref: string): ResolvedMediaRef {

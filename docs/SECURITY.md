@@ -12,7 +12,7 @@ Single user, local app on macOS, Windows and Linux. It is not a server for a net
 | R2 credentials | Same as above |
 | Custom endpoint tokens | Same keychain or `secrets.json` entry as keys, one compact JSON map `CUSTOM_ENDPOINT_TOKENS` |
 | Prompts and media | `~/.unplatform-ai` and requests to OpenRouter or R2 |
-| Generated videos | `~/.unplatform-ai/downloads` |
+| Generated videos | `~/.unplatform-ai/videos` |
 | Mask PNGs | `~/.unplatform-ai/masks` for the prompt draft and `edits/<record-id>/` for version masks, app-owned files |
 
 ## 3. Threats and controls

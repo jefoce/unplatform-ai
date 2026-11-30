@@ -29,7 +29,7 @@ const { downloadPaths } = await import('@/server/paths')
 const SUBMITTED_AT = '2026-01-01T00:00:00.000Z'
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 afterAll(async () => {

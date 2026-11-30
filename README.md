@@ -157,7 +157,7 @@ The one thing to remember: the video is made on OpenRouter, but the app brings i
 
 Everything is in `.unplatform-ai` in your home folder (hidden, on macOS press Cmd+Shift+. in Finder).
 
-- `downloads`: your videos with a preview and settings for each.
+- `videos`: your videos with a preview and settings for each. The old `downloads` folder is moved here on the first launch.
 - `images`: your generated images with a record and file for each.
 - `models`: built-in models downloaded on first use.
 - `edits`: the saved version stack and mask edits for each card.

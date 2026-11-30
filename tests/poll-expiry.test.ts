@@ -43,7 +43,7 @@ const { processRecord } = await import('@/server/jobs/poll-record')
 const { getActiveCount, getGeneration, saveGeneration } = await import('@/server/repos/generations')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 beforeEach(() => {

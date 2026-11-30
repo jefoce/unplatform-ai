@@ -30,6 +30,6 @@ describe('posterSrc', () => {
   it('falls back to the video file when the preview is missing', () => {
     const withoutPreview = { output: { video: 'clip.mp4' } } as GenerationRecord
 
-    expect(posterSrc(withoutPreview)).toContain('/api/thumbs/downloads/clip.mp4')
+    expect(posterSrc(withoutPreview)).toContain('/api/thumbs/videos/clip.mp4')
   })
 })

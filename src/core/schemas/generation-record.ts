@@ -148,7 +148,9 @@ const GenerationCostSchema = z.object({
 
 export type GenerationCost = z.infer<typeof GenerationCostSchema>
 
-/** One generation stored in `downloads/<uuid>.json`. */
+/**
+ * One generation stored in `videos/<uuid>.json`.
+ */
 export const GenerationRecordSchema = z.object({
   id: z.string(),
   createdAt: z.string(),

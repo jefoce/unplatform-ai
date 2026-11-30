@@ -80,7 +80,7 @@ function imageRecord(maskId: string): ImageRecord {
 
 beforeAll(async () => {
   await fs.mkdir(path.join(root, 'images'), { recursive: true })
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
   await fs.mkdir(MASKS, { recursive: true })
 })
 

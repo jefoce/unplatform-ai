@@ -80,7 +80,7 @@ Rules:
 
 All records are JSON on disk. Names are uuid based: `<uuid>.json`, `<uuid>.mp4`, `<uuid>.preview.png`.
 
-### GenerationRecord (`downloads/<uuid>.json`)
+### GenerationRecord (`videos/<uuid>.json`)
 
 | Field                          | Meaning                                                                          | Writer                                             |
 | ------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------- |

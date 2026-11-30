@@ -6,7 +6,6 @@ import path from 'node:path'
 import {
   COMPAT_DIR,
   DATA_DIR,
-  DOWNLOADS_DIR,
   EDITS_DIR,
   IMAGES_DIR,
   isTempName,
@@ -15,6 +14,7 @@ import {
   THUMBS_DIR,
   TOOLS_DIR,
   UPLOADS_DIR,
+  VIDEOS_DIR,
 } from '../paths'
 
 /**
@@ -23,7 +23,7 @@ import {
 export const MASKS_DIR = path.join(STORAGE_ROOT, 'masks')
 
 export const SWEEP_DIRS = [
-  DOWNLOADS_DIR,
+  VIDEOS_DIR,
   IMAGES_DIR,
   UPLOADS_DIR,
   STORAGE_TMP_DIR,
