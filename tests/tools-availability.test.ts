@@ -137,6 +137,7 @@ describe('tool availability', () => {
       'remove_background_video',
       'segment',
       'segment',
+      'smooth_motion',
       'upscale',
       'upscale',
       'upscale',
