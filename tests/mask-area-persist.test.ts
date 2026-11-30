@@ -36,7 +36,13 @@ describe('mask area buffers', () => {
     rectMask[0] = 7
 
     const persisted = withMask({ areas: [first, second], id: first.id, mask: rectMask })
-    const reloaded = maskOfArea({ area: persisted[0], width: WIDTH, height: HEIGHT })
+    const [persistedArea] = persisted
+
+    if (persistedArea === undefined) {
+      throw new Error('The first area is missing')
+    }
+
+    const reloaded = maskOfArea({ area: persistedArea, width: WIDTH, height: HEIGHT })
 
     expect(reloaded?.[0]).toBe(7)
   })
