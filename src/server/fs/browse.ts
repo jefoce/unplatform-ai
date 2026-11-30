@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { realpathSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -34,10 +35,34 @@ const DARWIN_SYSTEM_DIRS = [
 
 const WINDOWS_SYSTEM_NAMES = ['Windows', 'Program Files', 'Program Files (x86)', 'ProgramData']
 
+let cachedHome: string | null = null
+
+/**
+ * Real path of the home folder.
+ * A home can sit behind a symlink, like the macOS temp folder under /private.
+ */
+function homeRealPath(): string {
+  if (!isNil(cachedHome)) {
+    return cachedHome
+  }
+
+  try {
+    cachedHome = realpathSync(os.homedir())
+  } catch {
+    cachedHome = os.homedir()
+  }
+
+  return cachedHome
+}
+
 /**
  * Clamps browsing to the home folder, mounted volumes and Windows drives.
  */
 function isBrowsablePath(real: string): boolean {
+  if (isInside(homeRealPath(), real)) {
+    return true
+  }
+
   if (
     process.platform === 'darwin' &&
     DARWIN_SYSTEM_DIRS.some((dir) => {
@@ -49,10 +74,6 @@ function isBrowsablePath(real: string): boolean {
 
   if (process.platform === 'win32' && isWindowsSystemPath(real)) {
     return false
-  }
-
-  if (isInside(os.homedir(), real)) {
-    return true
   }
 
   if (process.platform === 'darwin') {

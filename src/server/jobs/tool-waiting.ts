@@ -94,24 +94,31 @@ export function removeWaiting(id: string): void {
  * Moves a queued record into the waiting list and gives it a position.
  */
 export async function enqueueWaiting(id: string): Promise<void> {
-  const waiting = await updateTool(id, (record) => {
-    if (record.status !== 'queued') {
-      return null
-    }
-
-    return { ...record, status: 'waiting' }
-  })
-
-  if (isNil(waiting)) {
-    return
-  }
-
   if (!state.waitingIds.includes(id)) {
     state.waitingIds.push(id)
 
     state.waitingIds.sort((left, right) => {
       return (state.order[left] ?? 0) - (state.order[right] ?? 0)
     })
+  }
+
+  // Write the label and position with the status, so a reader never sees a bare waiting row.
+  const waitingFor = state.activeLabel ?? undefined
+  const queuePosition = state.waitingIds.indexOf(id) + 1
+
+  const waiting = await updateTool(id, (record) => {
+    if (record.status !== 'queued') {
+      return null
+    }
+
+    return { ...record, status: 'waiting', waitingFor, queuePosition }
+  })
+
+  if (isNil(waiting)) {
+    removeWaiting(id)
+    await syncWaiting()
+
+    return
   }
 
   await syncWaiting()
