@@ -310,6 +310,16 @@ async function videoToolsCase(context) {
       'the matting row with its duration',
     )
 
+    await driver.pressKey('Escape')
+    await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
+    await setView(driver, 'List')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-edit-strip] [data-version-fade]')`,
+      WAIT_MS,
+      'the two-row video version strip fade',
+    )
+    await driver.captureScreenshot('video-versions-two-rows')
+
     console.log(
       `video tools ${String(width)}: badge 3, pixel ${red},${green},${blue}, codec ${codec}, progress upscale ${upscale.progressing.join('/')} matting ${matting.progressing.join('/')}, cover ${mattingCover.file}`,
     )

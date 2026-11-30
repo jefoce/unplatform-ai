@@ -512,6 +512,8 @@ async function refAreasCase(context) {
       'a second layer on the same reference',
     )
 
+    await driver.captureScreenshot('mask-layers')
+
     await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
