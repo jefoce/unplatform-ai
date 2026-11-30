@@ -188,7 +188,29 @@ function assertHistoryControls(name, reading, expectedKeys) {
     throw new Error(`${name} radius is ${radii[0]}, token is ${reading.tokenRadius}`)
   }
 
-  return { name, tokenHeight: reading.tokenHeight, heights, tops }
+  return { name, tokenHeight: reading.tokenHeight, heights, tops, items }
+}
+
+function assertAlignedTops(name, videoItems, imageItems) {
+  const imageTops = new Map(
+    imageItems.map((item) => {
+      return [item.key, item.top]
+    }),
+  )
+
+  for (const item of videoItems) {
+    if (!imageTops.has(item.key)) {
+      continue
+    }
+
+    const imageTop = imageTops.get(item.key)
+
+    if (Math.abs(item.top - imageTop) > TOLERANCE) {
+      throw new Error(
+        `${name} ${item.key} top differs: video ${String(item.top)}, image ${String(imageTop)}`,
+      )
+    }
+  }
 }
 
 async function historyToolbar(context) {
@@ -203,17 +225,14 @@ async function historyToolbar(context) {
     'the history toolbar',
   )
   const video = await driver.evaluate(READ_HISTORY_CONTROLS)
-  console.log(
-    `# history-toolbar-video ${JSON.stringify(
-      assertHistoryControls('history-toolbar-video', video, [
-        'history',
-        'zoom',
-        'view',
-        'jobs',
-        'filter',
-      ]),
-    )}`,
-  )
+  const videoResult = assertHistoryControls('history-toolbar-video', video, [
+    'history',
+    'zoom',
+    'view',
+    'jobs',
+    'filter',
+  ])
+  console.log(`# history-toolbar-video ${JSON.stringify(videoResult)}`)
   await driver.captureScreenshot(`b5-toolbar-video-${String(width)}`)
 
   await gotoTab(driver, 'Image')
@@ -223,11 +242,14 @@ async function historyToolbar(context) {
     'the image toolbar',
   )
   const image = await driver.evaluate(READ_HISTORY_CONTROLS)
-  console.log(
-    `# history-toolbar-image ${JSON.stringify(
-      assertHistoryControls('history-toolbar-image', image, ['zoom', 'view', 'jobs', 'filter']),
-    )}`,
-  )
+  const imageResult = assertHistoryControls('history-toolbar-image', image, [
+    'zoom',
+    'view',
+    'jobs',
+    'filter',
+  ])
+  console.log(`# history-toolbar-image ${JSON.stringify(imageResult)}`)
+  assertAlignedTops('history-toolbar', videoResult.items, imageResult.items)
   await driver.captureScreenshot(`b5-toolbar-image-${String(width)}`)
 }
 

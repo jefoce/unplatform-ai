@@ -33,8 +33,9 @@ export function HistoryToolbar() {
     return state.setZoom
   })
 
+  // The 1px panel border shifts the row. A 10px bottom pad centers the controls on the island line.
   return (
-    <div className="flex h-14 items-center justify-between gap-3 px-4">
+    <div className="flex h-14 items-center justify-between gap-3 px-4 pb-2.5">
       <span
         className={`inline-flex items-center gap-1 rounded-control glass px-2 py-1 text-xs/4 font-medium text-fg shadow-toolbar ${CONTROL_HEIGHT_CLASSES.md}`}
       >
