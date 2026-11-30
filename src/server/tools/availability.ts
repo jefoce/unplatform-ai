@@ -2,8 +2,15 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { toolAvailability } from '@/core/edits/tool-availability'
+import {
+  selectedToolVersion,
+  TOOL_PIXEL_LIMIT_REASON,
+  toolAvailability,
+  upscaleTargetState,
+} from '@/core/edits/tool-availability'
 import { FFMPEG_VIDEO_TOOLS_REASON } from '@/core/media/ffmpeg-features'
+import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolKind } from '@/core/tools/tool-kind'
 
 import { HttpError } from '../errors'
@@ -15,6 +22,34 @@ interface AssertToolAvailableParams {
   recordId: string | null
   versionId: string | null
   isVideo: boolean
+  scale: UpscaleScale | null
+}
+
+interface UpscaleFitParams {
+  kind: ToolKind
+  scale: UpscaleScale | null
+  isVideo: boolean
+  version: EditVersion | null
+}
+
+function assertUpscaleFits(params: UpscaleFitParams): void {
+  const { kind, scale, isVideo, version } = params
+
+  if (kind !== 'upscale' || isNil(scale) || isNil(version)) {
+    return
+  }
+
+  const media = isVideo ? 'video' : 'image'
+
+  const target = upscaleTargetState({
+    size: { width: version.width, height: version.height },
+    scale,
+    media,
+  })
+
+  if (target.reason === TOOL_PIXEL_LIMIT_REASON) {
+    throw new HttpError(400, target.reason)
+  }
 }
 
 /**
@@ -36,7 +71,7 @@ export async function assertVideoToolReady(): Promise<void> {
  * Records without a stack yet allow every tool.
  */
 export async function assertToolAvailable(params: AssertToolAvailableParams): Promise<void> {
-  const { kind, recordId, versionId, isVideo } = params
+  const { kind, recordId, versionId, isVideo, scale } = params
 
   if (isVideo) {
     await assertVideoToolReady()
@@ -51,6 +86,10 @@ export async function assertToolAvailable(params: AssertToolAvailableParams): Pr
   if (isNil(stack)) {
     return
   }
+
+  const version = selectedToolVersion(stack, versionId)
+
+  assertUpscaleFits({ kind, scale, isVideo, version })
 
   const entry = toolAvailability({ stack, versionId, isVideo })[kind]
 

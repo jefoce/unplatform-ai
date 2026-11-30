@@ -4,7 +4,10 @@ import { isNil } from 'lodash-es'
 
 import { ToolCreateSchema } from '@/core/api/tools'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
+import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
+import { type ToolInputs, UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
+import type { ToolKind } from '@/core/tools/tool-kind'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
@@ -16,6 +19,20 @@ import { assertToolAvailable } from '@/server/tools/availability'
 import { toolErrorResponse } from '@/server/tools/common'
 
 export const dynamic = 'force-dynamic'
+
+function scaleOf(inputs: ToolInputs, kind: ToolKind | null): UpscaleScale | null {
+  if (kind !== 'upscale') {
+    return null
+  }
+
+  const parsed = UpscaleToolInputSchema.safeParse(inputs)
+
+  if (!parsed.success) {
+    return null
+  }
+
+  return parsed.data.scale
+}
 
 export async function GET(request: Request) {
   try {
@@ -55,6 +72,7 @@ export async function POST(request: Request) {
         recordId,
         versionId: fromVersionId ?? null,
         isVideo: isVideoToolRole(role),
+        scale: scaleOf(inputs, kind),
       })
     }
 

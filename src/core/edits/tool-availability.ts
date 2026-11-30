@@ -1,5 +1,7 @@
 import { isNil } from 'lodash-es'
 
+import { MAX_IMAGE_PIXELS, VIDEO_MAX_PIXELS } from '../constants'
+import type { PixelSize } from '../media/geometry'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
 import { isToolKindForMedia } from '../tools/tool-catalog'
@@ -13,6 +15,20 @@ const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
 const ENCODER_MAX_SIDE_PX = 65_535
 
 export const TOOL_ENCODER_LIMIT_REASON = `Too large for the encoder (max ${String(ENCODER_MAX_SIDE_PX)} px side)`
+
+export const TOOL_PIXEL_LIMIT_REASON = 'Result would be too large'
+
+export interface UpscaleTargetState {
+  scale: UpscaleScale
+  enabled: boolean
+  reason: string | null
+}
+
+interface UpscaleTargetParams {
+  size: PixelSize
+  scale: UpscaleScale
+  media: 'image' | 'video'
+}
 
 export interface ToolAvailabilityState {
   enabled: boolean
@@ -35,6 +51,17 @@ const UNSUPPORTED_REASON = {
 
 function selectedVersion(params: ToolAvailabilityParams): EditVersion | null {
   const { stack, versionId } = params
+
+  return selectedToolVersion(stack, versionId)
+}
+
+/**
+ * The version a tool runs from, the cover when no version is picked.
+ */
+export function selectedToolVersion(
+  stack: EditStack,
+  versionId: string | null,
+): EditVersion | null {
   const id = versionId ?? stack.coverId
 
   return (
@@ -44,23 +71,51 @@ function selectedVersion(params: ToolAvailabilityParams): EditVersion | null {
   )
 }
 
-function upscaleTargets(side: number): UpscaleScale[] {
-  return UPSCALE_SCALES.filter((scale) => {
-    return side * scale <= ENCODER_MAX_SIDE_PX
+function pixelCapFor(media: 'image' | 'video'): number {
+  if (media === 'video') {
+    return VIDEO_MAX_PIXELS
+  }
+
+  return MAX_IMAGE_PIXELS
+}
+
+/**
+ * State for one upscale target. The pixel cap is checked before the side
+ * limit so a result over the cap reports the size reason.
+ */
+export function upscaleTargetState(params: UpscaleTargetParams): UpscaleTargetState {
+  const { size, scale, media } = params
+  const outputPixels = size.width * size.height * scale * scale
+  const outputSide = Math.max(size.width, size.height) * scale
+
+  if (outputPixels > pixelCapFor(media)) {
+    return { scale, enabled: false, reason: TOOL_PIXEL_LIMIT_REASON }
+  }
+
+  if (outputSide > ENCODER_MAX_SIDE_PX) {
+    return { scale, enabled: false, reason: TOOL_ENCODER_LIMIT_REASON }
+  }
+
+  return { scale, enabled: true, reason: null }
+}
+
+function upscaleTargetStates(params: Omit<UpscaleTargetParams, 'scale'>): UpscaleTargetState[] {
+  return UPSCALE_SCALES.map((scale) => {
+    return upscaleTargetState({ ...params, scale })
   })
 }
 
 interface AvailabilityContext {
   media: 'image' | 'video'
-  side: number
+  size: PixelSize
 }
 
-function versionSide(version: EditVersion | null): number {
+function versionSize(version: EditVersion | null): PixelSize {
   if (isNil(version)) {
-    return 0
+    return { width: 0, height: 0 }
   }
 
-  return Math.max(version.width, version.height)
+  return { width: version.width, height: version.height }
 }
 
 function mediaFor(isVideo: boolean): 'image' | 'video' {
@@ -72,7 +127,7 @@ function mediaFor(isVideo: boolean): 'image' | 'video' {
 }
 
 function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilityState {
-  const { media, side } = context
+  const { media, size } = context
 
   if (!isToolKindForMedia(kind, media)) {
     return { enabled: false, reason: UNSUPPORTED_REASON[media] }
@@ -82,10 +137,20 @@ function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilit
     return { enabled: true, reason: null }
   }
 
-  const scales = upscaleTargets(side)
+  const targets = upscaleTargetStates({ size, media })
+
+  const scales = targets
+    .filter((target) => {
+      return target.enabled
+    })
+    .map((target) => {
+      return target.scale
+    })
 
   if (scales.length === 0) {
-    return { enabled: false, reason: TOOL_ENCODER_LIMIT_REASON, scales }
+    const [first] = targets
+
+    return { enabled: false, reason: first?.reason ?? TOOL_ENCODER_LIMIT_REASON, scales }
   }
 
   return { enabled: true, reason: null, scales }
@@ -93,14 +158,14 @@ function stateFor(kind: ToolKind, context: AvailabilityContext): ToolAvailabilit
 
 /**
  * Tool state for one edit version.
- * Only the encoder side limit disables a tool, a repeated tool stays available.
+ * The output pixel and encoder side limits disable a scale, a repeated tool stays available.
  */
 export function toolAvailability(params: ToolAvailabilityParams): ToolAvailability {
   const { isVideo } = params
   const version = selectedVersion(params)
   const media = mediaFor(isVideo)
-  const side = versionSide(version)
-  const context: AvailabilityContext = { media, side }
+  const size = versionSize(version)
+  const context: AvailabilityContext = { media, size }
 
   return {
     upscale: stateFor('upscale', context),

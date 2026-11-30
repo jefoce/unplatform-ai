@@ -35,6 +35,7 @@ describe('assertToolAvailable with ffmpeg', () => {
         recordId: 'record-1',
         versionId: null,
         isVideo: true,
+        scale: null,
       }),
     ).rejects.toThrow('Video tools need an updated ffmpeg')
   })
@@ -46,6 +47,7 @@ describe('assertToolAvailable with ffmpeg', () => {
         recordId: 'record-2',
         versionId: null,
         isVideo: false,
+        scale: null,
       }),
     ).resolves.toBeUndefined()
   })
@@ -59,6 +61,7 @@ describe('assertToolAvailable with ffmpeg', () => {
         recordId: 'record-3',
         versionId: null,
         isVideo: true,
+        scale: null,
       }),
     ).resolves.toBeUndefined()
   })

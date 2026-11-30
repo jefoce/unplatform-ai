@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       recordId: parsed.data.recordId,
       versionId: parsed.data.versionId,
       isVideo: false,
+      scale: null,
     })
 
     const result = await attachMasksToVersion({

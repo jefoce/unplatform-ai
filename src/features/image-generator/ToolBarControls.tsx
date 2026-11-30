@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 
+import type { PixelSize } from '@/core/media/geometry'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
@@ -12,6 +13,7 @@ import { useToolModeStore } from './tool-mode-store'
 
 interface ToolBarControlsProps {
   toolKind: ToolKind
+  sourceSize: PixelSize | null
 }
 
 /**
@@ -78,6 +80,7 @@ export function ToolBarControls(props: ToolBarControlsProps) {
           toolKind={toolKind}
           inputs={inputs}
           source={source}
+          sourceSize={props.sourceSize}
           onInputsChange={setInputs}
           onSourceChange={setSource}
         />

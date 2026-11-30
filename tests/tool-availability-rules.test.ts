@@ -14,14 +14,20 @@ interface Case {
   ancestry: ToolKind[]
 }
 
-function versionOf(id: string, parentId: string | null, toolId: string, side = 100): EditVersion {
+function versionOf(
+  id: string,
+  parentId: string | null,
+  toolId: string,
+  side = 100,
+  height = side,
+): EditVersion {
   return {
     id,
     parentId,
     toolId,
     file: `edits/record/${id}.png`,
     width: side,
-    height: side,
+    height,
     hasAlpha: false,
     label: toolId,
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -29,14 +35,18 @@ function versionOf(id: string, parentId: string | null, toolId: string, side = 1
   }
 }
 
-function stackWith(ancestry: ToolKind[], side = 100): { stack: EditStack; versionId: string } {
-  const root = versionOf('root', null, 'original', side)
+function stackWith(
+  ancestry: ToolKind[],
+  side = 100,
+  height = side,
+): { stack: EditStack; versionId: string } {
+  const root = versionOf('root', null, 'original', side, height)
 
   const chain = ancestry.reduce<EditVersion[]>((versions, kind) => {
     const parent = versions.at(-1) ?? root
     const id = `${String(versions.length)}-${kind}`
 
-    return [...versions, versionOf(id, parent.id, kind, side)]
+    return [...versions, versionOf(id, parent.id, kind, side, height)]
   }, [])
 
   const versions = [root, ...chain]
@@ -139,9 +149,16 @@ describe('toolAvailability reasons', () => {
   })
 
   it('disables upscale above the encoder side limit', () => {
-    const state = toolAvailability({ ...stackWith([], 40000), isVideo: false })
+    const state = toolAvailability({ ...stackWith([], 40000, 100), isVideo: false })
 
     expect(state.upscale.enabled).toBe(false)
     expect(state.upscale.reason).toBe(TOOL_ENCODER_LIMIT_REASON)
+  })
+
+  it('blocks an upscale result over the pixel cap before the side limit', () => {
+    const state = toolAvailability({ ...stackWith([], 16384, 4096), isVideo: false })
+
+    expect(state.upscale.enabled).toBe(true)
+    expect(state.upscale.scales).toEqual([2])
   })
 })

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { blurLabel, sourcesForTool } from '@/features/generator/generate/ToolBarOptionChips'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
+import { upscaleTargetsFor } from '@/features/generator/generate/upscale-target-states'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
@@ -87,6 +88,7 @@ function renderCleanUpChips(inputs: null) {
       toolKind: 'clean_up',
       inputs,
       source: CLEAN_UP_ENTRY,
+      sourceSize: null,
       onInputsChange: () => {},
       onSourceChange: () => {},
     }),
@@ -109,5 +111,12 @@ describe('tool bar option chips', () => {
 
     expect(screen.getByRole('button', { name: 'Tool model' })).toBeTruthy()
     expect(screen.getByText('Fast')).toBeTruthy()
+  })
+
+  it('blocks 4x when the upscale result passes the pixel cap', () => {
+    expect(upscaleTargetsFor({ width: 16384, height: 4096 })).toEqual([
+      { scale: 2, enabled: true, reason: null },
+      { scale: 4, enabled: false, reason: 'Result would be too large' },
+    ])
   })
 })

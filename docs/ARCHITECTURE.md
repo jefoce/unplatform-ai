@@ -497,6 +497,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `TOOL_OUTPUT_MIN_BYTES.image`     | 16                                                   | Smallest image file a tool run may store                                       |
 | `TOOL_OUTPUT_MIN_BYTES.video`     | 1024                                                 | Smallest video file a tool run may store                                       |
 | `TOOL_SEGMENT_TIMEOUT_MS`         | 2000                                                 | Longest synchronous click segmentation                                         |
+| `VIDEO_MAX_PIXELS`                | 268435456                                            | Largest output a video upscale may produce                                     |
 | `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
 | `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
 | `UPDATE_CHECK_DELAY_MS`           | 15000                                                | Delay before the first automatic update check                                  |
@@ -561,11 +562,11 @@ Every run records the version it started from. An image panel sends the version 
 
 ### Tool availability
 
-`toolAvailability` reads the selected version, then returns `{ enabled, reason }` for all seven kinds. Only the result encoder side limit can disable a tool, so any tool can repeat on the same version. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
+`toolAvailability` reads the selected version, then returns `{ enabled, reason }` for all seven kinds. The output pixel cap and the result encoder side limit can disable an upscale scale, so any tool can repeat on the same version. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
 
 | Kind                | Image | Video | Disabled when                               |
 | ------------------- | ----- | ----- | ------------------------------------------- |
-| `upscale`           | yes   | yes   | The 2x output side passes the encoder limit |
+| `upscale`           | yes   | yes   | No scale fits the output pixel or encoder side cap |
 | `remove_background` | yes   | yes   | Never, it can repeat                        |
 | `clean_up`          | yes   | no    | Never, it can repeat                        |
 | `restore`           | yes   | no    | Never, it can repeat                        |
@@ -573,7 +574,7 @@ Every run records the version it started from. An image panel sends the version 
 | `smooth_motion`     | no    | yes   | Never, it can repeat                        |
 | `mask`              | yes   | no    | Never, it can repeat                        |
 
-The upscale `scales` list keeps only the factors whose output side fits the encoder limit, so a large version loses 4x before it loses 2x. A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable` and answers 409 with the same reason, so a stale panel cannot run a forbidden tool. The stage, the card menu and the Tools pill all read this one table.
+The upscale `scales` list keeps only the factors whose output pixels (`width * height * scale * scale`) fit `MAX_IMAGE_PIXELS` or `VIDEO_MAX_PIXELS` and whose output side fits the encoder limit. A blocked target reports `Result would be too large` when the pixel cap binds. A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable`. A pixel overflow answers 400 with the same reason before any work. A forbidden tool answers 409. The stage, the card menu and the Tools pill all read this one table.
 
 ### ONNX workers
 

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Activity, Focus, ImageUp, Scissors, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import type { PixelSize } from '@/core/media/geometry'
 import {
   BlurBackgroundToolInputSchema,
   RemoveBackgroundToolInputSchema,
@@ -21,6 +22,13 @@ import { OptionPopover } from '@/ui/OptionPopover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
 
+import {
+  UPSCALE_LABELS,
+  UPSCALE_VALUES,
+  upscaleTargetOf,
+  upscaleTargetsFor,
+} from './upscale-target-states'
+
 export function isModelShown(toolKind: ToolKind, count: number): boolean {
   if (toolKind === 'blur_background') {
     return false
@@ -32,9 +40,6 @@ export function isModelShown(toolKind: ToolKind, count: number): boolean {
 
   return count > 0
 }
-
-export const UPSCALE_VALUES = ['2', '4'] as const
-export const UPSCALE_LABELS = { '2': '2x', '4': '4x' } as const
 
 const RESTORE_VALUES = ['faces', 'denoise', 'colorize'] as const
 const RESTORE_LABELS = { faces: 'Faces', denoise: 'Denoise', colorize: 'Colorize' } as const
@@ -108,10 +113,26 @@ export interface ChipSelectors {
   onAutoFocus: () => void
 }
 
-function upscaleChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
+interface UpscaleChipParams {
+  inputs: ToolInputs
+  selectors: ChipSelectors
+  sourceSize: PixelSize | null
+}
+
+function upscaleChip(params: UpscaleChipParams): ReactNode {
+  const { inputs, selectors, sourceSize } = params
   const parsed = UpscaleToolInputSchema.safeParse(inputs)
   const scale = parsed.success ? parsed.data.scale : 2
   const value = scale === 4 ? '4' : '2'
+  const targets = upscaleTargetsFor(sourceSize)
+
+  const isOptionDisabled = (option: string): boolean => {
+    return upscaleTargetOf(targets, option)?.enabled === false
+  }
+
+  const reasonForOption = (option: string): string | null => {
+    return upscaleTargetOf(targets, option)?.reason ?? null
+  }
 
   return (
     <OptionPopover
@@ -121,6 +142,8 @@ function upscaleChip(inputs: ToolInputs, selectors: ChipSelectors): ReactNode {
       value={value}
       onValueChange={selectors.onScale}
       icon={<ImageUp size={14} aria-hidden />}
+      optionDisabled={isOptionDisabled}
+      optionReason={reasonForOption}
     />
   )
 }
@@ -231,13 +254,14 @@ interface ParameterChipParams {
   toolKind: ToolKind
   inputs: ToolInputs
   selectors: ChipSelectors
+  sourceSize: PixelSize | null
 }
 
 export function parameterChipFor(params: ParameterChipParams): ReactNode {
-  const { toolKind, inputs, selectors } = params
+  const { toolKind, inputs, selectors, sourceSize } = params
 
   if (toolKind === 'upscale') {
-    return upscaleChip(inputs, selectors)
+    return upscaleChip({ inputs, selectors, sourceSize })
   }
 
   if (toolKind === 'restore') {

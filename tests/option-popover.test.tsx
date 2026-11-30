@@ -112,6 +112,33 @@ describe('OptionPopover', () => {
 
     expect((trigger as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('marks a blocked option with its reason and ignores the pick', async () => {
+    const handleValueChange = vi.fn()
+
+    render(
+      <OptionPopover
+        label="Target"
+        options={['2', '4']}
+        labels={{ '2': '2x', '4': '4x' }}
+        value="2"
+        onValueChange={handleValueChange}
+        optionDisabled={isBlocked}
+        optionReason={reasonOfBlocked}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Target: 2x' }))
+
+    const blocked = await screen.findByRole('radio', { name: /4x/ })
+
+    expect((blocked as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Result would be too large')).toBeTruthy()
+
+    fireEvent.click(blocked)
+
+    expect(handleValueChange).not.toHaveBeenCalled()
+  })
 })
 
 function renderResolution(): HTMLButtonElement {
@@ -167,3 +194,15 @@ describe('OptionPopover close focus', () => {
     expect(document.activeElement).not.toBe(trigger)
   })
 })
+
+function isBlocked(option: '2' | '4'): boolean {
+  return option === '4'
+}
+
+function reasonOfBlocked(option: '2' | '4'): string | null {
+  if (option === '4') {
+    return 'Result would be too large'
+  }
+
+  return null
+}

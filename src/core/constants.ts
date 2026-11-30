@@ -469,6 +469,12 @@ export const FFMPEG_TIMEOUTS = {
 } as const
 
 /**
+ * Largest output a video upscale may produce, in pixels.
+ * Matches the image cap, a 16384 px square.
+ */
+export const VIDEO_MAX_PIXELS = 268_435_456
+
+/**
  * A video tool refuses more frames than this, one frame is processed at a time.
  */
 export const VIDEO_TOOL_MAX_FRAMES = 7_200

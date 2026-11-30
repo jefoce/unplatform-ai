@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { UpscaleTargetState } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { MattingPopover } from '@/features/tools/matting-popover'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
@@ -59,7 +60,7 @@ interface UpscaleHookState {
   sourceId: string | null
   setSourceId: (value: string) => void
   selectedScale: 2 | 4
-  scales: readonly (2 | 4)[]
+  targets: UpscaleTargetState[]
   isTargetVisible: boolean
   extraOptions: []
   optionValues: Record<string, never>
@@ -135,7 +136,10 @@ function upscaleState(isRunning: boolean): UpscaleHookState {
     sourceId: null,
     setSourceId: vi.fn(),
     selectedScale: 2,
-    scales: [2, 4],
+    targets: [
+      { scale: 2, enabled: true, reason: null },
+      { scale: 4, enabled: true, reason: null },
+    ],
     isTargetVisible: true,
     extraOptions: [],
     optionValues: {},
@@ -188,6 +192,22 @@ describe('video tool panels', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  it('shows the reason on a blocked upscale target', () => {
+    hook.upscale = upscaleState(false)
+
+    hook.upscale.targets = [
+      { scale: 2, enabled: true, reason: null },
+      { scale: 4, enabled: false, reason: 'Result would be too large' },
+    ]
+
+    render(<UpscalePanel item={videoCard()} versionId={null} onClose={vi.fn()} />)
+
+    const blocked = screen.getByRole('radio', { name: /4x/ })
+
+    expect((blocked as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Result would be too large')).toBeTruthy()
   })
 
   it('previews the matting result as a video without the image refine action', () => {

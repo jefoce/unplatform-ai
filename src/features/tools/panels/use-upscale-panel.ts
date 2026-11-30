@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
+import { type UpscaleTargetState, upscaleTargetState } from '@/core/edits/tool-availability'
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
@@ -54,12 +55,125 @@ function scalesFor(option: UpaiToolOption | null): readonly UpscaleScale[] {
   return scales
 }
 
-function pickScale(scales: readonly UpscaleScale[], scale: UpscaleScale): UpscaleScale {
-  if (scales.includes(scale)) {
+function pickScale(targets: readonly UpscaleTargetState[], scale: UpscaleScale): UpscaleScale {
+  const enabled = targets.filter((target) => {
+    return target.enabled
+  })
+
+  const isEnabled = enabled.some((target) => {
+    return target.scale === scale
+  })
+
+  if (isEnabled) {
     return scale
   }
 
-  return scales[0] ?? 2
+  return enabled[0]?.scale ?? scale
+}
+
+interface TargetStatesParams {
+  scales: readonly UpscaleScale[]
+  size: UpscaleRunSize | null
+  media: 'image' | 'video'
+}
+
+function targetStatesFor(params: TargetStatesParams): UpscaleTargetState[] {
+  const { scales, size, media } = params
+
+  if (isNil(size)) {
+    return scales.map((scale) => {
+      return { scale, enabled: true, reason: null }
+    })
+  }
+
+  return scales.map((scale) => {
+    return upscaleTargetState({ size, scale, media })
+  })
+}
+
+interface TargetSelectionParams {
+  item: HistoryItem
+  isVideo: boolean
+  scale: UpscaleScale
+  option: UpaiToolOption | null
+}
+
+interface TargetSelection {
+  targets: UpscaleTargetState[]
+  selectedScale: UpscaleScale
+}
+
+function targetSelectionFor(params: TargetSelectionParams): TargetSelection {
+  const { item, isVideo, scale, option } = params
+  const size = upscaleSourceSize(item)
+  const media = isVideo ? 'video' : 'image'
+  const targets = targetStatesFor({ scales: scalesFor(option), size, media })
+
+  return { targets, selectedScale: pickScale(targets, scale) }
+}
+
+interface RunDisabledParams {
+  source: ToolAvailabilityEntry | null
+  resultSize: UpscaleRunSize | null
+  isRunning: boolean
+  target: UpscaleTargetState | null
+}
+
+function isRunDisabled(params: RunDisabledParams): boolean {
+  const { source, resultSize, isRunning, target } = params
+
+  if (isNil(source) || isNil(resultSize) || isRunning) {
+    return true
+  }
+
+  return target?.enabled === false
+}
+
+interface PanelStateParams {
+  item: HistoryItem
+  isVideo: boolean
+  scale: UpscaleScale
+  option: UpaiToolOption | null
+  source: ToolAvailabilityEntry | null
+  isRunning: boolean
+}
+
+interface PanelState {
+  targets: UpscaleTargetState[]
+  selectedScale: UpscaleScale
+  resultSize: UpscaleRunSize | null
+  isDisabled: boolean
+  isTargetVisible: boolean
+  isRunning: boolean
+}
+
+function panelStateFor(params: PanelStateParams): PanelState {
+  const { item, isVideo, scale, option, source, isRunning } = params
+  const selection = targetSelectionFor({ item, isVideo, scale, option })
+  const resultSize = resultSizeFor({ item, source, scale: selection.selectedScale })
+
+  const target =
+    selection.targets.find((candidate) => {
+      return candidate.scale === selection.selectedScale
+    }) ?? null
+
+  const isDisabled = isRunDisabled({ source, resultSize, isRunning, target })
+  const isTargetVisible = source?.engine === 'builtin' || !isNil(option)
+
+  return { ...selection, resultSize, isDisabled, isTargetVisible, isRunning }
+}
+
+interface ToolDefaults {
+  isVideo: boolean
+  role: ToolRole
+  defaultModelId: string | null
+}
+
+function toolDefaultsOf(item: HistoryItem): ToolDefaults {
+  const isVideo = isVideoItem(item)
+  const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
+
+  return { isVideo, role, defaultModelId: defaultModelIdForToolRole(role) }
 }
 
 interface ResultSizeParams {
@@ -98,9 +212,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   const { upscaleSources, isLoading } = useToolSources(item.recordKind)
   const download = useToolModelDownload({ owner: { toolKind: 'upscale', recordId: item.recordId } })
   const upscale = useUpscaleRun(download)
-  const isVideo = isVideoItem(item)
-  const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
-  const defaultModelId = defaultModelIdForToolRole(role)
+  const { isVideo, role, defaultModelId } = toolDefaultsOf(item)
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [scale, setScale] = useState<UpscaleScale>(2)
 
@@ -112,13 +224,18 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
 
   const customSource = customSourceOf(selectedSource)
   const scaleOption = toolOptionOf(customSource, 'scale')
-  const scales = scalesFor(scaleOption)
-  const selectedScale = pickScale(scales, scale)
+
+  const { targets, selectedScale, resultSize, isDisabled, isTargetVisible, isRunning } =
+    panelStateFor({
+      item,
+      isVideo,
+      scale,
+      option: scaleOption,
+      source: selectedSource,
+      isRunning: upscale.isRunning,
+    })
+
   const optionValues = useToolOptionValues(customSource, ['scale'])
-  const resultSize = resultSizeFor({ item, source: selectedSource, scale: selectedScale })
-  const isRunning = upscale.isRunning
-  const isDisabled = isNil(selectedSource) || isNil(resultSize) || isRunning
-  const isTargetVisible = selectedSource?.engine === 'builtin' || !isNil(scaleOption)
 
   const handleSelectScale = (value: string) => {
     const nextScale = scaleFor(value)
@@ -167,7 +284,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
     sourceId,
     setSourceId,
     selectedScale,
-    scales,
+    targets,
     isTargetVisible,
     extraOptions: optionValues.options,
     optionValues: optionValues.values,

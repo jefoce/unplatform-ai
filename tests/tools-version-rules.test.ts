@@ -6,7 +6,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type * as ToolsRoute from '@/app/api/tools/route'
-import { TOOL_ENCODER_LIMIT_REASON } from '@/core/edits/tool-availability'
+import { TOOL_ENCODER_LIMIT_REASON, TOOL_PIXEL_LIMIT_REASON } from '@/core/edits/tool-availability'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { saveEditStack } from '@/server/repos/edit-stacks'
 
@@ -39,17 +39,17 @@ function request(url: string, body: unknown): Request {
   })
 }
 
-function upscaleBody(recordId: string, fromVersionId: string): unknown {
+function upscaleBody(recordId: string, fromVersionId: string, scale = 2): unknown {
   return {
     role: 'upscale',
     engine: 'builtin',
     source: { recordKind: 'image', recordId },
     fromVersionId,
-    inputs: { scale: 2 },
+    inputs: { scale },
   }
 }
 
-function versionOf(side: number): EditVersion {
+function versionOf(side: number, height = 100): EditVersion {
   const id = randomUUID()
 
   return {
@@ -58,7 +58,7 @@ function versionOf(side: number): EditVersion {
     toolId: 'original',
     file: `edits/record/${id}.png`,
     width: side,
-    height: 100,
+    height,
     hasAlpha: false,
     label: 'Original',
     createdAt: new Date().toISOString(),
@@ -68,9 +68,10 @@ function versionOf(side: number): EditVersion {
 
 async function saveSingleVersionStack(
   side: number,
+  height = 100,
 ): Promise<{ recordId: string; versionId: string }> {
   const card = await createCard({ root: ROOT, width: 10, height: 10 })
-  const version = versionOf(side)
+  const version = versionOf(side, height)
   const stack: EditStack = { recordId: card.recordId, coverId: version.id, versions: [version] }
 
   await saveEditStack(stack)
@@ -122,5 +123,24 @@ describe('tool version rules', () => {
 
     expect(response.status).toBe(409)
     expect((await response.json()).error).toBe(TOOL_ENCODER_LIMIT_REASON)
+  })
+
+  it('refuses an upscale whose pixel result is too large', async () => {
+    const stack = await saveSingleVersionStack(16384, 4096)
+    const body = upscaleBody(stack.recordId, stack.versionId, 4)
+
+    const response = await listRoute.POST(request('http://127.0.0.1:3000/api/tools', body))
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toBe(TOOL_PIXEL_LIMIT_REASON)
+  })
+
+  it('allows a 2x result at the pixel cap', async () => {
+    const stack = await saveSingleVersionStack(16384, 4096)
+    const body = upscaleBody(stack.recordId, stack.versionId, 2)
+
+    const response = await listRoute.POST(request('http://127.0.0.1:3000/api/tools', body))
+
+    expect(response.status).toBe(201)
   })
 })

@@ -9,6 +9,9 @@ import { cn } from '@/lib/cn'
 
 const ARROW_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'] as const
 
+const ITEM_CLASSES =
+  'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover-strong focus-visible:bg-hover'
+
 interface CheckItemProps {
   label: string
   value: string
@@ -17,14 +20,58 @@ interface CheckItemProps {
   icon?: ReactNode
   detail?: string | null
   className?: string
+  isDisabled?: boolean
+  disabledReason?: string | null
 }
 
-/** One radio row with an optional icon, detail line and check. */
+interface CheckItemClassParams {
+  isChecked: boolean
+  isDisabled: boolean
+  className?: string
+}
+
+function checkItemClasses(params: CheckItemClassParams): string {
+  const { isChecked, isDisabled, className } = params
+
+  return cn(
+    ITEM_CLASSES,
+    isChecked && 'bg-hover',
+    isDisabled && 'cursor-not-allowed opacity-60 hover:bg-transparent',
+    className,
+  )
+}
+
+function radioTabIndex(isChecked: boolean, isDisabled: boolean): number {
+  if (isChecked && !isDisabled) {
+    return 0
+  }
+
+  return -1
+}
+
+function disabledTitle(isDisabled: boolean, reason: string | null | undefined): string | undefined {
+  if (!isDisabled) {
+    return undefined
+  }
+
+  return reason ?? undefined
+}
+
+function selectedAttr(isChecked: boolean): string | undefined {
+  if (isChecked) {
+    return 'true'
+  }
+
+  return undefined
+}
+
+/**
+ * One radio row with an optional icon, detail line and check.
+ */
 export function CheckItem(props: CheckItemProps) {
-  const { label, value, isChecked, icon, detail, className } = props
+  const { label, value, isChecked, icon, detail } = props
+  const isDisabled = props.isDisabled ?? false
   const checkClass = cn('shrink-0 text-accent', !isChecked && 'invisible')
-  const tabIndex = isChecked ? 0 : -1
-  const selectedAttr = isChecked ? 'true' : undefined
 
   const handleClick = () => {
     props.onSelect(value)
@@ -66,15 +113,14 @@ export function CheckItem(props: CheckItemProps) {
       type="button"
       role="radio"
       aria-checked={isChecked}
-      tabIndex={tabIndex}
-      data-selected={selectedAttr}
+      aria-disabled={isDisabled}
+      title={disabledTitle(isDisabled, props.disabledReason)}
+      tabIndex={radioTabIndex(isChecked, isDisabled)}
+      data-selected={selectedAttr(isChecked)}
+      disabled={isDisabled}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      className={cn(
-        'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover-strong focus-visible:bg-hover',
-        isChecked && 'bg-hover',
-        className,
-      )}
+      className={checkItemClasses({ isChecked, isDisabled, className: props.className })}
     >
       {!isNil(icon) && (
         <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>

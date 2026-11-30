@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { TOOL_ENCODER_LIMIT_REASON, toolAvailability } from '@/core/edits/tool-availability'
+import {
+  TOOL_ENCODER_LIMIT_REASON,
+  TOOL_PIXEL_LIMIT_REASON,
+  toolAvailability,
+  upscaleTargetState,
+} from '@/core/edits/tool-availability'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
 interface VersionParams {
@@ -9,6 +14,7 @@ interface VersionParams {
   toolId: string
   label: string
   side: number
+  height?: number
 }
 
 function versionOf(params: VersionParams): EditVersion {
@@ -20,11 +26,44 @@ function versionOf(params: VersionParams): EditVersion {
     toolId,
     file: `${id}.png`,
     width: side,
-    height: side,
+    height: params.height ?? side,
     hasAlpha: false,
     label,
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
+  }
+}
+
+interface SizeParams {
+  width: number
+  height: number
+}
+
+function stackOfSize(size: SizeParams): { stack: EditStack; versionId: string } {
+  const root = versionOf({
+    id: 'root',
+    parentId: null,
+    toolId: 'original',
+    label: 'Original',
+    side: 100,
+  })
+
+  const id = 'upscale-0'
+
+  const target = versionOf({
+    id,
+    parentId: root.id,
+    toolId: 'upscale-record',
+    label: 'Upscale',
+    side: size.width,
+    height: size.height,
+  })
+
+  const versions = [root, target]
+
+  return {
+    stack: { recordId: 'record', coverId: id, versions },
+    versionId: id,
   }
 }
 
@@ -90,7 +129,7 @@ describe('upscale factor rule', () => {
   })
 
   it('drops 4x when only the 2x output fits the encoder', () => {
-    const { stack, versionId } = stackOfScales([20000])
+    const { stack, versionId } = stackOfSize({ width: 20000, height: 100 })
     const state = toolAvailability({ stack, versionId, isVideo: false })
 
     expect(state.upscale.enabled).toBe(true)
@@ -98,12 +137,44 @@ describe('upscale factor rule', () => {
   })
 
   it('disables upscale above the encoder side limit', () => {
-    const { stack, versionId } = stackOfScales([40000])
+    const { stack, versionId } = stackOfSize({ width: 40000, height: 100 })
     const state = toolAvailability({ stack, versionId, isVideo: false })
 
     expect(state.upscale.enabled).toBe(false)
     expect(state.upscale.reason).toBe(TOOL_ENCODER_LIMIT_REASON)
     expect(state.upscale.scales).toEqual([])
+  })
+})
+
+describe('upscale pixel cap', () => {
+  const SIZE = { width: 16384, height: 4096 }
+
+  it('blocks 4x and allows 2x for an image result over the cap', () => {
+    const { stack, versionId } = stackOfSize(SIZE)
+    const state = toolAvailability({ stack, versionId, isVideo: false })
+
+    expect(state.upscale.scales).toEqual([2])
+    expect(upscaleTargetState({ size: SIZE, scale: 2, media: 'image' }).enabled).toBe(true)
+
+    expect(upscaleTargetState({ size: SIZE, scale: 4, media: 'image' })).toEqual({
+      scale: 4,
+      enabled: false,
+      reason: TOOL_PIXEL_LIMIT_REASON,
+    })
+  })
+
+  it('blocks 4x and allows 2x for a video result over the cap', () => {
+    const { stack, versionId } = stackOfSize(SIZE)
+    const state = toolAvailability({ stack, versionId, isVideo: true })
+
+    expect(state.upscale.scales).toEqual([2])
+    expect(upscaleTargetState({ size: SIZE, scale: 2, media: 'video' }).enabled).toBe(true)
+
+    expect(upscaleTargetState({ size: SIZE, scale: 4, media: 'video' })).toEqual({
+      scale: 4,
+      enabled: false,
+      reason: TOOL_PIXEL_LIMIT_REASON,
+    })
   })
 })
 

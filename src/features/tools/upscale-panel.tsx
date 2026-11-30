@@ -26,7 +26,7 @@ export function UpscalePanel(props: ToolPanelProps) {
     sourceId,
     setSourceId,
     selectedScale,
-    scales,
+    targets,
     isTargetVisible,
     extraOptions,
     optionValues,
@@ -65,7 +65,7 @@ export function UpscalePanel(props: ToolPanelProps) {
       {isTargetVisible && (
         <>
           <p className="px-2 pt-1 text-xs font-medium text-fg-2">Target</p>
-          <UpscaleTargets scales={scales} scale={selectedScale} onSelect={handleSelectScale} />
+          <UpscaleTargets targets={targets} scale={selectedScale} onSelect={handleSelectScale} />
         </>
       )}
 

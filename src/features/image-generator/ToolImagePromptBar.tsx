@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import type { PixelSize } from '@/core/media/geometry'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
@@ -27,6 +28,14 @@ function inputReason(isMissing: boolean): string | undefined {
   }
 
   return undefined
+}
+
+function imageItemSize(item: ImageGridItem | null): PixelSize | null {
+  if (isNil(item) || isNil(item.width) || isNil(item.height)) {
+    return null
+  }
+
+  return { width: item.width, height: item.height }
 }
 
 interface RunToolParams {
@@ -116,7 +125,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             />
 
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
-              <ToolBarControls toolKind={toolKind} />
+              <ToolBarControls toolKind={toolKind} sourceSize={imageItemSize(display.imageItem)} />
 
               <GenerateButton
                 variant="compact"

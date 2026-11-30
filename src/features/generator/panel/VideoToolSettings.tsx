@@ -21,9 +21,8 @@ import {
   SMOOTH_LABELS,
   SMOOTH_VALUES,
   sourcesForTool,
-  UPSCALE_LABELS,
-  UPSCALE_VALUES,
 } from '../generate/ToolBarOptionChips'
+import { UPSCALE_LABELS, UPSCALE_VALUES } from '../generate/upscale-target-states'
 import { SettingsOptionPopover } from '../options/SettingsOptionPopover'
 import { useVideoToolModeStore } from './video-tool-mode-store'
 import { VideoToolModel } from './VideoToolModel'

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import { isOneOf } from '@/core/guards'
+import type { PixelSize } from '@/core/media/geometry'
 import { RESTORE_KINDS } from '@/core/tools/restore'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -26,6 +27,7 @@ interface ToolBarOptionsProps {
   toolKind: ToolKind
   inputs: ToolInputs | null
   source: ToolAvailabilityEntry | null
+  sourceSize: PixelSize | null
   onInputsChange: (inputs: ToolInputs) => void
   onSourceChange: (source: ToolAvailabilityEntry | null) => void
 }
@@ -120,7 +122,7 @@ export function ToolBarOptions(props: ToolBarOptionsProps) {
   return (
     <>
       {modelChip}
-      {parameterChipFor({ toolKind, inputs, selectors })}
+      {parameterChipFor({ toolKind, inputs, selectors, sourceSize: props.sourceSize })}
       <ToolDownloadSection title="Download tool model?" download={download} />
     </>
   )
