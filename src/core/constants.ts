@@ -309,12 +309,19 @@ export const MAX_FAVORITE_EPOCHS = 1000
 /** How long a finished video may keep polling for its poster. */
 export const PREVIEW_GRACE_MS = 30_000
 
-/** Slower history tick while the page is hidden. */
+/**
+ * Slower history tick while the page is hidden.
+ */
 export const HIDDEN_POLL_MS = 15_000
 export const HISTORY_SCROLL_DELAY_MS = 300
 export const HISTORY_BATCH_MAX = 200
 export const DOWNLOAD_STAGGER_MS = 300
 export const CREDITS_POLL_MS = 60000
+
+/**
+ * How often the active generation ids are persisted for the next start.
+ */
+export const ACTIVE_GENERATIONS_WRITE_MS = 60_000
 
 /** Follow-up credits refresh after a job finishes, once provider billing settles. */
 export const CREDITS_SETTLE_MS = 15_000

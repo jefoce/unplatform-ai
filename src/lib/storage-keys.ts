@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   workspaceTab: 'unplatform-ai:workspace-tab',
   settingsPrompted: 'unplatform-ai:settings-prompted',
   lastSeenAt: 'unplatform-ai:lastSeenAt',
+  activeGenerations: 'unplatform-ai:active-generations',
   restoreKind: 'unplatform-ai:restore-kind',
   toolEngines: 'unplatform-ai:tool-engines',
   glassLevel: 'unplatform-ai:glass-level',
