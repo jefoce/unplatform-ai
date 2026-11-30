@@ -23,7 +23,6 @@ interface Box {
 }
 
 interface BBoxParams {
-  raw: Buffer
   width: number
   height: number
   isInk: (offset: number) => boolean
@@ -51,12 +50,12 @@ function transparentFixture(): Buffer {
 }
 
 function bbox(params: BBoxParams): Box | null {
-  const { raw, width, height, isInk } = params
+  const { width, height, isInk } = params
   let minX = Number.POSITIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
   let maxX = -1
   let maxY = -1
-  let found = false
+  let hasFound = false
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -64,7 +63,7 @@ function bbox(params: BBoxParams): Box | null {
         continue
       }
 
-      found = true
+      hasFound = true
       minX = Math.min(minX, x)
       minY = Math.min(minY, y)
       maxX = Math.max(maxX, x)
@@ -72,7 +71,7 @@ function bbox(params: BBoxParams): Box | null {
     }
   }
 
-  if (!found) {
+  if (!hasFound) {
     return null
   }
 
@@ -125,26 +124,32 @@ describe('upscale transparent image', () => {
         .ensureAlpha()
         .raw()
         .toBuffer({ resolveWithObject: true })
+
       const { width, height } = decoded.info
       const raw = decoded.data
 
       const anyAlpha = bbox({
-        raw,
         width,
         height,
-        isInk: (offset) => (raw[offset + 3] ?? 0) > 0,
+        isInk: (offset) => {
+          return (raw[offset + 3] ?? 0) > 0
+        },
       })
+
       const solidAlpha = bbox({
-        raw,
         width,
         height,
-        isInk: (offset) => (raw[offset + 3] ?? 0) >= 128,
+        isInk: (offset) => {
+          return (raw[offset + 3] ?? 0) >= 128
+        },
       })
+
       const colorBox = bbox({
-        raw,
         width,
         height,
-        isInk: (offset) => (raw[offset] ?? 0) + (raw[offset + 1] ?? 0) + (raw[offset + 2] ?? 0) > 0,
+        isInk: (offset) => {
+          return (raw[offset] ?? 0) + (raw[offset + 1] ?? 0) + (raw[offset + 2] ?? 0) > 0
+        },
       })
 
       expectEdge(
@@ -157,6 +162,7 @@ describe('upscale transparent image', () => {
         },
         1,
       )
+
       expect(colorBox).toEqual(anyAlpha)
 
       let hiddenInk = 0
