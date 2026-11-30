@@ -227,7 +227,7 @@ export function ModelPicker(props: ModelPickerProps) {
       <ModelPickerContent
         groups={groups}
         entries={entries}
-        selectedId={selectedId}
+        selectedId={current.id}
         isBar={isBar}
         isWide={isWide}
         isFetching={isFetching}

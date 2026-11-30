@@ -13,7 +13,6 @@ import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
 import { ModelReasonLine } from './ModelReasonLine'
 import type { PickerRow } from './picker-groups'
-import { PRESET_ICONS } from './preset-icon'
 
 interface ModelCustomRowProps extends ModelRowProps {
   model: PickerRow
@@ -62,7 +61,7 @@ function rowNote(state: RowState): string | null {
 }
 
 /**
- * ComfyUI row: icon tile, title, badge, state, and description or capability badges.
+ * ComfyUI row: badge chip, title, state, and description or capability badges.
  */
 // eslint-disable-next-line complexity -- one row owns badge, checking state, price and tooltip
 export function ModelCustomRow(props: ModelCustomRowProps) {
@@ -78,7 +77,6 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
-  const Icon = PRESET_ICONS[model.icon]
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -96,22 +94,19 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       disabled={isBlocked}
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-center gap-3 rounded-lg p-2 text-left',
+        'flex w-full items-center gap-2 rounded-lg p-2 text-left',
         !isBlocked && 'hover:bg-white/6',
         isSelected && 'bg-white/6',
         isBlocked && 'opacity-50',
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
-        <Icon size={18} />
-      </span>
+      {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
       <span className="min-w-0 flex-1">
-        <span className="flex w-full items-center gap-2">
-          <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
+        <span className="flex w-full items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
             {model.title}
-            {!isNil(note) && <span className="text-fg-2">{note}</span>}
+            {!isNil(note) && <span className="ml-1 text-fg-2">{note}</span>}
           </span>
-          {!isNil(model.badge) && <EndpointBadge badge={model.badge} />}
           {state === 'stale' && (
             <Tooltip content={reason}>
               <span tabIndex={0} aria-label={reason} className="shrink-0 text-amber">
