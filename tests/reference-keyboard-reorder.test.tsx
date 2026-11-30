@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SortableReference } from '@/features/generator/references/SortableReference'
 import {
-  ReferenceReorderContext,
   type ReferenceReorder,
+  ReferenceReorderContext,
 } from '@/features/shared/references/reference-reorder'
 
 import { upload } from './helpers/validation-fixtures'
@@ -41,7 +41,7 @@ afterEach(() => {
 
 describe('reference keyboard reorder', () => {
   it('moves the focused tile with Alt and an arrow and announces the position', () => {
-    const moveBy = vi.fn(() => 0)
+    const moveBy = vi.fn(() => {return 0})
 
     const { container } = render(
       <ReferenceReorderContext.Provider value={reorderWith(moveBy)}>
@@ -60,7 +60,7 @@ describe('reference keyboard reorder', () => {
   })
 
   it('ignores an arrow without Alt', () => {
-    const moveBy = vi.fn(() => 0)
+    const moveBy = vi.fn(() => {return 0})
 
     const { container } = render(
       <ReferenceReorderContext.Provider value={reorderWith(moveBy)}>

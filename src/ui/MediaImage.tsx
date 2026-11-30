@@ -25,6 +25,30 @@ const FIT_CLASSES = {
 } satisfies Record<ImageFit, string>
 
 /**
+ * True when this image already painted before React attached.
+ * A still-loading image waits for its own load event.
+ */
+function needsLoad(image: HTMLImageElement | null, isLoaded: boolean): boolean {
+  if (isLoaded || isNil(image)) {
+    return false
+  }
+
+  return image.complete && image.naturalWidth > 0
+}
+
+/**
+ * Fade-in style for an image that is still loading.
+ * Undefined once it loaded or when fading is off.
+ */
+function fadeStyle(isLoaded: boolean, shouldFadeIn: boolean): CSSProperties | undefined {
+  if (isLoaded || !shouldFadeIn) {
+    return undefined
+  }
+
+  return { opacity: 0 }
+}
+
+/**
  * Full image over the cached thumb or a neutral cover.
  * Fades in once it loads unless shouldFadeIn is false.
  */
@@ -37,7 +61,7 @@ export function MediaImage(props: MediaImageProps) {
   useLayoutEffect(() => {
     const image = imageRef.current
 
-    if (isLoaded || isNil(image) || !image.complete || image.naturalWidth === 0) {
+    if (!needsLoad(image, isLoaded)) {
       return
     }
 
@@ -57,11 +81,7 @@ export function MediaImage(props: MediaImageProps) {
     props.onLoad?.(event)
   }
 
-  let fade: CSSProperties | undefined
-
-  if (!isLoaded && shouldFadeIn) {
-    fade = { opacity: 0 }
-  }
+  const fade = fadeStyle(isLoaded, shouldFadeIn)
 
   return (
     <>

@@ -9,6 +9,7 @@ export interface ReferenceReorder {
   hover: (activeId: string, overId: string) => void
   drop: () => void
   cancel: () => void
+
   /**
    * Moves one reference by a signed step.
    * Returns its new index, -1 when not found.

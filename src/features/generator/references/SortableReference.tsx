@@ -8,7 +8,10 @@ import {
   isReferenceReorderDrag,
   type PointerDragPayload,
 } from '@/features/shared/pointer-drag-payload'
-import { ReferenceReorderContext } from '@/features/shared/references/reference-reorder'
+import {
+  type ReferenceReorder,
+  ReferenceReorderContext,
+} from '@/features/shared/references/reference-reorder'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
 import { usePointerDrag, usePointerDropTarget } from '@/ui/use-pointer-drag'
@@ -29,6 +32,90 @@ interface SortableReferenceProps {
   onVersionReplace?: (upload: UploadItem) => void
 }
 
+interface ReorderKeyParams {
+  id: string
+  label?: string
+  reorder: ReferenceReorder
+}
+
+/**
+ * Signed step for an Alt arrow key.
+ * Returns 0 for every other key.
+ */
+function reorderStep(event: KeyboardEvent<HTMLDivElement>): number {
+  if (!event.altKey) {
+    return 0
+  }
+
+  if (event.key === 'ArrowLeft') {
+    return -1
+  }
+
+  if (event.key === 'ArrowRight') {
+    return 1
+  }
+
+  return 0
+}
+
+/**
+ * Announcement after a keyboard move.
+ * Empty when the tile did not move.
+ */
+function reorderAnnouncement(params: ReorderKeyParams, step: number): string {
+  const { id, label, reorder } = params
+  const to = reorder.moveBy(id, step)
+
+  if (to < 0) {
+    return ''
+  }
+
+  return `${label ?? 'Reference'} moved to position ${String(to + 1)}`
+}
+
+interface ReferenceKeyboard {
+  announcement: string
+  keyDownHandler: ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined
+  tabIndex: number | undefined
+}
+
+interface ReferenceKeyboardParams {
+  reorder: ReferenceReorder | null
+  id: string
+  label?: string
+}
+
+/**
+ * Alt arrow keyboard reorder for one tile.
+ * Holds the announcement the live region reads.
+ */
+function useReferenceKeyboard(params: ReferenceKeyboardParams): ReferenceKeyboard {
+  const { reorder, id, label } = params
+  const [announcement, setAnnouncement] = useState('')
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const step = reorderStep(event)
+
+    if (isNil(reorder) || step === 0) {
+      return
+    }
+
+    event.preventDefault()
+
+    const message = reorderAnnouncement({ id, label, reorder }, step)
+
+    if (message !== '') {
+      setAnnouncement(message)
+    }
+  }
+
+  if (isNil(reorder)) {
+    return { announcement, keyDownHandler: undefined, tabIndex: undefined }
+  }
+
+  return { announcement, keyDownHandler: handleKeyDown, tabIndex: 0 }
+}
+
 /**
  * Grid cell that owns the pointer reorder drag and the drop of other rows.
  */
@@ -39,7 +126,12 @@ export function SortableReference(props: SortableReferenceProps) {
   const canReorder = !isNil(reorder)
   const reorderPayload: PointerDragPayload = { kind: 'reference-reorder', refId: id }
   const elRef = useRef<HTMLDivElement>(null)
-  const [announcement, setAnnouncement] = useState('')
+
+  const { announcement, keyDownHandler, tabIndex } = useReferenceKeyboard({
+    reorder,
+    id,
+    label,
+  })
 
   const handleDragStart = (): void => {
     reorder?.start(id)
@@ -59,34 +151,6 @@ export function SortableReference(props: SortableReferenceProps) {
     }
 
     reorder.hover(payload.refId, id)
-  }
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (isNil(reorder) || !event.altKey) {
-      return
-    }
-
-    let delta = 0
-
-    if (event.key === 'ArrowLeft') {
-      delta = -1
-    } else if (event.key === 'ArrowRight') {
-      delta = 1
-    } else {
-      return
-    }
-
-    event.preventDefault()
-
-    const to = reorder.moveBy(id, delta)
-
-    if (to < 0) {
-      return
-    }
-
-    const name = label ?? 'Reference'
-
-    setAnnouncement(`${name} moved to position ${String(to + 1)}`)
   }
 
   let ghostSrc: string | undefined
@@ -118,8 +182,8 @@ export function SortableReference(props: SortableReferenceProps) {
     <div
       ref={elRef}
       onPointerDown={handlePointerDown}
-      onKeyDown={canReorder ? handleKeyDown : undefined}
-      tabIndex={canReorder ? 0 : undefined}
+      onKeyDown={keyDownHandler}
+      tabIndex={tabIndex}
       className={cn(
         isAudio && 'col-span-2 aspect-[2.12/1]',
         !isAudio && 'aspect-square',

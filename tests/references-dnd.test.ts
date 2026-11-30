@@ -142,7 +142,9 @@ describe('reference drag order', () => {
 
     expect(useGeneratorStore.getState().references).toEqual(order)
   })
+})
 
+describe('reference keyboard order', () => {
   it('moves a reference one step and reports its new index', () => {
     const order = [image1.id, image2.id, audio1.id, audio2.id]
 
@@ -159,6 +161,7 @@ describe('reference drag order', () => {
     })
 
     expect(to).toBe(1)
+
     expect(useGeneratorStore.getState().references).toEqual([
       image2.id,
       image1.id,
