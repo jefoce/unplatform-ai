@@ -494,6 +494,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `THUMB_WIDTH`                     | 320                                                  | Thumbnail width                                                                |
 | `TOOL_LOCAL_PARALLEL`             | 1                                                    | Built-in tool jobs that run at once                                            |
 | `TOOL_RUN_POLL_MS`                | 750                                                  | Progress poll interval for one running tool                                    |
+| `TOOL_OUTPUT_MIN_BYTES.image`     | 16                                                   | Smallest image file a tool run may store                                       |
+| `TOOL_OUTPUT_MIN_BYTES.video`     | 1024                                                 | Smallest video file a tool run may store                                       |
 | `TOOL_SEGMENT_TIMEOUT_MS`         | 2000                                                 | Longest synchronous click segmentation                                         |
 | `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
 | `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
