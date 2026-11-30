@@ -29,6 +29,8 @@ const NODE_CACHE = path.join(CACHE_DIR, 'node')
 const VERSIONS_ENV = path.join(ROOT, 'scripts', 'ffmpeg', 'versions.env')
 const NODE_VERSIONS_ENV = path.join(ROOT, 'scripts', 'node', 'versions.env')
 const VERIFY_SCRIPT = path.join(ROOT, 'scripts', 'ffmpeg', 'verify.sh')
+const FFMPEG_PROFILE_DIR = path.join(ROOT, 'scripts', 'ffmpeg')
+const FFMPEG_BUILD_SCRIPT = path.join(FFMPEG_PROFILE_DIR, 'build-unix.sh')
 const PREPARED_TARGET = path.join(TAURI_DIR, 'resources', '.prepared-target')
 const BUILT_SCRIPT_DIRS = [path.join(ROOT, '.next', 'static'), path.join(ROOT, '.next', 'server')]
 const args = process.argv.slice(2)
@@ -893,25 +895,70 @@ function licenseFlags(buildconf) {
   return flags.length ? flags.join(', ') : 'none'
 }
 
-/** Custom binary from FFMPEG_BINARY or the version/profile cache. */
+/**
+ * Short sha256 of the profile flags and pinned versions, in the cache dir name.
+ */
+async function ffmpegCacheDir(params) {
+  const { cacheRoot, version, profile, triple, profileFile, versionsFile } = params
+  const hash = createHash('sha256')
+  hash.update(await fs.readFile(profileFile))
+  hash.update(await fs.readFile(versionsFile))
+  return path.join(cacheRoot, `${version}-${profile}-${hash.digest('hex').slice(0, 12)}`, triple)
+}
+
+/**
+ * True when the cached binary passes scripts/ffmpeg/verify.sh.
+ */
+function cachedFfmpegPasses(binary) {
+  try {
+    execFileSync('bash', [VERIFY_SCRIPT, binary], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Custom binary from FFMPEG_BINARY or the version/profile cache.
+ */
 async function customFfmpeg(platform, triple) {
   const explicit = process.env.FFMPEG_BINARY?.trim()
   if (explicit) return { path: path.resolve(explicit), origin: 'FFMPEG_BINARY' }
 
   const profile = process.env.FFMPEG_PROFILE?.trim() || 'minimal'
   const version = await ffmpegVersion()
-  const extension = platform.windows ? '.exe' : ''
-  const cached = path.join(
-    FFMPEG_CACHE,
-    `${version}-${profile}`,
-    triple,
-    `ffmpeg-${triple}${extension}`,
+  const profileFile = path.join(FFMPEG_PROFILE_DIR, `profile-${profile}.txt`)
+  const missing = await fs.access(profileFile).then(
+    () => false,
+    () => true,
   )
+  if (missing) return null
+  const extension = platform.windows ? '.exe' : ''
+  const cacheDir = await ffmpegCacheDir({
+    cacheRoot: FFMPEG_CACHE,
+    version,
+    profile,
+    triple,
+    profileFile,
+    versionsFile: VERSIONS_ENV,
+  })
+  const cached = path.join(cacheDir, `ffmpeg-${triple}${extension}`)
   const exists = await fs.access(cached).then(
     () => true,
     () => false,
   )
-  return exists ? { path: cached, origin: 'cache' } : null
+  if (!exists) return null
+  if (!cachedFfmpegPasses(cached)) {
+    console.warn(`[prepare-desktop] cached ffmpeg failed verify, rebuilding ${cached}`)
+    execFileSync(
+      'bash',
+      [FFMPEG_BUILD_SCRIPT, '--target', triple, '--profile', profile, '--out', cacheDir],
+      {
+        stdio: 'inherit',
+      },
+    )
+  }
+  return { path: cached, origin: 'cache' }
 }
 
 /** Runs scripts/ffmpeg/verify.sh against a custom build. */
@@ -1214,6 +1261,7 @@ export {
   assertCleanInstrumentationTrace,
   assertStandaloneBuild,
   compareStagedServer,
+  ffmpegCacheDir,
   missingRouteChunks,
   packArchive,
   stageSidecar,

@@ -41,6 +41,14 @@ sha256_of() {
   fi
 }
 
+sha256_stream() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum | cut -d' ' -f1
+  else
+    shasum -a 256 | cut -d' ' -f1
+  fi
+}
+
 download_verify() {
   local expected=$1 dest=$2
   shift 2
@@ -113,11 +121,14 @@ if [[ "$(uname -m)" == x86_64 ]]; then
   command -v nasm >/dev/null 2>&1 || fail "missing tool: nasm"
 fi
 
+# A profile or version edit must not reuse a binary built with the old flags.
+PROFILE_HASH=$(cat "$PROFILE_FILE" "$SCRIPT_DIR/versions.env" | sha256_stream | cut -c1-12)
+CACHE_KEY="$FFMPEG_VERSION-$PROFILE-$PROFILE_HASH"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/unplatform-ai-build/ffmpeg"
-OUT=${OUT:-"$CACHE_ROOT/$FFMPEG_VERSION-$PROFILE/$TARGET"}
+OUT=${OUT:-"$CACHE_ROOT/$CACHE_KEY/$TARGET"}
 # Local builds need 186 MiB of work tree, measured on macOS arm64.
-resolve_work ffmpeg ffmpeg "$FFMPEG_VERSION-$PROFILE" \
-  "${FFMPEG_BUILD_WORK:-$CACHE_ROOT/work/$FFMPEG_VERSION-$PROFILE-$TARGET}" 190464
+resolve_work ffmpeg ffmpeg "$CACHE_KEY" \
+  "${FFMPEG_BUILD_WORK:-$CACHE_ROOT/work/$CACHE_KEY-$TARGET}" 190464
 SRC="$CACHE_ROOT/src"
 PREFIX="$WORK/prefix"
 # The binary is copied, never installed. A fixed prefix keeps buildconf free of home paths.
@@ -169,10 +180,13 @@ download_verify "$X264_SHA256" "$SRC/x264-$X264_COMMIT.tar.bz2" "${X264_URLS[@]}
 download_verify "$ZLIB_SHA256" "$SRC/zlib-$ZLIB_VERSION.tar.gz" "${ZLIB_URLS[@]}"
 
 if [[ -f "$DEST" ]]; then
-  "$SCRIPT_DIR/verify.sh" "$DEST"
-  copy_sources
-  printf '[ffmpeg] cached binary %s\n' "$DEST"
-  exit 0
+  if "$SCRIPT_DIR/verify.sh" "$DEST"; then
+    copy_sources
+    printf '[ffmpeg] cached binary %s\n' "$DEST"
+    exit 0
+  fi
+  printf '[ffmpeg] cached binary failed verify, rebuilding\n'
+  rm -f "$DEST"
 fi
 
 rm -rf "$WORK/ffmpeg" "$WORK/x264" "$WORK/zlib" "$WORK/zlib-$ZLIB_VERSION" "$PREFIX"

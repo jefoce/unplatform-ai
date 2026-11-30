@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isKeptSrcPath } from '../scripts/kept-src.mjs'
 import { canonicalizeOnnxRuntime } from '../scripts/lib/onnxruntime-dylib.mjs'
 import {
+  ffmpegCacheDir,
   packArchive,
   RUNTIME_ROOT,
   stageSidecar,
@@ -279,5 +280,34 @@ describe('isKeptSrcPath', () => {
     expect(isKeptSrcPath('src/server/tools/upscale/realesr.ts')).toBe(false)
     expect(isKeptSrcPath('src/server/boot.ts')).toBe(false)
     expect(isKeptSrcPath('docs/DEVELOPMENT.md')).toBe(false)
+  })
+})
+
+describe('ffmpegCacheDir', () => {
+  it('changes the cache path when a profile line changes', async () => {
+    const root = await tempDir()
+    const profileFile = path.join(root, 'profile-minimal.txt')
+    const versionsFile = path.join(root, 'versions.env')
+
+    await fs.writeFile(versionsFile, 'FFMPEG_VERSION=8.0.1\n')
+    await fs.writeFile(profileFile, '--disable-everything\n--enable-gpl\n')
+
+    const params = {
+      cacheRoot: root,
+      version: '8.0.1',
+      profile: 'minimal',
+      triple: 'x86_64-unknown-linux-gnu',
+      profileFile,
+      versionsFile,
+    }
+
+    const before = await ffmpegCacheDir(params)
+
+    await fs.writeFile(profileFile, '--disable-everything\n--enable-gpl\n--enable-libx264\n')
+
+    const after = await ffmpegCacheDir(params)
+
+    expect(path.basename(path.dirname(after))).toMatch(/^8\.0\.1-minimal-[0-9a-f]{12}$/)
+    expect(after).not.toBe(before)
   })
 })
