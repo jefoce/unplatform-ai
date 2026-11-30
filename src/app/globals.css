@@ -35,11 +35,11 @@
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
-  --color-glass: #23262acc; /* Full tint, 80% plus blur */
-  --color-glass-light: #23262ae0; /* Light tint, 88%, no blur */
-  --color-toast: #23262af2; /* toast surface, readable over any content */
-  --color-solid-overlay: #23262a; /* opaque control on Linux */
-  --color-solid-pill: #131517; /* opaque pill on Linux */
+  --color-glass: #242424c0; /* Full fill, 75% plus blur */
+  --color-glass-light: #242424e0; /* Light fill, 88%, no blur */
+  --color-toast: #242424f2; /* toast surface, readable over any content */
+  --color-solid-overlay: #242424; /* opaque control on Linux */
+  --color-solid-pill: #131313; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
   --color-scrim: #000000cc; /* media detail backdrop */
   --color-vignette: #0000008c; /* tile hover vignette edge */
@@ -49,18 +49,18 @@
   --status-waiting: var(--color-fg-2);
   --status-failed: var(--color-danger);
   --shadow-toolbar: 0 2px 2px 0 #0000001f, inset 0 2px 3px 0 #ffffff0d;
-  --shadow-selection: 0 18px 45px -15px #000c;
-  --shadow-panel: 0 20px 50px -20px var(--color-backdrop);
-  --shadow-float: 0 24px 60px -20px var(--color-backdrop);
-  --shadow-menu: 0 0 0 1px var(--color-line-strong), 0 24px 60px -20px var(--color-backdrop);
-  --shadow-tooltip: 0 8px 24px -12px var(--color-backdrop);
-  --shadow-tile: 0 2px 6px -2px var(--color-backdrop);
+  --shadow-selection: 0 26px 60px -18px #00000080;
+  --shadow-panel: 0 28px 70px -28px #00000066;
+  --shadow-float: 0 30px 80px -28px #00000066;
+  --shadow-menu: 0 0 0 1px var(--color-line-strong), 0 30px 80px -28px #00000066;
+  --shadow-tooltip: 0 10px 30px -14px #00000066;
+  --shadow-tile: 0 2px 8px -2px #00000066;
   --shadow-pill: inset 0 0 0 1px var(--color-line);
-  --radius-panel: 1.25rem;
-  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --radius-card: 1.125rem;
   --radius-chip: 0.5rem;
   --radius-control: 0.625rem;
-  --radius-popover: 0.75rem;
+  --radius-popover: 0.875rem;
   --control-sm: 28px;
   --control-md: 36px;
   --control-lg: 44px;
@@ -89,7 +89,7 @@
   --glass-control-tint: var(--color-hover);
   --glass-control-rim: inset 0 0 0 1px var(--color-line-strong);
   --glass-sheen: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 38%, #ffffff00 60%);
-  --glass-edge: inset 0 1px 0 0 #ffffff1f, inset 0 -1px 0 0 #00000033;
+  --glass-edge: inset 0 1px 0 0 #ffffff38, inset 0 -1px 0 0 #00000024;
   --generate-sheen: linear-gradient(180deg, #ffffff40 0%, #ffffff14 45%, #ffffff00 70%);
   --generate-glow: 0 8px 24px -10px rgb(168 255 62 / 0.45);
   --accent-glow-strength: 1;
