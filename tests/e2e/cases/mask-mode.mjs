@@ -7,6 +7,7 @@ import {
   setView,
   tileClick,
   waitPicker,
+  clickGenerate,
 } from '../lib/dom.mjs'
 import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
@@ -309,10 +310,10 @@ async function maskDragCase(context) {
     await driver.waitFor(
       `(() => {
         const area = document.querySelector('[data-mask-refs-area]')
-        return area !== null && area.innerText.includes('Image 2')
+        return area !== null && area.querySelector('[data-mask-layer-ref]') !== null
       })()`,
       15_000,
-      'the dropped reference in the references area',
+      'the dropped reference in the layers list',
     )
 
     const filledHeight = await driver.evaluate(
@@ -419,24 +420,30 @@ async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, option
   })
 }
 
-async function removeFirstRef(driver) {
-  await driver.click('[data-mask-ref-row] button[aria-label^="Remove"]')
-  await driver.waitFor(
-    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Remove')`,
-    WAIT_MS,
-    'the remove reference dialog',
-  )
-  await driver.clickText('Remove')
-  await driver.waitFor(
-    `window.__e2e.all('[data-mask-ref-row]').length === 0`,
-    WAIT_MS,
-    'the references row to clear',
-  )
+async function waitForMaskedRegions(server) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api('/api/images?limit=20')
+    const record = (page.items ?? []).find((entry) => {
+      return entry.status === 'completed' && (entry.input?.maskMode?.regions ?? []).length > 0
+    })
+
+    if (record !== undefined) {
+      return record
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500)
+    })
+  }
+
+  throw new Error('No masked run record')
 }
 
 async function refAreasCase(context) {
   const { driver, server } = context
-  const record = await seedImage(server, 'e2e mask ref areas')
+  const record = await seedImage(server, 'e2e mask layer areas')
 
   try {
     await openMaskOnGeneration(context, 'place references on the mask')
@@ -449,15 +456,17 @@ async function refAreasCase(context) {
 
     await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
     await driver.waitFor(
-      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
+      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-layer-ref]').length === 1`,
       15_000,
-      'a centered area for the clicked reference',
+      'a centered layer for the clicked reference',
     )
 
     const clicked = await areaRect(driver)
     const numbers = await driver.evaluate(`(() => {
       return {
-        tile: document.querySelector('[data-mask-ref-area-numbers]')?.innerText ?? '',
+        layers: Array.from(document.querySelectorAll('[data-mask-layer-number]')).map((node) => {
+          return node.innerText.trim()
+        }),
         area: document.querySelector('[data-mask-area-rect] [data-mask-area-number]')?.innerText ?? '',
       }
     })()`)
@@ -466,11 +475,11 @@ async function refAreasCase(context) {
       throw new Error(`The clicked ref area is ${JSON.stringify(clicked)}`)
     }
 
-    if (numbers.tile === '' || numbers.tile.trim() !== numbers.area.trim()) {
-      throw new Error(`The ref tile shows ${JSON.stringify(numbers)}`)
+    if (numbers.layers[numbers.layers.length - 1] !== `Layer ${numbers.area.trim()}`) {
+      throw new Error(`The layer numbers are ${JSON.stringify(numbers)}`)
     }
 
-    await realDragTo(driver, '[data-mask-ref-row]', '[data-mask-image-box]', 0.2, 0.2)
+    await realDragTo(driver, '[data-mask-area-rect]', '[data-mask-image-box]', 0.2, 0.2)
     await driver.waitFor(
       `(() => {
         const node = document.querySelector('[data-mask-area-rect]')
@@ -487,54 +496,46 @@ async function refAreasCase(context) {
       Math.abs(moved.centerX - 0.2 * 100) > 2 ||
       Math.abs(moved.centerY - 0.2 * 100) > 2
     ) {
-      throw new Error(`The row drag moved the area to ${JSON.stringify(moved)}`)
+      throw new Error(`The area drag moved the area to ${JSON.stringify(moved)}`)
     }
-
-    await removeFirstRef(driver)
-
-    await realDragTo(
-      driver,
-      '[data-mask-picker] [data-picker-tile]',
-      '[data-mask-refs-area]',
-      0.5,
-      0.5,
-    )
-    await driver.waitFor(
-      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
-      15_000,
-      'a centered area for the dropped reference',
-    )
-
-    const rowDropped = await areaRect(driver)
-
-    if (rowDropped === null || Math.abs(rowDropped.centerX - 50) > 2) {
-      throw new Error(`The refs row drop placed the area at ${JSON.stringify(rowDropped)}`)
-    }
-
-    await removeFirstRef(driver)
 
     await realDragTo(
       driver,
       '[data-mask-picker] [data-picker-tile]',
       '[data-mask-image-box]',
-      0.5,
-      0.5,
-      { expectGhost: true },
+      0.6,
+      0.6,
     )
     await driver.waitFor(
-      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
+      `window.__e2e.all('[data-mask-area-rect]').length === 2 && window.__e2e.all('[data-mask-layer-ref]').length === 2`,
       15_000,
-      'an area for the image drop',
+      'a second layer on the same reference',
     )
 
-    const imageDropped = await areaRect(driver)
+    await driver.clickText('Apply')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after apply',
+    )
 
-    if (
-      imageDropped === null ||
-      Math.abs(imageDropped.centerX - 50) > 2 ||
-      Math.abs(imageDropped.centerY - 50) > 2
-    ) {
-      throw new Error(`The image drop placed the area at ${JSON.stringify(imageDropped)}`)
+    await clickGenerate(driver)
+
+    const runRecord = await waitForMaskedRegions(server)
+    const counts = new Map()
+
+    for (const region of runRecord.input?.maskMode?.regions ?? []) {
+      for (const refId of region.refIds ?? []) {
+        counts.set(refId, (counts.get(refId) ?? 0) + 1)
+      }
+    }
+
+    const repeated = [...counts.values()].some((count) => {
+      return count >= 2
+    })
+
+    if (!repeated) {
+      throw new Error(`The regions do not reference one ref twice: ${JSON.stringify([...counts])}`)
     }
   } finally {
     await deleteRecord(server, record.id)
@@ -697,11 +698,9 @@ async function maskEngineRow(driver) {
   return driver.evaluate(`(() => {
     const row = document.querySelector('[data-mask-engine-row]')
     if (row === null) return null
-    const group = document.querySelector('[data-mask-bar] [data-mask-group]')
     return {
       disabled: row.getAttribute('aria-disabled'),
-      belowToolbar:
-        group !== null && row.getBoundingClientRect().top >= group.getBoundingClientRect().bottom,
+      inBar: row.closest('[data-mask-bar]') !== null,
       hasSelect: row.querySelector('[data-model-select]') !== null,
     }
   })()`)
@@ -726,13 +725,8 @@ async function maskSessionCase(context) {
     const widthsBefore = await maskBarWidths(driver)
     const engine = await maskEngineRow(driver)
 
-    if (
-      engine === null ||
-      !engine.hasSelect ||
-      engine.disabled !== 'true' ||
-      !engine.belowToolbar
-    ) {
-      throw new Error(`The segment engine row is ${JSON.stringify(engine)}`)
+    if (engine !== null) {
+      throw new Error(`The segment engine row shows before Segment: ${JSON.stringify(engine)}`)
     }
 
     const offSquare = rectsBefore.find((rect) => {
@@ -763,8 +757,12 @@ async function maskSessionCase(context) {
         throw new Error(`The toolbar resized when ${label} was selected: ${JSON.stringify(widths)}`)
       }
 
-      if (current === null || current.disabled !== String(label !== 'Segment')) {
-        throw new Error(`The segment engine row is ${JSON.stringify(current)} with ${label}`)
+      if (label === 'Segment') {
+        if (current === null || !current.hasSelect || !current.inBar) {
+          throw new Error(`The segment engine row is ${JSON.stringify(current)} with ${label}`)
+        }
+      } else if (current !== null) {
+        throw new Error(`The segment engine row shows with ${label}`)
       }
     }
 

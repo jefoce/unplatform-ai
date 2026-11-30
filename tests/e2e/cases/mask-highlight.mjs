@@ -105,13 +105,12 @@ async function maskHighlightCase(context) {
       const options = { bubbles: true, cancelable: true, dataTransfer: transfer }
       window.dispatchEvent(new DragEvent('dragover', options))
       document.querySelector('[data-mask-stage]')?.dispatchEvent(new DragEvent('dragover', options))
-      document.querySelector('[data-mask-refs-area]')?.dispatchEvent(new DragEvent('dragover', options))
     })()`)
 
     await driver.waitFor(
-      `window.__e2e.all('[data-editor-drop-highlight]').length >= 2`,
+      `window.__e2e.all('[data-editor-drop-highlight]').length >= 1`,
       WAIT_MS,
-      'the stage and refs drop highlights',
+      'the stage drop highlight',
     )
     await driver.captureScreenshot('D1-highlight')
 

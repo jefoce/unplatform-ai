@@ -260,9 +260,9 @@ async function maskGuideCase(context) {
     0.7,
   )
   await driver.waitFor(
-    `window.__e2e.exists('[data-mask-refs-area] [data-mask-ref-row]')`,
+    `window.__e2e.exists('[data-mask-refs-area] [data-mask-layer-ref]')`,
     WAIT_MS,
-    'the mask ref row',
+    'the mask layer with its reference',
   )
   await driver.waitFor(
     `(() => {
