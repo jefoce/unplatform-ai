@@ -11,6 +11,13 @@ import { videoItem } from '../src/lib/feed/output-items'
 import { record, releaseAllSlots } from './helpers/history'
 
 vi.mock('../src/lib/api/edits')
+
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('../src/lib/fetcher')
 vi.mock('../src/lib/platform')
 

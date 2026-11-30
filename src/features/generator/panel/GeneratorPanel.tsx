@@ -225,7 +225,7 @@ export function GeneratorPanel() {
       </div>
       <div className="px-2 py-3">
         <GenerateButton
-          demoKind="video"
+          demo={{ kind: 'video' }}
           onGenerate={handleSubmit}
           isGenerating={isGenerating}
           isPriceLoading={isPriceLoading}

@@ -89,7 +89,7 @@ function renderHooks() {
       <SegmentedControl options={WORKSPACE_TAB_OPTIONS} value="video" onChange={handleNoop} />
       <ImageCountStepper count={2} onChange={handleNoop} />
       <GenerateButton
-        demoKind="video"
+        demo={{ kind: 'video' }}
         onGenerate={handleNoop}
         isGenerating={false}
         isPriceLoading={false}
@@ -97,13 +97,13 @@ function renderHooks() {
         price={null}
       />
       <GenerateButton
-        demoKind="image"
+        variant="compact"
+        demo={{ kind: 'image' }}
         onGenerate={handleNoop}
         isGenerating={false}
         isPriceLoading={false}
         disabled={false}
         price={null}
-        variant="compact"
       />
       <MaskToolButtons editor={EDITOR} />
       <MaskEditActions

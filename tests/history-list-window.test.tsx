@@ -7,6 +7,12 @@ import { useSelectionStore } from '@/features/history/selection/selection-store'
 
 import { items, Observer, record } from './helpers/history'
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost: vi.fn(),

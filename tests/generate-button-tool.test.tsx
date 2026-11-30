@@ -18,7 +18,9 @@ describe('tool GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={null}
-        tool={{ label: 'Upscale', activityText: 'Upscale', isRunning: false, cancel: handleNoop }}
+        demo={{
+          tool: { label: 'Upscale', activityText: 'Upscale', isRunning: false, cancel: handleNoop },
+        }}
       />,
     )
 
@@ -41,7 +43,9 @@ describe('tool GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={null}
-        tool={{ label: 'Upscale', activityText: 'Upscaling 40%', isRunning: true, cancel }}
+        demo={{
+          tool: { label: 'Upscale', activityText: 'Upscaling 40%', isRunning: true, cancel },
+        }}
       />,
     )
 

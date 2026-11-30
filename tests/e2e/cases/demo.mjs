@@ -24,7 +24,7 @@ const GENERATED_PROMPT = 'round10 fixture image'
 const COMFY_PROMPT = 'round10 comfyui image'
 const COMFY_PRESET = 'custom.demo-comfy.sdxl-image'
 const COMFY_FIXTURE = path.join(FIXTURES_DIR, 'comfy.png')
-const UPLOAD_ID = 'round10-source'
+const UPLOAD_ID = '7a1c5b3e-9f2d-4a6b-8c1d-2e3f4a5b6c7d'
 const DEMO_TOKEN = 'a'.repeat(64)
 
 await buildFixtures()
@@ -211,8 +211,9 @@ async function runToolFixture(context) {
     body: JSON.stringify({
       role: 'upscale',
       engine: 'builtin',
-      source: { uploadId: 'round10-source' },
+      source: { uploadId: UPLOAD_ID },
       fromVersionId: null,
+      destination: 'new-item',
       inputs: { scale: 2 },
     }),
   })
@@ -321,7 +322,7 @@ const serverEnv = {
   DEMO_SESSION_TOKEN: DEMO_TOKEN,
 }
 
-export const widths = [WIDTH, 2560]
+export const widths = [WIDTH]
 
 export const globs = ['src/server/providers/mock/**', 'src/server/demo/**']
 

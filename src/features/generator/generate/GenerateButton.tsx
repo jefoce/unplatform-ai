@@ -22,9 +22,17 @@ interface ToolGenerateState {
   cancel: () => void
 }
 
+/**
+ * Demo hook kind and the optional tool run state.
+ */
+interface DemoButtonState {
+  kind?: 'video' | 'image'
+  tool?: ToolGenerateState
+}
+
 interface GenerateButtonProps {
   variant?: GenerateButtonVariant
-  demoKind?: 'video' | 'image'
+  demo?: DemoButtonState
   onGenerate: () => void
   isGenerating: boolean
   isPriceLoading: boolean
@@ -35,7 +43,6 @@ interface GenerateButtonProps {
   listPrice?: number | null
   discount?: number
   isApproximate?: boolean
-  tool?: ToolGenerateState
 }
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -199,14 +206,15 @@ function contentOf(params: ContentParams) {
 export function GenerateButton(props: GenerateButtonProps) {
   const {
     variant = 'panel',
+    demo,
     isGenerating,
     isPriceLoading,
     disabled: isDisabled,
     error,
     price,
-    tool,
   } = props
 
+  const tool = demo?.tool
   const isPriceVisible = props.isPriceVisible !== false
   const isTool = !isNil(tool)
   const toolBarPrimary = toolBarPrimaryAttr(isTool)
@@ -234,7 +242,7 @@ export function GenerateButton(props: GenerateButtonProps) {
           type="button"
           onClick={props.onGenerate}
           disabled={isBlocked || isGenerating}
-          data-demo-generate={props.demoKind}
+          data-demo-generate={demo?.kind}
           data-tool-bar-primary={toolBarPrimary}
           aria-busy={busyValue(isWorking)}
           aria-describedby={describedBy(describedIds)}

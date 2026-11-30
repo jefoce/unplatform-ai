@@ -36,7 +36,15 @@ export function VideoToolAction(props: VideoToolActionProps) {
   return (
     <GenerateButton
       variant="panel"
-      demoKind="video"
+      demo={{
+        kind: 'video',
+        tool: {
+          label,
+          activityText: run.text,
+          isRunning: run.isRunning,
+          cancel: run.cancel,
+        },
+      }}
       onGenerate={props.onRun}
       isGenerating={run.isRunning}
       isPriceLoading={false}
@@ -44,12 +52,6 @@ export function VideoToolAction(props: VideoToolActionProps) {
       error={disabledReason}
       price={null}
       isPriceVisible={false}
-      tool={{
-        label,
-        activityText: run.text,
-        isRunning: run.isRunning,
-        cancel: run.cancel,
-      }}
     />
   )
 }

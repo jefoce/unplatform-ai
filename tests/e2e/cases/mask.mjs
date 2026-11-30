@@ -646,6 +646,13 @@ async function maskCase(context) {
     const runStack = await server.api(`/api/edits/${record.id}`)
     const versionsBefore = runStack.versions.length
 
+    // Wait for the masked run tile so the grid stops shifting under the click.
+    await driver.waitFor(
+      `window.__e2e.exists('#history-item-${runRecord.outputs[0].id}')`,
+      WAIT_MS,
+      'the masked run tile',
+    )
+
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
     await openMaskMenu(driver)
 
