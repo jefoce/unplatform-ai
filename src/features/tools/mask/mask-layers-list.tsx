@@ -38,7 +38,7 @@ export function MaskLayersList(props: MaskLayersListProps) {
     <div
       data-mask-layers
       data-mask-refs-area
-      className="flex h-22 min-h-0 flex-col gap-0.5 overflow-y-auto rounded-xl border border-line bg-surface-2 p-0.5"
+      className="flex h-32 min-h-0 flex-col gap-0.5 overflow-y-auto rounded-xl border border-line bg-surface-2 p-0.5"
     >
       {props.areas.map((area, index) => {
         let maskReference: MaskRefItem | null = null
