@@ -3,14 +3,12 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { isNil, keyBy } from 'lodash-es'
 
-import { IMAGE_GRID_GAP } from '@/core/constants'
-import { justifyRows } from '@/core/feed/justify-rows'
 import { type HistoryItem, itemAspect } from '@/lib/feed/output-items'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 
+import { masonryRows } from './feed-layout'
 import { HistoryTile } from './HistoryTile'
-import { zoomToGridColumns } from './view-store'
 
 const NEAR_END_ROWS = 5
 
@@ -32,13 +30,12 @@ export function MasonryGrid(props: MasonryGridProps) {
   const isMeasured = width > 0
 
   const rows = useMemo(() => {
-    return justifyRows({
+    return masonryRows({
       items: items.map((item) => {
         return { id: item.id, aspect: itemAspect(item) }
       }),
       width,
-      cols: zoomToGridColumns(zoom),
-      gap: IMAGE_GRID_GAP,
+      zoom,
     })
   }, [items, width, zoom])
 
@@ -75,6 +72,7 @@ export function MasonryGrid(props: MasonryGridProps) {
       className="relative w-full"
       style={{ height: totalHeight }}
       data-grid-width={width}
+      data-feed-view="masonry"
       data-landmark="feed-grid"
     >
       {visibleRows.map((row) => {

@@ -13,13 +13,12 @@ import { useMediaWidth } from '@/lib/use-media-width'
 import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { CardVignette } from './CardVignette'
+import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
 import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
 import { TILE_RADIUS } from './tile-radius'
 import { listVideoShare, useHistoryViewStore } from './view-store'
-
-const MEDIA_ASPECT = '16 / 9'
 
 interface HistoryRowMediaProps {
   item: VideoGridItem
@@ -96,8 +95,8 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       )}
       style={{
         width: `${videoShare * 100}%`,
-        maxWidth: `calc(100% - ${DETAILS_MIN_WIDTH}px - 0.75rem)`,
-        aspectRatio: MEDIA_ASPECT,
+        maxWidth: `calc(100% - ${String(DETAILS_MIN_WIDTH)}px - ${String(DETAILS_GUTTER)}px)`,
+        aspectRatio: MEDIA_ASPECT_CSS,
       }}
     >
       {item.canSelect && <SelectionCheckbox id={item.id} label={selectionLabel(item)} />}

@@ -86,6 +86,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/panel-tabs.mjs',
   'tests/e2e/cases/picker-tile.mjs',
   'tests/e2e/cases/glass.mjs',
+  'tests/e2e/cases/skeleton.mjs',
 ]
 
 let outbound = 0

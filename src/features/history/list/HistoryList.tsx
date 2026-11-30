@@ -2,39 +2,17 @@
 
 import { useMemo, useRef } from 'react'
 
-import { DETAILS_MIN_WIDTH, ROW_MIN_HEIGHT } from '@/core/constants'
 import type { MasonryRow } from '@/core/feed/masonry-types'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 
+import { listRowHeight, ROW_GAP } from './feed-layout'
 import { HistoryRow } from './HistoryRow'
-import { listVideoShare, useHistoryViewStore } from './view-store'
-
-const MEDIA_ASPECT = 16 / 9
-const ROW_GAP = 24
-const DETAILS_GUTTER = 12
+import { useHistoryViewStore } from './view-store'
 
 interface HistoryListProps {
   items: HistoryItem[]
-}
-
-interface ListRowMetrics {
-  width: number
-  zoom: number
-}
-
-/**
- * Row pitch for the list.
- * Mirrors the media height plus the gap that separates rows.
- */
-function listRowHeight(params: ListRowMetrics): number {
-  const { width, zoom } = params
-  const share = listVideoShare(zoom)
-  const mediaWidth = Math.min(share * width, width - DETAILS_MIN_WIDTH - DETAILS_GUTTER)
-  const mediaHeight = Math.max(mediaWidth, 0) / MEDIA_ASPECT
-
-  return Math.max(mediaHeight, ROW_MIN_HEIGHT) + ROW_GAP
 }
 
 /**
@@ -65,7 +43,12 @@ export function HistoryList(props: HistoryListProps) {
   const { start, end } = useMasonryWindow(rows, containerRef)
 
   return (
-    <div ref={containerRef} className="relative" style={{ height: videos.length * rowHeight }}>
+    <div
+      ref={containerRef}
+      className="relative"
+      style={{ height: videos.length * rowHeight }}
+      data-feed-view="list"
+    >
       {videos.slice(start, end + 1).map((item, offset) => {
         const index = start + offset
 

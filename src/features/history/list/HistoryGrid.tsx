@@ -9,8 +9,8 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 
+import { gridLayout, gridTemplate } from './feed-layout'
 import { HistoryTile } from './HistoryTile'
-import { zoomToGridColumns } from './view-store'
 
 interface HistoryGridProps {
   items: HistoryItem[]
@@ -23,10 +23,9 @@ export function HistoryGrid(props: HistoryGridProps) {
   const { items, zoom } = props
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const columns = zoomToGridColumns(zoom)
   const width = useMediaWidth(containerRef)
   const isMeasured = width > 0
-  const tileWidth = (width - HISTORY_GRID_GAP * (columns - 1)) / columns
+  const { columns, tileWidth } = gridLayout({ width, zoom })
   const step = tileWidth + HISTORY_GRID_GAP
 
   const rows: readonly MasonryRow[] = useMemo(() => {
@@ -51,8 +50,9 @@ export function HistoryGrid(props: HistoryGridProps) {
     <div
       ref={containerRef}
       className="grid p-1"
-      style={{ gap: HISTORY_GRID_GAP, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      style={{ gap: HISTORY_GRID_GAP, gridTemplateColumns: gridTemplate(columns) }}
       data-grid-width={width}
+      data-feed-view="grid"
       data-landmark="feed-grid"
     >
       {topHeight > 0 && <div aria-hidden style={{ gridColumn: '1 / -1', height: topHeight }} />}
