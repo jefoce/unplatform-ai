@@ -36,10 +36,10 @@ import { DetailsActions } from './DetailsActions'
 import { DetailsPrompt } from './DetailsPrompt'
 import { DetailsSettings } from './DetailsSettings'
 import { DetailsSource } from './DetailsSource'
-import { EditStrip } from './EditStrip'
 import { ImageActions } from './ImageActions'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
+import { VersionList } from './VersionList'
 
 const SETTING_CLASSES =
   'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
@@ -122,7 +122,7 @@ function videoBody(params: VideoBodyParams) {
       <DetailsPrompt plain={plain} counts={counts} slots={slots} snapshot={record.inputsSnapshot} />
       <InputThumbs items={thumbItems(record)} />
       <DetailsSettings record={record} />
-      <EditStrip
+      <VersionList
         recordId={record.id}
         recordKind="video"
         hasEdits={!isNil(record.edits)}
@@ -204,7 +204,11 @@ function imageBody(params: ImageBodyParams) {
       />
       <InputThumbs items={imageReferenceThumbItems(item.source)} />
       {imageSettings(item)}
-      <EditStrip recordId={item.recordId} recordKind="image" hasEdits={!isNil(item.source.edits)} />
+      <VersionList
+        recordId={item.recordId}
+        recordKind="image"
+        hasEdits={!isNil(item.source.edits)}
+      />
       <ImageActions item={item} onDeleted={params.onDeleted} />
     </>
   )

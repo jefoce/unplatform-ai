@@ -52,12 +52,12 @@ function toUpscaleRequest(item: ImageGridItem, source: ToolAvailabilityEntry): U
     scale: 4,
     modelId: source.modelId,
     source,
-    fromVersionId: stageVersionIdOf(item),
+    fromVersionId: stageVersionIdOf({ item }),
   }
 }
 
 function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): MattingRunRequest {
-  return { item, source, edge: 'soft', fromVersionId: stageVersionIdOf(item) }
+  return { item, source, edge: 'soft', fromVersionId: stageVersionIdOf({ item }) }
 }
 
 /**

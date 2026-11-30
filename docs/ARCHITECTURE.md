@@ -332,6 +332,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 
 | Constant                          | Value                                                | Meaning                                                                        |
 | --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ACTIVE_GENERATIONS_WRITE_MS`     | 60000                                                | Interval that persists the active generation ids                               |
 | `AUTOPLAY_DELAY_MS`               | 500                                                  | Pause before a viewer autoplays                                                |
 | `BLUR_PREVIEW_MAX_SIDE_PX`        | 1024                                                 | Long side cap for a blur preview render                                        |
 | `BLUR_SATURATION`                 | 1.5                                                  | Saturation applied to the pre-blurred stage backdrop                           |
@@ -361,7 +362,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `ENDPOINT_JOB_FAILURE_THRESHOLD`  | 3                                                    | Consecutive failures before an endpoint with a running job is reported offline |
 | `ENDPOINT_TEST_CACHE_LIMIT`       | 32                                                   | Cached server tests kept in memory, oldest insertion evicted first             |
 | `EXPORT_TOKEN_TTL_MS`             | 600000                                               | Window to use a save-dialog path                                               |
-| `EDIT_TREE_MAX_DEPTH`             | 3                                                    | Version depth at which the edit strip flattens                                 |
 | `ENGINE_START_STDERR_CHARS`       | 65536                                                | Child stderr characters kept when an engine fails to start                     |
 | `ENGINE_START_STDERR_LINES`       | 20                                                   | Child stderr lines kept when an engine fails to start                          |
 | `FALLBACK_P95_MS`                 | 25                                                   | Glass frame-time p95 above which Full drops to Light                           |

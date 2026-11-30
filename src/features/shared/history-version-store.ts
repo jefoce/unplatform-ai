@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
+import { rootVersion } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { type HistoryItem, recordCoverVersion } from '@/lib/feed/output-items'
 
@@ -50,14 +51,42 @@ export function viewedVersionIdOf(recordId: string, viewed: ViewedVersion | null
   return viewed.versionId
 }
 
+interface StageVersionParams {
+  item: HistoryItem
+  viewed?: ViewedVersion | null
+  versions?: readonly EditVersion[]
+}
+
 /**
  * Version a tool runs on: the viewed one when it belongs to the item, else the cover.
+ * With `versions`, a viewed id that is gone falls back to the cover, then the original.
  */
-export function stageVersionIdOf(
-  item: HistoryItem,
-  viewed: ViewedVersion | null = useHistoryVersionStore.getState().viewed,
-): string | null {
-  return viewedVersionIdOf(item.recordId, viewed) ?? recordCoverVersion(item)
+export function stageVersionIdOf(params: StageVersionParams): string | null {
+  const { item, versions } = params
+  const viewed = params.viewed ?? useHistoryVersionStore.getState().viewed
+  const viewedId = viewedVersionIdOf(item.recordId, viewed)
+
+  if (isNil(versions)) {
+    return viewedId ?? recordCoverVersion(item)
+  }
+
+  const hasVersion = (id: string): boolean => {
+    return versions.some((version) => {
+      return version.id === id
+    })
+  }
+
+  if (!isNil(viewedId) && hasVersion(viewedId)) {
+    return viewedId
+  }
+
+  const coverId = recordCoverVersion(item)
+
+  if (!isNil(coverId) && hasVersion(coverId)) {
+    return coverId
+  }
+
+  return rootVersion(versions)?.id ?? null
 }
 
 /**

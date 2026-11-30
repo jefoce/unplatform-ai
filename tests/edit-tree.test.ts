@@ -45,11 +45,11 @@ function stackWith(versions: EditVersion[]): EditStack {
 const root = version({ id: 'v1', parentId: null, createdAt: '2026-01-01', label: 'Original' })
 
 describe('edit version tree', () => {
-  it('pins the original first and numbers the strip in order', () => {
-    const branchA = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
-    const branchB = version({ id: 'v3', parentId: 'v1', createdAt: '2026-01-03' })
+  it('pins the original first and numbers the flat strip in order', () => {
+    const second = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
+    const third = version({ id: 'v3', parentId: 'v2', createdAt: '2026-01-03' })
 
-    const rows = flattenVersionTree([branchB, branchA, root])
+    const rows = flattenVersionTree([third, second, root])
 
     expect(
       rows.map((row) => {
@@ -65,41 +65,30 @@ describe('edit version tree', () => {
 
     expect(
       rows.map((row) => {
-        return row.indent
+        return row.fromNumber
       }),
-    ).toEqual([0, 1, 1])
+    ).toEqual([null, null, null])
   })
 
-  it('flattens depth 3 branches and notes the parent version', () => {
-    const child = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
-    const grandchild = version({ id: 'v3', parentId: 'v2', createdAt: '2026-01-03' })
-    const great = version({ id: 'v4', parentId: 'v3', createdAt: '2026-01-04' })
+  it('notes the parent version only when it is not the row before', () => {
+    const second = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
+    const third = version({ id: 'v3', parentId: 'v2', createdAt: '2026-01-03' })
+    const branch = version({ id: 'v4', parentId: 'v2', createdAt: '2026-01-04' })
+    const fromRoot = version({ id: 'v5', parentId: 'v1', createdAt: '2026-01-05' })
 
-    const rows = flattenVersionTree([root, child, grandchild, great])
+    const rows = flattenVersionTree([root, second, third, branch, fromRoot])
 
     expect(
       rows.map((row) => {
         return row.version.id
       }),
-    ).toEqual(['v1', 'v2', 'v3', 'v4'])
-
-    expect(
-      rows.map((row) => {
-        return row.depth
-      }),
-    ).toEqual([1, 2, 3, 4])
-
-    expect(
-      rows.map((row) => {
-        return row.indent
-      }),
-    ).toEqual([0, 1, 0, 0])
+    ).toEqual(['v1', 'v2', 'v3', 'v4', 'v5'])
 
     expect(
       rows.map((row) => {
         return row.fromNumber
       }),
-    ).toEqual([null, null, 2, 3])
+    ).toEqual([null, null, null, 2, 1])
   })
 
   it('follows a branch parent chain', () => {

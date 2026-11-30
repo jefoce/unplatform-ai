@@ -38,7 +38,7 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
   const { stack } = useEditStack(item.recordId, shouldLoadStack)
 
   // No stack means no version id yet. The run seeds the root from the first output.
-  const versionId = stageVersionIdOf(item, viewed)
+  const versionId = stageVersionIdOf({ item, viewed, versions: stack?.versions })
   const availability = toolAvailabilityOf({ stack, versionId, isVideo: isVideoItem(item) })
 
   const handleTool = (tool: ToolKind) => {

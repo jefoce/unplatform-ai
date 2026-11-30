@@ -17,14 +17,14 @@ import { EditStripPending } from './EditStripPending'
 import { useEditStack } from './use-edit-stack'
 import { useEditStripActions } from './use-edit-strip-actions'
 
-interface EditStripProps {
+interface VersionListProps {
   recordId: string
   recordKind: RecordKind
   hasEdits: boolean
 
   /**
    * List row cap in px.
-   * Omitted in the modal, which caps at three rows.
+   * Omitted in the viewer, which shows the full list.
    */
   maxHeight?: number
 }
@@ -52,9 +52,9 @@ function previewEditVersion(params: PreviewEditVersionParams): void {
 }
 
 /**
- * Version list for one history card, oldest first and indented by branch.
+ * Flat version list for one history card, oldest first.
  */
-export function EditStrip(props: EditStripProps) {
+export function VersionList(props: VersionListProps) {
   const { recordId, recordKind, hasEdits, maxHeight } = props
   const { stack, mutate } = useEditStack(recordId, hasEdits)
 

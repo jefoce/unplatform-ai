@@ -1,14 +1,11 @@
 import { isNil, sortBy } from 'lodash-es'
 
-import { EDIT_TREE_MAX_DEPTH } from '@/core/constants'
 import { formatEditVersionLabel } from '@/core/edits/edit-stack-types'
 import type { EditsSummary, EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
 export interface EditTreeRow {
   version: EditVersion
   number: number
-  depth: number
-  indent: number
   fromNumber: number | null
   label: string
 }
@@ -18,10 +15,6 @@ export interface EditDeleteRules {
   requiresConfirm: boolean
   childCount: number
 }
-
-const ROOT_DEPTH = 1
-const INDENT_DEPTH = 2
-const BRANCH_INDENT = 1
 
 function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
   return sortBy(versions, ['createdAt', 'id'])
@@ -113,75 +106,47 @@ function childVersions(versions: readonly EditVersion[], parentId: string): Edit
 }
 
 /**
- * Strip order: the original first, then branches depth first.
- * Depth 3 and deeper flatten to the root with a `from V<n>` note.
+ * Strip order: the original first, then every version by creation time.
+ * A row shows `from V<n>` only when its parent is not the version before it.
  */
 export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRow[] {
-  const rows: EditTreeRow[] = []
-  const visited = new Set<string>()
+  const sorted = byCreatedAt(versions)
   const root = rootVersion(versions)
+  let ordered = sorted
 
   if (!isNil(root)) {
-    walk({ versions, version: root, depth: ROOT_DEPTH, parentNumber: null, visited, rows })
+    ordered = [
+      root,
+      ...sorted.filter((version) => {
+        return version.id !== root.id
+      }),
+    ]
   }
 
-  const orphans = byCreatedAt(
-    versions.filter((version) => {
-      return !visited.has(version.id)
+  const numberById = new Map(
+    ordered.map((version, index) => {
+      return [version.id, index + 1]
     }),
   )
 
-  for (const version of orphans) {
-    walk({ versions, version, depth: ROOT_DEPTH, parentNumber: null, visited, rows })
-  }
+  return ordered.map((version, index) => {
+    const number = index + 1
+    const previous = ordered[index - 1]
+    let parentNumber: number | null = null
 
-  return rows
-}
+    if (!isNil(version.parentId)) {
+      parentNumber = numberById.get(version.parentId) ?? null
+    }
 
-interface WalkParams {
-  versions: readonly EditVersion[]
-  version: EditVersion
-  depth: number
-  parentNumber: number | null
-  visited: Set<string>
-  rows: EditTreeRow[]
-}
+    const fromNumber = version.parentId === previous?.id ? null : parentNumber
 
-function walk(params: WalkParams): void {
-  const { versions, version, depth, visited, rows } = params
-
-  if (visited.has(version.id)) {
-    return
-  }
-
-  const parentNumber = addRow(params)
-
-  for (const child of childVersions(versions, version.id)) {
-    walk({ versions, version: child, depth: depth + 1, parentNumber, visited, rows })
-  }
-}
-
-function addRow(params: WalkParams): number {
-  const { version, depth, parentNumber, visited, rows } = params
-
-  visited.add(version.id)
-
-  const number = rows.length + 1
-  const isFlat = depth >= EDIT_TREE_MAX_DEPTH
-  const indent = depth === INDENT_DEPTH ? BRANCH_INDENT : 0
-  const rowIndent = isFlat ? 0 : indent
-  const fromNumber = isFlat ? parentNumber : null
-
-  rows.push({
-    version,
-    number,
-    depth,
-    indent: rowIndent,
-    fromNumber,
-    label: formatEditVersionLabel({ number, tool: version.label }),
+    return {
+      version,
+      number,
+      fromNumber,
+      label: formatEditVersionLabel({ number, tool: version.label }),
+    }
   })
-
-  return number
 }
 
 /**

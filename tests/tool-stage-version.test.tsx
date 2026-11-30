@@ -2,6 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useMenuTools } from '@/features/history/actions/use-menu-tools'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
@@ -68,6 +69,21 @@ function upscaleSource(): ToolAvailabilityEntry {
   }
 }
 
+function editVersion(id: string): EditVersion {
+  return {
+    id,
+    parentId: null,
+    toolId: 'upscale',
+    file: `edits/record-1/${id}.png`,
+    width: 64,
+    height: 64,
+    hasAlpha: false,
+    label: 'Original',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
 function view(item: ReturnType<typeof multiOutputItem>): void {
   useHistoryVersionStore.getState().openVersion({
     recordId: item.recordId,
@@ -86,18 +102,34 @@ describe('stage version', () => {
   it('prefers the viewed version over the cover', () => {
     const item = multiOutputItem(0)
 
-    expect(stageVersionIdOf(item)).toBe(COVER_VERSION)
+    expect(stageVersionIdOf({ item })).toBe(COVER_VERSION)
 
     view(item)
 
-    expect(stageVersionIdOf(item)).toBe(VIEWED_VERSION)
+    expect(stageVersionIdOf({ item })).toBe(VIEWED_VERSION)
   })
 
   it('ignores a viewed version from another record', () => {
     const item = multiOutputItem(0)
 
-    expect(stageVersionIdOf(item, { recordId: 'other-record', versionId: VIEWED_VERSION })).toBe(
+    expect(
+      stageVersionIdOf({ item, viewed: { recordId: 'other-record', versionId: VIEWED_VERSION } }),
+    ).toBe(COVER_VERSION)
+  })
+
+  it('falls back to the cover, then the original, when the viewed version is gone', () => {
+    const item = multiOutputItem(0)
+
+    view(item)
+
+    const viewed = useHistoryVersionStore.getState().viewed
+
+    expect(stageVersionIdOf({ item, viewed, versions: [editVersion(COVER_VERSION)] })).toBe(
       COVER_VERSION,
+    )
+
+    expect(stageVersionIdOf({ item, viewed, versions: [editVersion('version-original')] })).toBe(
+      'version-original',
     )
   })
 })
@@ -196,7 +228,7 @@ describe.each([0, 1])('output %i of four menus', (index) => {
       itemId: item.id,
       kind: 'image',
       recordId: item.recordId,
-      versionId: stageVersionIdOf(item),
+      versionId: stageVersionIdOf({ item }),
       tool: 'upscale',
     })
 
@@ -205,7 +237,7 @@ describe.each([0, 1])('output %i of four menus', (index) => {
       scale: 4,
       modelId: 'realesr-x4v3',
       source: upscaleSource(),
-      fromVersionId: stageVersionIdOf(item),
+      fromVersionId: stageVersionIdOf({ item }),
     })
 
     expect(useHistoryVersionStore.getState().viewed?.versionId).toBe(VIEWED_VERSION)

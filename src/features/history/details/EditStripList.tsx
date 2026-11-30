@@ -6,7 +6,6 @@ import type { CSSProperties } from 'react'
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
-import { cn } from '@/lib/cn'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
@@ -28,21 +27,19 @@ interface EditStripListProps {
 
 /**
  * Rows in strip order with their callbacks, then one row per running tool.
+ * The list scrolls once it reaches `maxHeight`, and shows every row without it.
  */
 export function EditStripList(props: EditStripListProps) {
   const { rows, runs, coverId, maxHeight } = props
-  const hasDefaultCap = isNil(maxHeight)
+  const isCompact = !isNil(maxHeight)
   let style: CSSProperties | undefined
 
-  if (!hasDefaultCap) {
+  if (!isNil(maxHeight)) {
     style = { maxHeight }
   }
 
   return (
-    <ul
-      className={cn('flex flex-col gap-0.5 overflow-y-auto', hasDefaultCap && 'max-h-28')}
-      style={style}
-    >
+    <ul className="flex flex-col gap-0.5 overflow-y-auto" style={style}>
       {rows.map((row) => {
         return (
           <EditStripRow
@@ -50,6 +47,7 @@ export function EditStripList(props: EditStripListProps) {
             row={row}
             isCover={row.version.id === coverId}
             isCurrent={row.version.id === props.currentId}
+            isCompact={isCompact}
             onOpen={props.onOpen}
             onPreview={props.onPreview}
             onSetCover={props.onSetCover}

@@ -60,7 +60,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     handleClose()
 
     if (isImageItem(item)) {
-      openMaskEditorForImage(item, stageVersionIdOf(item))
+      openMaskEditorForImage(item, stageVersionIdOf({ item }))
     }
   }
 
@@ -70,7 +70,7 @@ export function useToolMode(params: UseToolModeParams): ToolModeState {
     }
 
     handleClose()
-    openCleanUpEditor(item, stageVersionIdOf(item))
+    openCleanUpEditor(item, stageVersionIdOf({ item }))
   }
 
   const handleSelectTool = (tool: ToolKind) => {

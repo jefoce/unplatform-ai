@@ -32,7 +32,6 @@ export function useToolsPillState(params: UseToolsPillStateParams): ToolsPillSta
     return state.viewed
   })
 
-  const targetVersionId = stageVersionIdOf(item, viewed)
   const toolMode = useToolMode({ item })
 
   const stack = useEditAvailabilityStack({
@@ -40,6 +39,8 @@ export function useToolsPillState(params: UseToolsPillStateParams): ToolsPillSta
     isOpen: toolMode.isOpen,
     hasEdits: item.versionCount > 0,
   })
+
+  const targetVersionId = stageVersionIdOf({ item, viewed, versions: stack?.versions })
 
   const isVideo = isVideoItem(item)
 

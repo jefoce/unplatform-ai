@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { editDeleteRules } from '@/core/edits/version-tree'
+import { editDeleteRules, removeEditVersion } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
+import { isNonEmptyString } from '@/core/guards'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 
 import { deleteVersion, detachVersion, setCover } from '../actions/edit-version-actions'
 
@@ -47,6 +48,15 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
   }
 
   const removeVersion = async (version: EditVersion, hasChildren: boolean) => {
+    const isViewed =
+      viewedVersionIdOf(recordId, useHistoryVersionStore.getState().viewed) === version.id
+
+    let nextCoverId: string | null = null
+
+    if (isViewed && !isNil(stack)) {
+      nextCoverId = removeEditVersion(stack, version.id)?.coverId ?? null
+    }
+
     const didDelete = await deleteVersion({
       recordId,
       versionId: version.id,
@@ -55,6 +65,14 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
     })
 
     if (didDelete) {
+      if (isViewed) {
+        if (isNonEmptyString(nextCoverId)) {
+          useHistoryVersionStore.getState().openVersion({ recordId, versionId: nextCoverId })
+        } else {
+          useHistoryVersionStore.getState().clear()
+        }
+      }
+
       await mutate()
     }
   }
