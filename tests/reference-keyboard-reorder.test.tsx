@@ -41,7 +41,9 @@ afterEach(() => {
 
 describe('reference keyboard reorder', () => {
   it('moves the focused tile with Alt and an arrow and announces the position', () => {
-    const moveBy = vi.fn(() => {return 0})
+    const moveBy = vi.fn(() => {
+      return 0
+    })
 
     const { container } = render(
       <ReferenceReorderContext.Provider value={reorderWith(moveBy)}>
@@ -60,7 +62,9 @@ describe('reference keyboard reorder', () => {
   })
 
   it('ignores an arrow without Alt', () => {
-    const moveBy = vi.fn(() => {return 0})
+    const moveBy = vi.fn(() => {
+      return 0
+    })
 
     const { container } = render(
       <ReferenceReorderContext.Provider value={reorderWith(moveBy)}>
