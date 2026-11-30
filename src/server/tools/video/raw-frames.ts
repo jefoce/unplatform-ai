@@ -5,7 +5,7 @@ import { once } from 'node:events'
 
 import { isNil } from 'lodash-es'
 
-import { assertFfmpeg, trackFfmpeg } from '../../media/ffmpeg'
+import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 
 export interface RawFramesParams {
   sourcePath: string
@@ -23,7 +23,7 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
   const frameBytes = width * height * 3
 
   const child = spawnRawFfmpeg(
-    ['-i', sourcePath, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-vsync', '0', 'pipe:1'],
+    ['-i', sourcePath, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-fps_mode', 'passthrough', 'pipe:1'],
     signal,
   )
 
@@ -71,7 +71,7 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
   const exitCode = await closed
 
   if (!signal.aborted && !isNil(exitCode) && exitCode !== 0) {
-    throw new Error(`ffmpeg decode failed: ${stderr}`)
+    throw new FfmpegError(`ffmpeg decode failed: ${stderr}`)
   }
 }
 
@@ -194,7 +194,7 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
         return
       }
 
-      reject(new Error(`ffmpeg encode failed: ${stderr}`))
+      reject(new FfmpegError(`ffmpeg encode failed: ${stderr}`))
     })
   })
 
@@ -216,7 +216,7 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
           await once(stdin, 'drain')
         }
       } catch (error) {
-        throw new Error(`ffmpeg encode failed: ${stderr}`, { cause: error })
+        throw new FfmpegError(`ffmpeg encode failed: ${stderr}`, { cause: error })
       }
     },
     async close(): Promise<void> {

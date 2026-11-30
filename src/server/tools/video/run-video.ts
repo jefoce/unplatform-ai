@@ -10,6 +10,7 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
+import { FfmpegError } from '../../media/ffmpeg'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { assertVideoToolReady } from '../availability'
@@ -191,6 +192,12 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
   } catch (error) {
     if (error instanceof UpscaleModelMissingError || error instanceof MattingModelMissingError) {
       await failModelMissing(id, error.models)
+    }
+
+    if (error instanceof FfmpegError) {
+      console.error(`[unplatform-ai] video tool ${id} failed`, error.message)
+
+      throw new Error('The video tool failed', { cause: error })
     }
 
     throw error

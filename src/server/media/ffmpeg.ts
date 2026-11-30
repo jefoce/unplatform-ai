@@ -16,6 +16,17 @@ const MAX_BUFFER = 16 * 1024 * 1024
 
 const running = new Set<ChildProcess>()
 
+/**
+ * Raised when ffmpeg exits non-zero.
+ * The message carries the stderr tail.
+ */
+export class FfmpegError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'FfmpegError'
+  }
+}
+
 /** Tracks one streaming child so quit kills it. */
 export function trackFfmpeg(child: ChildProcess): void {
   running.add(child)
@@ -193,7 +204,7 @@ export async function runFfmpeg(params: RunFfmpegParams): Promise<void> {
   })
 
   if (error) {
-    throw new Error(`ffmpeg failed: ${scrubPaths(stderr).slice(-2000)}`)
+    throw new FfmpegError(`ffmpeg failed: ${scrubPaths(stderr).slice(-2000)}`)
   }
 }
 
