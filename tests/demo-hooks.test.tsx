@@ -32,6 +32,10 @@ const EQUAL = 1
 const EDITOR = {
   mode: 'mask',
   tool: 'brush',
+  segmentSources: [],
+  segmentSelectedKey: null,
+  onSelectSegmentModel: vi.fn(),
+  onSegmentDownload: vi.fn(),
   onToolChange: vi.fn(),
 } as unknown as MaskEditorState
 
