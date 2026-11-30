@@ -205,3 +205,16 @@ describe('mask renderer', () => {
     getContext.mockRestore()
   })
 })
+
+describe('mask segment control', () => {
+  it('shows the segment model select only while Segment is active', () => {
+    openEditor('version-one')
+    render(<MaskEditMode />)
+
+    expect(document.querySelector('[data-mask-engine-row]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Segment/ }))
+
+    expect(document.querySelector('[data-mask-engine-row]')).not.toBeNull()
+  })
+})

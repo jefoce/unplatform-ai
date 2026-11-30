@@ -1,6 +1,6 @@
 'use client'
 
-import { type PointerEvent, type RefObject, useRef } from 'react'
+import { type PointerEvent, type RefObject, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
@@ -12,6 +12,7 @@ interface RectDragState {
   startX: number
   startY: number
   rect: MaskAreaRect
+  nextRect: MaskAreaRect | null
 }
 
 interface ResizedRectParams {
@@ -30,6 +31,7 @@ interface UseAreaRectDragParams {
 }
 
 export interface AreaRectDragHandlers {
+  liveRect: MaskAreaRect | null
   onPointerDown: (event: PointerEvent<HTMLElement>) => void
   onPointerMove: (event: PointerEvent<HTMLDivElement>) => void
   onPointerUp: (event: PointerEvent<HTMLDivElement>) => void
@@ -73,9 +75,12 @@ function resizedRect(params: ResizedRectParams): MaskAreaRect {
 
 /**
  * Drag body and resize handles for a rect area, in image fractions.
+ * The box follows the pointer and the area mask commits once on release,
+ * so a pointermove never rasterizes the full canvas.
  */
 export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHandlers {
   const dragRef = useRef<RectDragState | null>(null)
+  const [liveRect, setLiveRect] = useState<MaskAreaRect | null>(null)
   const { areaId, rect, layerRef } = params
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -89,7 +94,7 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
 
     const handle = event.currentTarget.dataset.handle ?? 'body'
 
-    dragRef.current = { handle, startX: event.clientX, startY: event.clientY, rect }
+    dragRef.current = { handle, startX: event.clientX, startY: event.clientY, rect, nextRect: null }
   }
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -103,30 +108,37 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
     const dx = (event.clientX - drag.startX) / bounds.width
     const dy = (event.clientY - drag.startY) / bounds.height
 
-    if (drag.handle === 'body') {
-      params.onUpdateRect(
-        areaId,
-        clampRect({
-          x: drag.rect.x + dx,
-          y: drag.rect.y + dy,
-          w: drag.rect.w,
-          h: drag.rect.h,
-        }),
-      )
+    let next: MaskAreaRect
 
-      return
+    if (drag.handle === 'body') {
+      next = clampRect({
+        x: drag.rect.x + dx,
+        y: drag.rect.y + dy,
+        w: drag.rect.w,
+        h: drag.rect.h,
+      })
+    } else {
+      next = resizedRect({ start: drag.rect, handle: drag.handle, dx, dy })
     }
 
-    params.onUpdateRect(areaId, resizedRect({ start: drag.rect, handle: drag.handle, dx, dy }))
+    drag.nextRect = next
+    setLiveRect(next)
   }
 
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+
     dragRef.current = null
+    setLiveRect(null)
 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
+
+    if (!isNil(drag?.nextRect)) {
+      params.onUpdateRect(areaId, drag.nextRect)
+    }
   }
 
-  return { onPointerDown, onPointerMove, onPointerUp }
+  return { liveRect, onPointerDown, onPointerMove, onPointerUp }
 }

@@ -63,7 +63,7 @@ export function MaskAreaRectView(props: RectViewProps) {
     setIsOpen(true)
   }
 
-  const rect = area.rect ?? EMPTY_RECT
+  const rect = drag.liveRect ?? area.rect ?? EMPTY_RECT
 
   return (
     <div

@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 
 import { MaskAreaBrush } from './mask-area-brush'
 import { maskCentroid, type MaskPoint } from './mask-area-geometry'
@@ -15,7 +16,6 @@ interface MaskAreaLayerProps {
   activeId: string | null
   width: number
   height: number
-  refs: MaskRefView[]
   onSelect: (id: string) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
@@ -127,15 +127,25 @@ function buildViews(params: BuildViewsParams): AreaViewModel {
  * Overlay of numbered rect and brush areas above the mask canvas.
  */
 export function MaskAreaLayer(props: MaskAreaLayerProps) {
+  const items = useMaskRefsStore((state) => {
+    return state.items
+  })
+
+  const refs = useMemo<MaskRefView[]>(() => {
+    return items.map((item) => {
+      return { id: item.id, label: item.label, src: item.src }
+    })
+  }, [items])
+
   const views = useMemo(() => {
     return buildViews({
       areas: props.areas,
-      refs: props.refs,
+      refs,
       activeId: props.activeId,
       width: props.width,
       height: props.height,
     })
-  }, [props.areas, props.refs, props.activeId, props.width, props.height])
+  }, [props.areas, refs, props.activeId, props.width, props.height])
 
   return (
     <div data-mask-area-layer className="pointer-events-none absolute inset-0 z-10">

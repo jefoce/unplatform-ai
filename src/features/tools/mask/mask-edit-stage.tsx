@@ -81,7 +81,6 @@ export function MaskEditStage(props: MaskEditStageProps) {
               width={editor.width}
               height={editor.height}
               activeId={editor.activeAreaId}
-              refs={editor.refs}
               onSelect={editor.onSelectArea}
               onUpdateRect={editor.onUpdateRect}
               onDelete={editor.onDeleteArea}

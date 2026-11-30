@@ -31,6 +31,7 @@ export function MaskToolbar(props: MaskToolbarProps) {
         <div data-mask-group className={cn(MASK_GROUP_CLASSES, 'gap-2')}>
           <MaskToolButtons editor={editor} />
         </div>
+        {isMaskMode && editor.tool === 'segment' && <MaskEngineRow editor={editor} />}
         <div data-mask-group className={cn(MASK_GROUP_CLASSES, 'gap-3 px-2')}>
           <MaskBrushControls editor={editor} />
         </div>
@@ -86,7 +87,6 @@ export function MaskToolbar(props: MaskToolbarProps) {
           <MaskHistoryButtons editor={editor} />
         </div>
       </div>
-      {isMaskMode && <MaskEngineRow editor={editor} />}
     </div>
   )
 }
