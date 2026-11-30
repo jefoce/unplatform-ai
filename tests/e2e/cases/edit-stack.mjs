@@ -384,7 +384,7 @@ async function editStack(context) {
     await driver.clickLabel('Close')
     await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
 
-    if (process.env.E2E_BLUR_SHOT === '1') {
+    if (process.env.E2E_MASK_SHOT === '1') {
       await captureBlurFocusBand(context, tile)
     }
 

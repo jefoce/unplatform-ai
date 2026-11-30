@@ -884,6 +884,22 @@ async function maskSessionCase(context) {
     if (process.env.E2E_MASK_SHOT === '1') {
       const file = await driver.captureScreenshot('mask-engine-row')
       console.log(`# screenshot ${file}`)
+
+      await driver.evaluate(`(() => {
+        const button = [...document.querySelectorAll('[data-mask-bar] button')].find((node) => {
+          return (node.getAttribute('aria-label') ?? '').startsWith('Segment tier')
+        })
+        if (button === undefined) return false
+        button.click()
+        return true
+      })()`)
+      await driver.waitFor(
+        `window.__e2e.exists('[role="radiogroup"][aria-label="Segment tier"]')`,
+        WAIT_MS,
+        'the segment tier menu',
+      )
+      const tier = await driver.captureScreenshot('mask-segment-tier')
+      console.log(`# screenshot ${tier}`)
     }
 
     await closeMaskEditor(driver)
