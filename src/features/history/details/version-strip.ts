@@ -6,7 +6,7 @@ export const VERSION_STRIP_ROWS = 2
 /**
  * One compact version row plus the gap below it, in px.
  */
-export const VERSION_STRIP_ROW_HEIGHT = 38
+const VERSION_STRIP_ROW_HEIGHT = 38
 
 /**
  * Height of the capped strip, two rows and their gap.
