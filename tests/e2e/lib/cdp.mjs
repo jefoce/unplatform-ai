@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
+import { resolveChrome } from './find-chrome.mjs'
 
 const POLL_MS = 100
 const IDLE_QUIET_MS = 500
@@ -63,26 +64,19 @@ export async function clearStaleChromeProfiles() {
   }
 }
 
-/** Resolves the browser binary from `CHROME_PATH`. CI exports it before the run. */
+/**
+ * Resolves the browser binary from `CHROME_PATH` or the standard platform paths.
+ */
 export async function findChrome() {
-  const explicit = process.env.CHROME_PATH?.trim()
-
-  if (explicit === undefined || explicit === '') {
-    throw new Error('Set CHROME_PATH to a Chrome or Chromium binary.')
-  }
-
-  const exists = await fs
-    .stat(explicit)
-    .then(() => true)
-    .catch(() => false)
-
-  if (!exists) {
-    throw new Error(
-      `No Chrome binary at ${explicit}. Set CHROME_PATH to a Chrome or Chromium binary.`,
-    )
-  }
-
-  return explicit
+  return resolveChrome({
+    explicit: process.env.CHROME_PATH,
+    isFile: (file) => {
+      return fs
+        .stat(file)
+        .then(() => true)
+        .catch(() => false)
+    },
+  })
 }
 
 async function readJson(url) {
