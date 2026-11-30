@@ -10,7 +10,8 @@ import type { MasonryItem, MasonryRow } from '@/core/feed/masonry-types'
 
 import { listVideoShare, zoomToGridColumns } from './view-store'
 
-export const MEDIA_ASPECT = 16 / 9
+const MEDIA_ASPECT = 16 / 9
+
 export const MEDIA_ASPECT_CSS = '16 / 9'
 export const ROW_GAP = 24
 export const DETAILS_GUTTER = 12
