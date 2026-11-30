@@ -32,7 +32,7 @@ import {
   syncWaiting,
 } from './tool-waiting'
 
-function e2eHoldMs(): number {
+export function e2eHoldMs(): number {
   if (process.env.E2E !== '1') {
     return 0
   }

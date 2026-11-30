@@ -9,7 +9,13 @@ export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
 /**
  * Env names that must never reach a release build.
  */
-const BLOCKED_ENV_NAMES = ['NEXT_PUBLIC_E2E_FAST', 'NEXT_PUBLIC_E2E_BUILD', 'E2E', 'E2E_FAST']
+const BLOCKED_ENV_NAMES = [
+  'NEXT_PUBLIC_E2E_FAST',
+  'NEXT_PUBLIC_E2E_BUILD',
+  'E2E',
+  'E2E_FAST',
+  'E2E_TOOL_RUN_HOLD_MS',
+]
 
 /**
  * Fails when an e2e flag or a mock provider is set for a release build.

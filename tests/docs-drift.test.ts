@@ -64,6 +64,7 @@ const INTERNAL = new Set([
   'E2E_RESET_TIMING',
   'E2E_SKIP_BUILD',
   'E2E_TMPDIR',
+  'E2E_TOOL_RUN_HOLD_MS',
   'PATH',
   'TMPDIR',
 ])

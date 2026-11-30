@@ -30,6 +30,12 @@ describe('e2e release guard', () => {
     }
   })
 
+  it('refuses the tool run hold env', () => {
+    expect(() => {
+      assertNoE2eEnv({ E2E_TOOL_RUN_HOLD_MS: '7000' })
+    }).toThrow('E2E_TOOL_RUN_HOLD_MS')
+  })
+
   it('fails on any mock provider', () => {
     expect(() => {
       assertNoE2eEnv({ OPENROUTER_MOCK: '1' })
