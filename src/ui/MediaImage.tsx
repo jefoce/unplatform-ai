@@ -1,7 +1,7 @@
 'use client'
 
 import { type CSSProperties, type SyntheticEvent, useLayoutEffect, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 
@@ -43,6 +43,10 @@ export function MediaImage(props: MediaImageProps) {
 
     handleLoad()
   }, [handleLoad, imageSrc, isLoaded])
+
+  if (isEmpty(src)) {
+    return <MediaPlaceholder kind="image" isFailed={false} />
+  }
 
   if (isFailed) {
     return <MediaPlaceholder kind="image" isFailed />

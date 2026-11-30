@@ -18,7 +18,7 @@ interface HistoryCompare {
  * Compare state for one image item, disabled while the stack is missing.
  */
 export function useHistoryCompare(item: HistoryItem): HistoryCompare {
-  const { stack } = useEditStack(item.recordId)
+  const { stack } = useEditStack(item.recordId, item.versionCount > 0)
   const canCompare = item.status === 'completed' && item.recordKind === 'image' && !isNil(stack)
   const mode = useHoldCompare(canCompare)
 

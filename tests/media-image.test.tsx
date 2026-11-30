@@ -48,4 +48,11 @@ describe('MediaImage', () => {
     expect(container.querySelector('[data-media-placeholder="image"]')).toBeNull()
     expect(imageOf(container).style.opacity).toBe('')
   })
+
+  it('renders no image while the source is still empty', () => {
+    const { container } = render(<MediaImage src="" alt="full" fit="contain" />)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-media-placeholder="image"]')).not.toBeNull()
+  })
 })

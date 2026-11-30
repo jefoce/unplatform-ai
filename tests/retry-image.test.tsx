@@ -33,6 +33,22 @@ describe('RetryImage', () => {
     expect(imageOf(container).style.opacity).toBe('0')
   })
 
+  it('renders no image while the source is still empty', () => {
+    const { container } = render(<RetryImage src="" alt="" />)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-media-placeholder="image"]')).not.toBeNull()
+  })
+
+  it('renders the provided placeholder while the source is still empty', () => {
+    const { container } = render(
+      <RetryImage src="" alt="" placeholder={<span data-testid="placeholder" />} />,
+    )
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-testid="placeholder"]')).not.toBeNull()
+  })
+
   it('keeps the checker visible behind the cover of an alpha image', () => {
     const { container } = render(<RetryImage src="/alpha.png" alt="" hasCheckerBackdrop />)
     const cover = container.querySelector('[data-media-placeholder="image"]')

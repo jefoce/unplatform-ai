@@ -48,7 +48,7 @@ function versionBackdrop(
 export function HistoryModalMedia(props: HistoryModalMediaProps) {
   const { item, backdrop } = props
   const compare = useHistoryCompare(item)
-  const { stack } = useEditStack(item.recordId)
+  const { stack } = useEditStack(item.recordId, item.versionCount > 0)
 
   const viewed = useHistoryVersionStore((state) => {
     return state.viewed

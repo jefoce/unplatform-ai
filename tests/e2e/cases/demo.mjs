@@ -269,9 +269,58 @@ function recordIds(driver) {
   )
 }
 
+/**
+ * Collects browser console errors and HTTP 404 responses for one demo flow.
+ * The CSP eval log comes from this driver's own CDP evaluate, not the app.
+ */
+function captureProblems(driver) {
+  const consoleErrors = []
+  const notFound = []
+
+  const offConsole = driver.on('Runtime.consoleAPICalled', (params) => {
+    if (params.type !== 'error') {
+      return
+    }
+
+    const text = (params.args ?? [])
+      .map((arg) => {
+        return arg.value ?? arg.description ?? ''
+      })
+      .join(' ')
+
+    if (text.includes('[unplatform-ai] CSP violation') && text.includes('eval')) {
+      return
+    }
+
+    consoleErrors.push(text)
+  })
+
+  const offException = driver.on('Runtime.exceptionThrown', (params) => {
+    const details = params.exceptionDetails ?? {}
+    const text = details.exception?.description ?? details.text ?? 'Uncaught exception'
+
+    consoleErrors.push(text)
+  })
+
+  const offResponse = driver.on('Network.responseReceived', (params) => {
+    if (params.response?.status === 404) {
+      notFound.push(params.response.url)
+    }
+  })
+
+  return () => {
+    offConsole()
+    offException()
+    offResponse()
+
+    return { consoleErrors, notFound }
+  }
+}
+
 async function runComfyRow(context) {
   const { driver, server, width } = context
   const root = rootFor(width)
+  const stopCapture = captureProblems(driver)
 
   await openApp(context)
   await gotoTab(driver, 'Image')
@@ -340,6 +389,16 @@ async function runComfyRow(context) {
 
   expectHash(actual, expected, 'ComfyUI image')
   await expectNoKeychain(server)
+
+  const { consoleErrors, notFound } = stopCapture()
+
+  if (notFound.length > 0) {
+    throw new Error(`Demo flow hit ${String(notFound.length)} 404s:\n${notFound.join('\n')}`)
+  }
+
+  if (consoleErrors.length > 0) {
+    throw new Error(`Demo flow logged console errors:\n${consoleErrors.join('\n')}`)
+  }
 }
 
 function serverEnv(width) {

@@ -1,7 +1,7 @@
 'use client'
 
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { MediaKind } from '@/core/media/media-types'
 import { cn } from '@/lib/cn'
@@ -43,6 +43,8 @@ export function RetryImage(props: RetryImageProps) {
   const { imageSrc, isLoaded, isFailed, handleLoad, handleError } = useImageSource(src)
   const imageRef = useRef<HTMLImageElement>(null)
 
+  const isSrcEmpty = isEmpty(src)
+
   useLayoutEffect(() => {
     const image = imageRef.current
 
@@ -52,6 +54,14 @@ export function RetryImage(props: RetryImageProps) {
 
     handleLoad()
   }, [handleLoad, imageSrc, isLoaded])
+
+  if (isSrcEmpty) {
+    if (!isNil(placeholder)) {
+      return placeholder
+    }
+
+    return <MediaPlaceholder kind={kind} isFailed={false} hasCheckerBackdrop={hasCheckerBackdrop} />
+  }
 
   if (isFailed) {
     if (!isNil(placeholder)) {
