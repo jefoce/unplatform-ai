@@ -101,24 +101,134 @@ async function promptBar(context) {
   )
 }
 
-const HISTORY_TOOLBAR = `(() => {
-  const toolbars = [...document.querySelectorAll('div.h-14')]
-  return toolbars.find((node) => node.querySelector('[role="tablist"]') !== null) ?? null
+const READ_HISTORY_CONTROLS = `(() => {
+  const clusters = [...document.querySelectorAll('[data-history-controls]')]
+  const cluster = clusters.find((node) => node.getBoundingClientRect().width > 0)
+  if (cluster === undefined) return null
+  const toolbar = cluster.closest('div.h-14') ?? cluster.parentElement
+  const history = toolbar === null ? null : toolbar.querySelector(':scope > span')
+  const zoom = [...cluster.children].find((node) => {
+    return node.querySelector('[aria-label="Zoom"]') !== null
+  })
+  const view = cluster.querySelector('[role="tablist"]')
+  const jobs = cluster.querySelector('[data-jobs-trigger]')
+  const filter = [...cluster.querySelectorAll('button')].find((node) => {
+    return node.innerText.trim().startsWith('Filter')
+  })
+  const probe = document.createElement('div')
+  probe.style.position = 'fixed'
+  probe.style.visibility = 'hidden'
+  probe.style.borderTopLeftRadius = 'var(--radius-control)'
+  document.documentElement.appendChild(probe)
+  const tokenRadius = getComputedStyle(probe).borderTopLeftRadius
+  probe.remove()
+  const tokenHeight = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--control-md'),
+  )
+  const read = (node) => {
+    const rect = node.getBoundingClientRect()
+    return {
+      height: Math.round(rect.height * 100) / 100,
+      top: Math.round(rect.top * 100) / 100,
+      radius: getComputedStyle(node).borderTopLeftRadius,
+    }
+  }
+  const items = []
+  for (const [key, node] of Object.entries({ history, zoom, view, jobs, filter })) {
+    if (node !== null && node !== undefined) items.push({ key, ...read(node) })
+  }
+  return { tokenHeight, tokenRadius, items }
 })()`
+
+function assertHistoryControls(name, reading, expectedKeys) {
+  if (reading === null) {
+    throw new Error(`History controls missing: ${name}`)
+  }
+
+  const found = new Map(
+    reading.items.map((item) => {
+      return [item.key, item]
+    }),
+  )
+
+  for (const key of expectedKeys) {
+    if (!found.has(key)) {
+      throw new Error(`${name} misses the ${key} control`)
+    }
+  }
+
+  const items = expectedKeys.map((key) => found.get(key))
+  const heights = items.map((item) => item.height)
+  const tops = items.map((item) => item.top)
+  const radii = items.map((item) => item.radius)
+  const heightSpread = Math.max(...heights) - Math.min(...heights)
+  const topSpread = Math.max(...tops) - Math.min(...tops)
+
+  if (heightSpread > TOLERANCE) {
+    throw new Error(`${name} heights differ by ${String(heightSpread)}px: ${JSON.stringify(items)}`)
+  }
+
+  if (topSpread > TOLERANCE) {
+    throw new Error(`${name} tops differ by ${String(topSpread)}px: ${JSON.stringify(items)}`)
+  }
+
+  for (const item of items) {
+    if (Math.abs(item.height - reading.tokenHeight) > TOLERANCE) {
+      throw new Error(
+        `${name} ${item.key} is ${String(item.height)}px, token is ${String(reading.tokenHeight)}px`,
+      )
+    }
+  }
+
+  if (new Set(radii).size !== 1) {
+    throw new Error(`${name} radii differ: ${JSON.stringify(items)}`)
+  }
+
+  if (radii[0] !== reading.tokenRadius) {
+    throw new Error(`${name} radius is ${radii[0]}, token is ${reading.tokenRadius}`)
+  }
+
+  return { name, tokenHeight: reading.tokenHeight, heights, tops }
+}
 
 async function historyToolbar(context) {
   const { driver, width } = context
 
   await openApp(context)
+
   await gotoTab(driver, 'Video')
   await driver.waitFor(
     `window.__e2e.exists('div.h-14 [role="tablist"]')`,
     15_000,
     'the history toolbar',
   )
+  const video = await driver.evaluate(READ_HISTORY_CONTROLS)
+  console.log(
+    `# history-toolbar-video ${JSON.stringify(
+      assertHistoryControls('history-toolbar-video', video, [
+        'history',
+        'zoom',
+        'view',
+        'jobs',
+        'filter',
+      ]),
+    )}`,
+  )
+  await driver.captureScreenshot(`b5-toolbar-video-${String(width)}`)
 
-  report('history-toolbar', await driver.evaluate(readSurface(HISTORY_TOOLBAR)))
-  await driver.captureScreenshot(`b5-toolbar-${String(width)}`)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('main[data-landmark="studio-main"]:not([hidden]) [data-history-controls]')`,
+    15_000,
+    'the image toolbar',
+  )
+  const image = await driver.evaluate(READ_HISTORY_CONTROLS)
+  console.log(
+    `# history-toolbar-image ${JSON.stringify(
+      assertHistoryControls('history-toolbar-image', image, ['zoom', 'view', 'jobs', 'filter']),
+    )}`,
+  )
+  await driver.captureScreenshot(`b5-toolbar-image-${String(width)}`)
 }
 
 const HEADER_ACTIONS = `(() => {

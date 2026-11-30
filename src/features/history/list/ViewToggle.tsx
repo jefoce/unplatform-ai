@@ -2,6 +2,7 @@
 
 import { Columns3, Grid2x2, List } from 'lucide-react'
 
+import { CONTROL_HEIGHT_CLASSES } from '@/ui/control-size'
 import type { SegmentedOption } from '@/ui/segmented-control'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 
@@ -35,7 +36,7 @@ export function ViewToggle(props: ViewToggleProps) {
       options={options}
       value={view}
       onChange={props.onViewChange}
-      className="shrink-0"
+      className={`shrink-0 p-0 ${CONTROL_HEIGHT_CLASSES.md}`}
     />
   )
 }

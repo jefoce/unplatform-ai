@@ -36,7 +36,7 @@ export function HistoryToolbar() {
   return (
     <div className="flex h-14 items-center justify-between gap-3 px-4">
       <span
-        className={`inline-flex items-center gap-1 rounded-lg glass px-2 py-1 text-xs/4 font-medium text-fg shadow-toolbar ${CONTROL_HEIGHT_CLASSES.md}`}
+        className={`inline-flex items-center gap-1 rounded-control glass px-2 py-1 text-xs/4 font-medium text-fg shadow-toolbar ${CONTROL_HEIGHT_CLASSES.md}`}
       >
         <Folder size={16} className="text-fg-2" aria-hidden />
         History
