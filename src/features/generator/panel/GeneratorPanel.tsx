@@ -185,7 +185,7 @@ export function GeneratorPanel() {
           />
           <VideoToolSettings toolKind={toolKind} />
         </div>
-        <div className="px-2 py-3">
+        <div className="px-2 py-3" data-generate-footer="">
           <VideoToolAction
             toolKind={toolKind}
             recordId={videoTool.recordId}
@@ -223,7 +223,7 @@ export function GeneratorPanel() {
         <ModelPicker onSelectTool={enterVideoTool} />
         <SettingsRow />
       </div>
-      <div className="px-2 py-3">
+      <div className="px-2 py-3" data-generate-footer="">
         <GenerateButton
           demo={{ kind: 'video' }}
           onGenerate={handleSubmit}

@@ -607,7 +607,7 @@ async function videoToolBar(context) {
   )
   const normalFooter = await driver.evaluate(
     readBox(
-      `document.querySelector('main[data-landmark="studio-main"]:not([hidden]) aside [data-landmark="generate-action"]').parentElement`,
+      `document.querySelector('main[data-landmark="studio-main"]:not([hidden]) aside [data-landmark="generate-action"]').closest('[data-generate-footer]')`,
     ),
   )
 
@@ -625,7 +625,7 @@ async function videoToolBar(context) {
   )
   const toolFooter = await driver.evaluate(
     readBox(
-      `document.querySelector('[data-video-tool-mode] [data-landmark="generate-action"]').parentElement`,
+      `document.querySelector('[data-video-tool-mode] [data-landmark="generate-action"]').closest('[data-generate-footer]')`,
     ),
   )
 

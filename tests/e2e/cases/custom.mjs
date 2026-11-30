@@ -443,11 +443,14 @@ async function customPickerRows(context) {
     const title = row.querySelector('span.truncate')
     const dialog = document.querySelector('[role="dialog"]')
     if (!(badge instanceof HTMLElement) || !(title instanceof HTMLElement)) return null
+    const rowBox = row.getBoundingClientRect()
     const badgeBox = badge.getBoundingClientRect()
     const titleBox = title.getBoundingClientRect()
     return {
       badgeCenter: badgeBox.top + badgeBox.height / 2,
-      titleCenter: titleBox.top + titleBox.height / 2,
+      rowCenter: rowBox.top + rowBox.height / 2,
+      badgeLeft: badgeBox.left,
+      titleLeft: titleBox.left,
       hasZeroDuration: dialog instanceof HTMLElement && dialog.innerText.includes('0-0'),
     }
   })()`)
@@ -456,11 +459,17 @@ async function customPickerRows(context) {
     throw new Error('No badge and title in the CU2 row')
   }
 
-  const centerGap = Math.abs(alignment.badgeCenter - alignment.titleCenter)
+  const centerGap = Math.abs(alignment.badgeCenter - alignment.rowCenter)
 
   if (centerGap > 1) {
     throw new Error(
-      `Badge center ${String(alignment.badgeCenter)} is ${String(centerGap)} px from the title center ${String(alignment.titleCenter)}`,
+      `Badge center ${String(alignment.badgeCenter)} is ${String(centerGap)} px from the row center ${String(alignment.rowCenter)}`,
+    )
+  }
+
+  if (alignment.badgeLeft >= alignment.titleLeft) {
+    throw new Error(
+      `Badge left ${String(alignment.badgeLeft)} is not before the title left ${String(alignment.titleLeft)}`,
     )
   }
 
@@ -469,7 +478,7 @@ async function customPickerRows(context) {
   }
 
   console.log(
-    `[${suffix}] badge y ${String(alignment.badgeCenter)} title y ${String(alignment.titleCenter)} 0-0 ${String(alignment.hasZeroDuration)}`,
+    `[${suffix}] badge y ${String(alignment.badgeCenter)} row y ${String(alignment.rowCenter)} 0-0 ${String(alignment.hasZeroDuration)}`,
   )
 
   await shoot(driver, `custom-picker-badge-${suffix}`)
