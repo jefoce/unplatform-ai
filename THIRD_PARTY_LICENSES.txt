@@ -31,10 +31,6 @@ Package                                   | Version          | Text
 @aws-sdk/types                            | 3.974.6          |   12
 @aws-sdk/xml-builder                      | 3.972.41         |   12
 @aws/lambda-invoke-store                  | 0.3.0            |    9
-@dnd-kit/accessibility                    | 3.1.1            |    4
-@dnd-kit/core                             | 6.3.1            |    4
-@dnd-kit/sortable                         | 10.0.0           |    4
-@dnd-kit/utilities                        | 3.2.2            |    4
 @floating-ui/core                         | 1.8.0            |    4
 @floating-ui/dom                          | 1.8.0            |    4
 @floating-ui/react                        | 0.27.20          |    4
@@ -910,14 +906,6 @@ authorization of the copyright holder.
 ================================================================================
 
 Packages:
-  @dnd-kit/accessibility 3.1.1
-    Copyright (c) 2021, Claudéric Demers
-  @dnd-kit/core 6.3.1
-    Copyright (c) 2021, Claudéric Demers
-  @dnd-kit/sortable 10.0.0
-    Copyright (c) 2021, Claudéric Demers
-  @dnd-kit/utilities 3.2.2
-    Copyright (c) 2021, Claudéric Demers
   @floating-ui/core 1.8.0
     Copyright (c) 2021-present Floating UI contributors
   @floating-ui/dom 1.8.0

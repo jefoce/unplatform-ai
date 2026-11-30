@@ -196,10 +196,6 @@ The full text of every npm production package and every shipped Rust crate is in
 
 ### MIT
 
-- @dnd-kit/accessibility 3.1.1
-- @dnd-kit/core 6.3.1
-- @dnd-kit/sortable 10.0.0
-- @dnd-kit/utilities 3.2.2
 - @floating-ui/core 1.8.0
 - @floating-ui/dom 1.8.0
 - @floating-ui/react 0.27.20
