@@ -12,6 +12,7 @@ import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
 import { useMaskApply } from './use-mask-apply'
 import { useMaskAreas } from './use-mask-areas'
 import { useMaskCancelGuard } from './use-mask-cancel-guard'
+import { restoreMaskEditorRefs } from './use-mask-editor-refs'
 import { useMaskEditorSettings } from './use-mask-editor-settings'
 import { useMaskExport } from './use-mask-export'
 import { useMaskHistory } from './use-mask-history'
@@ -155,6 +156,9 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     areas,
     activeMask: history.mask,
     onClose: closeMaskEditor,
+    onRestoreRefs: () => {
+      restoreMaskEditorRefs(request)
+    },
   })
 
   useMaskKeys({

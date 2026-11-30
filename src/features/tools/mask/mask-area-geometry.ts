@@ -52,6 +52,48 @@ export function rectMask(params: RectMaskParams): Uint8Array {
   return mask
 }
 
+export interface TransformMaskRectParams {
+  mask: Uint8Array
+  width: number
+  height: number
+  from: MaskAreaRect
+  to: MaskAreaRect
+}
+
+/**
+ * Moves mask content with a ref box, so a resize keeps the painted strokes.
+ */
+export function transformMaskRect(params: TransformMaskRectParams): Uint8Array {
+  const { mask, width, height, from, to } = params
+  const out = new Uint8Array(width * height)
+  const x0 = Math.max(0, Math.floor(to.x * width))
+  const y0 = Math.max(0, Math.floor(to.y * height))
+  const x1 = Math.min(width, Math.ceil((to.x + to.w) * width))
+  const y1 = Math.min(height, Math.ceil((to.y + to.h) * height))
+
+  for (let y = y0; y < y1; y += 1) {
+    const v = (y + 0.5) / height
+    const sourceY = Math.floor(from.y * height + ((v - to.y) / to.h) * from.h * height)
+
+    if (sourceY < 0 || sourceY >= height) {
+      continue
+    }
+
+    for (let x = x0; x < x1; x += 1) {
+      const u = (x + 0.5) / width
+      const sourceX = Math.floor(from.x * width + ((u - to.x) / to.w) * from.w * width)
+
+      if (sourceX < 0 || sourceX >= width) {
+        continue
+      }
+
+      out[y * width + x] = mask[sourceY * width + sourceX] ?? 0
+    }
+  }
+
+  return out
+}
+
 export interface MaskSizeParams {
   mask: Uint8Array
   width: number

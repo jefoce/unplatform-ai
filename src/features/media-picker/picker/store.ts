@@ -43,6 +43,11 @@ export interface PickerToggleMode {
   canAdd: (item: PickerCandidate) => string | null
   onToggle: (item: UploadItem) => void
   onAdd: (item: UploadItem) => void
+
+  /**
+   * Masks keep the tiles clean, so their selection has no order badges.
+   */
+  showSelectionNumbers?: boolean
 }
 
 export interface PickerPickMode {

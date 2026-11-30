@@ -326,17 +326,112 @@ async function maskDragCase(context) {
       )
     }
 
-    await driver.clickText('Cancel')
+    await closeMaskEditor(driver)
     await driver.waitFor(
-      `window.__e2e.all('[data-image-references] [data-mask-linked-quarter]').length === 1`,
+      `window.__e2e.all('[data-image-references] [data-mask-linked-quarter]').length === 0`,
       10_000,
-      'one linked quarter in the prompt bar',
+      'no reference after cancel',
     )
 
     if (process.env.E2E_MASK_SHOT === '1') {
       const file = await driver.captureScreenshot('mask-editor-drag')
       console.log(`# screenshot ${file}`)
     }
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
+async function clickLayer(driver, index) {
+  const clicked = await driver.evaluate(`(() => {
+    const row = window.__e2e.all('[data-mask-layer-row]')[${String(index)}]
+    if (row === undefined) return false
+    row.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`The layer row ${String(index)} is missing`)
+  }
+}
+
+async function layerMaskKeptCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask layer keeps its stroke')
+
+  try {
+    await openMaskOnGeneration(context, 'keep the stroke on the layer')
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
+      15_000,
+      'a picker tile to click',
+    )
+
+    await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 1`,
+      15_000,
+      'the first layer',
+    )
+
+    await realDragTo(
+      driver,
+      '[data-mask-picker] [data-picker-tile]',
+      '[data-mask-image-box]',
+      0.65,
+      0.65,
+    )
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 2`,
+      15_000,
+      'the second layer',
+    )
+
+    await clickLayer(driver, 0)
+    await paintStroke(driver)
+
+    const signature = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
+    )
+
+    if (signature === '' || signature === 'empty') {
+      throw new Error(`The first layer has no stroke: ${JSON.stringify(signature)}`)
+    }
+
+    await clickLayer(driver, 1)
+
+    const secondId = await driver.evaluate(
+      `window.__e2e.all('[data-mask-area-rect]')[1]?.dataset.areaId ?? ''`,
+    )
+
+    if (secondId === '') {
+      throw new Error('The second layer has no area box')
+    }
+
+    await realDragTo(
+      driver,
+      `[data-mask-area-rect][data-area-id="${secondId}"]`,
+      '[data-mask-image-box]',
+      0.35,
+      0.3,
+    )
+
+    await clickLayer(driver, 0)
+    await driver.waitFor(
+      `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') === ${JSON.stringify(signature)}`,
+      15_000,
+      'the first layer stroke after moving the second ref box',
+    )
+
+    await closeMaskEditor(driver)
+    await driver.waitFor(
+      `window.__e2e.all('[data-image-references] [data-mask-linked-quarter]').length === 0`,
+      10_000,
+      'no reference after cancel',
+    )
+
+    console.log(`mask layers ${String(context.width)}: the first layer kept its stroke`)
   } finally {
     await deleteRecord(server, record.id)
   }
@@ -834,6 +929,10 @@ export const maskModeCases = [
   {
     name: 'mask-mode/ref-areas',
     run: refAreasCase,
+  },
+  {
+    name: 'mask-mode/layer-keeps-stroke',
+    run: layerMaskKeptCase,
   },
   {
     name: 'mask-mode/session-state',

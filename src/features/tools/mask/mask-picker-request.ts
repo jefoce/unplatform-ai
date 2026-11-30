@@ -57,6 +57,7 @@ export function maskPickerRequest(callbacks: MaskPickerCallbacks): PickerRequest
       canAdd: callbacks.canAdd,
       onToggle: callbacks.onToggle,
       onAdd: callbacks.onToggle,
+      showSelectionNumbers: false,
     },
     output: {
       canAdd: callbacks.canAddOutput,

@@ -90,6 +90,33 @@ function dropRefOnImage(params: DropRefParams): void {
   editor.onCreateRect(refRect({ item, editor, fx: fractionX, fy: fractionY }), added.id)
 }
 
+interface DeleteLayerParams {
+  editor: MaskEditorState
+  refs: MaskEditorRefs
+  id: string
+}
+
+/**
+ * Deletes a layer and drops its reference when no other layer uses it.
+ */
+function deleteLayerWithRef(params: DeleteLayerParams): void {
+  const { editor, refs, id } = params
+
+  const area = editor.areas.find((entry) => {
+    return entry.id === id
+  })
+
+  editor.onDeleteArea(id)
+
+  if (isNil(area?.refId)) {
+    return
+  }
+
+  if ((editor.refUsage[area.refId] ?? 0) <= 1) {
+    refs.remove(area.refId)
+  }
+}
+
 /**
  * Stage, refs list, picker, toolbar and footer of the mask editor.
  */
@@ -136,6 +163,10 @@ export function MaskEditBody(props: MaskEditBodyProps) {
     editor.onReplaceRef({ refId, nextRefId: next.id, versionId: item.refVersionId ?? null })
   }
 
+  const handleDeleteLayer = (id: string): void => {
+    deleteLayerWithRef({ editor, refs, id })
+  }
+
   return (
     <div data-mask-editor className="flex size-full min-h-0 flex-col gap-2">
       <div className="flex min-h-0 flex-1 gap-2">
@@ -143,24 +174,27 @@ export function MaskEditBody(props: MaskEditBodyProps) {
           <div className="min-h-0 flex-1">
             <MaskEditStage editor={editor} onDropRef={handleDropRef} />
           </div>
+        </div>
+
+        <div className="flex min-h-0 w-90 shrink-0 flex-col gap-2">
+          <div
+            data-mask-picker
+            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface-2"
+          >
+            <PickerBody variant="embedded" request={pickerRequest} />
+          </div>
 
           <MaskLayersList
             areas={editor.areas}
             activeId={editor.activeAreaId}
             width={editor.width}
             height={editor.height}
+            onAdd={editor.onCreateBrush}
             onSelect={editor.onSelectArea}
-            onDelete={editor.onDeleteArea}
+            onDelete={handleDeleteLayer}
             onDropUpload={handleDropUpload}
             onReplaceVersion={handleReplaceRef}
           />
-        </div>
-
-        <div
-          data-mask-picker
-          className="flex min-h-0 w-90 shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface-2"
-        >
-          <PickerBody variant="embedded" request={pickerRequest} />
         </div>
       </div>
 

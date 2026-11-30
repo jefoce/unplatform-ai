@@ -97,6 +97,7 @@ describe('mask layers', () => {
         activeId="area-a"
         width={100}
         height={100}
+        onAdd={vi.fn()}
         onSelect={vi.fn()}
         onDelete={vi.fn()}
         onDropUpload={vi.fn()}
@@ -120,6 +121,7 @@ describe('mask layers', () => {
         activeId="area-a"
         width={100}
         height={100}
+        onAdd={vi.fn()}
         onSelect={onSelect}
         onDelete={onDelete}
         onDropUpload={vi.fn()}
@@ -159,5 +161,30 @@ describe('mask layers', () => {
     )
 
     expect(screen.getByRole('button', { name: /choose a reference version/u })).toBeTruthy()
+  })
+})
+
+describe('mask layer without a reference', () => {
+  it('names a layer without a reference and adds one from the button', () => {
+    const onAdd = vi.fn()
+
+    render(
+      <MaskLayersList
+        areas={[{ ...AREA_A, id: 'area-c', refId: null, refVersionId: null }]}
+        activeId="area-c"
+        width={100}
+        height={100}
+        onAdd={onAdd}
+        onSelect={vi.fn()}
+        onDelete={vi.fn()}
+        onDropUpload={vi.fn()}
+        onReplaceVersion={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByText('No ref')).toBeNull()
+    expect(screen.getByText('Layer 1')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '+ Layer' }))
+    expect(onAdd).toHaveBeenCalledOnce()
   })
 })

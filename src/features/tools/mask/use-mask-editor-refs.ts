@@ -35,6 +35,43 @@ function seedItems(refs: MaskEditorRef[]): MaskRefItem[] {
 }
 
 /**
+ * Restores the references a cancelled editor started with, bridge included.
+ */
+export function restoreMaskEditorRefs(request: MaskEditorRequest | null): void {
+  if (isNil(request?.refs)) {
+    return
+  }
+
+  const originalIds = new Set(
+    request.refs.map((ref) => {
+      return ref.id
+    }),
+  )
+
+  const current = useMaskRefsStore.getState().items
+
+  const currentIds = new Set(
+    current.map((item) => {
+      return item.id
+    }),
+  )
+
+  for (const item of current) {
+    if (!originalIds.has(item.id)) {
+      request.maskRefsBridge?.remove(item.id)
+    }
+  }
+
+  for (const ref of request.refs) {
+    if (!currentIds.has(ref.id)) {
+      request.maskRefsBridge?.add(ref.upload)
+    }
+  }
+
+  useMaskRefsStore.getState().setItems(seedItems(request.refs))
+}
+
+/**
  * References shown in the mask editor and dropped onto its areas.
  */
 export function useMaskEditorRefs(params: UseMaskEditorRefsParams): MaskEditorRefs {

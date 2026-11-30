@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { transformMaskRect } from '@/features/tools/mask/mask-area-geometry'
 import { areaOf, maskOfArea, withMask } from '@/features/tools/mask/mask-area-model'
 
 const WIDTH = 4
@@ -60,5 +61,22 @@ describe('mask area buffers', () => {
 
     expect(mask?.[0]).toBe(255)
     expect(mask?.[3]).toBe(0)
+  })
+
+  it('moves the painted mask with a ref box instead of wiping it', () => {
+    const mask = new Uint8Array(WIDTH * HEIGHT)
+
+    mask[0] = 255
+
+    const moved = transformMaskRect({
+      mask,
+      width: WIDTH,
+      height: HEIGHT,
+      from: { x: 0, y: 0, w: 0.5, h: 0.5 },
+      to: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 },
+    })
+
+    expect(moved[0]).toBe(0)
+    expect(moved[2 * WIDTH + 2]).toBe(255)
   })
 })

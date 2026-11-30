@@ -146,7 +146,7 @@ export function UploadsTab(props: UploadsTabProps) {
 
   let numbers: Map<string, number> | undefined
 
-  if (mode.kind === 'toggle') {
+  if (mode.kind === 'toggle' && mode.showSelectionNumbers !== false) {
     numbers = selectionNumbers(selectedIds)
   }
 

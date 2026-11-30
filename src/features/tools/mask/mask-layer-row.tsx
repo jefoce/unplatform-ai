@@ -92,16 +92,13 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
     >
       <MaskLayerSwatch area={area} width={width} height={height} />
 
-      <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-2">
-        {isNil(maskReference) && <span className="text-xxs text-fg-3">No ref</span>}
-        {!isNil(maskReference) && (
-          // eslint-disable-next-line @next/next/no-img-element -- upload thumb from /api/media
+      {!isNil(maskReference) && (
+        <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- upload thumb from /api/media */}
           <img src={maskReference.src} alt="" className="size-7 object-cover" data-mask-layer-ref />
-        )}
-        {!isNil(maskReference) && (
           <LinkedVersionChip upload={maskReference.upload} onReplace={handleReplace} />
-        )}
-      </span>
+        </span>
+      )}
 
       <span data-mask-layer-number className="min-w-0 flex-1 truncate text-xs text-fg-2">
         Layer {number}

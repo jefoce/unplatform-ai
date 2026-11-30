@@ -11,6 +11,7 @@ interface UseMaskCancelGuardParams {
   areas: MaskAreasState
   activeMask: Uint8Array | null
   onClose: () => void
+  onRestoreRefs: () => void
 }
 
 export interface MaskCancelGuardState {
@@ -24,7 +25,7 @@ export interface MaskCancelGuardState {
  * Asks before dropping painted mask changes on cancel or Escape.
  */
 export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancelGuardState {
-  const { isOpen, areas, activeMask, onClose } = params
+  const { isOpen, areas, activeMask, onClose, onRestoreRefs } = params
   const snapshotRef = useRef<MaskDocSnapshot | null>(null)
   const latestRef = useRef<MaskDocSnapshot | null>(null)
   const [isDiscardOpen, setIsDiscardOpen] = useState(false)
@@ -67,6 +68,7 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
     })
 
     if (isNil(snapshot) || isSameDoc(snapshot, current)) {
+      onRestoreRefs()
       onClose()
 
       return
@@ -88,6 +90,7 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
       areas.restore(snapshot)
     }
 
+    onRestoreRefs()
     onClose()
   }
 
