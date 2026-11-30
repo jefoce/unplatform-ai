@@ -213,9 +213,13 @@ export async function checkRunOutput(output: RunOutput): Promise<RunOutput> {
       }
     }
 
-    await sharpQueue.run(() => {
-      return sharp(output.file, SHARP_INPUT_OPTIONS).stats()
+    const meta = await sharpQueue.run(() => {
+      return sharp(output.file, SHARP_INPUT_OPTIONS).metadata()
     })
+
+    if (isNil(meta.format) || isNil(meta.width) || isNil(meta.height)) {
+      throw new Error('The tool produced an unreadable image')
+    }
 
     return output
   } catch (error) {

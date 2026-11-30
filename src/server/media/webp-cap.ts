@@ -47,7 +47,7 @@ async function rasterize(params: RasterizeParams): Promise<Raster> {
 
   const { data, info } = await sharp(input, SHARP_INPUT_OPTIONS)
     .rotate()
-    .resize({ width, withoutEnlargement: true })
+    .resize({ width, withoutEnlargement: true, fastShrinkOnLoad: true })
     .raw()
     .toBuffer({ resolveWithObject: true })
 

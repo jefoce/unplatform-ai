@@ -411,7 +411,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MAX_DOWNLOADS`                   | 2                                                    | Parallel file downloads                                                        |
 | `MAX_FAVORITE_EPOCHS`             | 1000                                                 | Favorite ids kept so a slow poll cannot revert a recent pick                   |
 | `MAX_IDS`                         | 100                                                  | Ids accepted in one history ids filter or reference plan                       |
-| `MAX_IMAGE_PIXELS`                | 50000000                                             | Decode cap for user images                                                     |
+| `MAX_IMAGE_PIXELS`                | 268435456                                            | Decode cap for user images                                                     |
 | `MAX_INLINE_MEDIA_MB`             | 50                                                   | Per-file inline media cap                                                      |
 | `MAX_JOB_AGE_MIN`                 | 360                                                  | Age after which active jobs expire                                             |
 | `MAX_PROVIDER_B64_CHARS`          | 89478486                                             | Base64 image cap before decode                                                 |

@@ -336,8 +336,10 @@ export const UPDATE_CHECK_INTERVAL_MS = 43200000
 
 export const LOW_RES_MIN_PX = 300
 
-/** Decode cap for every user-supplied image, about 50 MP. */
-export const MAX_IMAGE_PIXELS = 50_000_000
+/**
+ * Decode cap for every user image, a 16384 px square.
+ */
+export const MAX_IMAGE_PIXELS = 268_435_456
 
 /**
  * Green used behind a video matte.
