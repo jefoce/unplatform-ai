@@ -5,7 +5,7 @@ import path from 'node:path'
 import { TEMP_BASE } from '../lib/cdp.mjs'
 import { clickGenerate, gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
 
-const WIDTH = 1440
+const WIDTHS = [1440, 2560]
 const TIMEOUT_MS = 60_000
 
 function sleep(ms) {
@@ -16,27 +16,50 @@ function sleep(ms) {
 const POLL_MS = 250
 
 const REPO_ROOT = process.cwd()
-const DEMO_ROOT = await fs.mkdtemp(path.join(TEMP_BASE, 'round10-demo-'))
-const STORAGE_ROOT = path.join(DEMO_ROOT, 'storage')
-const FIXTURES_DIR = path.join(STORAGE_ROOT, 'fixtures')
-const FIXTURES_FILE = path.join(DEMO_ROOT, 'fixtures.json')
 const GENERATED_PROMPT = 'round10 fixture image'
 const COMFY_PROMPT = 'round10 comfyui image'
 const COMFY_PRESET = 'custom.demo-comfy.sdxl-image'
-const COMFY_FIXTURE = path.join(FIXTURES_DIR, 'comfy.png')
+const COMFY_FIXTURE_NAME = 'comfy.png'
 const UPLOAD_ID = '7a1c5b3e-9f2d-4a6b-8c1d-2e3f4a5b6c7d'
 const DEMO_TOKEN = 'a'.repeat(64)
 
-await buildFixtures()
+const ROOTS = new Map()
 
-async function buildFixtures() {
-  await fs.mkdir(FIXTURES_DIR, { recursive: true })
+for (const width of WIDTHS) {
+  ROOTS.set(width, await buildRoot(width))
+}
 
-  await copyFixture('tests/fixtures/matting/subject-320.png', 'generated.png')
-  await copyFixture('tests/fixtures/matting/subject-1024.png', 'upscaled.png')
-  await copyFixture('tests/fixtures/mask-guide/source.png', 'comfy.png')
-  await copyFixture('tests/fixtures/matting/subject-320.png', 'upload-source.png')
-  await seedUpload()
+function rootFor(width) {
+  const root = ROOTS.get(width)
+
+  if (root === undefined) {
+    throw new Error(`No demo fixture root for ${String(width)}`)
+  }
+
+  return root
+}
+
+async function buildRoot(width) {
+  const dir = await fs.mkdtemp(path.join(TEMP_BASE, `round10-demo-${String(width)}-`))
+  const root = {
+    storageRoot: path.join(dir, 'storage'),
+    fixturesDir: path.join(dir, 'storage', 'fixtures'),
+    fixturesFile: path.join(dir, 'fixtures.json'),
+  }
+
+  await buildFixtures(root)
+
+  return root
+}
+
+async function buildFixtures(root) {
+  await fs.mkdir(root.fixturesDir, { recursive: true })
+
+  await copyFixture(root, 'tests/fixtures/matting/subject-320.png', 'generated.png')
+  await copyFixture(root, 'tests/fixtures/matting/subject-1024.png', 'upscaled.png')
+  await copyFixture(root, 'tests/fixtures/mask-guide/source.png', COMFY_FIXTURE_NAME)
+  await copyFixture(root, 'tests/fixtures/matting/subject-320.png', 'upload-source.png')
+  await seedUpload(root)
 
   const fixtures = {
     version: 1,
@@ -81,13 +104,13 @@ async function buildFixtures() {
     ],
   }
 
-  await fs.writeFile(FIXTURES_FILE, `${JSON.stringify(fixtures, null, 2)}\n`, { mode: 0o600 })
+  await fs.writeFile(root.fixturesFile, `${JSON.stringify(fixtures, null, 2)}\n`, { mode: 0o600 })
 }
 
-async function seedUpload() {
-  const source = path.join(FIXTURES_DIR, 'upload-source.png')
+async function seedUpload(root) {
+  const source = path.join(root.fixturesDir, 'upload-source.png')
   const bytes = await fs.readFile(source)
-  const uploadDir = path.join(STORAGE_ROOT, 'uploads')
+  const uploadDir = path.join(root.storageRoot, 'uploads')
   const ext = '.png'
 
   await fs.mkdir(uploadDir, { recursive: true })
@@ -113,8 +136,8 @@ async function seedUpload() {
   )
 }
 
-async function copyFixture(source, name) {
-  await fs.copyFile(path.join(REPO_ROOT, source), path.join(FIXTURES_DIR, name))
+async function copyFixture(root, source, name) {
+  await fs.copyFile(path.join(REPO_ROOT, source), path.join(root.fixturesDir, name))
 }
 
 function hashBytes(bytes) {
@@ -138,7 +161,7 @@ function expectNoKeychain(server) {
     throw new Error(`The demo server touched the keychain:\n${logs}`)
   }
 
-  return fs.access(path.join(STORAGE_ROOT, 'secrets.json')).then(
+  return fs.access(path.join(server.storageRoot, 'secrets.json')).then(
     () => {
       throw new Error('The demo server wrote a secrets file')
     },
@@ -179,7 +202,8 @@ function imageBody(prompt, presetId) {
 }
 
 async function runFixtureGenerate(context) {
-  const { server } = context
+  const { server, width } = context
+  const root = rootFor(width)
   const created = await server.api('/api/images', {
     method: 'POST',
     body: JSON.stringify(imageBody(GENERATED_PROMPT, 'gemini-3.1-flash-image')),
@@ -197,15 +221,16 @@ async function runFixtureGenerate(context) {
   }, 'the fixture image')
 
   const output = record.outputs[0]
-  const actual = await hashFile(path.join(STORAGE_ROOT, 'images', output.file))
-  const expected = await hashFile(path.join(FIXTURES_DIR, 'generated.png'))
+  const actual = await hashFile(path.join(root.storageRoot, 'images', output.file))
+  const expected = await hashFile(path.join(root.fixturesDir, 'generated.png'))
 
   expectHash(actual, expected, 'generated image')
   await expectNoKeychain(server)
 }
 
 async function runToolFixture(context) {
-  const { server } = context
+  const { server, width } = context
+  const root = rootFor(width)
   const created = await server.api('/api/tools', {
     method: 'POST',
     body: JSON.stringify({
@@ -232,7 +257,7 @@ async function runToolFixture(context) {
   }, 'the fixture tool run')
 
   const actual = await hashFile(record.outputs[0].file)
-  const expected = await hashFile(path.join(FIXTURES_DIR, 'upscaled.png'))
+  const expected = await hashFile(path.join(root.fixturesDir, 'upscaled.png'))
 
   expectHash(actual, expected, 'upscaled image')
   await expectNoKeychain(server)
@@ -245,7 +270,8 @@ function recordIds(driver) {
 }
 
 async function runComfyRow(context) {
-  const { driver, server } = context
+  const { driver, server, width } = context
+  const root = rootFor(width)
 
   await openApp(context)
   await gotoTab(driver, 'Image')
@@ -309,20 +335,24 @@ async function runComfyRow(context) {
     'the opened result card',
   )
 
-  const actual = await hashFile(path.join(STORAGE_ROOT, 'images', record.outputs[0].file))
-  const expected = await hashFile(COMFY_FIXTURE)
+  const actual = await hashFile(path.join(root.storageRoot, 'images', record.outputs[0].file))
+  const expected = await hashFile(path.join(root.fixturesDir, COMFY_FIXTURE_NAME))
 
   expectHash(actual, expected, 'ComfyUI image')
   await expectNoKeychain(server)
 }
 
-const serverEnv = {
-  STORAGE_ROOT,
-  DEMO_FIXTURES: FIXTURES_FILE,
-  DEMO_SESSION_TOKEN: DEMO_TOKEN,
+function serverEnv(width) {
+  const root = rootFor(width)
+
+  return {
+    STORAGE_ROOT: root.storageRoot,
+    DEMO_FIXTURES: root.fixturesFile,
+    DEMO_SESSION_TOKEN: DEMO_TOKEN,
+  }
 }
 
-export const widths = [WIDTH]
+export const widths = WIDTHS
 
 export const globs = ['src/server/providers/mock/**', 'src/server/demo/**']
 
@@ -332,7 +362,7 @@ export const demoCases = [
     run: runFixtureGenerate,
     needsSeed: false,
     serverEnv,
-    storageRoot: STORAGE_ROOT,
+    storageRoot: (width) => rootFor(width).storageRoot,
     browserMode: true,
   },
   {
@@ -340,7 +370,7 @@ export const demoCases = [
     run: runToolFixture,
     needsSeed: false,
     serverEnv,
-    storageRoot: STORAGE_ROOT,
+    storageRoot: (width) => rootFor(width).storageRoot,
     browserMode: true,
   },
   {
@@ -348,7 +378,7 @@ export const demoCases = [
     run: runComfyRow,
     needsSeed: false,
     serverEnv,
-    storageRoot: STORAGE_ROOT,
+    storageRoot: (width) => rootFor(width).storageRoot,
     browserMode: true,
   },
 ]

@@ -530,8 +530,13 @@ async function runShard(params) {
 
     for (const entry of entries) {
       // A case with its own serverEnv gets a fresh server so the env applies.
-      const nextEnv = entry.serverEnv ?? {}
-      const nextRoot = entry.storageRoot ?? null
+      // A function value lets a case keep one root per width shard.
+      const nextEnv =
+        typeof entry.serverEnv === 'function' ? entry.serverEnv(width) : (entry.serverEnv ?? {})
+      const nextRoot =
+        typeof entry.storageRoot === 'function'
+          ? entry.storageRoot(width)
+          : (entry.storageRoot ?? null)
       const nextBrowserMode = entry.browserMode === true
 
       if (
