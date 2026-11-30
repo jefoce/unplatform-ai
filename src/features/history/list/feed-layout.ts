@@ -16,6 +16,13 @@ export const MEDIA_ASPECT_CSS = '16 / 9'
 export const ROW_GAP = 24
 export const DETAILS_GUTTER = 12
 
+/**
+ * Width data attribute on a feed grid, set only once the grid is measured.
+ */
+export interface GridWidthAttribute {
+  'data-grid-width'?: number
+}
+
 interface ListRowMetrics {
   width: number
   zoom: number

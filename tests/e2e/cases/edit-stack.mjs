@@ -310,6 +310,11 @@ async function editStack(context) {
 
     await driver.mouseClick(`${tile} [role="button"]`)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [aria-label="Save V2 · Upscale 4x as a new card"]')`,
+      WAIT_MS,
+      'the save V2 action',
+    )
     await driver.click(`[role="dialog"] [aria-label="Save V2 · Upscale 4x as a new card"]`)
     await driver.waitFor(
       `document.body.innerText.includes('Saved as new card')`,

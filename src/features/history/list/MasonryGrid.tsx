@@ -7,7 +7,7 @@ import { type HistoryItem, itemAspect } from '@/lib/feed/output-items'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 
-import { masonryRows } from './feed-layout'
+import { type GridWidthAttribute, masonryRows } from './feed-layout'
 import { HistoryTile } from './HistoryTile'
 
 const NEAR_END_ROWS = 5
@@ -66,12 +66,18 @@ export function MasonryGrid(props: MasonryGridProps) {
     totalHeight = lastRow.y + lastRow.height
   }
 
+  const widthAttribute: GridWidthAttribute = {}
+
+  if (isMeasured) {
+    widthAttribute['data-grid-width'] = width
+  }
+
   return (
     <div
       ref={containerRef}
       className="relative w-full"
       style={{ height: totalHeight }}
-      data-grid-width={width}
+      {...widthAttribute}
       data-feed-view="masonry"
       data-landmark="feed-grid"
     >

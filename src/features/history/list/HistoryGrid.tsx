@@ -9,7 +9,7 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 
-import { gridLayout, gridTemplate } from './feed-layout'
+import { gridLayout, gridTemplate, type GridWidthAttribute } from './feed-layout'
 import { HistoryTile } from './HistoryTile'
 
 interface HistoryGridProps {
@@ -45,13 +45,18 @@ export function HistoryGrid(props: HistoryGridProps) {
   const visible = items.slice(startRow * columns, (endRow + 1) * columns)
   const topHeight = Math.max(0, startRow * step - HISTORY_GRID_GAP)
   const bottomHeight = Math.max(0, (totalRows - 1 - endRow) * step - HISTORY_GRID_GAP)
+  const widthAttribute: GridWidthAttribute = {}
+
+  if (isMeasured) {
+    widthAttribute['data-grid-width'] = width
+  }
 
   return (
     <div
       ref={containerRef}
       className="grid p-1"
       style={{ gap: HISTORY_GRID_GAP, gridTemplateColumns: gridTemplate(columns) }}
-      data-grid-width={width}
+      {...widthAttribute}
       data-feed-view="grid"
       data-landmark="feed-grid"
     >

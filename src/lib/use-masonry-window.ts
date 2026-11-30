@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useEffect, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { IMAGE_ROW_OVERSCAN } from '@/core/constants'
@@ -105,12 +105,17 @@ const findScrollParent = (node: HTMLElement | null): HTMLElement | null => {
   return null
 }
 
-/** Visible row range from the nearest scroll parent, all rows until measured. */
+const noop = (): void => {}
+
+/**
+ * Visible row range from the nearest scroll parent, all rows until measured.
+ */
 export function useMasonryWindow(
   rows: readonly MasonryRow[],
   containerRef: RefObject<HTMLDivElement | null>,
 ): RowRange {
   const [viewport, setViewport] = useState<Viewport>({ top: 0, height: 0 })
+  const measureRef = useRef<() => void>(noop)
 
   useEffect(() => {
     const node = containerRef.current
@@ -158,6 +163,7 @@ export function useMasonryWindow(
       })
     }
 
+    measureRef.current = measure
     measure()
 
     const target: HTMLElement | Window = scroller ?? window
@@ -165,12 +171,34 @@ export function useMasonryWindow(
     target.addEventListener('scroll', schedule)
     window.addEventListener('resize', schedule)
 
+    // The feed can be hidden or pushed down by a loading skeleton when it mounts.
+    // A size change then fires here, unlike a scroll or a window resize.
+    let observer: ResizeObserver | null = null
+
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(schedule)
+    }
+
+    observer?.observe(node)
+
+    if (!isNil(scroller)) {
+      observer?.observe(scroller)
+    }
+
     return () => {
+      measureRef.current = noop
       cancelAnimationFrame(frame)
+      observer?.disconnect()
       target.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
   }, [containerRef])
+
+  // Rows arrive and the skeleton above the feed unmounts without a scroll or a
+  // resize, so the offset measured at mount goes stale. Measure after each change.
+  useEffect(() => {
+    measureRef.current()
+  }, [rows])
 
   return visibleRowRange({
     rows,
