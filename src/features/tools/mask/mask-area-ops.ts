@@ -46,7 +46,7 @@ function sourceOf(params: SourceOfParams): Uint8Array | null {
   return maskOfArea({ area, width, height })
 }
 
-export interface UpdateRectParams {
+interface UpdateRectParams {
   areasRef: RefObject<MaskAreaItem[]>
   activeId: string | null
   historyMask: Uint8Array | null
@@ -89,7 +89,7 @@ export function updateRectOf(params: UpdateRectParams): void {
   }
 }
 
-export interface MoveAreaParams {
+interface MoveAreaParams {
   areasRef: RefObject<MaskAreaItem[]>
   activeId: string | null
   historyMask: Uint8Array | null
@@ -139,7 +139,7 @@ export function moveAreaOf(params: MoveAreaParams): void {
   }
 }
 
-export interface DeleteAreaParams {
+interface DeleteAreaParams {
   areasRef: RefObject<MaskAreaItem[]>
   activeId: string | null
   width: number
@@ -180,7 +180,7 @@ export function deleteAreaOf(params: DeleteAreaParams): void {
   load(nextMaskOf({ area: remaining[0], width, height }))
 }
 
-export interface SetShapeParams {
+interface SetShapeParams {
   areas: MaskAreaItem[]
   id: string
   shape: MaskAreaShape
