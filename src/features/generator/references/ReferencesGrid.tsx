@@ -1,20 +1,25 @@
 'use client'
 
-import type { SortingStrategy } from '@dnd-kit/sortable'
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
+import { isMediaDragPayload } from '@/core/media/drag-payload'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import type { VideoPreset } from '@/core/presets/video/types'
+import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
+import { isHistoryRecordDrag } from '@/features/shared/pointer-drag-payload'
 import {
   type ReferenceTileItem,
   ReferenceTileList,
 } from '@/features/shared/references/ReferenceTileList'
+import { toastError } from '@/lib/notify'
+import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
+import { linkRecordReference } from '../record-input'
+import { useGeneratorStore } from '../store/store'
 import { AddReferenceTile } from './AddReferenceTile'
-import { referenceCollisionDetection } from './reference-collision'
 import { labelFor, noteFor } from './reference-notes'
 import { ReferenceCounters } from './ReferenceCounters'
-import { ReferenceDragOverlay } from './ReferenceDragOverlay'
 import { ReferenceItem } from './ReferenceItem'
 import { useReferencesGrid } from './use-references-grid'
 
@@ -27,21 +32,57 @@ interface ReferencesGridProps {
 }
 
 /**
- * Grid tiles keep their natural slots, no transform shifting during drag.
+ * Accepts a history record or a picker tile.
  */
-const noSortStrategy: SortingStrategy = () => {
-  return null
+function acceptsReferenceDrop(payload: unknown): boolean {
+  return isHistoryRecordDrag(payload) || isMediaDragPayload(payload)
 }
 
 /**
- * Sortable reference grid with counters and drag reorder.
+ * Adds a dropped history record or picker tile as a reference.
+ */
+function dropReference(payload: unknown): void {
+  const run = async () => {
+    try {
+      if (isHistoryRecordDrag(payload)) {
+        await linkRecordReference(payload.record)
+
+        return
+      }
+
+      if (!isMediaDragPayload(payload)) {
+        return
+      }
+
+      const upload = await resolveMediaDrag(payload)
+
+      if (!isNil(upload)) {
+        useGeneratorStore.getState().addReferences([upload])
+      }
+    } catch (error) {
+      toastError(error, 'Could not add this reference')
+    }
+  }
+
+  void run()
+}
+
+/**
+ * Sortable reference grid with counters and pointer reorder.
  */
 export function ReferencesGrid(props: ReferencesGridProps) {
   const { preset, extensions, max, isUploadsLoading } = props
 
   const grid = useReferencesGrid(preset)
+  const gridRef = useRef<HTMLDivElement>(null)
 
-  const tileItems = grid.order.map((id) => {
+  usePointerDropTarget({
+    ref: gridRef,
+    accepts: acceptsReferenceDrop,
+    onDrop: dropReference,
+  })
+
+  const tileItems = grid.reorder.order.map((id) => {
     return { id }
   })
 
@@ -72,23 +113,8 @@ export function ReferencesGrid(props: ReferencesGridProps) {
     addTile = <AddReferenceTile onPick={props.onPick} />
   }
 
-  const overlay = (
-    <ReferenceDragOverlay
-      activeId={grid.activeId}
-      activeSize={grid.activeSize}
-      uploadsById={grid.uploadsById}
-      planned={grid.planned}
-      slots={grid.slots}
-      previewUploads={grid.previewUploads}
-      extensions={extensions}
-      onSelectSlot={grid.insertMention}
-      onReplace={grid.replaceReference}
-      onRemove={grid.removeReference}
-    />
-  )
-
   return (
-    <div className="min-h-36 rounded-2xl glass-control p-4">
+    <div ref={gridRef} className="min-h-36 rounded-2xl glass-control p-4">
       <ReferenceCounters counts={grid.counts} preset={preset} plan={grid.plan} />
 
       <ReferenceTileList
@@ -96,17 +122,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
         items={tileItems}
         addTile={addTile}
         renderTile={handleRenderTile}
-        overlay={overlay}
-        sortable={{
-          order: grid.order,
-          sensors: grid.sensors,
-          collisionDetection: referenceCollisionDetection,
-          strategy: noSortStrategy,
-          onDragStart: grid.handleDragStart,
-          onDragOver: grid.handleDragOver,
-          onDragEnd: grid.handleDragEnd,
-          onDragCancel: grid.handleDragCancel,
-        }}
+        reorder={grid.reorder}
       />
     </div>
   )

@@ -1,13 +1,12 @@
 'use client'
 
-import { type DragEvent, useId } from 'react'
+import { useId } from 'react'
 import { isNil } from 'lodash-es'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
-import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
-import { traceDrag } from '@/features/media-picker/drag-trace'
+import type { MediaDragPayload } from '@/core/media/drag-payload'
 import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
@@ -18,8 +17,8 @@ import {
 import { openPreview, type PreviewItem } from '@/features/preview/preview-store'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
-import { setMediaDrag } from '@/lib/media-drag'
 import { Tooltip } from '@/ui/Tooltip'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import {
   closeMediaPicker,
@@ -122,22 +121,14 @@ export function GenerationTile(props: GenerationTileProps) {
 
   const candidate = candidateOf(item, version.versionId)
   const dragPayload = dragPayloadOf(item)
-  let dragAttr: string | undefined
 
-  if (!isNil(dragPayload)) {
-    dragAttr = mediaDragJson(dragPayload)
-  }
+  const drag = usePointerDrag({
+    payload: dragPayload,
+    ghostSrc: thumbSrcOf(item, version.versionId),
+  })
 
-  const handleDragStart = (event: DragEvent<HTMLDivElement>): void => {
-    if (isNil(dragPayload)) {
-      event.preventDefault()
-
-      return
-    }
-
-    setMediaDrag(event.dataTransfer, dragPayload)
-    traceDrag('dragstart', event.dataTransfer)
-  }
+  const canDrag = !isNil(dragPayload)
+  const handlePointerDown = canDrag ? drag.onPointerDown : undefined
 
   const isSelected = useMediaPickerStore((state) => {
     return !isNil(state.outputUploads[outputKey(candidate)])
@@ -169,9 +160,8 @@ export function GenerationTile(props: GenerationTileProps) {
     <Tooltip content={reason}>
       <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
         <div
-          data-media-drag={dragAttr}
-          draggable={!isNil(dragPayload)}
-          onDragStart={handleDragStart}
+          data-picker-tile
+          onPointerDown={handlePointerDown}
           className={cn(
             PICKER_TILE_CLASSES,
             isDisabled && 'opacity-40',

@@ -48,11 +48,9 @@ export function EditStage(props: EditStageProps) {
     onDropRef: props.onDropRef,
   })
 
-  const dropTarget = useEditorDropTarget({
-    onDragOver: drop.handleDragOver,
-    onDragLeave: drop.handleDragLeave,
-    onDrop: drop.handleDrop,
-  })
+  const dropTarget = useEditorDropTarget({})
+
+  const isDropActive = dropTarget.isDragging || drop.isDragging
 
   return (
     <div
@@ -108,7 +106,7 @@ export function EditStage(props: EditStageProps) {
         onZoomOut={zoom.handleZoomOut}
         onFit={zoom.handleFit}
       />
-      <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
+      <EditorDropHighlight isActive={isDropActive} isOver={dropTarget.isOver} />
     </div>
   )
 }

@@ -1,0 +1,320 @@
+import {
+  dropFile,
+  gotoTab,
+  openApp,
+  pickerTab,
+  PNG_1PX,
+  resetLocal,
+  setPrompt,
+} from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+
+const WAIT_MS = 30_000
+const MASK_EDITOR = '[data-mask-editor]'
+const PICKER_TILE = '[data-mask-picker] [data-picker-tile]'
+const IMAGE_BOX = '[data-mask-image-box]'
+const IMAGE_REFS = '[data-image-references]'
+const REMOVE_REF = '[data-image-references] [aria-label^="Remove "]'
+
+async function waitMediaPicker(driver) {
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Close picker"]')`,
+    WAIT_MS,
+    'the media picker',
+  )
+}
+
+async function clickFirstUse(driver) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith('Use ')
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No generation tile in the picker')
+  }
+}
+
+async function selectApiModel(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the image model picker',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => {
+      return node.innerText.includes('Nano Banana 2')
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No Gemini API model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+async function dragToPoint(driver, fromSelector, toSelector, fx, fy) {
+  const points = await driver.evaluate(`(() => {
+    const from = document.querySelector(${JSON.stringify(fromSelector)})
+    const to = document.querySelector(${JSON.stringify(toSelector)})
+    if (from === null || to === null) return null
+    const a = from.getBoundingClientRect()
+    const b = to.getBoundingClientRect()
+    return {
+      fromX: a.left + a.width / 2,
+      fromY: a.top + a.height / 2,
+      toX: b.left + b.width * ${String(fx)},
+      toY: b.top + b.height * ${String(fy)},
+    }
+  })()`)
+
+  if (points === null) {
+    throw new Error(`The drag source ${fromSelector} or target ${toSelector} is missing`)
+  }
+
+  const steps = 8
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: points.fromX,
+    y: points.fromY,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: points.fromX,
+    y: points.fromY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let index = 1; index <= steps; index += 1) {
+    const x = points.fromX + ((points.toX - points.fromX) * index) / steps
+    const y = points.fromY + ((points.toY - points.fromY) * index) / steps
+
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x,
+      y,
+      button: 'left',
+      buttons: 1,
+    })
+  }
+
+  return { x: points.toX, y: points.toY }
+}
+
+async function dragToPointAndCancel(driver, fromSelector, toSelector, fx, fy) {
+  const point = await dragToPoint(driver, fromSelector, toSelector, fx, fy)
+
+  await driver.pressKey('Escape')
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+async function finishDrag(driver, point) {
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+async function areaCount(driver) {
+  return driver.evaluate(`window.__e2e.all('[data-mask-area-rect]').length`)
+}
+
+async function areaCenter(driver) {
+  return driver.evaluate(`(() => {
+    const node = document.querySelector('[data-mask-area-rect]')
+    if (node === null) return null
+    const left = parseFloat(node.style.left)
+    const top = parseFloat(node.style.top)
+    const width = parseFloat(node.style.width)
+    const height = parseFloat(node.style.height)
+    return { centerX: left + width / 2, centerY: top + height / 2 }
+  })()`)
+}
+
+async function refIds(driver) {
+  return driver.evaluate(`(() => {
+    return window.__e2e.all('${IMAGE_REFS} [data-reference-id]').map((node) => {
+      return node.dataset.referenceId
+    })
+  })()`)
+}
+
+async function pickerStageCase(context) {
+  const { driver, server } = context
+
+  await seedImage(server, 'e2e pointer stage')
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await selectApiModel(driver)
+  await setPrompt(driver, 'pointer drag')
+
+  await driver.clickLabel('Mask')
+  await waitMediaPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await clickFirstUse(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    WAIT_MS,
+    'the mask card',
+  )
+
+  await driver.clickLabel('Open mask')
+  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, 'the editor')
+  await driver.waitFor(
+    `window.__e2e.exists('${PICKER_TILE}') && window.__e2e.exists('${IMAGE_BOX}')`,
+    WAIT_MS,
+    'a picker tile and the image box',
+  )
+
+  await pickerTab(driver, 'Generations')
+
+  const before = await areaCount(driver)
+  const dropPoint = await dragToPoint(driver, PICKER_TILE, IMAGE_BOX, 0.3, 0.3)
+  await finishDrag(driver, dropPoint)
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-area-rect]').length === ${String(before + 1)}`,
+    WAIT_MS,
+    'the area from the dropped tile',
+  )
+
+  const area = await areaCenter(driver)
+
+  if (area === null || Math.abs(area.centerX - 30) > 3 || Math.abs(area.centerY - 30) > 3) {
+    throw new Error(`The dropped area is ${JSON.stringify(area)}`)
+  }
+
+  const beforeCancel = await areaCount(driver)
+  await dragToPointAndCancel(driver, PICKER_TILE, IMAGE_BOX, 0.6, 0.6)
+  const afterCancel = await areaCount(driver)
+
+  if (afterCancel !== beforeCancel) {
+    throw new Error(`Escape added an area: ${String(beforeCancel)} to ${String(afterCancel)}`)
+  }
+
+  await driver.clickText('Cancel')
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Discard')`,
+    WAIT_MS,
+    'the discard dialog',
+  )
+  await driver.clickText('Discard')
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the closed editor',
+  )
+}
+
+async function historyRefsCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e pointer history')
+  const outputId = record.outputs[0]?.id
+
+  if (outputId === undefined) {
+    throw new Error('The seeded image has no output')
+  }
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+
+  await dropFile(driver, 'pointer-ref.png', 'image/png', PNG_1PX)
+  await driver.waitFor(
+    `window.__e2e.all('${REMOVE_REF}').length === 1`,
+    WAIT_MS,
+    'one image reference',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${outputId}')`,
+    WAIT_MS,
+    'the seeded history card',
+  )
+
+  const dropPoint = await dragToPoint(driver, `#history-item-${outputId}`, IMAGE_REFS, 0.5, 0.5)
+  await finishDrag(driver, dropPoint)
+  await driver.waitFor(
+    `window.__e2e.all('${REMOVE_REF}').length === 2`,
+    WAIT_MS,
+    'the dropped history reference',
+  )
+
+  const before = await refIds(driver)
+
+  if (before.length < 2) {
+    throw new Error(`The reference order is ${JSON.stringify(before)}`)
+  }
+
+  const first = before[0]
+  const second = before[1]
+  const reorderPoint = await dragToPoint(
+    driver,
+    `[data-reference-id="${first}"]`,
+    `[data-reference-id="${second}"]`,
+    0.5,
+    0.5,
+  )
+  await finishDrag(driver, reorderPoint)
+  await driver.waitFor(
+    `(() => {
+      const ids = window.__e2e.all('${IMAGE_REFS} [data-reference-id]').map((node) => node.dataset.referenceId)
+      return ids[0] === ${JSON.stringify(second)}
+    })()`,
+    WAIT_MS,
+    'the reordered references',
+  )
+}
+
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/ui/use-pointer-drag.ts',
+  'src/ui/pointer-drag-controller.ts',
+  'src/features/shared/pointer-drag-payload.ts',
+  'src/features/shared/references/**',
+  'src/features/history/list/**',
+  'src/features/generator/references/**',
+  'src/features/image-generator/**',
+  'src/features/tools/mask/**',
+  'src/features/media-picker/**',
+]
+
+export const pointerDragCases = [
+  {
+    name: 'pointer-drag/mask-stage',
+    run: pickerStageCase,
+  },
+  {
+    name: 'pointer-drag/history-refs',
+    run: historyRefsCase,
+  },
+]

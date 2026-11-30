@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
 import { CARD_COMPACT_HEIGHT, GRID_TILE_ASPECT } from '@/core/constants'
+import type { PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -12,6 +13,7 @@ import {
   posterForWidth,
   selectionLabel,
 } from '@/lib/feed/output-items'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { useSelectionItem } from '../selection/use-selection-item'
@@ -137,6 +139,39 @@ function useTileWidth(params: TileWidthParams): number {
   return renderedWidth({ mediaWidth, zoom, storedWidth: storedTileWidth(widthKey) })
 }
 
+function historyDragPayload(item: HistoryItem): PointerDragPayload {
+  if (isVideoItem(item)) {
+    return { kind: 'record', record: item.source }
+  }
+
+  return { kind: 'output', recordId: item.recordId, outputId: item.id }
+}
+
+interface HistoryDragParams {
+  item: HistoryItem
+  poster: string | undefined
+}
+
+/**
+ * Pointer drag handler for a finished tile, undefined for a pending one.
+ */
+function useHistoryDrag(params: HistoryDragParams) {
+  const { item, poster } = params
+  let payload: PointerDragPayload | null = null
+
+  if (item.status === 'completed') {
+    payload = historyDragPayload(item)
+  }
+
+  const drag = usePointerDrag({ payload, ghostSrc: poster })
+
+  if (isNil(payload)) {
+    return
+  }
+
+  return drag.onPointerDown
+}
+
 /**
  * Grid tile: images use one item per output, video keeps one per record.
  */
@@ -156,6 +191,7 @@ export function HistoryTile(props: HistoryTileProps) {
 
   const { selected: isSelected, selecting: isSelecting, select } = useSelectionItem(item.id)
   const isDisabled = !item.canSelect && !canOpenItem(item)
+  const handlePointerDown = useHistoryDrag({ item, poster })
 
   const { handleClick, handleKeyDown } = useTileActivation({
     item,
@@ -186,6 +222,7 @@ export function HistoryTile(props: HistoryTileProps) {
       aria-label={selectLabel}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
+      onPointerDown={handlePointerDown}
       className={cn(BASE_CLASSES, cursorClass, radius, SIZE_CLASSES[variant])}
       style={tileStyle}
       data-compact={compactAttr}

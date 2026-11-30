@@ -1,6 +1,5 @@
 'use client'
 
-import { arrayMove } from '@dnd-kit/sortable'
 import { isNil, keyBy, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -14,6 +13,7 @@ import type { ImageAspectChoice, ImageBackground, ImageQuality } from '@/core/pr
 import { ImageInputSchema } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
+import { moveOrder } from '@/features/shared/references/move-order'
 import { createDraftStore } from '@/lib/create-draft-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
 
@@ -222,7 +222,9 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
             return state
           }
 
-          return { references: arrayMove(state.references, from, to) }
+          return {
+            references: moveOrder({ orderNow: state.references, activeId: fromId, overId: toId }),
+          }
         })
       },
       replaceReference: (id, item) => {

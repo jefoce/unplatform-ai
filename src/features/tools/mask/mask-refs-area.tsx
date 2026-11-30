@@ -1,21 +1,16 @@
 'use client'
 
-import { type DragEvent, useState } from 'react'
+import { useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { readMediaDrag } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskRefItem } from '@/features/shared/mask-refs-store'
 import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
-import { currentMediaDragPayload } from '@/lib/media-drag'
-import { toastError } from '@/lib/notify'
 
-import { allowMediaDrop } from './drag-drop'
 import { EditorDropHighlight } from './editor-drop-highlight'
 import { MaskRefRemoveDialog } from './mask-ref-remove-dialog'
 import { type MaskRefRow, MaskRefRowTile } from './mask-ref-row-tile'
-import { resolveMediaDrag } from './resolve-media-drag'
-import { useEditorDropTarget } from './use-editor-drop-target'
+import { useMaskRefsDropTarget } from './use-mask-refs-drop'
 
 interface MaskRefsAreaProps {
   refs: MaskRefItem[]
@@ -26,46 +21,14 @@ interface MaskRefsAreaProps {
   onReplaceVersion: (id: string, item: UploadItem) => void
 }
 
-interface DroppedRefParams {
-  event: DragEvent<HTMLDivElement>
-  onAddRef: (item: UploadItem) => void
-}
-
-function addDroppedRef(params: DroppedRefParams): void {
-  const { event, onAddRef } = params
-
-  allowMediaDrop(event)
-
-  // WKWebView can return empty custom data on drop. The dragstart payload is the fallback.
-  const payload = currentMediaDragPayload() ?? readMediaDrag(event.dataTransfer)
-
-  if (isNil(payload)) {
-    return
-  }
-
-  resolveMediaDrag(payload)
-    .then((item) => {
-      if (!isNil(item)) {
-        onAddRef(item)
-      }
-    })
-    .catch((error) => {
-      toastError(error, 'Could not add this reference')
-    })
-}
-
 /**
  * References in the open mask editor, with their area numbers.
  */
 export function MaskRefsArea(props: MaskRefsAreaProps) {
   const { refs, refUsage: usage, areaNumbers } = props
   const [pendingId, setPendingId] = useState<string | null>(null)
-
-  const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
-    addDroppedRef({ event, onAddRef: props.onAddRef })
-  }
-
-  const dropTarget = useEditorDropTarget({ onDrop: handleDrop })
+  const refsRef = useRef<HTMLDivElement>(null)
+  const drop = useMaskRefsDropTarget({ ref: refsRef, onAddRef: props.onAddRef })
 
   let pendingCount = 0
 
@@ -118,14 +81,15 @@ export function MaskRefsArea(props: MaskRefsAreaProps) {
 
   return (
     <div
+      ref={refsRef}
       data-mask-refs-area
-      onDragEnter={dropTarget.handleDragEnter}
-      onDragOver={dropTarget.handleDragOver}
-      onDragLeave={dropTarget.handleDragLeave}
-      onDrop={dropTarget.handleDrop}
+      onDragEnter={drop.handleDragEnter}
+      onDragOver={drop.handleDragOver}
+      onDragLeave={drop.handleDragLeave}
+      onDrop={drop.handleDrop}
       className="relative flex h-18 items-start gap-2 px-1"
     >
-      <EditorDropHighlight isActive={dropTarget.isDragging} isOver={dropTarget.isOver} />
+      <EditorDropHighlight isActive={drop.isActive} isOver={drop.isOver} />
       {refs.length === 0 && (
         <div className="flex h-full flex-1 items-center justify-center rounded-lg border border-line-strong px-3 text-center">
           <p className="text-xs text-fg-3">Drag a reference here or onto the image</p>

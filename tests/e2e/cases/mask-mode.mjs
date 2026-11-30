@@ -294,14 +294,14 @@ async function maskDragCase(context) {
 
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
-      `window.__e2e.exists('[data-mask-picker] [data-media-drag]')`,
+      `window.__e2e.exists('[data-mask-picker] [data-picker-tile]')`,
       15_000,
       'a draggable picker tile',
     )
 
     await realDragTo(
       driver,
-      '[data-mask-picker] [data-media-drag]',
+      '[data-mask-picker] [data-picker-tile]',
       '[data-mask-image-box]',
       0.5,
       0.5,
@@ -372,93 +372,51 @@ async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, option
     throw new Error(`The drag source ${sourceSelector} or target ${targetSelector} is missing`)
   }
 
-  let dragData = null
-  const off = driver.on('Input.dragIntercepted', (params) => {
-    dragData = params.data
+  const steps = 8
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: points.fromX,
+    y: points.fromY,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: points.fromX,
+    y: points.fromY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
   })
 
-  await driver.send('Input.setInterceptDrags', { enabled: true })
+  for (let index = 1; index <= steps; index += 1) {
+    const x = points.fromX + ((points.toX - points.fromX) * index) / steps
+    const y = points.fromY + ((points.toY - points.fromY) * index) / steps
 
-  try {
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
-      x: points.fromX,
-      y: points.fromY,
-    })
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mousePressed',
-      x: points.fromX,
-      y: points.fromY,
+      x,
+      y,
       button: 'left',
       buttons: 1,
-      clickCount: 1,
-    })
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved',
-      x: points.fromX + 20,
-      y: points.fromY + 20,
-      button: 'left',
-      buttons: 1,
-    })
-
-    const deadline = Date.now() + 5_000
-
-    while (dragData === null && Date.now() < deadline) {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 25)
-      })
-    }
-
-    if (dragData === null) {
-      throw new Error('The media drag was not intercepted')
-    }
-
-    const data = {
-      items: dragData.items.map((item) => {
-        return { mimeType: item.mimeType, data: item.data }
-      }),
-      dragOperationsMask: 1,
-    }
-
-    await driver.send('Input.dispatchDragEvent', {
-      type: 'dragEnter',
-      x: points.toX,
-      y: points.toY,
-      data,
-    })
-    await driver.send('Input.dispatchDragEvent', {
-      type: 'dragOver',
-      x: points.toX,
-      y: points.toY,
-      data,
-    })
-
-    if (options.expectGhost === true) {
-      await driver.waitFor(
-        `window.__e2e.exists('[data-mask-drop-ghost]')`,
-        5_000,
-        'the drop ghost during a real drag',
-      )
-    }
-
-    await driver.send('Input.dispatchDragEvent', {
-      type: 'drop',
-      x: points.toX,
-      y: points.toY,
-      data,
-    })
-  } finally {
-    off()
-    await driver.send('Input.setInterceptDrags', { enabled: false })
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mouseReleased',
-      x: points.toX,
-      y: points.toY,
-      button: 'left',
-      buttons: 0,
-      clickCount: 1,
     })
   }
+
+  if (options.expectGhost === true) {
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-drop-ghost]')`,
+      5_000,
+      'the drop ghost during a real drag',
+    )
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: points.toX,
+    y: points.toY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
 }
 
 async function removeFirstRef(driver) {
@@ -484,12 +442,12 @@ async function refAreasCase(context) {
     await openMaskOnGeneration(context, 'place references on the mask')
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
-      `window.__e2e.exists('[data-mask-picker] [data-media-drag] button[aria-pressed]')`,
+      `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
       15_000,
       'a picker tile to click',
     )
 
-    await driver.click('[data-mask-picker] [data-media-drag] button[aria-pressed]')
+    await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
     await driver.waitFor(
       `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-ref-row]').length === 1`,
       15_000,
@@ -536,7 +494,7 @@ async function refAreasCase(context) {
 
     await realDragTo(
       driver,
-      '[data-mask-picker] [data-media-drag]',
+      '[data-mask-picker] [data-picker-tile]',
       '[data-mask-refs-area]',
       0.5,
       0.5,
@@ -557,7 +515,7 @@ async function refAreasCase(context) {
 
     await realDragTo(
       driver,
-      '[data-mask-picker] [data-media-drag]',
+      '[data-mask-picker] [data-picker-tile]',
       '[data-mask-image-box]',
       0.5,
       0.5,

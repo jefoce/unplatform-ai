@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-export const MEDIA_DRAG_TYPE = 'application/x-upai-media'
-
 /**
  * One picker tile dragged as an upload.
  */
@@ -36,29 +34,9 @@ const MediaDragPayloadSchema = z.discriminatedUnion('kind', [
 
 export type MediaDragPayload = z.infer<typeof MediaDragPayloadSchema>
 
-export function mediaDragJson(payload: MediaDragPayload): string {
-  return JSON.stringify(payload)
-}
-
 /**
- * Parses the media payload of a drag, null for any other kind of drag.
+ * Narrows an in-app pointer drag payload to a media item.
  */
-export function readMediaDrag(dataTransfer: DataTransfer): MediaDragPayload | null {
-  const raw = dataTransfer.getData(MEDIA_DRAG_TYPE)
-
-  if (raw === '') {
-    return null
-  }
-
-  try {
-    const parsed = MediaDragPayloadSchema.safeParse(JSON.parse(raw))
-
-    if (!parsed.success) {
-      return null
-    }
-
-    return parsed.data
-  } catch {
-    return null // not a media drag
-  }
+export function isMediaDragPayload(value: unknown): value is MediaDragPayload {
+  return MediaDragPayloadSchema.safeParse(value).success
 }

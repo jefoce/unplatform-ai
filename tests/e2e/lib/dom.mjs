@@ -240,31 +240,52 @@ export async function dropFile(driver, name, type, bytes, isPaste = false) {
   })()`)
 }
 
-/** Drags one picker tile onto a drop target, reusing the tile drag payload. */
-export async function dragPickerTileToStage(driver, fromSelector, toSelector) {
-  const dropped = await driver.evaluate(`(() => {
-    const tile = document.querySelector(${JSON.stringify(fromSelector)})
-    const target = document.querySelector(${JSON.stringify(toSelector)})
-    if (tile === null || target === null) return false
-    const payload = tile.getAttribute('data-media-drag')
-    if (payload === null) return false
-    const transfer = new DataTransfer()
-    transfer.setData('application/x-upai-media', payload)
-    const rect = target.getBoundingClientRect()
-    const event = new DragEvent('drop', {
-      bubbles: true,
-      cancelable: true,
-      dataTransfer: transfer,
-      clientX: rect.left + rect.width / 2,
-      clientY: rect.top + rect.height / 2,
-    })
-    target.dispatchEvent(event)
-    return true
+/**
+ * Drags one picker tile onto a drop target with real mouse events.
+ */
+export async function dragPickerTileToStage(driver, fromSelector, toSelector, fx = 0.5, fy = 0.5) {
+  const rects = await driver.evaluate(`(() => {
+    const from = document.querySelector(${JSON.stringify(fromSelector)})
+    const to = document.querySelector(${JSON.stringify(toSelector)})
+    if (from === null || to === null) return null
+    const a = from.getBoundingClientRect()
+    const b = to.getBoundingClientRect()
+    return {
+      from: { x: a.left + a.width / 2, y: a.top + a.height / 2 },
+      to: { x: b.left + b.width * ${String(fx)}, y: b.top + b.height * ${String(fy)} },
+    }
   })()`)
 
-  if (!dropped) {
+  if (rects === null) {
     throw new Error(`No draggable tile ${fromSelector} or target ${toSelector}`)
   }
+
+  const { from, to } = rects
+  const steps = 8
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: from.x,
+    y: from.y,
+    button: 'left',
+    clickCount: 1,
+  })
+
+  for (let index = 1; index <= steps; index += 1) {
+    const x = from.x + ((to.x - from.x) * index) / steps
+    const y = from.y + ((to.y - from.y) * index) / steps
+
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 1 })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: to.x,
+    y: to.y,
+    button: 'left',
+    clickCount: 1,
+  })
 }
 
 /** 1x1 PNG used for upload, drop and paste flows. */

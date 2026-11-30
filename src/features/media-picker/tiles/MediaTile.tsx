@@ -1,16 +1,15 @@
 'use client'
 
-import { type DragEvent, useId } from 'react'
+import { useId } from 'react'
 import { isNil } from 'lodash-es'
 
-import { mediaDragJson, type MediaDragPayload } from '@/core/media/drag-payload'
+import type { MediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
-import { setMediaDrag } from '@/lib/media-drag'
 import { Tooltip } from '@/ui/Tooltip'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
-import { traceDrag } from '../drag-trace'
 import { MediaTileAudio } from './MediaTileAudio'
 import { MediaTileBadges } from './MediaTileBadges'
 import { MediaTileControls } from './MediaTileControls'
@@ -65,20 +64,15 @@ export function MediaTile(props: MediaTileProps) {
   const mediaSrc = mediaUrl(mediaRef, item.mime)
 
   const dragPayload: MediaDragPayload = { kind: 'upload', uploadId: item.id }
-
-  const handleDragStart = (event: DragEvent<HTMLDivElement>): void => {
-    setMediaDrag(event.dataTransfer, dragPayload)
-    traceDrag('dragstart', event.dataTransfer)
-  }
+  const drag = usePointerDrag({ payload: dragPayload, ghostSrc: thumbSrc })
 
   return (
     <Tooltip content={tooltip}>
       <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
         <div
-          draggable
-          onDragStart={handleDragStart}
+          onPointerDown={drag.onPointerDown}
           data-upload-id={item.id}
-          data-media-drag={mediaDragJson(dragPayload)}
+          data-picker-tile
           className={cn(
             PICKER_TILE_CLASSES,
             isMissing === true && 'bg-danger/10',

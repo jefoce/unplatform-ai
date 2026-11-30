@@ -1,10 +1,17 @@
 'use client'
 
-import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { useContext, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import {
+  isReferenceReorderDrag,
+  type PointerDragPayload,
+} from '@/features/shared/pointer-drag-payload'
+import { ReferenceReorderContext } from '@/features/shared/references/reference-reorder'
+import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
+import { usePointerDrag, usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { ReferenceThumb } from './ReferenceThumb'
 
@@ -23,22 +30,65 @@ interface SortableReferenceProps {
 }
 
 /**
- * Grid cell that owns the sort transform and pointer/keyboard listeners.
+ * Grid cell that owns the pointer reorder drag and the drop of other rows.
  */
 export function SortableReference(props: SortableReferenceProps) {
   const { id, upload, label, note } = props
+  const reorder = useContext(ReferenceReorderContext)
+  const isDragging = !isNil(reorder) && reorder.activeId === id
+  const reorderPayload: PointerDragPayload = { kind: 'reference-reorder', refId: id }
+  const elRef = useRef<HTMLDivElement>(null)
 
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
+  const handleDragStart = (): void => {
+    reorder?.start(id)
+  }
+
+  const handleDragEnd = (): void => {
+    reorder?.drop()
+  }
+
+  const handleDragCancel = (): void => {
+    reorder?.cancel()
+  }
+
+  const handleHover = (payload: unknown): void => {
+    if (!isReferenceReorderDrag(payload) || isNil(reorder)) {
+      return
+    }
+
+    reorder.hover(payload.refId, id)
+  }
+
+  let ghostSrc: string | undefined
+
+  if (!isNil(upload)) {
+    ghostSrc = thumbUrl({ ref: `uploads/${upload.id}`, w: 320 })
+  }
+
+  const drag = usePointerDrag({
+    payload: reorderPayload,
+    ghostSrc,
+    ghostAttrs: { 'data-reference-overlay': '' },
+    onStart: handleDragStart,
+    onEnd: handleDragEnd,
+    onCancel: handleDragCancel,
+  })
+
+  usePointerDropTarget({
+    ref: elRef,
+    accepts: isReferenceReorderDrag,
+    onHover: handleHover,
   })
 
   const isAudio = upload?.kind === 'audio'
+  const canReorder = !isNil(reorder)
+  const handlePointerDown = canReorder ? drag.onPointerDown : undefined
   const draggingMarker = isDragging ? 'true' : undefined
 
   return (
     <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      ref={elRef}
+      onPointerDown={handlePointerDown}
       className={cn(
         isAudio && 'col-span-2 aspect-[2.12/1]',
         !isAudio && 'aspect-square',
@@ -48,8 +98,6 @@ export function SortableReference(props: SortableReferenceProps) {
       data-reference-id={id}
       data-reference-kind={upload?.kind}
       data-reference-dragging={draggingMarker}
-      {...attributes}
-      {...listeners}
     >
       <ReferenceThumb
         upload={upload}

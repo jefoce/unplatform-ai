@@ -1,15 +1,14 @@
 'use client'
 
-import type { SortingStrategy } from '@dnd-kit/sortable'
+import { type ReactNode, useRef } from 'react'
 import { isNil, uniq } from 'lodash-es'
-import type { ReactNode } from 'react'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskDoc } from '@/core/mask/areas'
+import { isMediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
-import { referenceCollisionDetection } from '@/features/generator/references/reference-collision'
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
@@ -17,13 +16,12 @@ import {
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
-import {
-  ReferenceTileList,
-  type SortableConfig,
-} from '@/features/shared/references/ReferenceTileList'
+import { ReferenceTileList } from '@/features/shared/references/ReferenceTileList'
 import { maskFileUrl } from '@/lib/api/masks'
 import { mediaUrl } from '@/lib/api/media-urls'
+import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
+import { dropImageReference } from './drop-image-reference'
 import { ImageReferenceItem } from './ImageReferenceItem'
 import { maskDocFiles, maskRefIdsOf } from './mask-doc'
 import { currentImagePreset, imageMaskRefMax, maskCardWarning } from './preset'
@@ -135,13 +133,6 @@ function openMaskFromBar(params: OpenMaskFromBarParams): void {
   openMaskTarget({ uploadId, upload, maskFiles, refs })
 }
 
-/**
- * Chips keep their natural slots, no transform shifting during drag.
- */
-const noSortStrategy: SortingStrategy = () => {
-  return null
-}
-
 interface RenderImageTileParams {
   tile: ReferenceTile
   isMaskMode: boolean
@@ -241,6 +232,15 @@ export function ImageReferences(props: ImageReferencesProps) {
   })
 
   const dnd = useImageReferencesDnd()
+
+  const rowRef = useRef<HTMLDivElement>(null)
+
+  usePointerDropTarget({
+    ref: rowRef,
+    accepts: isMediaDragPayload,
+    onDrop: dropImageReference,
+  })
+
   const isMaskMode = !isNil(maskPrimaryImageId)
   const maskModeAttr = isMaskMode ? 'true' : undefined
   const maskUpload = uploadOf(maskPrimaryImageId, uploadsById)
@@ -284,21 +284,7 @@ export function ImageReferences(props: ImageReferencesProps) {
   }
 
   const items = isMaskMode ? maskTiles : refTiles
-
-  let sortableConfig: SortableConfig | undefined
-
-  if (!isMaskMode) {
-    sortableConfig = {
-      order: dnd.order,
-      sensors: dnd.sensors,
-      collisionDetection: referenceCollisionDetection,
-      strategy: noSortStrategy,
-      onDragStart: dnd.handleDragStart,
-      onDragOver: dnd.handleDragOver,
-      onDragEnd: dnd.handleDragEnd,
-      onDragCancel: dnd.handleDragCancel,
-    }
-  }
+  const reorder = isMaskMode ? undefined : dnd
 
   return (
     <ReferenceTileList
@@ -306,7 +292,8 @@ export function ImageReferences(props: ImageReferencesProps) {
       items={items}
       renderTile={handleRenderTile}
       dataAttrs={{ 'data-image-references': '', 'data-mask-mode': maskModeAttr }}
-      sortable={sortableConfig}
+      reorder={reorder}
+      containerRef={rowRef}
     />
   )
 }

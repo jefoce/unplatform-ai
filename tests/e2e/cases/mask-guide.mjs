@@ -252,7 +252,13 @@ async function maskGuideCase(context) {
     WAIT_MS,
     'a generation tile in the mask picker',
   )
-  await dragPickerTileToStage(driver, '[data-mask-picker] [data-media-drag]', '[data-mask-stage]')
+  await dragPickerTileToStage(
+    driver,
+    '[data-mask-picker] [data-picker-tile]',
+    '[data-mask-stage]',
+    0.7,
+    0.7,
+  )
   await driver.waitFor(
     `window.__e2e.exists('[data-mask-refs-area] [data-mask-ref-row]')`,
     WAIT_MS,

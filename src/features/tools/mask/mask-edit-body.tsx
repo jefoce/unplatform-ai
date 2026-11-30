@@ -11,7 +11,6 @@ import { MaskActionBar } from './mask-action-bar'
 import { dropRect } from './mask-area-geometry'
 import { refAreaNumbersOf } from './mask-area-model'
 import { MaskDiscardDialog } from './mask-discard-dialog'
-import { MaskDragTrace } from './mask-drag-trace'
 import { MaskEditFooter } from './mask-edit-footer'
 import { MaskEditStage } from './mask-edit-stage'
 import type { MaskEditorState } from './mask-editor-state'
@@ -191,7 +190,6 @@ export function MaskEditBody(props: MaskEditBodyProps) {
         onKeepEditing={editor.onKeepEditing}
         onDiscard={editor.onDiscard}
       />
-      <MaskDragTrace />
     </div>
   )
 }

@@ -14,7 +14,6 @@ export const STORAGE_KEYS = {
   restoreKind: 'unplatform-ai:restore-kind',
   toolEngines: 'unplatform-ai:tool-engines',
   glassLevel: 'unplatform-ai:glass-level',
-  debugDrag: 'unplatform-ai:debug-drag',
 }
 
 export const STORAGE_KEY_LIST = Object.values(STORAGE_KEYS)

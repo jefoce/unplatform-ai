@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FolderFile } from '@/core/api/folders'
 import { FolderFileTile } from '@/features/media-picker/folders/FolderFileTile'
 import { MediaTile } from '@/features/media-picker/tiles/MediaTile'
-import { currentMediaDragPayload } from '@/lib/media-drag'
 
 import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
@@ -22,8 +21,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  document.dispatchEvent(new Event('dragend'))
   cleanup()
+  document.querySelector('[data-pointer-drag-ghost]')?.remove()
   vi.unstubAllGlobals()
 })
 
@@ -103,20 +102,19 @@ describe('folder file tile', () => {
     expect(onSelect).toHaveBeenCalledWith('clip.png')
   })
 
-  it('sets the folder drag payload on dragstart', () => {
+  it('starts a pointer drag with a ghost', () => {
     renderFolderTile()
 
-    const tile = required(document.querySelector<HTMLElement>('[data-media-drag]'), 'drag tile')
+    const tile = required(document.querySelector<HTMLElement>('[data-picker-tile]'), 'drag tile')
 
-    fireEvent.dragStart(tile, {
-      dataTransfer: { setData: vi.fn(), effectAllowed: 'none' },
-    })
+    fireEvent.pointerDown(tile, { button: 0, pointerId: 1, clientX: 10, clientY: 10 })
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 24, clientY: 24 })
 
-    expect(currentMediaDragPayload()).toEqual({
-      kind: 'folder',
-      folderId: 'f1',
-      relPath: 'clip.png',
-    })
+    expect(document.querySelector('[data-pointer-drag-ghost]')).toBeTruthy()
+
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 24, clientY: 24 })
+
+    expect(document.querySelector('[data-pointer-drag-ghost]')).toBeNull()
   })
 
   it('hands a disabled reason to the focusable wrapper', () => {

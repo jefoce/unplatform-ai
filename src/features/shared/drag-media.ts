@@ -1,8 +1,6 @@
-import { MEDIA_DRAG_TYPE } from '@/core/media/drag-payload'
-
 /**
- * True when a drag carries local files or an in-app media item.
+ * True when a native drag carries local files from the OS.
  */
 export function carriesMedia(types: readonly string[]): boolean {
-  return types.includes('Files') || types.includes(MEDIA_DRAG_TYPE)
+  return types.includes('Files')
 }

@@ -1,16 +1,16 @@
 'use client'
 
-import { type DragEvent, type RefObject, useState } from 'react'
+import { type RefObject, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { readMediaDrag } from '@/core/media/drag-payload'
+import { isMediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { currentMediaDragPayload } from '@/lib/media-drag'
+import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
 import { toastError } from '@/lib/notify'
+import type { DragPoint } from '@/ui/pointer-drag-controller'
+import { usePointerDragActive, usePointerDropTarget } from '@/ui/use-pointer-drag'
 
-import { allowMediaDrop } from './drag-drop'
 import type { StageBox } from './mask-stage-box'
-import { resolveMediaDrag } from './resolve-media-drag'
 
 export interface MaskDropRefParams {
   item: UploadItem
@@ -30,9 +30,7 @@ interface StageDropParams {
 
 export interface StageDropState {
   ghost: GhostRect | null
-  handleDragOver: (event: DragEvent<HTMLDivElement>) => void
-  handleDragLeave: (event: DragEvent<HTMLDivElement>) => void
-  handleDrop: (event: DragEvent<HTMLDivElement>) => void
+  isDragging: boolean
 }
 
 interface ImagePoint {
@@ -48,7 +46,7 @@ interface GhostRect {
 }
 
 interface FractionParams {
-  event: DragEvent
+  point: DragPoint
   area: HTMLDivElement
   box: StageBox
 }
@@ -66,12 +64,12 @@ function clampFraction(fraction: number): number {
 }
 
 function pointerFraction(params: FractionParams): ImagePoint {
-  const { event, area, box } = params
+  const { point, area, box } = params
   const rect = area.getBoundingClientRect()
 
   return {
-    x: clampFraction((event.clientX - rect.left - box.left) / box.width),
-    y: clampFraction((event.clientY - rect.top - box.top) / box.height),
+    x: clampFraction((point.x - rect.left - box.left) / box.width),
+    y: clampFraction((point.y - rect.top - box.top) / box.height),
   }
 }
 
@@ -95,40 +93,34 @@ function ghostOf(params: GhostOfParams): GhostRect {
 export function useStageDrop(params: StageDropParams): StageDropState {
   const { areaRef, box, width, height, findAreaAt, onDropRef } = params
   const [ghost, setGhost] = useState<GhostRect | null>(null)
+  const isDragging = usePointerDragActive()
 
-  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
-    const isMedia = allowMediaDrop(event)
+  const handleHover = (payload: unknown, point: DragPoint): void => {
     const area = areaRef.current
 
-    if (!isMedia || isNil(area) || isNil(box) || isNil(currentMediaDragPayload())) {
+    if (!isMediaDragPayload(payload) || isNil(area) || isNil(box)) {
       return
     }
 
-    const fraction = pointerFraction({ event, area, box })
+    const fraction = pointerFraction({ point, area, box })
 
     setGhost(ghostOf({ fractionX: fraction.x, fractionY: fraction.y, width, height, box }))
   }
 
-  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
-    if (isNil(event.relatedTarget)) {
-      setGhost(null)
-    }
+  const handleLeave = (): void => {
+    setGhost(null)
   }
 
-  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
-    allowMediaDrop(event)
-
-    // WKWebView can return empty custom data on drop. The dragstart payload is the fallback.
-    const payload = currentMediaDragPayload() ?? readMediaDrag(event.dataTransfer)
+  const handleDrop = (payload: unknown, point: DragPoint): void => {
     const area = areaRef.current
 
     setGhost(null)
 
-    if (isNil(payload) || isNil(area) || isNil(box)) {
+    if (!isMediaDragPayload(payload) || isNil(area) || isNil(box)) {
       return
     }
 
-    const fraction = pointerFraction({ event, area, box })
+    const fraction = pointerFraction({ point, area, box })
 
     const run = async () => {
       try {
@@ -150,5 +142,13 @@ export function useStageDrop(params: StageDropParams): StageDropState {
     void run()
   }
 
-  return { ghost, handleDragOver, handleDragLeave, handleDrop }
+  usePointerDropTarget({
+    ref: areaRef,
+    accepts: isMediaDragPayload,
+    onHover: handleHover,
+    onLeave: handleLeave,
+    onDrop: handleDrop,
+  })
+
+  return { ghost, isDragging }
 }

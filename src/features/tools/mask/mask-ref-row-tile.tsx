@@ -1,15 +1,13 @@
 'use client'
 
 import { X } from 'lucide-react'
-import type { DragEvent } from 'react'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { traceDrag } from '@/features/media-picker/drag-trace'
 import { LinkedVersionChip } from '@/features/media-picker/references/LinkedVersionChip'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
-import { setMediaDrag } from '@/lib/media-drag'
 import { RetryImage } from '@/ui/RetryImage'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 export interface MaskRefRow {
   id: string
@@ -32,13 +30,13 @@ interface MaskRefRowTileProps {
 export function MaskRefRowTile(props: MaskRefRowTileProps) {
   const { row } = props
 
+  const drag = usePointerDrag({
+    payload: { kind: 'upload', uploadId: row.upload.id },
+    ghostSrc: thumbUrl({ ref: `uploads/${row.upload.id}`, w: 160 }),
+  })
+
   const handleRemove = () => {
     props.onRequestRemove(row.id)
-  }
-
-  const handleDragStart = (event: DragEvent<HTMLDivElement>) => {
-    setMediaDrag(event.dataTransfer, { kind: 'upload', uploadId: row.upload.id })
-    traceDrag('dragstart', event.dataTransfer)
   }
 
   const handleReplaceVersion = (item: UploadItem): void => {
@@ -49,14 +47,14 @@ export function MaskRefRowTile(props: MaskRefRowTileProps) {
     <div
       data-mask-ref-row
       data-ref-id={row.id}
-      draggable
-      onDragStart={handleDragStart}
+      onPointerDown={drag.onPointerDown}
       className="group/ref relative size-16 shrink-0 cursor-grab overflow-hidden rounded-lg border border-line bg-page-2"
     >
       <RetryImage
         src={thumbUrl({ ref: `uploads/${row.upload.id}`, w: 160 })}
         alt=""
         aria-hidden
+        draggable={false}
         className="size-full object-cover"
       />
 

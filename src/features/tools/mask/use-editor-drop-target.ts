@@ -2,7 +2,6 @@
 
 import { type DragEvent, useState } from 'react'
 
-import { traceDrag } from '@/features/media-picker/drag-trace'
 import { carriesMedia } from '@/features/shared/drag-media'
 import { useEditorDragStore } from '@/features/shared/editor-open-store'
 
@@ -33,8 +32,6 @@ export function useEditorDropTarget(params: UseEditorDropTargetParams): EditorDr
   })
 
   const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
-    traceDrag('dragenter', event.dataTransfer)
-
     if (carriesMedia(event.dataTransfer.types)) {
       event.preventDefault()
       setIsOver(true)
@@ -42,7 +39,6 @@ export function useEditorDropTarget(params: UseEditorDropTargetParams): EditorDr
   }
 
   const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
-    traceDrag('dragover', event.dataTransfer)
     params.onDragOver?.(event)
 
     if (carriesMedia(event.dataTransfer.types)) {
@@ -57,7 +53,6 @@ export function useEditorDropTarget(params: UseEditorDropTargetParams): EditorDr
   }
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
-    traceDrag('drop', event.dataTransfer)
     params.onDrop?.(event)
     setIsOver(false)
   }
