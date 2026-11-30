@@ -54,8 +54,8 @@ interface DetailsPanelProps {
   topRightInset?: boolean
 
   /**
-   * Caps the version strip to the list row media height.
-   * Omitted in the modal, which keeps the three-row cap.
+   * Caps the version strip on a list row.
+   * Omitted in the viewer, which keeps the full list.
    */
   stripMaxHeight?: number
 }

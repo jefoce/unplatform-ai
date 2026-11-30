@@ -7,6 +7,7 @@ import { isOwnEvent } from '@/lib/events'
 import type { VideoGridItem } from '@/lib/feed/output-items'
 
 import { DetailsPanel } from '../details/DetailsPanel'
+import { VERSION_STRIP_MAX_HEIGHT } from '../details/version-strip'
 import { useSelectionItem } from '../selection/use-selection-item'
 import { HistoryRowMedia } from './HistoryRowMedia'
 
@@ -25,8 +26,6 @@ export function HistoryRow(props: HistoryRowProps) {
   if (hasMediaHeight) {
     rowHeight = Math.max(mediaHeight, ROW_MIN_HEIGHT)
   }
-
-  const stripMaxHeight = hasMediaHeight ? mediaHeight : undefined
 
   const { selected: isSelected, selecting: isSelecting, select } = useSelectionItem(item.id)
 
@@ -70,7 +69,7 @@ export function HistoryRow(props: HistoryRowProps) {
       />
 
       <div className="min-h-0 flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
-        <DetailsPanel item={item} stripMaxHeight={stripMaxHeight} />
+        <DetailsPanel item={item} stripMaxHeight={VERSION_STRIP_MAX_HEIGHT} />
       </div>
     </div>
   )

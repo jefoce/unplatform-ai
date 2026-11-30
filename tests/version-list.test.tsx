@@ -8,6 +8,7 @@ import {
   detachVersion,
   setCover,
 } from '../src/features/history/actions/edit-version-actions'
+import { VERSION_STRIP_MAX_HEIGHT } from '../src/features/history/details/version-strip'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import {
@@ -187,15 +188,31 @@ describe('edit version list height', () => {
     expect(list?.getAttribute('style')).toBeNull()
   })
 
-  it('caps the list at the media height in the list row', async () => {
-    renderStrip({ maxHeight: 320 })
+  it('caps the list row at two rows and fades when more exist', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(EIGHT_STACK)
+    renderStrip({ maxHeight: VERSION_STRIP_MAX_HEIGHT })
 
     await screen.findByText('V1 · Original')
 
     const list = screen.getByRole('list')
 
-    expect(list.style.maxHeight).toBe('320px')
+    expect(list.style.maxHeight).toBe(`${String(VERSION_STRIP_MAX_HEIGHT)}px`)
     expect(list.className).toContain('overflow-y-auto')
+    expect(document.querySelector('[data-version-fade]')).not.toBeNull()
+  })
+
+  it('shows no fade when only two rows fill the cap', async () => {
+    vi.mocked(getEditStack).mockResolvedValue({
+      ...STACK,
+      coverId: ROOT_ID,
+      versions: STACK.versions.slice(0, 2),
+    })
+
+    renderStrip({ maxHeight: VERSION_STRIP_MAX_HEIGHT })
+
+    await screen.findByText('V1 · Original')
+
+    expect(document.querySelector('[data-version-fade]')).toBeNull()
   })
 })
 

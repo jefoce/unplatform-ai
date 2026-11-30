@@ -9,6 +9,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
+import { VERSION_STRIP_ROWS } from './version-strip'
 
 interface EditStripListProps {
   rows: EditTreeRow[]
@@ -32,6 +33,7 @@ interface EditStripListProps {
 export function EditStripList(props: EditStripListProps) {
   const { rows, runs, coverId, maxHeight } = props
   const isCompact = !isNil(maxHeight)
+  const hasFade = isCompact && rows.length + runs.length > VERSION_STRIP_ROWS
   let style: CSSProperties | undefined
 
   if (!isNil(maxHeight)) {
@@ -39,34 +41,44 @@ export function EditStripList(props: EditStripListProps) {
   }
 
   return (
-    <ul className="flex flex-col gap-0.5 overflow-y-auto" style={style}>
-      {rows.map((row) => {
-        return (
-          <EditStripRow
-            key={row.version.id}
-            row={row}
-            isCover={row.version.id === coverId}
-            isCurrent={row.version.id === props.currentId}
-            isCompact={isCompact}
-            onOpen={props.onOpen}
-            onPreview={props.onPreview}
-            onSetCover={props.onSetCover}
-            onDelete={props.onDelete}
-            onDetach={props.onDetach}
-          />
-        )
-      })}
+    <div className="relative">
+      <ul className="flex flex-col gap-0.5 overflow-y-auto" style={style}>
+        {rows.map((row) => {
+          return (
+            <EditStripRow
+              key={row.version.id}
+              row={row}
+              isCover={row.version.id === coverId}
+              isCurrent={row.version.id === props.currentId}
+              isCompact={isCompact}
+              onOpen={props.onOpen}
+              onPreview={props.onPreview}
+              onSetCover={props.onSetCover}
+              onDelete={props.onDelete}
+              onDetach={props.onDetach}
+            />
+          )
+        })}
 
-      {runs.map((run) => {
-        return (
-          <EditStripRunRow
-            key={run.id}
-            run={run}
-            fromNumber={props.fromNumber}
-            onCancel={props.onCancelRun}
-          />
-        )
-      })}
-    </ul>
+        {runs.map((run) => {
+          return (
+            <EditStripRunRow
+              key={run.id}
+              run={run}
+              fromNumber={props.fromNumber}
+              onCancel={props.onCancelRun}
+            />
+          )
+        })}
+      </ul>
+
+      {hasFade && (
+        <div
+          aria-hidden
+          data-version-fade=""
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-t from-page-2 to-transparent"
+        />
+      )}
+    </div>
   )
 }
