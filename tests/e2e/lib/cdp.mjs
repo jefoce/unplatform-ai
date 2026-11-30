@@ -347,11 +347,11 @@ export class PageDriver {
     return this.cdp.send(method, params, timeoutMs, this.sessionId)
   }
 
-  async setViewport(width, height) {
+  async setViewport(width, height, deviceScaleFactor = 1) {
     await this.send('Emulation.setDeviceMetricsOverride', {
       width,
       height,
-      deviceScaleFactor: 1,
+      deviceScaleFactor,
       mobile: false,
     })
   }

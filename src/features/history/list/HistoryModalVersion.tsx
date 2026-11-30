@@ -6,7 +6,7 @@ import type { RecordKind } from '@/core/feed/grid-item'
 import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { LazyVideo } from '@/features/player/LazyVideo'
-import { StageImage, stageThumbUrl } from '@/features/preview/StageImage'
+import { StageImage } from '@/features/preview/StageImage'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaBox } from '@/ui/MediaBox'
@@ -60,7 +60,7 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
   const image = (
     <StageImage
       src={mediaUrl(ref)}
-      stageSrc={stageThumbUrl(ref)}
+      mediaRef={ref}
       alt={version.label}
       fit="cover"
       previewSrc={previewSrc}

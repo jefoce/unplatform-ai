@@ -13,7 +13,7 @@ import { ZoomLayer } from '@/ui/ZoomLayer'
 
 import type { PreviewItem } from './preview-store'
 import { PreviewAudio } from './PreviewAudio'
-import { StageImage, stageThumbUrl } from './StageImage'
+import { StageImage } from './StageImage'
 
 interface PreviewBodyProps {
   item: PreviewItem | undefined
@@ -108,7 +108,7 @@ export function PreviewBody(props: PreviewBodyProps) {
       <MediaBox aspect={aspect}>
         <StageImage
           src={src}
-          stageSrc={stageThumbUrl(ref)}
+          mediaRef={ref}
           alt={item.originalName}
           fit="contain"
           previewSrc={thumbUrl({ ref, w: 960 })}

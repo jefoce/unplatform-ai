@@ -2,7 +2,7 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { StageImage, stageThumbUrl } from '../src/features/preview/StageImage'
+import { StageImage, stageThumbUrl, stageWidthFor } from '../src/features/preview/StageImage'
 
 const ORIGINAL = '/api/media/uploads/photo'
 const STAGE = stageThumbUrl('uploads/photo')
@@ -25,6 +25,13 @@ function mainImage(container: HTMLElement): HTMLImageElement {
 describe('StageImage', () => {
   it('requests the stage thumb at the stage width', () => {
     expect(STAGE).toContain('w=1280')
+  })
+
+  it('picks the poster bucket for the stage in device pixels', () => {
+    expect(stageWidthFor(400, 1)).toBe(640)
+    expect(stageWidthFor(900, 2)).toBe(1920)
+    expect(stageWidthFor(1000, 2)).toBeNull()
+    expect(stageWidthFor(0, 2)).toBeNull()
   })
 
   it('shows the stage thumb at fit and the original above 100% zoom', async () => {

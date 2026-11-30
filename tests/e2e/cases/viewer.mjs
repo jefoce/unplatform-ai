@@ -1,3 +1,9 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+import sharp from 'sharp'
+
 import { gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -488,6 +494,175 @@ async function zoomClipCorner(context) {
   await closeViewer(driver)
 }
 
+function editVersion(params) {
+  const { id, parentId, label, file, size } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file,
+    width: size.width,
+    height: size.height,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
+async function seedSharpStack(server) {
+  const record = await seedImage(server, `e2e sharpness ${String(Date.now())}`, {
+    resolution: '4K',
+  })
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The sharpness image has no saved output')
+  }
+
+  const rootId = randomUUID()
+  const coverId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const coverFile = `${coverId}.png`
+  const size = { width: 4096, height: 4096 }
+
+  await fs.mkdir(dir, { recursive: true })
+  await sharp({
+    create: { width: 4096, height: 4096, channels: 3, background: { r: 30, g: 90, b: 160 } },
+  })
+    .png()
+    .toFile(path.join(dir, coverFile))
+
+  const stack = {
+    recordId: record.id,
+    coverId,
+    versions: [
+      editVersion({
+        id: rootId,
+        parentId: null,
+        label: 'Original',
+        file: `images/${output.file}`,
+        size,
+      }),
+      editVersion({
+        id: coverId,
+        parentId: rootId,
+        label: 'Upscale 4x',
+        file: `edits/${record.id}/${coverFile}`,
+        size,
+      }),
+    ],
+  }
+
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId }),
+  })
+
+  return { record, rootId, coverId }
+}
+
+function stageImage(driver, versionId) {
+  const root = versionId === null ? '[role="dialog"]' : `[data-version-stage="${versionId}"]`
+
+  return driver.evaluate(`(() => {
+    const root = document.querySelector(${JSON.stringify(root)})
+    if (root === null) return null
+    const image = [...root.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+    if (image === undefined || !image.complete || image.naturalWidth === 0) return null
+    return {
+      natural: image.naturalWidth,
+      css: image.getBoundingClientRect().width,
+      dpr: window.devicePixelRatio,
+      src: image.getAttribute('src') ?? '',
+    }
+  })()`)
+}
+
+async function assertSharp(driver, versionId, label) {
+  await driver.waitFor(
+    `(() => {
+      const root = document.querySelector(${JSON.stringify(versionId === null ? '[role="dialog"]' : `[data-version-stage="${versionId}"]`)})
+      if (root === null) return false
+      const image = [...root.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
+      return image !== undefined && image.complete && image.naturalWidth > 0
+    })()`,
+    20_000,
+    `the ${label} image`,
+  )
+
+  const measured = await stageImage(driver, versionId)
+
+  if (measured === null) {
+    throw new Error(`No ${label} image`)
+  }
+
+  const required = Math.ceil(measured.css * measured.dpr)
+
+  if (measured.natural < required) {
+    throw new Error(
+      `${label} natural width ${String(measured.natural)} is under ${String(required)} px from ${measured.src}`,
+    )
+  }
+
+  return measured
+}
+
+async function stageSharpness(context) {
+  const { driver, server } = context
+  const seeded = await seedSharpStack(server)
+  const output = seeded.record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The sharpness image has no saved output')
+  }
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists('#history-item-${output.id}')`,
+      20_000,
+      'the sharpness tile',
+    )
+
+    await driver.setViewport(2560, context.height, 2)
+    await openFirstTile(driver, 'Open image details')
+
+    const selected = await assertSharp(driver, null, 'selected')
+
+    const row = `[data-edit-version="${seeded.rootId}"] button`
+    const point = await driver.evaluate(`(() => {
+      const button = document.querySelector(${JSON.stringify(row)})
+      if (button === null) return null
+      const rect = button.getBoundingClientRect()
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+    })()`)
+
+    if (point === null) {
+      throw new Error('No original version row')
+    }
+
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+    const hovered = await assertSharp(driver, seeded.rootId, 'hovered')
+
+    await closeViewer(driver)
+
+    console.log(
+      `viewer sharpness ${String(context.width)}: selected ${String(selected.natural)} for ${String(Math.ceil(selected.css * selected.dpr))}, hovered ${String(hovered.natural)} for ${String(Math.ceil(hovered.css * hovered.dpr))}`,
+    )
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/viewers/**', 'src/features/preview/**']
@@ -512,5 +687,9 @@ export const viewerCases = [
   {
     name: 'viewer/preview-thumb-first-paint',
     run: previewThumbFirstPaint,
+  },
+  {
+    name: 'viewer/stage-sharpness',
+    run: stageSharpness,
   },
 ]
