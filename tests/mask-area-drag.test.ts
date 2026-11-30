@@ -18,7 +18,9 @@ function surface(): FakeSurface {
   return {
     dataset: {},
     setPointerCapture: () => {},
-    hasPointerCapture: () => {return true},
+    hasPointerCapture: () => {
+      return true
+    },
     releasePointerCapture: () => {},
   }
 }

@@ -98,7 +98,9 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
           // eslint-disable-next-line @next/next/no-img-element -- upload thumb from /api/media
           <img src={maskReference.src} alt="" className="size-7 object-cover" data-mask-layer-ref />
         )}
-        {!isNil(maskReference) && <LinkedVersionChip upload={maskReference.upload} onReplace={handleReplace} />}
+        {!isNil(maskReference) && (
+          <LinkedVersionChip upload={maskReference.upload} onReplace={handleReplace} />
+        )}
       </span>
 
       <span data-mask-layer-number className="min-w-0 flex-1 truncate text-xs text-fg-2">
