@@ -131,12 +131,17 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
       }
 
       const isInstalled = await isModelInstalled(model)
+      let kind: 'image' | 'video' = 'image'
+
+      if (isVideoToolRole(toolRole)) {
+        kind = 'video'
+      }
 
       return {
         role: toolRole,
         modelId: model.id,
         title: model.id,
-        kind: isVideoToolRole(toolRole) ? ('video' as const) : ('image' as const),
+        kind,
         pack: { installed: isInstalled, downloadable: !isInstalled },
         tier: model.tier,
         installed: isInstalled,
