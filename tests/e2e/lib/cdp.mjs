@@ -28,6 +28,9 @@ const HOVER_QUERIES = [
 export const TEMP_BASE =
   process.env.E2E_TMPDIR?.trim() || path.join(os.tmpdir(), 'unplatform-ai-e2e')
 
+// mkdtemp needs this parent. The chrome, demo and session dirs live under it.
+await fs.mkdir(TEMP_BASE, { recursive: true })
+
 /**
  * Removes a temp tree with retries, then tolerates a leftover ENOTEMPTY.
  * A child that is still writing must not fail a passing run.

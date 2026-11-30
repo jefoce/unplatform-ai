@@ -1,10 +1,10 @@
-import { access, mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { removeTempDir } from './e2e/lib/cdp.mjs'
+import { removeTempDir, TEMP_BASE } from './e2e/lib/cdp.mjs'
 
 function codeError(code: string): Error {
   return Object.assign(new Error(code), { code })
@@ -19,6 +19,12 @@ function rejectAccess(): Promise<never> {
 }
 
 describe('e2e temp cleanup', () => {
+  it('creates the temp base so mkdtemp has a parent', async () => {
+    const stats = await stat(TEMP_BASE)
+
+    expect(stats.isDirectory()).toBe(true)
+  })
+
   it('ignores a leftover ENOTEMPTY after the retries', async () => {
     await expect(removeTempDir('/tmp/upai', rejectEnonempty)).resolves.toBeUndefined()
   })
