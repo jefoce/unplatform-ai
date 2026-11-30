@@ -102,6 +102,72 @@ async function seedStack(server) {
 
 const TOOL_POLL_MS = 250
 
+async function captureBlurFocusBand(context, tile) {
+  const { driver } = context
+
+  await driver.mouseClick(`${tile} [role="button"]`)
+  await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+
+  await driver.clickLabel('Tools')
+  await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+  await driver.evaluate(`(() => {
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => {
+      return node.innerText.trim() === 'Blur background'
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+  await driver.waitFor(`window.__e2e.exists('[data-blur-panel]')`, WAIT_MS, 'the Blur panel')
+  await driver.waitFor(`window.__e2e.exists('[data-blur-preview]')`, WAIT_MS, 'the blur preview')
+
+  const box = await driver.evaluate(`(() => {
+    const slider = [...document.querySelectorAll('[data-blur-panel] [role="slider"]')].find((node) => {
+      return node.getAttribute('aria-label') === 'Focus'
+    })
+    if (slider === undefined) return null
+    const rect = slider.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })()`)
+
+  if (box === null) {
+    throw new Error('No Focus slider to drag')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+    x: box.x,
+    y: box.y,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    button: 'left',
+    buttons: 1,
+    x: box.x + 40,
+    y: box.y,
+  })
+  await driver.waitFor(
+    `window.__e2e.exists('[data-blur-focus-band]')`,
+    WAIT_MS,
+    'the blur focus band',
+  )
+
+  const file = await driver.captureScreenshot('blur-focus-band')
+  console.log(`# screenshot ${file}`)
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    button: 'left',
+    buttons: 0,
+    x: box.x + 40,
+    y: box.y,
+  })
+}
+
 async function runToolOnVersion(server, seeded) {
   const tool = await server.api('/api/tools', {
     method: 'POST',
@@ -317,6 +383,10 @@ async function editStack(context) {
     )
     await driver.clickLabel('Close')
     await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
+
+    if (process.env.E2E_BLUR_SHOT === '1') {
+      await captureBlurFocusBand(context, tile)
+    }
 
     await assertToolInputSize(server, seeded)
 

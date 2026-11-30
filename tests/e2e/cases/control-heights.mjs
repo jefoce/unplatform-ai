@@ -611,6 +611,8 @@ async function videoToolBar(context) {
     ),
   )
 
+  await driver.captureScreenshot(`b8-video-panel-normal-${String(width)}`)
+
   await enterToolMode(driver, '[data-generator-panel]', 'smooth_motion')
   await driver.waitFor(
     `window.__e2e.exists('[data-video-tool-mode]')`,

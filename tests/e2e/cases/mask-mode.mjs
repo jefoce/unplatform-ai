@@ -402,7 +402,7 @@ async function layerMaskKeptCase(context) {
     await clickLayer(driver, 1)
 
     const secondId = await driver.evaluate(
-      `window.__e2e.all('[data-mask-area-rect]')[1]?.dataset.areaId ?? ''`,
+      `window.__e2e.all('[data-mask-layer-row]')[1]?.dataset.areaId ?? ''`,
     )
 
     if (secondId === '') {
@@ -423,6 +423,11 @@ async function layerMaskKeptCase(context) {
       15_000,
       'the first layer stroke after moving the second ref box',
     )
+
+    if (process.env.E2E_MASK_SHOT === '1') {
+      const file = await driver.captureScreenshot('mask-layer-keeps-stroke')
+      console.log(`# screenshot ${file}`)
+    }
 
     await closeMaskEditor(driver)
     await driver.waitFor(

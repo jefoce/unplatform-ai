@@ -40,7 +40,7 @@ export function MaskLayersList(props: MaskLayersListProps) {
     <div
       data-mask-layers
       data-mask-refs-area
-      className="flex h-36 min-h-0 shrink-0 flex-col gap-1 rounded-xl border border-line bg-surface-2 p-1"
+      className="flex h-40 min-h-0 shrink-0 flex-col gap-1 rounded-xl border border-line bg-surface-2 p-1"
     >
       <Button
         variant="ghost"

@@ -84,6 +84,7 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
     <div
       ref={rowRef}
       data-mask-layer-row
+      data-area-id={area.id}
       data-selected={isSelected}
       role="button"
       tabIndex={0}
