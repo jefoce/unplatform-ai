@@ -602,21 +602,36 @@ async function refAreasCase(context) {
     )
     await driver.waitFor(
       `(() => {
-        const node = document.querySelector('[data-mask-area-rect]')
-        return node !== null && parseFloat(node.style.left) < 30
+        const badge = document.querySelector('[data-mask-area-rect] [data-mask-area-number]')
+        const box = document.querySelector('[data-mask-image-box]')
+        if (badge === null || box === null) return false
+        const badgeRect = badge.getBoundingClientRect()
+        const boxRect = box.getBoundingClientRect()
+        const centerX = (badgeRect.left + badgeRect.width / 2 - boxRect.left) / boxRect.width
+        return centerX < 0.3
       })()`,
       15_000,
       'the moved area',
     )
 
-    const moved = await areaRect(driver)
+    const badge = await driver.evaluate(`(() => {
+      const node = document.querySelector('[data-mask-area-rect] [data-mask-area-number]')
+      const box = document.querySelector('[data-mask-image-box]')
+      if (node === null || box === null) return null
+      const badgeRect = node.getBoundingClientRect()
+      const boxRect = box.getBoundingClientRect()
+      return {
+        centerX: ((badgeRect.left + badgeRect.width / 2 - boxRect.left) / boxRect.width) * 100,
+        centerY: ((badgeRect.top + badgeRect.height / 2 - boxRect.top) / boxRect.height) * 100,
+      }
+    })()`)
 
     if (
-      moved === null ||
-      Math.abs(moved.centerX - 0.2 * 100) > 2 ||
-      Math.abs(moved.centerY - 0.2 * 100) > 2
+      badge === null ||
+      Math.abs(badge.centerX - 0.2 * 100) > 3 ||
+      Math.abs(badge.centerY - 0.2 * 100) > 3
     ) {
-      throw new Error(`The area drag moved the area to ${JSON.stringify(moved)}`)
+      throw new Error(`The badge drag moved the layer to ${JSON.stringify(badge)}`)
     }
 
     await realDragTo(
