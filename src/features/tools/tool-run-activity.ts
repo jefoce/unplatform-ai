@@ -37,7 +37,12 @@ function runActivityOf(entry: RunActivityEntry): ToolActivity {
   }
 
   if (record.status === 'waiting') {
-    return { phase: 'waiting', message: record.waitingFor, updatedAt }
+    return {
+      phase: 'waiting',
+      position: record.queuePosition,
+      message: record.waitingFor,
+      updatedAt,
+    }
   }
 
   if (isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {

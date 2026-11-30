@@ -3,18 +3,14 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import { Button } from '@/ui/Button'
 
 import { ToolActivityPrimary } from './tool-activity-primary'
+import { clearToolActivity } from './tool-activity-store'
 import { ToolCancelButton } from './tool-cancel-button'
-import { ToolRunError } from './tool-run-error'
-import {
-  cancelToolRun,
-  dismissToolRun,
-  latestToolRunFor,
-  type ToolRunView,
-  useToolRunTick,
-} from './tool-run-status'
+import { useToolFooterState } from './tool-footer-state'
+import { cancelToolRun, dismissToolRun, type ToolRunView } from './tool-run-status'
 import { type ToolRunTarget, useToolRunTarget } from './tool-run-target'
 
 type ToolPrimaryDataAttr = 'data-upscale-run' | 'data-matting-run'
@@ -35,62 +31,30 @@ interface ToolPanelFooterProps {
   onPrimary: () => void
 }
 
-function isRunVisible(run: ToolRunView): boolean {
-  if (run.isInterrupted) {
-    return true
-  }
-
-  if (run.isCancelled) {
-    return false
-  }
-
-  if (run.isDone && !run.isFailed) {
-    return false
-  }
-
-  return true
+interface ClearFailedParams {
+  run: ToolRunView | null
+  isFailed: boolean
+  optionsKey: string
+  target: ToolRunTarget | null
 }
 
-function shownRunOf(run: ToolRunView | null): ToolRunView | null {
-  if (isNil(run)) {
-    return null
-  }
-
-  if (!isRunVisible(run)) {
-    return null
-  }
-
-  return run
+interface CancelLabelParams {
+  isFailed: boolean
+  label: string | undefined
 }
 
-function failedRunOf(run: ToolRunView | null): ToolRunView | null {
-  const shown = shownRunOf(run)
-
-  if (isNil(shown) || !shown.isFailed) {
-    return null
-  }
-
-  return shown
+interface FooterActionsParams {
+  run: ToolRunView | null
+  target: ToolRunTarget | null
+  isFailed: boolean
+  onCancel: () => void
+  onPrimary: () => void
 }
 
-function activeRunOf(run: ToolRunView | null): ToolRunView | null {
-  const shown = shownRunOf(run)
-
-  if (isNil(shown) || shown.isFailed) {
-    return null
-  }
-
-  return shown
-}
-
-function useFooterRun(target: ToolRunTarget | null): ToolRunView | null {
-  useToolRunTick()
-
-  if (isNil(target)) {
-    return null
-  }
-
-  return latestToolRunFor(target.recordId, target.itemId)
+interface FooterActions {
+  handleCancel: () => void
+  handlePrimary: () => void
+  handleCancelRun: () => void
 }
 
 function primaryAttrsOf(dataAttr: ToolPrimaryDataAttr | undefined): PrimaryAttrs {
@@ -117,6 +81,28 @@ function closeHandlerOf(shouldClose: boolean, target: ToolRunTarget | null): (()
   }
 
   return target.onClose
+}
+
+function clearFailure(target: ToolRunTarget | null): void {
+  if (isNil(target)) {
+    return
+  }
+
+  clearToolActivity({ toolKind: target.toolKind, recordId: target.recordId })
+}
+
+function dismissRun(run: ToolRunView | null, target: ToolRunTarget | null): void {
+  if (!isNil(run)) {
+    dismissToolRun(run.id)
+  }
+
+  clearFailure(target)
+}
+
+function cancelRun(run: ToolRunView | null): void {
+  if (!isNil(run)) {
+    cancelToolRun(run.id)
+  }
 }
 
 function useDismissDoneRun(run: ToolRunView | null, closePanel: (() => void) | null): void {
@@ -150,22 +136,59 @@ function useDismissDoneRun(run: ToolRunView | null, closePanel: (() => void) | n
   }, [run, closePanel])
 }
 
-function useClearFailedOnOptionChange(run: ToolRunView | null, optionsKey: string): void {
+function useClearFailedOnOptionChange(params: ClearFailedParams): void {
+  const { run, isFailed, optionsKey, target } = params
   const previousOptionsKey = useRef(optionsKey)
 
   // Any option change clears a stale error so the primary starts fresh.
   useEffect(() => {
-    if (!isNil(run) && previousOptionsKey.current !== optionsKey) {
-      dismissToolRun(run.id)
+    if (isFailed && !isNil(run) && previousOptionsKey.current !== optionsKey) {
+      dismissRun(run, target)
     }
 
     previousOptionsKey.current = optionsKey
-  }, [run, optionsKey])
+  }, [run, isFailed, optionsKey, target])
+}
+
+function cancelLabelOf(params: CancelLabelParams): string {
+  const { isFailed, label } = params
+
+  if (isFailed) {
+    return 'Cancel'
+  }
+
+  return label ?? 'Cancel'
+}
+
+function useFooterActions(params: FooterActionsParams): FooterActions {
+  const { run, target, isFailed, onCancel, onPrimary } = params
+
+  const handleCancel = () => {
+    if (isFailed) {
+      dismissRun(run, target)
+    }
+
+    onCancel()
+  }
+
+  const handlePrimary = () => {
+    if (isFailed) {
+      dismissRun(run, target)
+    }
+
+    onPrimary()
+  }
+
+  const handleCancelRun = () => {
+    cancelRun(run)
+  }
+
+  return { handleCancel, handlePrimary, handleCancelRun }
 }
 
 /**
  * Cancel, optional extra action and primary row shared by every tool panel.
- * A running run replaces the row. A failed run shows its error above the row.
+ * A running run replaces the row. A failed run shows its error above the same row.
  */
 export function ToolPanelFooter(props: ToolPanelFooterProps) {
   const {
@@ -177,45 +200,41 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
   } = props
 
   const target = useToolRunTarget()
-  const run = useFooterRun(target)
+
+  const state = useToolFooterState({
+    toolKind: target?.toolKind ?? null,
+    recordId: target?.recordId ?? null,
+    label: primaryLabel,
+  })
+
   const closePanel = closeHandlerOf(shouldCloseOnSuccess, target)
-  const failedRun = failedRunOf(run)
-  const activeRun = activeRunOf(run)
+  const run = state.run
+
+  const actions = useFooterActions({
+    run,
+    target,
+    isFailed: state.isFailed,
+    onCancel: props.onCancel,
+    onPrimary: props.onPrimary,
+  })
 
   useDismissDoneRun(run, closePanel)
-  useClearFailedOnOptionChange(failedRun, optionsKey)
 
-  const handleDismiss = () => {
-    if (!isNil(failedRun)) {
-      dismissToolRun(failedRun.id)
-    }
-  }
+  useClearFailedOnOptionChange({ run, isFailed: state.isFailed, optionsKey, target })
 
-  const handlePrimary = () => {
-    handleDismiss()
-    props.onPrimary()
-  }
-
-  const handleCancelRun = () => {
-    if (!isNil(activeRun)) {
-      cancelToolRun(activeRun.id)
-    }
-  }
-
-  if (!isNil(activeRun)) {
-    return <ToolActivityPrimary run={activeRun} onCancel={handleCancelRun} />
+  if (state.isActive) {
+    return <ToolActivityPrimary state={state} onCancel={actions.handleCancelRun} />
   }
 
   const primaryAttrs = primaryAttrsOf(props.primaryDataAttr)
+  const cancelLabel = cancelLabelOf({ isFailed: state.isFailed, label: props.cancelLabel })
 
   return (
     <div className="space-y-1.5 pt-1">
-      {!isNil(failedRun) && (
-        <ToolRunError run={failedRun} onRetry={handlePrimary} onClose={handleDismiss} />
-      )}
+      <ToolRunFailure message={state.message} />
 
       <div data-tool-panel-footer className="flex justify-end gap-2">
-        <ToolCancelButton label={props.cancelLabel ?? 'Cancel'} onCancel={props.onCancel} />
+        <ToolCancelButton label={cancelLabel} onCancel={actions.handleCancel} />
         {props.extra}
         {props.isPrimaryHidden !== true && (
           <Button
@@ -225,7 +244,7 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
             data-tool-primary
             disabled={isPrimaryDisabled}
             loading={isPrimaryLoading}
-            onClick={handlePrimary}
+            onClick={actions.handlePrimary}
             {...primaryAttrs}
           >
             {primaryLabel}

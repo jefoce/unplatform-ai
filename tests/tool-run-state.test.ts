@@ -46,12 +46,7 @@ function runningRecord(): ToolRecord {
 
 function renderRun() {
   return renderHook(() => {
-    return useToolRunState({
-      toolKind: 'upscale',
-      recordId: 'record-one',
-      label: 'Upscale',
-      progressLabel: 'Upscaling',
-    })
+    return useToolRunState({ toolKind: 'upscale', recordId: 'record-one', label: 'Upscale' })
   })
 }
 
@@ -82,11 +77,45 @@ describe('tool run state', () => {
 
     const { result } = renderRun()
 
-    expect(result.current.text).toBe('Upscaling 40%')
+    expect(result.current.text).toBe('Upscale 40%')
     expect(result.current.isRunning).toBe(true)
+    expect(result.current.isFailed).toBe(false)
 
     result.current.cancel()
 
     expect(cancelTool).toHaveBeenCalledWith('run-one')
+  })
+
+  it('reports a failed run and dismisses it', () => {
+    runMeta.set('run-one', {
+      recordId: 'record-one',
+      itemId: 'output-one',
+      kind: 'upscale',
+      label: 'Upscale',
+      body: body(),
+    })
+
+    runEntries.set('run-one', {
+      record: null,
+      error: new Error('The tool run failed'),
+      isDone: true,
+    })
+
+    setToolActivity({
+      toolKind: 'upscale',
+      recordId: 'record-one',
+      activity: { phase: 'failed', message: 'The tool run failed', updatedAt: 0 },
+    })
+
+    const { result } = renderRun()
+
+    expect(result.current.isFailed).toBe(true)
+    expect(result.current.isRunning).toBe(false)
+    expect(result.current.message).toBe('The tool run failed')
+    expect(result.current.text).toBe('Upscale')
+
+    result.current.dismiss()
+
+    expect(runEntries.size).toBe(0)
   })
 })

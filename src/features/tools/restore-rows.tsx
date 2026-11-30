@@ -47,7 +47,6 @@ interface RestoreRowsProps {
   selectedKind: RestoreKind
   hasCustomSelection: boolean
   hasColor: boolean
-  isRunning: boolean
   isDownloading: boolean
   onSelect: (kind: RestoreKind) => void
   onDownload: (modelId: string) => void
@@ -78,7 +77,7 @@ export function RestoreRows(props: RestoreRowsProps) {
             model={model}
             reason={reason}
             isSelected={!props.hasCustomSelection && props.selectedKind === rowKind}
-            isDisabled={!isNil(reason) || props.isRunning}
+            isDisabled={!isNil(reason)}
             isDownloading={props.isDownloading}
             onSelect={props.onSelect}
             onDownload={props.onDownload}

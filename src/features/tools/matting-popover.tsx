@@ -69,7 +69,7 @@ export function MattingPopover(props: ToolPanelProps) {
 
       <ToolPanelFooter
         primaryLabel="Remove"
-        isPrimaryDisabled={isNil(panel.source) || matting.isRunning}
+        isPrimaryDisabled={isNil(panel.source)}
         isPrimaryLoading={matting.isRunning}
         isPrimaryHidden={isDone}
         shouldCloseOnSuccess={false}

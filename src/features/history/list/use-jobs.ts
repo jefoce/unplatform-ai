@@ -1,13 +1,13 @@
 'use client'
 
-import { isNil, uniq } from 'lodash-es'
+import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ImageListResult } from '@/core/api/image'
 import type { ModelInstallView } from '@/core/models/model-types'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
-import { type ToolRunView, toolRunViewsFor } from '@/features/tools/tool-run-status'
+import { allToolRunViews, type ToolRunView } from '@/features/tools/tool-run-status'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { fetchActiveImages } from '@/lib/api/images'
 import { ACTIVE_IMAGES_KEY } from '@/lib/api/swr-keys'
@@ -35,22 +35,14 @@ function toolSource(view: ToolRunView): ToolJobSource | null {
 }
 
 function toolSources(): ToolJobSource[] {
-  const recordIds = uniq(
-    [...runMeta.values()].map((meta) => {
-      return meta.recordId
-    }),
-  )
+  return allToolRunViews().flatMap((view) => {
+    const source = toolSource(view)
 
-  return recordIds.flatMap((recordId) => {
-    return toolRunViewsFor(recordId).flatMap((view) => {
-      const source = toolSource(view)
+    if (isNil(source)) {
+      return []
+    }
 
-      if (isNil(source)) {
-        return []
-      }
-
-      return [source]
-    })
+    return [source]
   })
 }
 

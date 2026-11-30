@@ -51,7 +51,12 @@ export function ToolsPillPanel(props: ToolsPillPanelProps) {
 
   return (
     <ToolRunContext.Provider
-      value={{ recordId: item.recordId, itemId: item.id, onClose: props.onClose }}
+      value={{
+        recordId: item.recordId,
+        itemId: item.id,
+        toolKind: mode,
+        onClose: props.onClose,
+      }}
     >
       <Panel item={item} versionId={versionId} layout={props.layout} onClose={props.onClose} />
     </ToolRunContext.Provider>

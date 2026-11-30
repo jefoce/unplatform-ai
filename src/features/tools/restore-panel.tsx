@@ -88,7 +88,6 @@ export function RestorePanel(props: ToolPanelProps) {
   const { item, versionId } = props
 
   const {
-    isRunning,
     runRestore,
     download,
     handleDownload,
@@ -115,8 +114,7 @@ export function RestorePanel(props: ToolPanelProps) {
     writeLocal(RESTORE_CHOICE_KEY, next)
   }
 
-  const isPrimaryDisabled =
-    isRunning || (isNil(customSource) && selectedKind === 'colorize' && hasColor)
+  const isPrimaryDisabled = isNil(customSource) && selectedKind === 'colorize' && hasColor
 
   const handlePrimary = () => {
     runRestore(selectedKind)
@@ -142,7 +140,6 @@ export function RestorePanel(props: ToolPanelProps) {
         selectedKind={selectedKind}
         hasCustomSelection={!isNil(customSource)}
         hasColor={hasColor}
-        isRunning={isRunning}
         isDownloading={isDownloading}
         onSelect={handleSelect}
         onDownload={handleDownload}

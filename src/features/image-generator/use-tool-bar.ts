@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback } from 'react'
 import { isNil } from 'lodash-es'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
@@ -22,6 +23,7 @@ export interface ToolBarState {
   inputs: ToolInputs | null
   source: ToolAvailabilityEntry | null
   setInput: (input: ToolModeInput | null) => void
+  clearInput: () => void
   setInputs: (inputs: ToolInputs) => void
   setSource: (source: ToolAvailabilityEntry | null) => void
   isDisabled: boolean
@@ -92,12 +94,17 @@ export function useToolBar(): ToolBarState {
     void action.run().catch(toastError)
   }
 
+  const clearInput = useCallback(() => {
+    setInput(null)
+  }, [setInput])
+
   return {
     toolKind,
     input,
     inputs,
     source,
     setInput,
+    clearInput,
     setInputs,
     setSource,
     isDisabled: isNil(input) || isNil(inputs),

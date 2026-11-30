@@ -19,7 +19,9 @@ interface ToolGenerateState {
   label: string
   activityText: string | null
   isRunning: boolean
+  isFailed: boolean
   cancel: () => void
+  dismiss: () => void
 }
 
 /**
@@ -163,15 +165,27 @@ function toolActivityText(tool: ToolGenerateState | undefined): string | undefin
 }
 
 function cancelControl(tool: ToolGenerateState | undefined) {
-  if (isNil(tool) || !tool.isRunning) {
+  if (isNil(tool)) {
     return null
   }
 
-  return (
-    <Button variant="secondary" size="md" onClick={tool.cancel}>
-      Cancel
-    </Button>
-  )
+  if (tool.isRunning) {
+    return (
+      <Button variant="secondary" size="md" onClick={tool.cancel}>
+        Cancel
+      </Button>
+    )
+  }
+
+  if (tool.isFailed) {
+    return (
+      <Button variant="secondary" size="md" onClick={tool.dismiss}>
+        Cancel
+      </Button>
+    )
+  }
+
+  return null
 }
 
 interface ContentParams {
@@ -241,7 +255,7 @@ export function GenerateButton(props: GenerateButtonProps) {
         <button
           type="button"
           onClick={props.onGenerate}
-          disabled={isBlocked || isGenerating}
+          disabled={isBlocked || (!isTool && isGenerating)}
           data-demo-generate={demo?.kind}
           data-tool-bar-primary={toolBarPrimary}
           aria-busy={busyValue(isWorking)}

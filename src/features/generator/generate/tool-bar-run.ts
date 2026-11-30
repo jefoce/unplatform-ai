@@ -18,10 +18,13 @@ export async function startToolBarRun(params: ToolBarRunParams): Promise<ToolRec
 
   void trackToolRun(record.id)
     .onComplete()
-    .catch(noop)
-    .finally(() => {
-      forgetBarToolRun(params.kind, record.id)
+    .then((finished) => {
+      // A failed run stays remembered so the bar can show its error.
+      if (finished.status !== 'failed') {
+        forgetBarToolRun(params.kind, record.id)
+      }
     })
+    .catch(noop)
 
   return record
 }

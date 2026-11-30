@@ -32,6 +32,20 @@ import {
   syncWaiting,
 } from './tool-waiting'
 
+function e2eHoldMs(): number {
+  if (process.env.E2E !== '1') {
+    return 0
+  }
+
+  const value = Number(process.env.E2E_TOOL_RUN_HOLD_MS)
+
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0
+  }
+
+  return value
+}
+
 async function markCancelled(id: string): Promise<void> {
   await updateTool(id, (record) => {
     if (record.status === 'cancelled') {
@@ -182,6 +196,15 @@ export async function runLocalTool(id: string, signal: AbortSignal): Promise<Too
 
       setActiveLabel(toolLabelForRole(current.role))
       await syncWaiting()
+
+      const holdMs = e2eHoldMs()
+
+      if (holdMs > 0) {
+        // E2E holds a run open so the queue order is observable.
+        await new Promise((resolve) => {
+          setTimeout(resolve, holdMs)
+        })
+      }
 
       try {
         return await runLoaded(id, signal)

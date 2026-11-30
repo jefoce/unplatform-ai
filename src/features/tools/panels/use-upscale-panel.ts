@@ -115,14 +115,13 @@ function targetSelectionFor(params: TargetSelectionParams): TargetSelection {
 interface RunDisabledParams {
   source: ToolAvailabilityEntry | null
   resultSize: UpscaleRunSize | null
-  isRunning: boolean
   target: UpscaleTargetState | null
 }
 
 function isRunDisabled(params: RunDisabledParams): boolean {
-  const { source, resultSize, isRunning, target } = params
+  const { source, resultSize, target } = params
 
-  if (isNil(source) || isNil(resultSize) || isRunning) {
+  if (isNil(source) || isNil(resultSize)) {
     return true
   }
 
@@ -157,7 +156,7 @@ function panelStateFor(params: PanelStateParams): PanelState {
       return candidate.scale === selection.selectedScale
     }) ?? null
 
-  const isDisabled = isRunDisabled({ source, resultSize, isRunning, target })
+  const isDisabled = isRunDisabled({ source, resultSize, target })
   const isTargetVisible = source?.engine === 'builtin' || !isNil(option)
 
   return { ...selection, resultSize, isDisabled, isTargetVisible, isRunning }

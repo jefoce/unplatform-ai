@@ -10,7 +10,6 @@ import { CUSTOM_IMAGE_MAX_WAIT_MS, TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
@@ -20,24 +19,9 @@ import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
 
 import { syncToolRunActivity } from './tool-run-activity'
+import { activeRunRecordOf } from './tool-run-guard'
+import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
 import { isStackNotFound, sourceRecordId, waitForRunVersion } from './tool-run-version'
-
-export interface ToolRunEntry {
-  record: ToolRecord | null
-  error: Error | null
-  isDone: boolean
-}
-
-/**
- * Source metadata a run needs to appear in the panel footer and the Versions strip.
- */
-export interface ToolRunMeta {
-  recordId: string
-  itemId: string
-  kind: ToolKind
-  label: string
-  body: ToolCreateBody
-}
 
 interface ToolRunState {
   version: number
@@ -232,10 +216,17 @@ async function pollRun(id: string): Promise<void> {
 
 /**
  * Posts one tool run, refreshes both feeds and starts its poll.
+ * A second start for the same record and tool returns the active run instead.
  */
 export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
-  const record = await createTool(body)
   const meta = metaOf(body)
+  const activeRecord = activeRunRecordOf({ entries: runEntries, metas: runMeta, meta })
+
+  if (!isNil(activeRecord)) {
+    return activeRecord
+  }
+
+  const record = await createTool(body)
 
   useToolRunStore.getState().pruneFinished()
 

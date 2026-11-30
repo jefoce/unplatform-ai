@@ -1,0 +1,63 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import type { ToolActivity } from '@/core/tools/tool-activity'
+import type { ToolKind } from '@/core/tools/tool-kind'
+
+import { isActiveActivity, toolActivityTextOf, useToolActivity } from './tool-activity-store'
+import { latestToolRunOfKind, type ToolRunView, useToolRunTick } from './tool-run-status'
+
+interface UseToolFooterStateParams {
+  toolKind: ToolKind | null
+  recordId: string | null
+  label: string
+}
+
+export interface ToolFooterState {
+  activity: ToolActivity
+  text: string
+  message: string | null
+  isActive: boolean
+  isFailed: boolean
+  run: ToolRunView | null
+}
+
+const FAILED_MESSAGE = 'The tool run failed'
+
+/**
+ * One footer state from the shared tool activity.
+ * Idle, downloading, waiting, running and failed all read the same store.
+ */
+export function useToolFooterState(params: UseToolFooterStateParams): ToolFooterState {
+  const { toolKind, recordId, label } = params
+
+  useToolRunTick()
+
+  // A missing owner never matches a real run, so the footer stays idle.
+  const activity = useToolActivity({
+    toolKind: toolKind ?? 'upscale',
+    recordId: recordId ?? '',
+  })
+
+  let run: ToolRunView | null = null
+
+  if (!isNil(toolKind) && !isNil(recordId)) {
+    run = latestToolRunOfKind({ recordId, toolKind })
+  }
+
+  const isActive = isActiveActivity(activity)
+  const isFailed = activity.phase === 'failed'
+  let text = label
+  let message: string | null = null
+
+  if (isActive) {
+    text = toolActivityTextOf({ activity, label })
+  }
+
+  if (isFailed) {
+    message = activity.message ?? FAILED_MESSAGE
+  }
+
+  return { activity, text, message, isActive, isFailed, run }
+}

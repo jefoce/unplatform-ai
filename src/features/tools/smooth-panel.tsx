@@ -78,7 +78,6 @@ export function SmoothPanel(props: ToolPanelProps) {
     sourceFps,
     reportedFps,
     durationSec,
-    isRunning,
     handleRun,
     download,
     sources,
@@ -112,7 +111,7 @@ export function SmoothPanel(props: ToolPanelProps) {
     handleRun(selectedMode)
   }
 
-  const isPrimaryDisabled = isRunning || smoothOutputFps(row, fps) > SMOOTH_MAX_FPS
+  const isPrimaryDisabled = smoothOutputFps(row, fps) > SMOOTH_MAX_FPS
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handlePrimary)
 
@@ -129,13 +128,7 @@ export function SmoothPanel(props: ToolPanelProps) {
         onSelect={handleSourceSelect}
       />
 
-      <SmoothModeRows
-        rows={visibleRows}
-        fps={fps}
-        selectedMode={selectedMode}
-        isRunning={isRunning}
-        onSelect={setMode}
-      />
+      <SmoothModeRows rows={visibleRows} fps={fps} selectedMode={selectedMode} onSelect={setMode} />
 
       <PanelToolOptions
         options={extraOptions}

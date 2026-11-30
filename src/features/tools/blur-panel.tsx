@@ -30,7 +30,6 @@ export function BlurPanel(props: ToolPanelProps) {
     setAutoFocus,
     preview,
     download,
-    isRunning,
     handleRun,
     sources,
     isSourcesLoading,
@@ -96,7 +95,7 @@ export function BlurPanel(props: ToolPanelProps) {
 
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Apply' })}
-        isPrimaryDisabled={isRunning}
+        isPrimaryDisabled={false}
         optionsKey={optionsKey}
         onCancel={props.onClose}
         onPrimary={handleRun}

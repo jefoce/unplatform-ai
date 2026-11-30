@@ -43,16 +43,7 @@ interface SelectionToolbarActionsProps {
  * Image tools and download for the current selection.
  */
 export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
-  const {
-    count,
-    noun,
-    completedCount,
-    isBusy,
-    canUpscale,
-    isUpscaling,
-    canRemoveBackground,
-    isRemovingBackground,
-  } = props
+  const { count, noun, completedCount, isBusy, canUpscale, canRemoveBackground } = props
 
   const canDownload = completedCount > 0
 
@@ -67,7 +58,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
           <button
             type="button"
             className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
-            disabled={!canUpscale || isBusy || isUpscaling}
+            disabled={!canUpscale}
             onClick={props.onUpscale}
           >
             <Sparkles size={15} aria-hidden />
@@ -81,7 +72,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
           <button
             type="button"
             className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
-            disabled={!canRemoveBackground || isBusy || isRemovingBackground}
+            disabled={!canRemoveBackground}
             onClick={props.onRemoveBackground}
           >
             <Scissors size={15} aria-hidden />

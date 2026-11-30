@@ -19,7 +19,14 @@ describe('tool GenerateButton', () => {
         disabled={false}
         price={null}
         demo={{
-          tool: { label: 'Upscale', activityText: 'Upscale', isRunning: false, cancel: handleNoop },
+          tool: {
+            label: 'Upscale',
+            activityText: 'Upscale',
+            isRunning: false,
+            isFailed: false,
+            cancel: handleNoop,
+            dismiss: handleNoop,
+          },
         }}
       />,
     )
@@ -44,12 +51,19 @@ describe('tool GenerateButton', () => {
         disabled={false}
         price={null}
         demo={{
-          tool: { label: 'Upscale', activityText: 'Upscaling 40%', isRunning: true, cancel },
+          tool: {
+            label: 'Upscale',
+            activityText: 'Upscale 40%',
+            isRunning: true,
+            isFailed: false,
+            cancel,
+            dismiss: handleNoop,
+          },
         }}
       />,
     )
 
-    expect(screen.getByText('Upscaling 40%')).toBeTruthy()
+    expect(screen.getByText('Upscale 40%')).toBeTruthy()
 
     fireEvent.click(screen.getByText('Cancel'))
 

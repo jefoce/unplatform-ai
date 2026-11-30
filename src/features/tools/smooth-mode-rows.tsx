@@ -12,7 +12,6 @@ interface SmoothModeRowsProps {
   rows: readonly SmoothModeInfo[]
   fps: number
   selectedMode: SmoothMode
-  isRunning: boolean
   onSelect: (mode: SmoothMode) => void
 }
 
@@ -20,7 +19,7 @@ interface SmoothModeRowsProps {
  * Frame interpolation options for the current video.
  */
 export function SmoothModeRows(props: SmoothModeRowsProps) {
-  const { rows, fps, selectedMode, isRunning } = props
+  const { rows, fps, selectedMode } = props
 
   return (
     <>
@@ -40,7 +39,7 @@ export function SmoothModeRows(props: SmoothModeRowsProps) {
               rowFps={rowFps}
               isOverMax={isOverMax}
               isSelected={selectedMode === row.mode}
-              isDisabled={isOverMax || isRunning}
+              isDisabled={isOverMax}
               onSelect={props.onSelect}
             />
           )

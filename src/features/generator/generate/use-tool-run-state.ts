@@ -2,22 +2,14 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ToolActivity } from '@/core/tools/tool-activity'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import {
-  isActiveActivity,
-  toolActivityTextOf,
-  useToolActivity,
-} from '@/features/tools/tool-activity-store'
-import { runEntries, type ToolRunEntry } from '@/features/tools/tool-run'
-import {
-  activeToolRunsFor,
-  cancelToolRun,
-  type ToolRunView,
-  useToolRunTick,
-} from '@/features/tools/tool-run-status'
+import { toolErrorText } from '@/core/tools/tool-types'
+import { useToolFooterState } from '@/features/tools/tool-footer-state'
+import { runEntries } from '@/features/tools/tool-run'
+import { cancelToolRun, dismissToolRun } from '@/features/tools/tool-run-status'
+import type { ToolRunEntry } from '@/features/tools/tool-run-types'
 
-import { useBarToolRunId } from './bar-tool-run'
+import { forgetBarToolRun, useBarToolRunId } from './bar-tool-run'
 
 interface BarRunTextParams {
   entry: ToolRunEntry
@@ -63,71 +55,66 @@ function runEntryOf(runId: string | null): ToolRunEntry | null {
   return runEntries.get(runId) ?? null
 }
 
-interface RunTextParams {
-  label: string
-  progressLabel: string
-  activity: ToolActivity
-  run: ToolRunView | undefined
-  uploadEntry: ToolRunEntry | null
-}
-
-function runText(params: RunTextParams): string {
-  const { label, progressLabel, activity, run, uploadEntry } = params
-
-  if (!isNil(run) && isActiveActivity(activity)) {
-    return toolActivityTextOf({ activity, label: progressLabel })
+function uploadFailureOf(entry: ToolRunEntry | null): string | null {
+  if (isNil(entry)) {
+    return null
   }
 
-  if (!isNil(uploadEntry)) {
-    return barRunText({ entry: uploadEntry, label: progressLabel })
+  if (!isNil(entry.error)) {
+    return entry.error.message
   }
 
-  return label
+  if (entry.record?.status === 'failed') {
+    return toolErrorText(entry.record.error)
+  }
+
+  return null
 }
 
 export interface ToolRunStateParams {
   toolKind: ToolKind
   recordId: string | null
   label: string
-  progressLabel: string
 }
 
 export interface ToolRunState {
   isRunning: boolean
+  isFailed: boolean
   text: string
+  message: string | null
   cancel: () => void
+  dismiss: () => void
 }
 
 /**
- * Shared tool run state. Reads the activity key so an active run shows its
- * own progress and exposes the matching cancel action.
+ * Shared tool run state. The activity store supplies the phase, the latest run
+ * supplies the cancel and dismiss actions, and upload inputs read their bar run.
  */
 export function useToolRunState(params: ToolRunStateParams): ToolRunState {
-  const { toolKind, recordId, label, progressLabel } = params
+  const { toolKind, recordId, label } = params
 
-  useToolRunTick()
-
-  const activity = useToolActivity({ toolKind, recordId: recordId ?? '' })
+  const footer = useToolFooterState({ toolKind, recordId, label })
   const barRunId = useBarToolRunId(toolKind)
   const uploadRunId = uploadRunIdOf(recordId, barRunId)
   const uploadEntry = runEntryOf(uploadRunId)
+  const isUploadRunning = !isNil(uploadEntry) && !uploadEntry.isDone
+  const uploadMessage = uploadFailureOf(uploadEntry)
+  const isRunning = footer.isActive || isUploadRunning
+  const isFailed = !isRunning && (footer.isFailed || !isNil(uploadMessage))
 
-  let runs: ToolRunView[] = []
+  let text = footer.text
 
-  if (!isNil(recordId)) {
-    runs = activeToolRunsFor(recordId)
+  if (isFailed) {
+    text = label
+  } else if (!footer.isActive && !isNil(uploadEntry)) {
+    text = barRunText({ entry: uploadEntry, label })
   }
 
-  const run = runs.find((candidate) => {
-    return candidate.kind === toolKind
-  })
-
-  const isActivityRunning = !isNil(run) && isActiveActivity(activity)
-  const isUploadRunning = !isNil(uploadEntry) && !uploadEntry.isDone
+  const message = footer.isFailed ? footer.message : uploadMessage
 
   const cancel = (): void => {
-    if (!isNil(run)) {
-      cancelToolRun(run.id)
+    if (!isNil(footer.run)) {
+      cancelToolRun(footer.run.id)
 
       return
     }
@@ -137,9 +124,25 @@ export function useToolRunState(params: ToolRunStateParams): ToolRunState {
     }
   }
 
+  const dismiss = (): void => {
+    if (footer.isFailed && !isNil(footer.run)) {
+      dismissToolRun(footer.run.id)
+
+      return
+    }
+
+    if (!isNil(uploadMessage) && !isNil(uploadRunId)) {
+      dismissToolRun(uploadRunId)
+      forgetBarToolRun(toolKind, uploadRunId)
+    }
+  }
+
   return {
-    isRunning: isActivityRunning || isUploadRunning,
-    text: runText({ label, progressLabel, activity, run, uploadEntry }),
+    isRunning,
+    isFailed,
+    text,
+    message,
     cancel,
+    dismiss,
   }
 }

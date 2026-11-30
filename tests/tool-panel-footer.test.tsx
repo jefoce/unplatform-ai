@@ -2,9 +2,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { ToolPanelFooter } from '@/features/tools/tool-panel-footer'
-import { runEntries, runMeta, type ToolRunMeta, useToolRunStore } from '@/features/tools/tool-run'
+import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { ToolRunContext } from '@/features/tools/tool-run-target'
+import type { ToolRunMeta } from '@/features/tools/tool-run-types'
 
 const META: ToolRunMeta = {
   recordId: 'record-1',
@@ -28,29 +30,44 @@ function showFailedRun(): void {
     error: new Error('The tool run failed'),
     isDone: true,
   })
+
+  setToolActivity({
+    toolKind: 'upscale',
+    recordId: META.recordId,
+    activity: { phase: 'failed', message: 'The tool run failed', updatedAt: 0 },
+  })
 }
 
 interface RenderFooterParams {
   optionsKey?: string
 }
 
-function renderFooter(params: RenderFooterParams = {}) {
-  const onPrimary = vi.fn()
-  const onCancel = vi.fn()
-
-  render(
+function footer(optionsKey: string, onPrimary: () => void, onCancel: () => void) {
+  return (
     <ToolRunContext.Provider
-      value={{ recordId: META.recordId, itemId: META.itemId, onClose: onCancel }}
+      value={{
+        recordId: META.recordId,
+        itemId: META.itemId,
+        toolKind: META.kind,
+        onClose: onCancel,
+      }}
     >
       <ToolPanelFooter
         primaryLabel="Upscale"
         isPrimaryDisabled={false}
-        optionsKey={params.optionsKey ?? 'a'}
+        optionsKey={optionsKey}
         onCancel={onCancel}
         onPrimary={onPrimary}
       />
-    </ToolRunContext.Provider>,
+    </ToolRunContext.Provider>
   )
+}
+
+function renderFooter(params: RenderFooterParams = {}) {
+  const onPrimary = vi.fn()
+  const onCancel = vi.fn()
+
+  render(footer(params.optionsKey ?? 'a', onPrimary, onCancel))
 
   return { onPrimary, onCancel }
 }
@@ -58,6 +75,7 @@ function renderFooter(params: RenderFooterParams = {}) {
 beforeEach(() => {
   runEntries.clear()
   runMeta.clear()
+  useToolActivityStore.setState({ byKey: {} })
 })
 
 afterEach(() => {
@@ -65,63 +83,44 @@ afterEach(() => {
 })
 
 describe('tool panel footer', () => {
-  it('shows the error above the normal footer and dismisses the run on close', () => {
+  it('renders exactly one primary button for a failed run and closes on cancel', () => {
     showFailedRun()
 
-    renderFooter()
+    const { onCancel } = renderFooter()
 
     expect(screen.getByText('The tool run failed')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Upscale' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Upscale' })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(runEntries.size).toBe(0)
+    expect(screen.queryByText('The tool run failed')).toBeNull()
+  })
+
+  it('runs again with the current options from the one primary button', () => {
+    showFailedRun()
+
+    const { onPrimary } = renderFooter()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+
+    expect(onPrimary).toHaveBeenCalledTimes(1)
+    expect(runEntries.size).toBe(0)
+  })
+
+  it('clears the error when an option changes', () => {
+    showFailedRun()
+
+    const onPrimary = vi.fn()
+    const onCancel = vi.fn()
+    const { rerender } = render(footer('a', onPrimary, onCancel))
+
+    rerender(footer('b', onPrimary, onCancel))
 
     expect(runEntries.size).toBe(0)
     expect(screen.queryByText('The tool run failed')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Upscale' })).toBeTruthy()
-  })
-
-  it('retries with the current options and clears the error on an option change', () => {
-    showFailedRun()
-
-    const first = renderFooter()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-
-    expect(first.onPrimary).toHaveBeenCalledTimes(1)
-
-    cleanup()
-    runEntries.clear()
-    runMeta.clear()
-    showFailedRun()
-
-    const { rerender } = render(
-      <ToolRunContext.Provider
-        value={{ recordId: META.recordId, itemId: META.itemId, onClose: vi.fn() }}
-      >
-        <ToolPanelFooter
-          primaryLabel="Upscale"
-          isPrimaryDisabled={false}
-          optionsKey="a"
-          onCancel={vi.fn()}
-          onPrimary={vi.fn()}
-        />
-      </ToolRunContext.Provider>,
-    )
-
-    rerender(
-      <ToolRunContext.Provider
-        value={{ recordId: META.recordId, itemId: META.itemId, onClose: vi.fn() }}
-      >
-        <ToolPanelFooter
-          primaryLabel="Upscale"
-          isPrimaryDisabled={false}
-          optionsKey="b"
-          onCancel={vi.fn()}
-          onPrimary={vi.fn()}
-        />
-      </ToolRunContext.Provider>,
-    )
-
-    expect(runEntries.size).toBe(0)
   })
 })

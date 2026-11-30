@@ -10,9 +10,9 @@ import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-up'
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
+import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
-import { toolProgressLabel } from './tool-progress-label'
 import { ToolBarControls } from './ToolBarControls'
 import { ToolBarInput } from './ToolBarInput'
 import { type ToolBarState, useToolBar } from './use-tool-bar'
@@ -79,22 +79,16 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
     return registerPickerAnchor('image-prompt', element)
   }, [])
 
-  const handleClearInput = (): void => {
-    tool.setInput(null)
-  }
-
-  const cleanUpItem = display.imageItem
-  const isCleanUpReady = toolKind === 'clean_up' && !isNil(cleanUpItem)
+  const isCleanUpReady = toolKind === 'clean_up' && !isNil(display.imageItem)
 
   const run = useToolRunState({
     toolKind,
     recordId: tool.input?.recordId ?? null,
     label: TOOL_CATALOG[toolKind].verb,
-    progressLabel: toolProgressLabel(toolKind),
   })
 
   const handleRun = (): void => {
-    runTool({ tool, isCleanUpReady, cleanUpItem })
+    runTool({ tool, isCleanUpReady, cleanUpItem: display.imageItem })
   }
 
   return (
@@ -121,8 +115,10 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
               placement="top"
               width="anchor"
               onPick={tool.setInput}
-              onClear={handleClearInput}
+              onClear={tool.clearInput}
             />
+
+            <ToolRunFailure message={run.message} />
 
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
               <ToolBarControls toolKind={toolKind} sourceSize={imageItemSize(display.imageItem)} />
@@ -135,7 +131,9 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                     label: TOOL_CATALOG[toolKind].verb,
                     activityText: run.text,
                     isRunning: run.isRunning,
+                    isFailed: run.isFailed,
                     cancel: run.cancel,
+                    dismiss: run.dismiss,
                   },
                 }}
                 onGenerate={handleRun}

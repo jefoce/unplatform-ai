@@ -14,13 +14,8 @@ import {
 import { cancelTool } from '@/lib/api/tools'
 
 import { clearToolActivity } from './tool-activity-store'
-import {
-  runEntries,
-  runMeta,
-  type ToolRunEntry,
-  type ToolRunMeta,
-  useToolRunStore,
-} from './tool-run'
+import { runEntries, runMeta, useToolRunStore } from './tool-run'
+import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
 
 /**
  * One run as the tool UI reads it. Built from the live entry on every read.
@@ -141,6 +136,51 @@ export function latestToolRunFor(recordId: string, itemId: string): ToolRunView 
   }
 
   return latest
+}
+
+interface LatestToolRunOfKindParams {
+  recordId: string
+  toolKind: ToolKind
+}
+
+/**
+ * Latest run for one record and tool.
+ * The panel footer and prompt bar read their activity from this run.
+ */
+export function latestToolRunOfKind(params: LatestToolRunOfKindParams): ToolRunView | null {
+  const { recordId, toolKind } = params
+  let latest: ToolRunView | null = null
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || meta.recordId !== recordId || meta.kind !== toolKind) {
+      continue
+    }
+
+    latest = viewOf({ id, meta, entry })
+  }
+
+  return latest
+}
+
+/**
+ * Every tracked run across records, oldest start first.
+ */
+export function allToolRunViews(): ToolRunView[] {
+  const views: ToolRunView[] = []
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry)) {
+      continue
+    }
+
+    views.push(viewOf({ id, meta, entry }))
+  }
+
+  return views
 }
 
 /**

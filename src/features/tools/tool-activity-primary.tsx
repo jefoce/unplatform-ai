@@ -4,47 +4,29 @@ import { isNil } from 'lodash-es'
 
 import { Button } from '@/ui/Button'
 
-import { isActiveActivity, toolActivityTextOf, useToolActivity } from './tool-activity-store'
 import { ToolCancelButton } from './tool-cancel-button'
-import type { ToolRunView } from './tool-run-status'
+import type { ToolFooterState } from './tool-footer-state'
 
 interface ToolActivityPrimaryProps {
-  run: ToolRunView
+  state: ToolFooterState
   onCancel: () => void
 }
 
-function fallbackTextOf(run: ToolRunView): string {
-  if (run.isWaiting) {
-    return `Waiting for ${run.waitingFor ?? 'the running tool'}`
-  }
-
-  if (isNil(run.progress)) {
-    return run.label
-  }
-
-  return `${run.label} ${String(Math.round(run.progress))}%`
-}
-
 /**
- * Primary action that reads the shared tool status while a run is active.
+ * Primary action while a run is active.
+ * The text and the cancel state come from the shared tool activity.
  */
 export function ToolActivityPrimary(props: ToolActivityPrimaryProps) {
-  const { run } = props
-  const activity = useToolActivity({ toolKind: run.kind, recordId: run.recordId })
-  const isIdle = !isActiveActivity(activity)
-  let text = fallbackTextOf(run)
-
-  if (!isIdle) {
-    text = toolActivityTextOf({ activity, label: run.label })
-  }
+  const { state } = props
+  const isCancelDisabled = isNil(state.run) || !state.run.canCancel
 
   return (
     <div data-tool-panel-footer data-tool-run className="flex items-center justify-end gap-2 pt-1">
       <Button size="md" variant="primary" className="min-w-20" data-tool-primary loading>
-        {text}
+        {state.text}
       </Button>
 
-      <ToolCancelButton label="Cancel" isDisabled={!run.canCancel} onCancel={props.onCancel} />
+      <ToolCancelButton label="Cancel" isDisabled={isCancelDisabled} onCancel={props.onCancel} />
     </div>
   )
 }
