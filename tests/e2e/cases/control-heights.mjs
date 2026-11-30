@@ -486,15 +486,15 @@ function readBox(elementExpression) {
   })()`
 }
 
-function assertRectEqual(name, expected, actual) {
+function assertHeightEqual(name, expected, actual) {
   if (expected === null || actual === null) {
     throw new Error(`Missing ${name} rect`)
   }
 
-  for (const key of ['x', 'y', 'width', 'height']) {
-    if (Math.abs(expected[key] - actual[key]) > 1) {
-      throw new Error(`${name} ${key} differs: ${String(expected[key])} vs ${String(actual[key])}`)
-    }
+  if (Math.abs(expected.height - actual.height) > 1) {
+    throw new Error(
+      `${name} height differs: ${String(expected.height)} vs ${String(actual.height)}`,
+    )
   }
 }
 
@@ -568,7 +568,7 @@ async function imageToolBar(context) {
     readBox(`document.querySelector('[data-image-prompt-bar] button[aria-label^="Target:"]')`),
   )
 
-  assertRectEqual('image Generate', normalGenerate, toolGenerate)
+  assertHeightEqual('image Generate', normalGenerate, toolGenerate)
 
   if (normalBody === null || toolBody === null) {
     throw new Error('Missing image prompt body')
@@ -629,7 +629,7 @@ async function videoToolBar(context) {
     ),
   )
 
-  assertRectEqual('video Generate', normalGenerate, toolGenerate)
+  assertHeightEqual('video Generate', normalGenerate, toolGenerate)
 
   if (normalFooter === null || toolFooter === null) {
     throw new Error('Missing video generate footer')

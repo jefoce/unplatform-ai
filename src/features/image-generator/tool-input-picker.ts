@@ -73,7 +73,7 @@ export function openToolInputPicker(params: ToolInputPickerParams): void {
       onPick: (item) => {
         onPick({
           source: { uploadId: item.id },
-          title: item.originalName,
+          title: titleForMedia(item.kind),
           mediaKind: item.kind,
           recordId: null,
           versionId: null,

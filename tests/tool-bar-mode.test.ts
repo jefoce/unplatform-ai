@@ -192,11 +192,11 @@ describe('tool bar options', () => {
 })
 
 describe('tool input display', () => {
-  it('names an upload by its original file name', () => {
+  it('names an upload by its readable media kind, never its file name', () => {
     const display = uploadDisplayOf(
       {
         source: { uploadId: 'upload-1' },
-        title: 'cat.png',
+        title: 'Saved image',
         mediaKind: 'image',
         recordId: null,
         versionId: null,
@@ -204,7 +204,7 @@ describe('tool input display', () => {
       { uploadId: 'upload-1' },
     )
 
-    expect(display.title).toBe('cat.png')
+    expect(display.title).toBe('Saved image')
     expect(display.imageItem).toBeNull()
   })
 })

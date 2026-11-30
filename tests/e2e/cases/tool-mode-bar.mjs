@@ -203,6 +203,28 @@ async function assertInputTitle(driver, expected) {
   )
 }
 
+async function assertInputTitleExcludes(driver, forbidden) {
+  const title = await driver.evaluate(
+    `document.querySelector('[data-tool-bar-input-title]')?.innerText ?? ''`,
+  )
+
+  if (title.includes(forbidden)) {
+    throw new Error(`The input title shows the file name ${forbidden}`)
+  }
+}
+
+const MODEL_TIER_LABELS = ['Fast', 'Balanced', 'Quality', 'Anime', 'Faces', 'Denoise', 'Colorize']
+
+async function assertModelChipTier(driver, panel) {
+  const label = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(`${panel} [data-model-chip]`)})?.innerText.trim() ?? ''`,
+  )
+
+  if (!MODEL_TIER_LABELS.includes(label)) {
+    throw new Error(`The model chip label is ${label}`)
+  }
+}
+
 async function assertInputThumb(driver) {
   const source = await driver.evaluate(`(() => {
     const thumb = document.querySelector('[data-tool-bar-input-thumb]')
@@ -321,6 +343,7 @@ async function imageBarCase(context) {
     )
 
     await assertModelChipFirst(driver, '[data-image-prompt-bar]', 'Target')
+    await assertModelChipTier(driver, '[data-image-prompt-bar]')
     await assertPrimaryText(driver, 'Upscale')
 
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
@@ -328,7 +351,8 @@ async function imageBarCase(context) {
     await pickerTab(driver, 'Uploads')
     await waitForLabel(driver, upload.originalName)
     await driver.clickLabel(upload.originalName)
-    await assertInputTitle(driver, upload.originalName)
+    await assertInputTitle(driver, 'Saved image')
+    await assertInputTitleExcludes(driver, upload.originalName)
     await assertInputThumb(driver)
 
     const beforeUpload = await idsOf(server, '/api/images?limit=100')
@@ -409,6 +433,7 @@ async function videoBarCase(context) {
       throw new Error('The video tool mode has no model chip')
     }
 
+    await assertModelChipTier(driver, '[data-video-tool-mode]')
     await assertPrimaryText(driver, 'Smooth motion')
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
@@ -416,7 +441,8 @@ async function videoBarCase(context) {
     await pickerTab(driver, 'Uploads')
     await waitForLabel(driver, upload.originalName)
     await driver.clickLabel(upload.originalName)
-    await assertInputTitle(driver, upload.originalName)
+    await assertInputTitle(driver, 'Saved video')
+    await assertInputTitleExcludes(driver, upload.originalName)
     await assertInputThumb(driver)
 
     const beforeUpload = await idsOf(server, '/api/generations?limit=100')
