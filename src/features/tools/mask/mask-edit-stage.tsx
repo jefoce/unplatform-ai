@@ -85,6 +85,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
               activeId={editor.activeAreaId}
               onSelect={editor.onSelectArea}
               onUpdateRect={editor.onUpdateRect}
+              onMoveArea={editor.onMoveArea}
               onDelete={editor.onDeleteArea}
               onSetShape={editor.onSetShape}
               onSetVersion={editor.onSetVersion}

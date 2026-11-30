@@ -34,7 +34,7 @@ export function MaskAreaHandles(props: MaskAreaHandlesProps) {
         data-handle={handle}
         onPointerDown={props.onPointerDown}
         className={cn(
-          'absolute z-20 size-2 rounded-full border border-accent bg-page',
+          'pointer-events-auto absolute z-20 size-2 rounded-full border border-accent bg-page',
           HANDLE_CLASSES[handle],
         )}
       />

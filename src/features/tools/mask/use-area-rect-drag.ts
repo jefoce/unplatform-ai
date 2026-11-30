@@ -111,12 +111,12 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
     let next: MaskAreaRect
 
     if (drag.handle === 'body') {
-      next = clampRect({
+      next = {
         x: drag.rect.x + dx,
         y: drag.rect.y + dy,
         w: drag.rect.w,
         h: drag.rect.h,
-      })
+      }
     } else {
       next = resizedRect({ start: drag.rect, handle: drag.handle, dx, dy })
     }

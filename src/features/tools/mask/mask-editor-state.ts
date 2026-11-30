@@ -7,6 +7,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type { MaskEditorRef } from '@/features/shared/mask-editor-request'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 
+import type { MaskPoint } from './mask-area-geometry'
 import type { MaskAreaItem, MaskMagicOutlineState, MaskRefReplaceParams } from './mask-area-model'
 import {
   MASK_FEATHER_STEP_PX,
@@ -81,6 +82,7 @@ export interface MaskEditorState {
   onCreateBrush: () => void
   onCreateRect: (rect: MaskAreaRect, refId: string | null) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onMoveArea: (id: string, shift: MaskPoint) => void
   onDeleteArea: (id: string) => void
   onAssignRef: (id: string, refId: string | null) => void
   onUnassignRef: (refId: string) => void
@@ -214,6 +216,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onCreateBrush: areas.onCreateBrush,
     onCreateRect: areas.onCreateRect,
     onUpdateRect: areas.onUpdateRect,
+    onMoveArea: areas.onMoveArea,
     onDeleteArea: areas.onDeleteArea,
     onAssignRef: areas.onAssignRef,
     onUnassignRef: areas.onUnassignRef,

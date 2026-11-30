@@ -44,6 +44,7 @@ function handleClick(event: MouseEvent<HTMLButtonElement>): void {
 export function MaskAreaRectView(props: RectViewProps) {
   const { area, src, refLabel } = props
   const layerRef = useRef<HTMLDivElement>(null)
+  const canOpenRef = useRef(false)
   const [isOpen, setIsOpen] = useState(false)
 
   const drag = useAreaRectDrag({
@@ -55,10 +56,16 @@ export function MaskAreaRectView(props: RectViewProps) {
   })
 
   const handleOpenChange = (isOpenNext: boolean) => {
+    if (isOpenNext && !canOpenRef.current) {
+      return
+    }
+
+    canOpenRef.current = false
     setIsOpen(isOpenNext)
   }
 
   const handleOpen = () => {
+    canOpenRef.current = true
     props.onSelect(area.id)
     setIsOpen(true)
   }
@@ -70,14 +77,10 @@ export function MaskAreaRectView(props: RectViewProps) {
       ref={layerRef}
       data-mask-area-rect
       data-area-id={area.id}
-      onPointerDown={drag.onPointerDown}
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.onPointerUp}
       onPointerCancel={drag.onPointerUp}
-      className={cn(
-        'pointer-events-auto absolute cursor-move touch-none',
-        props.isSelected && 'z-10',
-      )}
+      className={cn('pointer-events-none absolute', props.isSelected && 'z-10')}
       style={{
         left: `${String(rect.x * 100)}%`,
         top: `${String(rect.y * 100)}%`,
@@ -85,6 +88,19 @@ export function MaskAreaRectView(props: RectViewProps) {
         height: `${String(rect.h * 100)}%`,
       }}
     >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-md border-[1.5px] border-accent bg-page-2/20">
+        {!isNil(src) && (
+          // Sized by the server, matching the canvas thumb.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt={refLabel ?? ''}
+            draggable={false}
+            className="size-full object-contain"
+          />
+        )}
+      </div>
+
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <button
@@ -92,18 +108,10 @@ export function MaskAreaRectView(props: RectViewProps) {
             aria-label={`Area ${String(props.number)} options`}
             onClick={handleClick}
             onDoubleClick={handleOpen}
-            className="absolute inset-0 size-full overflow-hidden rounded-md border-[1.5px] border-accent bg-page-2/20"
+            onPointerDown={drag.onPointerDown}
+            className="pointer-events-auto absolute top-1 left-1 z-20 flex cursor-grab touch-none items-center rounded-full"
           >
-            {!isNil(src) && (
-              // Sized by the server, matching the canvas thumb.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={src}
-                alt={refLabel ?? ''}
-                draggable={false}
-                className="size-full object-contain"
-              />
-            )}
+            <MaskAreaBadge number={props.number} isSelected={props.isSelected} />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-60">
@@ -116,10 +124,6 @@ export function MaskAreaRectView(props: RectViewProps) {
           />
         </PopoverContent>
       </Popover>
-
-      <span data-mask-area-badge className="pointer-events-none absolute top-1 left-1 z-20">
-        <MaskAreaBadge number={props.number} isSelected={props.isSelected} />
-      </span>
 
       <MaskAreaHandles onPointerDown={drag.onPointerDown} />
     </div>

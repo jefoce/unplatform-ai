@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import { blankMask } from '@/core/tools/mask/masks'
 
-import { clampRect, rectMask } from './mask-area-geometry'
+import { clampRect, type MaskPoint, rectMask } from './mask-area-geometry'
 import { areaOf, type MaskAreaItem, maskOfArea, withMask } from './mask-area-model'
 import { useMaskAreaMutations } from './use-mask-area-mutations'
 import type { MaskHistoryState } from './use-mask-history'
@@ -26,6 +26,7 @@ export interface MaskAreaListActions {
   onCreateBrush: () => void
   onCreateRect: (rect: MaskAreaRect, refId: string | null) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onMoveArea: (id: string, shift: MaskPoint) => void
   onDeleteArea: (id: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
 }

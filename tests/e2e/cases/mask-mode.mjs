@@ -411,7 +411,7 @@ async function layerMaskKeptCase(context) {
 
     await realDragTo(
       driver,
-      `[data-mask-area-rect][data-area-id="${secondId}"]`,
+      `[data-mask-area-rect][data-area-id="${secondId}"] [data-mask-area-number]`,
       '[data-mask-image-box]',
       0.35,
       0.3,
@@ -593,7 +593,13 @@ async function refAreasCase(context) {
       throw new Error(`The layer numbers are ${JSON.stringify(numbers)}`)
     }
 
-    await realDragTo(driver, '[data-mask-area-rect]', '[data-mask-image-box]', 0.2, 0.2)
+    await realDragTo(
+      driver,
+      '[data-mask-area-rect] [data-mask-area-number]',
+      '[data-mask-image-box]',
+      0.2,
+      0.2,
+    )
     await driver.waitFor(
       `(() => {
         const node = document.querySelector('[data-mask-area-rect]')
@@ -639,6 +645,113 @@ async function refAreasCase(context) {
     await waitForSharedRefRegions(server)
 
     console.log(`mask layers ${String(context.width)}: two regions share one ref`)
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
+async function dragLayerBadgeOutAndBack(driver) {
+  const points = await driver.evaluate(`(() => {
+    const badge = document.querySelector('[data-mask-area-rect] [data-mask-area-number]')
+    const box = document.querySelector('[data-mask-image-box]')
+    if (badge === null || box === null) return null
+    const badgeRect = badge.getBoundingClientRect()
+    const boxRect = box.getBoundingClientRect()
+    return {
+      fromX: badgeRect.left + badgeRect.width / 2,
+      fromY: badgeRect.top + badgeRect.height / 2,
+      outX: boxRect.left - 48,
+      outY: badgeRect.top + badgeRect.height / 2,
+    }
+  })()`)
+
+  if (points === null) {
+    throw new Error('No layer badge to drag')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: points.fromX,
+    y: points.fromY,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: points.fromX,
+    y: points.fromY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  const path = [
+    [points.outX, points.outY],
+    [points.fromX, points.fromY],
+  ]
+
+  for (const [targetX, targetY] of path) {
+    for (let step = 1; step <= 8; step += 1) {
+      const x = points.fromX + ((targetX - points.fromX) * step) / 8
+      const y = points.fromY + ((targetY - points.fromY) * step) / 8
+
+      await driver.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x,
+        y,
+        button: 'left',
+        buttons: 1,
+      })
+    }
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: points.fromX,
+    y: points.fromY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+async function maskLayerMoveCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask layer moves by its badge')
+
+  try {
+    await openMaskOnGeneration(context, 'move a mask layer by its number')
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
+      15_000,
+      'a picker tile to click',
+    )
+    await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 1`,
+      15_000,
+      'the mask layer',
+    )
+
+    await paintStroke(driver)
+
+    const signature = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
+    )
+
+    if (signature === '' || signature === 'empty') {
+      throw new Error(`The layer has no stroke: ${JSON.stringify(signature)}`)
+    }
+
+    await dragLayerBadgeOutAndBack(driver)
+    await driver.waitFor(
+      `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') === ${JSON.stringify(signature)}`,
+      15_000,
+      'the mask after dragging the layer out and back',
+    )
+
+    console.log(`mask layers ${String(context.width)}: dragging the badge kept the mask`)
+
+    await closeMaskEditor(driver)
   } finally {
     await deleteRecord(server, record.id)
   }
@@ -960,6 +1073,10 @@ export const maskModeCases = [
   {
     name: 'mask-mode/layer-keeps-stroke',
     run: layerMaskKeptCase,
+  },
+  {
+    name: 'mask-mode/layer-moves-by-badge',
+    run: maskLayerMoveCase,
   },
   {
     name: 'mask-mode/session-state',

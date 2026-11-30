@@ -10,6 +10,7 @@ import { MaskAreaBadge } from './mask-area-badge'
 import type { MaskPoint } from './mask-area-geometry'
 import type { MaskAreaItem } from './mask-area-model'
 import { MaskAreaPopover } from './mask-area-popover'
+import { useAreaBrushDrag } from './use-area-brush-drag'
 
 interface BrushViewProps {
   area: MaskAreaItem
@@ -20,6 +21,7 @@ interface BrushViewProps {
   isSelected: boolean
   versions: MaskAreaVersion[]
   onSelect: (id: string) => void
+  onMoveArea: (id: string, shift: MaskPoint) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetVersion: (id: string, versionId: string) => void
   onDelete: (id: string) => void
@@ -36,6 +38,16 @@ interface MaskAreaVersion {
 export function MaskAreaBrush(props: BrushViewProps) {
   const { area, src, label, centroid } = props
   const [isOpen, setIsOpen] = useState(false)
+
+  const drag = useAreaBrushDrag({
+    areaId: area.id,
+    onSelect: props.onSelect,
+    onMoveArea: props.onMoveArea,
+  })
+
+  const offset = drag.liveOffset
+  const left = (centroid.x + (offset?.x ?? 0)) * 100
+  const top = (centroid.y + (offset?.y ?? 0)) * 100
 
   const handleSelect = () => {
     props.onSelect(area.id)
@@ -62,8 +74,8 @@ export function MaskAreaBrush(props: BrushViewProps) {
       data-area-id={area.id}
       className="pointer-events-auto absolute z-20 -translate-1/2"
       style={{
-        left: `${String(centroid.x * 100)}%`,
-        top: `${String(centroid.y * 100)}%`,
+        left: `${String(left)}%`,
+        top: `${String(top)}%`,
       }}
     >
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
@@ -73,7 +85,11 @@ export function MaskAreaBrush(props: BrushViewProps) {
             aria-label={`Area ${String(props.number)} options`}
             onClick={handleClick}
             onDoubleClick={handleOpen}
-            className="flex items-center gap-1 rounded-full"
+            onPointerDown={drag.onPointerDown}
+            onPointerMove={drag.onPointerMove}
+            onPointerUp={drag.onPointerUp}
+            onPointerCancel={drag.onPointerUp}
+            className="flex cursor-grab touch-none items-center gap-1 rounded-full"
           >
             {!isNil(src) && (
               // eslint-disable-next-line @next/next/no-img-element -- thumb is sized by the server

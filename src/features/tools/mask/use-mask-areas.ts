@@ -3,6 +3,7 @@
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import { blankMask } from '@/core/tools/mask/masks'
 
+import type { MaskPoint } from './mask-area-geometry'
 import { type MaskAreaItem, type MaskRefReplaceParams, refUsageOf } from './mask-area-model'
 import type { MaskDocSnapshot } from './mask-doc'
 import { useMaskAreaList } from './use-mask-area-list'
@@ -22,6 +23,7 @@ export interface MaskAreasState {
   onCreateBrush: () => void
   onCreateRect: (rect: MaskAreaRect, refId: string | null) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onMoveArea: (id: string, shift: MaskPoint) => void
   onDeleteArea: (id: string) => void
   onAssignRef: (id: string, refId: string | null) => void
   onUnassignRef: (refId: string) => void

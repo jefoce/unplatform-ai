@@ -18,6 +18,7 @@ interface MaskAreaLayerProps {
   height: number
   onSelect: (id: string) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onMoveArea: (id: string, shift: MaskPoint) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetVersion: (id: string, versionId: string) => void
   onDelete: (id: string) => void
@@ -184,6 +185,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
             isSelected={view.isSelected}
             versions={VERSIONS}
             onSelect={props.onSelect}
+            onMoveArea={props.onMoveArea}
             onSetShape={props.onSetShape}
             onSetVersion={props.onSetVersion}
             onDelete={props.onDelete}
