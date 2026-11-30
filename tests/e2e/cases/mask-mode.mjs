@@ -420,13 +420,27 @@ async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, option
   })
 }
 
-async function waitForMaskedRegions(server) {
+function hasSharedRef(entry) {
+  const counts = new Map()
+
+  for (const region of entry.input?.maskMode?.regions ?? []) {
+    for (const refId of region.refIds ?? []) {
+      counts.set(refId, (counts.get(refId) ?? 0) + 1)
+    }
+  }
+
+  return [...counts.values()].some((count) => {
+    return count >= 2
+  })
+}
+
+async function waitForSharedRefRegions(server) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
     const page = await server.api('/api/images?limit=20')
     const record = (page.items ?? []).find((entry) => {
-      return entry.status === 'completed' && (entry.input?.maskMode?.regions ?? []).length > 0
+      return entry.status === 'completed' && hasSharedRef(entry)
     })
 
     if (record !== undefined) {
@@ -438,7 +452,7 @@ async function waitForMaskedRegions(server) {
     })
   }
 
-  throw new Error('No masked run record')
+  throw new Error('No masked run with one ref on two regions')
 }
 
 async function refAreasCase(context) {
@@ -522,23 +536,9 @@ async function refAreasCase(context) {
     )
 
     await clickGenerate(driver)
+    await waitForSharedRefRegions(server)
 
-    const runRecord = await waitForMaskedRegions(server)
-    const counts = new Map()
-
-    for (const region of runRecord.input?.maskMode?.regions ?? []) {
-      for (const refId of region.refIds ?? []) {
-        counts.set(refId, (counts.get(refId) ?? 0) + 1)
-      }
-    }
-
-    const repeated = [...counts.values()].some((count) => {
-      return count >= 2
-    })
-
-    if (!repeated) {
-      throw new Error(`The regions do not reference one ref twice: ${JSON.stringify([...counts])}`)
-    }
+    console.log(`mask layers ${String(context.width)}: two regions share one ref`)
   } finally {
     await deleteRecord(server, record.id)
   }

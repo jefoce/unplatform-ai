@@ -244,7 +244,7 @@ async function refVersionCase(context) {
       'the chip on the stack record',
     )
 
-    const hasChip = await tileHasChip(driver, plainOutput.id)
+    const hasChip = await tileHasChip(driver, plain.id)
 
     if (hasChip !== false) {
       throw new Error(`The single-version record shows a chip: ${String(hasChip)}`)

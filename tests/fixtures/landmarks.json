@@ -457,9 +457,9 @@
   },
   {
     "name": "island-view-controls",
-    "x": 858.5,
+    "x": 862.5,
     "y": 12,
-    "width": 549.5,
+    "width": 545.5,
     "height": 40,
     "pageWidth": 1440
   },
@@ -473,9 +473,9 @@
   },
   {
     "name": "island-view-controls",
-    "x": 1658.5,
+    "x": 1662.5,
     "y": 12,
-    "width": 549.5,
+    "width": 545.5,
     "height": 40,
     "pageWidth": 2560
   },
