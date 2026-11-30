@@ -41,6 +41,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Settings > Engine picks the device: Auto, CPU or GPU. Each version shows the device it used.
 - Clean Up runs as you select and saves one version when you press Apply.
 - The viewer opens instantly from the grid thumbnail, and a version shows its stage thumb until you zoom past 100%.
+- The app shows Reconnecting while the local server restarts, then resumes without a reload.
 
 ### Changed
 
@@ -68,6 +69,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The Segment engine choice sits in its own row under the mask toolbar.
 - A local model engine runs in its own child process, so a crash or a memory spike stops that engine instead of the app.
 - Removing a folder, an old model folder or a selection asks in one in-app dialog instead of the browser prompt.
+- Version rows are one flat list with no tree indentation, and the live version stays at the top until it lands.
 
 ### Fixed
 
@@ -93,6 +95,10 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The mask tool buttons stay square instead of stretching to the toolbar height.
 - A thumbnail stays painted while the full image loads, so opening a version no longer flashes.
 - Video reference labels keep their capital letters, the Tools menu labels are shorter, and an image error uses the provider's own wording.
+- Video tools run in the built app: the bundled ffmpeg now carries the rawvideo encoder they need.
+- In-app drags use one pointer layer, so a picture dragged onto a mask area or the canvas lands where you drop it.
+- Deleting a mask area no longer leaves the next area selected or its reference behind.
+- A restart no longer reports an already finished job as done again, and the notice names the restart.
 
 ## 0.5.2 - 2026-11-19
 
