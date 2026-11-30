@@ -296,7 +296,8 @@ async function inferTile(input, modelState) {
 
   const width = input.width * MODEL_SCALE
   const height = input.height * MODEL_SCALE
-  const alpha = input.channels === 4 ? await resizeAlpha(input, width, height) : null
+  // Alpha must span the padded output, so its stride matches the composed RGB.
+  const alpha = input.channels === 4 ? await resizeAlpha(padded, shape.width, shape.height) : null
   const composed = composeBuffer(output.data, shape, input.channels, alpha)
 
   return cropBuffer(composed, width, height)

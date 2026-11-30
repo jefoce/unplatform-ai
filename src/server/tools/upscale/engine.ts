@@ -114,6 +114,50 @@ async function decodeImage(source: string): Promise<DecodedImage> {
   })
 }
 
+/**
+ * Scales RGB by alpha so hidden transparent pixels cannot bleed into edges.
+ * The tiles and the blend then work in premultiplied space.
+ */
+function premultiplyAlpha(buffer: PixelBuffer): void {
+  const { data, channels } = buffer
+
+  if (channels !== 4) {
+    return
+  }
+
+  for (let index = 0; index < data.length; index += 4) {
+    const alpha = data[index + 3] ?? 0
+
+    data[index] = Math.round(((data[index] ?? 0) * alpha) / 255)
+    data[index + 1] = Math.round(((data[index + 1] ?? 0) * alpha) / 255)
+    data[index + 2] = Math.round(((data[index + 2] ?? 0) * alpha) / 255)
+  }
+}
+
+function unpremultiplyAlpha(buffer: PixelBuffer): void {
+  const { data, channels } = buffer
+
+  if (channels !== 4) {
+    return
+  }
+
+  for (let index = 0; index < data.length; index += 4) {
+    const alpha = data[index + 3] ?? 0
+
+    if (alpha === 0) {
+      data[index] = 0
+      data[index + 1] = 0
+      data[index + 2] = 0
+
+      continue
+    }
+
+    data[index] = Math.min(255, Math.round(((data[index] ?? 0) * 255) / alpha))
+    data[index + 1] = Math.min(255, Math.round(((data[index + 1] ?? 0) * 255) / alpha))
+    data[index + 2] = Math.min(255, Math.round(((data[index + 2] ?? 0) * 255) / alpha))
+  }
+}
+
 function cropBuffer(source: PixelBuffer, rect: TileRect): PixelBuffer {
   const { channels } = source
   const data = new Uint8ClampedArray(rect.width * rect.height * channels)
@@ -168,6 +212,10 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
   const decoded = await decodeImage(source)
   const { buffer, hasAlpha } = decoded
 
+  if (hasAlpha) {
+    premultiplyAlpha(buffer)
+  }
+
   const plan =
     params.plan ?? planTiles({ width: buffer.width, height: buffer.height, scale, tileSize })
 
@@ -207,6 +255,10 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
     channels: buffer.channels,
     tiles: weighted,
   })
+
+  if (hasAlpha) {
+    unpremultiplyAlpha(blended)
+  }
 
   const encoded = await encodeImage({ buffer: blended, hasAlpha, format })
 
