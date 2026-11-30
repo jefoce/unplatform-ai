@@ -103,11 +103,16 @@ function startCommand() {
 
 /** One isolated app server on a free port with mock providers and a temp store. */
 export async function startServer(options = {}) {
-  const { browserMode = false, serverEnv = {}, storageRoot: existingRoot } = options
+  const {
+    browserMode = false,
+    serverEnv = {},
+    storageRoot: existingRoot,
+    port: fixedPort,
+  } = options
   await fs.mkdir(TEMP_BASE, { recursive: true })
 
   const storageRoot = existingRoot ?? (await fs.mkdtemp(path.join(TEMP_BASE, 'storage-')))
-  const port = await freePort()
+  const port = fixedPort ?? (await freePort())
   const ffmpeg = ffmpegPath()
   const env = { ...process.env }
 
@@ -174,37 +179,43 @@ export async function startServer(options = {}) {
   }
 
   const { command, args } = startCommand()
-  const child = spawn(command, args, {
-    cwd: ROOT,
-    env,
-    detached: process.platform !== 'win32',
-    stdio: ['pipe', 'pipe', 'pipe'],
-  })
-
   const logs = []
   let stdoutBuffer = ''
 
-  child.stdout.on('data', (chunk) => {
-    const text = String(chunk)
-    stdoutBuffer += text
-    logs.push(text)
+  const startChild = () => {
+    const next = spawn(command, args, {
+      cwd: ROOT,
+      env,
+      detached: process.platform !== 'win32',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
 
-    const lines = stdoutBuffer.split(/\r?\n/)
-    stdoutBuffer = lines.pop() ?? ''
+    next.stdout.on('data', (chunk) => {
+      const text = String(chunk)
+      stdoutBuffer += text
+      logs.push(text)
 
-    for (const line of lines) {
-      const marker = line.match(/^@@upai-secrets (\{.*\})$/)
+      const lines = stdoutBuffer.split(/\r?\n/)
+      stdoutBuffer = lines.pop() ?? ''
 
-      if (marker !== null) {
-        const message = JSON.parse(marker[1])
-        child.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value: '{}' })}\n`)
+      for (const line of lines) {
+        const marker = line.match(/^@@upai-secrets (\{.*\})$/)
+
+        if (marker !== null) {
+          const message = JSON.parse(marker[1])
+          next.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value: '{}' })}\n`)
+        }
       }
-    }
-  })
+    })
 
-  child.stderr.on('data', (chunk) => {
-    logs.push(String(chunk))
-  })
+    next.stderr.on('data', (chunk) => {
+      logs.push(String(chunk))
+    })
+
+    return next
+  }
+
+  let child = startChild()
 
   const baseUrl = `http://127.0.0.1:${String(port)}`
   let sessionToken = TOKEN
@@ -225,23 +236,27 @@ export async function startServer(options = {}) {
     return response.json()
   }
 
-  const deadline = Date.now() + HEALTH_TIMEOUT_MS
-  let isReady = false
+  const waitForReady = async () => {
+    const deadline = Date.now() + HEALTH_TIMEOUT_MS
 
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${baseUrl}/api/health`)
+    while (Date.now() < deadline) {
+      try {
+        const response = await fetch(`${baseUrl}/api/health`)
 
-      if (response.ok) {
-        isReady = true
-        break
+        if (response.ok) {
+          return true
+        }
+      } catch {
+        // Still booting.
       }
-    } catch {
-      // Still booting.
+
+      await sleep(POLL_MS)
     }
 
-    await sleep(POLL_MS)
+    return false
   }
+
+  const isReady = await waitForReady()
 
   if (!isReady) {
     await stopChild({ child })
@@ -258,6 +273,27 @@ export async function startServer(options = {}) {
     await stopChild({ child })
   }
 
+  const restart = async () => {
+    await stopChild({ child })
+
+    if (!browserMode) {
+      const sessionFile = path.join(storageRoot, 'desktop-session.json')
+
+      await fs.writeFile(
+        sessionFile,
+        JSON.stringify({ token: TOKEN, parentSecret: TOKEN, bootNonce: 'e2e' }),
+        { mode: 0o600 },
+      )
+    }
+
+    stdoutBuffer = ''
+    child = startChild()
+
+    if (!(await waitForReady())) {
+      throw new Error(`Server did not restart:\n${logs.join('')}`)
+    }
+  }
+
   return {
     baseUrl,
     port,
@@ -265,6 +301,7 @@ export async function startServer(options = {}) {
     logs,
     api,
     stop,
+    restart,
     token: sessionToken,
     parentSecret: browserMode ? '' : TOKEN,
     sessionUrl,

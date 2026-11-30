@@ -13,6 +13,7 @@ import { MediaPreviewModal } from '@/features/preview/MediaPreviewModal'
 import type { PreviewItem } from '@/features/preview/preview-store'
 import { SettingsModal } from '@/features/settings/SettingsModal'
 import { EndpointsStatusProvider } from '@/features/shared/endpoints-status-context'
+import { ServerReconnect } from '@/features/shared/ServerReconnect'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { AppSection } from '@/features/updates/AppSection'
@@ -87,6 +88,7 @@ export function Studio() {
         <MaskEditMode />
         <SettingsModal appSection={<AppSection />} />
         <UpdateToast />
+        <ServerReconnect />
       </JobWatcher>
     </EndpointsStatusProvider>
   )

@@ -3,6 +3,7 @@ import type { ToolAvailableQuery } from '@/core/api/tools'
 import { withQuery } from './query'
 
 export const REMOTE_STATUS_KEY = '/api/remote/status'
+export const HEALTH_KEY = '/api/health'
 export const CREDITS_KEY = '/api/credits'
 export const SECRETS_KEY = '/api/settings/secrets'
 export const ENGINE_DEVICE_KEY = '/api/settings/engine-device'
