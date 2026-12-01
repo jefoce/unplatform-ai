@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { MENU_SURFACE_CLASSES } from './menu-surface'
+
 interface ModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -53,7 +55,8 @@ export function Modal(props: ModalProps) {
           data-keep-panels={keepPanelsValue}
           className={cn(
             'fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[min(900px,90vw)] -translate-1/2',
-            'rounded-panel glass shadow-float outline-none glass-menu linux:bg-page-2',
+            'rounded-panel shadow-float outline-none',
+            MENU_SURFACE_CLASSES,
             className,
           )}
         >

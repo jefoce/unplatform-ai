@@ -1,13 +1,16 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Check, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/cn'
 
+import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelDescription } from './ModelDescription'
+import { ModelRowCheck } from './ModelRowCheck'
+import { ModelRowIcon } from './ModelRowIcon'
 import type { PickerRow } from './picker-groups'
 
 interface ModelToolRowProps extends ModelRowProps {
@@ -39,13 +42,11 @@ export function ModelToolRow(props: ModelToolRowProps) {
       onClick={handleSelect}
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover-strong',
-        isSelected && 'bg-hover-strong',
+        MODEL_ROW_CLASSES,
+        modelRowStateClasses(isSelected, false),
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-2">
-        {Icon}
-      </span>
+      <ModelRowIcon>{Icon}</ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
@@ -54,9 +55,7 @@ export function ModelToolRow(props: ModelToolRowProps) {
         </span>
         <ModelDescription description={model.description} />
       </span>
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
-        <Check size={14} className={cn('text-accent', !isSelected && 'invisible')} />
-      </span>
+      <ModelRowCheck isSelected={isSelected} />
     </button>
   )
 }

@@ -6,6 +6,7 @@ import { Popover as PopoverPrimitive } from 'radix-ui'
 
 import { cn } from '@/lib/cn'
 
+import { MENU_SURFACE_CLASSES } from './menu-surface'
 import { usePointerCloseFocus } from './use-pointer-close-focus'
 
 export const Popover = PopoverPrimitive.Root
@@ -59,7 +60,8 @@ export const PopoverContent = forwardRef<
         onKeyDown={handleContentKeyDown}
         onOpenAutoFocus={handleOpenAutoFocus}
         className={cn(
-          'z-50 max-w-100 min-w-40 rounded-popover border-0 glass p-2 text-fg shadow-float outline-none glass-menu',
+          'z-50 max-w-100 min-w-40 rounded-popover border-0 p-2 text-fg shadow-float outline-none',
+          MENU_SURFACE_CLASSES,
           className,
         )}
       />

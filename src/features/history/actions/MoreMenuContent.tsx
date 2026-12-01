@@ -2,6 +2,8 @@ import { ChevronRight } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import type { ReactNode } from 'react'
 
+import { cn } from '@/lib/cn'
+import { MENU_SURFACE_CLASSES } from '@/ui/menu-surface'
 import { usePointerCloseFocus } from '@/ui/use-pointer-close-focus'
 
 import { MENU_ITEM_CLASSES, MoreMenuRow } from './MoreMenuRow'
@@ -49,7 +51,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
         onPointerDownOutside={handlePointerDown}
         onKeyDown={handleKeyDown}
         onCloseAutoFocus={handleCloseAutoFocus}
-        className="z-50 min-w-52 rounded-popover glass p-2 shadow-menu glass-menu linux:bg-page-2"
+        className={cn('z-50 min-w-52 rounded-popover p-2 shadow-menu', MENU_SURFACE_CLASSES)}
       >
         {props.entries.map((entry) => {
           if ('separator' in entry) {
