@@ -10,6 +10,7 @@ import { isNil } from 'lodash-es'
 import { DATA_DIR, LEGACY_DOWNLOADS_DIR, STORAGE_ROOT, VIDEOS_DIR } from '../paths'
 import { renameDir } from './atomic-file'
 import { writeJsonAtomic } from './json-file'
+import { repairDownloadsPaths } from './repair-downloads'
 
 export const DOWNLOADS_MOVE_MARKER = path.join(DATA_DIR, 'downloads-moved.json')
 
@@ -21,11 +22,24 @@ interface DownloadsMoveResult {
 
 /**
  * Moves the old downloads folder to videos once.
- * A marker stops later boots from repeating the walk.
+ * A marker stops the walk. Every boot repairs paths left pointing at downloads.
  */
 export async function migrateDownloadsDir(): Promise<DownloadsMoveResult> {
+  const status = await moveDownloadsOnce()
+  const repair = await repairDownloadsPaths()
+
+  if (repair.uploads > 0 || repair.records > 0) {
+    console.log(
+      `[unplatform-ai] repaired ${repair.uploads} upload links and ${repair.records} records after the downloads move`,
+    )
+  }
+
+  return { status }
+}
+
+async function moveDownloadsOnce(): Promise<DownloadsMoveStatus> {
   if (await exists(DOWNLOADS_MOVE_MARKER)) {
-    return { status: 'none' }
+    return 'none'
   }
 
   const hasLegacy = await isDirectory(LEGACY_DOWNLOADS_DIR)
@@ -35,7 +49,7 @@ export async function migrateDownloadsDir(): Promise<DownloadsMoveResult> {
       await writeMarker()
     }
 
-    return { status: 'none' }
+    return 'none'
   }
 
   if (!(await exists(VIDEOS_DIR))) {
@@ -44,7 +58,7 @@ export async function migrateDownloadsDir(): Promise<DownloadsMoveResult> {
     if (didRename) {
       await writeMarker()
 
-      return { status: 'moved' }
+      return 'moved'
     }
   }
 
@@ -57,7 +71,7 @@ export async function migrateDownloadsDir(): Promise<DownloadsMoveResult> {
   await removeTreeInside(LEGACY_DOWNLOADS_DIR)
   await writeMarker()
 
-  return { status: 'copied' }
+  return 'copied'
 }
 
 async function renameDirectory(): Promise<boolean> {
