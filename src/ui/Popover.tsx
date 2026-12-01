@@ -59,7 +59,7 @@ export const PopoverContent = forwardRef<
         onKeyDown={handleContentKeyDown}
         onOpenAutoFocus={handleOpenAutoFocus}
         className={cn(
-          'z-50 max-w-100 min-w-40 rounded-popover border-0 glass p-2 text-fg shadow-float outline-none linux:bg-glass',
+          'z-50 max-w-100 min-w-40 rounded-popover border-0 glass p-2 text-fg shadow-float outline-none glass-menu',
           className,
         )}
       />

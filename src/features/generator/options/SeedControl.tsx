@@ -46,7 +46,7 @@ export function SeedControl(props: SeedControlProps) {
     <Popover>
       <Tooltip content="Provider may not guarantee identical results">
         <PopoverTrigger asChild>
-          <Chip size={size}>
+          <Chip size={size} data-prompt-chip="seed">
             <SeedIcon size={14} aria-hidden />
             {label}
           </Chip>

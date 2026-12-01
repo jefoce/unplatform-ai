@@ -273,6 +273,97 @@ async function auditMask(context) {
   }
 }
 
+const LUMINANCE_LEVEL = 4
+const CHIP_LEVELS = 3
+
+function paintedLuminanceExpression(selector) {
+  return `(() => {
+    const el = document.querySelector(${JSON.stringify(selector)})
+    if (el === null) return null
+    const parse = (value) => {
+      const match = value.match(/rgba?\\(([^)]+)\\)/)
+      if (match === null) return null
+      const parts = match[1].split(',').map(Number)
+      return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]
+    }
+    const layers = []
+    let node = el
+    while (node !== null) {
+      const layer = parse(getComputedStyle(node).backgroundColor)
+      if (layer !== null && layer[3] > 0) layers.push(layer)
+      if (layer !== null && layer[3] >= 1) break
+      node = node.parentElement
+    }
+    let painted = [20, 20, 20]
+    for (let index = layers.length - 1; index >= 0; index -= 1) {
+      const [red, green, blue, alpha] = layers[index]
+      painted = [
+        red * alpha + painted[0] * (1 - alpha),
+        green * alpha + painted[1] * (1 - alpha),
+        blue * alpha + painted[2] * (1 - alpha),
+      ]
+    }
+    return (painted[0] + painted[1] + painted[2]) / 3
+  })()`
+}
+
+async function auditRelations(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-radix-popper-content-wrapper]')`,
+    WAIT_MS,
+    'the model picker',
+  )
+
+  const panel = await driver.evaluate(
+    paintedLuminanceExpression('[data-landmark="prompt-bar-surface"]'),
+  )
+  const popover = await driver.evaluate(
+    paintedLuminanceExpression('[data-radix-popper-content-wrapper] > *'),
+  )
+
+  if (panel === null || popover === null) {
+    throw new Error('the popover or the panel is missing')
+  }
+
+  if (popover >= panel) {
+    throw new Error(`popover ${String(popover)} is not darker than the panel ${String(panel)}`)
+  }
+
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(`window.__e2e.exists('[data-prompt-card]')`, WAIT_MS, 'the prompt card')
+
+  const card = await driver.evaluate(paintedLuminanceExpression('[data-prompt-card]'))
+  const audio = await driver.evaluate(
+    paintedLuminanceExpression('[data-prompt-card] [data-prompt-chip="audio"]'),
+  )
+  const seed = await driver.evaluate(
+    paintedLuminanceExpression('[data-prompt-card] [data-prompt-chip="seed"]'),
+  )
+  if (card === null || audio === null || seed === null) {
+    throw new Error('a prompt card chip is missing')
+  }
+
+  const minimum = card + LUMINANCE_LEVEL * CHIP_LEVELS
+
+  if (audio < minimum) {
+    throw new Error(`audio chip ${String(audio)} is under ${String(minimum)} over its card`)
+  }
+
+  if (seed < minimum) {
+    throw new Error(`seed chip ${String(seed)} is under ${String(minimum)} over its card`)
+  }
+}
+
 export const widths = [1440]
 
 export const globs = ['src/ui/**', 'src/features/**', 'src/app/globals.css']
@@ -281,4 +372,5 @@ export const colorAuditCases = [
   { name: 'color-audit/tabs', run: auditTabs },
   { name: 'color-audit/viewer', run: auditViewer },
   { name: 'color-audit/mask', run: auditMask },
+  { name: 'color-audit/relations', run: auditRelations },
 ]

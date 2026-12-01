@@ -20,7 +20,7 @@ interface IslandTabsProps {
 }
 
 const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-2xl border border-line-strong glass px-2 shadow-toolbar linux:bg-page-2'
+  'flex h-12 items-center rounded-2xl border border-line-strong glass-control px-2 shadow-toolbar'
 
 function handleTab(value: string): void {
   if (isOneOf(WORKSPACE_TABS, value)) {
@@ -37,7 +37,6 @@ export function IslandTabs(props: IslandTabsProps) {
 
   return (
     <div className="relative flex w-80 shrink-0">
-      <span aria-hidden className="absolute inset-0 rounded-2xl bg-solid-overlay" />
       <div
         className={cn(SURFACE_CLASSES, 'relative w-full items-center justify-between')}
         data-landmark="island-tabs"

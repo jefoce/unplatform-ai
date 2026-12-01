@@ -37,6 +37,7 @@
   --color-disabled-surface: #313131;
   --color-glass: #2d2d2dcc; /* Full fill, 80% plus blur, neutral gray */
   --color-glass-light: #2d2d2de0; /* Light fill, 88%, no blur */
+  --color-glass-menu: #262626e6; /* Menus, popovers and modals, one step under the panel */
   --color-toast: #2d2d2df2; /* toast surface, readable over any content */
   --color-solid-overlay: #292929; /* opaque control on Linux */
   --color-solid-pill: #161616; /* opaque pill on Linux */
@@ -106,11 +107,13 @@
 
 :root[data-glass='light'] {
   --glass-tint: var(--color-glass-light);
+  --color-glass-menu: #232323e6;
   --glass-sheen: linear-gradient(180deg, #ffffff08 0%, #ffffff03 38%, #ffffff00 60%);
 }
 
 :root[data-glass='off'] {
   --glass-tint: var(--color-solid-overlay);
+  --color-glass-menu: #1f1f1f;
   --glass-rim: 0 0 #0000;
   --glass-control-tint: #171717; /* neutral, darker than the panel */
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
@@ -127,6 +130,7 @@
   :root {
     --blur-island: 0px;
     --glass-tint: var(--color-solid-overlay);
+    --color-glass-menu: #1f1f1f;
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
     --glass-control-tint: #171717; /* neutral, darker than the panel */
@@ -162,6 +166,11 @@
   backdrop-filter: var(--glass-filter);
 }
 
+/* Menu tier: one step darker than the glass panel, so floating menus read under it. */
+@utility glass-menu {
+  --glass-tint: var(--color-glass-menu);
+}
+
 /* Control tier: tint and rim over the surface, never a backdrop filter. */
 @utility glass-control {
   --tw-inset-shadow: var(--glass-control-rim);
@@ -182,9 +191,26 @@
 @utility liquid-glow {
   background-image: radial-gradient(
     circle at center,
-    color-mix(in oklab, var(--color-accent) 20%, transparent),
+    color-mix(in oklab, var(--color-accent) 10%, transparent),
     transparent 70%
   );
+}
+
+/* One fill and one rim for the generate droplet. Neutral when the run is blocked. */
+@utility liquid-fill {
+  fill: var(--color-accent);
+}
+
+@utility liquid-rim {
+  stroke: var(--color-line-strong);
+}
+
+[data-liquid-generate]:has(button:disabled) .liquid-fill {
+  fill: var(--color-disabled-surface);
+}
+
+[data-liquid-generate]:has(button:disabled) .liquid-rim {
+  stroke: var(--color-line);
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */
@@ -293,6 +319,7 @@
 /* WebKitGTK renders backdrop-filter wrong or not at all. Solid surfaces instead. */
 :root[data-os='linux'] {
   --color-glass: #2d2d2d;
+  --color-glass-menu: #262626;
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);
