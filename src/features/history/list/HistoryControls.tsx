@@ -25,7 +25,7 @@ interface HistoryControlsProps {
 }
 
 /**
- * Zoom, view switch, jobs and filter for both history tabs.
+ * Zoom, view switch, filter and jobs for both history tabs.
  * Publishes the right edge of the last control for the toast offset.
  */
 export function HistoryControls(props: HistoryControlsProps) {
@@ -74,8 +74,8 @@ export function HistoryControls(props: HistoryControlsProps) {
     >
       <ZoomSlider zoom={props.zoom} onZoomChange={props.onZoomChange} />
       <ViewToggle view={props.view} views={props.views} onViewChange={props.onViewChange} />
-      <JobsButton />
       <FilterPopover activeCount={props.activeCount}>{props.filter}</FilterPopover>
+      <JobsButton />
     </div>
   )
 }

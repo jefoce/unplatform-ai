@@ -254,20 +254,20 @@ describe('island alignment', () => {
     expect(right.className).toContain('gap-2')
     expect(header.className).toContain('justify-between')
 
-    const last = required(right.children[right.children.length - 1], 'filter')
+    const last = required(right.children[right.children.length - 1], 'jobs')
 
-    expect(last.textContent).toContain('Filter')
+    expect(last.querySelector('[data-jobs-trigger]')).not.toBeNull()
   })
 })
 
 describe('jobs button placement', () => {
-  it('shows the jobs button left of the filter', () => {
+  it('shows the jobs button right of the filter at the far end', () => {
     renderIsland()
 
     const jobs = required(document.querySelector('[data-jobs-trigger]'), 'jobs button')
     const filter = screen.getByRole('button', { name: /Filter/ })
 
-    expect(jobs.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(filter.compareDocumentPosition(jobs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 

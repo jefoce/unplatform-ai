@@ -280,7 +280,7 @@ describe('island layout', () => {
     expect(required(cluster.children[1], 'credits').textContent).toBe('Credits')
   })
 
-  it('puts the size, type and filter controls last', () => {
+  it('puts the size, type, filter and jobs controls last', () => {
     render(<WorkspaceIsland />)
 
     const header = required(
@@ -289,11 +289,13 @@ describe('island layout', () => {
     )
 
     const right = required(header.children[1], 'right group')
-    const last = required(right.children[right.children.length - 1], 'filter')
+    const last = required(right.children[right.children.length - 1], 'jobs')
+    const filter = required(right.children[right.children.length - 2], 'filter')
 
     expect(right.className).toContain('items-center')
     expect(required(right.children[0], 'zoom').querySelector('[role="slider"]')).not.toBeNull()
-    expect(last.textContent).toContain('Filter')
+    expect(last.querySelector('[data-jobs-trigger]')).not.toBeNull()
+    expect(filter.textContent).toContain('Filter')
   })
 
   it('keeps the filter trigger a constant width and shows no empty badge slot', () => {
