@@ -4,7 +4,7 @@ import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
-import { VERSION_STRIP_MAX_HEIGHT } from '../src/features/history/details/version-strip'
+import { versionStripMaxHeight } from '../src/features/history/details/version-strip'
 import { HistoryRow } from '../src/features/history/list/HistoryRow'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
@@ -133,7 +133,7 @@ describe('list row version strip', () => {
       expect(row.style.height).toBe('360px')
     })
 
-    expect((list as HTMLElement).style.maxHeight).toBe(`${VERSION_STRIP_MAX_HEIGHT}px`)
+    expect((list as HTMLElement).style.maxHeight).toBe(`${String(versionStripMaxHeight(360))}px`)
     expect((list as HTMLElement).className).toContain('overflow-y-auto')
   })
 })

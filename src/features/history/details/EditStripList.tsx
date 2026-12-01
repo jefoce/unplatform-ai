@@ -10,7 +10,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
-import { VERSION_STRIP_ROWS } from './version-strip'
+import { versionStripVisibleRows } from './version-strip'
 
 interface EditStripListProps {
   rows: EditTreeRow[]
@@ -34,7 +34,13 @@ interface EditStripListProps {
 export function EditStripList(props: EditStripListProps) {
   const { rows, runs, coverId, maxHeight } = props
   const isCompact = !isNil(maxHeight)
-  const hasFade = isCompact && rows.length + runs.length > VERSION_STRIP_ROWS
+  let visibleRows = Number.POSITIVE_INFINITY
+
+  if (!isNil(maxHeight)) {
+    visibleRows = versionStripVisibleRows(maxHeight)
+  }
+
+  const hasFade = rows.length + runs.length > visibleRows
   let style: CSSProperties | undefined
 
   if (!isNil(maxHeight)) {

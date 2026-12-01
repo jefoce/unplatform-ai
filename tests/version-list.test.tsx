@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { removeEditVersion } from '../src/core/edits/version-tree'
 import { deleteVersion, setCover } from '../src/features/history/actions/edit-version-actions'
-import { VERSION_STRIP_MAX_HEIGHT } from '../src/features/history/details/version-strip'
+import {
+  VERSION_STRIP_ROW_HEIGHT,
+  versionStripMaxHeight,
+} from '../src/features/history/details/version-strip'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import {
@@ -185,13 +188,15 @@ describe('edit version list height', () => {
 
   it('caps the list row at two rows and fades when more exist', async () => {
     vi.mocked(getEditStack).mockResolvedValue(EIGHT_STACK)
-    renderStrip({ maxHeight: VERSION_STRIP_MAX_HEIGHT })
+    const maxHeight = versionStripMaxHeight(0)
+
+    renderStrip({ maxHeight })
 
     await screen.findByText('V1 · Original')
 
     const list = screen.getByRole('list')
 
-    expect(list.style.maxHeight).toBe(`${String(VERSION_STRIP_MAX_HEIGHT)}px`)
+    expect(list.style.maxHeight).toBe(`${String(maxHeight)}px`)
     expect(list.className).toContain('overflow-y-auto')
     expect(document.querySelector('[data-version-fade]')).not.toBeNull()
   })
@@ -203,11 +208,17 @@ describe('edit version list height', () => {
       versions: STACK.versions.slice(0, 2),
     })
 
-    renderStrip({ maxHeight: VERSION_STRIP_MAX_HEIGHT })
+    renderStrip({ maxHeight: versionStripMaxHeight(0) })
 
     await screen.findByText('V1 · Original')
 
     expect(document.querySelector('[data-version-fade]')).toBeNull()
+  })
+
+  it('grows the cap with the media height up to four rows', () => {
+    expect(versionStripMaxHeight(0)).toBeGreaterThanOrEqual(2 * VERSION_STRIP_ROW_HEIGHT)
+    expect(versionStripMaxHeight(160)).toBeGreaterThanOrEqual(4 * VERSION_STRIP_ROW_HEIGHT)
+    expect(versionStripMaxHeight(400)).toBeLessThan(5 * VERSION_STRIP_ROW_HEIGHT)
   })
 })
 
