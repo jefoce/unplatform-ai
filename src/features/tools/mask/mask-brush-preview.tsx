@@ -23,6 +23,11 @@ export function MaskBrushPreview(props: MaskBrushPreviewProps) {
   })
 
   const isShown = isHovering || isPressed
+
+  if (!Number.isFinite(displayScale) || displayScale <= 0) {
+    return null
+  }
+
   const diameter = Math.max(2, radius * 2 * displayScale)
   const hardStop = Math.round(Math.min(1, Math.max(0, hardness)) * 100)
 
