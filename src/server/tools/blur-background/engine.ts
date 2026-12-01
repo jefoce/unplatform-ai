@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import type { DepthMode } from '@/core/models/model-types'
 
 import { blurBuffer, mixCopyAt } from './blur-render'
+import { bandGlowAlpha } from './focus-glow'
 import { featherMask, portraitPixels, subjectFocusDepth } from './portrait'
 
 /**
@@ -255,7 +256,7 @@ function rgbOf(image: RgbaImage): Buffer {
 }
 
 /**
- * Tinted RGBA pixels for the depth slab around the focus plane.
+ * Soft contour along the depth slab edges around the focus plane.
  */
 export interface FocusBandParams {
   depth: DepthMap
@@ -267,21 +268,30 @@ export interface FocusBandParams {
 export function focusBandPixels(params: FocusBandParams): Buffer {
   const { depth, width, height, focus } = params
   const fullDepth = resampleDepth({ depth, width, height })
+  const band = new Uint8Array(width * height)
   const out = Buffer.alloc(width * height * 4)
 
   for (let index = 0; index < width * height; index += 1) {
     const distance = Math.abs((fullDepth[index] ?? 0) - focus)
 
-    if (distance > DEPTH_FALLOFF) {
+    if (distance <= DEPTH_FALLOFF) {
+      band[index] = 1
+    }
+  }
+
+  const glow = bandGlowAlpha({ band, width, height })
+
+  for (let index = 0; index < width * height; index += 1) {
+    const alpha = glow[index] ?? 0
+
+    if (alpha === 0) {
       continue
     }
-
-    const weight = 1 - distance / DEPTH_FALLOFF
 
     out[index * 4] = 96
     out[index * 4 + 1] = 165
     out[index * 4 + 2] = 250
-    out[index * 4 + 3] = Math.round(32 + 96 * weight)
+    out[index * 4 + 3] = alpha
   }
 
   return out

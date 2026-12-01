@@ -248,7 +248,7 @@ describe('portrait blur', () => {
 })
 
 describe('blur focus band', () => {
-  it('tints only the depth slab around the focus plane', () => {
+  it('draws a soft contour along the focus band edge', () => {
     const scene = portraitScene()
 
     const band = focusBandPixels({
@@ -258,7 +258,8 @@ describe('blur focus band', () => {
       focus: 0.9,
     })
 
-    expect(band[(60 * WIDTH + 80) * 4 + 3]).toBeGreaterThan(0)
+    expect(band[(80 * WIDTH + 40) * 4 + 3]).toBeGreaterThan(0)
+    expect(band[(80 * WIDTH + 80) * 4 + 3]).toBe(0)
     expect(band[(10 * WIDTH + 10) * 4 + 3]).toBe(0)
   })
 })
