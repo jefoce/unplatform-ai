@@ -74,23 +74,25 @@ export const useToolRunStore = create<ToolRunState>()(
 const NOOP = () => {}
 
 export function metaOf(body: ToolCreateBody): ToolRunMeta | null {
-  const { source } = body
-
-  if (!isRecordSource(source)) {
-    return null
-  }
-
   const kind = toolKindForRole(body.role)
 
   if (isNil(kind)) {
     return null
   }
 
+  const label = toolLabelForRole(body.role)
+  const { source } = body
+
+  if (!isRecordSource(source)) {
+    // An upload run has no record yet. It still counts as a job, with no target.
+    return { recordId: '', itemId: '', kind, label, body }
+  }
+
   return {
     recordId: source.recordId,
     itemId: source.outputId ?? source.recordId,
     kind,
-    label: toolLabelForRole(body.role),
+    label,
     body,
   }
 }
@@ -220,7 +222,13 @@ async function pollRun(id: string): Promise<void> {
  */
 export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   const meta = metaOf(body)
-  const activeRecord = activeRunRecordOf({ entries: runEntries, metas: runMeta, meta })
+
+  // Only a record run reuses an active one. Upload runs may stack.
+  let activeRecord: ToolRecord | null = null
+
+  if (isRecordSource(body.source)) {
+    activeRecord = activeRunRecordOf({ entries: runEntries, metas: runMeta, meta })
+  }
 
   if (!isNil(activeRecord)) {
     return activeRecord
