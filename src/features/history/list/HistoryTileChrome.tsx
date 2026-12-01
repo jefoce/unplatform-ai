@@ -20,6 +20,7 @@ import { videoCardActions } from '../actions/video-card-actions'
 import { CardVignette } from './CardVignette'
 import { EditBadge } from './EditBadge'
 import { TileRunRow } from './TileRunRow'
+import { ToolRunOverlay } from './ToolRunOverlay'
 
 const isTerminal = (item: HistoryItem, isCompleted: boolean): boolean => {
   if (isCompleted) {
@@ -90,6 +91,7 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
     <>
       {isCompleted && <CardVignette scope="card" />}
       <EditBadge count={item.versionCount} />
+      <ToolRunOverlay isCompleted={isCompleted} run={run} />
       {!isNil(run) && <TileRunRow run={run} />}
       {isCompleted && item.favorite && (
         <FavoriteBadge isFavorite onToggle={handleFavorite} isCompact={isCompact} />

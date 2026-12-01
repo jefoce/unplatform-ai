@@ -422,6 +422,12 @@ async function imageBarCase(context) {
       'the running row on the source card',
     )
 
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-pending-effect] [data-tone="accent"] .pending-ring`)})`,
+      10_000,
+      'the status ring on the source card',
+    )
+
     const isBarIdle = await driver.evaluate(
       `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Upscale'`,
     )
@@ -527,6 +533,12 @@ async function videoBarCase(context) {
       `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-edit-run]`)})`,
       10_000,
       'the running row on the source card',
+    )
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-pending-effect] [data-tone="accent"] .pending-ring`)})`,
+      10_000,
+      'the status ring on the source card',
     )
 
     await waitForAppendedVersion(server, record.id, beforeVersions)

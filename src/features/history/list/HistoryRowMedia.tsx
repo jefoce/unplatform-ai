@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import { activeToolRunsFor, useToolRunTick } from '@/features/tools/tool-run-status'
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
@@ -18,6 +19,7 @@ import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
 import { TILE_RADIUS } from './tile-radius'
+import { ToolRunOverlay } from './ToolRunOverlay'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
 interface HistoryRowMediaProps {
@@ -46,6 +48,9 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     return state.viewed
   })
 
+  useToolRunTick()
+
+  const [run] = activeToolRunsFor(record.id)
   const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)
   const mediaRef = useRef<HTMLDivElement>(null)
@@ -91,6 +96,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       )}
       {shouldShowCard && <CardVignette scope="media" />}
       {!isCompleted && <HistoryRowStatus record={record} />}
+      <ToolRunOverlay isCompleted={isCompleted} run={run} />
 
       {isSelected && (
         <span

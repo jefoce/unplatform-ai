@@ -15,6 +15,7 @@ import {
   statusHelpKey,
 } from '@/core/status-help'
 import { ACTIVE_STATUSES } from '@/core/types'
+import type { ToolRunView } from '@/features/tools/tool-run-status'
 import { type ImageGridItem } from '@/lib/feed/output-items'
 
 import { rerunRecord, retryDownload } from '../actions/record-actions'
@@ -191,7 +192,21 @@ export function imageStatusView(item: ImageGridItem, onCancel?: () => void): Sta
   }
 }
 
-/** Replaces an active view with the offline label while the endpoint is down. */
+/**
+ * A version-adding tool run draws the same active overlay over the finished media.
+ */
+export function toolRunStatusView(run: ToolRunView): StatusView {
+  return {
+    label: run.label,
+    tone: 'accent',
+    help: STATUS_HELP.generating,
+    error: null,
+  }
+}
+
+/**
+ * Replaces an active view with the offline label while the endpoint is down.
+ */
 export function endpointOfflineView(view: StatusView): StatusView {
   return {
     ...view,
