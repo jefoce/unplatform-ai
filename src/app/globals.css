@@ -1,11 +1,11 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-page: #0f1113; /* app background */
-  --color-page-2: #161616; /* page-primary: left panel, neutral */
-  --color-surface: #1e1e1e; /* surface-primary: form surfaces, neutral */
-  --color-surface-2: #262626; /* secondary surface, neutral */
-  --color-subtle: #262626; /* legacy secondary surface alias, neutral */
+  --color-page: #141414; /* app background */
+  --color-page-2: #191919; /* page-primary: left panel, neutral */
+  --color-surface: #232323; /* surface-primary: form surfaces, neutral */
+  --color-surface-2: #2c2c2c; /* secondary surface, neutral */
+  --color-subtle: #2c2c2c; /* legacy secondary surface alias, neutral */
   --color-line: #ffffff0d; /* separator-card */
   --color-line-strong: #ffffff1a; /* panel outlines */
   --color-divider: #ffffff14; /* legacy divider lines */
@@ -34,12 +34,12 @@
   --color-violet: #8b5cf6; /* stage gradient purple */
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
-  --color-disabled-surface: #292b2c;
-  --color-glass: #272727cc; /* Full fill, 80% plus blur, neutral gray */
-  --color-glass-light: #272727e0; /* Light fill, 88%, no blur */
-  --color-toast: #272727f2; /* toast surface, readable over any content */
-  --color-solid-overlay: #242424; /* opaque control on Linux */
-  --color-solid-pill: #131313; /* opaque pill on Linux */
+  --color-disabled-surface: #313131;
+  --color-glass: #2d2d2dcc; /* Full fill, 80% plus blur, neutral gray */
+  --color-glass-light: #2d2d2de0; /* Light fill, 88%, no blur */
+  --color-toast: #2d2d2df2; /* toast surface, readable over any content */
+  --color-solid-overlay: #292929; /* opaque control on Linux */
+  --color-solid-pill: #161616; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
   --color-scrim: #000000cc; /* media detail backdrop */
   --color-vignette: #0000008c; /* tile hover vignette edge */
@@ -109,7 +109,7 @@
 :root[data-glass='off'] {
   --glass-tint: var(--color-solid-overlay);
   --glass-rim: 0 0 #0000;
-  --glass-control-tint: #141414; /* neutral, darker than the panel */
+  --glass-control-tint: #171717; /* neutral, darker than the panel */
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
   --glass-sheen: none;
   --glass-edge: 0 0 #0000;
@@ -126,7 +126,7 @@
     --glass-tint: var(--color-solid-overlay);
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
-    --glass-control-tint: #141414; /* neutral, darker than the panel */
+    --glass-control-tint: #171717; /* neutral, darker than the panel */
     --workspace-air: none;
   }
 }
@@ -280,7 +280,7 @@
 
 /* WebKitGTK renders backdrop-filter wrong or not at all. Solid surfaces instead. */
 :root[data-os='linux'] {
-  --color-glass: #272727;
+  --color-glass: #2d2d2d;
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);

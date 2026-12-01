@@ -231,7 +231,7 @@ async function offSolid(context) {
 
   const island = await driver.evaluate(islandStyleExpression())
   assert(island !== null, 'No workspace island')
-  assert(island.background === 'rgb(36, 36, 36)', `Off island background is ${island.background}`)
+  assert(island.background === 'rgb(41, 41, 41)', `Off island background is ${island.background}`)
 }
 
 async function reducedTransparency(context) {
@@ -262,7 +262,7 @@ async function reducedTransparency(context) {
     const island = await driver.evaluate(islandStyleExpression())
     assert(island !== null, 'No workspace island')
     assert(
-      island.background === 'rgb(36, 36, 36)',
+      island.background === 'rgb(41, 41, 41)',
       `Reduced transparency island background is ${island.background}`,
     )
   } finally {
