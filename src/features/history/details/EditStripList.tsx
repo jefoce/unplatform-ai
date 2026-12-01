@@ -7,10 +7,30 @@ import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
+import { cn } from '@/lib/cn'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
 import { VERSION_STRIP_MIN_HEIGHT } from './version-strip'
+
+function viewportClass(isCompact: boolean): string {
+  if (isCompact) {
+    return 'shrink-0'
+  }
+
+  return 'min-h-0 grow basis-0'
+}
+
+/**
+ * Compact rows show two versions and scroll, the viewer fills its space.
+ */
+function viewportStyle(isCompact: boolean) {
+  if (isCompact) {
+    return { minHeight: VERSION_STRIP_MIN_HEIGHT, maxHeight: VERSION_STRIP_MIN_HEIGHT }
+  }
+
+  return { minHeight: VERSION_STRIP_MIN_HEIGHT }
+}
 
 interface EditStripListProps {
   rows: EditTreeRow[]
@@ -64,11 +84,11 @@ export function EditStripList(props: EditStripListProps) {
   }, [rows.length, runs.length])
 
   return (
-    <div className="relative flex grow basis-0 flex-col">
+    <div className={cn('relative flex flex-col', viewportClass(isCompact))}>
       <ul
         ref={listRef}
-        className="flex grow basis-0 flex-col gap-0.5 overflow-y-auto"
-        style={{ minHeight: VERSION_STRIP_MIN_HEIGHT }}
+        className="flex min-h-0 grow basis-0 flex-col gap-0.5 overflow-y-auto"
+        style={viewportStyle(isCompact)}
       >
         {rows.map((row) => {
           return (

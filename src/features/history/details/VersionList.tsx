@@ -24,6 +24,16 @@ interface VersionListProps {
   isCompact?: boolean
 }
 
+function stripClass(isCompact: boolean): string {
+  const base = 'mt-3 flex flex-col border-t border-divider pt-2'
+
+  if (isCompact) {
+    return `${base} shrink-0`
+  }
+
+  return `${base} min-h-0 grow basis-0`
+}
+
 interface PreviewEditVersionParams {
   recordId: string
   recordKind: RecordKind
@@ -98,10 +108,7 @@ export function VersionList(props: VersionListProps) {
   const currentId = viewedVersion?.id ?? stack.coverId
 
   return (
-    <div
-      className="mt-3 flex grow basis-0 flex-col border-t border-divider pt-2"
-      data-edit-strip=""
-    >
+    <div className={stripClass(isCompact)} data-edit-strip="">
       <div className="flex shrink-0 items-center justify-between px-2 pb-1">
         <p className="text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
         {hasHidden && (

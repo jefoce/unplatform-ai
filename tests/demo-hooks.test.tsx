@@ -123,7 +123,7 @@ function renderHooks() {
         onExport={handleNoop}
       />
       <ToolsMenu isVideo={false} availability={ALL_ENABLED_TOOLS} onSelect={handleNoop} />
-      <HistoryRow item={item('rec-row')} />
+      <HistoryRow item={item('rec-row')} onMeasuredHeight={handleNoop} />
       <HistoryTile item={item('rec-tile')} zoom={ZOOM_DEFAULT} onOpen={handleNoop} mediaWidth={0} />
       <JobsTrigger count={0} hasActive={false} />
     </>,

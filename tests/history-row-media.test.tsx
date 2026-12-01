@@ -9,7 +9,7 @@ import { HistoryRow } from '../src/features/history/list/HistoryRow'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import { videoItem } from '../src/lib/feed/output-items'
-import { record, releaseAllSlots } from './helpers/history'
+import { handleNoop, record, releaseAllSlots } from './helpers/history'
 
 vi.mock('../src/lib/api/edits')
 
@@ -87,7 +87,7 @@ function renderRow() {
         },
       }}
     >
-      <HistoryRow item={rowItem()} />
+      <HistoryRow item={rowItem()} onMeasuredHeight={handleNoop} />
     </SWRConfig>,
   )
 }
@@ -116,7 +116,7 @@ describe('list row version strip', () => {
     const row = container.firstElementChild as HTMLElement
     const list = container.querySelector('[data-edit-strip] ul') as HTMLElement
 
-    expect(row.style.height).toBe('')
+    expect(row.style.height).toBe('100%')
     expect(list.style.minHeight).toBe(`${String(VERSION_STRIP_MIN_HEIGHT)}px`)
     expect(list.className).toContain('overflow-y-auto')
 

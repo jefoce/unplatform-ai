@@ -49,9 +49,14 @@ function measureExpression(scope) {
     if (panel === null) return null
     const footer = panel.querySelector('[data-details-footer]')
     const prompt = panel.querySelector('[data-details-prompt]')
+    const promptBox = panel.querySelector('[data-details-prompt-box]')
     const list = panel.querySelector('[data-edit-strip] ul')
-    if (footer === null || prompt === null) return null
+    if (footer === null || prompt === null || promptBox === null) return null
     const panelRect = panel.getBoundingClientRect()
+    const row = panel.closest('[data-demo-record]')
+    const rowBox = row === null ? null : row.parentElement
+    const rowRect = rowBox === null ? null : rowBox.getBoundingClientRect()
+    const nextRow = rowBox === null ? null : rowBox.nextElementSibling
     const footerRect = footer.getBoundingClientRect()
     const paddingBottom = parseFloat(getComputedStyle(panel).paddingBottom)
     const showMore = [...panel.querySelectorAll('button')].some((button) => {
@@ -70,8 +75,16 @@ function measureExpression(scope) {
       promptScrollTop: prompt.scrollTop,
       promptStart: prompt.textContent.slice(0, ${String(PROMPT_LEAD.length)}),
       promptHeight: prompt.getBoundingClientRect().height,
+      promptBoxHeight: promptBox.getBoundingClientRect().height,
       panelHeight: panelRect.height,
+      panelTop: panelRect.top,
+      panelBottom: panelRect.bottom,
+      rowBottom: rowRect === null ? null : rowRect.bottom,
+      nextRowTop: nextRow === null ? null : nextRow.getBoundingClientRect().top,
       panelOverflow: panel.scrollHeight - panel.clientHeight,
+      panelScroll: panel.scrollHeight,
+      panelClient: panel.clientHeight,
+      panelRowHeight: panel.parentElement.getBoundingClientRect().height,
       listOverflow: list === null ? 0 : list.scrollHeight - list.clientHeight,
       listHeight: list === null ? 0 : list.clientHeight,
       listRows: list === null ? 0 : list.children.length,
@@ -106,13 +119,32 @@ function assertLayout(label, view) {
     )
   }
 
+  if (view.listBottom > view.footerTop + 1) {
+    throw new Error(
+      `the ${label} version list runs past the footer by ${String(
+        view.listBottom - view.footerTop,
+      )}px`,
+    )
+  }
+
   if (view.panelOverflow > 1) {
-    throw new Error(`the ${label} panel clips ${String(view.panelOverflow)}px`)
+    throw new Error(
+      `the ${label} panel clips ${String(view.panelOverflow)}px ` +
+        `(scroll ${String(view.panelScroll)}, client ${String(view.panelClient)}, ` +
+        `parent ${String(view.panelRowHeight)}, row ${String(
+          view.rowBottom === null ? null : view.rowBottom - view.panelTop,
+        )})`,
+    )
   }
 }
 
 async function detailsLayoutCase(context) {
   const { driver, server, width } = context
+  const neighbour = await seedVideo(server, `${PROMPT_LEAD} neighbour row`, {
+    presetId: 'seedance-2.5',
+    aspectRatio: '21:9',
+    resolution: '480p',
+  })
   const record = await seedVideo(server, LONG_PROMPT, {
     presetId: 'seedance-2.5',
     aspectRatio: '21:9',
@@ -147,6 +179,22 @@ async function detailsLayoutCase(context) {
       )
     }
 
+    if (listView.promptHeight > 161) {
+      throw new Error(`the list row prompt is ${String(listView.promptHeight)}px tall`)
+    }
+
+    if (listView.rowBottom !== null && listView.panelBottom > listView.rowBottom + 1) {
+      throw new Error(
+        `the list row panel ends ${String(listView.panelBottom - listView.rowBottom)}px past the row`,
+      )
+    }
+
+    if (listView.nextRowTop !== null && listView.nextRowTop < listView.panelBottom + 23) {
+      throw new Error(
+        `the next list row overlaps the panel by ${String(listView.panelBottom + 23 - listView.nextRowTop)}px`,
+      )
+    }
+
     await driver.captureScreenshot(`details-layout-list-${String(width)}`)
 
     await setView(driver, 'Grid')
@@ -166,6 +214,20 @@ async function detailsLayoutCase(context) {
 
     assertLayout('viewer', viewerView)
 
+    if (viewerView.promptBoxHeight > 161) {
+      throw new Error(`the viewer prompt is ${String(viewerView.promptBoxHeight)}px tall`)
+    }
+
+    if (viewerView.panelTop < 0) {
+      throw new Error(`the viewer header sits at ${String(viewerView.panelTop)}px`)
+    }
+
+    if (viewerView.listRows < 2 || viewerView.listHeight < viewerView.rowHeight * 1.9) {
+      throw new Error(
+        `the viewer shows ${String(viewerView.listRows)} versions in ${String(viewerView.listHeight)}px`,
+      )
+    }
+
     await driver.captureScreenshot(`details-layout-viewer-${String(width)}`)
 
     console.log(
@@ -173,6 +235,7 @@ async function detailsLayoutCase(context) {
     )
   } finally {
     await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)
+    await server.api(`/api/videos/${neighbour.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 

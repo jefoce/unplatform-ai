@@ -102,7 +102,7 @@ describe('portal clicks', () => {
     setOrder(['a', 'b'])
     setSelection(['a'])
     apiDelete.mockResolvedValue(undefined)
-    render(<HistoryRow item={item('b')} />)
+    render(<HistoryRow item={item('b')} onMeasuredHeight={handleNoop} />)
 
     fireEvent.pointerDown(screen.getByRole('button', { name: 'More actions' }), {
       button: 0,
@@ -238,7 +238,10 @@ describe('cancel fade', () => {
 
 describe('liked list row', () => {
   it('pins the heart without the count pill or a lower stack', () => {
-    const { container } = render(<HistoryRow item={item('a', { favorite: true })} />)
+    const { container } = render(
+      <HistoryRow item={item('a', { favorite: true })} onMeasuredHeight={handleNoop} />,
+    )
+
     const row = required(container.firstElementChild, 'row')
     const media = required(row.firstElementChild, 'media') as HTMLElement
 

@@ -205,7 +205,7 @@ function body(params: BodyParams) {
 
 /** Details for one grid item, video or image. */
 export function DetailsPanel(props: DetailsPanelProps) {
-  const { item, isCompact, topRightInset: hasTopRightInset = false } = props
+  const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
   const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
   const now = useNow(isActive)
   const header = panelHeader(item)
@@ -213,7 +213,10 @@ export function DetailsPanel(props: DetailsPanelProps) {
   return (
     <div
       data-details-panel=""
-      className="relative flex h-full min-h-0 flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3 pb-4"
+      className={cn(
+        'relative flex w-full flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3 pb-4',
+        !isCompact && 'h-full min-h-0',
+      )}
     >
       <div
         className={cn(
