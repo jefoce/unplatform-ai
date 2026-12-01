@@ -12,6 +12,7 @@
   --color-hover: #ffffff0d; /* overlay hover */
   --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
+  --color-model-badge: #ffffff0d; /* capability badge fill, above any row state */
   --color-fg: #ffffff;
   --color-fg-2: #979797; /* font-secondary, neutral */
   --color-fg-3: #818181; /* tertiary/inactive, neutral */

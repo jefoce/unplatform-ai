@@ -309,6 +309,94 @@ function paintedLuminanceExpression(selector) {
   })()`
 }
 
+async function auditBadgeRows(driver) {
+  const rows = await driver.evaluate(`(() => {
+    const items = Array.from(
+      document.querySelectorAll('[data-radix-popper-content-wrapper] [data-demo-model]'),
+    ).filter((row) => row.querySelector('[data-model-badge]') !== null)
+    const alphaOf = (row) => {
+      const match = getComputedStyle(row).backgroundColor.match(/rgba?\\(([^)]+)\\)/)
+      if (match === null) return 0
+      const parts = match[1].split(',').map(Number)
+      return parts.length > 3 ? parts[3] : 1
+    }
+    const selected = items.findIndex((row) => alphaOf(row) > 0)
+    const plain = items.findIndex((row, index) => index !== selected && alphaOf(row) === 0)
+    const hovered = items.findIndex((row, index) => {
+      return index !== selected && index !== plain && alphaOf(row) === 0
+    })
+    if (selected < 0 || plain < 0 || hovered < 0) return null
+    items[selected].setAttribute('data-audit-row', 'selected')
+    items[plain].setAttribute('data-audit-row', 'plain')
+    items[hovered].setAttribute('data-audit-row', 'hovered')
+    return items.length
+  })()`)
+
+  if (rows === null) {
+    throw new Error('the model picker has no badge row in each state')
+  }
+
+  const readRow = async (state) => {
+    const rowSelector = `[data-audit-row="${state}"]`
+    const row = await driver.evaluate(paintedLuminanceExpression(rowSelector))
+    const badge = await driver.evaluate(
+      paintedLuminanceExpression(`${rowSelector} [data-model-badge]`),
+    )
+
+    return { row, badge }
+  }
+
+  const selected = await readRow('selected')
+  const plain = await readRow('plain')
+
+  await driver.hover('[data-audit-row="hovered"]')
+  await driver.waitFor(
+    `(() => {
+      const row = document.querySelector('[data-audit-row="hovered"]')
+      if (row === null) return false
+      const match = getComputedStyle(row).backgroundColor.match(/rgba?\\(([^)]+)\\)/)
+      if (match === null) return false
+      const parts = match[1].split(',').map(Number)
+      return (parts.length > 3 ? parts[3] : 1) > 0
+    })()`,
+    WAIT_MS,
+    'the hovered model row fill',
+  )
+  const hovered = await readRow('hovered')
+
+  const states = [
+    ['selected', selected],
+    ['plain', plain],
+    ['hovered', hovered],
+  ]
+
+  for (const [name, value] of states) {
+    if (value.row === null || value.badge === null) {
+      throw new Error(`the ${name} model row badge is missing`)
+    }
+
+    const minimum = value.row + MENU_CONTRAST_LEVELS
+
+    if (value.badge < minimum) {
+      throw new Error(
+        `model badge ${String(value.badge)} in the ${name} row ${String(value.row)} is under ${String(minimum)}`,
+      )
+    }
+  }
+
+  if (hovered.row <= plain.row + MENU_CONTRAST_LEVELS) {
+    throw new Error(
+      `the hovered row ${String(hovered.row)} is not above the plain row ${String(plain.row)}`,
+    )
+  }
+
+  const levels = states.map(([name, value]) => {
+    return `${name} ${(value.badge - value.row).toFixed(1)}`
+  })
+
+  console.log(`# model badge contrast levels: ${levels.join(', ')}`)
+}
+
 async function auditRelations(context) {
   const { driver } = context
 
@@ -377,19 +465,7 @@ async function auditRelations(context) {
     'the video model picker',
   )
 
-  const badge = await driver.evaluate(
-    paintedLuminanceExpression('[data-radix-popper-content-wrapper] [data-model-badge]'),
-  )
-
-  if (badge === null) {
-    throw new Error('the model badge is missing')
-  }
-
-  if (badge < popover + MENU_CONTRAST_LEVELS) {
-    throw new Error(
-      `model badge ${String(badge)} is under ${String(popover + MENU_CONTRAST_LEVELS)} over the menu ${String(popover)}`,
-    )
-  }
+  await auditBadgeRows(driver)
 
   await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
   await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
