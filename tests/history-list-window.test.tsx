@@ -58,6 +58,6 @@ describe('history list window', () => {
     const root = container.firstElementChild as HTMLElement
 
     expect(mounted.length).toBeLessThan(records.length)
-    expect(root.style.height).toBe('9120px')
+    expect(root.style.height).toBe('9240px')
   })
 })

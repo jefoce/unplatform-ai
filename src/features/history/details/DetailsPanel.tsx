@@ -47,6 +47,17 @@ interface DetailsPanelProps {
   isCompact?: boolean
 }
 
+const PANEL_CLASSES =
+  'relative flex w-full flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3'
+
+function panelClasses(isCompact: boolean): string {
+  if (isCompact) {
+    return `${PANEL_CLASSES} pb-3`
+  }
+
+  return `${PANEL_CLASSES} h-full min-h-0 pb-4`
+}
+
 interface PanelHeader {
   badge: string | null
   title: string
@@ -211,13 +222,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const header = panelHeader(item)
 
   return (
-    <div
-      data-details-panel=""
-      className={cn(
-        'relative flex w-full flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3 pb-4',
-        !isCompact && 'h-full min-h-0',
-      )}
-    >
+    <div data-details-panel="" className={panelClasses(isCompact)}>
       <div
         className={cn(
           'flex shrink-0 items-center justify-between gap-2',

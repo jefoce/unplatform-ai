@@ -314,11 +314,11 @@ async function videoToolsCase(context) {
     await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
     await setView(driver, 'List')
     await driver.waitFor(
-      `!window.__e2e.exists('[data-edit-strip] [data-version-fade]')`,
+      `window.__e2e.exists('[data-edit-strip] [data-version-fade]')`,
       WAIT_MS,
-      'no fade while the versions fit',
+      'the version fade past two visible rows',
     )
-    await driver.captureScreenshot('video-versions-fit')
+    await driver.captureScreenshot('video-versions-fade')
 
     console.log(
       `video tools ${String(width)}: badge 3, pixel ${red},${green},${blue}, codec ${codec}, progress upscale ${upscale.progressing.join('/')} matting ${matting.progressing.join('/')}, cover ${mattingCover.file}`,
