@@ -1,8 +1,11 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { MediaKind } from '@/core/media/media-types'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
 import { openMediaPicker, type PickerOutputCandidate } from '@/features/media-picker/picker/store'
+import { getEditStack } from '@/lib/api/edits'
 
 import type { ToolModeInput } from './tool-mode-store'
 
@@ -26,7 +29,15 @@ function titleForMedia(mediaKind: MediaKind): string {
   return 'Saved image'
 }
 
-function recordInput(candidate: PickerOutputCandidate, mediaKind: MediaKind): ToolModeInput {
+interface RecordInputParams {
+  candidate: PickerOutputCandidate
+  mediaKind: MediaKind
+  versionId: string | null
+}
+
+function recordInput(params: RecordInputParams): ToolModeInput {
+  const { candidate, mediaKind, versionId } = params
+
   return {
     source: {
       recordKind: candidate.recordKind,
@@ -36,8 +47,39 @@ function recordInput(candidate: PickerOutputCandidate, mediaKind: MediaKind): To
     title: titleForMedia(mediaKind),
     mediaKind,
     recordId: candidate.recordId,
-    versionId: candidate.versionId ?? null,
+    versionId,
   }
+}
+
+async function coverVersionIdOf(recordId: string): Promise<string | null> {
+  const stack = await getEditStack(recordId).catch(() => {
+    return null
+  })
+
+  return stack?.coverId ?? null
+}
+
+interface PickRecordParams {
+  candidate: PickerOutputCandidate
+  mediaKind: MediaKind
+  onPick: (input: ToolModeInput) => void
+}
+
+/**
+ * Picks a record at the version shown now, so a later cover does not move it.
+ */
+function pickRecord(params: PickRecordParams): void {
+  const { candidate, mediaKind, onPick } = params
+
+  if (!isNil(candidate.versionId)) {
+    onPick(recordInput({ candidate, mediaKind, versionId: candidate.versionId }))
+
+    return
+  }
+
+  void coverVersionIdOf(candidate.recordId).then((versionId) => {
+    onPick(recordInput({ candidate, mediaKind, versionId }))
+  })
 }
 
 function generationsFor(mediaKind: MediaKind): 'image' | 'video' | 'both' {
@@ -82,7 +124,7 @@ export function openToolInputPicker(params: ToolInputPickerParams): void {
     },
     output: {
       onPick: (candidate) => {
-        onPick(recordInput(candidate, mediaKind))
+        pickRecord({ candidate, mediaKind, onPick })
       },
     },
   })
