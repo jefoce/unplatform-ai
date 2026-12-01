@@ -25,6 +25,7 @@ export function ReferencesEmpty(props: ReferencesEmptyProps) {
     <button
       type="button"
       onClick={props.onPick}
+      data-landmark="references-empty"
       className="flex h-36 w-full flex-col items-center justify-center concentric border border-line glass-control p-4"
     >
       <span className="mb-3 flex">

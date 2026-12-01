@@ -20,12 +20,14 @@ export function WorkspaceSwitch() {
   const tab = useWorkspaceTab()
 
   return (
-    <SegmentedControl
-      options={WORKSPACE_TAB_OPTIONS}
-      value={tab}
-      onChange={handleTab}
-      size="sm"
-      className="ml-1 w-36"
-    />
+    <div data-landmark="workspace-switch">
+      <SegmentedControl
+        options={WORKSPACE_TAB_OPTIONS}
+        value={tab}
+        onChange={handleTab}
+        size="sm"
+        className="ml-1 w-36"
+      />
+    </div>
   )
 }

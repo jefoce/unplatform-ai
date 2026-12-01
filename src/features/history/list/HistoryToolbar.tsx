@@ -49,6 +49,7 @@ export function HistoryToolbar() {
         onZoomChange={setZoom}
         activeCount={countActiveFilters(filters)}
         filter={<HistoryFilterForm />}
+        landmark="history-toolbar"
       />
     </div>
   )

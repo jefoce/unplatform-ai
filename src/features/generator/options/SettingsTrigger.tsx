@@ -22,7 +22,7 @@ export function SettingsTrigger(props: SettingsTriggerProps) {
         type="button"
         aria-label={props.ariaLabel}
         className={cn(
-          'flex flex-1 items-center gap-1 rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
+          'flex flex-1 items-center justify-center gap-1 rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
           CONTROL_HEIGHT_CLASSES.md,
           CHIP_TEXT_CLASSES,
         )}
