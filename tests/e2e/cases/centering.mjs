@@ -136,7 +136,12 @@ async function video(context) {
   await openApp(context)
   await gotoTab(driver, 'Video')
   await checkGroups(driver, 'video', videoGroups())
-  await driver.clickLabel('References')
+  await driver.evaluate(`(() => {
+    const tab = [...document.querySelectorAll('[role="tab"]')].find((node) => {
+      return node.textContent.trim() === 'References'
+    })
+    tab?.click()
+  })()`)
   await driver.waitFor(
     `window.__e2e.exists('[data-landmark="references-empty"]')`,
     15_000,
