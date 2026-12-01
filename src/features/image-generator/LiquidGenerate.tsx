@@ -32,7 +32,6 @@ interface LiquidPaint {
   fill: SVGPathElement
   rim: SVGPathElement
   surfaceEnd: SVGStopElement
-  accentStart: SVGStopElement
   blend: HTMLDivElement
 }
 
@@ -103,7 +102,6 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   paint.fill.setAttribute('d', paths.fill)
   paint.rim.setAttribute('d', paths.fill)
   paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
-  paint.accentStart.setAttribute('offset', `${String(paths.accentStart * 100)}%`)
 
   paint.blend.style.left = `${String(geometry.left)}px`
   paint.blend.style.top = `${String(geometry.top)}px`
@@ -123,7 +121,6 @@ function useLiquidDraw(isEnabled: boolean) {
   const fillRef = useRef<SVGPathElement>(null)
   const rimRef = useRef<SVGPathElement>(null)
   const surfaceEndRef = useRef<SVGStopElement>(null)
-  const accentStartRef = useRef<SVGStopElement>(null)
   const blendRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -132,7 +129,6 @@ function useLiquidDraw(isEnabled: boolean) {
     const fill = fillRef.current
     const rim = rimRef.current
     const surfaceEnd = surfaceEndRef.current
-    const accentStart = accentStartRef.current
     const blend = blendRef.current
     const container = frame?.parentElement
 
@@ -143,7 +139,6 @@ function useLiquidDraw(isEnabled: boolean) {
       isNil(fill) ||
       isNil(rim) ||
       isNil(surfaceEnd) ||
-      isNil(accentStart) ||
       isNil(blend)
     ) {
       return
@@ -155,7 +150,6 @@ function useLiquidDraw(isEnabled: boolean) {
       fill,
       rim,
       surfaceEnd,
-      accentStart,
       blend,
     }
 
@@ -184,7 +178,6 @@ function useLiquidDraw(isEnabled: boolean) {
     fillRef,
     rimRef,
     surfaceEndRef,
-    accentStartRef,
     blendRef,
   }
 }
@@ -192,8 +185,7 @@ function useLiquidDraw(isEnabled: boolean) {
 export function LiquidGenerate(props: LiquidGenerateProps) {
   const { isEnabled } = props
 
-  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef, accentStartRef, blendRef } =
-    useLiquidDraw(isEnabled)
+  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef, blendRef } = useLiquidDraw(isEnabled)
 
   return (
     <div
@@ -205,20 +197,16 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
       <svg ref={shapeRef} className="absolute overflow-visible" data-liquid-shape>
         <defs>
           <linearGradient id={LIQUID_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-glass)" />
-            <stop ref={surfaceEndRef} offset="0%" stopColor="var(--color-glass)" />
-            <stop
-              ref={accentStartRef}
-              offset="100%"
-              stopColor="var(--liquid-accent, var(--color-accent))"
-            />
+            <stop offset="0%" stopColor="transparent" />
+            <stop ref={surfaceEndRef} offset="0%" stopColor="transparent" />
+            <stop offset="100%" stopColor="transparent" />
           </linearGradient>
         </defs>
         <path ref={fillRef} className="liquid-fill" />
         <path ref={rimRef} className="liquid-rim" fill="none" strokeWidth={1} />
       </svg>
       <div ref={blendRef} className="absolute overflow-hidden">
-        <div data-liquid-blend className="absolute inset-x-0 bottom-0 h-11 liquid-blend" />
+        <div data-liquid-blend className="absolute inset-0 liquid-blend" />
       </div>
     </div>
   )

@@ -197,7 +197,7 @@
   stroke: var(--liquid-rim, var(--color-line-strong));
 }
 
-/* Bottom-edge blend: the MASK tile stops over 65%, swept by the Generate ring animation. */
+/* Bottom-right bloom: the MASK tile sweeps from the button corner up and left into the field glass. */
 @utility liquid-blend {
   background: conic-gradient(
     from var(--ring-angle),
@@ -205,31 +205,40 @@
     var(--liquid-accent, var(--color-accent)) 250deg,
     transparent 300deg
   );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgb(0 0 0 / 0.25) 50%,
-    rgb(0 0 0 / 0.45) 100%
+  -webkit-mask-image: radial-gradient(
+    120% 120% at 100% 100%,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0 / 0.55) 26%,
+    transparent 68%
   );
-  -webkit-mask-size: 65% 100%;
-  -webkit-mask-position: right bottom;
-  -webkit-mask-repeat: no-repeat;
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgb(0 0 0 / 0.25) 50%,
-    rgb(0 0 0 / 0.45) 100%
+  mask-image: radial-gradient(
+    120% 120% at 100% 100%,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0 / 0.55) 26%,
+    transparent 68%
   );
-  mask-size: 65% 100%;
-  mask-position: right bottom;
-  mask-repeat: no-repeat;
   animation: accent-ring-spin 6s linear infinite;
+  opacity: 0.6;
+  transition: opacity 180ms ease;
+  filter: blur(6px);
+}
+
+/* The bloom borrows the button sheen: brighter on hover and on press. */
+[data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:hover)
+  [data-liquid-blend] {
+  opacity: 0.85;
+}
+
+[data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:active)
+  [data-liquid-blend] {
+  opacity: 1;
 }
 
 [data-liquid-disabled] > .liquid-blend {
   background: var(--color-disabled-surface);
   animation: none;
   opacity: 0.12;
+  filter: none;
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */

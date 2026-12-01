@@ -25,6 +25,17 @@ function generateReadExpression(panelSelector) {
       return null
     }
     const blendStyle = blend === null ? null : getComputedStyle(blend)
+    const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
+    const bodyStyle = body === null ? null : getComputedStyle(body)
+    const probe = document.createElement('div')
+    probe.className = 'glass-control'
+    document.body.appendChild(probe)
+    const probeStyle = getComputedStyle(probe)
+    const glassStyle = {
+      background: probeStyle.backgroundColor,
+      backdrop: probeStyle.backdropFilter,
+    }
+    probe.remove()
     const box = button.getBoundingClientRect()
     const panelBox = panel.getBoundingClientRect()
     const shapeBox = shape.getBoundingClientRect()
@@ -45,6 +56,10 @@ function generateReadExpression(panelSelector) {
       panelWidth: panelBox.width,
       panelBackground: panelStyle.backgroundColor,
       panelShadow: panelStyle.boxShadow,
+      bodyBackground: bodyStyle === null ? null : bodyStyle.backgroundColor,
+      bodyBackdrop: bodyStyle === null ? null : bodyStyle.backdropFilter,
+      glassBackground: glassStyle.background,
+      glassBackdrop: glassStyle.backdrop,
       shapeTop: shapeBox.top,
       shapeLeft: shapeBox.left,
       shapeRight: shapeBox.right,
@@ -140,21 +155,34 @@ async function liquid(context) {
     `the outer corner radius is ${String(enabled.radius)}`,
   )
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
-  assert(enabled.gradientStop === ACCENT, `enabled gradient is ${enabled.gradientStop}`)
+  assert(
+    enabled.blendBackground !== null && enabled.blendBackground.includes(ACCENT),
+    `the enabled blend is ${String(enabled.blendBackground)}`,
+  )
   assert(
     enabled.buttonClassName.includes('accent-surface'),
     'the generate button has no accent glow',
   )
   assert(
-    enabled.surfaceStop !== null && enabled.surfaceStop.includes('rgba'),
-    `the shape is not glass, surface ${enabled.surfaceStop}`,
+    enabled.surfaceStop !== null && enabled.surfaceStop === 'rgba(0, 0, 0, 0)',
+    `the shape still paints a grey field, surface ${String(enabled.surfaceStop)}`,
+  )
+  assert(
+    enabled.bodyBackground === enabled.glassBackground,
+    `the field glass is ${String(enabled.bodyBackground)}, not ${String(enabled.glassBackground)}`,
+  )
+  assert(
+    enabled.bodyBackdrop === enabled.glassBackdrop,
+    `the field blur is ${String(enabled.bodyBackdrop)}, not ${String(enabled.glassBackdrop)}`,
   )
   assert(
     enabled.blendBackground !== null && enabled.blendBackground.includes('conic-gradient'),
     `the bottom blend is ${String(enabled.blendBackground)}`,
   )
   assert(
-    enabled.blendMask !== null && enabled.blendMask.includes('0.45'),
+    enabled.blendMask !== null &&
+      enabled.blendMask.includes('radial-gradient') &&
+      enabled.blendMask.includes('transparent'),
     `the bottom blend mask is ${String(enabled.blendMask)}`,
   )
   assert(
@@ -206,8 +234,8 @@ async function liquidDisabled(context) {
   assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
   assert(disabled.disabled, 'generate is not disabled without a provider')
   assert(
-    disabled.gradientStop !== ACCENT,
-    `disabled accent is still accent ${disabled.gradientStop}`,
+    disabled.blendBackground === null || !disabled.blendBackground.includes(ACCENT),
+    `disabled blend is still accent ${String(disabled.blendBackground)}`,
   )
   assert(disabled.blendAnimation === 'none', 'disabled blend still animates')
   assert(
