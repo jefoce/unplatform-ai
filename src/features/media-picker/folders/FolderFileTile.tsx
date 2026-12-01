@@ -39,7 +39,9 @@ interface FolderFileBodyParams {
   isBroken: boolean
 }
 
-/** Thumbnail, audio wave or broken icon for a folder file. */
+/**
+ * Thumbnail, audio wave or broken icon for a folder file.
+ */
 function folderFileBody(params: FolderFileBodyParams): ReactNode {
   const { file, src, audioSrc, isBroken } = params
 
@@ -74,21 +76,23 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
             <BrokenIcon size={24} aria-hidden />
           </span>
         }
-        className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-black/40 object-cover"
+        className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-vignette-mid object-cover"
       />
       {file.kind === 'video' && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-vignette-soft">
           <Play className="size-7 fill-current" aria-hidden />
         </span>
       )}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/50 px-2 py-1 text-xs">
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-vignette-mid px-2 py-1 text-xs">
         {file.name}
       </span>
     </>
   )
 }
 
-/** File tile in the read-only folder grid. */
+/**
+ * File tile in the read-only folder grid.
+ */
 export function FolderFileTile(props: FolderFileTileProps) {
   const {
     folderId,
@@ -159,7 +163,7 @@ export function FolderFileTile(props: FolderFileTileProps) {
           )}
 
           {isBusy && (
-            <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/40">
+            <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-vignette-mid">
               <Spinner />
             </span>
           )}

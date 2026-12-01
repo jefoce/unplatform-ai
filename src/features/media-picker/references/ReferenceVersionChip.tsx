@@ -67,7 +67,7 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
         <Chip
           size="sm"
           aria-label={`Version ${String(used.number)}, choose a reference version`}
-          className="absolute right-1 bottom-1 z-20 h-5 bg-black/60 px-1.5 text-xxs text-fg tabular-nums"
+          className="absolute right-1 bottom-1 z-20 h-5 bg-vignette px-1.5 text-xxs text-fg tabular-nums"
         >
           {`V${String(used.number)}`}
         </Chip>

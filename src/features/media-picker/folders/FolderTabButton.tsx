@@ -15,7 +15,9 @@ interface FolderTabButtonProps {
   onDisconnectFolder: (folderId: string) => void
 }
 
-/** Folder tab with its disconnect control. */
+/**
+ * Folder tab with its disconnect control.
+ */
 export function FolderTabButton(props: FolderTabButtonProps) {
   const { folder, isActive } = props
 
@@ -28,19 +30,17 @@ export function FolderTabButton(props: FolderTabButtonProps) {
     props.onDisconnectFolder(folder.id)
   }
 
-  const iconClass = isActive
-    ? 'text-page/70 hover:bg-black/10 hover:text-page'
-    : 'text-fg-2 hover:bg-white/10 hover:text-fg'
+  const iconClass = 'text-fg-2 hover:bg-hover-strong hover:text-fg'
 
   return (
     <div className="group relative shrink-0">
       <button
         type="button"
         aria-pressed={isActive}
-        className={cn(tabClass(isActive), 'max-w-40 pr-8')}
+        className={cn(tabClass(isActive), 'pr-8')}
         onClick={handleSelect}
       >
-        <span className="truncate">{folder.name}</span>
+        <span>{folder.name}</span>
       </button>
       <button
         type="button"

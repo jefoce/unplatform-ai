@@ -44,7 +44,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
               <button
                 type="button"
                 onClick={props.onRetry}
-                className="rounded-sm px-1.5 py-0.5 text-xxs font-medium text-fg transition hover:bg-white/10"
+                className="rounded-sm px-1.5 py-0.5 text-xxs font-medium text-fg transition hover:bg-hover-strong"
               >
                 Retry
               </button>
@@ -54,7 +54,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
                 type="button"
                 onClick={props.onDismiss}
                 aria-label="Dismiss upload"
-                className="rounded-sm p-0.5 text-fg-2 transition hover:bg-white/10 hover:text-fg"
+                className="rounded-sm p-0.5 text-fg-2 transition hover:bg-hover-strong hover:text-fg"
               >
                 <X className="size-3" aria-hidden />
               </button>

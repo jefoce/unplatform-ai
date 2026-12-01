@@ -81,7 +81,7 @@ export function UploadTile(props: UploadTileProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'flex size-full flex-col items-center justify-center gap-2 rounded-lg text-xs font-medium text-fg-2 transition hover:bg-white/4',
+          'flex size-full flex-col items-center justify-center gap-2 rounded-lg text-xs font-medium text-fg-2 transition hover:bg-hover',
           isBusy && 'opacity-60',
         )}
       >

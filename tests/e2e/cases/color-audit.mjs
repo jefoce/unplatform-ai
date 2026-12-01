@@ -246,6 +246,7 @@ async function auditMask(context) {
 
     await driver.clickLabel('Mask')
     await waitPicker(driver)
+    assertClean('picker', await collect(driver, 'picker'))
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
       `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
@@ -364,6 +365,93 @@ async function auditRelations(context) {
   }
 }
 
+function onlyDownloadButton() {
+  return `(() => {
+    const row = window.__e2e.all('[data-storage-section] [data-model-row]').find((node) => {
+      return Array.from(node.querySelectorAll('button')).some((button) => {
+        return button.innerText.trim() === 'Download'
+      })
+    })
+    if (row === undefined) return false
+    const button = Array.from(row.querySelectorAll('button')).find((node) => {
+      return node.innerText.trim() === 'Download'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`
+}
+
+async function auditToast(context) {
+  const { driver } = context
+
+  await gotoTab(driver, 'Video')
+  await setPrompt(driver, 'toast surfaces')
+  await driver.click('[data-clear-draft]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-sonner-toaster] [data-sonner-toast]')`,
+    WAIT_MS,
+    'the toast',
+  )
+  assertClean('toast', await collect(driver, 'toast'))
+}
+
+async function auditConfirm(context, failed) {
+  const { driver } = context
+  const outputId = failed.outputs[0].id
+
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `document.body.innerText.includes('Generation failed')`,
+    WAIT_MS,
+    'the failed tile',
+  )
+  await driver.evaluate(`(() => {
+    const tile = document.querySelector('#history-item-${outputId}')
+    const button = tile === null ? null : tile.querySelector('[aria-label="Delete"]')
+    if (button !== null) button.click()
+  })()`)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the delete confirm')
+  assertClean('confirm', await collect(driver, 'confirm'))
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+  await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the confirm to close')
+}
+
+async function auditDownload(context) {
+  const { driver } = context
+
+  await clickLabelPrefix(driver, 'Settings')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-storage-section] [data-model-row]')`,
+    WAIT_MS,
+    'the storage rows',
+  )
+  const isOpen = await driver.evaluate(onlyDownloadButton())
+
+  if (!isOpen) {
+    console.log('# audit download skipped, every model is installed')
+
+    return
+  }
+
+  await driver.waitFor(
+    `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes('Download'))`,
+    WAIT_MS,
+    'the download dialog',
+  )
+  assertClean('download', await collect(driver, 'download'))
+}
+
+async function auditDialogs(context) {
+  const failed = await context.fixture('failedImage')
+  await openApp(context)
+  await auditToast(context)
+  await auditConfirm(context, failed)
+  await auditDownload(context)
+}
+
 export const widths = [1440]
 
 export const globs = ['src/ui/**', 'src/features/**', 'src/app/globals.css']
@@ -373,4 +461,5 @@ export const colorAuditCases = [
   { name: 'color-audit/viewer', run: auditViewer },
   { name: 'color-audit/mask', run: auditMask },
   { name: 'color-audit/relations', run: auditRelations },
+  { name: 'color-audit/dialogs', run: auditDialogs },
 ]

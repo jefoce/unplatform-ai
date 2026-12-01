@@ -29,7 +29,7 @@ export function PickerTabs(props: PickerTabsProps) {
 
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 rounded-xl glass px-2 linux:bg-page-2">
-      <div className="flex flex-1 scrollbar-none items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+      <div className="flex flex-1 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-control glass-control p-0.5 [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           return (
             <PickerStaticTab
@@ -58,7 +58,7 @@ export function PickerTabs(props: PickerTabsProps) {
           <button
             type="button"
             onClick={props.onAddFolder}
-            className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-3 text-xs text-fg-2 transition hover:bg-white/5 hover:text-fg"
+            className="flex h-9 shrink-0 items-center gap-1 rounded-[calc(var(--radius-control)-2px)] px-3 text-xs text-fg-2 transition hover:bg-hover hover:text-fg"
           >
             <Plus className="size-4" aria-hidden />
             Add folder

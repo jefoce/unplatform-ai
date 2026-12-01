@@ -45,7 +45,7 @@ export function ReferenceVersionRow(props: ReferenceVersionRowProps) {
         isUsed && 'bg-hover',
       )}
     >
-      <span className="relative size-8 shrink-0 overflow-hidden rounded-sm bg-black/40">
+      <span className="relative size-8 shrink-0 overflow-hidden rounded-sm bg-vignette-mid">
         <RetryImage
           src={refVersionThumb({ recordId, version: row.version, w: 80 })}
           alt=""
