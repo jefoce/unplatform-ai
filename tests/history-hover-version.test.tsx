@@ -52,10 +52,11 @@ afterEach(() => {
 
 describe('settled hover version', () => {
   it('shows only the last version after moving across four rows quickly', () => {
-    const targets = [hovered('v1'), hovered('v2'), hovered('v3'), hovered('v4')]
-    const view = render(<Harness target={targets[0]} />)
+    const first = hovered('v1')
+    const rest = [hovered('v2'), hovered('v3'), hovered('v4')]
+    const view = render(<Harness target={first} />)
 
-    for (const target of targets.slice(1)) {
+    for (const target of rest) {
       view.rerender(<Harness target={target} />)
       vi.advanceTimersByTime(20)
     }
@@ -65,7 +66,7 @@ describe('settled hover version', () => {
     expect(images).toHaveLength(1)
 
     act(() => {
-      images[0].onload?.()
+      images[0]?.onload?.()
     })
 
     expect(view.getByTestId('settled').textContent).toBe('v4')
@@ -79,7 +80,7 @@ describe('settled hover version', () => {
     vi.advanceTimersByTime(80)
 
     act(() => {
-      images[0].onload?.()
+      images[0]?.onload?.()
     })
 
     expect(view.getByTestId('settled').textContent).toBe('v1')
@@ -90,7 +91,7 @@ describe('settled hover version', () => {
     expect(view.getByTestId('settled').textContent).toBe('v1')
 
     act(() => {
-      images[1].onload?.()
+      images[1]?.onload?.()
     })
 
     expect(view.getByTestId('settled').textContent).toBe('v2')
@@ -106,13 +107,13 @@ describe('settled hover version', () => {
     vi.advanceTimersByTime(80)
 
     act(() => {
-      images[0].onload?.()
+      images[0]?.onload?.()
     })
 
     expect(view.getByTestId('settled').textContent).toBe('')
 
     act(() => {
-      images[1].onload?.()
+      images[1]?.onload?.()
     })
 
     expect(view.getByTestId('settled').textContent).toBe('v2')

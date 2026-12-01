@@ -49,7 +49,7 @@ describe('tool input picker', () => {
       expect(onPick).toHaveBeenCalled()
     })
 
-    expect(onPick.mock.calls[0][0].versionId).toBe('cover-2')
+    expect(onPick.mock.calls[0]?.[0]?.versionId).toBe('cover-2')
   })
 
   it('keeps an explicit picked version without reading the stack', () => {
@@ -65,7 +65,7 @@ describe('tool input picker', () => {
       versionId: 'version-3',
     })
 
-    expect(onPick.mock.calls[0][0].versionId).toBe('version-3')
+    expect(onPick.mock.calls[0]?.[0]?.versionId).toBe('version-3')
     expect(getEditStack).not.toHaveBeenCalled()
   })
 })

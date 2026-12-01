@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { TERMINAL_STATUSES } from '@/core/types'
+import { activeToolRunsFor, useToolRunTick } from '@/features/tools/tool-run-status'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from '../actions/card-action'
@@ -18,6 +19,7 @@ import { toggleFavoriteId } from '../actions/record-actions'
 import { videoCardActions } from '../actions/video-card-actions'
 import { CardVignette } from './CardVignette'
 import { EditBadge } from './EditBadge'
+import { TileRunRow } from './TileRunRow'
 
 const isTerminal = (item: HistoryItem, isCompleted: boolean): boolean => {
   if (isCompleted) {
@@ -59,10 +61,13 @@ interface HistoryTileChromeProps {
 export function HistoryTileChrome(props: HistoryTileChromeProps) {
   const { item, isCompleted, isSelecting, isCompact, tileHeight } = props
 
+  useToolRunTick()
+
   if (isSelecting) {
     return null
   }
 
+  const [run] = activeToolRunsFor(item.recordId)
   const isTerminalItem = isTerminal(item, isCompleted)
   const actions = actionList(item, isTerminalItem)
   let shownActions = actions
@@ -85,6 +90,7 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
     <>
       {isCompleted && <CardVignette scope="card" />}
       <EditBadge count={item.versionCount} />
+      {!isNil(run) && <TileRunRow run={run} />}
       {isCompleted && item.favorite && (
         <FavoriteBadge isFavorite onToggle={handleFavorite} isCompact={isCompact} />
       )}

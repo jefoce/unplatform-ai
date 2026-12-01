@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, setView, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -262,6 +262,36 @@ async function idsOf(server, route) {
 /**
  * Polls the new item and its edit stack until V1 and V2 are saved.
  */
+async function versionCount(server, recordId) {
+  const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+    return null
+  })
+
+  return Array.isArray(stack?.versions) ? stack.versions.length : 0
+}
+
+/**
+ * Polls the source record until the run appends one version.
+ */
+async function waitForAppendedVersion(server, recordId, before) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+    const versions = Array.isArray(stack?.versions) ? stack.versions : []
+
+    if (versions.length > before) {
+      return versions
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No new version on ${recordId}`)
+}
+
 async function waitForVersionPair(server, route, before) {
   const deadline = Date.now() + WAIT_MS
 
@@ -333,6 +363,7 @@ async function imageBarCase(context) {
   try {
     await openApp(context)
     await gotoTab(driver, 'Image')
+    await setView(driver, 'List')
     await openToolPicker(driver, '[data-image-prompt-bar]')
     await assertToolsGroupFirst(driver)
     await pickTool(driver, 'upscale')
@@ -375,10 +406,40 @@ async function imageBarCase(context) {
     await assertPrimaryText(driver, 'Upscale')
 
     const before = await idsOf(server, '/api/images?limit=100')
+    const beforeVersions = await versionCount(server, record.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id}`)})`,
+      WAIT_MS,
+      'the source image card',
+    )
+
     await clickVisible(driver, '[data-tool-bar-primary]')
 
-    const result = await waitForVersionPair(server, '/api/images?limit=100', before)
-    createdIds.push(result.created.id)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-edit-run]`)})`,
+      10_000,
+      'the running row on the source card',
+    )
+
+    const isBarIdle = await driver.evaluate(
+      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Upscale'`,
+    )
+
+    if (!isBarIdle) {
+      throw new Error('The prompt bar did not free after Run')
+    }
+
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await idsOf(server, '/api/images?limit=100')
+    const inserted = [...after].filter((id) => {
+      return !before.has(id)
+    })
+
+    if (inserted.length > 0) {
+      throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
+    }
 
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-image')}`)
   } finally {
@@ -416,6 +477,7 @@ async function videoBarCase(context) {
   try {
     await openApp(context)
     await gotoTab(driver, 'Video')
+    await setView(driver, 'List')
     await openToolPicker(driver, '[data-generator-panel]')
     await assertToolsGroupFirst(driver)
     await pickTool(driver, 'smooth_motion')
@@ -458,10 +520,25 @@ async function videoBarCase(context) {
     await assertInputThumb(driver)
 
     const before = await idsOf(server, '/api/generations?limit=100')
+    const beforeVersions = await versionCount(server, record.id)
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
 
-    const result = await waitForVersionPair(server, '/api/generations?limit=100', before)
-    createdIds.push(result.created.id)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-edit-run]`)})`,
+      10_000,
+      'the running row on the source card',
+    )
+
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await idsOf(server, '/api/generations?limit=100')
+    const inserted = [...after].filter((id) => {
+      return !before.has(id)
+    })
+
+    if (inserted.length > 0) {
+      throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
+    }
 
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-video')}`)
   } finally {
@@ -486,9 +563,11 @@ export const toolModeBarCases = [
   {
     name: 'tools/tool-mode-bar-image',
     run: imageBarCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
   },
   {
     name: 'tools/tool-mode-bar-video',
     run: videoBarCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
   },
 ]

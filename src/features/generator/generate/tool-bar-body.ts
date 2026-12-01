@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
-import type { ToolBinding, ToolSource } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolBinding, type ToolSource } from '@/core/schemas/tool-record'
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
 import { type ToolInputs, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -118,6 +118,8 @@ export function sourceBinding(source: ToolAvailabilityEntry | null): ToolBinding
  */
 export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
   const { kind, media, source, fromVersionId, inputs, engine, binding } = params
+  const isRecord = isRecordSource(source)
+  const destination = isRecord ? 'version' : 'new-item'
 
   const body: ToolCreateBody = {
     role: roleFor(kind, media),
@@ -126,7 +128,7 @@ export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
     fromVersionId,
     inputs,
     origin: { kind: 'tool', tool: kind, options: {} },
-    destination: 'new-item',
+    destination,
   }
 
   if (!isNil(binding)) {

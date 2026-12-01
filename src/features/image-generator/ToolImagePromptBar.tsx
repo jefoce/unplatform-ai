@@ -137,14 +137,14 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                     tool: {
                       label: TOOL_CATALOG[toolKind].verb,
                       activityText: run.text,
-                      isRunning: run.isRunning,
+                      isRunning: false,
                       isFailed: run.isFailed,
                       cancel: run.cancel,
                       dismiss: run.dismiss,
                     },
                   }}
                   onGenerate={handleRun}
-                  isGenerating={run.isRunning}
+                  isGenerating={false}
                   isPriceLoading={false}
                   disabled={tool.isDisabled && !isCleanUpReady}
                   error={inputReason(isNil(tool.input))}

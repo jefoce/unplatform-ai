@@ -71,7 +71,7 @@ describe('tool bar run body', () => {
     expect(defaultToolInputs('mask')).toBeNull()
   })
 
-  it('targets a new item and records the tool origin', () => {
+  it('appends a record input as a version and records the tool origin', () => {
     const body = toolBarRunBody({
       kind: 'upscale',
       media: 'image',
@@ -82,9 +82,22 @@ describe('tool bar run body', () => {
     })
 
     expect(body.role).toBe('upscale')
-    expect(body.destination).toBe('new-item')
+    expect(body.destination).toBe('version')
     expect(body.origin).toEqual({ kind: 'tool', tool: 'upscale', options: {} })
     expect(body.fromVersionId).toBeNull()
+  })
+
+  it('keeps an upload input as a new item', () => {
+    const body = toolBarRunBody({
+      kind: 'upscale',
+      media: 'image',
+      source: { uploadId: 'upload-1' },
+      fromVersionId: null,
+      inputs: { scale: 2 },
+      engine: 'builtin',
+    })
+
+    expect(body.destination).toBe('new-item')
   })
 
   it('carries the picked reference version into the run', () => {
