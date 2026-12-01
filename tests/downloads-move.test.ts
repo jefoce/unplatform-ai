@@ -10,9 +10,16 @@ vi.stubEnv('STORAGE_ROOT', root)
 
 const downloads = path.join(root, 'downloads')
 const videos = path.join(root, 'videos')
+const uploads = path.join(root, 'uploads')
+const images = path.join(root, 'images')
+const tools = path.join(root, 'tools')
+const edits = path.join(root, 'edits')
+const data = path.join(root, 'data')
 
 const { DOWNLOADS_MOVE_MARKER, migrateDownloadsDir } =
   await import('../src/server/fs/migrate-downloads')
+
+const { repairDownloadsPaths } = await import('../src/server/fs/repair-downloads')
 
 const { resolveMediaRef } = await import('../src/server/fs/media-ref')
 
@@ -24,9 +31,11 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-  await fs.rm(downloads, { recursive: true, force: true })
-  await fs.rm(videos, { recursive: true, force: true })
-  await fs.rm(path.join(root, 'data'), { recursive: true, force: true })
+  await Promise.all(
+    [downloads, videos, uploads, images, tools, edits, data].map(async (dir) => {
+      await fs.rm(dir, { recursive: true, force: true })
+    }),
+  )
 })
 
 async function writeFile(dir: string, name: string, text: string): Promise<void> {
@@ -112,5 +121,130 @@ describe('migrateDownloadsDir', () => {
     const media = await resolveMediaRef(['videos', 'new.mp4'])
 
     expect(media.absolutePath).toBe(path.join(videos, 'new.mp4'))
+  })
+})
+
+const UPLOAD_ID = '11111111-1111-4111-8111-111111111111'
+
+interface LinkedUploadParams {
+  target: string
+  linkMode: string
+}
+
+async function writeLinkedUpload(params: LinkedUploadParams): Promise<string> {
+  const { target, linkMode } = params
+  const media = path.join(uploads, `${UPLOAD_ID}.mp4`)
+
+  await fs.mkdir(uploads, { recursive: true })
+  await fs.symlink(target, media, 'file')
+
+  await fs.writeFile(
+    path.join(uploads, `${UPLOAD_ID}.json`),
+    JSON.stringify({
+      id: UPLOAD_ID,
+      source: 'link',
+      kind: 'video',
+      mime: 'video/mp4',
+      ext: '.mp4',
+      originalName: 'clip.mp4',
+      target,
+      linkMode,
+      sizeBytes: 7,
+      createdAt: new Date().toISOString(),
+    }),
+  )
+
+  return media
+}
+
+async function readUploadTarget(): Promise<string> {
+  const record: unknown = JSON.parse(
+    await fs.readFile(path.join(uploads, `${UPLOAD_ID}.json`), 'utf8'),
+  )
+
+  return (record as { target: string }).target
+}
+
+describe('repairDownloadsPaths', () => {
+  it.skipIf(process.platform === 'win32')(
+    're-points a symlinked upload after the downloads move',
+    async () => {
+      await writeFile(downloads, 'clip.mp4', 'video-a')
+
+      const media = await writeLinkedUpload({
+        target: path.join(downloads, 'clip.mp4'),
+        linkMode: 'symlink',
+      })
+
+      await migrateDownloadsDir()
+
+      expect(await readUploadTarget()).toBe(path.join(videos, 'clip.mp4'))
+      expect(await fs.readlink(media)).toBe(path.join(videos, 'clip.mp4'))
+      await expect(fs.stat(media)).resolves.toBeTruthy()
+    },
+  )
+
+  it.skipIf(process.platform === 'win32')(
+    'repairs an already-moved store when the marker is present',
+    async () => {
+      await writeFile(videos, 'clip.mp4', 'video-a')
+      await fs.mkdir(data, { recursive: true })
+      await fs.writeFile(marker, JSON.stringify({ from: 'downloads', to: 'videos' }))
+
+      const media = await writeLinkedUpload({
+        target: path.join(downloads, 'clip.mp4'),
+        linkMode: 'symlink',
+      })
+
+      const result = await migrateDownloadsDir()
+
+      expect(result.status).toBe('none')
+      expect(await readUploadTarget()).toBe(path.join(videos, 'clip.mp4'))
+      expect(await fs.readlink(media)).toBe(path.join(videos, 'clip.mp4'))
+    },
+  )
+
+  it.skipIf(process.platform === 'win32')('is idempotent on the second boot', async () => {
+    await writeFile(videos, 'clip.mp4', 'video-a')
+    await fs.mkdir(data, { recursive: true })
+    await fs.writeFile(marker, JSON.stringify({ from: 'downloads', to: 'videos' }))
+
+    await writeLinkedUpload({
+      target: path.join(downloads, 'clip.mp4'),
+      linkMode: 'symlink',
+    })
+
+    await migrateDownloadsDir()
+    const repaired = await repairDownloadsPaths()
+
+    expect(repaired).toEqual({ uploads: 0, records: 0 })
+  })
+
+  it('rewrites absolute downloads paths in folders and records', async () => {
+    await writeFile(videos, 'clip.mp4', 'video-a')
+    await fs.mkdir(data, { recursive: true })
+
+    await fs.writeFile(
+      path.join(data, 'folders.json'),
+      JSON.stringify([{ id: 'f1', name: 'downloads', path: downloads, addedAt: 'now' }]),
+    )
+
+    await fs.mkdir(images, { recursive: true })
+
+    await fs.writeFile(
+      path.join(images, 'a.json'),
+      JSON.stringify({ inputsSnapshot: { ref: { target: path.join(downloads, 'clip.mp4') } } }),
+    )
+
+    const repaired = await repairDownloadsPaths()
+    const folders: unknown = JSON.parse(await fs.readFile(path.join(data, 'folders.json'), 'utf8'))
+    const image: unknown = JSON.parse(await fs.readFile(path.join(images, 'a.json'), 'utf8'))
+
+    expect(repaired.records).toBe(2)
+    expect((folders as { path: string }[])[0]?.path).toBe(videos)
+
+    expect(
+      (image as { inputsSnapshot: { ref: { target: string } } }).inputsSnapshot.ref.target,
+    ).toBe(path.join(videos, 'clip.mp4'))
   })
 })
