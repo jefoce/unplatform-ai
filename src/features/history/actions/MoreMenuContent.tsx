@@ -34,7 +34,9 @@ interface MoreMenuContentProps {
   entries: MenuEntry[]
 }
 
-/** Menu items for one record or image output, in display order. */
+/**
+ * Menu items for one record or image output, in display order.
+ */
 export function MoreMenuContent(props: MoreMenuContentProps) {
   const { handlePointerDown, handleKeyDown, handleCloseAutoFocus } = usePointerCloseFocus()
 
@@ -47,7 +49,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
         onPointerDownOutside={handlePointerDown}
         onKeyDown={handleKeyDown}
         onCloseAutoFocus={handleCloseAutoFocus}
-        className="z-50 min-w-52 rounded-popover glass p-2 shadow-menu linux:bg-page-2"
+        className="z-50 min-w-52 rounded-popover glass p-2 shadow-menu glass-menu linux:bg-page-2"
       >
         {props.entries.map((entry) => {
           if ('separator' in entry) {
@@ -65,7 +67,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
                   <ChevronRight size={14} aria-hidden className="ml-auto text-fg-3" />
                 </DropdownMenuPrimitive.SubTrigger>
                 <DropdownMenuPrimitive.Portal>
-                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-popover glass p-2 shadow-menu linux:bg-page-2">
+                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-popover glass p-2 shadow-menu glass-menu linux:bg-page-2">
                     {entry.entries.map((row) => {
                       return (
                         <MoreMenuRow

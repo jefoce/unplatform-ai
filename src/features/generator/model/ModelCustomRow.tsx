@@ -95,8 +95,8 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       aria-pressed={isSelected}
       className={cn(
         'flex w-full items-center gap-2 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
+        !isBlocked && 'hover:bg-hover-strong',
+        isSelected && 'bg-hover-strong',
         isBlocked && 'opacity-50',
       )}
     >

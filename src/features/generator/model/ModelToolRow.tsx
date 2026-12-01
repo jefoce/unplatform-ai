@@ -39,8 +39,8 @@ export function ModelToolRow(props: ModelToolRowProps) {
       onClick={handleSelect}
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/6',
-        isSelected && 'bg-white/6',
+        'flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-hover-strong',
+        isSelected && 'bg-hover-strong',
       )}
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-2">

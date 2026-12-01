@@ -60,7 +60,9 @@ interface ModelVideoRowProps extends ModelRowProps {
   preset: VideoPreset
 }
 
-/** Video row with capability badges and the live rate. */
+/**
+ * Video row with capability badges and the live rate.
+ */
 export function ModelVideoRow(props: ModelVideoRowProps) {
   const { model, preset, entry, selected: isSelected } = props
   const price = rowPrice(preset, entry)
@@ -85,8 +87,8 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
       disabled={isBlocked}
       className={cn(
         'flex w-full items-center gap-3 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
+        !isBlocked && 'hover:bg-hover-strong',
+        isSelected && 'bg-hover-strong',
       )}
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-2">

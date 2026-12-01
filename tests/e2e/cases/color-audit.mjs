@@ -337,6 +337,28 @@ async function auditRelations(context) {
     throw new Error(`popover ${String(popover)} is not darker than the panel ${String(panel)}`)
   }
 
+  const pageTwo = await driver.evaluate(`(() => {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--color-page-2').trim()
+    const match = raw.match(/#([0-9a-f]{6})/i)
+    if (match === null) return null
+    const value = Number.parseInt(match[1], 16)
+    return ((value >> 16) & 255) / 3 + ((value >> 8) & 255) / 3 + (value & 255) / 3
+  })()`)
+
+  if (pageTwo !== null && popover <= pageTwo) {
+    throw new Error(`popover ${String(popover)} is not above page two ${String(pageTwo)}`)
+  }
+
+  const icon = await driver.evaluate(
+    paintedLuminanceExpression('[data-radix-popper-content-wrapper] span[class*="bg-surface-2"]'),
+  )
+
+  if (icon !== null && icon <= popover) {
+    throw new Error(
+      `model icon tile ${String(icon)} is not lighter than the menu ${String(popover)}`,
+    )
+  }
+
   await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
   await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
 

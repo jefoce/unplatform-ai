@@ -12,7 +12,9 @@ import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
 import { PRESET_ICONS } from './preset-icon'
 
-/** Blocked rows show the catalog reason, healthy rows show the description. */
+/**
+ * Blocked rows show the catalog reason, healthy rows show the description.
+ */
 function noteOf(params: ModelRowProps, isBlocked: boolean): string | null {
   const { model, entry = null } = params
 
@@ -23,7 +25,9 @@ function noteOf(params: ModelRowProps, isBlocked: boolean): string | null {
   return model.description
 }
 
-/** True when the image preset merges or paints masks natively. */
+/**
+ * True when the image preset merges or paints masks natively.
+ */
 function hasNativeMask(id: string): boolean {
   const preset = findImagePreset(id)
 
@@ -36,7 +40,9 @@ function hasNativeMask(id: string): boolean {
   return transport === 'native-areas' || transport === 'native-union'
 }
 
-/** Image or any non-video row, showing the adapter description and price text. */
+/**
+ * Image or any non-video row, showing the adapter description and price text.
+ */
 export function ModelGenericRow(props: ModelRowProps) {
   const { model, entry = null, selected: isSelected } = props
   const Icon = PRESET_ICONS[model.icon]
@@ -60,8 +66,8 @@ export function ModelGenericRow(props: ModelRowProps) {
       aria-pressed={isSelected}
       className={cn(
         'flex w-full items-center gap-3 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
+        !isBlocked && 'hover:bg-hover-strong',
+        isSelected && 'bg-hover-strong',
       )}
     >
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-2">
