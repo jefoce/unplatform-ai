@@ -103,7 +103,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
         />
       </div>
 
-      <div className="flex min-w-0 items-center gap-2" data-landmark="prompt-row">
+      <div className="mt-3 flex min-w-0 items-center gap-2" data-landmark="prompt-row">
         <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
           <ImagePromptAddButtons preset={preset} />
 

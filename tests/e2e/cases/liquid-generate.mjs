@@ -38,7 +38,9 @@ function generateReadExpression(panelSelector) {
       shapeTop: shapeBox.top,
       shapeLeft: shapeBox.left,
       shapeWidth: shapeBox.width,
+      shapeHeight: shapeBox.height,
       chipBottom: chipBox === null ? null : chipBox.bottom,
+      chipHeight: chipBox === null ? null : chipBox.height,
       hasCurve: path.includes('Q'),
       fill: getComputedStyle(fill).fill,
       hasGlow: glow !== null,
@@ -87,12 +89,20 @@ async function liquid(context) {
     'generate right edge is off the panel',
   )
   assert(
-    Math.abs(enabled.top - enabled.panelBottom) <= 1.5,
-    'the panel does not flow into the button',
+    enabled.top - enabled.panelBottom >= 8,
+    `the chips row lost its margin, gap ${enabled.top - enabled.panelBottom}`,
+  )
+  assert(
+    Math.abs(enabled.shapeTop - enabled.panelBottom) <= 1.5,
+    'the droplet does not reach the panel bottom',
   )
   assert(
     enabled.chipBottom !== null && Math.abs(enabled.bottom - enabled.chipBottom) <= 0.5,
     'generate is off the chip bottom',
+  )
+  assert(
+    enabled.chipHeight !== null && enabled.shapeHeight - enabled.chipHeight >= 8,
+    `the droplet is not taller than a chip, ${enabled.shapeHeight} vs ${enabled.chipHeight}`,
   )
   assert(enabled.hasGlow, 'enabled generate shows no glow')
   assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
