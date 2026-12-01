@@ -119,7 +119,7 @@ describe('variant sizes', () => {
     expect(button.className).toContain('w-full')
   })
 
-  it('keeps the 120 by 80 column size for images', () => {
+  it('keeps the chip height and minimum width for images', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -133,9 +133,8 @@ describe('variant sizes', () => {
 
     const button = screen.getByRole('button')
 
-    expect(button.className).toContain('h-20')
-    expect(button.className).toContain('w-30')
-    expect(button.className).toContain('flex-col')
+    expect(button.className).toContain('h-12')
+    expect(button.className).toContain('min-w-12')
   })
 })
 

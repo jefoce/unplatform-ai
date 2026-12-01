@@ -234,14 +234,15 @@ describe('island layout', () => {
     expect(header.className).toContain('justify-between')
     expect(header.children).toHaveLength(2)
 
-    const left = required(header.children[0], 'left surface')
+    const left = required(header.children[0], 'left wrapper')
     const right = required(header.children[1], 'right group')
+    const surface = required(header.querySelector('[data-landmark="island-tabs"]'), 'left surface')
 
-    expect(left.className).toContain('glass')
-    expect(left.className).toContain('rounded-2xl')
+    expect(surface.className).toContain('glass')
+    expect(surface.className).toContain('rounded-2xl')
     expect(right.className).not.toContain('glass')
 
-    expect(left.getAttribute('data-glass-refract')).not.toBeNull()
+    expect(surface.getAttribute('data-glass-refract')).not.toBeNull()
     expect(right.getAttribute('data-glass-refract')).toBeNull()
     expect(left.className).toContain('w-80')
     expect(right.className).not.toContain('w-80')
@@ -259,16 +260,19 @@ describe('island layout', () => {
 
     expect(left.className).toContain('w-80')
     expect(left.className).toContain('shrink-0')
-    expect(left.className).toContain('justify-between')
-    expect(left.className).toContain('px-2')
 
-    const tabs = required(left.children[0], 'tabs')
+    const surface = required(left.querySelector('[data-landmark="island-tabs"]'), 'left surface')
+
+    expect(surface.className).toContain('justify-between')
+    expect(surface.className).toContain('px-2')
+
+    const tabs = required(surface.children[0], 'tabs')
 
     expect(tabs.getAttribute('role')).toBe('tablist')
     expect(tabs.className).toContain('ml-1')
     expect(tabs.className).toContain('w-36')
 
-    const cluster = required(left.children[1], 'right cluster')
+    const cluster = required(surface.children[1], 'right cluster')
 
     expect(cluster.className).toContain('items-center')
     expect(cluster.className).toContain('gap-1.5')
@@ -292,13 +296,13 @@ describe('island layout', () => {
     expect(last.textContent).toContain('Filter')
   })
 
-  it('keeps the filter trigger a constant width with a reserved badge slot', () => {
+  it('keeps the filter trigger a constant width and shows no empty badge slot', () => {
     render(<WorkspaceIsland />)
 
     const trigger = screen.getByRole('button', { name: /Filter/ })
 
     expect(trigger.className).toContain('w-24')
-    expect(trigger.querySelector('.min-w-4')).not.toBeNull()
+    expect(trigger.querySelector('.min-w-4')).toBeNull()
   })
 })
 
@@ -306,7 +310,10 @@ describe('image workspace', () => {
   it('renders the glass island and the image grid without a History title', () => {
     render(<ImageWorkspace items={IMAGE_ITEMS} {...FEED_PROPS} />)
 
-    const island = screen.getByRole('tab', { name: 'Image' }).closest('header')?.firstElementChild
+    const island = screen
+      .getByRole('tab', { name: 'Image' })
+      .closest('header')
+      ?.querySelector('[data-landmark="island-tabs"]')
 
     expect(island?.className).toContain('glass')
     expect(island?.getAttribute('data-glass-refract')).not.toBeNull()

@@ -229,7 +229,7 @@ describe('island alignment', () => {
   it('centres the left row on the island centre and keeps the right centred', () => {
     const { header } = renderIsland()
 
-    const left = required(header.children[0], 'left surface')
+    const left = required(header.querySelector('[data-landmark="island-tabs"]'), 'left surface')
     const right = required(header.children[1], 'right surface')
 
     expect(left.className).toContain('items-center')
