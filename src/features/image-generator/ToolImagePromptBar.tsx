@@ -100,11 +100,11 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel glass p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]"
+          className="rounded-panel glass p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)] [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
         >
           <div
-            className="flex flex-col gap-3 rounded-2xl glass-control p-3"
+            className="flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
             <ToolBarInput
