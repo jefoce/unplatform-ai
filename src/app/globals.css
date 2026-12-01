@@ -213,6 +213,12 @@
   stroke: var(--color-line);
 }
 
+/* The droplet right edge continues the panel edge, so its corner is square. */
+[data-image-prompt-bar]:has([data-liquid-generate]) [data-image-prompt-input],
+[data-image-prompt-bar]:has([data-liquid-generate]) [data-tool-bar-input] {
+  border-bottom-right-radius: 0;
+}
+
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */
 @property --ring-angle {
   syntax: '<angle>';
