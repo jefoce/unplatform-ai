@@ -18,6 +18,7 @@ import { FocusBandOverlay } from './FocusBandOverlay'
 import { HistoryModalContent } from './HistoryModalContent'
 import { HistoryModalVersion } from './HistoryModalVersion'
 import type { HistoryNav } from './use-history-nav'
+import { useSettledHoverVersion } from './use-settled-hover-version'
 
 interface HistoryModalMediaProps {
   item: HistoryItem
@@ -59,11 +60,17 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.hovered
   })
 
-  let hoveredVersion: EditVersion | null = null
+  let hoverTarget: EditVersion | null = null
 
   if (isImageItem(item)) {
-    hoveredVersion = viewedVersionOf(stack, hovered)
+    hoverTarget = viewedVersionOf(stack, hovered)
   }
+
+  const hoveredVersion = useSettledHoverVersion({
+    target: hoverTarget,
+    recordId: item.recordId,
+    recordKind: item.recordKind,
+  })
 
   const version = hoveredVersion ?? viewedVersionOf(stack, viewed)
 
