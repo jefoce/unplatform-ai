@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
+
+import { MaskZoomContext } from './mask-zoom'
 
 interface MaskBrushCursorProps {
   radius: number
-  displayScale: number
+  displayScale: number | null
   isVisible: boolean
 }
 
@@ -14,27 +16,26 @@ interface MaskBrushCursorProps {
  */
 export function MaskBrushCursor(props: MaskBrushCursorProps) {
   const { radius, displayScale, isVisible } = props
+  const zoom = useContext(MaskZoomContext)
   const ref = useRef<HTMLDivElement>(null)
-  const diameter = Math.max(2, radius * 2 * displayScale)
 
   useEffect(() => {
     const node = ref.current
     const parent = node?.parentElement
 
-    if (!isVisible || isNil(node) || isNil(parent)) {
+    if (!isVisible || isNil(displayScale) || isNil(node) || isNil(parent)) {
       return
     }
 
     const handleMove = (event: PointerEvent) => {
-      const rect = parent.getBoundingClientRect()
-      const scale = rect.width / parent.offsetWidth
-
-      if (!Number.isFinite(scale) || scale <= 0) {
+      if (!Number.isFinite(zoom) || zoom <= 0) {
         return
       }
 
-      node.style.left = `${String((event.clientX - rect.left) / scale)}px`
-      node.style.top = `${String((event.clientY - rect.top) / scale)}px`
+      const rect = parent.getBoundingClientRect()
+
+      node.style.left = `${String((event.clientX - rect.left) / zoom)}px`
+      node.style.top = `${String((event.clientY - rect.top) / zoom)}px`
       node.style.opacity = '1'
     }
 
@@ -49,7 +50,13 @@ export function MaskBrushCursor(props: MaskBrushCursorProps) {
       parent.removeEventListener('pointermove', handleMove)
       parent.removeEventListener('pointerleave', handleLeave)
     }
-  }, [isVisible])
+  }, [displayScale, isVisible, zoom])
+
+  if (isNil(displayScale)) {
+    return null
+  }
+
+  const diameter = Math.max(2, radius * 2 * displayScale)
 
   return (
     <div

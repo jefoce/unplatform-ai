@@ -3,7 +3,10 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { MaskBrushPreview } from '@/features/tools/mask/mask-brush-preview'
+import { MaskDisplayScaleContext } from '@/features/tools/mask/mask-display-scale'
 import { createLiveStroke } from '@/features/tools/mask/mask-display-stroke'
+import { stageDisplayScale } from '@/features/tools/mask/mask-stage-box'
+import { MaskStageBrush } from '@/features/tools/mask/mask-stage-brush'
 
 interface DrawCall {
   operation: string
@@ -50,9 +53,51 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('mask stage display scale', () => {
+  it('stays null until both sizes are known and finite', () => {
+    expect(stageDisplayScale({ imageWidth: 0, boxWidth: 400 })).toBeNull()
+    expect(stageDisplayScale({ imageWidth: 800, boxWidth: 0 })).toBeNull()
+    expect(stageDisplayScale({ imageWidth: Number.NaN, boxWidth: 400 })).toBeNull()
+    expect(stageDisplayScale({ imageWidth: 800, boxWidth: Number.POSITIVE_INFINITY })).toBeNull()
+    expect(stageDisplayScale({ imageWidth: 800, boxWidth: 400 })).toBe(0.5)
+  })
+
+  it('shows no cursor until the scale is valid and hides it again at zero width', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const { rerender } = render(
+      <MaskDisplayScaleContext.Provider value={null}>
+        <MaskStageBrush radius={10} hardness={1} isBrushCursor />
+      </MaskDisplayScaleContext.Provider>,
+    )
+
+    expect(document.querySelector('[data-mask-brush-cursor]')).toBeNull()
+    expect(document.querySelector('[data-brush-preview]')).toBeNull()
+
+    rerender(
+      <MaskDisplayScaleContext.Provider value={0.5}>
+        <MaskStageBrush radius={10} hardness={1} isBrushCursor />
+      </MaskDisplayScaleContext.Provider>,
+    )
+
+    const cursor = document.querySelector<HTMLElement>('[data-mask-brush-cursor]')
+
+    expect(cursor?.style.width).toBe('10px')
+
+    rerender(
+      <MaskDisplayScaleContext.Provider value={null}>
+        <MaskStageBrush radius={10} hardness={1} isBrushCursor />
+      </MaskDisplayScaleContext.Provider>,
+    )
+
+    expect(document.querySelector('[data-mask-brush-cursor]')).toBeNull()
+    expect(errors).not.toHaveBeenCalled()
+  })
+})
+
 describe('mask brush preview', () => {
-  it('skips the scale until the image size is known', () => {
-    render(<MaskBrushPreview radius={10} hardness={1} displayScale={Number.POSITIVE_INFINITY} />)
+  it('skips the footprint until the scale is valid', () => {
+    render(<MaskBrushPreview radius={10} hardness={1} displayScale={null} />)
 
     expect(document.querySelector('[data-brush-preview]')).toBeNull()
   })

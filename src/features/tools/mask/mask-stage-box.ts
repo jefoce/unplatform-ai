@@ -37,6 +37,35 @@ export function fittedBox(params: FitBoxParams): StageBox | null {
   return { left: (areaWidth - width) / 2, top: (areaHeight - height) / 2, width, height }
 }
 
+export interface StageDisplayScaleParams {
+  imageWidth: number
+  boxWidth: number
+}
+
+/**
+ * Screen pixels per image pixel for the fitted stage.
+ * Null until both the natural image width and the stage width are known.
+ */
+export function stageDisplayScale(params: StageDisplayScaleParams): number | null {
+  const { imageWidth, boxWidth } = params
+
+  if (!Number.isFinite(imageWidth) || imageWidth <= 0) {
+    return null
+  }
+
+  if (!Number.isFinite(boxWidth) || boxWidth <= 0) {
+    return null
+  }
+
+  const scale = boxWidth / imageWidth
+
+  if (!Number.isFinite(scale) || scale <= 0) {
+    return null
+  }
+
+  return scale
+}
+
 /**
  * Box scaled about its centre, the rect a zoomed canvas really occupies.
  */

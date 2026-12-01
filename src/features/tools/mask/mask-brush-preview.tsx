@@ -1,11 +1,13 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import { useMaskBrushPreviewStore } from './mask-brush-preview-store'
 
 interface MaskBrushPreviewProps {
   radius: number
   hardness: number
-  displayScale: number
+  displayScale: number | null
 }
 
 /**
@@ -24,7 +26,7 @@ export function MaskBrushPreview(props: MaskBrushPreviewProps) {
 
   const isShown = isHovering || isPressed
 
-  if (!Number.isFinite(displayScale) || displayScale <= 0) {
+  if (isNil(displayScale)) {
     return null
   }
 
