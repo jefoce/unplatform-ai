@@ -29,7 +29,7 @@ import { PromptEditorBridge } from './PromptEditorBridge'
 import { PromptMentionsProvider } from './PromptMentionsProvider'
 import { PromptWarnings } from './PromptWarnings'
 
-const PLACEHOLDER = 'Describe the video. Refer to inputs as Image 1, Video 1, or Audio 1'
+const PLACEHOLDER = 'Describe your video'
 
 const DEFAULT_EDITOR_CLASS =
   'block min-h-33 w-full p-3 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none'

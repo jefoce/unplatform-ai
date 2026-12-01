@@ -89,7 +89,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           value={prompt}
           onChange={setPrompt}
           onSubmit={props.onSubmit}
-          placeholder="Describe the scene you imagine"
+          placeholder="Describe your image"
           editorClassName="block max-h-[20dvh] min-h-12 w-full overflow-y-auto py-2 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none"
           isInline
           isReferences
