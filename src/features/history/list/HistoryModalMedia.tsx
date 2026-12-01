@@ -84,6 +84,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
 
   return (
     <MediaStage
+      className="rounded-control"
       backdrop={versionBackdrop(item, version) ?? backdrop}
       nav={props.nav}
       toolbar={props.toolbar}

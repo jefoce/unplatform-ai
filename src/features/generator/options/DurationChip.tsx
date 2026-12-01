@@ -14,14 +14,14 @@ function chipClass(params: ChipClassParams): string {
   const base = 'h-8 rounded-md px-2 text-xs font-medium'
 
   if (value > limit) {
-    return `${base} bg-white/5 text-fg-2 opacity-40`
+    return `${base} bg-surface-2 text-fg-2 opacity-40`
   }
 
   if (value === duration) {
     return `${base} bg-accent/15 text-accent`
   }
 
-  return `${base} bg-white/5 text-fg-2 hover:text-fg`
+  return `${base} bg-surface-2 text-fg-2 hover:text-fg`
 }
 
 interface DurationChipProps {

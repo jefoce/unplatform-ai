@@ -67,7 +67,7 @@ export function InputThumb(props: InputThumbProps) {
       >
         {item.missing && initialBadge}
         {!item.missing && isAudio && (
-          <span data-audio-thumb className="flex size-full items-center gap-px bg-white/5 px-1">
+          <span data-audio-thumb className="flex size-full items-center gap-px bg-surface-2 px-1">
             {audioBars.map((height, barIndex) => {
               return (
                 <span

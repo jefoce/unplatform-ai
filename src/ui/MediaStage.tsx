@@ -32,6 +32,7 @@ interface MediaStageProps {
   children: ReactNode
   nav?: StageNav
   toolbar?: ReactNode
+  className?: string
 }
 
 /**
@@ -39,11 +40,17 @@ interface MediaStageProps {
  * @public
  */
 export function MediaStage(props: MediaStageProps) {
-  const { backdrop, children, nav, toolbar } = props
+  const { backdrop, children, nav, toolbar, className } = props
   const backdropKey = backdrop.kind === 'image' ? backdrop.src : backdrop.seed
 
   return (
-    <div className="group/stage relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl">
+    <div
+      data-media-stage
+      className={cn(
+        'group/stage relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden',
+        className ?? 'rounded-2xl',
+      )}
+    >
       <div data-stage-backdrop={backdropKey} className="pointer-events-none absolute inset-0 -z-10">
         {backdrop.kind === 'image' && (
           <RetryImage

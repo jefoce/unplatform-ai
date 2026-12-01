@@ -97,7 +97,7 @@ describe('image bar controls', () => {
 
     for (const control of controls) {
       expect(control.className).toMatch(/\b(?:h|size)-8\b/)
-      expect(control.className).toContain('rounded-lg')
+      expect(control.className).toContain('rounded-control')
       expect(control.className).toMatch(/glass-control|bg-\[color-mix/)
       expect(control.className).toContain('text-sm')
     }

@@ -42,7 +42,7 @@ import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { VersionList } from './VersionList'
 
 const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
 
 interface DetailsPanelProps {
   item: HistoryItem
@@ -179,7 +179,7 @@ function imageSettings(item: ImageGridItem) {
         <button
           type="button"
           onClick={handleUseSeed}
-          className="inline-flex h-6 items-center rounded-lg bg-surface px-2.5 text-xxs font-semibold text-fg transition hover:bg-hover focus-visible:bg-hover"
+          className="inline-flex h-6 items-center rounded-control bg-surface px-2.5 text-xxs font-semibold text-fg transition hover:bg-hover focus-visible:bg-hover"
         >
           Use seed
         </button>
@@ -249,7 +249,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const header = panelHeader(item)
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col gap-3 overflow-hidden rounded-2xl border border-line bg-page-2 p-3 pb-4">
+    <div className="relative flex h-full min-h-0 flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3 pb-4">
       <div className={cn('flex items-center justify-between gap-2', hasTopRightInset && 'pr-10')}>
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
           {!isNil(header.badge) && <EndpointBadge badge={header.badge} />}
@@ -257,7 +257,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
         </span>
         {header.costText !== '' && (
           <Tooltip content={header.costNote}>
-            <span className="inline-flex h-6 min-w-0 items-center truncate rounded-lg border border-divider bg-transparent pr-2 pl-1.5 text-xxs font-semibold text-fg">
+            <span className="inline-flex h-6 min-w-0 items-center truncate rounded-control border border-divider bg-transparent pr-2 pl-1.5 text-xxs font-semibold text-fg">
               {header.costText}
             </span>
           </Tooltip>

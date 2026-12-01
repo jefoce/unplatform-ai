@@ -108,7 +108,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     >
       <div
         data-version-thumb
-        className="relative flex size-7 shrink-0 items-center justify-center rounded-md bg-white/5"
+        className="relative flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-2"
       >
         {thumb}
       </div>

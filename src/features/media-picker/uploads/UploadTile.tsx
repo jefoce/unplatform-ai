@@ -85,7 +85,7 @@ export function UploadTile(props: UploadTileProps) {
           isBusy && 'opacity-60',
         )}
       >
-        <span className="flex size-10 items-center justify-center rounded-full bg-white/10">
+        <span className="flex size-10 items-center justify-center rounded-full bg-surface-2">
           <CloudUpload className="size-5" aria-hidden />
         </span>
         <span>{uploadLabel}</span>

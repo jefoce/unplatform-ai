@@ -1,11 +1,11 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-page: #050506; /* app background, near true black */
-  --color-page-2: #0b0c0d; /* page-primary: left panel */
-  --color-surface: #1b1e21; /* surface-primary: form surfaces */
-  --color-surface-2: #23262a; /* secondary surface */
-  --color-subtle: #23262a; /* legacy secondary surface alias */
+  --color-page: #0f1113; /* app background */
+  --color-page-2: #141719; /* page-primary: left panel */
+  --color-surface: #1e1e1e; /* surface-primary: form surfaces, neutral */
+  --color-surface-2: #262626; /* secondary surface, neutral */
+  --color-subtle: #262626; /* legacy secondary surface alias, neutral */
   --color-line: #ffffff0d; /* separator-card */
   --color-line-strong: #ffffff1a; /* panel outlines */
   --color-divider: #ffffff14; /* legacy divider lines */
@@ -86,7 +86,7 @@
   --glass-rim: inset 0 0 0 1px #ffffff0f;
   --glass-filter: none;
   --glass-filter-full: blur(var(--glass-blur));
-  --glass-control-tint: var(--color-hover);
+  --glass-control-tint: #0000001a; /* neutral fill, darker than the panel */
   --glass-control-rim: inset 0 0 0 1px #ffffff0a;
   --glass-sheen: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 38%, #ffffff00 60%);
   --glass-edge: inset 0 1px 0 0 #ffffff29;
@@ -109,7 +109,7 @@
 :root[data-glass='off'] {
   --glass-tint: var(--color-solid-overlay);
   --glass-rim: 0 0 #0000;
-  --glass-control-tint: var(--color-surface-2);
+  --glass-control-tint: #141414; /* neutral, darker than the panel */
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
   --glass-sheen: none;
   --glass-edge: 0 0 #0000;
@@ -126,7 +126,7 @@
     --glass-tint: var(--color-solid-overlay);
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
-    --glass-control-tint: var(--color-surface-2);
+    --glass-control-tint: #141414; /* neutral, darker than the panel */
     --workspace-air: none;
   }
 }
@@ -168,6 +168,11 @@
     var(--glass-control-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
+}
+
+/* Inner corners: parent radius minus the parent inset, never under the control radius. */
+@utility concentric {
+  border-radius: max(var(--radius-control), calc(var(--r-outer) - var(--inset)));
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */

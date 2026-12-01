@@ -46,7 +46,7 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
   if (file.kind === 'audio') {
     return (
       <>
-        <span className="pointer-events-none absolute inset-0 bg-white/5" />
+        <span className="pointer-events-none absolute inset-0 bg-surface-2" />
         <AudioTileBody name={file.name} src={audioSrc} isBadgeOffset />
       </>
     )
@@ -56,7 +56,7 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
 
   if (isBroken) {
     return (
-      <span className="flex size-full items-center justify-center bg-white/5 text-fg-2">
+      <span className="flex size-full items-center justify-center bg-surface-2 text-fg-2">
         <BrokenIcon size={24} aria-hidden />
       </span>
     )
@@ -70,7 +70,7 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
         alt=""
         kind={file.kind}
         placeholder={
-          <span className="flex size-full items-center justify-center bg-white/5 text-fg-2">
+          <span className="flex size-full items-center justify-center bg-surface-2 text-fg-2">
             <BrokenIcon size={24} aria-hidden />
           </span>
         }

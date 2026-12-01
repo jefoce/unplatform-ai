@@ -33,11 +33,11 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
     <div
       data-keep-panels
       className={cn(
-        'group relative h-34 w-full rounded-2xl border border-line glass-control p-2',
+        'group relative h-34 w-full concentric border border-line glass-control p-2',
         isDisabled && 'opacity-50',
       )}
     >
-      <div className="relative size-full overflow-hidden rounded-sm">
+      <div className="relative size-full overflow-hidden concentric [--inset:0.5rem] [--r-outer:calc(var(--radius-panel)-0.75rem)]">
         <button
           type="button"
           disabled={isDisabled}
@@ -84,7 +84,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
               </span>
               <span className="cursor-default text-sm font-medium text-fg-2">{label}</span>
             </div>
-            <span className="pointer-events-none absolute top-0 right-0 rounded-3xl bg-surface-2 px-1.5 py-1 text-3xs font-normal text-fg-2">
+            <span className="pointer-events-none absolute top-0 right-0 concentric bg-surface-2 px-1.5 py-1 text-3xs font-normal text-fg-2">
               Optional
             </span>
           </>

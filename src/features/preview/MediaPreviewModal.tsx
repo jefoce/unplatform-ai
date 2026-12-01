@@ -256,6 +256,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
         <PreviewHeader item={item} actions={request.actions} />
 
         <MediaStage
+          className="rounded-control"
           backdrop={stageBackdrop(item, backdropPoster)}
           toolbar={toolbar}
           nav={{

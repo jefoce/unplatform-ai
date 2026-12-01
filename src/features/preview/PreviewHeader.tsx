@@ -37,7 +37,7 @@ export function PreviewHeader(props: PreviewHeaderProps) {
         )}
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2 pr-12 text-xs text-fg-2">
-        <span className="rounded-sm bg-white/5 px-1.5 py-0.5 font-medium text-fg">{label}</span>
+        <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-medium text-fg">{label}</span>
         {!isNil(item) && <PreviewMeta item={item} />}
       </div>
     </header>

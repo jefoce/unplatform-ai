@@ -20,8 +20,7 @@ interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
  */
 export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 
-const BAR_SURFACE_CLASSES =
-  'rounded-lg glass-control [--glass-control-tint:var(--glass-tint)] text-sm font-semibold'
+const BAR_SURFACE_CLASSES = 'rounded-control glass-control text-sm font-semibold'
 
 /**
  * Height, radius, background and text shared by every bar control.
@@ -32,7 +31,7 @@ export const BAR_CONTROL_CLASSES = `h-8 ${BAR_SURFACE_CLASSES}`
  * Icon-only button that matches the bar controls.
  */
 export const BAR_ICON_CLASSES =
-  'flex size-8 shrink-0 items-center justify-center rounded-lg glass-control [--glass-control-tint:var(--glass-tint)] text-sm text-fg-2 transition hover:[--glass-control-tint:var(--color-hover-strong)] hover:text-fg'
+  'flex size-8 shrink-0 items-center justify-center rounded-control glass-control text-sm text-fg-2 transition hover:bg-hover-strong hover:text-fg'
 
 const VARIANTS = {
   default: 'text-fg',

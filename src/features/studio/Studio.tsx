@@ -64,7 +64,7 @@ export function Studio() {
     <EndpointsStatusProvider>
       <JobWatcher imageRecords={imageWorkspace.records}>
         <main className={VIDEO_LAYOUT} hidden={isImage} inert={isImage} data-landmark="studio-main">
-          <aside className="flex max-h-full w-80 shrink-0 flex-col self-start overflow-hidden rounded-panel border border-line bg-page-2 max-compact:max-h-[min(720px,90vh)] max-compact:w-full">
+          <aside className="flex max-h-full w-80 shrink-0 flex-col self-start overflow-hidden rounded-panel border border-line bg-page-2 [--inset:0.5rem] [--r-outer:var(--radius-panel)] max-compact:max-h-[min(720px,90vh)] max-compact:w-full">
             <GeneratorPanel />
           </aside>
           <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-line-strong bg-page">

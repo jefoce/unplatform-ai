@@ -88,7 +88,7 @@ export function CreditsBadge() {
           >
             <Wallet size={12} className="text-fg-2" aria-hidden />
             {isLoading && (
-              <span className="inline-block h-3 w-8 animate-pulse rounded-sm bg-white/10" />
+              <span className="inline-block h-3 w-8 animate-pulse rounded-sm bg-surface-2" />
             )}
             {!isLoading && <span className={tone}>{text}</span>}
           </button>

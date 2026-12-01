@@ -43,7 +43,7 @@ export function ModelToolRow(props: ModelToolRowProps) {
         isSelected && 'bg-white/6',
       )}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-2">
         {Icon}
       </span>
       <span className="min-w-0 flex-1">
