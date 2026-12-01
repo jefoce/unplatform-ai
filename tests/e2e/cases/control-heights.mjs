@@ -129,10 +129,12 @@ const READ_HISTORY_CONTROLS = `(() => {
   )
   const read = (node) => {
     const rect = node.getBoundingClientRect()
+    const style = getComputedStyle(node)
     return {
       height: Math.round(rect.height * 100) / 100,
       top: Math.round(rect.top * 100) / 100,
-      radius: getComputedStyle(node).borderTopLeftRadius,
+      radius: style.borderTopLeftRadius,
+      background: style.backgroundColor,
     }
   }
   const items = []
@@ -188,6 +190,12 @@ function assertHistoryControls(name, reading, expectedKeys) {
 
   if (radii[0] !== reading.tokenRadius) {
     throw new Error(`${name} radius is ${radii[0]}, token is ${reading.tokenRadius}`)
+  }
+
+  const history = found.get('history')
+
+  if (history !== undefined && history.background !== 'rgba(0, 0, 0, 0)') {
+    throw new Error(`${name} history pill has a fill: ${history.background}`)
   }
 
   return { name, tokenHeight: reading.tokenHeight, heights, tops, items }
