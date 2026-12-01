@@ -762,17 +762,22 @@ async function runFacesModel(model) {
     const changed = changedStats(image, result.image)
     const area = regionArea(changed, image.width, image.height)
     const hasFace = result.faces.length > 0
+    // A blank frame stands in for the no-faces fixture: detection must return
+    // an empty list instead of an invalid engine message.
+    const blank = smallImage(640)
+    const noFaces = await restoreFacesModule.restoreFaces({ image: blank, detector, generator })
+    const isNoFaces = noFaces.faces.length === 0
 
     return {
       file,
       output: `${result.faces.length} faces`,
       bytes: png.length,
       check:
-        hasFace && changed.changed > 0 && area > 0 && area < 0.5
-          ? { pass: true, detail: `changed ${(area * 100).toFixed(1)}%` }
+        hasFace && changed.changed > 0 && area > 0 && area < 0.5 && isNoFaces
+          ? { pass: true, detail: `changed ${(area * 100).toFixed(1)}% no-faces ok` }
           : {
               pass: false,
-              detail: `changed ${changed.changed} px area ${(area * 100).toFixed(1)}%`,
+              detail: `changed ${changed.changed} px area ${(area * 100).toFixed(1)}% no-faces ${isNoFaces}`,
             },
     }
   })

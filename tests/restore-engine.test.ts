@@ -120,6 +120,27 @@ describe('restore denoise and faces size', () => {
     expect(result.image.height).toBe(HEIGHT)
     expect(result.faces).toHaveLength(1)
   })
+
+  it('returns the source unchanged when the detector finds no face', async () => {
+    const image = grayImage()
+
+    const result = await restoreFaces({
+      image,
+      detector: {
+        async detect() {
+          return []
+        },
+      },
+      generator: {
+        async run(crop) {
+          return crop
+        },
+      },
+    })
+
+    expect(result.faces).toHaveLength(0)
+    expect(result.image).toEqual(image)
+  })
 })
 
 describe('restore colorize L channel', () => {

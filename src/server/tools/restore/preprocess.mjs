@@ -423,12 +423,14 @@ async function detectFaces(core, request) {
 
   const buffer = /** @type {ArrayBuffer} */ (wire.buffer)
 
+  // The flat f32 vector carries the face count in its first value, so a
+  // no-face result still reports a positive tensor shape to the client.
   return {
     result: {
       type: 'result',
       id: request.id,
-      width: 1,
-      height: kept.length,
+      width: wire.length,
+      height: 1,
       channels: 1,
       dtype: 'f32',
       data: buffer,
