@@ -21,12 +21,7 @@ interface VersionListProps {
   recordId: string
   recordKind: RecordKind
   hasEdits: boolean
-
-  /**
-   * List row cap in px.
-   * Omitted in the viewer, which shows the full list.
-   */
-  maxHeight?: number
+  isCompact?: boolean
 }
 
 interface PreviewEditVersionParams {
@@ -55,7 +50,7 @@ function previewEditVersion(params: PreviewEditVersionParams): void {
  * Flat version list for one history card, oldest first.
  */
 export function VersionList(props: VersionListProps) {
-  const { recordId, recordKind, hasEdits, maxHeight } = props
+  const { recordId, recordKind, hasEdits, isCompact = false } = props
   const { stack, mutate } = useEditStack(recordId, hasEdits)
 
   const viewed = useHistoryVersionStore((state) => {
@@ -104,7 +99,7 @@ export function VersionList(props: VersionListProps) {
 
   return (
     <div
-      className="mt-3 flex min-h-0 flex-1 flex-col border-t border-divider pt-2"
+      className="mt-3 flex grow basis-0 flex-col border-t border-divider pt-2"
       data-edit-strip=""
     >
       <div className="flex shrink-0 items-center justify-between px-2 pb-1">
@@ -128,7 +123,7 @@ export function VersionList(props: VersionListProps) {
         fromNumber={stack.versions.length}
         coverId={stack.coverId}
         currentId={currentId}
-        maxHeight={maxHeight}
+        isCompact={isCompact}
         onOpen={actions.handleOpen}
         onPreview={handlePreview}
         onSetCover={actions.handleSetCover}

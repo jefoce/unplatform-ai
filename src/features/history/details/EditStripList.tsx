@@ -1,7 +1,7 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
-import type { CSSProperties } from 'react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
@@ -10,7 +10,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
-import { versionStripVisibleRows } from './version-strip'
+import { VERSION_STRIP_MIN_HEIGHT } from './version-strip'
 
 interface EditStripListProps {
   rows: EditTreeRow[]
@@ -19,7 +19,7 @@ interface EditStripListProps {
   fromNumber: number
   coverId: string
   currentId: string
-  maxHeight?: number
+  isCompact: boolean
   onOpen: (version: EditVersion) => void
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
@@ -29,27 +29,47 @@ interface EditStripListProps {
 
 /**
  * Rows in strip order with their callbacks, then one row per running tool.
- * The list scrolls once it reaches `maxHeight`, and shows every row without it.
+ * The list fills the leftover panel height and scrolls when the rows overflow it.
  */
 export function EditStripList(props: EditStripListProps) {
-  const { rows, runs, coverId, maxHeight } = props
-  const isCompact = !isNil(maxHeight)
-  let visibleRows = Number.POSITIVE_INFINITY
+  const { rows, runs, coverId, isCompact } = props
+  const listRef = useRef<HTMLUListElement>(null)
+  const [hasOverflow, setHasOverflow] = useState(false)
 
-  if (!isNil(maxHeight)) {
-    visibleRows = versionStripVisibleRows(maxHeight)
-  }
+  useEffect(() => {
+    const node = listRef.current
 
-  const hasFade = rows.length + runs.length > visibleRows
-  let style: CSSProperties | undefined
+    if (isNil(node)) {
+      return
+    }
 
-  if (!isNil(maxHeight)) {
-    style = { maxHeight }
-  }
+    const measure = () => {
+      setHasOverflow(node.scrollHeight - node.clientHeight > 1)
+    }
+
+    measure()
+    node.addEventListener('scroll', measure)
+
+    let observer: ResizeObserver | null = null
+
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure)
+      observer.observe(node)
+    }
+
+    return () => {
+      node.removeEventListener('scroll', measure)
+      observer?.disconnect()
+    }
+  }, [rows.length, runs.length])
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto" style={style}>
+    <div className="relative flex grow basis-0 flex-col">
+      <ul
+        ref={listRef}
+        className="flex grow basis-0 flex-col gap-0.5 overflow-y-auto"
+        style={{ minHeight: VERSION_STRIP_MIN_HEIGHT }}
+      >
         {rows.map((row) => {
           return (
             <EditStripRow
@@ -79,7 +99,7 @@ export function EditStripList(props: EditStripListProps) {
         })}
       </ul>
 
-      {hasFade && (
+      {hasOverflow && (
         <div
           aria-hidden
           data-version-fade=""

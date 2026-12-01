@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent, useEffect, useRef } from 'react'
+import { type MouseEvent, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
@@ -26,7 +26,6 @@ interface HistoryRowMediaProps {
   isSelected: boolean
   isSelecting: boolean
   onSelect: (event: MouseEvent<HTMLDivElement>) => void
-  onMediaHeight: (height: number) => void
 }
 
 /**
@@ -34,7 +33,7 @@ interface HistoryRowMediaProps {
  * Plays the viewed version when one is selected.
  */
 export function HistoryRowMedia(props: HistoryRowMediaProps) {
-  const { item, isCompleted, isSelected, isSelecting, onMediaHeight } = props
+  const { item, isCompleted, isSelected, isSelecting } = props
   const record = item.source
 
   const zoom = useHistoryViewStore((state) => {
@@ -62,28 +61,6 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
   })
 
   const shouldShowCard = isCompleted && !isSelecting
-
-  useEffect(() => {
-    const node = mediaRef.current
-
-    if (isNil(node)) {
-      return
-    }
-
-    const observer = new ResizeObserver(([entry]) => {
-      const height = entry?.contentRect.height ?? node.clientHeight
-
-      if (height > 0) {
-        onMediaHeight(Math.round(height))
-      }
-    })
-
-    observer.observe(node)
-
-    return () => {
-      observer.disconnect()
-    }
-  }, [onMediaHeight])
 
   return (
     <div
