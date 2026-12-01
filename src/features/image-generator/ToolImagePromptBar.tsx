@@ -135,7 +135,6 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                 variant="compact"
                 demo={{
                   kind: 'image',
-                  isLiquid: true,
                   tool: {
                     label: TOOL_CATALOG[toolKind].verb,
                     activityText: run.text,

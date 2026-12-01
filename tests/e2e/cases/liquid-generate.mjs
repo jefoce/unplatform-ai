@@ -17,9 +17,9 @@ function generateReadExpression(panelSelector) {
     const frame = bar?.querySelector('[data-liquid-generate]') ?? null
     const shape = frame?.querySelector('[data-liquid-shape]') ?? null
     const fill = frame?.querySelector('.liquid-fill') ?? null
-    const glow = frame?.querySelector('.liquid-glow') ?? null
     const chip = bar?.querySelector('[data-image-controls] button') ?? null
     const gradientStop = frame?.querySelector('#liquid-fill-gradient stop:last-child') ?? null
+    const surfaceStop = frame?.querySelector('#liquid-fill-gradient stop:first-child') ?? null
     if (button === null || panel === null || frame === null || shape === null || fill === null) {
       return null
     }
@@ -54,9 +54,8 @@ function generateReadExpression(panelSelector) {
       hasCurve: path.includes('Q'),
       fill: getComputedStyle(fill).fill,
       gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
-      hasGlow: glow !== null,
-      glowTop: glow === null ? null : glow.getBoundingClientRect().top,
-      glowLeft: glow === null ? null : glow.getBoundingClientRect().left,
+      surfaceStop: surfaceStop === null ? null : getComputedStyle(surfaceStop).stopColor,
+      buttonClassName: button.className,
       disabled: button.disabled,
     }
   })()`
@@ -84,7 +83,6 @@ async function liquid(context) {
     WAIT_MS,
     'the enabled generate button',
   )
-  await driver.waitFor(`window.__e2e.exists('.liquid-glow')`, WAIT_MS, 'the liquid glow')
   await driver.waitFor(
     `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
     WAIT_MS,
@@ -128,18 +126,17 @@ async function liquid(context) {
     enabled.chipHeight !== null && enabled.shapeHeight - enabled.chipHeight >= 8,
     `the shape is not taller than a chip, ${enabled.shapeHeight} vs ${enabled.chipHeight}`,
   )
-  assert(enabled.hasGlow, 'enabled generate shows no glow')
   assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
   assert(enabled.gradientStop === ACCENT, `enabled gradient is ${enabled.gradientStop}`)
-
-  const glow = {
-    x: enabled.left - enabled.glowLeft,
-    y: enabled.top - enabled.glowTop,
-  }
-
-  assert(glow.x >= 56 && glow.x <= 88, `glow reaches ${glow.x} left of the button`)
-  assert(glow.y >= 48 && glow.y <= 88, `glow reaches ${glow.y} up from the button`)
+  assert(
+    enabled.buttonClassName.includes('accent-surface'),
+    'the generate button has no accent glow',
+  )
+  assert(
+    enabled.surfaceStop !== null && enabled.surfaceStop.includes('rgba'),
+    `the shape is not glass, surface ${enabled.surfaceStop}`,
+  )
 
   await driver.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
@@ -147,9 +144,14 @@ async function liquid(context) {
 
   const reduced = await readGenerate(driver)
 
-  assert(reduced !== null && reduced.hasGlow, 'reduced motion drops the glow')
+  assert(
+    reduced !== null && reduced.buttonClassName.includes('accent-surface'),
+    'reduced motion drops the button glow',
+  )
 
   await driver.send('Emulation.setEmulatedMedia', { features: [] })
+
+  await driver.captureScreenshot('liquid-enabled')
 }
 
 async function liquidDisabled(context) {
@@ -172,13 +174,19 @@ async function liquidDisabled(context) {
   const disabled = await readGenerate(driver)
 
   assert(disabled !== null, 'the disabled generate button is missing')
-  assert(!disabled.hasGlow, 'disabled generate still glows')
+  assert(!disabled.buttonClassName.includes('accent-surface'), 'disabled generate still glows')
+  assert(
+    disabled.buttonClassName.includes('bg-disabled-surface'),
+    'disabled generate is not neutral',
+  )
   assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
   assert(disabled.disabled, 'generate is not disabled without a provider')
   assert(
     disabled.gradientStop !== ACCENT,
     `disabled accent is still accent ${disabled.gradientStop}`,
   )
+
+  await driver.captureScreenshot('liquid-disabled')
 }
 
 async function enterToolMode(driver, tool) {
@@ -230,6 +238,8 @@ async function liquidTool(context) {
   )
   assert(tool.top - tool.panelBottom >= 8, 'the tool shape does not bridge the gap')
   assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
+
+  await driver.captureScreenshot('liquid-tool')
 }
 
 export const widths = [1440]

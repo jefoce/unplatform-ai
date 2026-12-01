@@ -181,7 +181,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               generate={
                 <GenerateButton
                   variant="compact"
-                  demo={{ kind: 'image', isLiquid: true }}
+                  demo={{ kind: 'image' }}
                   onGenerate={handleGenerate}
                   isGenerating={submission.isSubmitting}
                   isPriceLoading={estimate.isLoading}

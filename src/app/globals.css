@@ -188,15 +188,6 @@
   border-radius: max(var(--radius-control), calc(var(--r-outer) - var(--inset)));
 }
 
-/* Soft accent bloom from the liquid joint into the prompt field. */
-@utility liquid-glow {
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in oklab, var(--color-accent) 10%, transparent),
-    transparent 70%
-  );
-}
-
 /* One fill and one rim for the generate silhouette. Neutral when the run is blocked. */
 @utility liquid-fill {
   fill: url(#liquid-fill-gradient);
