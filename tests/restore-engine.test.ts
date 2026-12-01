@@ -40,6 +40,62 @@ const copyColorizer: ColorizeExecutor = {
   },
 }
 
+const SEAM_WIDTH = 2576
+const SEAM_HEIGHT = 1440
+
+function smoothImage(width: number, height: number) {
+  const data = new Uint8ClampedArray(width * height * 4)
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = (y * width + x) * 4
+      const wave = 128 + 90 * Math.sin(x / 37) * Math.cos(y / 53)
+
+      data[index] = Math.round(wave)
+      data[index + 1] = Math.round(255 - wave)
+      data[index + 2] = Math.round((wave + 128) / 2)
+      data[index + 3] = 255
+    }
+  }
+
+  return { width, height, data }
+}
+
+function columnEnergy(
+  image: { width: number; height: number; data: Uint8ClampedArray },
+  x: number,
+): number {
+  let sum = 0
+
+  for (let y = 0; y < image.height; y += 1) {
+    const left = image.data[(y * image.width + x - 1) * 4] ?? 0
+    const right = image.data[(y * image.width + x) * 4] ?? 0
+
+    sum += Math.abs(right - left)
+  }
+
+  return sum / image.height
+}
+
+function seamIndices(width: number): number[] {
+  const stride = 256 - 16
+  const seams: number[] = []
+
+  for (let start = stride; start < width; start += stride) {
+    seams.push(start)
+  }
+
+  return seams
+}
+
+function meanOrZero(values: number[]): number {
+  const total = values.reduce((sum, value) => {
+    return sum + value
+  }, 0)
+
+  return values.length === 0 ? 0 : total / values.length
+}
+
 describe('restore geometry', () => {
   it('recovers a hand computed similarity from two points', () => {
     const transform = solveSimilarity({
@@ -140,6 +196,48 @@ describe('restore denoise and faces size', () => {
 
     expect(result.faces).toHaveLength(0)
     expect(result.image).toEqual(image)
+  })
+})
+
+describe('restore denoise seams', () => {
+  it('leaves no tile seam on a 2576x1440 pass', async () => {
+    const image = smoothImage(SEAM_WIDTH, SEAM_HEIGHT)
+
+    const out = await denoiseImage({
+      image,
+      executor: {
+        async runTile(tile) {
+          return tile
+        },
+      },
+    })
+
+    let maxDiff = 0
+
+    for (const [index, value] of out.data.entries()) {
+      maxDiff = Math.max(maxDiff, Math.abs(value - (image.data[index] ?? 0)))
+    }
+
+    expect(maxDiff).toBe(0)
+
+    const seams = seamIndices(SEAM_WIDTH)
+    const offsets = [-16, -12, -8, 8, 12, 16]
+
+    const border = meanOrZero(
+      seams.map((x) => {
+        return columnEnergy(out, x)
+      }),
+    )
+
+    const neighbours = meanOrZero(
+      seams.flatMap((x) => {
+        return offsets.map((offset) => {
+          return columnEnergy(out, x + offset)
+        })
+      }),
+    )
+
+    expect(border).toBeLessThanOrEqual(neighbours * 1.1 + 0.001)
   })
 })
 

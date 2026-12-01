@@ -87,23 +87,6 @@ function chwToBytes(data, width, height, signed) {
   return out
 }
 
-/**
- * Min and max decide whether a model wrote -1..1 or 0..1.
- * @param {Float32Array} data
- * @returns {boolean}
- */
-function isSigned(data) {
-  let min = Infinity
-
-  for (const value of data) {
-    if (value < min) {
-      min = value
-    }
-  }
-
-  return min < -0.05
-}
-
 const YUNET_MEAN = [123, 117, 104]
 
 /**
@@ -206,7 +189,7 @@ async function runCrop(core, request, tool) {
     }
   }
 
-  const bytes = chwToBytes(data, width, height, isSigned(data))
+  const bytes = chwToBytes(data, width, height, signed)
   const buffer = /** @type {ArrayBuffer} */ (bytes.buffer)
 
   return {
