@@ -3,22 +3,34 @@ import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 
-function tileOf(recordId) {
-  return `#history-item-${recordId}`
+function tileOf(itemId) {
+  return `#history-item-${itemId}`
 }
 
-async function openStage(context, record, tab) {
+function savedOutputId(record) {
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  return output.id
+}
+
+async function openStage(context, tab, itemId) {
   const { driver } = context
 
   await openApp(context)
   await gotoTab(driver, tab)
   await setView(driver, 'Grid')
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(tileOf(record.id))})`,
+    `window.__e2e.exists(${JSON.stringify(tileOf(itemId))})`,
     WAIT_MS,
     'the record tile',
   )
-  await driver.click(`${tileOf(record.id)} [role="button"]`)
+  await driver.click(`${tileOf(itemId)} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
 }
 
@@ -59,13 +71,20 @@ function viewerExists(selector) {
   return `window.__e2e.exists(${JSON.stringify(`[role="dialog"] ${selector}`)})`
 }
 
-async function selectVersion(driver, versionId) {
-  await driver.click(`[role="dialog"] [data-edit-version="${versionId}"] [data-version-open]`)
+async function closeUpscalePanel(driver) {
+  await driver.pressKey('Escape')
   await driver.waitFor(
-    `window.__e2e.exists('[role="dialog"] [data-version-stage="${versionId}"]')`,
+    `!window.__e2e.exists('[data-upscale-popover]')`,
     WAIT_MS,
-    'the selected version stage',
+    'the upscale panel to close',
   )
+}
+
+async function readAttribute(driver, selector, attribute) {
+  return driver.evaluate(`(() => {
+    const row = document.querySelector(${JSON.stringify(`[role="dialog"] ${selector}`)})
+    return row === null ? null : row.getAttribute(${JSON.stringify(attribute)})
+  })()`)
 }
 
 async function runSelectCase(context, kind) {
@@ -78,41 +97,44 @@ async function runSelectCase(context, kind) {
         })
       : await seedImage(server, `e2e run select ${String(Date.now())}`)
   const tab = kind === 'video' ? 'Video' : 'Image'
+  const itemId = kind === 'video' ? record.id : savedOutputId(record)
 
-  await openStage(context, record, tab)
+  await openStage(context, tab, itemId)
+
+  // A first run leaves an edit stack, so the strip lists V1 next to the next run.
   await startUpscale(driver)
+  await driver.waitFor(viewerExists('[data-edit-run]'), WAIT_MS, 'the first run row')
+  await closeUpscalePanel(driver)
+  await driver.waitFor(`!${viewerExists('[data-edit-run]')}`, WAIT_MS, 'the first run to finish')
 
+  await startUpscale(driver)
   await driver.waitFor(viewerExists('[data-edit-run]'), WAIT_MS, 'the pending run row')
 
-  const rootVersion = await driver.evaluate(`(() => {
-    const row = document.querySelector('[role="dialog"] [data-edit-version]')
-    return row === null ? null : row.getAttribute('data-edit-version')
-  })()`)
+  const rootVersion = await readAttribute(driver, '[data-edit-version]', 'data-edit-version')
 
   if (rootVersion === null) {
     throw new Error('The viewer has no root version')
   }
 
-  await driver.pressKey('Escape')
+  await closeUpscalePanel(driver)
+  await driver.click(`[role="dialog"] [data-edit-version="${rootVersion}"] [data-version-open]`)
   await driver.waitFor(
-    `!window.__e2e.exists('[data-upscale-popover]')`,
+    `window.__e2e.exists('[role="dialog"] [data-version-stage="${rootVersion}"]')`,
     WAIT_MS,
-    'the upscale panel to close',
+    'the root version stage',
   )
-
-  await selectVersion(driver, rootVersion)
 
   if (await driver.evaluate(viewerExists('[data-pending-effect]'))) {
     throw new Error('The selected version still shows the run ring')
   }
 
-  const runId = await driver.evaluate(`(() => {
-    const row = document.querySelector('[role="dialog"] [data-edit-run]')
-    return row === null ? null : row.getAttribute('data-edit-run')
-  })()`)
+  const runId = await readAttribute(driver, '[data-edit-run]', 'data-edit-run')
+
+  if (runId === null) {
+    throw new Error('The viewer has no run row')
+  }
 
   await driver.click(`[role="dialog"] [data-edit-run="${runId}"] [data-run-open]`)
-
   await driver.waitFor(
     viewerExists('[data-edit-run][data-edit-run-current="true"]'),
     WAIT_MS,
