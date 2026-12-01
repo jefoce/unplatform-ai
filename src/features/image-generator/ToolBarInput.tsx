@@ -31,7 +31,7 @@ const SLOT_CLASSES = 'flex h-36 w-full items-center gap-3 rounded-2xl p-4'
 const SLOT_GLASS_CLASSES = `${SLOT_CLASSES} border border-line bg-black/10`
 
 const SLOT_EMPTY_CLASSES =
-  'flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl p-4 text-sm text-fg-2 hover:bg-hover-strong'
+  'flex h-22 w-full flex-col items-center justify-center gap-1 rounded-2xl p-2.5 text-sm text-fg-2 hover:bg-hover-strong'
 
 const SLOT_EMPTY_GLASS_CLASSES = `${SLOT_EMPTY_CLASSES} border border-line glass-control`
 
@@ -109,7 +109,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
 
   return (
     <button type="button" data-tool-bar-input onClick={handlePick} className={emptyClasses}>
-      <span className="flex aspect-square w-16 items-center justify-center rounded-xl glass-control text-fg-2">
+      <span className="flex size-10 items-center justify-center rounded-lg glass-control text-fg-2">
         <Plus size={18} aria-hidden />
       </span>
       Add one {mediaKind}
