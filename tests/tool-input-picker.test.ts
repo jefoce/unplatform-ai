@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { EditStack } from '@/core/schemas/edit-stack'
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { generationsFor, openToolInputPicker } from '@/features/image-generator/tool-input-picker'
 import { openMediaPicker } from '@/features/media-picker/picker/store'
 import { getEditStack } from '@/lib/api/edits'
@@ -27,8 +28,29 @@ const STACK: EditStack = {
   versions: [],
 }
 
+const UPLOAD: UploadItem = {
+  id: 'upload-1',
+  source: 'file',
+  kind: 'image',
+  mime: 'image/png',
+  ext: 'png',
+  originalName: 'source.png',
+  sizeBytes: 1,
+  createdAt: '2026-01-01T00:00:00.000Z',
+}
+
 function lastOptions() {
   return vi.mocked(openMediaPicker).mock.calls.at(-1)?.[0]
+}
+
+function lastPick() {
+  const options = lastOptions()
+
+  if (options?.mode.kind !== 'pick') {
+    throw new Error('The picker is not in pick mode')
+  }
+
+  return options.mode.onPick
 }
 
 describe('generationsFor', () => {
@@ -75,5 +97,35 @@ describe('tool input picker', () => {
 
     expect(onPick.mock.calls[0]?.[0]?.versionId).toBe('version-3')
     expect(getEditStack).not.toHaveBeenCalled()
+  })
+
+  it('turns a linked upload into a version of its source record', () => {
+    const onPick = vi.fn()
+
+    openToolInputPicker({ mediaKind: 'image', anchorKey: 'references', onPick })
+    lastPick()({ ...UPLOAD, sourceRecordId: 'record-1', refVersionId: 'version-4' })
+
+    expect(onPick.mock.calls[0]?.[0]).toEqual({
+      source: { recordKind: 'image', recordId: 'record-1', outputId: 'version-4' },
+      title: 'Saved image',
+      mediaKind: 'image',
+      recordId: 'record-1',
+      versionId: 'version-4',
+    })
+  })
+
+  it('keeps a plain upload as a new item', () => {
+    const onPick = vi.fn()
+
+    openToolInputPicker({ mediaKind: 'image', anchorKey: 'references', onPick })
+    lastPick()(UPLOAD)
+
+    expect(onPick.mock.calls[0]?.[0]).toEqual({
+      source: { uploadId: 'upload-1' },
+      title: 'Saved image',
+      mediaKind: 'image',
+      recordId: null,
+      versionId: null,
+    })
   })
 })
