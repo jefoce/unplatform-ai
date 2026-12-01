@@ -9,6 +9,7 @@ interface LiquidGenerateProps {
 }
 
 const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
+const LIQUID_GRADIENT_ID = 'liquid-fill-gradient'
 const FILLET_MIN = 16
 const FILLET_MAX = 26
 const FILLET_OFFSET = 12
@@ -28,6 +29,7 @@ interface ShapeParams {
 interface ShapePaths {
   fill: string
   rim: string
+  filletFraction: number
 }
 
 function filletRadius(params: ShapeParams): number {
@@ -39,8 +41,8 @@ function filletRadius(params: ShapeParams): number {
 }
 
 /**
- * The droplet outline: the panel bottom runs into a concave fillet, then the
- * button body with rounded bottom corners. The rim leaves the joint open.
+ * One droplet outline: the panel bottom runs into a concave fillet, then the
+ * button body with rounded bottom corners. Fill and rim share the same shape.
  */
 function shapePaths(params: ShapeParams): ShapePaths {
   const { gap, width, height } = params
@@ -68,9 +70,13 @@ function shapePaths(params: ShapeParams): ShapePaths {
     `Q 0 ${String(bottom)} 0 ${String(bottom - radius)}`,
     `L 0 ${String(fillet)}`,
     `Q ${String(fillet)} ${String(fillet)} ${String(fillet)} 0`,
+    `L ${String(width)} 0`,
+    'Z',
   ].join(' ')
 
-  return { fill, rim }
+  const filletFraction = bottom > 0 ? fillet / bottom : 0
+
+  return { fill, rim, filletFraction }
 }
 
 /**
@@ -83,6 +89,7 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
   const shapeRef = useRef<SVGSVGElement>(null)
   const fillRef = useRef<SVGPathElement>(null)
   const rimRef = useRef<SVGPathElement>(null)
+  const gradientStopRef = useRef<SVGStopElement>(null)
 
   useEffect(() => {
     const frame = frameRef.current
@@ -97,6 +104,7 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
       const shape = shapeRef.current
       const fill = fillRef.current
       const rim = rimRef.current
+      const gradientStop = gradientStopRef.current
 
       if (isNil(button) || isNil(panel) || isNil(shape) || isNil(fill) || isNil(rim)) {
         return
@@ -122,6 +130,7 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
 
       fill.setAttribute('d', paths.fill)
       rim.setAttribute('d', paths.rim)
+      gradientStop?.setAttribute('offset', `${String(paths.filletFraction * 100)}%`)
     }
 
     draw()
@@ -149,6 +158,12 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
         className="pointer-events-none absolute -z-10"
         data-liquid-shape
       >
+        <defs>
+          <linearGradient id={LIQUID_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-surface)" />
+            <stop ref={gradientStopRef} offset="0%" stopColor="var(--color-accent)" />
+          </linearGradient>
+        </defs>
         <path ref={fillRef} className="liquid-fill" />
         <path ref={rimRef} className="liquid-rim" fill="none" strokeWidth={1} />
       </svg>

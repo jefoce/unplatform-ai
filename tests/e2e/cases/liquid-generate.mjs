@@ -19,6 +19,7 @@ function generateReadExpression(panelSelector) {
     const fill = frame?.querySelector('.liquid-fill') ?? null
     const glow = frame?.querySelector('.liquid-glow') ?? null
     const chip = bar?.querySelector('[data-image-controls] button') ?? null
+    const gradientStop = frame?.querySelector('#liquid-fill-gradient stop:last-child') ?? null
     if (button === null || panel === null || frame === null || shape === null || fill === null) {
       return null
     }
@@ -43,6 +44,7 @@ function generateReadExpression(panelSelector) {
       chipHeight: chipBox === null ? null : chipBox.height,
       hasCurve: path.includes('Q'),
       fill: getComputedStyle(fill).fill,
+      gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
       hasGlow: glow !== null,
       glowTop: glow === null ? null : glow.getBoundingClientRect().top,
       glowLeft: glow === null ? null : glow.getBoundingClientRect().left,
@@ -106,7 +108,8 @@ async function liquid(context) {
   )
   assert(enabled.hasGlow, 'enabled generate shows no glow')
   assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
-  assert(enabled.fill === ACCENT, `enabled fill is ${enabled.fill}`)
+  assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
+  assert(enabled.gradientStop === ACCENT, `enabled gradient is ${enabled.gradientStop}`)
 
   const upLeft = {
     x: enabled.shapeLeft - enabled.glowLeft,

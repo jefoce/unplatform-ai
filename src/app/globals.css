@@ -198,7 +198,7 @@
 
 /* One fill and one rim for the generate droplet. Neutral when the run is blocked. */
 @utility liquid-fill {
-  fill: var(--color-accent);
+  fill: url(#liquid-fill-gradient);
 }
 
 @utility liquid-rim {
