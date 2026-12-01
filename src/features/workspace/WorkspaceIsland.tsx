@@ -22,7 +22,7 @@ import { countImageFilters, IMAGE_VIEWS, useImageViewStore } from './image-view-
 import { ImageFilterForm } from './ImageFilterForm'
 
 const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-2xl border border-line-strong glass px-2 shadow-toolbar linux:bg-page-2'
+  'flex h-12 items-center rounded-2xl border border-line-strong glass px-2 shadow-toolbar [--glass-tint:var(--color-solid-overlay)] [--glass-filter:none] linux:bg-page-2'
 
 const ISLAND_CLASSES =
   'pointer-events-auto flex w-full items-center justify-between gap-2 pr-4 transition-opacity duration-200 ease-out'

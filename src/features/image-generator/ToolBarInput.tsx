@@ -27,7 +27,7 @@ interface ToolBarInputProps {
 }
 
 const SLOT_CLASSES =
-  'flex h-36 w-full items-center gap-3 rounded-2xl border border-line glass-control p-4'
+  'flex h-36 w-full items-center gap-3 rounded-2xl border border-line bg-black/10 p-4'
 
 /**
  * The single input slot tool mode shows in place of the reference area.

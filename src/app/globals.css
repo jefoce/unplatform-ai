@@ -13,8 +13,8 @@
   --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
   --color-fg: #ffffff;
-  --color-fg-2: #92969c; /* font-secondary */
-  --color-fg-3: #7a7e84; /* tertiary/inactive */
+  --color-fg-2: #979797; /* font-secondary, neutral */
+  --color-fg-3: #818181; /* tertiary/inactive, neutral */
   --color-accent: #a8ff3e; /* brand */
   --color-accent-hi: #c6ff7a; /* generate button radial highlight */
   --accent-ring-stops:
@@ -33,7 +33,7 @@
   --color-teal: #2dd4bf; /* stage gradient accent */
   --color-violet: #8b5cf6; /* stage gradient purple */
   --color-indigo: #6366f1; /* stage gradient deep blue */
-  --color-disabled: #737475;
+  --color-disabled: #747474;
   --color-disabled-surface: #313131;
   --color-glass: #2d2d2dcc; /* Full fill, 80% plus blur, neutral gray */
   --color-glass-light: #2d2d2de0; /* Light fill, 88%, no blur */
@@ -94,6 +94,9 @@
   --generate-sheen: linear-gradient(180deg, #ffffff40 0%, #ffffff14 45%, #ffffff00 70%);
   --generate-glow: 0 8px 24px -10px rgb(168 255 62 / 0.45);
   --accent-glow-strength: 1;
+  --shadow-empty-icon:
+    0 128.852px 36.007px #00000000, 0 82.429px 33.031px #00000003, 0 46.422px 27.972px #0000000d,
+    0 20.533px 20.533px #00000017, 0 5.059px 11.308px #0000001a, inset 0 -0.298px 5.356px #ffffff59;
 }
 
 :root[data-glass='full'] {

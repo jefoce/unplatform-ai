@@ -1,0 +1,284 @@
+import {
+  clickLabelPrefix,
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+  setView,
+  tileClick,
+  waitPicker,
+} from '../lib/dom.mjs'
+import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
+import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+
+const WAIT_MS = 30_000
+const MASK_EDITOR = '[data-mask-editor]'
+
+const MEDIA_SELECTOR =
+  'img, video, canvas, picture, audio, [data-media-stage], [data-mask-canvas], [data-audit-allow]'
+
+/**
+ * Every background, border and shadow color under the body, with the token
+ * palette read from the document root and the media surfaces removed.
+ */
+const COLLECT_JS = `(() => {
+  const NEUTRAL_TOLERANCE = 2
+  const GRAY_SPREAD = 24
+
+  function hexToRgba(hex) {
+    const value = hex.slice(1)
+    if (value.length === 3 || value.length === 4) {
+      const parts = [...value].map((part) => Number.parseInt(part + part, 16))
+      return [parts[0], parts[1], parts[2], parts[3] === undefined ? 1 : parts[3] / 255]
+    }
+    const parts = value.match(/.{2}/g) ?? []
+    const numbers = parts.map((part) => Number.parseInt(part, 16))
+    return [numbers[0], numbers[1], numbers[2], numbers[3] === undefined ? 1 : numbers[3] / 255]
+  }
+
+  function rgbToRgba(text) {
+    const numbers = (text.match(/[\\d.]+/g) ?? []).map(Number)
+    return [numbers[0], numbers[1], numbers[2], numbers[3] === undefined ? 1 : numbers[3]]
+  }
+
+  function colorsIn(text) {
+    if (!text || text === 'none') return []
+    const found = []
+    for (const match of text.match(/#[0-9a-fA-F]{3,8}/g) ?? []) {
+      found.push(hexToRgba(match))
+    }
+    for (const match of text.match(/rgba?\\([^)]*\\)/g) ?? []) {
+      found.push(rgbToRgba(match))
+    }
+    return found
+  }
+
+  function describe(node) {
+    const rect = node.getBoundingClientRect()
+    const label = node.getAttribute('aria-label') ?? node.getAttribute('data-landmark') ?? ''
+    const name = node.tagName.toLowerCase() + (node.id ? '#' + node.id : '')
+    const className = typeof node.className === 'string' ? node.className.slice(0, 120) : ''
+    return { name, label, className, rect: [rect.x, rect.y, rect.width, rect.height].map(Math.round) }
+  }
+
+  const rootStyle = getComputedStyle(document.documentElement)
+  const allowed = new Set(['0,0,0', '255,255,255'])
+  const accent = []
+
+  for (let index = 0; index < rootStyle.length; index += 1) {
+    const name = rootStyle[index]
+    if (!name.startsWith('--')) continue
+    for (const color of colorsIn(rootStyle.getPropertyValue(name))) {
+      allowed.add(color.slice(0, 3).join(','))
+      if (
+        name === '--color-accent' ||
+        name === '--color-accent-hi' ||
+        name === '--color-on-accent'
+      ) {
+        accent.push(color.slice(0, 3))
+      }
+    }
+  }
+
+  function isAccent(rgb) {
+    return accent.some((base) => base.every((channel, index) => Math.abs(channel - rgb[index]) <= 8))
+  }
+
+  const flags = []
+  const seen = new Set()
+
+  for (const node of document.querySelectorAll('body *')) {
+    if (node.closest(${JSON.stringify(MEDIA_SELECTOR)}) !== null) continue
+
+    const rect = node.getBoundingClientRect()
+    if (rect.width <= 0 || rect.height <= 0) continue
+
+    const style = getComputedStyle(node)
+    if (style.display === 'none' || style.visibility !== 'visible') continue
+    if (Number.parseFloat(style.opacity) <= 0.01) continue
+
+    const properties = [['background-color', style.backgroundColor]]
+
+    const borders = [
+      ['border-top-color', style.borderTopColor, style.borderTopWidth],
+      ['border-right-color', style.borderRightColor, style.borderRightWidth],
+      ['border-bottom-color', style.borderBottomColor, style.borderBottomWidth],
+      ['border-left-color', style.borderLeftColor, style.borderLeftWidth],
+    ]
+
+    for (const [property, color, width] of borders) {
+      if (Number.parseFloat(width) > 0) properties.push([property, color])
+    }
+
+    properties.push(['box-shadow', style.boxShadow])
+
+    for (const [property, value] of properties) {
+      for (const color of colorsIn(value)) {
+        if (color[3] === 0) continue
+
+        const rgb = color.slice(0, 3)
+        const key = rgb.join(',')
+        const spread = Math.max(...rgb) - Math.min(...rgb)
+        const isGray = spread <= GRAY_SPREAD
+        const isNeutral = spread <= NEUTRAL_TOLERANCE
+        let kind = null
+
+        if (isAccent(rgb)) {
+          kind = null
+        } else if (!allowed.has(key)) {
+          kind = 'token'
+        } else if (isGray && !isNeutral) {
+          kind = 'neutral'
+        }
+
+        if (kind === null) continue
+
+        const signature = [kind, property, key, describe(node).name, describe(node).className].join('|')
+        if (seen.has(signature)) continue
+        seen.add(signature)
+
+        flags.push({ kind, property, color: key, element: describe(node) })
+      }
+    }
+  }
+
+  return flags
+})()`
+
+async function collect(driver, surface) {
+  const flags = await driver.evaluate(COLLECT_JS)
+  console.log(`# audit ${surface} ${JSON.stringify(flags)}`)
+
+  return flags
+}
+
+function assertClean(surface, flags) {
+  if (flags.length === 0) return
+
+  const lines = flags.map((flag) => {
+    const element = flag.element
+    return `${flag.kind} ${flag.property} rgb(${flag.color}) on ${element.name} ${element.label} ${element.className}`
+  })
+
+  throw new Error(`${surface} color flags:\n${lines.join('\n')}`)
+}
+
+async function auditTabs(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  assertClean('video', await collect(driver, 'video'))
+
+  await gotoTab(driver, 'Image')
+  assertClean('image', await collect(driver, 'image'))
+
+  await driver.evaluate(`document.querySelector('[data-jobs-trigger]').click()`)
+  await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+  assertClean('jobs', await collect(driver, 'jobs'))
+
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the model picker',
+  )
+  assertClean('model-picker', await collect(driver, 'model-picker'))
+
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+
+  await clickLabelPrefix(driver, 'Settings')
+  await driver.waitFor(`window.__e2e.exists('[data-endpoint-row]')`, WAIT_MS, 'the settings rows')
+  assertClean('settings', await collect(driver, 'settings'))
+}
+
+async function auditViewer(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await tileClick(driver, 'Open image details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
+  assertClean('viewer', await collect(driver, 'viewer'))
+
+  await driver.evaluate(`(() => {
+    const button = document.querySelector('[role="dialog"] [aria-label="Tools"]')
+    if (button !== null) button.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Clean up')`,
+    WAIT_MS,
+    'the clean up menu item',
+  )
+  await driver.evaluate(`(() => {
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => {
+      return node.innerText.trim() === 'Clean up'
+    })
+    if (item !== undefined) item.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-clean-up-editor]')`,
+    WAIT_MS,
+    'the clean up editor',
+  )
+  assertClean('clean-up', await collect(driver, 'clean-up'))
+}
+
+async function auditMask(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e color audit ${String(Date.now())}`)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await gotoTab(driver, 'Image')
+    await selectLocalImageModel(driver)
+    await setPrompt(driver, 'paint the subject')
+
+    await driver.clickLabel('Mask')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+      WAIT_MS,
+      'a generation tile for the mask primary',
+    )
+    await clickFirstGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      WAIT_MS,
+      'the mask reference card',
+    )
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor',
+    )
+    assertClean('mask', await collect(driver, 'mask'))
+  } finally {
+    await fetch(`${server.baseUrl}/api/images/${record.id}`, {
+      method: 'DELETE',
+      headers: { cookie: `upai_session=${server.token}` },
+    })
+  }
+}
+
+export const widths = [1440]
+
+export const globs = ['src/ui/**', 'src/features/**', 'src/app/globals.css']
+
+export const colorAuditCases = [
+  { name: 'color-audit/tabs', run: auditTabs },
+  { name: 'color-audit/viewer', run: auditViewer },
+  { name: 'color-audit/mask', run: auditMask },
+]
