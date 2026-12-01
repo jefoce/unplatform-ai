@@ -133,8 +133,8 @@ describe('variant sizes', () => {
 
     const button = screen.getByRole('button')
 
-    expect(button.className).toContain('h-12')
-    expect(button.className).toContain('min-w-12')
+    expect(button.className).toContain('h-8')
+    expect(button.className).toContain('min-w-8')
   })
 })
 

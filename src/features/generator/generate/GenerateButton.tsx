@@ -30,6 +30,7 @@ interface ToolGenerateState {
 interface DemoButtonState {
   kind?: 'video' | 'image'
   tool?: ToolGenerateState
+  isLiquid?: boolean
 }
 
 interface GenerateButtonProps {
@@ -59,7 +60,7 @@ const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
 
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
   panel: 'h-12 w-full gap-2 px-4 text-base font-semibold disabled:pointer-events-none',
-  compact: 'h-12 min-w-12 gap-2 rounded-2xl px-4',
+  compact: 'h-8 min-w-8 gap-1.5 rounded-control px-2.5',
 }
 
 const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -156,6 +157,22 @@ function toolLabel(tool: ToolGenerateState | undefined): string | undefined {
   return tool.label
 }
 
+function liquidSurfaceClass(isDisabled: boolean): string {
+  if (isDisabled) {
+    return 'text-disabled opacity-40 cursor-not-allowed'
+  }
+
+  return 'text-on-accent active:scale-[0.97]'
+}
+
+function surfaceOf(isLiquid: boolean, isBlocked: boolean): string {
+  if (isLiquid) {
+    return liquidSurfaceClass(isBlocked)
+  }
+
+  return accentSurfaceClass(isBlocked)
+}
+
 function toolActivityText(tool: ToolGenerateState | undefined): string | undefined {
   if (isNil(tool)) {
     return undefined
@@ -214,6 +231,22 @@ function contentOf(params: ContentParams) {
   })
 }
 
+interface ButtonDisabledParams {
+  isBlocked: boolean
+  isTool: boolean
+  isGenerating: boolean
+}
+
+function buttonDisabled(params: ButtonDisabledParams): boolean {
+  const { isBlocked, isTool, isGenerating } = params
+
+  if (isBlocked) {
+    return true
+  }
+
+  return !isTool && isGenerating
+}
+
 /**
  * Primary generate action with price, validation tooltip and in-flight spinner.
  */
@@ -238,6 +271,8 @@ export function GenerateButton(props: GenerateButtonProps) {
   const isBlocked = isDisabled || !isNil(hint)
   const errorId = useId()
   const hintId = useId()
+  const isLiquid = props.demo?.isLiquid === true
+  const surfaceClass = surfaceOf(isLiquid, isBlocked)
 
   const describedIds: string[] = []
 
@@ -255,7 +290,7 @@ export function GenerateButton(props: GenerateButtonProps) {
         <button
           type="button"
           onClick={props.onGenerate}
-          disabled={isBlocked || (!isTool && isGenerating)}
+          disabled={buttonDisabled({ isBlocked, isTool, isGenerating })}
           data-demo-generate={demo?.kind}
           data-tool-bar-primary={toolBarPrimary}
           aria-busy={busyValue(isWorking)}
@@ -264,7 +299,7 @@ export function GenerateButton(props: GenerateButtonProps) {
             'flex items-center justify-center rounded-xl transition-transform duration-200',
             BUTTON_CLASSES[variant],
             buttonClassOf(isTool, variant),
-            accentSurfaceClass(isBlocked),
+            surfaceClass,
           )}
         >
           {contentOf({ buttonProps: props, variant, isWorking, isDisabled, isPriceVisible, tool })}

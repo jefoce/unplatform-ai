@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
@@ -13,6 +13,7 @@ import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
+import { LiquidGenerate } from './LiquidGenerate'
 import { ToolBarControls } from './ToolBarControls'
 import { ToolBarInput } from './ToolBarInput'
 import { type ToolBarState, useToolBar } from './use-tool-bar'
@@ -60,6 +61,18 @@ function runTool(params: RunToolParams): void {
   tool.run()
 }
 
+function usePickerAnchor(barRef: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const element = barRef.current
+
+    if (isNil(element)) {
+      return
+    }
+
+    return registerPickerAnchor('image-prompt', element)
+  }, [barRef])
+}
+
 /**
  * Prompt bar in tool mode. One input, one run, no prompt.
  */
@@ -69,15 +82,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   const tool = useToolBar()
   const display = useToolInputDisplay(tool.input)
 
-  useEffect(() => {
-    const element = barRef.current
-
-    if (isNil(element)) {
-      return
-    }
-
-    return registerPickerAnchor('image-prompt', element)
-  }, [])
+  usePickerAnchor(barRef)
 
   const isCleanUpReady = toolKind === 'clean_up' && !isNil(display.imageItem)
 
@@ -123,27 +128,30 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
               <ToolBarControls toolKind={toolKind} sourceSize={imageItemSize(display.imageItem)} />
 
-              <GenerateButton
-                variant="compact"
-                demo={{
-                  kind: 'image',
-                  tool: {
-                    label: TOOL_CATALOG[toolKind].verb,
-                    activityText: run.text,
-                    isRunning: run.isRunning,
-                    isFailed: run.isFailed,
-                    cancel: run.cancel,
-                    dismiss: run.dismiss,
-                  },
-                }}
-                onGenerate={handleRun}
-                isGenerating={run.isRunning}
-                isPriceLoading={false}
-                disabled={tool.isDisabled && !isCleanUpReady}
-                error={inputReason(isNil(tool.input))}
-                price={null}
-                isPriceVisible={false}
-              />
+              <LiquidGenerate isEnabled={isCleanUpReady || !tool.isDisabled}>
+                <GenerateButton
+                  variant="compact"
+                  demo={{
+                    kind: 'image',
+                    isLiquid: true,
+                    tool: {
+                      label: TOOL_CATALOG[toolKind].verb,
+                      activityText: run.text,
+                      isRunning: run.isRunning,
+                      isFailed: run.isFailed,
+                      cancel: run.cancel,
+                      dismiss: run.dismiss,
+                    },
+                  }}
+                  onGenerate={handleRun}
+                  isGenerating={run.isRunning}
+                  isPriceLoading={false}
+                  disabled={tool.isDisabled && !isCleanUpReady}
+                  error={inputReason(isNil(tool.input))}
+                  price={null}
+                  isPriceVisible={false}
+                />
+              </LiquidGenerate>
             </div>
           </div>
         </div>

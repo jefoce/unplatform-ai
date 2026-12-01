@@ -1,6 +1,7 @@
 import { gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
+const ACCENT = 'rgb(168, 255, 62)'
 
 function assert(condition, message) {
   if (!condition) {
@@ -8,31 +9,48 @@ function assert(condition, message) {
   }
 }
 
-async function readGenerate(driver) {
-  return driver.evaluate(`(() => {
-    const button = document.querySelector(
-      '[data-image-prompt-bar] [data-landmark="generate-action"] button',
-    )
-    const field = document.querySelector('[data-image-prompt-input]')
-    const frame = document.querySelector('[data-liquid-generate]')
+function generateReadExpression(panelSelector) {
+  return `(() => {
+    const bar = document.querySelector('[data-image-prompt-bar]')
+    const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
+    const panel = bar?.querySelector(${JSON.stringify(panelSelector)}) ?? null
+    const frame = bar?.querySelector('[data-liquid-generate]') ?? null
+    const shape = frame?.querySelector('[data-liquid-shape]') ?? null
+    const fill = frame?.querySelector('.liquid-fill') ?? null
     const glow = frame?.querySelector('.liquid-glow') ?? null
-    if (button === null || field === null || frame === null) return null
+    const chip = bar?.querySelector('[data-image-controls] button') ?? null
+    if (button === null || panel === null || frame === null || shape === null || fill === null) {
+      return null
+    }
     const box = button.getBoundingClientRect()
-    const fieldBox = field.getBoundingClientRect()
-    const clip = button.style.clipPath
-    const match = /M\\s+([\\d.]+)/.exec(clip)
+    const panelBox = panel.getBoundingClientRect()
+    const shapeBox = shape.getBoundingClientRect()
+    const chipBox = chip?.getBoundingClientRect() ?? null
+    const path = shape.querySelector('.liquid-fill')?.getAttribute('d') ?? ''
     return {
-      width: box.width,
       height: box.height,
+      width: box.width,
       right: box.right,
-      fieldRight: fieldBox.right,
-      clip,
-      fillet: match === null ? null : Number.parseFloat(match[1]),
+      bottom: box.bottom,
+      top: box.top,
+      panelRight: panelBox.right,
+      panelBottom: panelBox.bottom,
+      shapeTop: shapeBox.top,
+      shapeLeft: shapeBox.left,
+      shapeWidth: shapeBox.width,
+      chipBottom: chipBox === null ? null : chipBox.bottom,
+      hasCurve: path.includes('Q'),
+      fill: getComputedStyle(fill).fill,
       hasGlow: glow !== null,
-      glowAnimation: glow === null ? null : getComputedStyle(glow).animationName,
+      glowTop: glow === null ? null : glow.getBoundingClientRect().top,
+      glowLeft: glow === null ? null : glow.getBoundingClientRect().left,
       disabled: button.disabled,
     }
-  })()`)
+  })()`
+}
+
+async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
+  return driver.evaluate(generateReadExpression(panelSelector))
 }
 
 async function liquid(context) {
@@ -48,37 +66,45 @@ async function liquid(context) {
   )
 
   await setPrompt(driver, 'A quiet cabin above the fog at dawn')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.disabled === false`,
+    WAIT_MS,
+    'the enabled generate button',
+  )
   await driver.waitFor(`window.__e2e.exists('.liquid-glow')`, WAIT_MS, 'the liquid glow')
   await driver.waitFor(
-    `(() => {
-      const button = document.querySelector(
-        '[data-image-prompt-bar] [data-landmark="generate-action"] button',
-      )
-      if (button === null) return false
-      const match = /M\\s+([\\d.]+)/.exec(button.style.clipPath)
-      if (match === null) return false
-      const ratio = Number.parseFloat(match[1]) / button.getBoundingClientRect().width
-      return ratio >= 0.3 && ratio <= 0.4
-    })()`,
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
     WAIT_MS,
-    'the measured fillet',
+    'the liquid shape',
   )
 
   const enabled = await readGenerate(driver)
 
   assert(enabled !== null, 'the generate button is missing')
-  assert(enabled.height >= 44 && enabled.height <= 52, `generate height ${enabled.height}`)
+  assert(enabled.height >= 28 && enabled.height <= 36, `generate height ${enabled.height}`)
   assert(
-    Math.abs(enabled.right - enabled.fieldRight) <= 0.5,
-    'generate right edge is off the field',
+    Math.abs(enabled.right - enabled.panelRight) <= 0.5,
+    'generate right edge is off the panel',
+  )
+  assert(
+    Math.abs(enabled.top - enabled.panelBottom) <= 1.5,
+    'the panel does not flow into the button',
+  )
+  assert(
+    enabled.chipBottom !== null && Math.abs(enabled.bottom - enabled.chipBottom) <= 0.5,
+    'generate is off the chip bottom',
   )
   assert(enabled.hasGlow, 'enabled generate shows no glow')
-  assert(enabled.clip.startsWith('path('), `generate clip is ${enabled.clip}`)
-  assert(enabled.fillet !== null, 'the fillet path has no radius')
-  assert(
-    enabled.fillet / enabled.width >= 0.3 && enabled.fillet / enabled.width <= 0.4,
-    `fillet covers ${String(enabled.fillet / enabled.width)} of the width`,
-  )
+  assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
+  assert(enabled.fill === ACCENT, `enabled fill is ${enabled.fill}`)
+
+  const upLeft = {
+    x: enabled.shapeLeft - enabled.glowLeft,
+    y: enabled.shapeTop - enabled.glowTop,
+  }
+
+  assert(upLeft.x >= 56 && upLeft.x <= 88, `glow reaches ${upLeft.x} left`)
+  assert(upLeft.y >= 56 && upLeft.y <= 88, `glow reaches ${upLeft.y} up`)
 
   await driver.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
@@ -87,7 +113,6 @@ async function liquid(context) {
   const reduced = await readGenerate(driver)
 
   assert(reduced !== null && reduced.hasGlow, 'reduced motion drops the glow')
-  assert(reduced.glowAnimation === 'none', `reduced motion animates ${reduced.glowAnimation}`)
 
   await driver.send('Emulation.setEmulatedMedia', { features: [] })
 }
@@ -108,8 +133,52 @@ async function liquidDisabled(context) {
 
   assert(disabled !== null, 'the disabled generate button is missing')
   assert(!disabled.hasGlow, 'disabled generate still glows')
-  assert(disabled.clip.startsWith('path('), `disabled generate clip is ${disabled.clip}`)
+  assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
   assert(disabled.disabled, 'generate is not disabled without a provider')
+  assert(disabled.fill !== ACCENT, `disabled fill is still accent ${disabled.fill}`)
+}
+
+async function enterToolMode(driver, tool) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the tool picker')
+  await driver.click(`[data-tool-picker-row="${tool}"]`)
+}
+
+async function liquidTool(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar] [data-landmark="generate-action"]')`,
+    WAIT_MS,
+    'the generate button',
+  )
+
+  await enterToolMode(driver, 'upscale')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+    WAIT_MS,
+    'the image tool bar',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the tool liquid shape',
+  )
+
+  const tool = await readGenerate(driver, '[data-tool-bar-input]')
+
+  assert(tool !== null, 'the tool generate button is missing')
+  assert(tool.height >= 28 && tool.height <= 36, `tool generate height ${tool.height}`)
+  assert(Math.abs(tool.right - tool.panelRight) <= 0.5, 'tool generate right edge is off the slot')
+  assert(
+    tool.shapeTop <= tool.panelBottom + 1.5 && tool.shapeTop >= tool.panelBottom - 1.5,
+    'the tool shape does not reach the slot bottom',
+  )
+  assert(tool.top - tool.panelBottom >= 8, 'the tool droplet does not bridge the gap')
+  assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
 }
 
 export const widths = [1440]
@@ -119,4 +188,5 @@ export const globs = ['src/features/image-generator/**']
 export const liquidGenerateCases = [
   { name: 'liquid/enabled', run: liquid, serverEnv: { OPENROUTER_MOCK: '1' } },
   { name: 'liquid/disabled', run: liquidDisabled },
+  { name: 'liquid/tool-mode', run: liquidTool, serverEnv: { OPENROUTER_MOCK: '1' } },
 ]

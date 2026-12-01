@@ -80,7 +80,11 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
-      <div data-image-prompt-input className="relative px-3" data-landmark="prompt-input">
+      <div
+        data-image-prompt-input
+        className="relative concentric glass-control px-3 py-1 [--inset:1rem]"
+        data-landmark="prompt-input"
+      >
         <PromptField
           value={prompt}
           onChange={setPrompt}
