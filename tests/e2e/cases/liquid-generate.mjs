@@ -217,14 +217,14 @@ async function liquid(context) {
   const enabled = await readGenerate(driver)
 
   assert(enabled !== null, 'the generate button is missing')
-  assert(enabled.height >= 28 && enabled.height <= 36, `generate height ${enabled.height}`)
+  assert(enabled.height >= 49 && enabled.height <= 51, `generate height ${enabled.height}`)
   assert(
     Math.abs(enabled.right - enabled.panelRight) <= 0.5,
     'generate right edge is off the panel',
   )
   assert(
-    enabled.top - enabled.panelBottom >= 8,
-    `the chips row lost its margin, gap ${enabled.top - enabled.panelBottom}`,
+    enabled.panelBottom - enabled.top >= 6,
+    `the generate button does not rise into the field, overlap ${enabled.panelBottom - enabled.top}`,
   )
   assert(
     Math.abs(enabled.shapeTop - enabled.panelTop) <= 1.5,
@@ -239,8 +239,10 @@ async function liquid(context) {
     `the shape does not reach the button bottom, ${enabled.shapeBottom} vs ${enabled.bottom}`,
   )
   assert(
-    enabled.chipBottom !== null && Math.abs(enabled.bottom - enabled.chipBottom) <= 0.5,
-    'generate is off the chip bottom',
+    enabled.chipBottom !== null &&
+      enabled.bottom <= enabled.chipBottom + 0.5 &&
+      enabled.chipBottom - enabled.bottom <= 8,
+    `generate is off the chip bottom, ${String(enabled.bottom)} vs ${String(enabled.chipBottom)}`,
   )
   assert(
     enabled.chipHeight !== null && enabled.shapeHeight - enabled.chipHeight >= 8,
@@ -388,7 +390,7 @@ async function liquidTool(context) {
   const tool = await readGenerate(driver, '[data-tool-bar-input]')
 
   assert(tool !== null, 'the tool generate button is missing')
-  assert(tool.height >= 28 && tool.height <= 36, `tool generate height ${tool.height}`)
+  assert(tool.height >= 49 && tool.height <= 51, `tool generate height ${tool.height}`)
   assert(Math.abs(tool.right - tool.panelRight) <= 0.5, 'tool generate right edge is off the slot')
   assert(
     Math.abs(tool.shapeTop - tool.panelTop) <= 1.5,
@@ -402,7 +404,10 @@ async function liquidTool(context) {
     Math.abs(tool.shapeBottom - tool.bottom) <= 1,
     `the tool shape does not reach the button bottom, ${tool.shapeBottom} vs ${tool.bottom}`,
   )
-  assert(tool.top - tool.panelBottom >= 8, 'the tool shape does not bridge the gap')
+  assert(
+    tool.panelBottom - tool.top >= 4,
+    `the tool button does not rise into the slot, overlap ${tool.panelBottom - tool.top}`,
+  )
   assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
 
   await flattenBackdrop(driver)

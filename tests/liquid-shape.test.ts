@@ -19,7 +19,7 @@ describe('liquid shape corners', () => {
     expect(corners[0]).toBe(16)
   })
 
-  it('keeps the corner radius inside the button height', () => {
+  it('keeps the corner radius inside the measured box', () => {
     const paths = shapePaths({
       width: 600,
       panelHeight: 120,
@@ -29,6 +29,6 @@ describe('liquid shape corners', () => {
       fillet: 20,
     })
 
-    expect(Object.values(paths.radii)).toEqual([24, 24, 24, 24])
+    expect(Object.values(paths.radii)).toEqual([40, 40, 40, 40])
   })
 })

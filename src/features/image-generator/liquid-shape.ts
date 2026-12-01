@@ -1,7 +1,3 @@
-export const FILLET_MIN = 16
-export const FILLET_MAX = 26
-export const TOP_RADIUS_MAX = 24
-
 const HALF = 2
 
 export function half(value: number): number {
@@ -41,7 +37,6 @@ interface ShapeRadii {
 export interface ShapePaths {
   fill: string
   surfaceEnd: number
-  accentStart: number
   radii: ShapeRadii
 }
 
@@ -53,13 +48,7 @@ export function shapePaths(params: ShapeParams): ShapePaths {
   const { width, panelHeight, buttonLeft, buttonBottom, fillet } = params
   const radius = half(Math.max(0, params.radius))
 
-  const outer = Math.min(
-    TOP_RADIUS_MAX,
-    radius,
-    width / HALF,
-    panelHeight / HALF,
-    buttonBottom / HALF,
-  )
+  const outer = Math.min(radius, width / HALF, panelHeight / HALF, buttonBottom / HALF)
 
   const radii: ShapeRadii = {
     topLeft: outer,
@@ -86,7 +75,6 @@ export function shapePaths(params: ShapeParams): ShapePaths {
   ].join(' ')
 
   const surfaceEnd = clamp01(panelHeight / buttonBottom)
-  const accentStart = clamp01((panelHeight + 1) / buttonBottom)
 
-  return { fill, surfaceEnd, accentStart, radii }
+  return { fill, surfaceEnd, radii }
 }

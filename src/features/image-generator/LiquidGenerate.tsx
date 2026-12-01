@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { FILLET_MAX, FILLET_MIN, half, radiusOf, shapePaths, TOP_RADIUS_MAX } from './liquid-shape'
+import { half, radiusOf, shapePaths } from './liquid-shape'
 
 interface LiquidGenerateProps {
   isEnabled: boolean
@@ -19,7 +19,6 @@ interface LiquidGeometry {
   width: number
   panelHeight: number
   buttonLeft: number
-  buttonTop: number
   buttonBottom: number
   radius: number
   fillet: number
@@ -57,10 +56,13 @@ function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeomet
   const buttonLeft = half(buttonBox.left - panelBox.left)
   const buttonWidth = Math.max(0, half(buttonBox.width))
   const buttonHeight = Math.max(0, half(buttonBox.height))
+  const neck = Math.max(0, buttonBottom - panelHeight)
 
   const radius = Math.min(
-    TOP_RADIUS_MAX,
-    radiusOf(getComputedStyle(panel).borderTopLeftRadius),
+    Math.min(
+      radiusOf(getComputedStyle(panel).borderTopLeftRadius),
+      radiusOf(getComputedStyle(button).borderTopLeftRadius),
+    ),
     width / 2,
     panelHeight / 2,
     buttonWidth / 2,
@@ -72,13 +74,10 @@ function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeomet
     top: half(panelBox.top - frameBox.top),
     width,
     panelHeight,
-    buttonLeft: half(buttonBox.left - panelBox.left),
-    buttonTop: half(buttonBox.top - panelBox.top),
+    buttonLeft,
     buttonBottom,
     radius: half(radius),
-    fillet: half(
-      Math.max(FILLET_MIN, Math.min(FILLET_MAX, buttonLeft / 2, buttonBottom - panelHeight)),
-    ),
+    fillet: half(Math.min(buttonLeft / 2, neck / 2)),
     isDisabled: button.matches(':disabled'),
   }
 }
