@@ -189,7 +189,7 @@ async function detailsLayoutCase(context) {
       )
     }
 
-    if (listView.promptBoxHeight > 161) {
+    if (listView.promptBoxHeight > 129) {
       throw new Error(`the list row prompt box is ${String(listView.promptBoxHeight)}px tall`)
     }
 
@@ -224,7 +224,7 @@ async function detailsLayoutCase(context) {
 
     assertLayout('viewer', viewerView)
 
-    if (viewerView.promptBoxHeight > 161) {
+    if (viewerView.promptBoxHeight > 129) {
       throw new Error(`the viewer prompt box is ${String(viewerView.promptBoxHeight)}px tall`)
     }
 
