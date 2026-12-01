@@ -9,11 +9,13 @@ import {
   setView,
   tileClick,
 } from '../lib/dom.mjs'
+import { innerRadius } from '../lib/radius.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const TOLERANCE = 0.5
 const SHELL_PADDING = 4
+const CONTROL_RADIUS = 12
 const CONTROL_SELECTOR =
   'button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], input[type="range"]'
 
@@ -577,6 +579,28 @@ async function imageToolBar(context) {
   if (normalBody.paddingBottom !== toolBody.paddingBottom) {
     throw new Error(
       `Image prompt bottom padding differs: ${normalBody.paddingBottom} vs ${toolBody.paddingBottom}`,
+    )
+  }
+
+  const toolSurface = await driver.evaluate(
+    readBox(
+      `document.querySelector('[data-image-prompt-bar] [data-landmark="prompt-bar-surface"]')`,
+    ),
+  )
+
+  if (toolSurface === null) {
+    throw new Error('Missing image prompt surface')
+  }
+
+  const expectedBodyRadius = innerRadius(
+    Number.parseFloat(toolSurface.radius),
+    SHELL_PADDING,
+    CONTROL_RADIUS,
+  )
+
+  if (Number.parseFloat(toolBody.radius) !== expectedBodyRadius) {
+    throw new Error(
+      `Image tool body radius is ${toolBody.radius}, expected ${String(expectedBodyRadius)}px`,
     )
   }
 
