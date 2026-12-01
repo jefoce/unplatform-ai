@@ -18,6 +18,7 @@ import {
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
+import { renameOrKeepExisting } from './atomic-file'
 import { listJsonFileNames, writeJsonAtomic } from './json-file'
 
 interface DownloadsRepairResult {
@@ -95,7 +96,7 @@ async function repointUploadSymlink(params: RepointUploadParams): Promise<void> 
 
   try {
     await fs.symlink(target, temp, 'file')
-    await fs.rename(temp, media)
+    await renameOrKeepExisting(temp, media)
   } catch (error) {
     await fs.unlink(temp).catch(() => {})
     console.warn(`[unplatform-ai] could not repoint upload symlink ${id}`, error)

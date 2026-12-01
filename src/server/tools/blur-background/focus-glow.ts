@@ -1,3 +1,5 @@
+import 'server-only'
+
 const MAX_ALPHA = 160
 const BLUR_RADIUS = 2
 const BLUR_SPAN = BLUR_RADIUS * 2 + 1
