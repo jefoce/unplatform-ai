@@ -26,7 +26,7 @@ interface ToolBarInputProps {
   onClear: () => void
 }
 
-const SLOT_CLASSES = 'flex h-36 w-full items-center gap-3 rounded-2xl p-4 glass-control'
+const SLOT_CLASSES = 'flex h-22 w-full items-center gap-3 rounded-2xl p-2 glass-control'
 
 const SLOT_EMPTY_CLASSES =
   'flex h-22 w-full flex-col items-center justify-center gap-1 rounded-2xl p-2.5 text-sm text-fg-2 glass-control hover:bg-hover-strong'
@@ -58,7 +58,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
     const title = display.title ?? input.title
 
     let thumb: ReactNode = (
-      <span className="flex size-20 shrink-0 items-center justify-center rounded-xl glass-control text-fg-2">
+      <span className="flex size-16 shrink-0 items-center justify-center rounded-xl glass-control text-fg-2">
         <InputIcon size={28} aria-hidden />
       </span>
     )
@@ -69,7 +69,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
         <img
           src={display.thumbSrc}
           alt=""
-          className="size-20 shrink-0 rounded-xl object-cover"
+          className="size-16 shrink-0 rounded-xl object-cover"
           data-tool-bar-input-thumb
         />
       )
@@ -77,7 +77,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
 
     return (
       <div data-tool-bar-input className={SLOT_CLASSES}>
-        <span className="relative size-20 shrink-0">
+        <span className="relative size-16 shrink-0">
           {thumb}
           <ToolInputVersionBadge input={input} display={display} onVersion={handleVersion} />
         </span>
