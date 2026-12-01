@@ -58,11 +58,7 @@ interface DownloadJobCancel {
 }
 
 export type JobCancel =
-  | VideoJobCancel
-  | ImageJobCancel
-  | ToolJobCancel
-  | ToolJobDismiss
-  | DownloadJobCancel
+  VideoJobCancel | ImageJobCancel | ToolJobCancel | ToolJobDismiss | DownloadJobCancel
 
 export interface ToolJobRetry {
   kind: 'tool'
