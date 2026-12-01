@@ -287,8 +287,8 @@ async function liquid(context) {
     `the bottom blend mask is ${String(enabled.blendMask)}`,
   )
   assert(
-    enabled.blendAnimation === 'accent-ring-spin' && enabled.blendDuration === '6s',
-    `the bottom blend runs ${String(enabled.blendAnimation)} for ${String(enabled.blendDuration)}`,
+    enabled.blendAnimation === 'none',
+    `the bottom blend runs ${String(enabled.blendAnimation)}`,
   )
 
   await driver.send('Emulation.setEmulatedMedia', {
