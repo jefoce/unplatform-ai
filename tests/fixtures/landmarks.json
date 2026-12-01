@@ -129,7 +129,7 @@
   },
   {
     "name": "filter-trigger",
-    "x": 1152,
+    "x": 1108,
     "y": 14,
     "width": 96,
     "height": 36,
@@ -137,7 +137,7 @@
   },
   {
     "name": "filter-trigger",
-    "x": 1312,
+    "x": 1268,
     "y": 14,
     "width": 96,
     "height": 36,
@@ -145,7 +145,7 @@
   },
   {
     "name": "filter-trigger",
-    "x": 1600,
+    "x": 1556,
     "y": 14,
     "width": 96,
     "height": 36,
@@ -153,7 +153,7 @@
   },
   {
     "name": "filter-trigger",
-    "x": 2112,
+    "x": 2068,
     "y": 14,
     "width": 96,
     "height": 36,

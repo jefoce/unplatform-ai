@@ -333,11 +333,12 @@ async function toastAnchor(context) {
     const filter = ${FILTER_BUTTON}
     const toast = document.querySelector('[data-sonner-toaster] [data-sonner-toast]')
     if (filter === null || toast === null) return null
-    const filterRect = filter.getBoundingClientRect()
+    const cluster = filter.closest('div.h-14')?.querySelector('[data-history-controls]')
+    const anchor = (cluster ?? filter).getBoundingClientRect()
     const toastRect = toast.getBoundingClientRect()
     const rootValue = getComputedStyle(document.documentElement).getPropertyValue('--toast-right').trim()
     return {
-      filterRight: filterRect.right,
+      toolbarRight: anchor.right,
       toastRight: toastRect.right,
       rootValue,
       innerWidth: window.innerWidth,
@@ -348,8 +349,8 @@ async function toastAnchor(context) {
     throw new Error('The filter button or the toast is missing')
   }
 
-  const expected = reading.innerWidth - reading.filterRight
-  const delta = Math.abs(reading.toastRight - reading.filterRight)
+  const expected = reading.innerWidth - reading.toolbarRight
+  const delta = Math.abs(reading.toastRight - reading.toolbarRight)
 
   console.log(`# toast-anchor ${JSON.stringify({ ...reading, expected, delta })}`)
   await driver.captureScreenshot(`b6-toast-${String(width)}`)
@@ -360,7 +361,7 @@ async function toastAnchor(context) {
 
   if (delta > 1) {
     throw new Error(
-      `The toast right edge is ${String(reading.toastRight)}px, the filter right edge is ${String(reading.filterRight)}px`,
+      `The toast right edge is ${String(reading.toastRight)}px, the toolbar right edge is ${String(reading.toolbarRight)}px`,
     )
   }
 }
