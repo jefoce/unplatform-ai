@@ -276,6 +276,7 @@ async function auditMask(context) {
 
 const LUMINANCE_LEVEL = 4
 const CHIP_LEVELS = 3
+const MENU_CONTRAST_LEVELS = 6
 
 function paintedLuminanceExpression(selector) {
   return `(() => {
@@ -350,12 +351,16 @@ async function auditRelations(context) {
   }
 
   const icon = await driver.evaluate(
-    paintedLuminanceExpression('[data-radix-popper-content-wrapper] span[class*="bg-surface-2"]'),
+    paintedLuminanceExpression('[data-radix-popper-content-wrapper] [data-model-icon]'),
   )
 
-  if (icon !== null && icon <= popover) {
+  if (icon === null) {
+    throw new Error('the model icon tile is missing')
+  }
+
+  if (icon < popover + MENU_CONTRAST_LEVELS) {
     throw new Error(
-      `model icon tile ${String(icon)} is not lighter than the menu ${String(popover)}`,
+      `model icon tile ${String(icon)} is under ${String(popover + MENU_CONTRAST_LEVELS)} over the menu ${String(popover)}`,
     )
   }
 
@@ -364,6 +369,30 @@ async function auditRelations(context) {
 
   await gotoTab(driver, 'Video')
   await driver.waitFor(`window.__e2e.exists('[data-prompt-card]')`, WAIT_MS, 'the prompt card')
+
+  await driver.click('[data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-radix-popper-content-wrapper]')`,
+    WAIT_MS,
+    'the video model picker',
+  )
+
+  const badge = await driver.evaluate(
+    paintedLuminanceExpression('[data-radix-popper-content-wrapper] [data-model-badge]'),
+  )
+
+  if (badge === null) {
+    throw new Error('the model badge is missing')
+  }
+
+  if (badge < popover + MENU_CONTRAST_LEVELS) {
+    throw new Error(
+      `model badge ${String(badge)} is under ${String(popover + MENU_CONTRAST_LEVELS)} over the menu ${String(popover)}`,
+    )
+  }
+
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
+  await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
 
   const card = await driver.evaluate(paintedLuminanceExpression('[data-prompt-card]'))
   const audio = await driver.evaluate(

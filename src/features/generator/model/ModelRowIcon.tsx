@@ -10,5 +10,9 @@ interface ModelRowIconProps {
  * Icon tile at the left of a model picker row.
  */
 export function ModelRowIcon(props: ModelRowIconProps) {
-  return <span className={MODEL_ICON_CLASSES}>{props.children}</span>
+  return (
+    <span className={MODEL_ICON_CLASSES} data-model-icon>
+      {props.children}
+    </span>
+  )
 }
