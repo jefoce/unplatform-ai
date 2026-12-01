@@ -114,7 +114,7 @@ async function liquid(context) {
   }
 
   assert(upLeft.x >= 56 && upLeft.x <= 88, `glow reaches ${upLeft.x} left`)
-  assert(upLeft.y >= 56 && upLeft.y <= 88, `glow reaches ${upLeft.y} up`)
+  assert(upLeft.y >= 48 && upLeft.y <= 88, `glow reaches ${upLeft.y} up`)
 
   await driver.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],

@@ -90,6 +90,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/glass-pass3.mjs',
   'tests/e2e/cases/glass-pass4-shots.mjs',
   'tests/e2e/cases/glass-pass5-shots.mjs',
+  'tests/e2e/cases/glass-pass6-shots.mjs',
   'tests/e2e/cases/liquid-generate.mjs',
   'tests/e2e/cases/color-audit.mjs',
   'tests/e2e/cases/skeleton.mjs',
