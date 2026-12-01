@@ -26,6 +26,7 @@ function cancelModel(): BuiltinModel {
     tier: 'fast',
     archiveUrl: 'https://github.com/test/models/releases/download/models-v1/cancel.tar.zst',
     archiveBytes: ARCHIVE.byteLength,
+    extractedBytes: ARCHIVE.byteLength,
     archiveSha256: '0'.repeat(64),
     license: 'MIT',
     minFreeMemoryMb: 1,

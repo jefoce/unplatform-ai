@@ -63,6 +63,7 @@ export const BuiltinModelSchema = z
     tier: z.enum(MODEL_TIERS).optional() satisfies z.ZodType<ModelTier | undefined>,
     archiveUrl: z.url(),
     archiveBytes: z.number().int().positive(),
+    extractedBytes: z.number().int().positive(),
     archiveSha256: z.string().regex(SHA256_PATTERN),
     license: z.string().min(1),
     minFreeMemoryMb: z.number().int().positive(),

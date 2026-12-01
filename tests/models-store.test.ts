@@ -22,6 +22,7 @@ function makeModel(id: string): BuiltinModel {
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/fixture.tar.zst',
     archiveBytes: 4,
+    extractedBytes: 4,
     archiveSha256: ARCHIVE_SHA,
     license: 'MIT',
     minFreeMemoryMb: 1,

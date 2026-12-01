@@ -9,9 +9,8 @@ import { ModelError } from './errors'
 const BLOCK = 512
 const NAME_LENGTH = 100
 const PREFIX_LENGTH = 155
-const MAX_EXTRACTED_SCALE = 2
-// Covers tar headers, padding and the end marker for a small archive.
-const TAR_OVERHEAD_BYTES = 1024 * 1024
+// Covers tar headers, padding and the end marker for the model archives.
+const EXTRACTED_MARGIN_BYTES = 64 * 1024
 
 export interface ArchiveEntry {
   name: string
@@ -64,36 +63,39 @@ export function parseTar(buffer: Buffer): ArchiveEntry[] {
 interface ExtractArchiveParams {
   archivePath: string
   destDir: string
-  archiveBytes: number
+  extractedBytes: number
 }
 
 /**
  * Decompresses and extracts a `.tar.zst` into an empty directory.
- * The total file bytes stay below twice the compressed archive size.
+ * The file bytes stay within the declared extracted size plus a small margin.
  */
 export async function extractArchive(params: ExtractArchiveParams): Promise<string[]> {
-  const { archivePath, destDir, archiveBytes } = params
+  const { archivePath, destDir, extractedBytes } = params
   const compressed = await fs.readFile(archivePath)
+  const maxExtracted = extractedBytes + EXTRACTED_MARGIN_BYTES
 
   let tar: Buffer
 
   try {
-    tar = zstdDecompressSync(compressed, {
-      maxOutputLength: archiveBytes * MAX_EXTRACTED_SCALE + TAR_OVERHEAD_BYTES,
-    })
-  } catch {
+    tar = zstdDecompressSync(compressed, { maxOutputLength: maxExtracted })
+  } catch (error) {
+    console.error(
+      `[unplatform-ai] archive decompress failed for ${path.basename(archivePath)}`,
+      error,
+    )
+
     throw new ModelError('file', 'Archive could not be decompressed')
   }
 
   const entries = parseTar(tar)
-  const maxExtracted = archiveBytes * MAX_EXTRACTED_SCALE
   let extracted = 0
 
   for (const entry of entries) {
     extracted += entry.body.byteLength
 
     if (extracted > maxExtracted) {
-      throw new ModelError('file', 'Archive expands beyond twice its download size')
+      throw new ModelError('file', 'Archive expands beyond its declared size')
     }
   }
 
