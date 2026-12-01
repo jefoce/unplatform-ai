@@ -2,7 +2,7 @@
 
 @theme {
   --color-page: #0f1113; /* app background */
-  --color-page-2: #141719; /* page-primary: left panel */
+  --color-page-2: #161616; /* page-primary: left panel, neutral */
   --color-surface: #1e1e1e; /* surface-primary: form surfaces, neutral */
   --color-surface-2: #262626; /* secondary surface, neutral */
   --color-subtle: #262626; /* legacy secondary surface alias, neutral */

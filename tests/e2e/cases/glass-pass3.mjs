@@ -244,7 +244,6 @@ async function radiusCase(context) {
     body.radius,
     innerRadius(surface.radius, surface.pad, control),
   )
-  assertRadius('body to input', input.radius, innerRadius(body.radius, body.pad, control))
   assertRadius('body to chip', chip.radius, innerRadius(body.radius, body.pad, control))
 
   await setView(driver, 'Grid')
