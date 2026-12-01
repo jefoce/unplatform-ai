@@ -881,6 +881,60 @@ async function hoverIcons(context) {
   }
 }
 
+async function countStepper(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-demo-image-count]')`,
+    20_000,
+    'the image count stepper',
+  )
+
+  const reading = await driver.evaluate(`(() => {
+    const chip = document.querySelector('[data-demo-image-count]')
+    if (chip === null) return null
+    const buttons = [...chip.querySelectorAll('button')]
+    if (buttons.length < 2) return null
+    const box = chip.getBoundingClientRect()
+    const first = buttons[0].getBoundingClientRect()
+    const last = buttons[buttons.length - 1].getBoundingClientRect()
+    return {
+      box: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height },
+      first: { top: first.top, bottom: first.bottom, left: first.left, height: first.height, width: first.width },
+      last: { top: last.top, bottom: last.bottom, right: last.right, height: last.height, width: last.width },
+    }
+  })()`)
+
+  if (reading === null) {
+    throw new Error('The count stepper is missing')
+  }
+
+  const round = (value) => {
+    return Math.round(value * 100) / 100
+  }
+  const gapTop = round(reading.first.top - reading.box.top)
+  const gapBottom = round(reading.box.bottom - reading.first.bottom)
+  const gapLeft = round(reading.first.left - reading.box.left)
+  const gapRight = round(reading.box.right - reading.last.right)
+  const result = { gapTop, gapBottom, gapLeft, gapRight, first: reading.first, last: reading.last }
+
+  console.log(`# count-stepper ${JSON.stringify(result)}`)
+
+  if (gapTop !== 2 || gapBottom !== 2 || gapLeft !== 2 || gapRight !== 2) {
+    throw new Error(`The stepper fill is not inset by 2 px: ${JSON.stringify(result)}`)
+  }
+
+  if (reading.first.width !== reading.first.height || reading.last.width !== reading.last.height) {
+    throw new Error('The stepper buttons are not square')
+  }
+
+  if (reading.box.height - reading.first.height !== 4) {
+    throw new Error('The stepper buttons do not fill the inner height')
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -943,6 +997,10 @@ export const controlHeightCases = [
   {
     name: 'control-heights/mask',
     run: maskSurfaces,
+  },
+  {
+    name: 'control-heights/count-stepper',
+    run: countStepper,
   },
   {
     name: 'control-heights/clean-up',
