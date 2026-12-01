@@ -88,10 +88,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
       data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
-      className={cn(
-        MODEL_ROW_CLASSES,
-        modelRowStateClasses(isSelected, isBlocked),
-      )}
+      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
       <ModelRowIcon>
         <Icon size={18} />

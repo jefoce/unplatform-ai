@@ -41,10 +41,7 @@ export function ModelToolRow(props: ModelToolRowProps) {
       data-tool-picker-row={model.toolKind}
       onClick={handleSelect}
       aria-pressed={isSelected}
-      className={cn(
-        MODEL_ROW_CLASSES,
-        modelRowStateClasses(isSelected, false),
-      )}
+      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, false))}
     >
       <ModelRowIcon>{Icon}</ModelRowIcon>
       <span className="min-w-0 flex-1">

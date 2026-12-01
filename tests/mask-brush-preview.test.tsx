@@ -89,6 +89,10 @@ describe('mask live eraser', () => {
     session?.dab({ x: 40, y: 50 })
     session?.extend({ x: 60, y: 50 })
 
-    expect(calls.some((call) => {return call.operation === 'destination-out'})).toBe(true)
+    expect(
+      calls.some((call) => {
+        return call.operation === 'destination-out'
+      }),
+    ).toBe(true)
   })
 })

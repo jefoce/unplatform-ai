@@ -67,10 +67,7 @@ export function ModelGenericRow(props: ModelRowProps) {
       onClick={handleSelect}
       disabled={isBlocked}
       aria-pressed={isSelected}
-      className={cn(
-        MODEL_ROW_CLASSES,
-        modelRowStateClasses(isSelected, isBlocked),
-      )}
+      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
       <ModelRowIcon>
         <Icon size={18} />
