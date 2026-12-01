@@ -119,16 +119,30 @@ function videoBody(params: VideoBodyParams) {
 
   return (
     <>
-      <DetailsPrompt plain={plain} counts={counts} slots={slots} snapshot={record.inputsSnapshot} />
-      <InputThumbs items={thumbItems(record)} />
-      <DetailsSettings record={record} />
+      <div className="flex shrink-0 flex-col gap-3">
+        <DetailsPrompt
+          plain={plain}
+          counts={counts}
+          slots={slots}
+          snapshot={record.inputsSnapshot}
+        />
+        <InputThumbs items={thumbItems(record)} />
+        <DetailsSettings record={record} />
+      </div>
       <VersionList
         recordId={record.id}
         recordKind="video"
         hasEdits={!isNil(record.edits)}
         maxHeight={stripMaxHeight}
       />
-      <DetailsActions record={record} isActive={isActive} now={now} onDeleted={params.onDeleted} />
+      <div className="shrink-0">
+        <DetailsActions
+          record={record}
+          isActive={isActive}
+          now={now}
+          onDeleted={params.onDeleted}
+        />
+      </div>
     </>
   )
 }
@@ -196,20 +210,24 @@ function imageBody(params: ImageBodyParams) {
 
   return (
     <>
-      <DetailsPrompt
-        plain={plain}
-        counts={counts}
-        slots={slots}
-        snapshot={item.source.inputsSnapshot ?? {}}
-      />
-      <InputThumbs items={imageReferenceThumbItems(item.source)} />
-      {imageSettings(item)}
+      <div className="flex shrink-0 flex-col gap-3">
+        <DetailsPrompt
+          plain={plain}
+          counts={counts}
+          slots={slots}
+          snapshot={item.source.inputsSnapshot ?? {}}
+        />
+        <InputThumbs items={imageReferenceThumbItems(item.source)} />
+        {imageSettings(item)}
+      </div>
       <VersionList
         recordId={item.recordId}
         recordKind="image"
         hasEdits={!isNil(item.source.edits)}
       />
-      <ImageActions item={item} onDeleted={params.onDeleted} />
+      <div className="shrink-0">
+        <ImageActions item={item} onDeleted={params.onDeleted} />
+      </div>
     </>
   )
 }
@@ -250,7 +268,12 @@ export function DetailsPanel(props: DetailsPanelProps) {
 
   return (
     <div className="relative flex h-full min-h-0 flex-col gap-3 overflow-hidden rounded-control border border-line bg-page-2 p-3 pb-4">
-      <div className={cn('flex items-center justify-between gap-2', hasTopRightInset && 'pr-10')}>
+      <div
+        className={cn(
+          'flex shrink-0 items-center justify-between gap-2',
+          hasTopRightInset && 'pr-10',
+        )}
+      >
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
           {!isNil(header.badge) && <EndpointBadge badge={header.badge} />}
           {header.title}

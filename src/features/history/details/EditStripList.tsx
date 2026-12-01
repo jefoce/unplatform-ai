@@ -48,8 +48,8 @@ export function EditStripList(props: EditStripListProps) {
   }
 
   return (
-    <div className="relative">
-      <ul className="flex flex-col gap-0.5 overflow-y-auto" style={style}>
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto" style={style}>
         {rows.map((row) => {
           return (
             <EditStripRow

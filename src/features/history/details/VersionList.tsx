@@ -103,8 +103,11 @@ export function VersionList(props: VersionListProps) {
   const currentId = viewedVersion?.id ?? stack.coverId
 
   return (
-    <div className="mt-3 border-t border-divider pt-2" data-edit-strip="">
-      <div className="flex items-center justify-between px-2 pb-1">
+    <div
+      className="mt-3 flex min-h-0 flex-1 flex-col border-t border-divider pt-2"
+      data-edit-strip=""
+    >
+      <div className="flex shrink-0 items-center justify-between px-2 pb-1">
         <p className="text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
         {hasHidden && (
           <Button
