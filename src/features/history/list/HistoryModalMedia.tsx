@@ -8,12 +8,19 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
-import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import {
+  useHistoryVersionStore,
+  viewedVersionIdOf,
+  viewedVersionOf,
+} from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
+import { activeToolRunsFor, useToolRunTick } from '@/features/tools/tool-run-status'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
+import { toolRunStatusView } from '../status/status-view'
+import { StatusOverlay } from '../status/StatusOverlay'
 import { FocusBandOverlay } from './FocusBandOverlay'
 import { HistoryModalContent } from './HistoryModalContent'
 import { HistoryModalVersion } from './HistoryModalVersion'
@@ -58,6 +65,14 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
 
   const hovered = useHistoryVersionStore((state) => {
     return state.hovered
+  })
+
+  useToolRunTick()
+
+  const viewedId = viewedVersionIdOf(item.recordId, viewed)
+
+  const selectedRun = activeToolRunsFor(item.recordId).find((run) => {
+    return run.id === viewedId
   })
 
   let hoverTarget: EditVersion | null = null
@@ -111,6 +126,13 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
         />
       )}
       <FocusBandOverlay recordId={item.recordId} />
+      {!isNil(selectedRun) && (
+        <StatusOverlay
+          view={toolRunStatusView(selectedRun)}
+          fill
+          className="absolute inset-0 z-10 rounded-[inherit]"
+        />
+      )}
       {!isNil(compare.mode) && !isNil(compare.selection) && (
         <CompareOverlay
           recordId={item.recordId}

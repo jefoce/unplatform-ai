@@ -1,10 +1,12 @@
 'use client'
 
+import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import { EditStripRunRow } from './EditStripRunRow'
 
 interface EditStripPendingProps {
+  recordId: string
   runs: ToolRunView[]
   onCancel: (id: string) => void
 }
@@ -13,7 +15,17 @@ interface EditStripPendingProps {
  * Versions panel for a first edit, before any edit stack exists.
  */
 export function EditStripPending(props: EditStripPendingProps) {
-  const { runs } = props
+  const { recordId, runs } = props
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
+  const viewedId = viewedVersionIdOf(recordId, viewed)
+
+  const handleOpenRun = (runId: string) => {
+    useHistoryVersionStore.getState().openVersion({ recordId, versionId: runId })
+  }
 
   return (
     <div className="mt-3 border-t border-divider pt-2" data-edit-strip="">
@@ -23,7 +35,16 @@ export function EditStripPending(props: EditStripPendingProps) {
 
       <ul className="flex flex-col gap-0.5">
         {runs.map((run) => {
-          return <EditStripRunRow key={run.id} run={run} fromNumber={1} onCancel={props.onCancel} />
+          return (
+            <EditStripRunRow
+              key={run.id}
+              run={run}
+              fromNumber={1}
+              isCurrent={run.id === viewedId}
+              onOpen={handleOpenRun}
+              onCancel={props.onCancel}
+            />
+          )
         })}
       </ul>
     </div>

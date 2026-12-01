@@ -4,9 +4,20 @@ import { isNil } from 'lodash-es'
 
 import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
-import type { EditVersion } from '@/core/schemas/edit-stack'
-import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
-import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import {
+  type CurrentIds,
+  useHistoryVersionStore,
+  type ViewedVersion,
+  viewedVersionIdOf,
+  viewedVersionOf,
+} from '@/features/shared/history-version-store'
+import {
+  activeToolRunsFor,
+  cancelToolRun,
+  type ToolRunView,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
@@ -22,6 +33,32 @@ interface VersionListProps {
   recordKind: RecordKind
   hasEdits: boolean
   isCompact?: boolean
+}
+
+interface CurrentIdsParams {
+  stack: EditStack
+  runs: ToolRunView[]
+  viewed: ViewedVersion | null
+}
+
+/**
+ * The version row to highlight, or the run row while its run is selected.
+ */
+function currentIdsOf(params: CurrentIdsParams): CurrentIds {
+  const { stack, runs, viewed } = params
+  const viewedId = viewedVersionIdOf(stack.recordId, viewed)
+
+  const activeRun = runs.find((run) => {
+    return run.id === viewedId
+  })
+
+  if (!isNil(activeRun)) {
+    return { currentVersionId: null, currentRunId: activeRun.id }
+  }
+
+  const version = viewedVersionOf(stack, viewed)
+
+  return { currentVersionId: version?.id ?? stack.coverId, currentRunId: null }
 }
 
 function stripClass(isCompact: boolean): string {
@@ -79,7 +116,7 @@ export function VersionList(props: VersionListProps) {
       return null
     }
 
-    return <EditStripPending runs={runs} onCancel={cancelToolRun} />
+    return <EditStripPending recordId={recordId} runs={runs} onCancel={cancelToolRun} />
   }
 
   if (stack.versions.length < 2 && runs.length === 0) {
@@ -104,8 +141,7 @@ export function VersionList(props: VersionListProps) {
     previewEditVersion({ recordId, recordKind, version })
   }
 
-  const viewedVersion = viewedVersionOf(stack, viewed)
-  const currentId = viewedVersion?.id ?? stack.coverId
+  const currentIds = currentIdsOf({ stack, runs, viewed })
 
   return (
     <div className={stripClass(isCompact)} data-edit-strip="">
@@ -129,7 +165,7 @@ export function VersionList(props: VersionListProps) {
         recordKind={recordKind}
         fromNumber={stack.versions.length}
         coverId={stack.coverId}
-        currentId={currentId}
+        currentIds={currentIds}
         isCompact={isCompact}
         onOpen={actions.handleOpen}
         onPreview={handlePreview}

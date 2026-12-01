@@ -12,7 +12,7 @@ import { EditStripThumb } from './EditStripThumb'
 
 interface EditStripOpenButtonProps {
   row: EditTreeRow
-  onOpen: (version: EditVersion) => void
+  onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
 }
 
@@ -31,7 +31,7 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       return
     }
 
-    props.onOpen(version)
+    props.onOpen(version.id)
   }
 
   const handleOpenKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {

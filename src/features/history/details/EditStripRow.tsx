@@ -16,7 +16,7 @@ interface EditStripRowProps {
   isCover: boolean
   isCurrent: boolean
   isCompact: boolean
-  onOpen: (version: EditVersion) => void
+  onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
