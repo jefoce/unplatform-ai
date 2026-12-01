@@ -19,7 +19,7 @@ interface DetailsPromptProps {
   snapshot: InputSnapshot
 
   /**
-   * Clamps the prompt to six lines on a list row.
+   * Caps the prompt and offers Show more on a list row.
    */
   isClamped?: boolean
 }
@@ -85,13 +85,16 @@ export function DetailsPrompt(props: DetailsPromptProps) {
       </div>
       {plain === '' && <p className="pt-1 text-sm text-fg-2">No prompt</p>}
       {plain !== '' && (
-        <div className="pt-1">
+        <div
+          data-details-prompt-box=""
+          className={cn('pt-1', !isClamped && 'max-h-40 min-h-0 overflow-y-auto')}
+        >
           <p
             ref={textRef}
             data-details-prompt=""
             className={cn(
               'text-sm whitespace-pre-wrap text-fg-2',
-              hasClamp && 'max-h-30 overflow-hidden',
+              hasClamp && 'max-h-40 overflow-hidden',
             )}
           >
             <PromptText prompt={plain} counts={counts} slots={slots} snapshot={snapshot} />
