@@ -239,6 +239,7 @@
   animation: none;
   opacity: 0.12;
   filter: none;
+  transition: none;
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */

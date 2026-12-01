@@ -182,7 +182,7 @@ async function liquid(context) {
   assert(
     enabled.blendMask !== null &&
       enabled.blendMask.includes('radial-gradient') &&
-      enabled.blendMask.includes('transparent'),
+      enabled.blendMask.includes('100% 100%'),
     `the bottom blend mask is ${String(enabled.blendMask)}`,
   )
   assert(
