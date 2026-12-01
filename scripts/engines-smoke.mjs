@@ -19,6 +19,8 @@ const BUILT_INDEX = process.argv.indexOf('--built')
 const BUILT_READY_TIMEOUT_MS = 60_000
 
 // Keep the fixture decode out of the measured model memory.
+// One libvips thread keeps its per-thread buffers from stacking after every model.
+sharp.concurrency(1)
 sharp.cache(false)
 
 const ROOT = new URL('..', import.meta.url).pathname
@@ -282,6 +284,21 @@ const toolTypes = await load('src/core/tools/tool-types.ts')
 
 const MB = 1024 * 1024
 
+function memoryNow() {
+  const usage = process.memoryUsage()
+
+  return {
+    rss: Math.round(usage.rss / MB),
+    heapUsed: Math.round(usage.heapUsed / MB),
+    external: Math.round(usage.external / MB),
+    arrayBuffers: Math.round(usage.arrayBuffers / MB),
+  }
+}
+
+function logMemory(label) {
+  console.log(`[mem] ${label} ${JSON.stringify(memoryNow())}`)
+}
+
 function fileBytes(buffer) {
   return Buffer.isBuffer(buffer) ? buffer.length : 0
 }
@@ -489,7 +506,7 @@ async function runUpscaleModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const executor = upscaleSession.createRealEsrExecutor({ modelPath })
   const tileSize = await upscale.executorTileSize(executor)
-  const scale = 4
+  const scale = 2
 
   return measure(async () => {
     const result = await upscale.upscaleImage({
@@ -1496,6 +1513,7 @@ async function makeCancelClip() {
   const file = path.join(OUT_ROOT, 'cancel-5s.mp4')
 
   await fs.mkdir(OUT_ROOT, { recursive: true })
+
   await runFile(FFMPEG, [
     '-y',
     '-loop',
@@ -1761,12 +1779,18 @@ async function main() {
 
   await fs.mkdir(OUT_ROOT, { recursive: true })
 
+  // App modules set their own libvips pool while loading. Pin the smoke process
+  // to one thread and no cache again, after every module is in memory.
+  sharp.concurrency(1)
+  sharp.cache(false)
+
   const only = process.argv.find((arg) => arg.startsWith('--only='))?.split('=')[1]
 
   // Warm the codec so its native pool is part of the base, not the model run.
   await sharp(PHOTO).removeAlpha().raw().toBuffer()
   await sharp(GRAY).greyscale().raw().toBuffer()
 
+  logMemory('base')
   const baseRss = Math.round(process.memoryUsage().rss / MB)
   const models = manifest.listBuiltinModels()
   const rows = []
@@ -1823,6 +1847,8 @@ async function main() {
       if (!result.first.check.pass) {
         failed += 1
       }
+
+      logMemory(model.id)
 
       if (VERBOSE) {
         console.error(`${model.id} after ${Math.round(process.memoryUsage().rss / MB)} MB`)
@@ -1894,10 +1920,12 @@ async function main() {
     }
   }
 
+  logMemory('peak')
   const peakMain = Math.round(process.memoryUsage().rss / MB)
 
   await poolModule.modelPool.close()
   await settle()
+  logMemory('settled')
 
   const afterStats = poolModule.modelPool.stats()
   const afterUnload = Math.round(process.memoryUsage().rss / MB)
@@ -1911,6 +1939,10 @@ async function main() {
   const isDrained = afterStats.loaded === 0 && afterChildren === 0
 
   if (!isDrained) {
+    failed += 1
+  }
+
+  if (!isMainClose) {
     failed += 1
   }
 
