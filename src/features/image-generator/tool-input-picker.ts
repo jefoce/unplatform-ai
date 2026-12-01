@@ -75,8 +75,8 @@ export function openToolInputPicker(params: ToolInputPickerParams): void {
           source: { uploadId: item.id },
           title: titleForMedia(item.kind),
           mediaKind: item.kind,
-          recordId: null,
-          versionId: null,
+          recordId: item.sourceRecordId ?? null,
+          versionId: item.refVersionId ?? null,
         })
       },
     },

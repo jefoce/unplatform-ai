@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { EditStack } from '@/core/schemas/edit-stack'
 import {
   defaultToolInputs,
   sourceBinding,
@@ -191,20 +192,69 @@ describe('tool bar options', () => {
   })
 })
 
+const UPLOAD_STACK: EditStack = {
+  recordId: 'record-1',
+  coverId: 'v1',
+  versions: [
+    {
+      id: 'v1',
+      parentId: null,
+      toolId: 'upscale',
+      file: 'edits/record-1/v1.png',
+      width: 64,
+      height: 64,
+      hasAlpha: false,
+      label: 'Original',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      status: 'completed',
+    },
+    {
+      id: 'v2',
+      parentId: 'v1',
+      toolId: 'upscale',
+      file: 'edits/record-1/v2.png',
+      width: 64,
+      height: 64,
+      hasAlpha: false,
+      label: 'Upscale',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      status: 'completed',
+    },
+  ],
+}
+
 describe('tool input display', () => {
   it('names an upload by its readable media kind, never its file name', () => {
-    const display = uploadDisplayOf(
-      {
+    const display = uploadDisplayOf({
+      input: {
         source: { uploadId: 'upload-1' },
         title: 'Saved image',
         mediaKind: 'image',
         recordId: null,
         versionId: null,
       },
-      { uploadId: 'upload-1' },
-    )
+      source: { uploadId: 'upload-1' },
+      stack: null,
+    })
 
     expect(display.title).toBe('Saved image')
     expect(display.imageItem).toBeNull()
+  })
+
+  it('reports the version of an upload cut from a record', () => {
+    const display = uploadDisplayOf({
+      input: {
+        source: { uploadId: 'upload-1' },
+        title: 'Saved image',
+        mediaKind: 'image',
+        recordId: 'record-1',
+        versionId: 'v2',
+      },
+      source: { uploadId: 'upload-1' },
+      stack: UPLOAD_STACK,
+    })
+
+    expect(display.versionCount).toBe(2)
+    expect(display.versionNumber).toBe(2)
   })
 })

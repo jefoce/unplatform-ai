@@ -7,12 +7,12 @@ import type { ReactNode } from 'react'
 import type { MediaKind } from '@/core/media/media-types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { Button } from '@/ui/Button'
 
 import type { ToolInputDisplay } from './tool-input-display-types'
 import { openToolInputPicker } from './tool-input-picker'
 import type { ToolModeInput } from './tool-mode-store'
+import { ToolInputVersionBadge } from './ToolInputVersionBadge'
 
 interface ToolBarInputProps {
   toolKind: ToolKind
@@ -75,19 +75,14 @@ export function ToolBarInput(props: ToolBarInputProps) {
 
     return (
       <div data-tool-bar-input className={SLOT_CLASSES}>
-        {thumb}
-        <span className="relative min-w-0 flex-1">
+        <span className="relative size-20 shrink-0">
+          {thumb}
+          <ToolInputVersionBadge input={input} display={display} onVersion={handleVersion} />
+        </span>
+        <span className="min-w-0 flex-1">
           <span className="block truncate text-sm" data-tool-bar-input-title>
             {title}
           </span>
-          {!isNil(input.recordId) && (
-            <ReferenceVersionChip
-              recordId={input.recordId}
-              versionCount={display.versionCount}
-              selectedVersionId={input.versionId}
-              onSelect={handleVersion}
-            />
-          )}
         </span>
         <Button variant="ghost" size="sm" onClick={handlePick}>
           Replace
