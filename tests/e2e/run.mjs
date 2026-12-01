@@ -48,6 +48,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/app-closed.mjs',
   'tests/e2e/cases/control-heights.mjs',
   'tests/e2e/cases/toolbar-align.mjs',
+  'tests/e2e/cases/centering.mjs',
   'tests/e2e/cases/csp.mjs',
   'tests/e2e/cases/credits.mjs',
   'tests/e2e/cases/custom.mjs',
@@ -86,6 +87,10 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/panel-tabs.mjs',
   'tests/e2e/cases/picker-tile.mjs',
   'tests/e2e/cases/glass.mjs',
+  'tests/e2e/cases/glass-pass3.mjs',
+  'tests/e2e/cases/glass-pass4-shots.mjs',
+  'tests/e2e/cases/liquid-generate.mjs',
+  'tests/e2e/cases/color-audit.mjs',
   'tests/e2e/cases/skeleton.mjs',
 ]
 

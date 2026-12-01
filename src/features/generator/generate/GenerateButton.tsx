@@ -59,7 +59,7 @@ const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
 
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
   panel: 'h-12 w-full gap-2 px-4 text-base font-semibold disabled:pointer-events-none',
-  compact: 'h-20 w-30 flex-col gap-1',
+  compact: 'h-12 min-w-12 gap-2 rounded-2xl px-4',
 }
 
 const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {

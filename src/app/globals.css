@@ -178,6 +178,15 @@
   border-radius: max(var(--radius-control), calc(var(--r-outer) - var(--inset)));
 }
 
+/* Soft accent bloom from the liquid joint into the prompt field. */
+@utility liquid-glow {
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in oklab, var(--color-accent) 20%, transparent),
+    transparent 70%
+  );
+}
+
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */
 @property --ring-angle {
   syntax: '<angle>';

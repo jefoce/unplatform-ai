@@ -21,6 +21,7 @@ import {
 } from './image-prompt-bar-rules'
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
+import { LiquidGenerate } from './LiquidGenerate'
 import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
@@ -173,25 +174,29 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
           >
             <ImageReferences isUploadsLoading={isUploadsLoading} />
 
-            <div
-              className="flex min-w-0 items-end gap-3 [--inset:0.75rem] [--r-outer:calc(var(--radius-panel)-0.25rem)]"
-              data-landmark="prompt-row"
-            >
-              <ImagePromptControls preset={preset} onSubmit={handleGenerate} warnings={warnings} />
-
-              <GenerateButton
-                variant="compact"
-                demo={{ kind: 'image' }}
-                onGenerate={handleGenerate}
-                isGenerating={submission.isSubmitting}
-                isPriceLoading={estimate.isLoading}
-                disabled={isDisabled}
-                error={error}
-                price={estimate.usd}
-                isPriceVisible={isPriceVisible}
-                isApproximate={estimate.isApproximate}
-              />
-            </div>
+            <ImagePromptControls
+              preset={preset}
+              onSubmit={handleGenerate}
+              warnings={warnings}
+              generate={
+                <LiquidGenerate
+                  isEnabled={!isDisabled && !estimate.isLoading && !isNil(estimate.usd)}
+                >
+                  <GenerateButton
+                    variant="compact"
+                    demo={{ kind: 'image' }}
+                    onGenerate={handleGenerate}
+                    isGenerating={submission.isSubmitting}
+                    isPriceLoading={estimate.isLoading}
+                    disabled={isDisabled}
+                    error={error}
+                    price={estimate.usd}
+                    isPriceVisible={isPriceVisible}
+                    isApproximate={estimate.isApproximate}
+                  />
+                </LiquidGenerate>
+              }
+            />
           </div>
         </div>
       </div>

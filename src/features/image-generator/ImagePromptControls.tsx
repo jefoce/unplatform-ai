@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
@@ -21,9 +21,10 @@ interface ImagePromptControlsProps {
   preset: ImagePreset
   onSubmit: () => void
   warnings: ValidationIssue[]
+  generate: ReactNode
 }
 
-const CONTROLS_CLASSES = 'flex min-w-0 items-center gap-1 overflow-x-auto'
+const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
 
 /**
  * Prompt field and scrolling settings row beside the generate button.
@@ -78,7 +79,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
   const clear = useClearImageDraft()
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3" data-landmark="prompt-controls">
+    <div className="flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
       <div data-image-prompt-input className="relative px-3" data-landmark="prompt-input">
         <PromptField
           value={prompt}
@@ -98,23 +99,27 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
         />
       </div>
 
-      <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
-        <ImagePromptAddButtons preset={preset} />
+      <div className="flex min-w-0 items-center gap-2" data-landmark="prompt-row">
+        <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
+          <ImagePromptAddButtons preset={preset} />
 
-        <ClearDraftButton variant="bar" isDisabled={clear.isDisabled} onClear={clear.clear} />
+          <ClearDraftButton variant="bar" isDisabled={clear.isDisabled} onClear={clear.clear} />
 
-        <span aria-hidden className="h-4 w-px shrink-0 bg-divider" />
+          <span aria-hidden className="h-4 w-px shrink-0 bg-divider" />
 
-        <ModelPicker
-          variant="bar"
-          kind="image"
-          models={models}
-          selectedId={presetId}
-          onSelect={setPreset}
-          onSelectTool={enterTool}
-        />
-        <ImageOptionsRow preset={preset} />
-        <ImageCountStepper count={count} onChange={setCount} />
+          <ModelPicker
+            variant="bar"
+            kind="image"
+            models={models}
+            selectedId={presetId}
+            onSelect={setPreset}
+            onSelectTool={enterTool}
+          />
+          <ImageOptionsRow preset={preset} />
+          <ImageCountStepper count={count} onChange={setCount} />
+        </div>
+
+        {props.generate}
       </div>
     </div>
   )
