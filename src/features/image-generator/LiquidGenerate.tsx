@@ -1,173 +1,292 @@
 'use client'
 
-import { type ReactNode, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 interface LiquidGenerateProps {
   isEnabled: boolean
-  children: ReactNode
 }
 
 const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
+const BUTTON_SELECTOR = '[data-landmark="generate-action"] button'
 const LIQUID_GRADIENT_ID = 'liquid-fill-gradient'
 const FILLET_MIN = 16
 const FILLET_MAX = 26
-const FILLET_OFFSET = 12
 const BOTTOM_RADIUS = 12
+const GLOW_REACH = 64
+const TOP_RADIUS_MAX = 24
 const HALF = 2
 
 function half(value: number): number {
   return Math.round(value * HALF) / HALF
 }
 
+function radiusOf(value: string): number {
+  const parsed = Number.parseFloat(value)
+
+  if (Number.isFinite(parsed)) {
+    return parsed
+  }
+
+  return 0
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value))
+}
+
 interface ShapeParams {
-  gap: number
   width: number
-  height: number
+  panelHeight: number
+  buttonLeft: number
+  buttonTop: number
+  buttonBottom: number
+  topRadius: number
+  bottomRadius: number
+  fillet: number
 }
 
 interface ShapePaths {
   fill: string
-  rim: string
-  filletFraction: number
-}
-
-function filletRadius(params: ShapeParams): number {
-  const { gap, width, height } = params
-  const room = height + gap - BOTTOM_RADIUS
-  const limit = Math.min(width * 0.4, room)
-
-  return half(Math.max(FILLET_MIN, Math.min(FILLET_MAX, gap + FILLET_OFFSET, limit)))
+  surfaceEnd: number
+  accentStart: number
 }
 
 /**
- * One droplet outline: the panel bottom runs into a concave fillet, then the
- * button body with rounded bottom corners. Fill and rim share the same shape.
+ * One silhouette: the prompt panel, a neck above the button and the button body.
+ * The concave fillet joins the panel bottom to the button left edge.
  */
 function shapePaths(params: ShapeParams): ShapePaths {
-  const { gap, width, height } = params
-  const bottom = half(gap + height)
-  const radius = half(Math.min(BOTTOM_RADIUS, height / 2, width / 2))
-  const fillet = filletRadius(params)
-  const filletEnd = half(Math.max(fillet, bottom - radius))
+  const { width, panelHeight, buttonLeft, buttonBottom } = params
+  const top = params.topRadius
+  const bottom = params.bottomRadius
+  const fillet = params.fillet
+  const bottomLeft = Math.max(top, buttonLeft - fillet)
 
   const fill = [
-    `M ${String(width)} 0`,
-    `L ${String(fillet)} 0`,
-    `Q ${String(fillet)} ${String(fillet)} 0 ${String(fillet)}`,
-    `L 0 ${String(filletEnd)}`,
-    `Q 0 ${String(bottom)} ${String(radius)} ${String(bottom)}`,
-    `L ${String(width - radius)} ${String(bottom)}`,
-    `Q ${String(width)} ${String(bottom)} ${String(width)} ${String(bottom - radius)}`,
+    `M ${String(top)} 0`,
+    `L ${String(width - top)} 0`,
+    `Q ${String(width)} 0 ${String(width)} ${String(top)}`,
+    `L ${String(width)} ${String(buttonBottom - bottom)}`,
+    `Q ${String(width)} ${String(buttonBottom)} ${String(width - bottom)} ${String(buttonBottom)}`,
+    `L ${String(buttonLeft + bottom)} ${String(buttonBottom)}`,
+    `Q ${String(buttonLeft)} ${String(buttonBottom)} ${String(buttonLeft)} ${String(buttonBottom - bottom)}`,
+    `L ${String(buttonLeft)} ${String(panelHeight + fillet)}`,
+    `Q ${String(buttonLeft)} ${String(panelHeight)} ${String(buttonLeft - fillet)} ${String(panelHeight)}`,
+    `L ${String(bottomLeft)} ${String(panelHeight)}`,
+    `Q 0 ${String(panelHeight)} 0 ${String(panelHeight - top)}`,
+    `L 0 ${String(top)}`,
+    `Q 0 0 ${String(top)} 0`,
     'Z',
   ].join(' ')
 
-  const rim = [
-    `M ${String(width)} 0`,
-    `L ${String(width)} ${String(bottom - radius)}`,
-    `Q ${String(width)} ${String(bottom)} ${String(width - radius)} ${String(bottom)}`,
-    `L ${String(radius)} ${String(bottom)}`,
-    `Q 0 ${String(bottom)} 0 ${String(bottom - radius)}`,
-    `L 0 ${String(fillet)}`,
-    `Q ${String(fillet)} ${String(fillet)} ${String(fillet)} 0`,
-    `L ${String(width)} 0`,
-    'Z',
-  ].join(' ')
+  const surfaceEnd = clamp01(panelHeight / buttonBottom)
+  const accentStart = clamp01(Math.max(params.buttonTop, panelHeight + 4) / buttonBottom)
 
-  const filletFraction = bottom > 0 ? fillet / bottom : 0
+  return { fill, surfaceEnd, accentStart }
+}
 
-  return { fill, rim, filletFraction }
+interface LiquidGeometry {
+  left: number
+  top: number
+  width: number
+  panelHeight: number
+  buttonLeft: number
+  buttonTop: number
+  buttonBottom: number
+  glowTop: number
+  buttonLeftAbs: number
+  topRadius: number
+  bottomRadius: number
+  fillet: number
+  isDisabled: boolean
+}
+
+interface LiquidPaint {
+  frame: HTMLDivElement
+  shape: SVGSVGElement
+  fill: SVGPathElement
+  rim: SVGPathElement
+  surfaceEnd: SVGStopElement
+  accentStart: SVGStopElement
+  glow: HTMLSpanElement | null
+}
+
+function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeometry | null {
+  const panel = container.querySelector(PANEL_SELECTOR)
+  const button = container.querySelector(BUTTON_SELECTOR)
+
+  if (isNil(panel) || isNil(button)) {
+    return null
+  }
+
+  const frameBox = frame.getBoundingClientRect()
+  const panelBox = panel.getBoundingClientRect()
+  const buttonBox = button.getBoundingClientRect()
+  const width = half(panelBox.width)
+  const buttonBottom = half(buttonBox.bottom - panelBox.top)
+
+  if (width <= 0 || buttonBottom <= 0) {
+    return null
+  }
+
+  const panelHeight = half(panelBox.height)
+  const buttonLeft = half(buttonBox.left - panelBox.left)
+  const buttonWidth = Math.max(0, half(buttonBox.width))
+  const buttonHeight = Math.max(0, half(buttonBox.height))
+
+  const topRadius = Math.min(
+    TOP_RADIUS_MAX,
+    radiusOf(getComputedStyle(panel).borderTopLeftRadius),
+    width / HALF,
+    panelHeight / HALF,
+  )
+
+  return {
+    left: half(panelBox.left - frameBox.left),
+    top: half(panelBox.top - frameBox.top),
+    width,
+    panelHeight,
+    buttonLeft,
+    buttonTop: half(buttonBox.top - panelBox.top),
+    buttonBottom,
+    glowTop: half(buttonBox.top - frameBox.top),
+    buttonLeftAbs: half(buttonBox.left - frameBox.left),
+    topRadius: half(topRadius),
+    bottomRadius: half(Math.min(BOTTOM_RADIUS, buttonWidth / HALF, buttonHeight / HALF)),
+    fillet: half(
+      Math.max(FILLET_MIN, Math.min(FILLET_MAX, buttonLeft / HALF, buttonBottom - panelHeight)),
+    ),
+    isDisabled: button.matches(':disabled'),
+  }
+}
+
+function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
+  const paths = shapePaths(geometry)
+  const { frame, shape } = paint
+  const accent = geometry.isDisabled ? 'var(--color-disabled-surface)' : 'var(--color-accent)'
+  const rimColor = geometry.isDisabled ? 'var(--color-line)' : 'var(--color-line-strong)'
+
+  frame.style.setProperty('--liquid-accent', accent)
+  frame.style.setProperty('--liquid-rim', rimColor)
+
+  shape.style.left = `${String(geometry.left)}px`
+  shape.style.top = `${String(geometry.top)}px`
+  shape.style.width = `${String(geometry.width)}px`
+  shape.style.height = `${String(geometry.buttonBottom)}px`
+  shape.setAttribute('viewBox', `0 0 ${String(geometry.width)} ${String(geometry.buttonBottom)}`)
+
+  paint.fill.setAttribute('d', paths.fill)
+  paint.rim.setAttribute('d', paths.fill)
+  paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
+  paint.accentStart.setAttribute('offset', `${String(paths.accentStart * 100)}%`)
+
+  if (!isNil(paint.glow)) {
+    paint.glow.style.left = `${String(geometry.buttonLeftAbs - GLOW_REACH)}px`
+    paint.glow.style.top = `${String(geometry.glowTop - GLOW_REACH)}px`
+  }
 }
 
 /**
- * Joins the generate button to the panel above as one liquid droplet, with a
- * measured concave fillet redrawn on resize and a subtle accent glow.
+ * Draws one fill and one rim behind the prompt field and the generate button,
+ * the accent rising through the neck and the concave fillet into the panel.
  */
-export function LiquidGenerate(props: LiquidGenerateProps) {
-  const { isEnabled } = props
+function useLiquidDraw(isEnabled: boolean) {
   const frameRef = useRef<HTMLDivElement>(null)
   const shapeRef = useRef<SVGSVGElement>(null)
   const fillRef = useRef<SVGPathElement>(null)
   const rimRef = useRef<SVGPathElement>(null)
-  const gradientStopRef = useRef<SVGStopElement>(null)
+  const glowRef = useRef<HTMLSpanElement>(null)
+  const surfaceEndRef = useRef<SVGStopElement>(null)
+  const accentStartRef = useRef<SVGStopElement>(null)
 
   useEffect(() => {
     const frame = frameRef.current
+    const shape = shapeRef.current
+    const fill = fillRef.current
+    const rim = rimRef.current
+    const surfaceEnd = surfaceEndRef.current
+    const accentStart = accentStartRef.current
+    const container = frame?.parentElement
 
-    if (isNil(frame)) {
+    if (
+      isNil(frame) ||
+      isNil(container) ||
+      isNil(shape) ||
+      isNil(fill) ||
+      isNil(rim) ||
+      isNil(surfaceEnd) ||
+      isNil(accentStart)
+    ) {
       return
     }
 
+    const paint: LiquidPaint = {
+      frame,
+      shape,
+      fill,
+      rim,
+      surfaceEnd,
+      accentStart,
+      glow: glowRef.current,
+    }
+
     const draw = (): void => {
-      const button = frame.querySelector('button')
-      const panel = frame.closest('[data-image-prompt-bar]')?.querySelector(PANEL_SELECTOR)
-      const shape = shapeRef.current
-      const fill = fillRef.current
-      const rim = rimRef.current
-      const gradientStop = gradientStopRef.current
+      const geometry = measureLiquid(frame, container)
 
-      if (isNil(button) || isNil(panel) || isNil(shape) || isNil(fill) || isNil(rim)) {
-        return
+      if (!isNil(geometry)) {
+        paintLiquid(paint, geometry)
       }
-
-      const frameBox = frame.getBoundingClientRect()
-      const buttonBox = button.getBoundingClientRect()
-      const panelBox = panel.getBoundingClientRect()
-
-      const width = half(buttonBox.width)
-      const height = half(buttonBox.height)
-      const gap = half(Math.max(0, buttonBox.top - panelBox.bottom))
-      const left = half(buttonBox.left - frameBox.left)
-      const bottom = half(gap + height)
-
-      shape.style.left = `${String(left)}px`
-      shape.style.top = `${String(-gap)}px`
-      shape.style.width = `${String(width)}px`
-      shape.style.height = `${String(bottom)}px`
-      shape.setAttribute('viewBox', `0 0 ${String(width)} ${String(bottom)}`)
-
-      const paths = shapePaths({ gap, width, height })
-
-      fill.setAttribute('d', paths.fill)
-      rim.setAttribute('d', paths.rim)
-      gradientStop?.setAttribute('offset', `${String(paths.filletFraction * 100)}%`)
     }
 
     draw()
 
     const observer = new ResizeObserver(draw)
 
-    observer.observe(frame)
+    observer.observe(container)
 
     return () => {
       observer.disconnect()
     }
-  }, [])
+  }, [isEnabled])
+
+  return { frameRef, shapeRef, fillRef, rimRef, glowRef, surfaceEndRef, accentStartRef }
+}
+
+export function LiquidGenerate(props: LiquidGenerateProps) {
+  const { isEnabled } = props
+
+  const { frameRef, shapeRef, fillRef, rimRef, glowRef, surfaceEndRef, accentStartRef } =
+    useLiquidDraw(isEnabled)
 
   return (
-    <div ref={frameRef} className="relative isolate ml-auto shrink-0" data-liquid-generate>
+    <div
+      ref={frameRef}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10"
+      data-liquid-generate
+    >
       {isEnabled && (
         <span
-          aria-hidden
-          className="pointer-events-none absolute -top-16 -left-16 -z-10 size-32 rounded-full liquid-glow"
+          ref={glowRef}
+          className="pointer-events-none absolute size-32 rounded-full liquid-glow"
         />
       )}
-      <svg
-        ref={shapeRef}
-        aria-hidden
-        className="pointer-events-none absolute -z-10"
-        data-liquid-shape
-      >
+      <svg ref={shapeRef} className="absolute overflow-visible" data-liquid-shape>
         <defs>
           <linearGradient id={LIQUID_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--color-surface)" />
-            <stop ref={gradientStopRef} offset="0%" stopColor="var(--color-accent)" />
+            <stop ref={surfaceEndRef} offset="0%" stopColor="var(--color-surface)" />
+            <stop
+              ref={accentStartRef}
+              offset="100%"
+              stopColor="var(--liquid-accent, var(--color-accent))"
+            />
           </linearGradient>
         </defs>
         <path ref={fillRef} className="liquid-fill" />
         <path ref={rimRef} className="liquid-rim" fill="none" strokeWidth={1} />
       </svg>
-      {props.children}
     </div>
   )
 }

@@ -21,7 +21,6 @@ import {
 } from './image-prompt-bar-rules'
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
-import { LiquidGenerate } from './LiquidGenerate'
 import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
@@ -178,23 +177,20 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               preset={preset}
               onSubmit={handleGenerate}
               warnings={warnings}
+              liquidEnabled={!isDisabled && !estimate.isLoading && !isNil(estimate.usd)}
               generate={
-                <LiquidGenerate
-                  isEnabled={!isDisabled && !estimate.isLoading && !isNil(estimate.usd)}
-                >
-                  <GenerateButton
-                    variant="compact"
-                    demo={{ kind: 'image', isLiquid: true }}
-                    onGenerate={handleGenerate}
-                    isGenerating={submission.isSubmitting}
-                    isPriceLoading={estimate.isLoading}
-                    disabled={isDisabled}
-                    error={error}
-                    price={estimate.usd}
-                    isPriceVisible={isPriceVisible}
-                    isApproximate={estimate.isApproximate}
-                  />
-                </LiquidGenerate>
+                <GenerateButton
+                  variant="compact"
+                  demo={{ kind: 'image', isLiquid: true }}
+                  onGenerate={handleGenerate}
+                  isGenerating={submission.isSubmitting}
+                  isPriceLoading={estimate.isLoading}
+                  disabled={isDisabled}
+                  error={error}
+                  price={estimate.usd}
+                  isPriceVisible={isPriceVisible}
+                  isApproximate={estimate.isApproximate}
+                />
               }
             />
           </div>

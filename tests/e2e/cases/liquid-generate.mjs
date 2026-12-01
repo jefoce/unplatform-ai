@@ -28,16 +28,25 @@ function generateReadExpression(panelSelector) {
     const shapeBox = shape.getBoundingClientRect()
     const chipBox = chip?.getBoundingClientRect() ?? null
     const path = shape.querySelector('.liquid-fill')?.getAttribute('d') ?? ''
+    const panelStyle = getComputedStyle(panel)
     return {
       height: box.height,
       width: box.width,
+      left: box.left,
       right: box.right,
       bottom: box.bottom,
       top: box.top,
+      panelLeft: panelBox.left,
       panelRight: panelBox.right,
+      panelTop: panelBox.top,
       panelBottom: panelBox.bottom,
+      panelWidth: panelBox.width,
+      panelBackground: panelStyle.backgroundColor,
+      panelShadow: panelStyle.boxShadow,
       shapeTop: shapeBox.top,
       shapeLeft: shapeBox.left,
+      shapeRight: shapeBox.right,
+      shapeBottom: shapeBox.bottom,
       shapeWidth: shapeBox.width,
       shapeHeight: shapeBox.height,
       chipBottom: chipBox === null ? null : chipBox.bottom,
@@ -95,29 +104,42 @@ async function liquid(context) {
     `the chips row lost its margin, gap ${enabled.top - enabled.panelBottom}`,
   )
   assert(
-    Math.abs(enabled.shapeTop - enabled.panelBottom) <= 1.5,
-    'the droplet does not reach the panel bottom',
+    Math.abs(enabled.shapeTop - enabled.panelTop) <= 1.5,
+    `the shape does not start at the panel top, ${enabled.shapeTop} vs ${enabled.panelTop}`,
   )
+  assert(
+    Math.abs(enabled.shapeWidth - enabled.panelWidth) <= 1.5,
+    `the shape is not the panel width, ${enabled.shapeWidth} vs ${enabled.panelWidth}`,
+  )
+  assert(
+    Math.abs(enabled.shapeBottom - enabled.bottom) <= 1,
+    `the shape does not reach the button bottom, ${enabled.shapeBottom} vs ${enabled.bottom}`,
+  )
+  assert(
+    enabled.panelBackground === 'rgba(0, 0, 0, 0)',
+    `the panel keeps its own fill ${enabled.panelBackground}`,
+  )
+  assert(enabled.panelShadow === 'none', `the panel keeps its own rim ${enabled.panelShadow}`)
   assert(
     enabled.chipBottom !== null && Math.abs(enabled.bottom - enabled.chipBottom) <= 0.5,
     'generate is off the chip bottom',
   )
   assert(
     enabled.chipHeight !== null && enabled.shapeHeight - enabled.chipHeight >= 8,
-    `the droplet is not taller than a chip, ${enabled.shapeHeight} vs ${enabled.chipHeight}`,
+    `the shape is not taller than a chip, ${enabled.shapeHeight} vs ${enabled.chipHeight}`,
   )
   assert(enabled.hasGlow, 'enabled generate shows no glow')
   assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
   assert(enabled.gradientStop === ACCENT, `enabled gradient is ${enabled.gradientStop}`)
 
-  const upLeft = {
-    x: enabled.shapeLeft - enabled.glowLeft,
-    y: enabled.shapeTop - enabled.glowTop,
+  const glow = {
+    x: enabled.left - enabled.glowLeft,
+    y: enabled.top - enabled.glowTop,
   }
 
-  assert(upLeft.x >= 56 && upLeft.x <= 88, `glow reaches ${upLeft.x} left`)
-  assert(upLeft.y >= 48 && upLeft.y <= 88, `glow reaches ${upLeft.y} up`)
+  assert(glow.x >= 56 && glow.x <= 88, `glow reaches ${glow.x} left of the button`)
+  assert(glow.y >= 48 && glow.y <= 88, `glow reaches ${glow.y} up from the button`)
 
   await driver.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
@@ -141,6 +163,11 @@ async function liquidDisabled(context) {
     WAIT_MS,
     'the disabled generate button',
   )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the disabled liquid shape',
+  )
 
   const disabled = await readGenerate(driver)
 
@@ -148,7 +175,10 @@ async function liquidDisabled(context) {
   assert(!disabled.hasGlow, 'disabled generate still glows')
   assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
   assert(disabled.disabled, 'generate is not disabled without a provider')
-  assert(disabled.fill !== ACCENT, `disabled fill is still accent ${disabled.fill}`)
+  assert(
+    disabled.gradientStop !== ACCENT,
+    `disabled accent is still accent ${disabled.gradientStop}`,
+  )
 }
 
 async function enterToolMode(driver, tool) {
@@ -187,10 +217,18 @@ async function liquidTool(context) {
   assert(tool.height >= 28 && tool.height <= 36, `tool generate height ${tool.height}`)
   assert(Math.abs(tool.right - tool.panelRight) <= 0.5, 'tool generate right edge is off the slot')
   assert(
-    tool.shapeTop <= tool.panelBottom + 1.5 && tool.shapeTop >= tool.panelBottom - 1.5,
-    'the tool shape does not reach the slot bottom',
+    Math.abs(tool.shapeTop - tool.panelTop) <= 1.5,
+    `the tool shape does not start at the slot top, ${tool.shapeTop} vs ${tool.panelTop}`,
   )
-  assert(tool.top - tool.panelBottom >= 8, 'the tool droplet does not bridge the gap')
+  assert(
+    Math.abs(tool.shapeWidth - tool.panelWidth) <= 1.5,
+    `the tool shape is not the slot width, ${tool.shapeWidth} vs ${tool.panelWidth}`,
+  )
+  assert(
+    Math.abs(tool.shapeBottom - tool.bottom) <= 1,
+    `the tool shape does not reach the button bottom, ${tool.shapeBottom} vs ${tool.bottom}`,
+  )
+  assert(tool.top - tool.panelBottom >= 8, 'the tool shape does not bridge the gap')
   assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
 }
 

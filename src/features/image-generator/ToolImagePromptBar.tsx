@@ -109,9 +109,11 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
           data-landmark="prompt-bar-surface"
         >
           <div
-            className="flex flex-col gap-3 concentric glass-control p-3"
+            className="relative isolate flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
+            <LiquidGenerate isEnabled={isCleanUpReady || !tool.isDisabled} />
+
             <ToolBarInput
               toolKind={toolKind}
               input={tool.input}
@@ -119,6 +121,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
               anchorKey="image-prompt"
               placement="top"
               width="anchor"
+              isLiquid
               onPick={tool.setInput}
               onClear={tool.clearInput}
             />
@@ -128,30 +131,28 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
               <ToolBarControls toolKind={toolKind} sourceSize={imageItemSize(display.imageItem)} />
 
-              <LiquidGenerate isEnabled={isCleanUpReady || !tool.isDisabled}>
-                <GenerateButton
-                  variant="compact"
-                  demo={{
-                    kind: 'image',
-                    isLiquid: true,
-                    tool: {
-                      label: TOOL_CATALOG[toolKind].verb,
-                      activityText: run.text,
-                      isRunning: false,
-                      isFailed: run.isFailed,
-                      cancel: run.cancel,
-                      dismiss: run.dismiss,
-                    },
-                  }}
-                  onGenerate={handleRun}
-                  isGenerating={false}
-                  isPriceLoading={false}
-                  disabled={tool.isDisabled && !isCleanUpReady}
-                  error={inputReason(isNil(tool.input))}
-                  price={null}
-                  isPriceVisible={false}
-                />
-              </LiquidGenerate>
+              <GenerateButton
+                variant="compact"
+                demo={{
+                  kind: 'image',
+                  isLiquid: true,
+                  tool: {
+                    label: TOOL_CATALOG[toolKind].verb,
+                    activityText: run.text,
+                    isRunning: false,
+                    isFailed: run.isFailed,
+                    cancel: run.cancel,
+                    dismiss: run.dismiss,
+                  },
+                }}
+                onGenerate={handleRun}
+                isGenerating={false}
+                isPriceLoading={false}
+                disabled={tool.isDisabled && !isCleanUpReady}
+                error={inputReason(isNil(tool.input))}
+                price={null}
+                isPriceVisible={false}
+              />
             </div>
           </div>
         </div>

@@ -196,27 +196,13 @@
   );
 }
 
-/* One fill and one rim for the generate droplet. Neutral when the run is blocked. */
+/* One fill and one rim for the generate silhouette. Neutral when the run is blocked. */
 @utility liquid-fill {
   fill: url(#liquid-fill-gradient);
 }
 
 @utility liquid-rim {
-  stroke: var(--color-line-strong);
-}
-
-[data-liquid-generate]:has(button:disabled) .liquid-fill {
-  fill: var(--color-disabled-surface);
-}
-
-[data-liquid-generate]:has(button:disabled) .liquid-rim {
-  stroke: var(--color-line);
-}
-
-/* The droplet right edge continues the panel edge, so its corner is square. */
-[data-image-prompt-bar]:has([data-liquid-generate]) [data-image-prompt-input],
-[data-image-prompt-bar]:has([data-liquid-generate]) [data-tool-bar-input] {
-  border-bottom-right-radius: 0;
+  stroke: var(--liquid-rim, var(--color-line-strong));
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */

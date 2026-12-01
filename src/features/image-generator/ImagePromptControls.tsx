@@ -12,6 +12,7 @@ import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
 import { imagePickerModels } from './image-picker-models'
 import { ImageCountStepper } from './ImageCountStepper'
 import { ImagePromptAddButtons } from './ImagePromptAddButtons'
+import { LiquidGenerate } from './LiquidGenerate'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
 import { useImageGeneratorStore } from './store'
 import { useToolModeStore } from './tool-mode-store'
@@ -22,6 +23,7 @@ interface ImagePromptControlsProps {
   onSubmit: () => void
   warnings: ValidationIssue[]
   generate: ReactNode
+  liquidEnabled?: boolean
 }
 
 const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
@@ -30,8 +32,6 @@ const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto
  * Prompt field and scrolling settings row beside the generate button.
  */
 export function ImagePromptControls(props: ImagePromptControlsProps) {
-  const { preset } = props
-
   const presetId = useImageGeneratorStore((state) => {
     return state.presetId
   })
@@ -79,10 +79,11 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
   const clear = useClearImageDraft()
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
+    <div className="relative isolate flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
+      <LiquidGenerate isEnabled={props.liquidEnabled === true} />
       <div
         data-image-prompt-input
-        className="relative concentric glass-control px-3 py-1 [--inset:1rem]"
+        className="relative concentric px-3 py-1 [--inset:1rem]"
         data-landmark="prompt-input"
       >
         <PromptField
@@ -95,7 +96,6 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           isReferences
           mentions={mentions}
         />
-
         <PromptWarnings
           warnings={props.warnings}
           size="sm"
@@ -105,7 +105,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
 
       <div className="mt-3 flex min-w-0 items-center gap-2" data-landmark="prompt-row">
         <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
-          <ImagePromptAddButtons preset={preset} />
+          <ImagePromptAddButtons preset={props.preset} />
 
           <ClearDraftButton variant="bar" isDisabled={clear.isDisabled} onClear={clear.clear} />
 
@@ -119,7 +119,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
             onSelect={setPreset}
             onSelectTool={enterTool}
           />
-          <ImageOptionsRow preset={preset} />
+          <ImageOptionsRow preset={props.preset} />
           <ImageCountStepper count={count} onChange={setCount} />
         </div>
 
