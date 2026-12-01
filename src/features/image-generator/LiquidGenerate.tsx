@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import { FILLET_MAX, FILLET_MIN, half, radiusOf, shapePaths, TOP_RADIUS_MAX } from './liquid-shape'
+
 interface LiquidGenerateProps {
   isEnabled: boolean
 }
@@ -10,82 +12,6 @@ interface LiquidGenerateProps {
 const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
 const BUTTON_SELECTOR = '[data-landmark="generate-action"] button'
 const LIQUID_GRADIENT_ID = 'liquid-fill-gradient'
-const FILLET_MIN = 16
-const FILLET_MAX = 26
-const BOTTOM_RADIUS = 12
-const TOP_RADIUS_MAX = 24
-const HALF = 2
-const BLEND_REACH = 0.34
-
-function half(value: number): number {
-  return Math.round(value * HALF) / HALF
-}
-
-function radiusOf(value: string): number {
-  const parsed = Number.parseFloat(value)
-
-  if (Number.isFinite(parsed)) {
-    return parsed
-  }
-
-  return 0
-}
-
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value))
-}
-
-interface ShapeParams {
-  width: number
-  panelHeight: number
-  buttonLeft: number
-  buttonTop: number
-  buttonBottom: number
-  topRadius: number
-  bottomRadius: number
-  fillet: number
-}
-
-interface ShapePaths {
-  fill: string
-  blendStart: number
-  accentStart: number
-}
-
-/**
- * One silhouette: the prompt panel, a neck above the button and the button body.
- * The concave fillet joins the panel bottom to the button left edge.
- */
-function shapePaths(params: ShapeParams): ShapePaths {
-  const { width, panelHeight, buttonLeft, buttonBottom } = params
-  const top = params.topRadius
-  const bottom = params.bottomRadius
-  const fillet = params.fillet
-  const bottomLeft = Math.max(top, buttonLeft - fillet)
-
-  const fill = [
-    `M ${String(top)} 0`,
-    `L ${String(width - top)} 0`,
-    `Q ${String(width)} 0 ${String(width)} ${String(top)}`,
-    `L ${String(width)} ${String(buttonBottom - bottom)}`,
-    `Q ${String(width)} ${String(buttonBottom)} ${String(width - bottom)} ${String(buttonBottom)}`,
-    `L ${String(buttonLeft + bottom)} ${String(buttonBottom)}`,
-    `Q ${String(buttonLeft)} ${String(buttonBottom)} ${String(buttonLeft)} ${String(buttonBottom - bottom)}`,
-    `L ${String(buttonLeft)} ${String(panelHeight + fillet)}`,
-    `Q ${String(buttonLeft)} ${String(panelHeight)} ${String(buttonLeft - fillet)} ${String(panelHeight)}`,
-    `L ${String(bottomLeft)} ${String(panelHeight)}`,
-    `Q 0 ${String(panelHeight)} 0 ${String(panelHeight - top)}`,
-    `L 0 ${String(top)}`,
-    `Q 0 0 ${String(top)} 0`,
-    'Z',
-  ].join(' ')
-
-  const surfaceEnd = clamp01(panelHeight / buttonBottom)
-  const accentStart = clamp01(Math.max(params.buttonTop, panelHeight + 4) / buttonBottom)
-  const blendStart = clamp01(surfaceEnd - BLEND_REACH)
-
-  return { fill, blendStart, accentStart }
-}
 
 interface LiquidGeometry {
   left: number
@@ -95,8 +21,7 @@ interface LiquidGeometry {
   buttonLeft: number
   buttonTop: number
   buttonBottom: number
-  topRadius: number
-  bottomRadius: number
+  radius: number
   fillet: number
   isDisabled: boolean
 }
@@ -106,8 +31,9 @@ interface LiquidPaint {
   shape: SVGSVGElement
   fill: SVGPathElement
   rim: SVGPathElement
-  blendStart: SVGStopElement
+  surfaceEnd: SVGStopElement
   accentStart: SVGStopElement
+  blend: HTMLDivElement
 }
 
 function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeometry | null {
@@ -133,11 +59,13 @@ function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeomet
   const buttonWidth = Math.max(0, half(buttonBox.width))
   const buttonHeight = Math.max(0, half(buttonBox.height))
 
-  const topRadius = Math.min(
+  const radius = Math.min(
     TOP_RADIUS_MAX,
     radiusOf(getComputedStyle(panel).borderTopLeftRadius),
-    width / HALF,
-    panelHeight / HALF,
+    width / 2,
+    panelHeight / 2,
+    buttonWidth / 2,
+    buttonHeight / 2,
   )
 
   return {
@@ -145,13 +73,12 @@ function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeomet
     top: half(panelBox.top - frameBox.top),
     width,
     panelHeight,
-    buttonLeft,
+    buttonLeft: half(buttonBox.left - panelBox.left),
     buttonTop: half(buttonBox.top - panelBox.top),
     buttonBottom,
-    topRadius: half(topRadius),
-    bottomRadius: half(Math.min(BOTTOM_RADIUS, buttonWidth / HALF, buttonHeight / HALF)),
+    radius: half(radius),
     fillet: half(
-      Math.max(FILLET_MIN, Math.min(FILLET_MAX, buttonLeft / HALF, buttonBottom - panelHeight)),
+      Math.max(FILLET_MIN, Math.min(FILLET_MAX, buttonLeft / 2, buttonBottom - panelHeight)),
     ),
     isDisabled: button.matches(':disabled'),
   }
@@ -171,32 +98,42 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   shape.style.width = `${String(geometry.width)}px`
   shape.style.height = `${String(geometry.buttonBottom)}px`
   shape.setAttribute('viewBox', `0 0 ${String(geometry.width)} ${String(geometry.buttonBottom)}`)
+  shape.dataset.liquidRadius = String(paths.radii.bottomLeft)
 
   paint.fill.setAttribute('d', paths.fill)
   paint.rim.setAttribute('d', paths.fill)
-  paint.blendStart.setAttribute('offset', `${String(paths.blendStart * 100)}%`)
+  paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
   paint.accentStart.setAttribute('offset', `${String(paths.accentStart * 100)}%`)
+
+  paint.blend.style.left = `${String(geometry.left)}px`
+  paint.blend.style.top = `${String(geometry.top)}px`
+  paint.blend.style.width = `${String(geometry.width)}px`
+  paint.blend.style.height = `${String(geometry.buttonBottom)}px`
+  paint.blend.style.clipPath = `path("${paths.fill}")`
+  paint.blend.toggleAttribute('data-liquid-disabled', geometry.isDisabled)
 }
 
 /**
  * Draws one fill and one rim behind the prompt field and the generate button,
- * the accent rising through the neck and the concave fillet into the panel.
+ * with the accent blend laid along the panel bottom edge.
  */
 function useLiquidDraw(isEnabled: boolean) {
   const frameRef = useRef<HTMLDivElement>(null)
   const shapeRef = useRef<SVGSVGElement>(null)
   const fillRef = useRef<SVGPathElement>(null)
   const rimRef = useRef<SVGPathElement>(null)
-  const blendStartRef = useRef<SVGStopElement>(null)
+  const surfaceEndRef = useRef<SVGStopElement>(null)
   const accentStartRef = useRef<SVGStopElement>(null)
+  const blendRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const frame = frameRef.current
     const shape = shapeRef.current
     const fill = fillRef.current
     const rim = rimRef.current
-    const blendStart = blendStartRef.current
+    const surfaceEnd = surfaceEndRef.current
     const accentStart = accentStartRef.current
+    const blend = blendRef.current
     const container = frame?.parentElement
 
     if (
@@ -205,8 +142,9 @@ function useLiquidDraw(isEnabled: boolean) {
       isNil(shape) ||
       isNil(fill) ||
       isNil(rim) ||
-      isNil(blendStart) ||
-      isNil(accentStart)
+      isNil(surfaceEnd) ||
+      isNil(accentStart) ||
+      isNil(blend)
     ) {
       return
     }
@@ -216,8 +154,9 @@ function useLiquidDraw(isEnabled: boolean) {
       shape,
       fill,
       rim,
-      blendStart,
+      surfaceEnd,
       accentStart,
+      blend,
     }
 
     const draw = (): void => {
@@ -239,13 +178,21 @@ function useLiquidDraw(isEnabled: boolean) {
     }
   }, [isEnabled])
 
-  return { frameRef, shapeRef, fillRef, rimRef, blendStartRef, accentStartRef }
+  return {
+    frameRef,
+    shapeRef,
+    fillRef,
+    rimRef,
+    surfaceEndRef,
+    accentStartRef,
+    blendRef,
+  }
 }
 
 export function LiquidGenerate(props: LiquidGenerateProps) {
   const { isEnabled } = props
 
-  const { frameRef, shapeRef, fillRef, rimRef, blendStartRef, accentStartRef } =
+  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef, accentStartRef, blendRef } =
     useLiquidDraw(isEnabled)
 
   return (
@@ -259,7 +206,7 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
         <defs>
           <linearGradient id={LIQUID_GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--color-glass)" />
-            <stop ref={blendStartRef} offset="0%" stopColor="var(--color-glass)" />
+            <stop ref={surfaceEndRef} offset="0%" stopColor="var(--color-glass)" />
             <stop
               ref={accentStartRef}
               offset="100%"
@@ -270,6 +217,9 @@ export function LiquidGenerate(props: LiquidGenerateProps) {
         <path ref={fillRef} className="liquid-fill" />
         <path ref={rimRef} className="liquid-rim" fill="none" strokeWidth={1} />
       </svg>
+      <div ref={blendRef} className="absolute overflow-hidden">
+        <div data-liquid-blend className="absolute inset-x-0 bottom-0 h-11 liquid-blend" />
+      </div>
     </div>
   )
 }

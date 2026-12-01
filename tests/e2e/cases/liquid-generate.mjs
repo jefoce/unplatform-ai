@@ -20,9 +20,11 @@ function generateReadExpression(panelSelector) {
     const chip = bar?.querySelector('[data-image-controls] button') ?? null
     const gradientStop = frame?.querySelector('#liquid-fill-gradient stop:last-child') ?? null
     const surfaceStop = frame?.querySelector('#liquid-fill-gradient stop:first-child') ?? null
+    const blend = frame?.querySelector('[data-liquid-blend]') ?? null
     if (button === null || panel === null || frame === null || shape === null || fill === null) {
       return null
     }
+    const blendStyle = blend === null ? null : getComputedStyle(blend)
     const box = button.getBoundingClientRect()
     const panelBox = panel.getBoundingClientRect()
     const shapeBox = shape.getBoundingClientRect()
@@ -52,9 +54,15 @@ function generateReadExpression(panelSelector) {
       chipBottom: chipBox === null ? null : chipBox.bottom,
       chipHeight: chipBox === null ? null : chipBox.height,
       hasCurve: path.includes('Q'),
+      radius: shape.dataset.liquidRadius ?? null,
       fill: getComputedStyle(fill).fill,
       gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
       surfaceStop: surfaceStop === null ? null : getComputedStyle(surfaceStop).stopColor,
+      blendBackground: blendStyle === null ? null : blendStyle.backgroundImage,
+      blendMask: blendStyle === null ? null : blendStyle.maskImage,
+      blendAnimation: blendStyle === null ? null : blendStyle.animationName,
+      blendDuration: blendStyle === null ? null : blendStyle.animationDuration,
+      blendOpacity: blendStyle === null ? null : blendStyle.opacity,
       buttonClassName: button.className,
       disabled: button.disabled,
     }
@@ -127,6 +135,10 @@ async function liquid(context) {
     `the shape is not taller than a chip, ${enabled.shapeHeight} vs ${enabled.chipHeight}`,
   )
   assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
+  assert(
+    enabled.radius !== null && Number(enabled.radius) > 0,
+    `the outer corner radius is ${String(enabled.radius)}`,
+  )
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
   assert(enabled.gradientStop === ACCENT, `enabled gradient is ${enabled.gradientStop}`)
   assert(
@@ -136,6 +148,18 @@ async function liquid(context) {
   assert(
     enabled.surfaceStop !== null && enabled.surfaceStop.includes('rgba'),
     `the shape is not glass, surface ${enabled.surfaceStop}`,
+  )
+  assert(
+    enabled.blendBackground !== null && enabled.blendBackground.includes('conic-gradient'),
+    `the bottom blend is ${String(enabled.blendBackground)}`,
+  )
+  assert(
+    enabled.blendMask !== null && enabled.blendMask.includes('0.45'),
+    `the bottom blend mask is ${String(enabled.blendMask)}`,
+  )
+  assert(
+    enabled.blendAnimation === 'accent-ring-spin' && enabled.blendDuration === '6s',
+    `the bottom blend runs ${String(enabled.blendAnimation)} for ${String(enabled.blendDuration)}`,
   )
 
   await driver.send('Emulation.setEmulatedMedia', {
@@ -184,6 +208,11 @@ async function liquidDisabled(context) {
   assert(
     disabled.gradientStop !== ACCENT,
     `disabled accent is still accent ${disabled.gradientStop}`,
+  )
+  assert(disabled.blendAnimation === 'none', 'disabled blend still animates')
+  assert(
+    disabled.blendOpacity !== null && Number(disabled.blendOpacity) < 0.2,
+    `disabled blend opacity ${String(disabled.blendOpacity)}`,
   )
 
   await driver.captureScreenshot('liquid-disabled')

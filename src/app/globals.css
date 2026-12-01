@@ -197,6 +197,41 @@
   stroke: var(--liquid-rim, var(--color-line-strong));
 }
 
+/* Bottom-edge blend: the MASK tile stops over 65%, swept by the Generate ring animation. */
+@utility liquid-blend {
+  background: conic-gradient(
+    from var(--ring-angle),
+    transparent 200deg,
+    var(--liquid-accent, var(--color-accent)) 250deg,
+    transparent 300deg
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgb(0 0 0 / 0.25) 50%,
+    rgb(0 0 0 / 0.45) 100%
+  );
+  -webkit-mask-size: 65% 100%;
+  -webkit-mask-position: right bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgb(0 0 0 / 0.25) 50%,
+    rgb(0 0 0 / 0.45) 100%
+  );
+  mask-size: 65% 100%;
+  mask-position: right bottom;
+  mask-repeat: no-repeat;
+  animation: accent-ring-spin 6s linear infinite;
+}
+
+[data-liquid-disabled] > .liquid-blend {
+  background: var(--color-disabled-surface);
+  animation: none;
+  opacity: 0.12;
+}
+
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */
 @property --ring-angle {
   syntax: '<angle>';
