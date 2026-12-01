@@ -82,9 +82,9 @@ function pickRecord(params: PickRecordParams): void {
   })
 }
 
-function generationsFor(mediaKind: MediaKind): 'image' | 'video' | 'both' {
+export function generationsFor(mediaKind: MediaKind): 'image' | 'video' | 'both' {
   if (mediaKind === 'video') {
-    return 'both'
+    return 'video'
   }
 
   if (mediaKind === 'audio') {

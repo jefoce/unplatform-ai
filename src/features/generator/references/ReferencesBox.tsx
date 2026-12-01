@@ -142,7 +142,6 @@ function openReferencesPicker(params: OpenReferencesPickerParams): void {
     kinds,
     extensions,
     anchor: pickerAnchor('references'),
-    generations: 'both',
     mode: {
       kind: 'toggle',
       useSelectedIds: useReferenceIds,

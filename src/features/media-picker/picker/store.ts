@@ -99,9 +99,15 @@ export function pickerGenerations(
     return request.generations
   }
 
-  const isVideoWanted = request.kinds.includes('video') || request.kinds.includes('audio')
+  const isImageWanted = request.kinds.includes('image')
+  const isVideoWanted = request.kinds.includes('video')
+  const isAudioWanted = request.kinds.includes('audio')
 
-  if (isVideoWanted) {
+  if (isVideoWanted && !isImageWanted && !isAudioWanted) {
+    return 'video'
+  }
+
+  if (isVideoWanted || isAudioWanted) {
     return 'both'
   }
 

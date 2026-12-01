@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { EditStack } from '@/core/schemas/edit-stack'
-import { openToolInputPicker } from '@/features/image-generator/tool-input-picker'
+import { generationsFor, openToolInputPicker } from '@/features/image-generator/tool-input-picker'
 import { openMediaPicker } from '@/features/media-picker/picker/store'
 import { getEditStack } from '@/lib/api/edits'
 
@@ -30,6 +30,14 @@ const STACK: EditStack = {
 function lastOptions() {
   return vi.mocked(openMediaPicker).mock.calls.at(-1)?.[0]
 }
+
+describe('generationsFor', () => {
+  it('shows only the media kind a tool input asks for', () => {
+    expect(generationsFor('image')).toBe('image')
+    expect(generationsFor('video')).toBe('video')
+    expect(generationsFor('audio')).toBe('both')
+  })
+})
 
 describe('tool input picker', () => {
   it('freezes the cover version when the picked output has none', async () => {

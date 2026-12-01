@@ -86,9 +86,27 @@ function assertSlot(label, empty, filled) {
   )
 }
 
-async function pickRecord(driver, slotSelector, tab, title) {
+const PICKER_TABS = ['Uploads', 'Generations', 'Image generations', 'Video generations', 'Liked']
+
+async function pickerTabLabels(driver) {
+  return driver.evaluate(`window.__e2e
+    .all('button[aria-pressed]')
+    .filter((node) => node.getClientRects().length > 0)
+    .map((node) => node.innerText.trim())
+    .filter((label) => ${JSON.stringify(PICKER_TABS)}.includes(label))`)
+}
+
+async function assertPickerTab(driver, label, absent) {
+  const labels = await pickerTabLabels(driver)
+
+  assert(labels.includes(label), `the picker has no ${label} tab: ${labels.join(', ')}`)
+  assert(!labels.includes(absent), `the picker still offers ${absent}: ${labels.join(', ')}`)
+}
+
+async function pickRecord(driver, slotSelector, tab, absent, title) {
   await clickVisible(driver, slotSelector)
   await waitPicker(driver)
+  await assertPickerTab(driver, tab, absent)
   await pickerTab(driver, tab)
   await waitLabel(driver, `Use ${title} generation`)
   await driver.clickLabel(`Use ${title} generation`)
@@ -123,6 +141,7 @@ async function imageCase(context) {
     driver,
     '[data-image-prompt-bar] [data-tool-bar-input]',
     'Generations',
+    'Video generations',
     record.preset.title,
   )
 
@@ -159,6 +178,7 @@ async function videoCase(context) {
     driver,
     '[data-video-tool-mode] [data-tool-bar-input]',
     'Video generations',
+    'Generations',
     record.preset.title,
   )
 
