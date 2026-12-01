@@ -44,22 +44,10 @@ export function priceHint(params: PriceHintParams): string | null {
   return null
 }
 
-interface ActionTextParams {
-  label: string | undefined
-  activityText: string | null | undefined
-  isWorking: boolean
-}
-
 /**
- * Tool verb, or its live run text while the job is busy.
+ * Tool verb, or the Generate label.
  */
-function actionText(params: ActionTextParams): string {
-  const { label, activityText, isWorking } = params
-
-  if (isWorking && !isNil(activityText)) {
-    return activityText
-  }
-
+function actionText(label: string | undefined): string {
   return label ?? 'Generate'
 }
 
@@ -71,7 +59,6 @@ interface PanelContentParams {
   listPrice: number | null
   discount: number
   label: string | undefined
-  activityText: string | null | undefined
 }
 
 /**
@@ -86,7 +73,6 @@ function panelContent(params: PanelContentParams) {
     listPrice,
     discount,
     label,
-    activityText,
   } = params
 
   const tone = isDisabled ? 'muted' : 'onAccent'
@@ -96,7 +82,7 @@ function panelContent(params: PanelContentParams) {
 
   return (
     <>
-      {actionText({ label, activityText, isWorking })}
+      {actionText(label)}
       {isWorking && <Spinner size={16} tone={tone} />}
       {isPriceShown && (
         <Price
@@ -118,22 +104,13 @@ interface CompactContentParams {
   isPriceVisible: boolean
   isApproximate: boolean
   label: string | undefined
-  activityText: string | null | undefined
 }
 
 /**
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const {
-    isBusy: isWorking,
-    isDisabled,
-    price,
-    isPriceVisible,
-    isApproximate,
-    label,
-    activityText,
-  } = params
+  const { isBusy: isWorking, isDisabled, price, isPriceVisible, isApproximate, label } = params
 
   const tone = isDisabled ? 'muted' : 'onAccent'
   const priceLabel = priceText({ usd: price, isApproximate })
@@ -143,7 +120,7 @@ function compactContent(params: CompactContentParams) {
   return (
     <>
       <span className={cn('flex items-center gap-1.5 text-xs font-bold', !isTool && 'uppercase')}>
-        {actionText({ label, activityText, isWorking })}
+        {actionText(label)}
         {isWorking && <Spinner size={12} tone={tone} />}
       </span>
       {isPriceShown && (
@@ -163,7 +140,6 @@ interface ButtonContentParams {
   discount: number
   isApproximate: boolean
   label: string | undefined
-  activityText: string | null | undefined
 }
 
 export function buttonContent(params: ButtonContentParams) {
@@ -177,7 +153,6 @@ export function buttonContent(params: ButtonContentParams) {
     discount,
     isApproximate,
     label,
-    activityText,
   } = params
 
   if (isCompact) {
@@ -188,7 +163,6 @@ export function buttonContent(params: ButtonContentParams) {
       isPriceVisible,
       isApproximate,
       label,
-      activityText,
     })
   }
 
@@ -200,6 +174,5 @@ export function buttonContent(params: ButtonContentParams) {
     listPrice,
     discount,
     label,
-    activityText,
   })
 }

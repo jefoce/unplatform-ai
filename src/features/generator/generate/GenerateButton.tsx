@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 import { accentSurfaceClass } from '@/ui/accent-button'
-import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { buttonContent, priceHint } from './generate-button-content'
@@ -13,15 +12,10 @@ import { buttonContent, priceHint } from './generate-button-content'
 type GenerateButtonVariant = 'panel' | 'compact'
 
 /**
- * Tool verb, live run text and the matching cancel action.
+ * Tool verb shown on a prompt-field button.
  */
 interface ToolGenerateState {
   label: string
-  activityText: string | null
-  isRunning: boolean
-  isFailed: boolean
-  cancel: () => void
-  dismiss: () => void
 }
 
 /**
@@ -156,38 +150,6 @@ function toolLabel(tool: ToolGenerateState | undefined): string | undefined {
   return tool.label
 }
 
-function toolActivityText(tool: ToolGenerateState | undefined): string | undefined {
-  if (isNil(tool)) {
-    return undefined
-  }
-
-  return tool.activityText ?? undefined
-}
-
-function cancelControl(tool: ToolGenerateState | undefined) {
-  if (isNil(tool)) {
-    return null
-  }
-
-  if (tool.isRunning) {
-    return (
-      <Button variant="secondary" size="md" onClick={tool.cancel}>
-        Cancel
-      </Button>
-    )
-  }
-
-  if (tool.isFailed) {
-    return (
-      <Button variant="secondary" size="md" onClick={tool.dismiss}>
-        Cancel
-      </Button>
-    )
-  }
-
-  return null
-}
-
 interface ContentParams {
   buttonProps: GenerateButtonProps
   variant: GenerateButtonVariant
@@ -210,7 +172,6 @@ function contentOf(params: ContentParams) {
     discount: buttonProps.discount ?? 0,
     isApproximate: buttonProps.isApproximate ?? false,
     label: toolLabel(tool),
-    activityText: toolActivityText(tool),
   })
 }
 
@@ -286,7 +247,6 @@ export function GenerateButton(props: GenerateButtonProps) {
         >
           {contentOf({ buttonProps: props, variant, isWorking, isDisabled, isPriceVisible, tool })}
         </button>
-        {cancelControl(tool)}
         {hintElement(error, errorId)}
         {hintElement(hint, hintId)}
       </span>

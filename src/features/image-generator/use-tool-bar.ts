@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react'
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
@@ -10,7 +11,6 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { toastError } from '@/lib/notify'
-import { useAsyncAction } from '@/lib/use-async-action'
 
 import { readToolEngines, rememberToolEngine, type ToolEngineMap } from './tool-engines'
 import { type ToolModeInput, useToolModeStore } from './tool-mode-store'
@@ -66,32 +66,28 @@ export function useToolBar(): ToolBarState {
     return state.setSource
   })
 
-  const action = useAsyncAction(async () => {
+  const run = (): void => {
     if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
       return
     }
 
-    const engine = source?.engine ?? engineOf(readToolEngines(), toolKind)
+    const kind = toolKind
+    const engine = source?.engine ?? engineOf(readToolEngines(), kind)
 
-    await startToolBarRun({
-      kind: toolKind,
-      media: TOOL_CATALOG[toolKind].media,
+    void startToolBarRun({
+      kind,
+      media: TOOL_CATALOG[kind].media,
       source: input.source,
       fromVersionId: input.versionId,
       inputs: toolInputsWithSource(inputs, source),
       engine,
       binding: sourceBinding(source),
     })
-
-    rememberToolEngine(toolKind, engine)
-  })
-
-  const run = (): void => {
-    if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
-      return
-    }
-
-    void action.run().catch(toastError)
+      .then(() => {
+        rememberToolEngine(kind, engine)
+        toast.success(`${TOOL_CATALOG[kind].verb} queued`)
+      })
+      .catch(toastError)
   }
 
   const clearInput = useCallback(() => {

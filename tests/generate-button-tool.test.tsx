@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 
@@ -21,11 +21,6 @@ describe('tool GenerateButton', () => {
         demo={{
           tool: {
             label: 'Upscale',
-            activityText: 'Upscale',
-            isRunning: false,
-            isFailed: false,
-            cancel: handleNoop,
-            dismiss: handleNoop,
           },
         }}
       />,
@@ -39,9 +34,7 @@ describe('tool GenerateButton', () => {
     expect(screen.queryByText('Price unavailable')).toBeNull()
   })
 
-  it('shows the live activity text and cancels the running tool', () => {
-    const cancel = vi.fn()
-
+  it('stays the tool verb and enabled while a run is active', () => {
     render(
       <GenerateButton
         variant="panel"
@@ -53,20 +46,15 @@ describe('tool GenerateButton', () => {
         demo={{
           tool: {
             label: 'Upscale',
-            activityText: 'Upscale 40%',
-            isRunning: true,
-            isFailed: false,
-            cancel,
-            dismiss: handleNoop,
           },
         }}
       />,
     )
 
-    expect(screen.getByText('Upscale 40%')).toBeTruthy()
+    const [button] = screen.getAllByRole('button')
 
-    fireEvent.click(screen.getByText('Cancel'))
-
-    expect(cancel).toHaveBeenCalledOnce()
+    expect(screen.getByText('Upscale')).toBeTruthy()
+    expect(screen.queryByText('Cancel')).toBeNull()
+    expect(button?.hasAttribute('disabled')).toBe(false)
   })
 })

@@ -292,6 +292,28 @@ async function waitForAppendedVersion(server, recordId, before) {
   throw new Error(`No new version on ${recordId}`)
 }
 
+/**
+ * Polls the source record until the runs append the expected versions.
+ */
+async function waitForVersionCount(server, recordId, expected) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+    const versions = Array.isArray(stack?.versions) ? stack.versions : []
+
+    if (versions.length >= expected) {
+      return versions
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`Only ${String(await versionCount(server, recordId))} versions on ${recordId}`)
+}
+
 async function waitForVersionPair(server, route, before) {
   const deadline = Date.now() + WAIT_MS
 
@@ -447,6 +469,98 @@ async function imageBarCase(context) {
       throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
     }
 
+    const recordB = await seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
+      presetId: 'gemini-3.1-flash-lite-image',
+    })
+    const recordC = await seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
+      presetId: 'gemini-nano-banana-2.1',
+    })
+    const recordD = await seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
+      presetId: 'gemini-3-pro-image',
+    })
+
+    createdIds.push(recordB.id, recordC.id, recordD.id)
+
+    const queue = [
+      { record: recordD, title: recordD.preset.title },
+      { record: recordC, title: recordC.preset.title },
+      { record: recordB, title: recordB.preset.title },
+    ]
+    const beforeQueue = new Map()
+
+    for (const entry of queue) {
+      beforeQueue.set(entry.record.id, await versionCount(server, entry.record.id))
+    }
+
+    for (const entry of queue) {
+      await driver.clickText('Replace')
+      await waitPicker(driver)
+      await pickerTab(driver, 'Generations')
+      await waitForLabel(driver, `Use ${entry.title} generation`)
+      await driver.clickLabel(`Use ${entry.title} generation`)
+      await sleep(500)
+
+      await driver.waitFor(
+        `document.querySelector('[data-tool-bar-primary]')?.disabled === false`,
+        WAIT_MS,
+        'the tool button ready',
+      )
+      await clickVisible(driver, '[data-tool-bar-primary]')
+      await assertPrimaryText(driver, 'Upscale')
+
+      const isEnabled = await driver.evaluate(
+        `document.querySelector('[data-tool-bar-primary]').disabled === false`,
+      )
+
+      if (!isEnabled) {
+        throw new Error('The tool button disabled while its run was queued')
+      }
+
+      await driver.waitFor(
+        `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+          return node.innerText.includes('Upscale queued')
+        })`,
+        10_000,
+        'the queued toast',
+      )
+    }
+
+    await driver.click('[data-jobs-trigger]')
+    await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+
+    const queuedRows = await driver.evaluate(
+      `[...document.querySelectorAll('[data-job-row] span.truncate')].map((title) => title.innerText.trim())`,
+    )
+    const upscaleRows = queuedRows.filter((title) => title === 'Upscale')
+
+    if (upscaleRows.length < 3) {
+      const counts = await Promise.all(
+        queue.map(async (entry) => {
+          return `${entry.record.id.slice(0, 6)}:${String(await versionCount(server, entry.record.id))}`
+        }),
+      )
+
+      const tools = await server.api('/api/tools')
+      const runs = tools.map((tool) => {
+        return `${tool.role}:${tool.status}:${String(tool.source?.recordId ?? '')}`
+      })
+
+      throw new Error(
+        `The jobs popover lists ${String(upscaleRows.length)} queued runs ` +
+          `(${queuedRows.join(', ')}; ${counts.join(' ')}; ${runs.join(' ')})`,
+      )
+    }
+
+    await driver.pressKey('Escape')
+
+    for (const entry of queue) {
+      await waitForVersionCount(
+        server,
+        entry.record.id,
+        (beforeQueue.get(entry.record.id) ?? 0) + 1,
+      )
+    }
+
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-image')}`)
   } finally {
     for (const id of createdIds) {
@@ -575,7 +689,7 @@ export const toolModeBarCases = [
   {
     name: 'tools/tool-mode-bar-image',
     run: imageBarCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '12000' },
   },
   {
     name: 'tools/tool-mode-bar-video',

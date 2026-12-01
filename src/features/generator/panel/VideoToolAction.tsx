@@ -38,15 +38,10 @@ export function VideoToolAction(props: VideoToolActionProps) {
           kind: 'video',
           tool: {
             label,
-            activityText: run.text,
-            isRunning: run.isRunning,
-            isFailed: run.isFailed,
-            cancel: run.cancel,
-            dismiss: run.dismiss,
           },
         }}
         onGenerate={props.onRun}
-        isGenerating={run.isRunning}
+        isGenerating={false}
         isPriceLoading={false}
         disabled={isDisabled}
         error={disabledReason}

@@ -137,11 +137,6 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                   kind: 'image',
                   tool: {
                     label: TOOL_CATALOG[toolKind].verb,
-                    activityText: run.text,
-                    isRunning: false,
-                    isFailed: run.isFailed,
-                    cancel: run.cancel,
-                    dismiss: run.dismiss,
                   },
                 }}
                 onGenerate={handleRun}
