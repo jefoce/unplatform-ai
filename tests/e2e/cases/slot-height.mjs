@@ -1,4 +1,4 @@
-import { gotoTab, openApp, pickerTab, setView, waitPicker } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -43,7 +43,6 @@ function readSlot(elementExpression) {
 
 const IMAGE_SLOT = `document.querySelector('[data-image-prompt-bar] [data-tool-bar-input]')`
 const VIDEO_SLOT = `document.querySelector('[data-video-tool-mode] [data-tool-bar-input]')`
-const VIEWER_SLOT = `document.querySelector('[role="dialog"] [data-tool-bar-input]')`
 
 async function waitLabel(driver, label) {
   await driver.waitFor(

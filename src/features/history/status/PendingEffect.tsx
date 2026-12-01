@@ -54,7 +54,8 @@ export function PendingEffect(props: PendingEffectProps) {
     }
   }, [])
 
-  const playState = isOnScreen && isVisible ? 'running' : 'paused'
+  const isRunning = isOnScreen && isVisible
+  const playState = isRunning ? 'running' : 'paused'
 
   return (
     <div ref={ref} aria-hidden className="pending-effect" data-pending-effect="">

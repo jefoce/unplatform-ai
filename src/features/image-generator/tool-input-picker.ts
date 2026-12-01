@@ -110,10 +110,13 @@ function uploadInput(params: UploadInputParams): void {
   const { sourceRecordId, refVersionId } = item
 
   if (!isNil(sourceRecordId) && (item.kind === 'image' || item.kind === 'video')) {
+    const imageOutputId = refVersionId ?? null
+    const outputId = item.kind === 'image' ? imageOutputId : null
+
     pickRecord({
       candidate: {
         recordId: sourceRecordId,
-        outputId: item.kind === 'image' ? (refVersionId ?? null) : null,
+        outputId,
         recordKind: item.kind,
         favorite: false,
         versionId: refVersionId ?? undefined,
