@@ -57,8 +57,8 @@ function generateReadExpression(panelSelector) {
       panelTop: panelBox.top,
       panelBottom: panelBox.bottom,
       panelWidth: panelBox.width,
-      panelBackground: panelStyle.backgroundColor,
-      panelShadow: panelStyle.boxShadow,
+      panelAnimation: panelStyle.animationName,
+      glowTransition: getComputedStyle(button, '::before').transitionProperty,
       bodyBackground: bodyStyle === null ? null : bodyStyle.backgroundColor,
       bodyBackdrop: bodyStyle === null ? null : bodyStyle.backdropFilter,
       glassBackground: glassStyle.background,
@@ -289,6 +289,14 @@ async function liquid(context) {
   assert(
     enabled.blendAnimation === 'none',
     `the bottom blend runs ${String(enabled.blendAnimation)}`,
+  )
+  assert(
+    enabled.panelAnimation === 'none',
+    `the prompt field animates ${String(enabled.panelAnimation)}`,
+  )
+  assert(
+    enabled.glowTransition.includes('opacity'),
+    `the generate glow transition is ${String(enabled.glowTransition)}`,
   )
 
   await driver.send('Emulation.setEmulatedMedia', {
