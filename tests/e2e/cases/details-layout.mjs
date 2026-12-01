@@ -76,6 +76,8 @@ function measureExpression(scope) {
       promptStart: prompt.textContent.slice(0, ${String(PROMPT_LEAD.length)}),
       promptHeight: prompt.getBoundingClientRect().height,
       promptBoxHeight: promptBox.getBoundingClientRect().height,
+      promptBoxScrollHeight: promptBox.scrollHeight,
+      promptBoxClientHeight: promptBox.clientHeight,
       panelHeight: panelRect.height,
       panelTop: panelRect.top,
       panelBottom: panelRect.bottom,
@@ -169,8 +171,16 @@ async function detailsLayoutCase(context) {
 
     assertLayout('list row', listView)
 
-    if (!listView.hasShowMore) {
-      throw new Error('the list row prompt has no Show more')
+    if (listView.hasShowMore) {
+      throw new Error('the list row prompt still shows Show more')
+    }
+
+    if (listView.promptBoxScrollHeight - listView.promptBoxClientHeight <= 1) {
+      throw new Error(
+        `the list row prompt does not scroll: ${String(
+          listView.promptBoxScrollHeight - listView.promptBoxClientHeight,
+        )}px`,
+      )
     }
 
     if (listView.listOverflow <= 1 || !listView.hasFade) {
@@ -179,8 +189,8 @@ async function detailsLayoutCase(context) {
       )
     }
 
-    if (listView.promptHeight > 161) {
-      throw new Error(`the list row prompt is ${String(listView.promptHeight)}px tall`)
+    if (listView.promptBoxHeight > 161) {
+      throw new Error(`the list row prompt box is ${String(listView.promptBoxHeight)}px tall`)
     }
 
     if (listView.rowBottom !== null && listView.panelBottom > listView.rowBottom + 1) {
@@ -215,7 +225,15 @@ async function detailsLayoutCase(context) {
     assertLayout('viewer', viewerView)
 
     if (viewerView.promptBoxHeight > 161) {
-      throw new Error(`the viewer prompt is ${String(viewerView.promptBoxHeight)}px tall`)
+      throw new Error(`the viewer prompt box is ${String(viewerView.promptBoxHeight)}px tall`)
+    }
+
+    if (viewerView.promptBoxScrollHeight - viewerView.promptBoxClientHeight <= 1) {
+      throw new Error(
+        `the viewer prompt does not scroll: ${String(
+          viewerView.promptBoxScrollHeight - viewerView.promptBoxClientHeight,
+        )}px`,
+      )
     }
 
     if (viewerView.panelTop < 0) {

@@ -41,8 +41,7 @@ interface DetailsPanelProps {
   topRightInset?: boolean
 
   /**
-   * Clamps the prompt on a list row.
-   * Omitted in the viewer, which keeps the full prompt.
+   * Drops the full-height viewer layout for a list row.
    */
   isCompact?: boolean
 }
@@ -125,7 +124,6 @@ function videoBody(params: VideoBodyParams) {
           counts={counts}
           slots={slots}
           snapshot={record.inputsSnapshot}
-          isClamped={isCompact}
         />
         <InputThumbs items={thumbItems(record)} />
         <DetailsSettings record={record} />
@@ -164,7 +162,6 @@ function imageBody(params: ImageBodyParams) {
           counts={counts}
           slots={slots}
           snapshot={item.source.inputsSnapshot ?? {}}
-          isClamped={isCompact}
         />
         <InputThumbs items={imageReferenceThumbItems(item.source)} />
         <ImageSettings item={item} />
