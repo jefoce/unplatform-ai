@@ -83,7 +83,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
       <LiquidGenerate isEnabled={props.liquidEnabled === true} />
       <div
         data-image-prompt-input
-        className="relative concentric px-3 py-1 [--inset:1rem]"
+        className="relative concentric glass-control px-3 py-1 [--inset:1rem]"
         data-landmark="prompt-input"
       >
         <PromptField

@@ -121,7 +121,6 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
               anchorKey="image-prompt"
               placement="top"
               width="anchor"
-              isLiquid
               onPick={tool.setInput}
               onClear={tool.clearInput}
             />

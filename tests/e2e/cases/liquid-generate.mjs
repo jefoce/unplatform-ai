@@ -1,3 +1,5 @@
+import sharp from 'sharp'
+
 import { gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
 
 const WAIT_MS = 15_000
@@ -43,6 +45,7 @@ function generateReadExpression(panelSelector) {
     const path = shape.querySelector('.liquid-fill')?.getAttribute('d') ?? ''
     const panelStyle = getComputedStyle(panel)
     return {
+      dpr: window.devicePixelRatio,
       height: box.height,
       width: box.width,
       left: box.left,
@@ -68,6 +71,9 @@ function generateReadExpression(panelSelector) {
       shapeHeight: shapeBox.height,
       chipBottom: chipBox === null ? null : chipBox.bottom,
       chipHeight: chipBox === null ? null : chipBox.height,
+      chipLeft: chipBox === null ? null : chipBox.left,
+      chipRight: chipBox === null ? null : chipBox.right,
+      chipTop: chipBox === null ? null : chipBox.top,
       hasCurve: path.includes('Q'),
       radius: shape.dataset.liquidRadius ?? null,
       fill: getComputedStyle(fill).fill,
@@ -82,6 +88,102 @@ function generateReadExpression(panelSelector) {
       disabled: button.disabled,
     }
   })()`
+}
+
+function pixelBox(box, dpr) {
+  return {
+    left: Math.max(0, Math.round(box.left * dpr)),
+    top: Math.max(0, Math.round(box.top * dpr)),
+    width: Math.max(1, Math.round(box.width * dpr)),
+    height: Math.max(1, Math.round(box.height * dpr)),
+  }
+}
+
+function medianColor(data, channels) {
+  const median = (offset) => {
+    const values = []
+    for (let index = 0; index < data.length; index += channels) {
+      values.push(data[index + offset])
+    }
+    values.sort((left, right) => left - right)
+    return values[Math.floor(values.length / 2)]
+  }
+
+  return { r: median(0), g: median(1), b: median(2) }
+}
+
+async function sampleColor(file, meta, box, dpr) {
+  const region = pixelBox(box, dpr)
+  const width = Math.min(region.width, meta.width - region.left)
+  const height = Math.min(region.height, meta.height - region.top)
+  const { data, info } = await sharp(file)
+    .extract({ left: region.left, top: region.top, width, height })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  return medianColor(data, info.channels)
+}
+
+function fillBox(left, top, right, bottom) {
+  const width = right - left
+  const height = bottom - top
+  return {
+    left: right - Math.max(6, width * 0.16),
+    top: top + height * 0.45,
+    width: Math.max(4, width * 0.1),
+    height: Math.max(2, height * 0.1),
+  }
+}
+
+function rimBox(left, top, right) {
+  const width = right - left
+  return {
+    left: left + width * 0.4,
+    top: top + 1,
+    width: Math.max(4, width * 0.1),
+    height: 1,
+  }
+}
+
+function channelDiff(left, right) {
+  return Math.max(
+    Math.abs(left.r - right.r),
+    Math.abs(left.g - right.g),
+    Math.abs(left.b - right.b),
+  )
+}
+
+async function readFieldGlass(file, view) {
+  const meta = await sharp(file).metadata()
+  const dpr = view.dpr
+  const fieldFill = fillBox(view.panelLeft, view.panelTop, view.panelRight, view.panelBottom)
+  const chipFill = fillBox(view.chipLeft, view.chipTop, view.chipRight, view.chipBottom)
+  const fieldRim = rimBox(view.panelLeft, view.panelTop, view.panelRight)
+  const chipRim = rimBox(view.chipLeft, view.chipTop, view.chipRight)
+  const [fieldFillColor, chipFillColor, fieldRimColor, chipRimColor] = await Promise.all([
+    sampleColor(file, meta, fieldFill, dpr),
+    sampleColor(file, meta, chipFill, dpr),
+    sampleColor(file, meta, fieldRim, dpr),
+    sampleColor(file, meta, chipRim, dpr),
+  ])
+
+  return {
+    fieldFill: fieldFillColor,
+    chipFill: chipFillColor,
+    fieldRim: fieldRimColor,
+    chipRim: chipRimColor,
+    fillDiff: channelDiff(fieldFillColor, chipFillColor),
+    rimDiff: channelDiff(fieldRimColor, chipRimColor),
+  }
+}
+
+async function flattenBackdrop(driver) {
+  await driver.evaluate(`(() => {
+    const surfaces = document.querySelectorAll(
+      '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"]',
+    )
+    for (const surface of surfaces) surface.style.backgroundImage = 'none'
+  })()`)
 }
 
 async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
@@ -137,11 +239,6 @@ async function liquid(context) {
     `the shape does not reach the button bottom, ${enabled.shapeBottom} vs ${enabled.bottom}`,
   )
   assert(
-    enabled.panelBackground === 'rgba(0, 0, 0, 0)',
-    `the panel keeps its own fill ${enabled.panelBackground}`,
-  )
-  assert(enabled.panelShadow === 'none', `the panel keeps its own rim ${enabled.panelShadow}`)
-  assert(
     enabled.chipBottom !== null && Math.abs(enabled.bottom - enabled.chipBottom) <= 0.5,
     'generate is off the chip bottom',
   )
@@ -167,13 +264,17 @@ async function liquid(context) {
     enabled.surfaceStop !== null && enabled.surfaceStop === 'rgba(0, 0, 0, 0)',
     `the shape still paints a grey field, surface ${String(enabled.surfaceStop)}`,
   )
+  await flattenBackdrop(driver)
+  const enabledShot = await driver.captureScreenshot('liquid-enabled-glass')
+  const enabledGlass = await readFieldGlass(enabledShot, enabled)
+
   assert(
-    enabled.bodyBackground === enabled.glassBackground,
-    `the field glass is ${String(enabled.bodyBackground)}, not ${String(enabled.glassBackground)}`,
+    enabledGlass.fillDiff <= 2,
+    `the field fill ${JSON.stringify(enabledGlass.fieldFill)} is ${String(enabledGlass.fillDiff)} levels off the chip fill ${JSON.stringify(enabledGlass.chipFill)}`,
   )
   assert(
-    enabled.bodyBackdrop === enabled.glassBackdrop,
-    `the field blur is ${String(enabled.bodyBackdrop)}, not ${String(enabled.glassBackdrop)}`,
+    enabledGlass.rimDiff <= 3,
+    `the field rim ${JSON.stringify(enabledGlass.fieldRim)} is ${String(enabledGlass.rimDiff)} levels off the chip rim ${JSON.stringify(enabledGlass.chipRim)}`,
   )
   assert(
     enabled.blendBackground !== null && enabled.blendBackground.includes('conic-gradient'),
@@ -295,6 +396,19 @@ async function liquidTool(context) {
   )
   assert(tool.top - tool.panelBottom >= 8, 'the tool shape does not bridge the gap')
   assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
+
+  await flattenBackdrop(driver)
+  const toolShot = await driver.captureScreenshot('liquid-tool-glass')
+  const toolGlass = await readFieldGlass(toolShot, tool)
+
+  assert(
+    toolGlass.fillDiff <= 2,
+    `the slot fill ${JSON.stringify(toolGlass.fieldFill)} is ${String(toolGlass.fillDiff)} levels off the chip fill ${JSON.stringify(toolGlass.chipFill)}`,
+  )
+  assert(
+    toolGlass.rimDiff <= 3,
+    `the slot rim ${JSON.stringify(toolGlass.fieldRim)} is ${String(toolGlass.rimDiff)} levels off the chip rim ${JSON.stringify(toolGlass.chipRim)}`,
+  )
 
   await driver.captureScreenshot('liquid-tool')
 }
