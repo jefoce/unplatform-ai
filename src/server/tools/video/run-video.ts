@@ -9,9 +9,9 @@ import { planTiles, type TilePlan } from '@/core/tools/tiling/tile-plan'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
-import { copyRunTempFile } from '../../jobs/tool-run-outputs'
+import { removeTempDir } from '../../fs/temp-dir'
+import { copyRunTempFile, runScratchDirPath } from '../../jobs/tool-run-outputs'
 import { FfmpegError } from '../../media/ffmpeg'
-import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { assertVideoToolReady } from '../availability'
 import { failModelMissing, toolRunId } from '../common'
@@ -19,13 +19,7 @@ import { ModelMissingError as MattingModelMissingError } from '../matting/sessio
 import { resolveToolSource } from '../source'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
 import { encodeFrames } from './encode'
-import {
-  expectedFrameCount,
-  extractFrames,
-  probeVideo,
-  removeTempDir,
-  type VideoInfo,
-} from './frames'
+import { expectedFrameCount, extractFrames, probeVideo, type VideoInfo } from './frames'
 import { isVideoToolMockMode } from './mock'
 import {
   containerFor,
@@ -162,7 +156,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
       mode.tilePlan = tilePlanFor({ meta, mode, plan })
     }
 
-    const tempDir = path.join(STORAGE_TMP_DIR, recordId)
+    const tempDir = runScratchDirPath(record.id)
     const container = containerFor(source)
 
     await fs.mkdir(tempDir, { recursive: true })
@@ -199,8 +193,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         },
       ]
     } finally {
-      await removeTempDir(path.join(STORAGE_TMP_DIR, recordId, 'in'))
-      await removeTempDir(path.join(STORAGE_TMP_DIR, recordId, 'out'))
+      await removeTempDir(tempDir)
     }
   } catch (error) {
     if (error instanceof UpscaleModelMissingError || error instanceof MattingModelMissingError) {

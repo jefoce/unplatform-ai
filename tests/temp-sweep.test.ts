@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import fs, { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import fs, { access, mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'cf-temp-sweep-'))
 
@@ -13,8 +15,16 @@ delete process.env.APP_TOKEN
 const { MASKS_DIR, SWEEP_DIRS, sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
 const { sweepModels } = await import('@/server/models/sweep')
 
-const { COMPAT_DIR, DATA_DIR, VIDEOS_DIR, EDITS_DIR, IMAGES_DIR, THUMBS_DIR, TOOLS_DIR } =
-  await import('@/server/paths')
+const {
+  COMPAT_DIR,
+  DATA_DIR,
+  VIDEOS_DIR,
+  EDITS_DIR,
+  IMAGES_DIR,
+  STORAGE_TMP_DIR,
+  THUMBS_DIR,
+  TOOLS_DIR,
+} = await import('@/server/paths')
 
 const editStackDir = path.join(EDITS_DIR, randomUUID())
 
@@ -90,6 +100,23 @@ describe('sweepInterruptedTemps', () => {
     expect(await exists(keepFile)).toBe(true)
     expect(await exists(recordFile)).toBe(true)
     expect(await exists(partFile)).toBe(true)
+  })
+
+  it('reaps stale temp subdirectories and keeps fresh ones', async () => {
+    const staleDir = path.join(STORAGE_TMP_DIR, `run-${randomUUID()}`)
+    const freshDir = path.join(STORAGE_TMP_DIR, `run-${randomUUID()}`)
+    const old = new Date(Date.now() - UPLOAD_CLEANUP_MS - 60_000)
+
+    await mkdir(staleDir, { recursive: true })
+    await mkdir(freshDir, { recursive: true })
+    await writeFile(path.join(staleDir, 'frame-000000.png'), 'bytes')
+    await writeFile(path.join(freshDir, 'frame-000000.png'), 'bytes')
+    await utimes(staleDir, old, old)
+
+    await sweepInterruptedTemps()
+
+    expect(await exists(staleDir)).toBe(false)
+    expect(await exists(freshDir)).toBe(true)
   })
 
   it('keeps sweeping after an unlink fails', async () => {

@@ -24,11 +24,12 @@ import {
   editVersionRef,
 } from '../edits/edit-files'
 import { copyAtomic } from '../fs/export-files'
+import { removeTempDir } from '../fs/temp-dir'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { STORAGE_TMP_DIR } from '../paths'
 import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
-import { probeVideo, removeTempDir } from '../tools/video/frames'
+import { probeVideo } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
 
 function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
@@ -70,10 +71,18 @@ function normalizeExt(ext: string): string {
 }
 
 /**
- * The one scratch folder of a tool run, shared by the queue and its runners.
+ * The folder a run copies its finished outputs into.
  */
 export function runTempDirPath(toolRunId: string): string {
   return path.join(STORAGE_TMP_DIR, toolRunId)
+}
+
+/**
+ * The folder one tool run decodes and encodes in.
+ * Keyed by the tool record, so a new run never inherits an old run's frames.
+ */
+export function runScratchDirPath(toolId: string): string {
+  return path.join(STORAGE_TMP_DIR, `run-${toolId}`)
 }
 
 /**

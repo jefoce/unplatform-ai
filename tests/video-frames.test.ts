@@ -4,14 +4,10 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { removeTempDir } from '../src/server/fs/temp-dir'
 import * as ffmpeg from '../src/server/media/ffmpeg'
 import { encodeFrames } from '../src/server/tools/video/encode'
-import {
-  extractFrames,
-  probeVideo,
-  removeTempDir,
-  videoContainerFor,
-} from '../src/server/tools/video/frames'
+import { extractFrames, probeVideo, videoContainerFor } from '../src/server/tools/video/frames'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
 

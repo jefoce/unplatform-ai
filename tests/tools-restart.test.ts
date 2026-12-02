@@ -8,6 +8,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import type * as ToolQueue from '@/server/jobs/tool-queue'
 import type * as ToolReconcile from '@/server/jobs/tool-reconcile'
+import type * as ToolRunOutputs from '@/server/jobs/tool-run-outputs'
 import type * as EditStacksRepo from '@/server/repos/edit-stacks'
 import type * as ToolsRepo from '@/server/repos/tools'
 
@@ -16,12 +17,14 @@ import { makeTool, markStatus, openToolsRepo, resetTools, TOOLS_DIR } from './he
 let repo: typeof ToolsRepo
 let queue: typeof ToolQueue
 let reconcile: typeof ToolReconcile
+let outputs: typeof ToolRunOutputs
 let stacks: typeof EditStacksRepo
 
 beforeAll(async () => {
   repo = await openToolsRepo()
   queue = await import('@/server/jobs/tool-queue')
   reconcile = await import('@/server/jobs/tool-reconcile')
+  outputs = await import('@/server/jobs/tool-run-outputs')
   stacks = await import('@/server/repos/edit-stacks')
 })
 
@@ -77,7 +80,10 @@ describe('resume tools', () => {
   it('cancels a builtin run left by the last process', async () => {
     const tool = makeTool({ status: 'running', engine: 'builtin' })
     const seen: string[] = []
+    const scratchDir = outputs.runScratchDirPath(tool.id)
 
+    await fs.mkdir(scratchDir, { recursive: true })
+    await fs.writeFile(path.join(scratchDir, 'frame-000000.png'), 'bytes')
     await repo.saveTool(tool)
     queue.configureToolQueue(runner(seen))
     await reconcile.resumeTools()
@@ -88,6 +94,8 @@ describe('resume tools', () => {
     expect(result?.reason).toBe(TOOL_APP_CLOSED_REASON)
     expect(result?.error).toBeUndefined()
     expect(seen).toEqual([])
+
+    await expect(fs.access(scratchDir)).rejects.toThrow()
   })
 
   it('starts no builtin runner after a quit', async () => {

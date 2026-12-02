@@ -3,6 +3,8 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { UPLOAD_CLEANUP_MS } from '@/core/constants'
+
 import {
   COMPAT_DIR,
   DATA_DIR,
@@ -16,6 +18,7 @@ import {
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
+import { removeStaleTempDir } from './temp-dir'
 
 /**
  * Masks share one flat folder, like the files written by the mask route.
@@ -42,7 +45,7 @@ export async function sweepInterruptedTemps(): Promise<number> {
   let removed = 0
 
   for (const dir of SWEEP_DIRS) {
-    removed += await removeTemps(dir)
+    removed += await removeTemps(dir, dir === STORAGE_TMP_DIR)
   }
 
   return removed + (await sweepEditStacks())
@@ -69,35 +72,50 @@ async function sweepEditStacks(): Promise<number> {
   return removed
 }
 
-async function removeTemps(dir: string): Promise<number> {
+async function removeTemps(dir: string, shouldReapDirs = false): Promise<number> {
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
     return []
   })
 
+  const cutoff = Date.now() - UPLOAD_CLEANUP_MS
+
   let removed = 0
 
   for (const entry of entries) {
-    if (!entry.isFile() || !isTempName(entry.name)) {
+    const target = path.join(dir, entry.name)
+
+    if (entry.isDirectory()) {
+      if (shouldReapDirs && (await removeStaleTempDir(target, cutoff))) {
+        removed += 1
+      }
+
       continue
     }
 
-    const file = path.join(dir, entry.name)
-
-    try {
-      const stats = await fs.lstat(file)
-
-      if (!stats.isFile()) {
-        continue
-      }
-
-      await fs.unlink(file)
-      removed += 1
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        console.warn(`[unplatform-ai] temp cleanup failed for ${entry.name}`, error)
-      }
+    if (entry.isFile() && isTempName(entry.name)) {
+      removed += await removeTempFile(target)
     }
   }
 
   return removed
+}
+
+async function removeTempFile(target: string): Promise<number> {
+  try {
+    const stats = await fs.lstat(target)
+
+    if (!stats.isFile()) {
+      return 0
+    }
+
+    await fs.unlink(target)
+
+    return 1
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.warn(`[unplatform-ai] temp cleanup failed for ${path.basename(target)}`, error)
+    }
+
+    return 0
+  }
 }

@@ -11,18 +11,15 @@ import type { EditStack } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolOutput, ToolRecord } from '../src/core/schemas/tool-record'
 import type { ToolRole } from '../src/core/tools/tool-types'
+import { removeTempDir } from '../src/server/fs/temp-dir'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
+import { runScratchDirPath } from '../src/server/jobs/tool-run-outputs'
 import { captureStderr } from '../src/server/media/ffmpeg'
-import { downloadPaths, STORAGE_TMP_DIR } from '../src/server/paths'
+import { downloadPaths } from '../src/server/paths'
 import { readEditStack } from '../src/server/repos/edit-stacks'
 import { loadGeneration, saveGeneration } from '../src/server/repos/generations'
 import { loadTool, saveTool } from '../src/server/repos/tools'
-import {
-  extractFrames,
-  probeVideo,
-  removeTempDir,
-  type VideoInfo,
-} from '../src/server/tools/video/frames'
+import { extractFrames, probeVideo, type VideoInfo } from '../src/server/tools/video/frames'
 import { record } from './helpers/history-records'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
@@ -195,7 +192,7 @@ async function assertUpscaleResult(params: UpscaleResultParams): Promise<void> {
   expect(version.durationSec).toBeCloseTo(1, 1)
   expect(edits.count).toBe(2)
   expect(edits.coverId).toBe(version.id)
-  await expect(fs.access(path.join(STORAGE_TMP_DIR, id))).rejects.toThrow()
+  await expect(fs.access(runScratchDirPath(id))).rejects.toThrow()
 }
 
 describe('video tools', () => {
@@ -294,6 +291,6 @@ describe('video tools', () => {
 
     expect(tool.status).toBe('cancelled')
     expect(tool.progress).toBeUndefined()
-    await expect(fs.access(path.join(STORAGE_TMP_DIR, id))).rejects.toThrow()
+    await expect(fs.access(runScratchDirPath(id))).rejects.toThrow()
   })
 })

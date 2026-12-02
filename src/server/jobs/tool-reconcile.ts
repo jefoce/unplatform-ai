@@ -11,14 +11,14 @@ import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-
 
 import { removeEditVersionFiles } from '../edits/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
+import { removeTempDir } from '../fs/temp-dir'
 import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { getTool, listTools, updateTool } from '../repos/tools'
 import { withLock } from '../sync/lock'
 import { toolRunId } from '../tools/common'
-import { removeTempDir } from '../tools/video/frames'
 import { createToolItem } from './tool-new-item'
 import { startTool } from './tool-queue'
-import { runTempDirPath } from './tool-run-outputs'
+import { runScratchDirPath, runTempDirPath } from './tool-run-outputs'
 
 export type ToolRestartAction = 'start' | 'cancel' | 'resume' | 'recheck' | 'fail' | 'none'
 
@@ -97,7 +97,7 @@ async function missingOutput(record: ToolRecord): Promise<string | null> {
 
 /**
  * Drops the versions a failed or cancelled run wrote
- * then removes its scratch dir.
+ * then removes its run temp dir.
  */
 export async function removeRunArtifacts(record: ToolRecord): Promise<void> {
   await removeTempDir(runTempDirPath(toolRunId(record)))
@@ -264,6 +264,9 @@ async function resumeRecord(record: ToolRecord): Promise<void> {
         queuePosition: undefined,
       }
     })
+
+    await removeTempDir(runTempDirPath(toolRunId(record)))
+    await removeTempDir(runScratchDirPath(record.id))
 
     return
   }

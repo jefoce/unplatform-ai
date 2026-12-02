@@ -14,18 +14,13 @@ import { SmoothMotionToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
+import { removeTempDir } from '../../fs/temp-dir'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { toolRunId } from '../common'
 import { encodeFrames } from '../video/encode'
-import {
-  expectedFrameCount,
-  extractFrames,
-  probeVideo,
-  removeTempDir,
-  videoContainerFor,
-} from '../video/frames'
+import { expectedFrameCount, extractFrames, probeVideo, videoContainerFor } from '../video/frames'
 import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'

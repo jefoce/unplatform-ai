@@ -8,6 +8,8 @@ import path from 'node:path'
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 
+import { removeStaleTempDir } from './fs/temp-dir'
+
 const envRoot = process.env.STORAGE_ROOT?.trim()
 const defaultRoot = path.join(os.homedir(), '.unplatform-ai')
 
@@ -151,16 +153,16 @@ interface CleanupResult {
 
 /**
  * Deletes stale `*.part` and temp files.
- * Skips symlinks.
+ * Reaps stale temp subdirectories. Skips symlinks.
  */
 export async function cleanupStale(): Promise<CleanupResult> {
   const cutoff = Date.now() - UPLOAD_CLEANUP_MS
 
   const [videos, images, uploads, temps] = await Promise.all([
-    removeStale(VIDEOS_DIR, cutoff),
-    removeStale(IMAGES_DIR, cutoff),
-    removeStale(UPLOADS_DIR, cutoff),
-    removeStale(STORAGE_TMP_DIR, cutoff),
+    removeStale({ dir: VIDEOS_DIR, cutoff }),
+    removeStale({ dir: IMAGES_DIR, cutoff }),
+    removeStale({ dir: UPLOADS_DIR, cutoff }),
+    removeStale({ dir: STORAGE_TMP_DIR, cutoff, shouldReapDirs: true }),
   ])
 
   return { removed: videos + images + uploads + temps }
@@ -172,7 +174,37 @@ function logCleanupError(name: string, error: unknown): void {
   }
 }
 
-async function removeStale(dir: string, cutoff: number): Promise<number> {
+interface RemoveStaleParams {
+  dir: string
+  cutoff: number
+  shouldReapDirs?: boolean
+}
+
+function isStaleFile(name: string): boolean {
+  return name.endsWith('.part') || isTempName(name)
+}
+
+async function removeStaleFile(target: string, cutoff: number): Promise<number> {
+  try {
+    const stats = await fs.lstat(target)
+
+    if (stats.mtimeMs >= cutoff) {
+      return 0
+    }
+
+    await fs.unlink(target)
+
+    return 1
+  } catch (error) {
+    logCleanupError(path.basename(target), error)
+
+    return 0
+  }
+}
+
+async function removeStale(params: RemoveStaleParams): Promise<number> {
+  const { dir, cutoff, shouldReapDirs = false } = params
+
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
     return []
   })
@@ -180,27 +212,18 @@ async function removeStale(dir: string, cutoff: number): Promise<number> {
   let removed = 0
 
   for (const entry of entries) {
-    if (!entry.isFile()) {
-      continue
-    }
+    const target = path.join(dir, entry.name)
 
-    if (!entry.name.endsWith('.part') && !isTempName(entry.name)) {
-      continue
-    }
-
-    const file = path.join(dir, entry.name)
-
-    try {
-      const stats = await fs.lstat(file)
-
-      if (stats.mtimeMs >= cutoff) {
-        continue
+    if (entry.isDirectory()) {
+      if (shouldReapDirs && (await removeStaleTempDir(target, cutoff))) {
+        removed += 1
       }
 
-      await fs.unlink(file)
-      removed += 1
-    } catch (error) {
-      logCleanupError(entry.name, error)
+      continue
+    }
+
+    if (entry.isFile() && isStaleFile(entry.name)) {
+      removed += await removeStaleFile(target, cutoff)
     }
   }
 

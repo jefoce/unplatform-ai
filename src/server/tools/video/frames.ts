@@ -208,30 +208,3 @@ export function videoContainerFor(sourcePath: string): string {
 
   return 'mp4'
 }
-
-/**
- * Removes one tool temp directory and everything in it.
- */
-export async function removeTempDir(target: string): Promise<void> {
-  const entries = await fs.readdir(target, { withFileTypes: true }).catch(() => {
-    return []
-  })
-
-  for (const entry of entries) {
-    const child = path.join(target, entry.name)
-
-    if (entry.isDirectory()) {
-      await removeTempDir(child)
-
-      continue
-    }
-
-    await fs.unlink(child).catch(() => {
-      return null
-    })
-  }
-
-  await fs.rmdir(target).catch(() => {
-    return null
-  })
-}

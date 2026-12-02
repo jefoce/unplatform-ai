@@ -5,7 +5,8 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
-import { frameFileName, removeTempDir } from '../src/server/tools/video/frames'
+import { removeTempDir } from '../src/server/fs/temp-dir'
+import { frameFileName } from '../src/server/tools/video/frames'
 import { type FrameMode, processFrames } from '../src/server/tools/video/pipeline'
 
 const MODE: FrameMode = {
