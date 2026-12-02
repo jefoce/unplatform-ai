@@ -7,6 +7,8 @@ import { isNil } from 'lodash-es'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
+import type { ImageRecord } from '../src/core/schemas/image-record'
+import { storedRecord } from './helpers/stored-record'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-append-version-'))
 
@@ -14,6 +16,9 @@ process.env.STORAGE_ROOT = root
 
 const append = await import('../src/server/edits/append-version')
 const edits = await import('../src/server/repos/edit-stacks')
+const generations = await import('../src/server/repos/generations')
+const images = await import('../src/server/repos/images')
+const paths = await import('../src/server/paths')
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
@@ -40,6 +45,71 @@ function version(params: VersionParams): EditVersion {
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
   }
+}
+
+function copiedVersion(params: { recordId: string; id: string; label: string }): EditVersion {
+  const { recordId, id, label } = params
+
+  return {
+    ...version({ id, parentId: null, label }),
+    file: `edits/${recordId}/${id}.png`,
+  }
+}
+
+function imageRecord(id: string): ImageRecord {
+  return {
+    id,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+    provider: 'openrouter',
+    preset: { id: 'gemini-3.1-flash-image', title: 'Nano Banana 2', slug: 'gemini' },
+    input: {
+      presetId: 'gemini-3.1-flash-image',
+      prompt: 'a cat',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: '1K',
+      quality: null,
+      background: null,
+      references: [],
+      seed: null,
+    },
+    outputs: [],
+    seedUsed: null,
+    cost: {
+      currency: 'USD',
+      unit: 'image',
+      estimatedUsd: 0,
+      actualUsd: 0,
+      priceSource: 'mock',
+      billed: null,
+    },
+  }
+}
+
+async function exists(target: string): Promise<boolean> {
+  try {
+    await fs.stat(target)
+
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function writeCopiedVersion(params: {
+  recordId: string
+  version: EditVersion
+}): Promise<string> {
+  const { recordId, version } = params
+  const dir = path.join(paths.EDITS_DIR, recordId)
+  const file = path.join(dir, path.basename(version.file))
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(file, 'png')
+
+  return dir
 }
 
 async function stackWithRoot(): Promise<EditStack> {
@@ -133,6 +203,8 @@ describe('append edit version', () => {
     const rootVersion = version({ id: randomUUID(), parentId: null, label: 'Original' })
     const next = version({ id: randomUUID(), parentId: null, label: 'Upscale 4x' })
 
+    await generations.saveGeneration(storedRecord(recordId))
+
     await append.appendEditVersion({ recordId, root: rootVersion, version: next })
 
     const stored = await edits.readEditStack(recordId)
@@ -144,5 +216,49 @@ describe('append edit version', () => {
     expect(ids).toEqual([rootVersion.id, next.id])
     expect(stored?.coverId).toBe(next.id)
     expect(stored?.versions[1]?.parentId).toBe(rootVersion.id)
+  })
+})
+
+describe('append edit version on a deleted record', () => {
+  it('rejects and removes the copied version when the generation was deleted', async () => {
+    const recordId = randomUUID()
+
+    await generations.saveGeneration(storedRecord(recordId))
+    await generations.deleteGenerationFiles(recordId)
+
+    const next = copiedVersion({ recordId, id: randomUUID(), label: 'Upscale 2x' })
+    const dir = await writeCopiedVersion({ recordId, version: next })
+
+    await expect(
+      append.appendEditVersion({
+        recordId,
+        root: version({ id: randomUUID(), parentId: null, label: 'Original' }),
+        version: next,
+      }),
+    ).rejects.toThrow(`No edit stack for ${recordId}`)
+
+    expect(await exists(dir)).toBe(false)
+    expect(await edits.readEditStack(recordId)).toBeNull()
+  })
+
+  it('rejects and removes the copied version when the image was deleted', async () => {
+    const recordId = randomUUID()
+
+    await images.saveImage(imageRecord(recordId))
+    await images.deleteImageFiles(recordId)
+
+    const next = copiedVersion({ recordId, id: randomUUID(), label: 'Restore faces' })
+    const dir = await writeCopiedVersion({ recordId, version: next })
+
+    await expect(
+      append.appendEditVersion({
+        recordId,
+        root: version({ id: randomUUID(), parentId: null, label: 'Original' }),
+        version: next,
+      }),
+    ).rejects.toThrow(`No edit stack for ${recordId}`)
+
+    expect(await exists(dir)).toBe(false)
+    expect(await edits.readEditStack(recordId)).toBeNull()
   })
 })
