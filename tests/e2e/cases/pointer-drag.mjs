@@ -195,6 +195,25 @@ async function pickerStageCase(context) {
     WAIT_MS,
     'a picker tile and the image box',
   )
+  await driver.waitFor(
+    `(() => {
+      const box = document.querySelector(${JSON.stringify(IMAGE_BOX)})
+      const image = box === null ? null : box.querySelector('img')
+      return box !== null && box.getBoundingClientRect().width > 0 &&
+        image !== null && image.complete && image.naturalWidth > 0
+    })()`,
+    WAIT_MS,
+    'the mask image to load',
+  )
+  await driver.evaluate(
+    `new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve(true)
+        })
+      })
+    })`,
+  )
 
   await pickerTab(driver, 'Generations')
 

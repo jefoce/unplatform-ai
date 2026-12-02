@@ -6,6 +6,18 @@ function near(actual, expected, tolerance = 0.5) {
   return Math.abs(actual - expected) <= tolerance
 }
 
+async function settleFrames(driver) {
+  await driver.evaluate(
+    `new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve(true)
+        })
+      })
+    })`,
+  )
+}
+
 const VISIBLE_ITEMS = 'main[data-landmark="studio-main"]:not([hidden]) [id^="history-item-"]'
 const VISIBLE_SCROLL = `[...document.querySelectorAll('main[data-landmark="studio-main"]:not([hidden]) div')].find((node) => {
   return node.getClientRects().length > 0 && getComputedStyle(node).overflowY === 'auto' && node.querySelector('[id^="history-item-"]') !== null
@@ -506,6 +518,19 @@ async function shortRowOneHeight(context) {
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setMasonryView(driver, { zoom: 5, filters: { q: query }, minTiles: 2 })
+  await driver.waitFor(
+    `(() => {
+      const tiles = window.__e2e.all(${JSON.stringify(VISIBLE_ITEMS)}).slice(0, 2)
+      if (tiles.length < 2) return false
+      return tiles.every((tile) => {
+        const image = tile.querySelector('img[src*="/api/thumbs/"]')
+        return image !== null && image.complete && image.naturalWidth > 0
+      })
+    })()`,
+    20_000,
+    'both short row thumbs to load',
+  )
+  await settleFrames(driver)
   const masonry = await measureMasonry(driver)
 
   if (masonry === null) {
@@ -701,7 +726,7 @@ async function masonryThumbWidth(context) {
   await gotoTab(driver, 'Image')
   await setMasonryView(driver, { zoom: 5, minTiles: 3 })
 
-  const rows = await driver.evaluate(`(() => {
+  const rowsExpression = `(() => {
     return window.__e2e.all(${JSON.stringify(VISIBLE_ITEMS)}).flatMap((wrapper) => {
       const image = wrapper.querySelector('img[src*="/api/thumbs/"]')
       if (image === null) return []
@@ -714,7 +739,20 @@ async function masonryThumbWidth(context) {
         request,
       }]
     })
-  })()`)
+  })()`
+
+  // The first thumb request is sent before masonry reaches its final column width.
+  // Wait for the request to reach the rendered width instead of reading once.
+  await driver.waitFor(
+    `(() => {
+      const rows = ${rowsExpression}
+      return rows.length > 0 && rows.every((row) => row.request >= row.rendered * row.devicePixelRatio)
+    })()`,
+    20_000,
+    'masonry thumb requests to cover the rendered width',
+  )
+
+  const rows = await driver.evaluate(rowsExpression)
 
   if (rows.length === 0) {
     throw new Error('No masonry thumbs with a requested width')
