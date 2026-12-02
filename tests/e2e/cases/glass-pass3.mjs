@@ -5,8 +5,8 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const GLASS_STORE = STORAGE_KEYS.glassLevel
 const WAIT_MS = 15_000
 const RADIUS_TOLERANCE = 0.5
-const LIGHTNESS_TOLERANCE = 4
-const NEUTRAL_TOLERANCE = 2
+const FIELD_STEP_LIMIT = 16
+const CHANNEL_STEP_LIMIT = 6
 
 function assert(condition, message) {
   if (!condition) {
@@ -56,9 +56,18 @@ function average(painted) {
   return (painted[0] + painted[1] + painted[2]) / 3
 }
 
-function isNeutral(self) {
-  const channels = self.slice(0, 3)
-  return Math.max(...channels) - Math.min(...channels) <= NEUTRAL_TOLERANCE
+/**
+ * True when a painted neutral keeps the 0.6.0 cool scale tint.
+ */
+function isScaleTint(painted) {
+  const [red, green, blue] = painted
+
+  return (
+    red < green &&
+    green < blue &&
+    green - red <= CHANNEL_STEP_LIMIT &&
+    blue - green <= CHANNEL_STEP_LIMIT
+  )
 }
 
 async function waitGlassLevel(driver, level) {
@@ -122,10 +131,20 @@ async function openImageBar(driver) {
 }
 
 function assertFill(name, fill, panel) {
-  assert(isNeutral(fill.self), `${name} fill ${JSON.stringify(fill.self)} is not neutral`)
   assert(
-    average(fill.painted) <= average(panel.painted) + LIGHTNESS_TOLERANCE,
-    `${name} fill ${JSON.stringify(fill.painted)} is lighter than its panel ${JSON.stringify(panel.painted)}`,
+    isScaleTint(fill.painted),
+    `${name} fill ${JSON.stringify(fill.painted)} is off the scale tint`,
+  )
+
+  const step = average(fill.painted) - average(panel.painted)
+
+  assert(
+    step >= 0,
+    `${name} fill ${JSON.stringify(fill.painted)} is darker than its panel ${JSON.stringify(panel.painted)}`,
+  )
+  assert(
+    step <= FIELD_STEP_LIMIT,
+    `${name} fill ${JSON.stringify(fill.painted)} is too far above its panel ${JSON.stringify(panel.painted)}`,
   )
 }
 

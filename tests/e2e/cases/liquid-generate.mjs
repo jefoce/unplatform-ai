@@ -79,6 +79,15 @@ function generateReadExpression(panelSelector) {
       fill: getComputedStyle(fill).fill,
       gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
       surfaceStop: surfaceStop === null ? null : getComputedStyle(surfaceStop).stopColor,
+      liquidTone: (() => {
+        if (frame === null) return null
+        const tone = document.createElement('span')
+        tone.style.color = getComputedStyle(frame).getPropertyValue('--liquid-tone')
+        document.body.appendChild(tone)
+        const color = getComputedStyle(tone).color
+        tone.remove()
+        return color
+      })(),
       blendBackground: blendStyle === null ? null : blendStyle.backgroundImage,
       blendMask: blendStyle === null ? null : blendStyle.maskImage,
       blendAnimation: blendStyle === null ? null : blendStyle.animationName,
@@ -143,6 +152,31 @@ function rimBox(left, top, right) {
     width: Math.max(4, width * 0.1),
     height: 1,
   }
+}
+
+function parseColor(text) {
+  const match = text.match(/rgba?\(([^)]+)\)/)
+
+  if (match === null) return null
+
+  const parts = match[1].split(',').map(Number)
+
+  return { r: parts[0], g: parts[1], b: parts[2] }
+}
+
+/**
+ * True when the channels stay close, so the tone reads as a neutral.
+ */
+function isNeutral(color, tolerance) {
+  if (color === null) return false
+
+  return Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) <= tolerance
+}
+
+function isNotGreen(color) {
+  if (color === null) return false
+
+  return color.g - Math.max(color.r, color.b) <= 6
 }
 
 function channelDiff(left, right) {
@@ -255,8 +289,14 @@ async function liquid(context) {
   )
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
   assert(
-    enabled.blendBackground !== null && enabled.blendBackground.includes(ACCENT),
-    `the enabled blend is ${String(enabled.blendBackground)}`,
+    enabled.liquidTone !== null && isNeutral(parseColor(enabled.liquidTone), 12),
+    `the liquid tone is not neutral, ${String(enabled.liquidTone)}`,
+  )
+  assert(
+    enabled.blendBackground !== null &&
+      !enabled.blendBackground.includes(ACCENT) &&
+      enabled.blendBackground.includes(String(enabled.liquidTone)),
+    `the enabled blend is not neutral, ${String(enabled.blendBackground)}`,
   )
   assert(
     enabled.buttonClassName.includes('accent-surface'),
@@ -277,6 +317,11 @@ async function liquid(context) {
   assert(
     enabledGlass.rimDiff <= 3,
     `the field rim ${JSON.stringify(enabledGlass.fieldRim)} is ${String(enabledGlass.rimDiff)} levels off the chip rim ${JSON.stringify(enabledGlass.chipRim)}`,
+  )
+  assert(
+    isNotGreen(enabledGlass.fieldFill) &&
+      (enabled.bodyBackground === null || isNotGreen(parseColor(enabled.bodyBackground))),
+    `the field paints green, ${JSON.stringify(enabledGlass.fieldFill)}`,
   )
   assert(
     enabled.blendBackground !== null && enabled.blendBackground.includes('conic-gradient'),

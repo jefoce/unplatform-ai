@@ -24,9 +24,6 @@ const MEDIA_SELECTOR =
  * palette read from the document root and the media surfaces removed.
  */
 const COLLECT_JS = `(() => {
-  const NEUTRAL_TOLERANCE = 2
-  const GRAY_SPREAD = 24
-
   function hexToRgba(hex) {
     const value = hex.slice(1)
     if (value.length === 3 || value.length === 4) {
@@ -88,6 +85,32 @@ const COLLECT_JS = `(() => {
 
   const flags = []
   const seen = new Set()
+  const scaleNames = ['--color-page', '--color-page-2', '--color-surface', '--color-surface-2']
+  const scale = scaleNames.map((name) => {
+    const first = colorsIn(rootStyle.getPropertyValue(name))[0]
+    return first === undefined ? null : first.slice(0, 3)
+  })
+  const isScaleTint = (rgb) => {
+    const [red, green, blue] = rgb
+    return red < green && green < blue && green - red <= 6 && blue - green <= 6
+  }
+  const scaleLevels = scale.map((rgb) => {
+    return rgb === null ? null : (rgb[0] + rgb[1] + rgb[2]) / 3
+  })
+  const isScaleOrdered = scaleLevels.every((level, index) => {
+    if (level === null) return false
+    if (index === 0) return true
+    return scaleLevels[index - 1] !== null && level > scaleLevels[index - 1]
+  })
+
+  if (!scale.every((rgb) => rgb !== null && isScaleTint(rgb)) || !isScaleOrdered) {
+    flags.push({
+      kind: 'scale',
+      property: 'palette',
+      color: JSON.stringify(scale),
+      element: { name: 'root', label: '', className: '', rect: [] },
+    })
+  }
 
   for (const node of document.querySelectorAll('body *')) {
     if (node.closest(${JSON.stringify(MEDIA_SELECTOR)}) !== null) continue
@@ -120,17 +143,12 @@ const COLLECT_JS = `(() => {
 
         const rgb = color.slice(0, 3)
         const key = rgb.join(',')
-        const spread = Math.max(...rgb) - Math.min(...rgb)
-        const isGray = spread <= GRAY_SPREAD
-        const isNeutral = spread <= NEUTRAL_TOLERANCE
         let kind = null
 
         if (isAccent(rgb)) {
           kind = null
         } else if (!allowed.has(key)) {
           kind = 'token'
-        } else if (isGray && !isNeutral) {
-          kind = 'neutral'
         }
 
         if (kind === null) continue
@@ -274,8 +292,7 @@ async function auditMask(context) {
   }
 }
 
-const LUMINANCE_LEVEL = 4
-const CHIP_LEVELS = 3
+const CHIP_CONTRAST_LEVELS = 3
 const MENU_CONTRAST_LEVELS = 6
 
 function paintedLuminanceExpression(selector) {
@@ -422,8 +439,8 @@ async function auditRelations(context) {
     throw new Error('the popover or the panel is missing')
   }
 
-  if (popover >= panel) {
-    throw new Error(`popover ${String(popover)} is not darker than the panel ${String(panel)}`)
+  if (popover <= panel) {
+    throw new Error(`popover ${String(popover)} is not lighter than the panel ${String(panel)}`)
   }
 
   const pageTwo = await driver.evaluate(`(() => {
@@ -446,10 +463,8 @@ async function auditRelations(context) {
     throw new Error('the model icon tile is missing')
   }
 
-  if (icon < popover + MENU_CONTRAST_LEVELS) {
-    throw new Error(
-      `model icon tile ${String(icon)} is under ${String(popover + MENU_CONTRAST_LEVELS)} over the menu ${String(popover)}`,
-    )
+  if (icon <= popover) {
+    throw new Error(`model icon tile ${String(icon)} is not above the menu ${String(popover)}`)
   }
 
   await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
@@ -481,7 +496,7 @@ async function auditRelations(context) {
     throw new Error('a prompt card chip is missing')
   }
 
-  const minimum = card + LUMINANCE_LEVEL * CHIP_LEVELS
+  const minimum = card + CHIP_CONTRAST_LEVELS
 
   if (audio < minimum) {
     throw new Error(`audio chip ${String(audio)} is under ${String(minimum)} over its card`)

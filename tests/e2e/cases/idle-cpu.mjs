@@ -87,9 +87,30 @@ async function idleWindow(driver, label) {
 }
 
 /**
+ * Waits for fonts, images and two frames, so only idle paint is measured.
+ */
+async function settlePaintWindow(driver) {
+  await driver.evaluate(`(async () => {
+    await document.fonts.ready
+    await Promise.all(
+      Array.from(document.images).map((image) => {
+        return image.decode().catch(() => {})
+      }),
+    )
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve)
+      })
+    })
+  })()`)
+}
+
+/**
  * Counts paint timeline events over one idle window.
  */
 async function paintWindow(driver, ms) {
+  await settlePaintWindow(driver)
+
   const events = []
   let markComplete = () => {}
   const complete = new Promise((resolve) => {
