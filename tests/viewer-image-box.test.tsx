@@ -60,7 +60,7 @@ describe('viewer image box', () => {
     const { box, image } = renderMedia(item)
 
     expect(box.style.aspectRatio).toBe(ratioOf(width, height))
-    expect(box.className).toContain('rounded-xl')
+    expect(box.className).toContain('rounded-card')
     expect(image.className).toContain('size-full')
     expect(image.className).toContain('object-cover')
     expect(image.getAttribute('alt')).toBe(item.prompt)

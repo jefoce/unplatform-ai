@@ -185,7 +185,7 @@ describe('MasonryGrid', () => {
     )
 
     expect(masonryTile.className).toContain('rounded-none')
-    expect(masonryTile.className).not.toContain('rounded-2xl')
+    expect(masonryTile.className).not.toContain('rounded-card')
 
     masonry.unmount()
 
@@ -198,7 +198,7 @@ describe('MasonryGrid', () => {
       'grid tile',
     )
 
-    expect(gridTile.className).toContain('rounded-2xl')
+    expect(gridTile.className).toContain('rounded-card')
   })
 })
 

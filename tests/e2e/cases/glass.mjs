@@ -54,6 +54,14 @@ function glassFrameExpression() {
   })()`
 }
 
+function solidOverlayExpression() {
+  return `(() => {
+    const hex = getComputedStyle(document.documentElement).getPropertyValue('--color-solid-overlay').trim()
+    const value = Number.parseInt(hex.slice(1), 16)
+    return 'rgb(' + ((value >> 16) & 255) + ', ' + ((value >> 8) & 255) + ', ' + (value & 255) + ')'
+  })()`
+}
+
 function surfaceStyleExpression() {
   return `(() => {
     const el = document.querySelector('[data-landmark="prompt-bar-surface"]')
@@ -230,11 +238,9 @@ async function offSolid(context) {
   assert(frame.total === 0, `Off has ${String(frame.total)} backdrop-filter surfaces`)
 
   const surface = await driver.evaluate(surfaceStyleExpression())
+  const solid = await driver.evaluate(solidOverlayExpression())
   assert(surface !== null, 'No workspace surface')
-  assert(
-    surface.background === 'rgb(41, 41, 41)',
-    `Off surface background is ${surface.background}`,
-  )
+  assert(surface.background === solid, `Off surface background is ${surface.background}`)
 }
 
 async function reducedTransparency(context) {
@@ -263,9 +269,10 @@ async function reducedTransparency(context) {
     )
 
     const surface = await driver.evaluate(surfaceStyleExpression())
+    const solid = await driver.evaluate(solidOverlayExpression())
     assert(surface !== null, 'No workspace surface')
     assert(
-      surface.background === 'rgb(41, 41, 41)',
+      surface.background === solid,
       `Reduced transparency surface background is ${surface.background}`,
     )
   } finally {

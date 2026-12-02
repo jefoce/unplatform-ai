@@ -505,7 +505,7 @@ describe('ZoomLayer clipping', () => {
 
     const root = rootOf(boxOf())
 
-    expect(root.classList.contains('rounded-xl')).toBe(true)
+    expect(root.classList.contains('rounded-card')).toBe(true)
     expect(root.classList.contains('overflow-hidden')).toBe(true)
   })
 })

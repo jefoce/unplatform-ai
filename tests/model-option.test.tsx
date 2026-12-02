@@ -55,7 +55,7 @@ describe('ModelOption', () => {
     const download = screen.getByText('Download').className
 
     expect(download).toContain('h-7')
-    expect(download).toContain('rounded-lg')
+    expect(download).toContain('rounded-control')
     expect(download).toContain('px-3')
     expect(download).toContain('text-xs')
     expect(download).not.toContain('border')

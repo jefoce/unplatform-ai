@@ -239,7 +239,7 @@ describe('island layout', () => {
     const surface = required(header.querySelector('[data-landmark="island-tabs"]'), 'left surface')
 
     expect(surface.className).toContain('glass')
-    expect(surface.className).toContain('rounded-2xl')
+    expect(surface.className).toContain('rounded-card')
     expect(right.className).not.toContain('glass')
 
     expect(surface.getAttribute('data-glass-refract')).not.toBeNull()
