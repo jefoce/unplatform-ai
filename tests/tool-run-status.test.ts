@@ -160,6 +160,13 @@ describe('tool run views', () => {
     expect(toolRunViewsFor('record-one')).toHaveLength(0)
     expect(latestToolRunFor('record-one', 'output-one')).toBeNull()
   })
+})
+
+describe('selected tool run', () => {
+  beforeEach(() => {
+    runEntries.clear()
+    runMeta.clear()
+  })
 
   it('returns the run only while its own row is selected', () => {
     seedRun({ record: toolRecord('running'), error: null, isDone: false })

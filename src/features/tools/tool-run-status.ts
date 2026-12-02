@@ -11,7 +11,7 @@ import {
   toolErrorText,
   type ToolStatus,
 } from '@/core/tools/tool-types'
-import { type ViewedVersion,viewedVersionIdOf } from '@/features/shared/history-version-store'
+import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { cancelTool } from '@/lib/api/tools'
 
 import { clearToolActivity } from './tool-activity-store'
