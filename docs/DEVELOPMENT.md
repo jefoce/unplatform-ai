@@ -68,6 +68,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `pnpm size:baseline`   | Regenerate `scripts/size-baseline.json` from the current bundle                                        |
 | `pnpm smoke`           | Run the smoke test against the bundled app. `SMOKE_STAGED=1` runs the staged tree instead              |
 | `pnpm engines:smoke`   | Run every installed built-in ONNX model through its engine and a sanity check. Needs models, not in CI |
+| `pnpm perf:idle`       | Record ten seconds of idle style, layout and paint work per tab against the production build          |
 | `pnpm tauri`           | Pass a command to the Tauri CLI                                                                        |
 
 ## 4. Mock modes
