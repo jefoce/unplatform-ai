@@ -66,7 +66,7 @@ export function DetailsSettings(props: DetailsSettingsProps) {
   })
 
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div data-details-settings className="flex flex-wrap gap-2">
       <span className={SETTING_CLASSES} title={setting.title}>
         <Monitor size={14} className="text-fg-2" aria-hidden />
         {!isNil(setting.compact) && setting.compact}

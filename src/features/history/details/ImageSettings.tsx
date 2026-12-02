@@ -43,7 +43,7 @@ export function ImageSettings(props: ImageSettingsProps) {
   }
 
   return (
-    <div className="flex flex-wrap justify-end gap-2">
+    <div className="flex flex-wrap gap-2">
       {chips.map((chip) => {
         return (
           <span key={chip.kind} className={SETTING_CLASSES}>

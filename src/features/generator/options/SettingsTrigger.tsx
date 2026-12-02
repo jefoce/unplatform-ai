@@ -13,8 +13,8 @@ interface SettingsTriggerProps {
 }
 
 /**
- * Button that fits its label and opens one settings popover.
- * The row places it so a short row stays right aligned.
+ * Equal-width button that opens one settings popover.
+ * It takes a share of the row and truncates a long label inside.
  */
 export function SettingsTrigger(props: SettingsTriggerProps) {
   return (
@@ -23,7 +23,7 @@ export function SettingsTrigger(props: SettingsTriggerProps) {
         type="button"
         aria-label={props.ariaLabel}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1 rounded-control glass-control px-3 whitespace-nowrap text-fg hover:bg-hover-strong',
+          'flex min-w-0 flex-1 items-center justify-center gap-1 truncate rounded-control glass-control px-3 text-fg hover:bg-hover-strong',
           CONTROL_HEIGHT_CLASSES.md,
           CHIP_TEXT_CLASSES,
         )}
