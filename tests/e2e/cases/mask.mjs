@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { clickGenerate, gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { clickGenerate, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -373,6 +373,53 @@ async function waitForMaskedRun(server) {
   throw new Error('No masked run record')
 }
 
+async function maskViewerEntry(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e mask viewer ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(tileOf(output.id))})`,
+    WAIT_MS,
+    'the seeded image tile',
+  )
+
+  await tileClick(driver, 'Open image details')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await driver.clickLabel('Tools')
+  await driver.waitFor(
+    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
+    WAIT_MS,
+    'the viewer Tools mask item',
+  )
+  await driver.evaluate(`(() => {
+    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Mask')
+    if (item === undefined) return false
+    item.dataset.e2eMaskEntry = 'true'
+    return true
+  })()`)
+  await driver.mouseClick('[data-e2e-mask-entry="true"]')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the mask editor',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-picker] [aria-pressed]')`,
+    WAIT_MS,
+    'the mask media picker',
+  )
+}
+
 async function maskCase(context) {
   const { driver, server, width } = context
   const { record, output, tile, viewerSize } = await openMaskEditor(context)
@@ -688,5 +735,9 @@ export const maskCases = [
   {
     name: 'tools/mask',
     run: maskCase,
+  },
+  {
+    name: 'tools/mask-viewer-entry',
+    run: maskViewerEntry,
   },
 ]

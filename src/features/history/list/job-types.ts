@@ -90,6 +90,7 @@ export interface ToolJobSource {
   versionId: string | null
   createdAt: string
   updatedAt: string | null
+  hasRecord: boolean
 }
 
 export interface JobSources {

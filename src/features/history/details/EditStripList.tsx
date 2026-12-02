@@ -1,16 +1,37 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
-import type { CSSProperties } from 'react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { CurrentIds } from '@/features/shared/history-version-store'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
+import { cn } from '@/lib/cn'
 
 import { EditStripRow } from './EditStripRow'
 import { EditStripRunRow } from './EditStripRunRow'
-import { VERSION_STRIP_ROWS } from './version-strip'
+import { VERSION_STRIP_MIN_HEIGHT } from './version-strip'
+
+function viewportClass(isCompact: boolean): string {
+  if (isCompact) {
+    return 'shrink-0'
+  }
+
+  return 'min-h-0 grow basis-0'
+}
+
+/**
+ * Compact rows show two versions and scroll, the viewer fills its space.
+ */
+function viewportStyle(isCompact: boolean) {
+  if (isCompact) {
+    return { minHeight: VERSION_STRIP_MIN_HEIGHT, maxHeight: VERSION_STRIP_MIN_HEIGHT }
+  }
+
+  return { minHeight: VERSION_STRIP_MIN_HEIGHT }
+}
 
 interface EditStripListProps {
   rows: EditTreeRow[]
@@ -18,9 +39,9 @@ interface EditStripListProps {
   recordKind: RecordKind
   fromNumber: number
   coverId: string
-  currentId: string
-  maxHeight?: number
-  onOpen: (version: EditVersion) => void
+  currentIds: CurrentIds
+  isCompact: boolean
+  onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
@@ -29,21 +50,47 @@ interface EditStripListProps {
 
 /**
  * Rows in strip order with their callbacks, then one row per running tool.
- * The list scrolls once it reaches `maxHeight`, and shows every row without it.
+ * The list fills the leftover panel height and scrolls when the rows overflow it.
  */
 export function EditStripList(props: EditStripListProps) {
-  const { rows, runs, coverId, maxHeight } = props
-  const isCompact = !isNil(maxHeight)
-  const hasFade = isCompact && rows.length + runs.length > VERSION_STRIP_ROWS
-  let style: CSSProperties | undefined
+  const { rows, runs, coverId, isCompact } = props
+  const listRef = useRef<HTMLUListElement>(null)
+  const [hasOverflow, setHasOverflow] = useState(false)
 
-  if (!isNil(maxHeight)) {
-    style = { maxHeight }
-  }
+  useEffect(() => {
+    const node = listRef.current
+
+    if (isNil(node)) {
+      return
+    }
+
+    const measure = () => {
+      setHasOverflow(node.scrollHeight - node.clientHeight > 1)
+    }
+
+    measure()
+    node.addEventListener('scroll', measure)
+
+    let observer: ResizeObserver | null = null
+
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure)
+      observer.observe(node)
+    }
+
+    return () => {
+      node.removeEventListener('scroll', measure)
+      observer?.disconnect()
+    }
+  }, [rows.length, runs.length])
 
   return (
-    <div className="relative">
-      <ul className="flex flex-col gap-0.5 overflow-y-auto" style={style}>
+    <div className={cn('relative flex flex-col', viewportClass(isCompact))}>
+      <ul
+        ref={listRef}
+        className="flex min-h-0 grow basis-0 flex-col gap-0.5 overflow-y-auto"
+        style={viewportStyle(isCompact)}
+      >
         {rows.map((row) => {
           return (
             <EditStripRow
@@ -51,7 +98,7 @@ export function EditStripList(props: EditStripListProps) {
               row={row}
               recordKind={props.recordKind}
               isCover={row.version.id === coverId}
-              isCurrent={row.version.id === props.currentId}
+              isCurrent={row.version.id === props.currentIds.currentVersionId}
               isCompact={isCompact}
               onOpen={props.onOpen}
               onPreview={props.onPreview}
@@ -67,13 +114,15 @@ export function EditStripList(props: EditStripListProps) {
               key={run.id}
               run={run}
               fromNumber={props.fromNumber}
+              isCurrent={run.id === props.currentIds.currentRunId}
+              onOpen={props.onOpen}
               onCancel={props.onCancelRun}
             />
           )
         })}
       </ul>
 
-      {hasFade && (
+      {hasOverflow && (
         <div
           aria-hidden
           data-version-fade=""

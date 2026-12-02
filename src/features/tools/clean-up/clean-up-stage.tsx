@@ -49,7 +49,7 @@ export function CleanUpStage(props: CleanUpStageProps) {
             data-clean-up-progress
             className="pointer-events-none absolute inset-0 flex items-center justify-center"
           >
-            <div className="flex items-center gap-2 rounded-xl glass px-3 py-2 text-sm">
+            <div className="flex items-center gap-2 rounded-control glass px-3 py-2 text-sm">
               <Spinner size={16} />
               Cleaning up
             </div>

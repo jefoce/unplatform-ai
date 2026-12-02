@@ -139,6 +139,8 @@ export function useToolInputDisplay(input: ToolModeInput | null): ToolInputDispl
   if (isRecord) {
     recordId = source.recordId
     recordKind = source.recordKind
+  } else if (!isNil(input)) {
+    recordId = input.recordId
   }
 
   const keys = recordKeysOf({ recordId, recordKind })
@@ -156,7 +158,7 @@ export function useToolInputDisplay(input: ToolModeInput | null): ToolInputDispl
   })
 
   if (!isRecord) {
-    return uploadDisplayOf(input, uploadSourceOf(source))
+    return uploadDisplayOf({ input, source: uploadSourceOf(source), stack })
   }
 
   return recordDisplay({

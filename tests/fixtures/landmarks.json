@@ -128,35 +128,67 @@
     "pageWidth": 2560
   },
   {
+    "name": "filter-trigger",
+    "x": 1108,
+    "y": 14,
+    "width": 96,
+    "height": 36,
+    "pageWidth": 1280
+  },
+  {
+    "name": "filter-trigger",
+    "x": 1268,
+    "y": 14,
+    "width": 96,
+    "height": 36,
+    "pageWidth": 1440
+  },
+  {
+    "name": "filter-trigger",
+    "x": 1556,
+    "y": 14,
+    "width": 96,
+    "height": 36,
+    "pageWidth": 1728
+  },
+  {
+    "name": "filter-trigger",
+    "x": 2068,
+    "y": 14,
+    "width": 96,
+    "height": 36,
+    "pageWidth": 2560
+  },
+  {
     "name": "generate-action",
-    "x": 944,
-    "y": 788,
-    "width": 120,
-    "height": 80,
+    "x": 932.13,
+    "y": 839,
+    "width": 131.88,
+    "height": 26,
     "pageWidth": 1280
   },
   {
     "name": "generate-action",
-    "x": 1024,
-    "y": 788,
-    "width": 120,
-    "height": 80,
+    "x": 1012.13,
+    "y": 839,
+    "width": 131.88,
+    "height": 26,
     "pageWidth": 1440
   },
   {
     "name": "generate-action",
-    "x": 1168,
-    "y": 788,
-    "width": 120,
-    "height": 80,
+    "x": 1156.13,
+    "y": 839,
+    "width": 131.88,
+    "height": 26,
     "pageWidth": 1728
   },
   {
     "name": "generate-action",
-    "x": 1584,
-    "y": 788,
-    "width": 120,
-    "height": 80,
+    "x": 1572.13,
+    "y": 839,
+    "width": 131.88,
+    "height": 26,
     "pageWidth": 2560
   },
   {
@@ -227,7 +259,7 @@
     "name": "image-controls",
     "x": 216,
     "y": 836,
-    "width": 716,
+    "width": 708.13,
     "height": 32,
     "pageWidth": 1280
   },
@@ -235,7 +267,7 @@
     "name": "image-controls",
     "x": 296,
     "y": 836,
-    "width": 716,
+    "width": 708.13,
     "height": 32,
     "pageWidth": 1440
   },
@@ -243,7 +275,7 @@
     "name": "image-controls",
     "x": 440,
     "y": 836,
-    "width": 716,
+    "width": 708.13,
     "height": 32,
     "pageWidth": 1728
   },
@@ -251,7 +283,7 @@
     "name": "image-controls",
     "x": 856,
     "y": 836,
-    "width": 716,
+    "width": 708.13,
     "height": 32,
     "pageWidth": 2560
   },
@@ -290,33 +322,33 @@
   {
     "name": "image-prompt-bar",
     "x": 0,
-    "y": 760,
+    "y": 752,
     "width": 1280,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1280
   },
   {
     "name": "image-prompt-bar",
     "x": 0,
-    "y": 760,
+    "y": 752,
     "width": 1440,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1440
   },
   {
     "name": "image-prompt-bar",
     "x": 0,
-    "y": 760,
+    "y": 752,
     "width": 1728,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1728
   },
   {
     "name": "image-prompt-bar",
     "x": 0,
-    "y": 760,
+    "y": 752,
     "width": 2560,
-    "height": 124,
+    "height": 132,
     "pageWidth": 2560
   },
   {
@@ -385,7 +417,7 @@
   },
   {
     "name": "island-settings",
-    "x": 223.02,
+    "x": 225.02,
     "y": 18,
     "width": 28,
     "height": 28,
@@ -393,7 +425,7 @@
   },
   {
     "name": "island-settings",
-    "x": 223.02,
+    "x": 225.02,
     "y": 18,
     "width": 28,
     "height": 28,
@@ -401,7 +433,7 @@
   },
   {
     "name": "island-settings",
-    "x": 223.02,
+    "x": 225.02,
     "y": 18,
     "width": 28,
     "height": 28,
@@ -409,7 +441,7 @@
   },
   {
     "name": "island-settings",
-    "x": 543.02,
+    "x": 545.02,
     "y": 18,
     "width": 28,
     "height": 28,
@@ -449,9 +481,9 @@
   },
   {
     "name": "island-view-controls",
-    "x": 698.5,
+    "x": 702.5,
     "y": 12,
-    "width": 549.5,
+    "width": 545.5,
     "height": 40,
     "pageWidth": 1280
   },
@@ -465,9 +497,9 @@
   },
   {
     "name": "island-view-controls",
-    "x": 1146.5,
+    "x": 1150.5,
     "y": 12,
-    "width": 549.5,
+    "width": 545.5,
     "height": 40,
     "pageWidth": 1728
   },
@@ -482,225 +514,225 @@
   {
     "name": "prompt-bar-body",
     "x": 204,
-    "y": 764,
+    "y": 756,
     "width": 872,
-    "height": 116,
+    "height": 124,
     "pageWidth": 1280
   },
   {
     "name": "prompt-bar-body",
     "x": 284,
-    "y": 764,
+    "y": 756,
     "width": 872,
-    "height": 116,
+    "height": 124,
     "pageWidth": 1440
   },
   {
     "name": "prompt-bar-body",
     "x": 428,
-    "y": 764,
+    "y": 756,
     "width": 872,
-    "height": 116,
+    "height": 124,
     "pageWidth": 1728
   },
   {
     "name": "prompt-bar-body",
     "x": 844,
-    "y": 764,
+    "y": 756,
     "width": 872,
-    "height": 116,
+    "height": 124,
     "pageWidth": 2560
   },
   {
     "name": "prompt-bar-shell",
     "x": 200,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1280
   },
   {
     "name": "prompt-bar-shell",
     "x": 280,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1440
   },
   {
     "name": "prompt-bar-shell",
     "x": 424,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1728
   },
   {
     "name": "prompt-bar-shell",
     "x": 840,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 2560
   },
   {
     "name": "prompt-bar-surface",
     "x": 200,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1280
   },
   {
     "name": "prompt-bar-surface",
     "x": 280,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1440
   },
   {
     "name": "prompt-bar-surface",
     "x": 424,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 1728
   },
   {
     "name": "prompt-bar-surface",
     "x": 840,
-    "y": 760,
+    "y": 752,
     "width": 880,
-    "height": 124,
+    "height": 132,
     "pageWidth": 2560
   },
   {
     "name": "prompt-controls",
     "x": 216,
-    "y": 776,
-    "width": 716,
-    "height": 92,
+    "y": 768,
+    "width": 848,
+    "height": 100,
     "pageWidth": 1280
   },
   {
     "name": "prompt-controls",
     "x": 296,
-    "y": 776,
-    "width": 716,
-    "height": 92,
+    "y": 768,
+    "width": 848,
+    "height": 100,
     "pageWidth": 1440
   },
   {
     "name": "prompt-controls",
     "x": 440,
-    "y": 776,
-    "width": 716,
-    "height": 92,
+    "y": 768,
+    "width": 848,
+    "height": 100,
     "pageWidth": 1728
   },
   {
     "name": "prompt-controls",
     "x": 856,
-    "y": 776,
-    "width": 716,
-    "height": 92,
+    "y": 768,
+    "width": 848,
+    "height": 100,
     "pageWidth": 2560
   },
   {
     "name": "prompt-editor",
-    "x": 216,
-    "y": 776,
-    "width": 716,
+    "x": 228,
+    "y": 772,
+    "width": 824,
     "height": 48,
     "pageWidth": 1280
   },
   {
     "name": "prompt-editor",
-    "x": 296,
-    "y": 776,
-    "width": 716,
+    "x": 308,
+    "y": 772,
+    "width": 824,
     "height": 48,
     "pageWidth": 1440
   },
   {
     "name": "prompt-editor",
-    "x": 440,
-    "y": 776,
-    "width": 716,
+    "x": 452,
+    "y": 772,
+    "width": 824,
     "height": 48,
     "pageWidth": 1728
   },
   {
     "name": "prompt-editor",
-    "x": 856,
-    "y": 776,
-    "width": 716,
+    "x": 868,
+    "y": 772,
+    "width": 824,
     "height": 48,
     "pageWidth": 2560
   },
   {
     "name": "prompt-input",
     "x": 216,
-    "y": 776,
-    "width": 716,
-    "height": 48,
+    "y": 768,
+    "width": 848,
+    "height": 56,
     "pageWidth": 1280
   },
   {
     "name": "prompt-input",
     "x": 296,
-    "y": 776,
-    "width": 716,
-    "height": 48,
+    "y": 768,
+    "width": 848,
+    "height": 56,
     "pageWidth": 1440
   },
   {
     "name": "prompt-input",
     "x": 440,
-    "y": 776,
-    "width": 716,
-    "height": 48,
+    "y": 768,
+    "width": 848,
+    "height": 56,
     "pageWidth": 1728
   },
   {
     "name": "prompt-input",
     "x": 856,
-    "y": 776,
-    "width": 716,
-    "height": 48,
+    "y": 768,
+    "width": 848,
+    "height": 56,
     "pageWidth": 2560
   },
   {
     "name": "prompt-row",
     "x": 216,
-    "y": 776,
+    "y": 836,
     "width": 848,
-    "height": 92,
+    "height": 32,
     "pageWidth": 1280
   },
   {
     "name": "prompt-row",
     "x": 296,
-    "y": 776,
+    "y": 836,
     "width": 848,
-    "height": 92,
+    "height": 32,
     "pageWidth": 1440
   },
   {
     "name": "prompt-row",
     "x": 440,
-    "y": 776,
+    "y": 836,
     "width": 848,
-    "height": 92,
+    "height": 32,
     "pageWidth": 1728
   },
   {
     "name": "prompt-row",
     "x": 856,
-    "y": 776,
+    "y": 836,
     "width": 848,
-    "height": 92,
+    "height": 32,
     "pageWidth": 2560
   },
   {

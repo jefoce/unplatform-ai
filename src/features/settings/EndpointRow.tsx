@@ -59,7 +59,7 @@ export function EndpointRow(props: EndpointRowProps) {
   }
 
   return (
-    <div data-endpoint-row="" className="rounded-xl border border-line">
+    <div data-endpoint-row="" className="rounded-control border border-line">
       <div className="flex items-center gap-3 px-3 py-2.5">
         <button
           type="button"

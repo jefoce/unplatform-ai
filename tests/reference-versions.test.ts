@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import {
+  refVersionPreviewSize,
   refVersionRows,
   refVersionSize,
   refVersionThumb,
@@ -77,6 +78,28 @@ describe('refVersionSize', () => {
     const blank = { ...version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'), width: 0 }
 
     expect(refVersionSize(blank)).toBeNull()
+  })
+})
+
+describe('refVersionPreviewSize', () => {
+  it('scales a landscape version to the preview max', () => {
+    const wide = {
+      ...version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'),
+      width: 3000,
+      height: 1200,
+    }
+
+    expect(refVersionPreviewSize(wide)).toEqual({ width: 480, height: 192 })
+  })
+
+  it('keeps a small version at its own size', () => {
+    const small = {
+      ...version('v1', null, 'Original', '2026-01-01T00:00:00.000Z'),
+      width: 200,
+      height: 100,
+    }
+
+    expect(refVersionPreviewSize(small)).toEqual({ width: 200, height: 100 })
   })
 })
 

@@ -19,7 +19,9 @@ export function PromptSlot(props: PromptSlotProps) {
   const id = idForSlot(slots, slot)
 
   if (!isNonEmptyString(id)) {
-    return <span className="mx-0.5 rounded-sm bg-danger/10 px-1 text-xs text-danger">@{label}</span>
+    return (
+      <span className="mx-0.5 rounded-chip bg-danger/10 px-1 text-xs text-danger">@{label}</span>
+    )
   }
 
   const item = snapshot[id]
@@ -27,7 +29,7 @@ export function PromptSlot(props: PromptSlotProps) {
   return (
     <span
       title={item?.originalName ?? label}
-      className="mx-0.5 inline-flex items-center gap-1 rounded-sm bg-accent/10 px-0.5 align-middle text-xs font-medium text-accent"
+      className="mx-0.5 inline-flex items-center gap-1 rounded-chip bg-accent/10 px-0.5 align-middle text-xs font-medium text-accent"
     >
       {slot.kind === 'audio' && <Music size={12} />}
       {slot.kind !== 'audio' && (

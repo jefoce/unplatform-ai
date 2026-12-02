@@ -1,28 +1,16 @@
 'use client'
 
-import { Settings } from 'lucide-react'
-
 import { isOneOf } from '@/core/guards'
-import { CreditsBadge } from '@/features/generator/credits/CreditsBadge'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
 import { useIsFeedScrolled } from '@/features/history/list/feed-scroll'
 import { HistoryControls } from '@/features/history/list/HistoryControls'
 import type { HistoryView } from '@/features/history/list/view-store'
 import { openSettings } from '@/features/settings/settings-store'
-import {
-  setWorkspaceTab,
-  useWorkspaceTab,
-  WORKSPACE_TAB_OPTIONS,
-  WORKSPACE_TABS,
-} from '@/features/shared/use-workspace-tab'
 import { cn } from '@/lib/cn'
-import { SegmentedControl } from '@/ui/SegmentedControl'
 
 import { countImageFilters, IMAGE_VIEWS, useImageViewStore } from './image-view-store'
 import { ImageFilterForm } from './ImageFilterForm'
-
-const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-2xl border border-line-strong glass px-2 shadow-toolbar linux:bg-page-2'
+import { IslandTabs } from './IslandTabs'
 
 const ISLAND_CLASSES =
   'pointer-events-auto flex w-full items-center justify-between gap-2 pr-4 transition-opacity duration-200 ease-out'
@@ -36,15 +24,10 @@ function handleOpenSettings(): void {
   openSettings()
 }
 
-function handleTab(value: string): void {
-  if (isOneOf(WORKSPACE_TABS, value)) {
-    setWorkspaceTab(value)
-  }
-}
-
-/** Low glass island: workspace tabs, filters, view and account controls. */
+/**
+ * Low glass island: workspace tabs, filters, view and account controls.
+ */
 export function WorkspaceIsland() {
-  const tab = useWorkspaceTab()
   const provider = useProviderReady()
   const isScrolled = useIsFeedScrolled()
 
@@ -85,38 +68,11 @@ export function WorkspaceIsland() {
       className={cn(ISLAND_CLASSES, opacityClasses)}
       data-landmark="workspace-island"
     >
-      <div
-        className={cn(SURFACE_CLASSES, 'w-80 shrink-0 items-center justify-between')}
-        data-landmark="island-tabs"
-        data-glass-refract
-      >
-        <SegmentedControl
-          options={WORKSPACE_TAB_OPTIONS}
-          value={tab}
-          onChange={handleTab}
-          size="sm"
-          className="ml-1 w-36"
-        />
-        <div data-header-actions="" className="flex items-center gap-1.5">
-          <button
-            type="button"
-            aria-label={settingsLabel}
-            data-landmark="island-settings"
-            onClick={handleOpenSettings}
-            className="relative inline-flex size-7 items-center justify-center rounded-lg glass-control text-fg-2 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg"
-          >
-            <Settings size={14} aria-hidden />
-            {provider.isKeyMissing && (
-              <span
-                data-key-missing
-                aria-hidden
-                className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger"
-              />
-            )}
-          </button>
-          <CreditsBadge />
-        </div>
-      </div>
+      <IslandTabs
+        isKeyMissing={provider.isKeyMissing}
+        settingsLabel={settingsLabel}
+        onOpenSettings={handleOpenSettings}
+      />
       <HistoryControls
         view={view}
         views={IMAGE_VIEWS}

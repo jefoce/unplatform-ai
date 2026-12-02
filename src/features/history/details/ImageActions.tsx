@@ -35,7 +35,7 @@ export function ImageActions(props: ImageActionsProps) {
           <Button
             size="sm"
             variant="ghost"
-            className="h-5.5 rounded-md px-4 text-xxs font-semibold text-fg hover:bg-hover"
+            className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg hover:bg-hover"
             onClick={handleReuse}
           >
             Reuse
@@ -48,7 +48,7 @@ export function ImageActions(props: ImageActionsProps) {
           <MoreMenu
             item={item}
             onDeleted={props.onDeleted}
-            className="ml-auto h-6 w-7.5 rounded-lg border-0"
+            className="ml-auto h-6 w-7.5 rounded-control border-0"
           />
         </div>
       </div>

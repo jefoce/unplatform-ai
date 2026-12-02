@@ -88,7 +88,7 @@ export function MaskAreaRectView(props: RectViewProps) {
         height: `${String(rect.h * 100)}%`,
       }}
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-md border-[1.5px] border-accent bg-page-2/20">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-chip border-[1.5px] border-accent bg-page-2/20">
         {!isNil(src) && (
           // Sized by the server, matching the canvas thumb.
           // eslint-disable-next-line @next/next/no-img-element

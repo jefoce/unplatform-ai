@@ -12,7 +12,6 @@ import { listStorage } from '@/lib/api/models'
 import { useRemoteStatusData } from '@/lib/api/remote'
 import { STORAGE_KEY } from '@/lib/api/swr-keys'
 
-import { OldModelsSection } from './old-models-section'
 import { StorageSummary } from './storage-summary'
 
 const STORAGE_POLL_MS = 2000
@@ -82,7 +81,6 @@ export function StorageSection(props: StorageSectionProps) {
         })}
       </div>
       {!isNil(scan) && <StorageSummary scan={scan} remote={remote} />}
-      <OldModelsSection />
       <DownloadDialog
         model={selected ?? null}
         isOpen={!isNil(selected)}

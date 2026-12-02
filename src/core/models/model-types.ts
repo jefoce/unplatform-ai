@@ -94,19 +94,6 @@ export const DEFAULT_MODEL_ID_BY_ROLE: Record<ToolModelRole, string> = {
   segment: 'sam2-tiny',
 }
 
-/**
- * Ids written by earlier 0.6.0 builds, before the models were renamed.
- * Tool records and drafts saved by those builds resolve to the current id.
- */
-const LEGACY_MODEL_IDS: Record<string, string> = {
-  'realesr-general-x4v3': 'realesr-x4v3',
-  'sam2.1-hiera-tiny': 'sam2-tiny',
-}
-
-export function resolveModelId(id: string): string {
-  return LEGACY_MODEL_IDS[id] ?? id
-}
-
 const MODEL_ROLE_BY_TOOL_ROLE: Partial<Record<ToolRole, ToolModelRole>> = {
   upscale: 'upscale',
   upscale_video: 'upscale',
@@ -155,14 +142,6 @@ export interface ModelInstallView {
   totalBytes: number
   error: string | null
   errorKind: ModelErrorKind | null
-}
-
-/**
- * A model folder left behind under an id no preset uses anymore.
- */
-export interface OldModelFile {
-  id: string
-  bytes: number
 }
 
 export interface StorageSection {

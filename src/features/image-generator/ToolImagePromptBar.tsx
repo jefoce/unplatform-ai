@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
@@ -13,6 +13,7 @@ import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
+import { LiquidGenerate } from './LiquidGenerate'
 import { ToolBarControls } from './ToolBarControls'
 import { ToolBarInput } from './ToolBarInput'
 import { type ToolBarState, useToolBar } from './use-tool-bar'
@@ -60,6 +61,18 @@ function runTool(params: RunToolParams): void {
   tool.run()
 }
 
+function usePickerAnchor(barRef: RefObject<HTMLDivElement | null>): void {
+  useEffect(() => {
+    const element = barRef.current
+
+    if (isNil(element)) {
+      return
+    }
+
+    return registerPickerAnchor('image-prompt', element)
+  }, [barRef])
+}
+
 /**
  * Prompt bar in tool mode. One input, one run, no prompt.
  */
@@ -69,15 +82,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   const tool = useToolBar()
   const display = useToolInputDisplay(tool.input)
 
-  useEffect(() => {
-    const element = barRef.current
-
-    if (isNil(element)) {
-      return
-    }
-
-    return registerPickerAnchor('image-prompt', element)
-  }, [])
+  usePickerAnchor(barRef)
 
   const isCleanUpReady = toolKind === 'clean_up' && !isNil(display.imageItem)
 
@@ -100,13 +105,15 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel glass p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]"
+          className="rounded-panel glass p-1 shadow-prompt [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
         >
           <div
-            className="flex flex-col gap-3 rounded-2xl glass-control p-3"
+            className="relative isolate flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
+            <LiquidGenerate isEnabled={isCleanUpReady || !tool.isDisabled} />
+
             <ToolBarInput
               toolKind={toolKind}
               input={tool.input}
@@ -129,15 +136,10 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                   kind: 'image',
                   tool: {
                     label: TOOL_CATALOG[toolKind].verb,
-                    activityText: run.text,
-                    isRunning: run.isRunning,
-                    isFailed: run.isFailed,
-                    cancel: run.cancel,
-                    dismiss: run.dismiss,
                   },
                 }}
                 onGenerate={handleRun}
-                isGenerating={run.isRunning}
+                isGenerating={false}
                 isPriceLoading={false}
                 disabled={tool.isDisabled && !isCleanUpReady}
                 error={inputReason(isNil(tool.input))}

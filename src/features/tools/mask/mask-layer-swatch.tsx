@@ -95,7 +95,7 @@ export function MaskLayerSwatch(props: MaskLayerSwatchProps) {
       height={SWATCH}
       aria-hidden
       data-mask-layer-swatch
-      className="size-6 shrink-0 rounded-md bg-page"
+      className="size-6 shrink-0 rounded-chip bg-page"
     />
   )
 }

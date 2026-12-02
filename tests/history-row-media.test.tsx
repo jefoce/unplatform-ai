@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
-import { VERSION_STRIP_MAX_HEIGHT } from '../src/features/history/details/version-strip'
+import { VERSION_STRIP_MIN_HEIGHT } from '../src/features/history/details/version-strip'
 import { HistoryRow } from '../src/features/history/list/HistoryRow'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import { videoItem } from '../src/lib/feed/output-items'
-import { record, releaseAllSlots } from './helpers/history'
+import { handleNoop, record, releaseAllSlots } from './helpers/history'
 
 vi.mock('../src/lib/api/edits')
 
@@ -87,7 +87,7 @@ function renderRow() {
         },
       }}
     >
-      <HistoryRow item={rowItem()} />
+      <HistoryRow item={rowItem()} onMeasuredHeight={handleNoop} />
     </SWRConfig>,
   )
 }
@@ -108,32 +108,42 @@ afterEach(() => {
 })
 
 describe('list row version strip', () => {
-  it('caps the strip at two rows and scrolls inside', async () => {
+  it('grows the strip to the leftover height and scrolls inside', async () => {
     const { container } = renderRow()
 
     await screen.findByText('V2 · Edit 2')
 
-    act(() => {
-      for (const callback of callbacks) {
-        callback(
-          [
-            {
-              contentRect: { width: 640, height: 360 } as DOMRectReadOnly,
-            } as ResizeObserverEntry,
-          ],
-          {} as ResizeObserver,
-        )
-      }
-    })
-
     const row = container.firstElementChild as HTMLElement
-    const list = container.querySelector('[data-edit-strip] ul')
+    const list = container.querySelector('[data-edit-strip] ul') as HTMLElement
 
-    await waitFor(() => {
-      expect(row.style.height).toBe('360px')
+    expect(row.style.height).toBe('100%')
+    expect(list.style.minHeight).toBe(`${String(VERSION_STRIP_MIN_HEIGHT)}px`)
+    expect(list.className).toContain('overflow-y-auto')
+
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 400 })
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 100 })
+
+    act(() => {
+      list.dispatchEvent(new Event('scroll'))
     })
 
-    expect((list as HTMLElement).style.maxHeight).toBe(`${VERSION_STRIP_MAX_HEIGHT}px`)
-    expect((list as HTMLElement).className).toContain('overflow-y-auto')
+    expect(container.querySelector('[data-version-fade]')).not.toBeNull()
+  })
+
+  it('shows no fade when the rows fit', async () => {
+    const { container } = renderRow()
+
+    await screen.findByText('V2 · Edit 2')
+
+    const list = container.querySelector('[data-edit-strip] ul') as HTMLElement
+
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 76 })
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 76 })
+
+    act(() => {
+      list.dispatchEvent(new Event('scroll'))
+    })
+
+    expect(container.querySelector('[data-version-fade]')).toBeNull()
   })
 })

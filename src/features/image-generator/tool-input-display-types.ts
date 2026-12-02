@@ -7,5 +7,6 @@ export interface ToolInputDisplay {
   title: string | null
   thumbSrc: string | null
   versionCount: number
+  versionNumber: number | null
   imageItem: ImageGridItem | null
 }

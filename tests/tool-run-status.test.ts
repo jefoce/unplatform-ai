@@ -10,6 +10,7 @@ import {
   cancelToolRun,
   dismissToolRun,
   latestToolRunFor,
+  selectedToolRunFor,
   toolRunViewsFor,
 } from '@/features/tools/tool-run-status'
 import { adoptStoppedToolRun } from '@/features/tools/tool-run-stopped'
@@ -158,5 +159,37 @@ describe('tool run views', () => {
 
     expect(toolRunViewsFor('record-one')).toHaveLength(0)
     expect(latestToolRunFor('record-one', 'output-one')).toBeNull()
+  })
+})
+
+describe('selected tool run', () => {
+  beforeEach(() => {
+    runEntries.clear()
+    runMeta.clear()
+  })
+
+  it('returns the run only while its own row is selected', () => {
+    seedRun({ record: toolRecord('running'), error: null, isDone: false })
+
+    const selected = selectedToolRunFor('record-one', {
+      recordId: 'record-one',
+      versionId: 'run-one',
+    })
+
+    expect(selected?.id).toBe('run-one')
+
+    const otherVersion = selectedToolRunFor('record-one', {
+      recordId: 'record-one',
+      versionId: 'version-two',
+    })
+
+    expect(otherVersion).toBeUndefined()
+
+    const otherRecord = selectedToolRunFor('record-one', {
+      recordId: 'record-two',
+      versionId: 'run-one',
+    })
+
+    expect(otherRecord).toBeUndefined()
   })
 })

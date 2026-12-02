@@ -6,7 +6,7 @@ import { isNil } from 'lodash-es'
 import { Tooltip } from '@/ui/Tooltip'
 
 const ITEM_CLASSES =
-  'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-fg transition hover:bg-hover disabled:text-fg-3'
+  'flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-xs text-fg transition hover:bg-hover disabled:text-fg-3'
 
 interface ToolsMenuItemProps {
   value: string

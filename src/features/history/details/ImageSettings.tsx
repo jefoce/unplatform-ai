@@ -1,0 +1,77 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+import { Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
+
+import { currentImagePreset } from '@/features/image-generator/preset'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import type { ImageGridItem } from '@/lib/feed/output-items'
+import { RatioIcon } from '@/ui/RatioIcon'
+
+import { imageOutputSeed, imageSettingChips } from './details-info'
+
+const SETTING_CLASSES =
+  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+
+interface ImageSettingsProps {
+  item: ImageGridItem
+}
+
+/**
+ * Setting chips the image preset supports, plus its output seed.
+ */
+export function ImageSettings(props: ImageSettingsProps) {
+  const { item } = props
+  const chips = imageSettingChips(item.source.input)
+  const seed = imageOutputSeed(item)
+
+  const handleUseSeed = () => {
+    if (isNil(seed)) {
+      return
+    }
+
+    const store = useImageGeneratorStore.getState()
+
+    store.setPreset(item.source.input.presetId)
+
+    const nextPreset = currentImagePreset(useImageGeneratorStore.getState().presetId)
+    const nextSeed = nextPreset.seed ? seed : null
+
+    store.setSeed(nextSeed)
+    setWorkspaceTab('image')
+  }
+
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      {chips.map((chip) => {
+        return (
+          <span key={chip.kind} className={SETTING_CLASSES}>
+            {chip.kind === 'resolution' && <Monitor size={14} className="text-fg-2" aria-hidden />}
+            {chip.kind === 'quality' && <Sparkles size={14} className="text-fg-2" aria-hidden />}
+            {chip.kind === 'background' && <Layers2 size={14} className="text-fg-2" aria-hidden />}
+            {chip.kind === 'aspect' && (
+              <RatioIcon ratio={item.source.input.aspectRatio} className="text-fg-2" />
+            )}
+            {chip.label}
+          </span>
+        )
+      })}
+      {!isNil(seed) && (
+        <span className={SETTING_CLASSES}>
+          <Lock size={14} className="text-fg-2" aria-hidden />
+          Seed {seed}
+        </span>
+      )}
+      {!isNil(seed) && (
+        <button
+          type="button"
+          onClick={handleUseSeed}
+          className="inline-flex h-6 items-center rounded-control bg-surface px-2.5 text-xxs font-semibold text-fg transition hover:bg-hover focus-visible:bg-hover"
+        >
+          Use seed
+        </button>
+      )}
+    </div>
+  )
+}

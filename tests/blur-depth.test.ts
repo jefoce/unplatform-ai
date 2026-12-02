@@ -14,6 +14,7 @@ function depthModel(id: string, depthMode: BuiltinModel['depthMode']): BuiltinMo
     role: 'depth',
     archiveUrl: 'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/depth.tar.zst',
     archiveBytes: 1,
+    extractedBytes: 1,
     archiveSha256: '0'.repeat(64),
     license: 'apache-2.0',
     minFreeMemoryMb: 2048,

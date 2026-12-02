@@ -20,7 +20,7 @@ interface EditStripActionsParams {
 
 interface EditStripActions {
   pendingDelete: EditVersion | null
-  handleOpen: (version: EditVersion) => void
+  handleOpen: (versionId: string) => void
   handleSetCover: (version: EditVersion) => Promise<void>
   handleDelete: (version: EditVersion) => void
   handleDetach: (version: EditVersion) => Promise<void>
@@ -35,8 +35,8 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
   const { recordId, recordKind, stack, mutate } = params
   const [pendingDelete, setPendingDelete] = useState<EditVersion | null>(null)
 
-  const handleOpen = (version: EditVersion) => {
-    useHistoryVersionStore.getState().openVersion({ recordId, versionId: version.id })
+  const handleOpen = (versionId: string) => {
+    useHistoryVersionStore.getState().openVersion({ recordId, versionId })
   }
 
   const handleSetCover = async (version: EditVersion) => {

@@ -7,12 +7,12 @@ import type { ReactNode } from 'react'
 import type { MediaKind } from '@/core/media/media-types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
 import { Button } from '@/ui/Button'
 
 import type { ToolInputDisplay } from './tool-input-display-types'
 import { openToolInputPicker } from './tool-input-picker'
 import type { ToolModeInput } from './tool-mode-store'
+import { ToolInputVersionBadge } from './ToolInputVersionBadge'
 
 interface ToolBarInputProps {
   toolKind: ToolKind
@@ -26,8 +26,10 @@ interface ToolBarInputProps {
   onClear: () => void
 }
 
-const SLOT_CLASSES =
-  'flex h-36 w-full items-center gap-3 rounded-2xl border border-line glass-control p-4'
+const SLOT_CLASSES = 'flex h-22 w-full items-center gap-3 rounded-card p-2 glass-control'
+
+const SLOT_EMPTY_CLASSES =
+  'flex h-22 w-full flex-col items-center justify-center gap-1 rounded-card p-2.5 text-sm text-fg-2 glass-control hover:bg-hover-strong'
 
 /**
  * The single input slot tool mode shows in place of the reference area.
@@ -56,7 +58,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
     const title = display.title ?? input.title
 
     let thumb: ReactNode = (
-      <span className="flex size-20 shrink-0 items-center justify-center rounded-xl glass-control text-fg-2">
+      <span className="flex size-16 shrink-0 items-center justify-center rounded-control glass-control text-fg-2">
         <InputIcon size={28} aria-hidden />
       </span>
     )
@@ -67,7 +69,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
         <img
           src={display.thumbSrc}
           alt=""
-          className="size-20 shrink-0 rounded-xl object-cover"
+          className="size-16 shrink-0 rounded-control object-cover"
           data-tool-bar-input-thumb
         />
       )
@@ -75,19 +77,14 @@ export function ToolBarInput(props: ToolBarInputProps) {
 
     return (
       <div data-tool-bar-input className={SLOT_CLASSES}>
-        {thumb}
-        <span className="relative min-w-0 flex-1">
+        <span className="relative size-16 shrink-0">
+          {thumb}
+          <ToolInputVersionBadge input={input} display={display} onVersion={handleVersion} />
+        </span>
+        <span className="min-w-0 flex-1">
           <span className="block truncate text-sm" data-tool-bar-input-title>
             {title}
           </span>
-          {!isNil(input.recordId) && (
-            <ReferenceVersionChip
-              recordId={input.recordId}
-              versionCount={display.versionCount}
-              selectedVersionId={input.versionId}
-              onSelect={handleVersion}
-            />
-          )}
         </span>
         <Button variant="ghost" size="sm" onClick={handlePick}>
           Replace
@@ -96,7 +93,7 @@ export function ToolBarInput(props: ToolBarInputProps) {
           type="button"
           aria-label="Remove input"
           onClick={props.onClear}
-          className="flex size-7 items-center justify-center rounded-md text-fg-2 hover:bg-hover-strong"
+          className="flex size-7 items-center justify-center rounded-chip text-fg-2 hover:bg-hover-strong"
         >
           <X size={14} aria-hidden />
         </button>
@@ -105,13 +102,8 @@ export function ToolBarInput(props: ToolBarInputProps) {
   }
 
   return (
-    <button
-      type="button"
-      data-tool-bar-input
-      onClick={handlePick}
-      className="flex h-36 w-full flex-col items-center justify-center gap-3 rounded-2xl border border-line glass-control p-4 text-sm text-fg-2 hover:bg-hover-strong"
-    >
-      <span className="flex aspect-square w-16 items-center justify-center rounded-xl glass-control text-fg-2">
+    <button type="button" data-tool-bar-input onClick={handlePick} className={SLOT_EMPTY_CLASSES}>
+      <span className="flex size-10 items-center justify-center rounded-control glass-control text-fg-2">
         <Plus size={18} aria-hidden />
       </span>
       Add one {mediaKind}

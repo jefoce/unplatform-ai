@@ -31,7 +31,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
     <div className="group relative h-16 w-40 shrink-0">
       <div
         data-mask-reference-card
-        className="relative size-full overflow-hidden rounded-md bg-surface-2 ring-1 ring-line-strong"
+        className="relative size-full overflow-hidden rounded-chip bg-surface-2 ring-1 ring-line-strong"
       >
         {!isNil(upload) && (
           <RetryImage
@@ -54,7 +54,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/20 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-fg/20 to-transparent"
         />
 
         <button
@@ -69,7 +69,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
             <span
               data-mask-warning
               aria-label={warning ?? undefined}
-              className="absolute top-1 left-1 z-20 flex size-4 items-center justify-center rounded-sm text-amber"
+              className="absolute top-1 left-1 z-20 flex size-4 items-center justify-center rounded-chip text-amber"
             >
               <TriangleAlert size={12} aria-hidden />
             </span>

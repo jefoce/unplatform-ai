@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, setView, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -262,6 +262,58 @@ async function idsOf(server, route) {
 /**
  * Polls the new item and its edit stack until V1 and V2 are saved.
  */
+async function versionCount(server, recordId) {
+  const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+    return null
+  })
+
+  return Array.isArray(stack?.versions) ? stack.versions.length : 0
+}
+
+/**
+ * Polls the source record until the run appends one version.
+ */
+async function waitForAppendedVersion(server, recordId, before) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+    const versions = Array.isArray(stack?.versions) ? stack.versions : []
+
+    if (versions.length > before) {
+      return versions
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No new version on ${recordId}`)
+}
+
+/**
+ * Polls the source record until the runs append the expected versions.
+ */
+async function waitForVersionCount(server, recordId, expected) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+    const versions = Array.isArray(stack?.versions) ? stack.versions : []
+
+    if (versions.length >= expected) {
+      return versions
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`Only ${String(await versionCount(server, recordId))} versions on ${recordId}`)
+}
+
 async function waitForVersionPair(server, route, before) {
   const deadline = Date.now() + WAIT_MS
 
@@ -333,6 +385,7 @@ async function imageBarCase(context) {
   try {
     await openApp(context)
     await gotoTab(driver, 'Image')
+    await setView(driver, 'List')
     await openToolPicker(driver, '[data-image-prompt-bar]')
     await assertToolsGroupFirst(driver)
     await pickTool(driver, 'upscale')
@@ -375,10 +428,132 @@ async function imageBarCase(context) {
     await assertPrimaryText(driver, 'Upscale')
 
     const before = await idsOf(server, '/api/images?limit=100')
+    const beforeVersions = await versionCount(server, record.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id}`)})`,
+      WAIT_MS,
+      'the source image card',
+    )
+
     await clickVisible(driver, '[data-tool-bar-primary]')
 
-    const result = await waitForVersionPair(server, '/api/images?limit=100', before)
-    createdIds.push(result.created.id)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-run-badge]`)})`,
+      10_000,
+      'the run badge on the source card',
+    )
+
+    const isBarIdle = await driver.evaluate(
+      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Upscale'`,
+    )
+
+    if (!isBarIdle) {
+      throw new Error('The prompt bar did not free after Run')
+    }
+
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await idsOf(server, '/api/images?limit=100')
+    const inserted = [...after].filter((id) => {
+      return !before.has(id)
+    })
+
+    if (inserted.length > 0) {
+      throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
+    }
+
+    const recordB = await seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
+      presetId: 'gemini-3.1-flash-lite-image',
+    })
+    const recordC = await seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
+      presetId: 'gemini-nano-banana-2.1',
+    })
+    const recordD = await seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
+      presetId: 'gemini-3-pro-image',
+    })
+
+    createdIds.push(recordB.id, recordC.id, recordD.id)
+
+    const queue = [
+      { record: recordD, title: recordD.preset.title },
+      { record: recordC, title: recordC.preset.title },
+      { record: recordB, title: recordB.preset.title },
+    ]
+    const beforeQueue = new Map()
+
+    for (const entry of queue) {
+      beforeQueue.set(entry.record.id, await versionCount(server, entry.record.id))
+    }
+
+    for (const entry of queue) {
+      await driver.clickText('Replace')
+      await waitPicker(driver)
+      await pickerTab(driver, 'Generations')
+      await waitForLabel(driver, `Use ${entry.title} generation`)
+      await driver.clickLabel(`Use ${entry.title} generation`)
+      await sleep(500)
+
+      await driver.waitFor(
+        `document.querySelector('[data-tool-bar-primary]')?.disabled === false`,
+        WAIT_MS,
+        'the tool button ready',
+      )
+      await clickVisible(driver, '[data-tool-bar-primary]')
+      await assertPrimaryText(driver, 'Upscale')
+
+      const isEnabled = await driver.evaluate(
+        `document.querySelector('[data-tool-bar-primary]').disabled === false`,
+      )
+
+      if (!isEnabled) {
+        throw new Error('The tool button disabled while its run was queued')
+      }
+
+      await driver.waitFor(
+        `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+          return node.innerText.includes('Upscale queued')
+        })`,
+        10_000,
+        'the queued toast',
+      )
+    }
+
+    await driver.click('[data-jobs-trigger]')
+    await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+
+    const queuedRows = await driver.evaluate(
+      `[...document.querySelectorAll('[data-job-row] span.truncate')].map((title) => title.innerText.trim())`,
+    )
+    const upscaleRows = queuedRows.filter((title) => title === 'Upscale')
+
+    if (upscaleRows.length < 3) {
+      const counts = await Promise.all(
+        queue.map(async (entry) => {
+          return `${entry.record.id.slice(0, 6)}:${String(await versionCount(server, entry.record.id))}`
+        }),
+      )
+
+      const tools = await server.api('/api/tools')
+      const runs = tools.map((tool) => {
+        return `${tool.role}:${tool.status}:${String(tool.source?.recordId ?? '')}`
+      })
+
+      throw new Error(
+        `The jobs popover lists ${String(upscaleRows.length)} queued runs ` +
+          `(${queuedRows.join(', ')}; ${counts.join(' ')}; ${runs.join(' ')})`,
+      )
+    }
+
+    await driver.pressKey('Escape')
+
+    for (const entry of queue) {
+      await waitForVersionCount(
+        server,
+        entry.record.id,
+        (beforeQueue.get(entry.record.id) ?? 0) + 1,
+      )
+    }
 
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-image')}`)
   } finally {
@@ -416,6 +591,7 @@ async function videoBarCase(context) {
   try {
     await openApp(context)
     await gotoTab(driver, 'Video')
+    await setView(driver, 'List')
     await openToolPicker(driver, '[data-generator-panel]')
     await assertToolsGroupFirst(driver)
     await pickTool(driver, 'smooth_motion')
@@ -458,10 +634,31 @@ async function videoBarCase(context) {
     await assertInputThumb(driver)
 
     const before = await idsOf(server, '/api/generations?limit=100')
+    const beforeVersions = await versionCount(server, record.id)
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
 
-    const result = await waitForVersionPair(server, '/api/generations?limit=100', before)
-    createdIds.push(result.created.id)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-edit-run]`)})`,
+      10_000,
+      'the running row on the source card',
+    )
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-run-badge]`)})`,
+      10_000,
+      'the run badge on the source card',
+    )
+
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await idsOf(server, '/api/generations?limit=100')
+    const inserted = [...after].filter((id) => {
+      return !before.has(id)
+    })
+
+    if (inserted.length > 0) {
+      throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
+    }
 
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-video')}`)
   } finally {
@@ -486,9 +683,11 @@ export const toolModeBarCases = [
   {
     name: 'tools/tool-mode-bar-image',
     run: imageBarCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '12000' },
   },
   {
     name: 'tools/tool-mode-bar-video',
     run: videoBarCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
   },
 ]

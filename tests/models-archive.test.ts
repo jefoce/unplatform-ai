@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { extractArchive, parseTar } from '@/server/models/archive'
+import { listBuiltinModels } from '@/server/models/manifest'
 
 import { buildModelArchive, buildTar } from './helpers/model-archive'
 
@@ -64,7 +65,7 @@ describe('parseTar', () => {
 
 describe('extractArchive', () => {
   it('writes every root file into the target directory', async () => {
-    const { archive, bytes } = buildModelArchive([
+    const { archive } = buildModelArchive([
       { name: 'model.onnx', body: 'weights' },
       { name: 'LICENSE', body: 'MIT\n' },
     ])
@@ -74,25 +75,46 @@ describe('extractArchive', () => {
 
     await fs.writeFile(archivePath, archive)
 
-    const names = await extractArchive({ archivePath, destDir, archiveBytes: bytes })
+    const names = await extractArchive({ archivePath, destDir, extractedBytes: 11 })
 
     expect(names).toEqual(['LICENSE', 'model.onnx'])
     expect(await fs.readFile(path.join(destDir, 'model.onnx'), 'utf8')).toBe('weights')
     expect(await fs.readFile(path.join(destDir, 'LICENSE'), 'utf8')).toBe('MIT\n')
   })
 
-  it('refuses an archive that expands past twice its download size', async () => {
-    const { archive, bytes } = buildModelArchive([
-      { name: 'model.onnx', body: 'x'.repeat(1_000_000) },
-    ])
+  it('refuses an archive that expands past its declared size', async () => {
+    const { archive } = buildModelArchive([{ name: 'model.onnx', body: 'x'.repeat(1_000_000) }])
 
     const archivePath = path.join(workDir, 'bomb.tar.zst')
     const destDir = path.join(workDir, 'bomb')
 
     await fs.writeFile(archivePath, archive)
 
-    await expect(extractArchive({ archivePath, destDir, archiveBytes: bytes })).rejects.toThrow(
-      /twice its download size/u,
+    await expect(extractArchive({ archivePath, destDir, extractedBytes: 1024 })).rejects.toThrow(
+      /could not be decompressed|declared size/u,
     )
   })
+
+  it('extracts every manifest model at its declared size', async () => {
+    for (const model of listBuiltinModels()) {
+      const body = Buffer.alloc(model.extractedBytes)
+      const { archive } = buildModelArchive([{ name: 'model.onnx', body }])
+      const archivePath = path.join(workDir, `${model.id}.tar.zst`)
+      const destDir = path.join(workDir, model.id)
+
+      await fs.writeFile(archivePath, archive)
+
+      const names = await extractArchive({
+        archivePath,
+        destDir,
+        extractedBytes: model.extractedBytes,
+      })
+
+      expect(names).toEqual(['model.onnx'])
+
+      const stat = await fs.stat(path.join(destDir, 'model.onnx'))
+
+      expect(stat.size).toBe(model.extractedBytes)
+    }
+  }, 180_000)
 })

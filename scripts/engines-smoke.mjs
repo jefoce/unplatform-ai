@@ -19,6 +19,8 @@ const BUILT_INDEX = process.argv.indexOf('--built')
 const BUILT_READY_TIMEOUT_MS = 60_000
 
 // Keep the fixture decode out of the measured model memory.
+// One libvips thread keeps its per-thread buffers from stacking after every model.
+sharp.concurrency(1)
 sharp.cache(false)
 
 const ROOT = new URL('..', import.meta.url).pathname
@@ -282,6 +284,21 @@ const toolTypes = await load('src/core/tools/tool-types.ts')
 
 const MB = 1024 * 1024
 
+function memoryNow() {
+  const usage = process.memoryUsage()
+
+  return {
+    rss: Math.round(usage.rss / MB),
+    heapUsed: Math.round(usage.heapUsed / MB),
+    external: Math.round(usage.external / MB),
+    arrayBuffers: Math.round(usage.arrayBuffers / MB),
+  }
+}
+
+function logMemory(label) {
+  console.log(`[mem] ${label} ${JSON.stringify(memoryNow())}`)
+}
+
 function fileBytes(buffer) {
   return Buffer.isBuffer(buffer) ? buffer.length : 0
 }
@@ -489,7 +506,7 @@ async function runUpscaleModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const executor = upscaleSession.createRealEsrExecutor({ modelPath })
   const tileSize = await upscale.executorTileSize(executor)
-  const scale = 4
+  const scale = 2
 
   return measure(async () => {
     const result = await upscale.upscaleImage({
@@ -762,17 +779,22 @@ async function runFacesModel(model) {
     const changed = changedStats(image, result.image)
     const area = regionArea(changed, image.width, image.height)
     const hasFace = result.faces.length > 0
+    // A blank frame stands in for the no-faces fixture: detection must return
+    // an empty list instead of an invalid engine message.
+    const blank = smallImage(640)
+    const noFaces = await restoreFacesModule.restoreFaces({ image: blank, detector, generator })
+    const isNoFaces = noFaces.faces.length === 0
 
     return {
       file,
       output: `${result.faces.length} faces`,
       bytes: png.length,
       check:
-        hasFace && changed.changed > 0 && area > 0 && area < 0.5
-          ? { pass: true, detail: `changed ${(area * 100).toFixed(1)}%` }
+        hasFace && changed.changed > 0 && area > 0 && area < 0.5 && isNoFaces
+          ? { pass: true, detail: `changed ${(area * 100).toFixed(1)}% no-faces ok` }
           : {
               pass: false,
-              detail: `changed ${changed.changed} px area ${(area * 100).toFixed(1)}%`,
+              detail: `changed ${changed.changed} px area ${(area * 100).toFixed(1)}% no-faces ${isNoFaces}`,
             },
     }
   })
@@ -1491,6 +1513,7 @@ async function makeCancelClip() {
   const file = path.join(OUT_ROOT, 'cancel-5s.mp4')
 
   await fs.mkdir(OUT_ROOT, { recursive: true })
+
   await runFile(FFMPEG, [
     '-y',
     '-loop',
@@ -1756,12 +1779,18 @@ async function main() {
 
   await fs.mkdir(OUT_ROOT, { recursive: true })
 
+  // App modules set their own libvips pool while loading. Pin the smoke process
+  // to one thread and no cache again, after every module is in memory.
+  sharp.concurrency(1)
+  sharp.cache(false)
+
   const only = process.argv.find((arg) => arg.startsWith('--only='))?.split('=')[1]
 
   // Warm the codec so its native pool is part of the base, not the model run.
   await sharp(PHOTO).removeAlpha().raw().toBuffer()
   await sharp(GRAY).greyscale().raw().toBuffer()
 
+  logMemory('base')
   const baseRss = Math.round(process.memoryUsage().rss / MB)
   const models = manifest.listBuiltinModels()
   const rows = []
@@ -1818,6 +1847,8 @@ async function main() {
       if (!result.first.check.pass) {
         failed += 1
       }
+
+      logMemory(model.id)
 
       if (VERBOSE) {
         console.error(`${model.id} after ${Math.round(process.memoryUsage().rss / MB)} MB`)
@@ -1889,10 +1920,12 @@ async function main() {
     }
   }
 
+  logMemory('peak')
   const peakMain = Math.round(process.memoryUsage().rss / MB)
 
   await poolModule.modelPool.close()
   await settle()
+  logMemory('settled')
 
   const afterStats = poolModule.modelPool.stats()
   const afterUnload = Math.round(process.memoryUsage().rss / MB)
@@ -1900,9 +1933,16 @@ async function main() {
   const peakChildren = rows.reduce((peak, row) => {
     return Math.max(peak, row['child MB'])
   }, 0)
-  const isClose = afterUnload - baseRss <= 300
+  // Every ONNX session lives in a forked worker, so the live check is the pool and child RSS.
+  // Main RSS keeps freed V8 and libvips pages on macOS, which is not a leaked session.
+  const isMainClose = afterUnload - baseRss <= 300
+  const isDrained = afterStats.loaded === 0 && afterChildren === 0
 
-  if (!isClose) {
+  if (!isDrained) {
+    failed += 1
+  }
+
+  if (!isMainClose) {
     failed += 1
   }
 
@@ -1913,7 +1953,10 @@ async function main() {
       `after unload main ${afterUnload} MB, children ${afterChildren} MB, ` +
       `pool ${afterStats.loaded} models ${afterStats.estimatedMb} MB, failures ${failed}\n`,
   )
-  console.log(`after unload main is ${isClose ? 'within' : 'over'} 300 MB of base\n`)
+  console.log(
+    `after unload is ${isDrained ? 'drained' : 'LEAVING SESSIONS'}, ` +
+      `main RSS is ${isMainClose ? 'within' : 'over'} 300 MB of base\n`,
+  )
 
   return failed
 }

@@ -69,7 +69,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
         type="button"
         data-model-chip
         data-demo-model-trigger={kind}
-        className="flex w-full items-center justify-between rounded-xl glass-control px-4 py-3 text-left hover:bg-hover-strong"
+        className="flex w-full items-center justify-between rounded-control glass-control px-4 py-3 text-left hover:bg-hover-strong"
       >
         <span className="flex flex-col">
           <span className="flex items-center gap-2 text-xs text-fg-2">

@@ -145,7 +145,7 @@ function imageEntry(record: ImageRecord): JobEntry | null {
 }
 
 function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | null {
-  const { view, recordKind, versionId, createdAt, updatedAt } = source
+  const { view, recordKind, versionId, createdAt, updatedAt, hasRecord } = source
   const group = toolGroup(view)
 
   if (isNil(group)) {
@@ -162,13 +162,18 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | n
     cancel = { kind: 'tool', runId: view.id }
   }
 
-  const target: ToolJobTarget = {
-    kind: 'tool',
-    itemId: view.itemId,
-    recordId: view.recordId,
-    recordKind,
-    toolKind: view.kind,
-    versionId,
+  // An upload run has no record yet, so the row lists it without a target.
+  let target: ToolJobTarget | null = null
+
+  if (hasRecord) {
+    target = {
+      kind: 'tool',
+      itemId: view.itemId,
+      recordId: view.recordId,
+      recordKind,
+      toolKind: view.kind,
+      versionId,
+    }
   }
 
   return {

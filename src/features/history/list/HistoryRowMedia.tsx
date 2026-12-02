@@ -1,11 +1,16 @@
 'use client'
 
-import { type MouseEvent, useEffect, useRef } from 'react'
+import { type MouseEvent, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import {
+  activeToolRunsFor,
+  selectedToolRunFor,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
@@ -17,7 +22,9 @@ import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
 import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
+import { RunBadge } from './RunBadge'
 import { TILE_RADIUS } from './tile-radius'
+import { ToolRunOverlay } from './ToolRunOverlay'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
 interface HistoryRowMediaProps {
@@ -26,7 +33,6 @@ interface HistoryRowMediaProps {
   isSelected: boolean
   isSelecting: boolean
   onSelect: (event: MouseEvent<HTMLDivElement>) => void
-  onMediaHeight: (height: number) => void
 }
 
 /**
@@ -34,7 +40,7 @@ interface HistoryRowMediaProps {
  * Plays the viewed version when one is selected.
  */
 export function HistoryRowMedia(props: HistoryRowMediaProps) {
-  const { item, isCompleted, isSelected, isSelecting, onMediaHeight } = props
+  const { item, isCompleted, isSelected, isSelecting } = props
   const record = item.source
 
   const zoom = useHistoryViewStore((state) => {
@@ -47,6 +53,10 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     return state.viewed
   })
 
+  useToolRunTick()
+
+  const [run] = activeToolRunsFor(record.id)
+  const selectedRun = selectedToolRunFor(record.id, viewed)
   const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)
   const mediaRef = useRef<HTMLDivElement>(null)
@@ -62,28 +72,6 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
   })
 
   const shouldShowCard = isCompleted && !isSelecting
-
-  useEffect(() => {
-    const node = mediaRef.current
-
-    if (isNil(node)) {
-      return
-    }
-
-    const observer = new ResizeObserver(([entry]) => {
-      const height = entry?.contentRect.height ?? node.clientHeight
-
-      if (height > 0) {
-        onMediaHeight(Math.round(height))
-      }
-    })
-
-    observer.observe(node)
-
-    return () => {
-      observer.disconnect()
-    }
-  }, [onMediaHeight])
 
   return (
     <div
@@ -114,12 +102,14 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       )}
       {shouldShowCard && <CardVignette scope="media" />}
       {!isCompleted && <HistoryRowStatus record={record} />}
+      <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
+      <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
 
       {isSelected && (
         <span
           aria-hidden
           className={cn(
-            'pointer-events-none absolute inset-0 z-20 border-2 border-white',
+            'pointer-events-none absolute inset-0 z-20 border-2 border-fg',
             TILE_RADIUS.list.video,
           )}
         />

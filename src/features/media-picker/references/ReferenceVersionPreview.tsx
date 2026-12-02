@@ -3,9 +3,11 @@
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { RetryImage } from '@/ui/RetryImage'
 
-import { refVersionThumb } from './reference-versions'
-
-const PREVIEW_MAX = 480
+import {
+  REF_VERSION_PREVIEW_MAX,
+  refVersionPreviewSize,
+  refVersionThumb,
+} from './reference-versions'
 
 interface ReferenceVersionPreviewProps {
   recordId: string
@@ -17,23 +19,22 @@ interface ReferenceVersionPreviewProps {
  */
 export function ReferenceVersionPreview(props: ReferenceVersionPreviewProps) {
   const { recordId, version } = props
-  const width = version.width > 0 ? version.width : PREVIEW_MAX
-  const height = version.height > 0 ? version.height : PREVIEW_MAX
-  const scale = Math.min(1, PREVIEW_MAX / Math.max(width, height))
+  const size = refVersionPreviewSize(version)
 
   return (
     <span
-      className="relative block shrink-0 overflow-hidden rounded-md bg-black/40"
+      data-version-preview
+      className="relative block shrink-0 overflow-hidden rounded-chip bg-vignette-mid"
       style={{
-        width: Math.round(width * scale),
-        height: Math.round(height * scale),
-        maxWidth: `min(${String(PREVIEW_MAX)}px, 45vw)`,
-        maxHeight: `min(${String(PREVIEW_MAX)}px, 75vh)`,
+        width: size.width,
+        height: size.height,
+        maxWidth: `min(${String(REF_VERSION_PREVIEW_MAX)}px, 45vw)`,
+        maxHeight: `min(${String(REF_VERSION_PREVIEW_MAX)}px, 75vh)`,
       }}
     >
       <RetryImage
         key={version.id}
-        src={refVersionThumb({ recordId, version, w: PREVIEW_MAX })}
+        src={refVersionThumb({ recordId, version, w: REF_VERSION_PREVIEW_MAX })}
         alt={version.label}
         className="size-full object-contain"
       />

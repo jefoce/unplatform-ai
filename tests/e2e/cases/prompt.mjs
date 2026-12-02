@@ -98,6 +98,40 @@ async function clearUndoBothTabs(context) {
   await clearAndUndo(driver, '[data-references-box]')
 }
 
+async function placeholderOf(driver) {
+  return driver.evaluate(`(() => {
+    const root =
+      document.querySelector('main[data-landmark="studio-main"]:not([hidden])') ?? document
+    const placeholder = root.querySelector('[data-prompt-editor] p.pointer-events-none')
+    return placeholder === null ? null : placeholder.textContent
+  })()`)
+}
+
+async function placeholders(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the video prompt')
+
+  const video = await placeholderOf(driver)
+
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the image prompt')
+
+  const image = await placeholderOf(driver)
+
+  console.log(`# placeholders ${JSON.stringify({ video, image })}`)
+
+  if (video !== 'Describe your video') {
+    throw new Error(`The video placeholder is ${JSON.stringify(video)}`)
+  }
+
+  if (image !== 'Describe your image') {
+    throw new Error(`The image placeholder is ${JSON.stringify(image)}`)
+  }
+}
+
 async function iconBoxes(context) {
   const { driver } = context
 
@@ -182,5 +216,9 @@ export const promptCases = [
   {
     name: 'prompt/icon-boxes',
     run: iconBoxes,
+  },
+  {
+    name: 'prompt/placeholders',
+    run: placeholders,
   },
 ]

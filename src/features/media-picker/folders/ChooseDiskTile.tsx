@@ -45,9 +45,9 @@ export function ChooseDiskTile(props: ChooseDiskTileProps) {
       type="button"
       disabled={chooser.isRunning}
       onClick={chooser.run}
-      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg border border-line glass-control text-xs font-medium text-fg-2 transition hover:bg-hover-strong disabled:opacity-60"
+      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-control border border-line glass-control text-xs font-medium text-fg-2 transition hover:bg-hover-strong disabled:opacity-60"
     >
-      <span className="flex size-10 items-center justify-center rounded-full bg-white/10">
+      <span className="flex size-10 items-center justify-center rounded-full bg-surface-2">
         {chooser.isRunning && <Spinner size={16} />}
         {!chooser.isRunning && <FolderOpen className="size-5" aria-hidden />}
       </span>

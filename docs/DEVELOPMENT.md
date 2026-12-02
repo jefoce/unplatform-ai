@@ -68,6 +68,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `pnpm size:baseline`   | Regenerate `scripts/size-baseline.json` from the current bundle                                        |
 | `pnpm smoke`           | Run the smoke test against the bundled app. `SMOKE_STAGED=1` runs the staged tree instead              |
 | `pnpm engines:smoke`   | Run every installed built-in ONNX model through its engine and a sanity check. Needs models, not in CI |
+| `pnpm perf:idle`       | Record ten seconds of idle style, layout and paint work per tab against the production build          |
 | `pnpm tauri`           | Pass a command to the Tauri CLI                                                                        |
 
 ## 4. Mock modes
@@ -317,6 +318,7 @@ Rejected candidates:
 | `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                     |
 | `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                          |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                     |
+| `E2E_SHOT_PREFIX`           | File name prefix for the pass screenshots, default `pass5-after`                                                                        |
 | `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
 | `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |

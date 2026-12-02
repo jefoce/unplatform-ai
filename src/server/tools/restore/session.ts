@@ -222,7 +222,8 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
         )
 
         const data = new Float32Array(output.data)
-        const count = output.height
+        // The detector writes the face count as the first value of the vector.
+        const count = Math.round(data[0] ?? 0)
 
         const scale = {
           x: image.width / FACE_DETECT_SIDE_PX,

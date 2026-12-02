@@ -247,7 +247,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
       open
       onOpenChange={handleOpenChange}
       label="Media preview"
-      backdropClassName="bg-black/80"
+      backdropClassName="bg-scrim/80"
       showClose
       keepPanels
       className="flex h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 flex-col overflow-hidden glass p-0 linux:bg-page-2"
@@ -256,6 +256,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
         <PreviewHeader item={item} actions={request.actions} />
 
         <MediaStage
+          className="rounded-control"
           backdrop={stageBackdrop(item, backdropPoster)}
           toolbar={toolbar}
           nav={{

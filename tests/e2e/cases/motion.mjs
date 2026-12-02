@@ -74,7 +74,7 @@ async function generateAccentFrames(context) {
     features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
   })
   await openApp(context)
-  await gotoTab(driver, 'Image')
+  await gotoTab(driver, 'Video')
   await setPrompt(driver, 'e2e accent frame')
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(ACCENT_SELECTOR)})`,

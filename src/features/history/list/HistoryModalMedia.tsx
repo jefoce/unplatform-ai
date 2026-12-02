@@ -10,13 +10,23 @@ import { useHistoryCompare } from '@/features/history/compare/use-history-compar
 import { useEditStack } from '@/features/history/details/use-edit-stack'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
+import {
+  activeToolRunsFor,
+  selectedToolRunFor,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
+import { toolRunStatusView } from '../status/status-view'
+import { StatusOverlay } from '../status/StatusOverlay'
+import { FocusBandOverlay } from './FocusBandOverlay'
 import { HistoryModalContent } from './HistoryModalContent'
 import { HistoryModalVersion } from './HistoryModalVersion'
+import { RunBadge } from './RunBadge'
 import type { HistoryNav } from './use-history-nav'
+import { useSettledHoverVersion } from './use-settled-hover-version'
 
 interface HistoryModalMediaProps {
   item: HistoryItem
@@ -58,11 +68,22 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.hovered
   })
 
-  let hoveredVersion: EditVersion | null = null
+  useToolRunTick()
+
+  const [run] = activeToolRunsFor(item.recordId)
+  const selectedRun = selectedToolRunFor(item.recordId, viewed)
+
+  let hoverTarget: EditVersion | null = null
 
   if (isImageItem(item)) {
-    hoveredVersion = viewedVersionOf(stack, hovered)
+    hoverTarget = viewedVersionOf(stack, hovered)
   }
+
+  const hoveredVersion = useSettledHoverVersion({
+    target: hoverTarget,
+    recordId: item.recordId,
+    recordKind: item.recordKind,
+  })
 
   const version = hoveredVersion ?? viewedVersionOf(stack, viewed)
 
@@ -74,16 +95,9 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.image
   })
 
-  const blurBand = useBlurPreviewStore((state) => {
-    if (state.recordId !== item.recordId || !state.isBandVisible) {
-      return null
-    }
-
-    return state.band
-  })
-
   return (
     <MediaStage
+      className="rounded-control"
       backdrop={versionBackdrop(item, version) ?? backdrop}
       nav={props.nav}
       toolbar={props.toolbar}
@@ -109,15 +123,15 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
           className="pointer-events-none absolute inset-0 size-full object-contain"
         />
       )}
-      {!isNil(blurBand) && (
-        // eslint-disable-next-line @next/next/no-img-element -- The band is a data URL sized by the server.
-        <img
-          src={blurBand}
-          alt=""
-          data-blur-focus-band
-          className="pointer-events-none absolute inset-0 size-full object-contain"
+      <FocusBandOverlay recordId={item.recordId} />
+      {!isNil(selectedRun) && (
+        <StatusOverlay
+          view={toolRunStatusView(selectedRun)}
+          fill
+          className="absolute -inset-px z-10 rounded-[inherit] bg-surface"
         />
       )}
+      <RunBadge run={run} selectedRun={selectedRun} className="top-3 left-3" />
       {!isNil(compare.mode) && !isNil(compare.selection) && (
         <CompareOverlay
           recordId={item.recordId}

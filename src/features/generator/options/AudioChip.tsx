@@ -35,7 +35,7 @@ export function AudioChip() {
   const label = isAudio ? 'On' : 'Off'
 
   return (
-    <Chip size="sm" onClick={handleToggle} aria-pressed={isAudio}>
+    <Chip size="sm" data-prompt-chip="audio" onClick={handleToggle} aria-pressed={isAudio}>
       <AudioIcon size={14} aria-hidden />
       {label}
     </Chip>

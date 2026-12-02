@@ -48,6 +48,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/app-closed.mjs',
   'tests/e2e/cases/control-heights.mjs',
   'tests/e2e/cases/toolbar-align.mjs',
+  'tests/e2e/cases/centering.mjs',
   'tests/e2e/cases/csp.mjs',
   'tests/e2e/cases/credits.mjs',
   'tests/e2e/cases/custom.mjs',
@@ -86,6 +87,12 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/panel-tabs.mjs',
   'tests/e2e/cases/picker-tile.mjs',
   'tests/e2e/cases/glass.mjs',
+  'tests/e2e/cases/glass-pass3.mjs',
+  'tests/e2e/cases/glass-pass4-shots.mjs',
+  'tests/e2e/cases/glass-pass5-shots.mjs',
+  'tests/e2e/cases/glass-pass6-shots.mjs',
+  'tests/e2e/cases/liquid-generate.mjs',
+  'tests/e2e/cases/color-audit.mjs',
   'tests/e2e/cases/skeleton.mjs',
 ]
 
@@ -767,10 +774,16 @@ async function main() {
   const rows = []
   const shardWalls = []
   const tasks = []
+  const soloCases = cases.filter((entry) => {
+    return entry.solo === true
+  })
+  const plannedCases = cases.filter((entry) => {
+    return entry.solo !== true
+  })
 
   // One build. Every width runs at once, each split into shards by last duration.
   for (const width of runWidths) {
-    const entries = cases.filter((entry) => {
+    const entries = plannedCases.filter((entry) => {
       return entry.widths.includes(width)
     })
 
@@ -803,6 +816,29 @@ async function main() {
   const failedTasks = outcomes.filter((outcome) => {
     return outcome.status === 'rejected'
   })
+
+  // Timing cases trace the whole browser, so they run alone after every shard.
+  for (const solo of soloCases) {
+    for (const width of runWidths) {
+      if (!solo.widths.includes(width)) {
+        continue
+      }
+
+      try {
+        await runShard({
+          width,
+          height,
+          shardIndex: 0,
+          shardCount: 1,
+          rows,
+          shardWalls,
+          entries: [solo],
+        })
+      } catch (error) {
+        failedTasks.push({ status: 'rejected', reason: error })
+      }
+    }
+  }
 
   await writeTimings(rows)
 

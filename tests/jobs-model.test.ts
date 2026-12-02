@@ -71,6 +71,7 @@ function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
     versionId: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: null,
+    hasRecord: true,
   }
 }
 
@@ -159,7 +160,9 @@ describe('buildJobEntries', () => {
     expect(afterWaiting).toHaveLength(1)
     expect(afterWaiting[0]?.queuePosition).toBe(1)
   })
+})
 
+describe('buildJobEntries actions', () => {
   it('drops every finished, failed or cancelled job', () => {
     const entries = build({
       videoRecords: [
@@ -186,6 +189,20 @@ describe('buildJobEntries', () => {
 
     expect(tool?.cancel).toEqual({ kind: 'tool', runId: 'run-one' })
     expect(download?.cancel).toEqual({ kind: 'download', modelId: 'realesr-x4v3' })
+  })
+
+  it('lists an upload tool run without a target', () => {
+    const entries = build({
+      toolRuns: [
+        {
+          ...toolSource({ recordId: '', itemId: '' }),
+          hasRecord: false,
+        },
+      ],
+    })
+
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.target).toBeNull()
   })
 })
 

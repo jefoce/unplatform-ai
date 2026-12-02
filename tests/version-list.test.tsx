@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { removeEditVersion } from '../src/core/edits/version-tree'
 import { deleteVersion, setCover } from '../src/features/history/actions/edit-version-actions'
-import { VERSION_STRIP_MAX_HEIGHT } from '../src/features/history/details/version-strip'
+import {
+  VERSION_STRIP_MIN_HEIGHT,
+  VERSION_STRIP_ROW_HEIGHT,
+} from '../src/features/history/details/version-strip'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import {
@@ -157,7 +160,7 @@ describe('edit version strip', () => {
 })
 
 describe('edit version list height', () => {
-  it('shows all eight versions flat in the viewer without a cap', async () => {
+  it('shows all eight versions flat and fills the panel height', async () => {
     vi.mocked(getEditStack).mockResolvedValue(EIGHT_STACK)
     renderStrip()
 
@@ -176,38 +179,54 @@ describe('edit version list height', () => {
       expect(screen.getByText(label)).toBeDefined()
     }
 
-    const list = document.querySelector('[data-edit-strip] ul')
+    const list = document.querySelector('[data-edit-strip] ul') as HTMLElement
 
-    expect(list?.className).toContain('overflow-y-auto')
-    expect(list?.className).not.toContain('max-h')
-    expect(list?.getAttribute('style')).toBeNull()
+    expect(list.className).toContain('overflow-y-auto')
+    expect(list.className).not.toContain('max-h')
+    expect(list.style.minHeight).toBe(`${String(VERSION_STRIP_MIN_HEIGHT)}px`)
   })
 
-  it('caps the list row at two rows and fades when more exist', async () => {
+  it('fades when the rows overflow the strip', async () => {
     vi.mocked(getEditStack).mockResolvedValue(EIGHT_STACK)
-    renderStrip({ maxHeight: VERSION_STRIP_MAX_HEIGHT })
+    renderStrip()
 
     await screen.findByText('V1 · Original')
 
     const list = screen.getByRole('list')
 
-    expect(list.style.maxHeight).toBe(`${String(VERSION_STRIP_MAX_HEIGHT)}px`)
-    expect(list.className).toContain('overflow-y-auto')
-    expect(document.querySelector('[data-version-fade]')).not.toBeNull()
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 320 })
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 76 })
+
+    fireEvent.scroll(list)
+
+    await waitFor(() => {
+      expect(document.querySelector('[data-version-fade]')).not.toBeNull()
+    })
   })
 
-  it('shows no fade when only two rows fill the cap', async () => {
+  it('shows no fade when the rows fit', async () => {
     vi.mocked(getEditStack).mockResolvedValue({
       ...STACK,
       coverId: ROOT_ID,
       versions: STACK.versions.slice(0, 2),
     })
 
-    renderStrip({ maxHeight: VERSION_STRIP_MAX_HEIGHT })
+    renderStrip()
 
     await screen.findByText('V1 · Original')
 
+    const list = screen.getByRole('list')
+
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 76 })
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 76 })
+
+    fireEvent.scroll(list)
+
     expect(document.querySelector('[data-version-fade]')).toBeNull()
+  })
+
+  it('reserves two rows before the strip scrolls', () => {
+    expect(VERSION_STRIP_MIN_HEIGHT).toBeGreaterThanOrEqual(2 * VERSION_STRIP_ROW_HEIGHT)
   })
 })
 

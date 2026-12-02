@@ -13,7 +13,7 @@ export function AddReferenceTile(props: AddReferenceTileProps) {
       type="button"
       onClick={props.onPick}
       aria-label="Add references"
-      className="flex aspect-square items-center justify-center rounded-xl glass-control text-fg-2 hover:bg-hover-strong"
+      className="flex aspect-square items-center justify-center concentric glass-control text-fg-2 hover:bg-hover-strong"
     >
       <Plus size={18} />
     </button>

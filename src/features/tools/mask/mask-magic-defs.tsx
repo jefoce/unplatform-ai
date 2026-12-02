@@ -12,9 +12,9 @@ export function MaskMagicDefs(props: MaskMagicDefsProps) {
   return (
     <defs>
       <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stopColor="#f9f8fa" />
+        <stop offset="0%" stopColor="var(--color-magic-hi)" />
         <stop offset="33%" stopColor="var(--color-accent-hi)" />
-        <stop offset="66%" stopColor="#5cffb0" />
+        <stop offset="66%" stopColor="var(--color-magic-low)" />
         <stop offset="100%" stopColor="var(--color-accent)" />
       </linearGradient>
       <filter id={blurId}>

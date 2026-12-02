@@ -19,7 +19,7 @@ interface ClearDraftButtonProps {
 }
 
 const VARIANTS = {
-  ghost: `flex ${CONTROL_SQUARE_CLASSES.sm} shrink-0 items-center justify-center rounded-lg text-fg-2 transition hover:bg-white/5 hover:text-fg`,
+  ghost: `flex ${CONTROL_SQUARE_CLASSES.sm} shrink-0 items-center justify-center rounded-control text-fg-2 transition hover:bg-hover hover:text-fg`,
   bar: BAR_ICON_CLASSES,
 } satisfies Record<ClearDraftVariant, string>
 

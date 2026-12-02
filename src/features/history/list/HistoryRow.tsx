@@ -1,33 +1,77 @@
 'use client'
 
-import { type MouseEvent, useState } from 'react'
+import { type MouseEvent, useEffect, useRef } from 'react'
+import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH, ROW_MIN_HEIGHT } from '@/core/constants'
 import { isOwnEvent } from '@/lib/events'
 import type { VideoGridItem } from '@/lib/feed/output-items'
 
 import { DetailsPanel } from '../details/DetailsPanel'
-import { VERSION_STRIP_MAX_HEIGHT } from '../details/version-strip'
 import { useSelectionItem } from '../selection/use-selection-item'
 import { HistoryRowMedia } from './HistoryRowMedia'
 
 interface HistoryRowProps {
   item: VideoGridItem
+  onMeasuredHeight: (id: string, height: number) => void
 }
 
-/** List row: 16:9 media left, details right, both scale with the row width. */
+/**
+ * List row: 16:9 media left, details right.
+ * The row grows to the taller of the media and the details panel.
+ */
 export function HistoryRow(props: HistoryRowProps) {
-  const { item } = props
+  const { item, onMeasuredHeight } = props
   const isCompleted = item.status === 'completed'
-  const [mediaHeight, setMediaHeight] = useState(0)
-  const hasMediaHeight = mediaHeight > 0
-  let rowHeight: number | undefined
-
-  if (hasMediaHeight) {
-    rowHeight = Math.max(mediaHeight, ROW_MIN_HEIGHT)
-  }
+  const rowRef = useRef<HTMLDivElement>(null)
 
   const { selected: isSelected, selecting: isSelecting, select } = useSelectionItem(item.id)
+
+  useEffect(() => {
+    const node = rowRef.current
+
+    if (isNil(node)) {
+      return
+    }
+
+    const measure = () => {
+      const panel = node.querySelector<HTMLElement>('[data-details-panel]')
+      const rowBox = node.parentElement
+      let rowPadding = 0
+
+      if (!isNil(rowBox)) {
+        rowPadding = Number.parseFloat(getComputedStyle(rowBox).paddingTop)
+      }
+
+      let panelHeight = 0
+
+      if (!isNil(panel)) {
+        panelHeight = panel.scrollHeight + (panel.offsetHeight - panel.clientHeight) + rowPadding
+      }
+
+      onMeasuredHeight(
+        item.id,
+        Math.ceil(Math.max(node.getBoundingClientRect().height, panelHeight)),
+      )
+    }
+
+    measure()
+
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+
+    const observer = new ResizeObserver(measure)
+    const mutations = new MutationObserver(measure)
+
+    observer.observe(node)
+    mutations.observe(node, { childList: true, subtree: true, attributes: true })
+
+    return () => {
+      observer.disconnect()
+      mutations.disconnect()
+    }
+  }, [item.id, onMeasuredHeight])
 
   const handleSelect = (event: MouseEvent<HTMLDivElement>) => {
     const isRowClick =
@@ -50,13 +94,14 @@ export function HistoryRow(props: HistoryRowProps) {
 
   return (
     <div
+      ref={rowRef}
       className="group/card flex w-full items-stretch gap-3"
       data-demo-record={item.recordId}
       style={{
         minHeight: ROW_MIN_HEIGHT,
-        height: rowHeight,
+        height: '100%',
         contentVisibility: 'auto',
-        containIntrinsicSize: `auto ${rowHeight ?? ROW_MIN_HEIGHT}px`,
+        containIntrinsicSize: `auto ${String(ROW_MIN_HEIGHT)}px`,
       }}
     >
       <HistoryRowMedia
@@ -65,11 +110,10 @@ export function HistoryRow(props: HistoryRowProps) {
         isSelected={isSelected}
         isSelecting={isSelecting}
         onSelect={handleSelect}
-        onMediaHeight={setMediaHeight}
       />
 
-      <div className="min-h-0 flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
-        <DetailsPanel item={item} stripMaxHeight={VERSION_STRIP_MAX_HEIGHT} />
+      <div className="flex flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
+        <DetailsPanel item={item} isCompact />
       </div>
     </div>
   )

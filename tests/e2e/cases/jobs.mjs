@@ -1,5 +1,109 @@
-import { gotoTab, openApp } from '../lib/dom.mjs'
+import sharp from 'sharp'
+
+import { clickLabelPrefix, gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
+
+const WAIT_MS = 30_000
+const IMAGE = await sharp({
+  create: { width: 16, height: 16, channels: 3, background: { r: 40, g: 96, b: 192 } },
+})
+  .png()
+  .toBuffer()
+
+async function uploadImage(server, name) {
+  const form = new FormData()
+
+  form.append('file', new Blob([IMAGE], { type: 'image/png' }), name)
+
+  const response = await fetch(`${server.baseUrl}/api/uploads`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+    body: form,
+  })
+
+  if (!response.ok) {
+    throw new Error(`Upload ${name}: ${String(response.status)} ${await response.text()}`)
+  }
+
+  const items = await response.json()
+
+  return items[0]
+}
+
+/**
+ * A tool run queued from the Image prompt field shows in the jobs counter.
+ */
+async function imagePromptToolJob(context) {
+  const { driver, server } = context
+  const upload = await uploadImage(server, `jobs-image-${String(Date.now())}.png`)
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+
+    await driver.click('[data-image-prompt-bar] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-picker-row]')`,
+      WAIT_MS,
+      'the Tools group',
+    )
+    await driver.click('[data-tool-picker-row="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+      WAIT_MS,
+      'the image tool mode',
+    )
+
+    await driver.click('[data-image-prompt-bar] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[aria-label*="${upload.originalName}"]`)})`,
+      WAIT_MS,
+      'the uploaded input',
+    )
+    await clickLabelPrefix(driver, upload.originalName)
+    await driver.waitFor(
+      `document.querySelector('[data-tool-bar-primary]')?.disabled === false`,
+      WAIT_MS,
+      'the tool button ready',
+    )
+
+    await driver.click('[data-tool-bar-primary]')
+
+    await driver.waitFor(
+      `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+        return node.innerText.includes('Upscale queued')
+      })`,
+      WAIT_MS,
+      'the queued toast',
+    )
+
+    await driver.waitFor(
+      `(() => {
+        const trigger = document.querySelector('[data-jobs-trigger]')
+        return trigger !== null && Number(trigger.innerText.trim().split('\\n')[0]) >= 1
+      })()`,
+      WAIT_MS,
+      'the jobs counter',
+    )
+
+    await driver.click('[data-jobs-trigger]')
+    await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+
+    const rows = await driver.evaluate(
+      `[...document.querySelectorAll('[data-job-row] span.truncate')].map((title) => title.innerText.trim())`,
+    )
+
+    if (!rows.includes('Upscale')) {
+      throw new Error(`The jobs popover lists ${rows.join(', ') || 'nothing'}`)
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('jobs-image-prompt-tool')}`)
+  } finally {
+    await driver.pressKey('Escape').catch(() => null)
+  }
+}
 
 async function jobsButtonAndPopover(context) {
   const { driver, server } = context
@@ -43,11 +147,20 @@ async function jobsButtonAndPopover(context) {
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/history/list/**', 'src/ui/ProgressRing.tsx']
+export const globs = [
+  'src/features/history/list/**',
+  'src/features/tools/**',
+  'src/ui/ProgressRing.tsx',
+]
 
 export const jobsCases = [
   {
     name: 'jobs/button-and-popover',
     run: jobsButtonAndPopover,
+  },
+  {
+    name: 'jobs/image-prompt-tool',
+    run: imagePromptToolJob,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000' },
   },
 ]

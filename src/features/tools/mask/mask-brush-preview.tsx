@@ -1,11 +1,13 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import { useMaskBrushPreviewStore } from './mask-brush-preview-store'
 
 interface MaskBrushPreviewProps {
   radius: number
   hardness: number
-  displayScale: number
+  displayScale: number | null
 }
 
 /**
@@ -23,12 +25,17 @@ export function MaskBrushPreview(props: MaskBrushPreviewProps) {
   })
 
   const isShown = isHovering || isPressed
+
+  if (isNil(displayScale)) {
+    return null
+  }
+
   const diameter = Math.max(2, radius * 2 * displayScale)
   const hardStop = Math.round(Math.min(1, Math.max(0, hardness)) * 100)
 
   const background = isPressed
     ? 'transparent'
-    : `radial-gradient(circle, rgb(168 255 62 / 0.3) 0%, rgb(168 255 62 / 0.3) ${String(hardStop)}%, rgb(168 255 62 / 0) 100%)`
+    : `radial-gradient(circle, color-mix(in srgb, var(--color-accent) 30%, transparent) 0%, color-mix(in srgb, var(--color-accent) 30%, transparent) ${String(hardStop)}%, transparent 100%)`
 
   const opacity = isShown ? 1 : 0
 

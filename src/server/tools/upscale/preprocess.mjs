@@ -139,7 +139,7 @@ function tensorShape(tensor) {
  * @param {number} height
  * @returns {Promise<Uint8ClampedArray>}
  */
-async function resizeAlpha(input, width, height) {
+export async function resizeAlpha(input, width, height) {
   const alpha = new Uint8ClampedArray(input.width * input.height)
 
   for (let index = 0; index < alpha.length; index += 1) {
@@ -150,6 +150,9 @@ async function resizeAlpha(input, width, height) {
     raw: { width: input.width, height: input.height, channels: 1 },
   })
     .resize(width, height, { kernel: 'cubic' })
+    // Keep the grey output grey. Sharp promotes a raw one-channel resize to
+    // three channels, which would misalign alpha against the composed RGB.
+    .toColourspace('b-w')
     .raw()
     .toBuffer()
 

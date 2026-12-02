@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Check, Clock, Monitor, Volume2 } from 'lucide-react'
+import { Clock, Monitor, Volume2 } from 'lucide-react'
 
 import type { CatalogEntry } from '@/core/catalog'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -10,8 +10,11 @@ import type { Dict } from '@/core/utility-types'
 import { cn } from '@/lib/cn'
 import { Price } from '@/ui/Price'
 
+import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
+import { ModelRowCheck } from './ModelRowCheck'
+import { ModelRowIcon } from './ModelRowIcon'
 import { videoBadgeText } from './picker-groups'
 import { PRESET_ICONS } from './preset-icon'
 import { videoRate } from './video-picker-model'
@@ -60,7 +63,9 @@ interface ModelVideoRowProps extends ModelRowProps {
   preset: VideoPreset
 }
 
-/** Video row with capability badges and the live rate. */
+/**
+ * Video row with capability badges and the live rate.
+ */
 export function ModelVideoRow(props: ModelVideoRowProps) {
   const { model, preset, entry, selected: isSelected } = props
   const price = rowPrice(preset, entry)
@@ -83,15 +88,11 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
       data-demo-model={model.id}
       onClick={handleSelect}
       disabled={isBlocked}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
-      )}
+      className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-fg-2">
+      <ModelRowIcon>
         <Icon size={18} />
-      </span>
+      </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-center gap-2">
           <span className="min-w-0 truncate text-sm font-medium whitespace-nowrap">
@@ -119,9 +120,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
           {preset.audio.supported && <ModelBadge icon={Volume2} label="Audio" />}
         </span>
       </span>
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
-        <Check size={14} className={cn('text-accent', !isSelected && 'invisible')} />
-      </span>
+      <ModelRowCheck isSelected={isSelected} />
     </button>
   )
 }

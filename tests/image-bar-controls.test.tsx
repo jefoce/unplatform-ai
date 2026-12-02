@@ -81,7 +81,7 @@ afterEach(() => {
 describe('image bar controls', () => {
   it('gives every control the same height, background and text size', () => {
     const { container } = render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />,
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
     )
 
     const row = required(container.querySelector('[data-image-controls]'), 'image control row')
@@ -97,14 +97,16 @@ describe('image bar controls', () => {
 
     for (const control of controls) {
       expect(control.className).toMatch(/\b(?:h|size)-8\b/)
-      expect(control.className).toContain('rounded-lg')
+      expect(control.className).toContain('rounded-control')
       expect(control.className).toMatch(/glass-control|bg-\[color-mix/)
       expect(control.className).toContain('text-sm')
     }
   })
 
   it('opens the single image picker from the mask button', () => {
-    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Mask' }))
 
@@ -114,7 +116,9 @@ describe('image bar controls', () => {
   it('marks the mask button active while a primary is chosen', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
-    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
 
     expect(screen.getByRole('button', { name: 'Mask' }).getAttribute('data-mask-active')).toBe(
       'true',
@@ -124,7 +128,9 @@ describe('image bar controls', () => {
   it('disables the add-reference button while mask mode is active', () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
-    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
 
     const addButton = screen.getByRole('button', { name: 'Add references' })
 
@@ -136,7 +142,9 @@ describe('image bar controls', () => {
   })
 
   it('opens the reference picker outside mask mode', () => {
-    render(<ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} />)
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Add references' }))
 

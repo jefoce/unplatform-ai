@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 import { accentSurfaceClass } from '@/ui/accent-button'
-import { Button } from '@/ui/Button'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { buttonContent, priceHint } from './generate-button-content'
@@ -13,15 +12,10 @@ import { buttonContent, priceHint } from './generate-button-content'
 type GenerateButtonVariant = 'panel' | 'compact'
 
 /**
- * Tool verb, live run text and the matching cancel action.
+ * Tool verb shown on a prompt-field button.
  */
 interface ToolGenerateState {
   label: string
-  activityText: string | null
-  isRunning: boolean
-  isFailed: boolean
-  cancel: () => void
-  dismiss: () => void
 }
 
 /**
@@ -59,7 +53,7 @@ const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
 
 const BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
   panel: 'h-12 w-full gap-2 px-4 text-base font-semibold disabled:pointer-events-none',
-  compact: 'h-20 w-30 flex-col gap-1',
+  compact: '-mt-6 h-12.5 min-w-8 gap-1.5 rounded-control px-2.5',
 }
 
 const TOOL_BUTTON_CLASSES: Record<GenerateButtonVariant, string> = {
@@ -156,38 +150,6 @@ function toolLabel(tool: ToolGenerateState | undefined): string | undefined {
   return tool.label
 }
 
-function toolActivityText(tool: ToolGenerateState | undefined): string | undefined {
-  if (isNil(tool)) {
-    return undefined
-  }
-
-  return tool.activityText ?? undefined
-}
-
-function cancelControl(tool: ToolGenerateState | undefined) {
-  if (isNil(tool)) {
-    return null
-  }
-
-  if (tool.isRunning) {
-    return (
-      <Button variant="secondary" size="md" onClick={tool.cancel}>
-        Cancel
-      </Button>
-    )
-  }
-
-  if (tool.isFailed) {
-    return (
-      <Button variant="secondary" size="md" onClick={tool.dismiss}>
-        Cancel
-      </Button>
-    )
-  }
-
-  return null
-}
-
 interface ContentParams {
   buttonProps: GenerateButtonProps
   variant: GenerateButtonVariant
@@ -210,8 +172,23 @@ function contentOf(params: ContentParams) {
     discount: buttonProps.discount ?? 0,
     isApproximate: buttonProps.isApproximate ?? false,
     label: toolLabel(tool),
-    activityText: toolActivityText(tool),
   })
+}
+
+interface ButtonDisabledParams {
+  isBlocked: boolean
+  isTool: boolean
+  isGenerating: boolean
+}
+
+function buttonDisabled(params: ButtonDisabledParams): boolean {
+  const { isBlocked, isTool, isGenerating } = params
+
+  if (isBlocked) {
+    return true
+  }
+
+  return !isTool && isGenerating
 }
 
 /**
@@ -238,6 +215,7 @@ export function GenerateButton(props: GenerateButtonProps) {
   const isBlocked = isDisabled || !isNil(hint)
   const errorId = useId()
   const hintId = useId()
+  const surfaceClass = accentSurfaceClass(isBlocked)
 
   const describedIds: string[] = []
 
@@ -255,21 +233,20 @@ export function GenerateButton(props: GenerateButtonProps) {
         <button
           type="button"
           onClick={props.onGenerate}
-          disabled={isBlocked || (!isTool && isGenerating)}
+          disabled={buttonDisabled({ isBlocked, isTool, isGenerating })}
           data-demo-generate={demo?.kind}
           data-tool-bar-primary={toolBarPrimary}
           aria-busy={busyValue(isWorking)}
           aria-describedby={describedBy(describedIds)}
           className={cn(
-            'flex items-center justify-center rounded-xl transition-transform duration-200',
+            'flex items-center justify-center rounded-control transition-transform duration-200',
             BUTTON_CLASSES[variant],
             buttonClassOf(isTool, variant),
-            accentSurfaceClass(isBlocked),
+            surfaceClass,
           )}
         >
           {contentOf({ buttonProps: props, variant, isWorking, isDisabled, isPriceVisible, tool })}
         </button>
-        {cancelControl(tool)}
         {hintElement(error, errorId)}
         {hintElement(hint, hintId)}
       </span>

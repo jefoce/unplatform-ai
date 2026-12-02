@@ -1,4 +1,4 @@
-import type { ModelInstallView, OldModelFile, StorageScan } from '@/core/models/model-types'
+import type { ModelInstallView, StorageScan } from '@/core/models/model-types'
 import { apiDelete, apiPost, fetcher } from '@/lib/fetcher'
 
 import {
@@ -6,7 +6,6 @@ import {
   modelCancelPath,
   modelDownloadPath,
   modelPath,
-  OLD_MODELS_KEY,
   STORAGE_KEY,
 } from './swr-keys'
 
@@ -24,14 +23,6 @@ export function cancelModelDownload(id: string): Promise<void> {
 
 export function deleteModel(id: string): Promise<void> {
   return apiDelete<void>(modelPath(id))
-}
-
-export function listOldModels(): Promise<OldModelFile[]> {
-  return fetcher<OldModelFile[]>(OLD_MODELS_KEY)
-}
-
-export function removeOldModel(id: string): Promise<void> {
-  return apiDelete<void>(OLD_MODELS_KEY, { id })
 }
 
 export function listStorage(): Promise<StorageScan> {

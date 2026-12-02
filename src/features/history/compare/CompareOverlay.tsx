@@ -19,7 +19,7 @@ export function CompareOverlay(props: CompareOverlayProps) {
   return (
     <div
       data-compare-overlay={mode}
-      className="absolute inset-0 z-30 grid grid-cols-2 gap-1 overflow-hidden rounded-2xl bg-black"
+      className="absolute inset-0 z-30 grid grid-cols-2 gap-1 overflow-hidden rounded-card bg-stage"
     >
       <ComparePane recordId={recordId} version={selection.current} label={selection.currentLabel} />
       <ComparePane recordId={recordId} version={selection.compare} label={selection.compareLabel} />

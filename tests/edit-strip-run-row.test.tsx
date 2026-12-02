@@ -31,7 +31,15 @@ afterEach(cleanup)
 
 describe('running version row', () => {
   it('shows the label and percent when progress is known', () => {
-    render(<EditStripRunRow run={view({ progress: 42 })} fromNumber={4} onCancel={vi.fn()} />)
+    render(
+      <EditStripRunRow
+        run={view({ progress: 42 })}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
 
     expect(screen.getByText('Upscale 2x')).toBeDefined()
     expect(screen.getByText('from V4 · 42%')).toBeDefined()
@@ -40,7 +48,15 @@ describe('running version row', () => {
   })
 
   it('shows a spinner when no progress is known', () => {
-    render(<EditStripRunRow run={view({})} fromNumber={4} onCancel={vi.fn()} />)
+    render(
+      <EditStripRunRow
+        run={view({})}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
 
     expect(screen.queryByRole('img', { name: /progress/ })).toBeNull()
   })
@@ -50,6 +66,8 @@ describe('running version row', () => {
       <EditStripRunRow
         run={view({ status: 'waiting', isWaiting: true, waitingFor: 'Restore' })}
         fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
         onCancel={vi.fn()}
       />,
     )
@@ -60,11 +78,40 @@ describe('running version row', () => {
   it('cancels the run from the row action', () => {
     const onCancel = vi.fn()
 
-    render(<EditStripRunRow run={view({})} fromNumber={4} onCancel={onCancel} />)
+    render(
+      <EditStripRunRow
+        run={view({})}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={onCancel}
+      />,
+    )
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel Upscale 2x' }))
 
     expect(onCancel).toHaveBeenCalledWith('run-one')
+  })
+})
+
+describe('run row selection', () => {
+  it('selects the run from the row body', () => {
+    const onOpen = vi.fn()
+
+    render(
+      <EditStripRunRow
+        run={view({})}
+        fromNumber={4}
+        isCurrent
+        onOpen={onOpen}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'View Upscale 2x run' }))
+
+    expect(onOpen).toHaveBeenCalledWith('run-one')
+    expect(document.querySelector('[data-edit-run-current="true"]')).not.toBeNull()
   })
 
   it('shows the stopped text and a Run again action for an app-closed run', () => {
@@ -78,6 +125,8 @@ describe('running version row', () => {
           error: new Error(TOOL_STOPPED_MESSAGE),
         })}
         fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
         onCancel={vi.fn()}
       />,
     )

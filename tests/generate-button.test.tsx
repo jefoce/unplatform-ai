@@ -49,6 +49,13 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     expect(tooltip.textContent).toBe('Prompt is required')
   })
 
+  it('keeps an opaque disabled fill without opacity or transitions', () => {
+    expect(ACCENT_DISABLED_CLASSES).toContain('bg-disabled-surface')
+    expect(ACCENT_DISABLED_CLASSES).toContain('text-disabled')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('opacity-')
+    expect(ACCENT_DISABLED_CLASSES).toContain('transition-none')
+  })
+
   it('disables while the price is loading and describes the wait', async () => {
     render(
       <GenerateButton
@@ -119,7 +126,7 @@ describe('variant sizes', () => {
     expect(button.className).toContain('w-full')
   })
 
-  it('keeps the 120 by 80 column size for images', () => {
+  it('keeps the chip height and minimum width for images', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -133,9 +140,8 @@ describe('variant sizes', () => {
 
     const button = screen.getByRole('button')
 
-    expect(button.className).toContain('h-20')
-    expect(button.className).toContain('w-30')
-    expect(button.className).toContain('flex-col')
+    expect(button.className).toContain('h-12.5')
+    expect(button.className).toContain('min-w-8')
   })
 })
 

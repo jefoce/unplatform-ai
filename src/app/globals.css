@@ -12,6 +12,8 @@
   --color-hover: #ffffff0d; /* overlay hover */
   --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
+  --color-track: #ffffff3d; /* media slider track behind the played portion */
+  --color-model-badge: #ffffff0d; /* capability badge fill, above any row state */
   --color-fg: #ffffff;
   --color-fg-2: #92969c; /* font-secondary */
   --color-fg-3: #7a7e84; /* tertiary/inactive */
@@ -30,6 +32,8 @@
   --color-toolbar-mid: #ffffff0f;
   --color-toolbar-end: #ffffff05;
   --color-info: #5cc8ff; /* cool cyan: downscaled references */
+  --color-magic-hi: #f9f8fa; /* magic wand gradient highlight */
+  --color-magic-low: #5cffb0; /* magic wand gradient mint */
   --color-teal: #2dd4bf; /* stage gradient accent */
   --color-violet: #8b5cf6; /* stage gradient purple */
   --color-indigo: #6366f1; /* stage gradient deep blue */
@@ -37,11 +41,13 @@
   --color-disabled-surface: #292b2c;
   --color-glass: #23262acc; /* Full tint, 80% plus blur */
   --color-glass-light: #23262ae0; /* Light tint, 88%, no blur */
+  --color-glass-menu: #23262ae6; /* menus, one step above the surface */
   --color-toast: #23262af2; /* toast surface, readable over any content */
   --color-solid-overlay: #23262a; /* opaque control on Linux */
   --color-solid-pill: #131517; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
   --color-scrim: #000000cc; /* media detail backdrop */
+  --color-stage: #000000; /* opaque media stage */
   --color-vignette: #0000008c; /* tile hover vignette edge */
   --color-vignette-soft: #0000002e;
   --color-vignette-mid: #0000006b;
@@ -49,18 +55,20 @@
   --status-waiting: var(--color-fg-2);
   --status-failed: var(--color-danger);
   --shadow-toolbar: 0 2px 2px 0 #0000001f, inset 0 2px 3px 0 #ffffff0d;
-  --shadow-selection: 0 18px 45px -15px #000c;
-  --shadow-panel: 0 20px 50px -20px var(--color-backdrop);
-  --shadow-float: 0 24px 60px -20px var(--color-backdrop);
-  --shadow-menu: 0 0 0 1px var(--color-line-strong), 0 24px 60px -20px var(--color-backdrop);
-  --shadow-tooltip: 0 8px 24px -12px var(--color-backdrop);
-  --shadow-tile: 0 2px 6px -2px var(--color-backdrop);
-  --shadow-pill: inset 0 0 0 1px var(--color-line);
-  --radius-panel: 1.25rem;
-  --radius-card: 1rem;
+  --shadow-selection: 0 32px 90px -24px #00000059;
+  --shadow-panel: 0 40px 110px -32px #0000004d;
+  --shadow-prompt: 0 32px 24px rgb(0 0 0 / 0.15);
+  --shadow-float: 0 44px 120px -32px #0000004d;
+  --shadow-menu: 0 0 0 1px var(--color-line-strong), 0 44px 120px -32px #0000004d;
+  --shadow-tooltip: 0 16px 44px -18px #0000004d;
+  --shadow-drag: 0 16px 40px -12px #00000080;
+  --shadow-tile: 0 4px 14px -4px #0000004d;
+  --shadow-pill: inset 0 1px 0 0 #ffffff29, inset 0 0 0 1px #ffffff0f;
+  --radius-panel: 1.5rem;
+  --radius-card: 1.125rem;
   --radius-chip: 0.5rem;
-  --radius-control: 0.625rem;
-  --radius-popover: 0.75rem;
+  --radius-control: 0.75rem;
+  --radius-popover: 0.875rem;
   --control-sm: 28px;
   --control-md: 36px;
   --control-lg: 44px;
@@ -76,7 +84,7 @@
   --font-grotesk: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --workspace-air:
     radial-gradient(120% 80% at 50% -10%, #ffffff08 0%, #ffffff00 55%),
-    radial-gradient(80% 60% at 100% 110%, rgb(168 255 62 / 0.025) 0%, transparent 60%);
+    radial-gradient(80% 60% at 100% 110%, #ffffff06 0%, transparent 60%);
 }
 
 @theme {
@@ -90,9 +98,13 @@
   --glass-control-rim: inset 0 0 0 1px var(--color-line-strong);
   --glass-sheen: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 38%, #ffffff00 60%);
   --glass-edge: inset 0 1px 0 0 #ffffff1f, inset 0 -1px 0 0 #00000033;
+  --glass-control-edge: inset 0 1px 0 0 #ffffff1f;
   --generate-sheen: linear-gradient(180deg, #ffffff40 0%, #ffffff14 45%, #ffffff00 70%);
   --generate-glow: 0 8px 24px -10px rgb(168 255 62 / 0.45);
   --accent-glow-strength: 1;
+  --shadow-empty-icon:
+    0 128.852px 36.007px #00000000, 0 82.429px 33.031px #00000003, 0 46.422px 27.972px #0000000d,
+    0 20.533px 20.533px #00000017, 0 5.059px 11.308px #0000001a, inset 0 -0.298px 5.356px #ffffff59;
 }
 
 :root[data-glass='full'] {
@@ -102,16 +114,19 @@
 
 :root[data-glass='light'] {
   --glass-tint: var(--color-glass-light);
+  --color-glass-menu: #23262ae6;
   --glass-sheen: linear-gradient(180deg, #ffffff08 0%, #ffffff03 38%, #ffffff00 60%);
 }
 
 :root[data-glass='off'] {
   --glass-tint: var(--color-solid-overlay);
+  --color-glass-menu: #23262a;
   --glass-rim: 0 0 #0000;
   --glass-control-tint: var(--color-surface-2);
   --glass-control-rim: inset 0 0 0 1px var(--color-line);
   --glass-sheen: none;
   --glass-edge: 0 0 #0000;
+  --glass-control-edge: 0 0 #0000;
   --generate-sheen: none;
   --generate-glow: 0 0 #0000;
   --accent-glow-strength: 0;
@@ -122,6 +137,7 @@
   :root {
     --blur-island: 0px;
     --glass-tint: var(--color-solid-overlay);
+    --color-glass-menu: #23262a;
     --glass-rim: 0 0 #0000;
     --glass-filter-full: none;
     --glass-control-tint: var(--color-surface-2);
@@ -157,15 +173,78 @@
   backdrop-filter: var(--glass-filter);
 }
 
+/* Menu tier: one step darker than the glass panel, so floating menus read under it. */
+@utility glass-menu {
+  --glass-tint: var(--color-glass-menu);
+}
+
 /* Control tier: tint and rim over the surface, never a backdrop filter. */
 @utility glass-control {
   --tw-inset-shadow: var(--glass-control-rim);
   background-color: var(--glass-control-tint);
   background-image: var(--glass-sheen);
   box-shadow:
-    var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--glass-control-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
     var(--tw-shadow, 0 0 #0000);
+}
+
+/* Inner corners: parent radius minus the parent inset, never under the control radius. */
+@utility concentric {
+  border-radius: max(var(--radius-control), calc(var(--r-outer) - var(--inset)));
+}
+
+/* One fill and one rim for the generate silhouette. Neutral when the run is blocked. */
+@utility liquid-fill {
+  fill: url(#liquid-fill-gradient);
+}
+
+@utility liquid-rim {
+  stroke: var(--liquid-rim, var(--color-line-strong));
+}
+
+/* Bottom-right bloom: the MASK tile sweeps from the button corner up and left into the field glass. */
+@utility liquid-blend {
+  background: conic-gradient(
+    from var(--ring-angle),
+    transparent 200deg,
+    var(--liquid-tone, var(--color-fg-3)) 250deg,
+    transparent 300deg
+  );
+  -webkit-mask-image: radial-gradient(
+    120% 120% at 100% 100%,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0 / 0.55) 26%,
+    transparent 68%
+  );
+  mask-image: radial-gradient(
+    120% 120% at 100% 100%,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0 / 0.55) 26%,
+    transparent 68%
+  );
+  opacity: 0.6;
+  transition: opacity 180ms ease;
+  filter: blur(6px);
+}
+
+/* The bloom borrows the button sheen: brighter on hover and on press. */
+[data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:hover)
+  [data-liquid-blend] {
+  opacity: 0.85;
+}
+
+[data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:active)
+  [data-liquid-blend] {
+  opacity: 1;
+}
+
+[data-liquid-disabled] > .liquid-blend {
+  background: var(--color-disabled-surface);
+  animation: none;
+  opacity: 0.12;
+  filter: none;
+  transition: none;
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */
@@ -249,21 +328,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .accent-surface {
-    animation: accent-ring-spin 6s linear infinite;
-  }
-}
-
-@keyframes accent-ring-spin {
-  from {
-    --ring-angle: 0deg;
-  }
-  to {
-    --ring-angle: 360deg;
-  }
-}
-
 /* Lexical typeahead portal sits under body, above the fixed prompt bar. */
 #typeahead-menu {
   z-index: 45;
@@ -274,11 +338,13 @@
 /* WebKitGTK renders backdrop-filter wrong or not at all. Solid surfaces instead. */
 :root[data-os='linux'] {
   --color-glass: #23262a;
+  --color-glass-menu: #23262a;
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);
   --glass-sheen: none;
   --glass-edge: 0 0 #0000;
+  --glass-control-edge: 0 0 #0000;
   --generate-sheen: none;
   --generate-glow: 0 0 #0000;
   --accent-glow-strength: 0;

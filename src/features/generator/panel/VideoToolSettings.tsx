@@ -118,7 +118,7 @@ export function VideoToolSettings(props: VideoToolSettingsProps) {
   }
 
   return (
-    <div data-video-tool-settings className="mt-2 flex gap-2">
+    <div data-video-tool-settings className="mt-2 flex flex-wrap justify-end gap-2">
       {isModelShown(toolKind, list.length) && (
         <VideoToolModel
           sources={list}

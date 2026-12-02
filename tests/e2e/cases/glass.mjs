@@ -54,9 +54,17 @@ function glassFrameExpression() {
   })()`
 }
 
-function islandStyleExpression() {
+function solidOverlayExpression() {
   return `(() => {
-    const el = document.querySelector('[data-landmark="island-tabs"]')
+    const hex = getComputedStyle(document.documentElement).getPropertyValue('--color-solid-overlay').trim()
+    const value = Number.parseInt(hex.slice(1), 16)
+    return 'rgb(' + ((value >> 16) & 255) + ', ' + ((value >> 8) & 255) + ', ' + (value & 255) + ')'
+  })()`
+}
+
+function surfaceStyleExpression() {
+  return `(() => {
+    const el = document.querySelector('[data-landmark="prompt-bar-surface"]')
     if (el === null) return null
     const style = getComputedStyle(el)
     return {
@@ -91,7 +99,7 @@ async function setStoredGlass(driver, level) {
   )
   await driver.reload()
   await driver.waitFor(
-    `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
+    `window.__e2e.exists('[data-surface]') || window.__e2e.exists('[data-generator-panel]')`,
     30_000,
     'the app after setting glass',
   )
@@ -135,10 +143,10 @@ async function defaultFull(context) {
   assert(frame.total > 0, 'Full shows no backdrop-filter surfaces')
   assert(frame.inGrid === 0, `Full has ${String(frame.inGrid)} blurred grid elements`)
 
-  const island = await driver.evaluate(islandStyleExpression())
-  assert(island !== null, 'No workspace island')
-  assert(island.hasGlass === true, 'The island does not use the glass utility')
-  assert(island.filter.includes('blur'), `Full island filter is ${island.filter}`)
+  const surface = await driver.evaluate(surfaceStyleExpression())
+  assert(surface !== null, 'No workspace surface')
+  assert(surface.hasGlass === true, 'The surface does not use the glass utility')
+  assert(surface.filter.includes('blur'), `Full surface filter is ${surface.filter}`)
 }
 
 async function lightTint(context) {
@@ -155,17 +163,17 @@ async function lightTint(context) {
   assert(frame.total === 0, `Light has ${String(frame.total)} backdrop-filter surfaces`)
   assert(frame.inGrid === 0, `Light has ${String(frame.inGrid)} blurred grid elements`)
 
-  const island = await driver.evaluate(islandStyleExpression())
-  assert(island !== null, 'No workspace island')
+  const surface = await driver.evaluate(surfaceStyleExpression())
+  assert(surface !== null, 'No workspace surface')
   assert(
-    island.filter === 'none' || island.filter === '',
-    `Light island filter is ${island.filter}`,
+    surface.filter === 'none' || surface.filter === '',
+    `Light surface filter is ${surface.filter}`,
   )
 
-  const alpha = alphaOf(island.background)
+  const alpha = alphaOf(surface.background)
   assert(
     alpha.toFixed(2) === '0.88',
-    `Light island alpha is ${String(alpha)}, expected 0.88 with no blur`,
+    `Light surface alpha is ${String(alpha)}, expected 0.88 with no blur`,
   )
 }
 
@@ -187,9 +195,9 @@ async function fullBlurBudget(context) {
   assert(frame.visible > 0, 'Full shows no visible blur surfaces')
   assert(frame.inGrid === 0, `Full has ${String(frame.inGrid)} blurred grid elements`)
 
-  const island = await driver.evaluate(islandStyleExpression())
-  assert(island !== null, 'No workspace island')
-  assert(island.filter.includes('blur'), `Full island filter is ${island.filter}`)
+  const surface = await driver.evaluate(surfaceStyleExpression())
+  assert(surface !== null, 'No workspace surface')
+  assert(surface.filter.includes('blur'), `Full surface filter is ${surface.filter}`)
 
   await clickLabelPrefix(driver, 'Add references')
   await driver.waitFor(
@@ -229,9 +237,10 @@ async function offSolid(context) {
   logFrame('off', frame)
   assert(frame.total === 0, `Off has ${String(frame.total)} backdrop-filter surfaces`)
 
-  const island = await driver.evaluate(islandStyleExpression())
-  assert(island !== null, 'No workspace island')
-  assert(island.background === 'rgb(35, 38, 42)', `Off island background is ${island.background}`)
+  const surface = await driver.evaluate(surfaceStyleExpression())
+  const solid = await driver.evaluate(solidOverlayExpression())
+  assert(surface !== null, 'No workspace surface')
+  assert(surface.background === solid, `Off surface background is ${surface.background}`)
 }
 
 async function reducedTransparency(context) {
@@ -259,11 +268,12 @@ async function reducedTransparency(context) {
       `Reduced transparency has ${String(frame.total)} backdrop-filter surfaces`,
     )
 
-    const island = await driver.evaluate(islandStyleExpression())
-    assert(island !== null, 'No workspace island')
+    const surface = await driver.evaluate(surfaceStyleExpression())
+    const solid = await driver.evaluate(solidOverlayExpression())
+    assert(surface !== null, 'No workspace surface')
     assert(
-      island.background === 'rgb(35, 38, 42)',
-      `Reduced transparency island background is ${island.background}`,
+      surface.background === solid,
+      `Reduced transparency surface background is ${surface.background}`,
     )
   } finally {
     await driver.send('Emulation.setEmulatedMedia', { features: [] })

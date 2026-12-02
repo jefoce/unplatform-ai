@@ -70,8 +70,8 @@ export function SelectionCheckbox(props: SelectionCheckboxProps) {
         className={cn(
           'flex items-center justify-center rounded-full transition-colors',
           sizeClass,
-          isSelected && 'border-[1.5px] border-white bg-white text-black',
-          !isSelected && 'border-[1.5px] border-white/90 bg-black/20 hover:bg-black/40',
+          isSelected && 'border-[1.5px] border-fg bg-fg text-page',
+          !isSelected && 'border-[1.5px] border-fg/90 bg-scrim/20 hover:bg-scrim/40',
         )}
       >
         {isSelected && <Check size={checkSize} strokeWidth={3} aria-hidden />}

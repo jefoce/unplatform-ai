@@ -11,7 +11,7 @@ import { ZOOM_MAX, ZOOM_MIN } from '../src/core/constants'
 
 describe('listRowHeight', () => {
   it('keeps the row minimum on a narrow feed', () => {
-    expect(listRowHeight({ width: 600, zoom: ZOOM_MAX })).toBe(304)
+    expect(listRowHeight({ width: 600, zoom: ZOOM_MAX })).toBe(308)
   })
 
   it('grows with zoom at a fixed width', () => {

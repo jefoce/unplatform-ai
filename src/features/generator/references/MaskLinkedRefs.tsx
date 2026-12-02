@@ -41,7 +41,7 @@ export function MaskLinkedRefs(props: MaskLinkedRefsProps) {
       })}
 
       {isOverflow && (
-        <span className="flex size-7 items-center justify-center rounded-sm bg-black/60 text-xxs font-semibold text-fg tabular-nums">
+        <span className="flex size-7 items-center justify-center rounded-chip bg-scrim/60 text-xxs font-semibold text-fg tabular-nums">
           {`+${String(uploads.length - OVERFLOW_VISIBLE)}`}
         </span>
       )}

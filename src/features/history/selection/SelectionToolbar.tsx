@@ -47,7 +47,7 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
       data-glass-refract
       inert={!isActive}
       className={cn(
-        'absolute bottom-6 left-1/2 z-40 flex h-14 -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-line-strong glass p-2 shadow-selection transition duration-150 ease-out linux:bg-surface-2',
+        'absolute bottom-6 left-1/2 z-40 flex h-14 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-1.5 overflow-x-auto rounded-card border border-line-strong glass p-2 shadow-selection transition duration-150 ease-out linux:bg-surface-2',
         isActive && 'translate-y-0 opacity-100',
         !isActive && 'translate-y-2 opacity-0',
         !isActive && 'pointer-events-none',

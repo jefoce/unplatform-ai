@@ -95,7 +95,7 @@ export function DetailsActions(props: DetailsActionsProps) {
           <Button
             size="sm"
             variant="ghost"
-            className="h-5.5 rounded-md px-4 text-xxs font-semibold text-fg hover:bg-hover"
+            className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg hover:bg-hover"
             onClick={reuse.run}
           >
             Reuse
@@ -103,7 +103,7 @@ export function DetailsActions(props: DetailsActionsProps) {
           {!isNil(friendly) && (
             <ErrorDetailsPopover
               error={friendly}
-              className="h-5.5 rounded-md px-4 text-xxs font-semibold text-fg"
+              className="h-5.5 rounded-chip px-4 text-xxs font-semibold text-fg"
             />
           )}
           <DetailsActionButtons
@@ -116,7 +116,7 @@ export function DetailsActions(props: DetailsActionsProps) {
               type="button"
               aria-label="Remove"
               onClick={confirmDialog.on}
-              className="ml-auto inline-flex h-6 w-7.5 items-center justify-center rounded-lg text-danger transition hover:bg-danger/10"
+              className="ml-auto inline-flex h-6 w-7.5 items-center justify-center rounded-control text-danger transition hover:bg-danger/10"
             >
               <Trash2 size={14} aria-hidden />
             </button>
@@ -126,7 +126,7 @@ export function DetailsActions(props: DetailsActionsProps) {
               item={videoItem(record)}
               onDeleted={props.onDeleted}
               variant="panel"
-              className="ml-auto h-6 w-7.5 rounded-lg border-0"
+              className="ml-auto h-6 w-7.5 rounded-control border-0"
             />
           )}
         </div>

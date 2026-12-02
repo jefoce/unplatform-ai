@@ -25,7 +25,7 @@ export function DetailsActionButtons(props: DetailsActionButtonsProps) {
             type="button"
             onClick={props.onDownload}
             aria-label="Download"
-            className="inline-flex h-6 w-7.5 items-center justify-center rounded-lg text-fg-2 transition hover:bg-hover"
+            className="inline-flex h-6 w-7.5 items-center justify-center rounded-control text-fg-2 transition hover:bg-hover"
           >
             <Download size={14} aria-hidden />
           </button>
@@ -38,7 +38,7 @@ export function DetailsActionButtons(props: DetailsActionButtonsProps) {
             aria-label={favoriteLabel}
             onClick={props.onFavorite}
             className={cn(
-              'inline-flex h-6 w-7.5 items-center justify-center rounded-lg text-fg-2 transition hover:bg-hover',
+              'inline-flex h-6 w-7.5 items-center justify-center rounded-control text-fg-2 transition hover:bg-hover',
               record.favorite && 'text-favorite',
             )}
           >

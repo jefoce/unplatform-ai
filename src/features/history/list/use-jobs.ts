@@ -4,8 +4,10 @@ import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ImageListResult } from '@/core/api/image'
+import type { RecordKind } from '@/core/feed/grid-item'
 import type { ModelInstallView } from '@/core/models/model-types'
 import { isRecordSource } from '@/core/schemas/tool-record'
+import { isVideoToolRole } from '@/core/tools/tool-types'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { allToolRunViews, type ToolRunView } from '@/features/tools/tool-run-status'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
@@ -16,10 +18,29 @@ import type { JobEntry, ToolJobSource } from './job-types'
 import { buildJobEntries } from './jobs-model'
 import { useHistoryFeed } from './use-history'
 
-function toolSource(view: ToolRunView): ToolJobSource | null {
+function recordKindOf(view: ToolRunView): RecordKind | null {
   const meta = runMeta.get(view.id)
 
-  if (isNil(meta) || !isRecordSource(meta.body.source)) {
+  if (isNil(meta)) {
+    return null
+  }
+
+  if (isRecordSource(meta.body.source)) {
+    return meta.body.source.recordKind
+  }
+
+  if (isVideoToolRole(meta.body.role)) {
+    return 'video'
+  }
+
+  return 'image'
+}
+
+function toolSource(view: ToolRunView): ToolJobSource | null {
+  const meta = runMeta.get(view.id)
+  const recordKind = recordKindOf(view)
+
+  if (isNil(meta) || isNil(recordKind)) {
     return null
   }
 
@@ -27,10 +48,11 @@ function toolSource(view: ToolRunView): ToolJobSource | null {
 
   return {
     view,
-    recordKind: meta.body.source.recordKind,
+    recordKind,
     versionId: meta.body.fromVersionId,
     createdAt: entry?.record?.createdAt ?? '',
     updatedAt: entry?.record?.updatedAt ?? null,
+    hasRecord: isRecordSource(meta.body.source),
   }
 }
 

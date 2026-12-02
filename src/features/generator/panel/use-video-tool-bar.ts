@@ -1,7 +1,9 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
@@ -12,7 +14,6 @@ import {
 } from '@/features/image-generator/tool-engines'
 import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
 import { toastError } from '@/lib/notify'
-import { useAsyncAction } from '@/lib/use-async-action'
 
 import { useVideoToolModeStore } from './video-tool-mode-store'
 
@@ -54,15 +55,16 @@ export function useVideoToolBar(): VideoToolBar {
     return state.source
   })
 
-  const action = useAsyncAction(async () => {
+  const run = (): void => {
     if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
       return
     }
 
-    const engine = source?.engine ?? remembersEngine(readToolEngines(), toolKind)
+    const kind = toolKind
+    const engine = source?.engine ?? remembersEngine(readToolEngines(), kind)
 
-    await startToolBarRun({
-      kind: toolKind,
+    void startToolBarRun({
+      kind,
       media: input.mediaKind,
       source: input.source,
       fromVersionId: input.versionId,
@@ -70,16 +72,18 @@ export function useVideoToolBar(): VideoToolBar {
       engine,
       binding: sourceBinding(source),
     })
+      .then(({ isDuplicate }) => {
+        rememberToolEngine(kind, engine)
 
-    rememberToolEngine(toolKind, engine)
-  })
+        if (isDuplicate) {
+          toast('Already queued')
 
-  const run = (): void => {
-    if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
-      return
-    }
+          return
+        }
 
-    void action.run().catch(toastError)
+        toast.success(`${TOOL_CATALOG[kind].verb} queued`)
+      })
+      .catch(toastError)
   }
 
   const hasRun = !isNil(toolKind) && !isNil(input) && !isNil(inputs)

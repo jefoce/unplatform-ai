@@ -114,7 +114,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
   }
 
   return (
-    <div ref={gridRef} className="min-h-36 rounded-2xl glass-control p-4">
+    <div ref={gridRef} className="min-h-36 concentric glass-control p-4">
       <ReferenceCounters counts={grid.counts} preset={preset} plan={grid.plan} />
 
       <ReferenceTileList
@@ -123,6 +123,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
         addTile={addTile}
         renderTile={handleRenderTile}
         reorder={grid.reorder}
+        className="[--inset:1rem] [--r-outer:calc(var(--radius-panel)-0.5rem)]"
       />
     </div>
   )

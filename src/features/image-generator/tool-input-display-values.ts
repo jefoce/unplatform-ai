@@ -16,6 +16,7 @@ const NO_DISPLAY: ToolInputDisplay = {
   title: null,
   thumbSrc: null,
   versionCount: 0,
+  versionNumber: null,
   imageItem: null,
 }
 
@@ -87,24 +88,39 @@ function thumbOf(params: ThumbParams): string | null {
   return thumbUrl({ ref: editCoverRef({ recordId, versionId }) })
 }
 
-function uploadDisplay(input: ToolModeInput, source: ToolUploadSource): ToolInputDisplay {
+interface UploadDisplayParams {
+  input: ToolModeInput
+  source: ToolUploadSource
+  stack: EditStack | null | undefined
+}
+
+function uploadDisplay(params: UploadDisplayParams): ToolInputDisplay {
+  const { input, source, stack } = params
+  const versionId = input.versionId ?? stack?.coverId ?? null
+
   return {
     title: input.title,
     thumbSrc: uploadThumbUrl(source.uploadId),
-    versionCount: 0,
+    versionCount: versionCountOf(stack),
+    versionNumber: versionNumberIf(stack, versionId),
     imageItem: null,
   }
 }
 
-export function uploadDisplayOf(
-  input: ToolModeInput | null,
-  source: ToolUploadSource | null,
-): ToolInputDisplay {
+interface UploadDisplayOfParams {
+  input: ToolModeInput | null
+  source: ToolUploadSource | null
+  stack: EditStack | null | undefined
+}
+
+export function uploadDisplayOf(params: UploadDisplayOfParams): ToolInputDisplay {
+  const { input, source, stack } = params
+
   if (isNil(input) || isNil(source)) {
     return NO_DISPLAY
   }
 
-  return uploadDisplay(input, source)
+  return uploadDisplay({ input, source, stack })
 }
 
 function versionNumberIf(
@@ -167,6 +183,7 @@ export function recordDisplay(params: RecordDisplayParams): ToolInputDisplay {
     title,
     thumbSrc: thumbOf({ recordId, versionId, fallback: fallbackThumb }),
     versionCount: versionCountOf(stack),
+    versionNumber,
     imageItem,
   }
 }

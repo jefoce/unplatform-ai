@@ -38,6 +38,7 @@ function makeModel(params: TestModelParams): BuiltinModel {
     tier: 'fast',
     archiveUrl: `https://github.com/test/models/releases/download/models-v1/${params.id}.tar.zst`,
     archiveBytes: params.archive.byteLength,
+    extractedBytes: params.archive.byteLength,
     archiveSha256: params.sha256 ?? sha256Of(params.archive),
     license: 'MIT',
     minFreeMemoryMb: 1,

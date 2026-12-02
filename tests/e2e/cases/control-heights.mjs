@@ -9,11 +9,13 @@ import {
   setView,
   tileClick,
 } from '../lib/dom.mjs'
+import { innerRadius } from '../lib/radius.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const TOLERANCE = 0.5
 const SHELL_PADDING = 4
+const CONTROL_RADIUS = 12
 const CONTROL_SELECTOR =
   'button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], input[type="range"]'
 
@@ -127,10 +129,12 @@ const READ_HISTORY_CONTROLS = `(() => {
   )
   const read = (node) => {
     const rect = node.getBoundingClientRect()
+    const style = getComputedStyle(node)
     return {
       height: Math.round(rect.height * 100) / 100,
       top: Math.round(rect.top * 100) / 100,
-      radius: getComputedStyle(node).borderTopLeftRadius,
+      radius: style.borderTopLeftRadius,
+      background: style.backgroundColor,
     }
   }
   const items = []
@@ -186,6 +190,12 @@ function assertHistoryControls(name, reading, expectedKeys) {
 
   if (radii[0] !== reading.tokenRadius) {
     throw new Error(`${name} radius is ${radii[0]}, token is ${reading.tokenRadius}`)
+  }
+
+  const history = found.get('history')
+
+  if (history !== undefined && history.background !== 'rgba(0, 0, 0, 0)') {
+    throw new Error(`${name} history pill has a fill: ${history.background}`)
   }
 
   return { name, tokenHeight: reading.tokenHeight, heights, tops, items }
@@ -323,11 +333,12 @@ async function toastAnchor(context) {
     const filter = ${FILTER_BUTTON}
     const toast = document.querySelector('[data-sonner-toaster] [data-sonner-toast]')
     if (filter === null || toast === null) return null
-    const filterRect = filter.getBoundingClientRect()
+    const cluster = filter.closest('div.h-14')?.querySelector('[data-history-controls]')
+    const anchor = (cluster ?? filter).getBoundingClientRect()
     const toastRect = toast.getBoundingClientRect()
     const rootValue = getComputedStyle(document.documentElement).getPropertyValue('--toast-right').trim()
     return {
-      filterRight: filterRect.right,
+      toolbarRight: anchor.right,
       toastRight: toastRect.right,
       rootValue,
       innerWidth: window.innerWidth,
@@ -338,8 +349,8 @@ async function toastAnchor(context) {
     throw new Error('The filter button or the toast is missing')
   }
 
-  const expected = reading.innerWidth - reading.filterRight
-  const delta = Math.abs(reading.toastRight - reading.filterRight)
+  const expected = reading.innerWidth - reading.toolbarRight
+  const delta = Math.abs(reading.toastRight - reading.toolbarRight)
 
   console.log(`# toast-anchor ${JSON.stringify({ ...reading, expected, delta })}`)
   await driver.captureScreenshot(`b6-toast-${String(width)}`)
@@ -350,7 +361,7 @@ async function toastAnchor(context) {
 
   if (delta > 1) {
     throw new Error(
-      `The toast right edge is ${String(reading.toastRight)}px, the filter right edge is ${String(reading.filterRight)}px`,
+      `The toast right edge is ${String(reading.toastRight)}px, the toolbar right edge is ${String(reading.toolbarRight)}px`,
     )
   }
 }
@@ -577,6 +588,28 @@ async function imageToolBar(context) {
   if (normalBody.paddingBottom !== toolBody.paddingBottom) {
     throw new Error(
       `Image prompt bottom padding differs: ${normalBody.paddingBottom} vs ${toolBody.paddingBottom}`,
+    )
+  }
+
+  const toolSurface = await driver.evaluate(
+    readBox(
+      `document.querySelector('[data-image-prompt-bar] [data-landmark="prompt-bar-surface"]')`,
+    ),
+  )
+
+  if (toolSurface === null) {
+    throw new Error('Missing image prompt surface')
+  }
+
+  const expectedBodyRadius = innerRadius(
+    Number.parseFloat(toolSurface.radius),
+    SHELL_PADDING,
+    CONTROL_RADIUS,
+  )
+
+  if (Number.parseFloat(toolBody.radius) !== expectedBodyRadius) {
+    throw new Error(
+      `Image tool body radius is ${toolBody.radius}, expected ${String(expectedBodyRadius)}px`,
     )
   }
 
@@ -849,6 +882,60 @@ async function hoverIcons(context) {
   }
 }
 
+async function countStepper(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-demo-image-count]')`,
+    20_000,
+    'the image count stepper',
+  )
+
+  const reading = await driver.evaluate(`(() => {
+    const chip = document.querySelector('[data-demo-image-count]')
+    if (chip === null) return null
+    const buttons = [...chip.querySelectorAll('button')]
+    if (buttons.length < 2) return null
+    const box = chip.getBoundingClientRect()
+    const first = buttons[0].getBoundingClientRect()
+    const last = buttons[buttons.length - 1].getBoundingClientRect()
+    return {
+      box: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height },
+      first: { top: first.top, bottom: first.bottom, left: first.left, height: first.height, width: first.width },
+      last: { top: last.top, bottom: last.bottom, right: last.right, height: last.height, width: last.width },
+    }
+  })()`)
+
+  if (reading === null) {
+    throw new Error('The count stepper is missing')
+  }
+
+  const round = (value) => {
+    return Math.round(value * 100) / 100
+  }
+  const gapTop = round(reading.first.top - reading.box.top)
+  const gapBottom = round(reading.box.bottom - reading.first.bottom)
+  const gapLeft = round(reading.first.left - reading.box.left)
+  const gapRight = round(reading.box.right - reading.last.right)
+  const result = { gapTop, gapBottom, gapLeft, gapRight, first: reading.first, last: reading.last }
+
+  console.log(`# count-stepper ${JSON.stringify(result)}`)
+
+  if (gapTop !== 2 || gapBottom !== 2 || gapLeft !== 2 || gapRight !== 2) {
+    throw new Error(`The stepper fill is not inset by 2 px: ${JSON.stringify(result)}`)
+  }
+
+  if (reading.first.width !== reading.first.height || reading.last.width !== reading.last.height) {
+    throw new Error('The stepper buttons are not square')
+  }
+
+  if (reading.box.height - reading.first.height !== 4) {
+    throw new Error('The stepper buttons do not fill the inner height')
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -911,6 +998,10 @@ export const controlHeightCases = [
   {
     name: 'control-heights/mask',
     run: maskSurfaces,
+  },
+  {
+    name: 'control-heights/count-stepper',
+    run: countStepper,
   },
   {
     name: 'control-heights/clean-up',

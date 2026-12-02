@@ -9,7 +9,7 @@ export function EndpointBadge(props: EndpointBadgeProps) {
   return (
     <span
       data-endpoint-badge=""
-      className="flex h-6 w-10 shrink-0 items-center justify-center rounded-md bg-hover font-mono text-xxs text-fg-2"
+      className="flex h-6 w-10 shrink-0 items-center justify-center rounded-chip bg-hover font-mono text-xxs text-fg-2"
     >
       {badge}
     </span>

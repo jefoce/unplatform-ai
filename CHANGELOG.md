@@ -68,7 +68,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The docs cover the tools, the model downloads and the version stack.
 - The Segment engine choice sits in its own row under the mask toolbar.
 - A local model engine runs in its own child process, so a crash or a memory spike stops that engine instead of the app.
-- Removing a folder, an old model folder or a selection asks in one in-app dialog instead of the browser prompt.
+- Removing a folder or a selection asks in one in-app dialog instead of the browser prompt.
 - Version rows are one flat list with no tree indentation, and the live version stays at the top until it lands.
 
 ### Fixed

@@ -70,26 +70,32 @@ async function chooseOption(driver, title) {
   }
 }
 
-async function waitForCount(server, route, before) {
+async function countOf(server, route) {
+  const page = await server.api(route)
+  return Array.isArray(page.items) ? page.items.length : 0
+}
+
+async function versionCount(server, recordId) {
+  const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+    return null
+  })
+  return Array.isArray(stack?.versions) ? stack.versions.length : 0
+}
+
+async function waitForAppendedVersion(server, recordId, before) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
-    const page = await server.api(route)
-    const items = Array.isArray(page.items) ? page.items : []
+    const count = await versionCount(server, recordId)
 
-    if (items.length > before) {
-      return items
+    if (count > before) {
+      return
     }
 
     await sleep(POLL_MS)
   }
 
-  throw new Error(`No new item under ${route}`)
-}
-
-async function countOf(server, route) {
-  const page = await server.api(route)
-  return Array.isArray(page.items) ? page.items.length : 0
+  throw new Error(`No new version on ${recordId}`)
 }
 
 async function imageToolCase(context) {
@@ -106,6 +112,7 @@ async function imageToolCase(context) {
   await uploadFile({ server, name: 'tool-image.png', type: 'image/png', bytes: IMAGE })
 
   const before = await countOf(server, '/api/images?limit=100')
+  const beforeVersions = await versionCount(server, record.id)
 
   try {
     await openApp(context)
@@ -140,7 +147,14 @@ async function imageToolCase(context) {
     )
     await clickVisible(driver, '[data-tool-bar-primary]')
 
-    await waitForCount(server, '/api/images?limit=100', before)
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await countOf(server, '/api/images?limit=100')
+
+    if (after !== before) {
+      throw new Error('The record input created a new item')
+    }
+
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-image')}`)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
@@ -157,6 +171,7 @@ async function videoToolCase(context) {
   await uploadFile({ server, name: 'tool-video.mp4', type: 'video/mp4', bytes: VIDEO })
 
   const before = await countOf(server, '/api/generations?limit=100')
+  const beforeVersions = await versionCount(server, record.id)
 
   try {
     await openApp(context)
@@ -184,7 +199,14 @@ async function videoToolCase(context) {
 
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
 
-    await waitForCount(server, '/api/generations?limit=100', before)
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await countOf(server, '/api/generations?limit=100')
+
+    if (after !== before) {
+      throw new Error('The record input created a new item')
+    }
+
     console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-video')}`)
   } finally {
     await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)

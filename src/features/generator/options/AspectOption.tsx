@@ -19,7 +19,9 @@ interface AspectOptionProps {
   onSelect: (option: AspectChoice) => void
 }
 
-/** Resolutions that hold the option, empty when it fits everywhere. */
+/**
+ * Resolutions that hold the option, empty when it fits everywhere.
+ */
 function unavailableFor(option: AspectChoice, preset: VideoPreset): string[] {
   if (option === 'auto') {
     return []
@@ -54,11 +56,11 @@ export function AspectOption(props: AspectOptionProps) {
             disabled={!isAllowed}
             onClick={handleSelect}
             className={cn(
-              'flex min-h-9 w-full items-center gap-2 rounded-lg p-2 text-sm font-medium',
+              'flex min-h-9 w-full items-center gap-2 rounded-control p-2 text-sm font-medium',
               !isAllowed && 'cursor-not-allowed opacity-40',
               option === selected && 'text-accent',
               !(option === selected) && 'text-fg',
-              isAllowed && option !== selected && 'hover:bg-white/5',
+              isAllowed && option !== selected && 'hover:bg-hover',
             )}
           >
             <RatioIcon ratio={option} />

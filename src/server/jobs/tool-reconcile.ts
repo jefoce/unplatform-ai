@@ -99,7 +99,13 @@ export async function completeSaving(id: string): Promise<void> {
     return
   }
 
-  const missing = await missingOutput(record)
+  // A faces run that finds nothing is a finished run with no output of its own.
+  const isNoFaces = record.outcome === 'no-faces' && record.outputs.length === 0
+  let missing: string | null = null
+
+  if (!isNoFaces) {
+    missing = await missingOutput(record)
+  }
 
   if (!isNil(missing)) {
     const detail = missing === 'no output' ? 'no output' : `missing file ${missing}`

@@ -60,14 +60,14 @@ export function InputThumb(props: InputThumbProps) {
         onClick={handleOpen}
         onKeyDown={handleKeyDown}
         className={cn(
-          'group relative size-10 cursor-pointer overflow-hidden rounded-lg border border-line bg-subtle transition-transform hover:z-10 hover:scale-125 hover:rotate-0',
+          'group relative size-10 cursor-pointer overflow-hidden rounded-control border border-line bg-subtle transition-transform hover:z-10 hover:scale-125 hover:rotate-0',
           index % 2 === 0 && '-rotate-[5deg]',
           !(index % 2 === 0) && 'rotate-[5deg]',
         )}
       >
         {item.missing && initialBadge}
         {!item.missing && isAudio && (
-          <span data-audio-thumb className="flex size-full items-center gap-px bg-white/5 px-1">
+          <span data-audio-thumb className="flex size-full items-center gap-px bg-surface-2 px-1">
             {audioBars.map((height, barIndex) => {
               return (
                 <span
@@ -86,11 +86,11 @@ export function InputThumb(props: InputThumbProps) {
             alt=""
             loading="lazy"
             decoding="async"
-            className="size-full rounded-[inherit] bg-black/40 object-cover"
+            className="size-full rounded-[inherit] bg-scrim/40 object-cover"
           />
         )}
         <span
-          className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/50"
+          className="pointer-events-none absolute inset-0 bg-transparent transition-colors group-hover:bg-scrim/50"
           aria-hidden
         />
       </div>

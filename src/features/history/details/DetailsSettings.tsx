@@ -9,7 +9,7 @@ import { formatSecondsShort } from '@/lib/format'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-lg bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
 
 interface DetailsSettingsProps {
   record: GenerationRecord
@@ -66,7 +66,7 @@ export function DetailsSettings(props: DetailsSettingsProps) {
   })
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       <span className={SETTING_CLASSES} title={setting.title}>
         <Monitor size={14} className="text-fg-2" aria-hidden />
         {!isNil(setting.compact) && setting.compact}

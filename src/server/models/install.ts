@@ -32,7 +32,7 @@ export async function installModel(params: InstallModelParams): Promise<void> {
   const tempDir = path.join(path.dirname(target), `.${model.id}.tmp-${randomUUID()}`)
 
   try {
-    await extractArchive({ archivePath, destDir: tempDir, archiveBytes: model.archiveBytes })
+    await extractArchive({ archivePath, destDir: tempDir, extractedBytes: model.extractedBytes })
     await writeInstalledMarker({ model, dir: tempDir })
     throwIfCancelled(params.signal)
     await replaceModelDir({ model, tempDir })

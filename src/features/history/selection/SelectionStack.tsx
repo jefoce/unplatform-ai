@@ -30,7 +30,7 @@ export function SelectionStack(props: SelectionStackProps) {
         return (
           <span
             key={id}
-            className="absolute inset-0 overflow-hidden rounded-md bg-surface ring-2 ring-surface-2"
+            className="absolute inset-0 overflow-hidden rounded-chip bg-surface ring-2 ring-surface-2"
             style={{
               transform: `translateX(-${index * 5}px) rotate(-${index * 6}deg)`,
               zIndex: 3 - index,

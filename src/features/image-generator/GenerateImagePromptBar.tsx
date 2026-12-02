@@ -164,31 +164,35 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel glass p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)]"
+          className="rounded-panel glass p-1 shadow-prompt [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
         >
           <div
-            className="flex flex-col gap-3 rounded-2xl glass-control p-3"
+            className="flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
             <ImageReferences isUploadsLoading={isUploadsLoading} />
 
-            <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
-              <ImagePromptControls preset={preset} onSubmit={handleGenerate} warnings={warnings} />
-
-              <GenerateButton
-                variant="compact"
-                demo={{ kind: 'image' }}
-                onGenerate={handleGenerate}
-                isGenerating={submission.isSubmitting}
-                isPriceLoading={estimate.isLoading}
-                disabled={isDisabled}
-                error={error}
-                price={estimate.usd}
-                isPriceVisible={isPriceVisible}
-                isApproximate={estimate.isApproximate}
-              />
-            </div>
+            <ImagePromptControls
+              preset={preset}
+              onSubmit={handleGenerate}
+              warnings={warnings}
+              liquidEnabled={!isDisabled && !estimate.isLoading && !isNil(estimate.usd)}
+              generate={
+                <GenerateButton
+                  variant="compact"
+                  demo={{ kind: 'image' }}
+                  onGenerate={handleGenerate}
+                  isGenerating={submission.isSubmitting}
+                  isPriceLoading={estimate.isLoading}
+                  disabled={isDisabled}
+                  error={error}
+                  price={estimate.usd}
+                  isPriceVisible={isPriceVisible}
+                  isApproximate={estimate.isApproximate}
+                />
+              }
+            />
           </div>
         </div>
       </div>

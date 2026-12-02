@@ -33,7 +33,9 @@ function crumbPaths(path: string): FolderCrumb[] {
   })
 }
 
-/** Path bar and directory list for the add-folder dialog. */
+/**
+ * Path bar and directory list for the add-folder dialog.
+ */
 export function FolderBrowser(props: FolderBrowserProps) {
   const { path, data } = props
   const crumbs = crumbPaths(data?.path ?? path ?? '')
@@ -41,7 +43,7 @@ export function FolderBrowser(props: FolderBrowserProps) {
   return (
     <>
       <div
-        className={`mt-3 flex ${CONTROL_HEIGHT_CLASSES.md} min-w-0 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-lg bg-surface px-3 font-mono text-xs text-fg-2 [&::-webkit-scrollbar]:hidden`}
+        className={`mt-3 flex ${CONTROL_HEIGHT_CLASSES.md} min-w-0 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-control bg-surface px-3 font-mono text-xs text-fg-2 [&::-webkit-scrollbar]:hidden`}
       >
         <button
           type="button"
@@ -73,7 +75,7 @@ export function FolderBrowser(props: FolderBrowserProps) {
           <button
             type="button"
             onClick={props.onNavigateParent}
-            className={`flex ${CONTROL_HEIGHT_CLASSES.md} w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-fg-2 transition hover:bg-white/5 hover:text-fg`}
+            className={`flex ${CONTROL_HEIGHT_CLASSES.md} w-full items-center gap-2 rounded-control px-2 text-left text-sm text-fg-2 transition hover:bg-hover hover:text-fg`}
           >
             <ArrowUp className="size-4" aria-hidden />
             ..

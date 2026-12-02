@@ -16,7 +16,7 @@ interface EditStripRowProps {
   isCover: boolean
   isCurrent: boolean
   isCompact: boolean
-  onOpen: (version: EditVersion) => void
+  onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
   onSetCover: (version: EditVersion) => void
   onDelete: (version: EditVersion) => void
@@ -47,9 +47,9 @@ export function EditStripRow(props: EditStripRowProps) {
       data-edit-current={Boolean(isCurrent)}
       data-edit-status={version.status}
       className={cn(
-        'group/row flex items-center gap-1.5 rounded-lg px-2 py-1',
-        isCover && 'bg-white/5',
-        isCurrent && 'bg-white/10',
+        'group/row flex items-center gap-1.5 rounded-control px-2 py-1',
+        isCover && 'bg-hover',
+        isCurrent && 'bg-hover-strong',
       )}
     >
       <EditStripOpenButton row={row} onOpen={props.onOpen} onPreview={props.onPreview} />

@@ -1,11 +1,12 @@
 'use client'
 
+import { useContext } from 'react'
+
 import { MaskBrushCursor } from './mask-brush-cursor'
 import { MaskBrushPreview } from './mask-brush-preview'
+import { MaskDisplayScaleContext } from './mask-display-scale'
 
 interface MaskStageBrushProps {
-  imageWidth: number
-  boxWidth: number
   radius: number
   hardness: number
   isBrushCursor: boolean
@@ -15,7 +16,7 @@ interface MaskStageBrushProps {
  * Brush size preview and pointer ring, both sized to the fitted stage.
  */
 export function MaskStageBrush(props: MaskStageBrushProps) {
-  const displayScale = props.boxWidth / props.imageWidth
+  const displayScale = useContext(MaskDisplayScaleContext)
 
   return (
     <>

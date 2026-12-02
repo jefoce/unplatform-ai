@@ -84,7 +84,7 @@ export function OptionRow(props: OptionRowProps) {
   return (
     <div
       className={cn(
-        'flex items-center gap-1 rounded-lg pr-1 transition',
+        'flex items-center gap-1 rounded-control pr-1 transition',
         stateClasses(isSelected, isDisabled),
         props.className,
       )}
@@ -101,7 +101,7 @@ export function OptionRow(props: OptionRowProps) {
         disabled={isDisabled}
         onClick={props.onSelect}
         onKeyDown={handleOptionKey}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2 py-1.5 text-left"
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="block text-xs font-medium wrap-break-word text-fg">{title}</span>

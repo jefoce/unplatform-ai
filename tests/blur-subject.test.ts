@@ -15,6 +15,7 @@ function mattingModel(id: string, tier: BuiltinModel['tier']): BuiltinModel {
     tier,
     archiveUrl: `https://github.com/jefoce/unplatform-ai/releases/download/models-v1/${id}.tar.zst`,
     archiveBytes: 1,
+    extractedBytes: 1,
     archiveSha256: '0'.repeat(64),
     license: 'apache-2.0',
     minFreeMemoryMb: 512,

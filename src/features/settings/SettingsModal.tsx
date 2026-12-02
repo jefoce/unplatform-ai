@@ -88,7 +88,7 @@ export function SettingsModal(props: SettingsModalProps) {
           type="button"
           aria-label="Close"
           onClick={handleClose}
-          className="flex size-7 items-center justify-center rounded-lg text-fg-2 hover:bg-hover hover:text-fg"
+          className="flex size-7 items-center justify-center rounded-control text-fg-2 hover:bg-hover hover:text-fg"
         >
           <X size={15} />
         </button>

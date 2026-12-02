@@ -11,6 +11,7 @@ import type { MasonryItem, MasonryRow } from '@/core/feed/masonry-types'
 import { listVideoShare, zoomToGridColumns } from './view-store'
 
 const MEDIA_ASPECT = 16 / 9
+const ROW_TOP_PADDING = 4
 
 export const MEDIA_ASPECT_CSS = '16 / 9'
 export const ROW_GAP = 24
@@ -38,7 +39,7 @@ export function listRowHeight(params: ListRowMetrics): number {
   const mediaWidth = Math.min(share * width, width - DETAILS_MIN_WIDTH - DETAILS_GUTTER)
   const mediaHeight = Math.max(mediaWidth, 0) / MEDIA_ASPECT
 
-  return Math.max(mediaHeight, ROW_MIN_HEIGHT) + ROW_GAP
+  return Math.max(mediaHeight, ROW_MIN_HEIGHT) + ROW_TOP_PADDING + ROW_GAP
 }
 
 interface GridMetrics {

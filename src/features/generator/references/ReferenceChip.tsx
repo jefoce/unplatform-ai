@@ -47,7 +47,7 @@ export const ReferenceChip = forwardRef<
       data-beautiful-mention={mentionAttr}
       title={title}
       className={cn(
-        'inline-flex items-center gap-1 rounded-sm px-0.5 align-middle text-xs font-medium',
+        'inline-flex items-center gap-1 rounded-chip px-0.5 align-middle text-xs font-medium',
         upload && 'bg-accent/10 text-accent',
         !upload && 'bg-danger/10 text-danger',
         className,

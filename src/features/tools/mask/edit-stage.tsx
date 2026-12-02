@@ -7,7 +7,9 @@ import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { EditorDropHighlight } from './editor-drop-highlight'
+import { MaskDisplayScaleContext } from './mask-display-scale'
 import { MaskDropGhost } from './mask-drop-ghost'
+import { type StageBox, stageDisplayScale } from './mask-stage-box'
 import { MaskStageBrush } from './mask-stage-brush'
 import { MaskStageZoom } from './mask-stage-zoom'
 import { MaskZoomContext } from './mask-zoom'
@@ -28,6 +30,14 @@ interface EditStageProps {
   isPanMode: boolean
   findAreaAt: (fractionX: number, fractionY: number) => string | null
   onDropRef: (params: MaskDropRefParams) => void
+}
+
+function displayScaleFor(box: StageBox | null, width: number): number | null {
+  if (isNil(box)) {
+    return null
+  }
+
+  return stageDisplayScale({ imageWidth: width, boxWidth: box.width })
 }
 
 /**
@@ -71,7 +81,7 @@ export function EditStage(props: EditStageProps) {
         onPointerUp={zoom.handlePointerUp}
         onPointerCancel={zoom.handlePointerUp}
         className={cn(
-          'relative size-full touch-none overflow-hidden rounded-xl select-none',
+          'relative size-full touch-none overflow-hidden rounded-control select-none',
           (isPanMode || zoom.state.scale > 1) && !zoom.isPanning && 'cursor-grab',
           zoom.isPanning && 'cursor-grabbing',
         )}
@@ -91,16 +101,16 @@ export function EditStage(props: EditStageProps) {
                 draggable={false}
                 className="pointer-events-none size-full object-fill"
               />
-              <MaskZoomContext.Provider value={zoom.state.scale}>
-                {props.children}
-              </MaskZoomContext.Provider>
-              <MaskStageBrush
-                imageWidth={width}
-                boxWidth={box.width}
-                radius={props.brushRadius}
-                hardness={props.brushHardness}
-                isBrushCursor={props.isBrushCursor}
-              />
+              <MaskDisplayScaleContext.Provider value={displayScaleFor(box, width)}>
+                <MaskZoomContext.Provider value={zoom.state.scale}>
+                  {props.children}
+                </MaskZoomContext.Provider>
+                <MaskStageBrush
+                  radius={props.brushRadius}
+                  hardness={props.brushHardness}
+                  isBrushCursor={props.isBrushCursor}
+                />
+              </MaskDisplayScaleContext.Provider>
               {!isNil(drop.ghost) && <MaskDropGhost ghost={drop.ghost} />}
             </div>
           )}

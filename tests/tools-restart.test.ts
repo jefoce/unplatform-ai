@@ -218,4 +218,23 @@ describe('resume saving records', () => {
 
     expect((await repo.getTool(tool.id))?.status).toBe('completed')
   })
+
+  it('completes a saving no-faces record that has no output', async () => {
+    const tool = makeTool({
+      status: 'saving',
+      role: 'restore',
+      engine: 'builtin',
+      outcome: 'no-faces',
+      outputs: [],
+    })
+
+    await repo.saveTool(tool)
+    await reconcile.resumeTools()
+
+    const result = await repo.getTool(tool.id)
+
+    expect(result?.status).toBe('completed')
+    expect(result?.outcome).toBe('no-faces')
+    expect(result?.outputs).toEqual([])
+  })
 })

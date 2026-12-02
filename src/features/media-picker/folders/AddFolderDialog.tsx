@@ -16,7 +16,9 @@ export interface AddFolderDialogProps {
   onAdded: (folder: FolderItem) => void
 }
 
-/** Server directory browser used to connect a folder. */
+/**
+ * Server directory browser used to connect a folder.
+ */
 export function AddFolderDialog(props: AddFolderDialogProps) {
   const { open: isOpen } = props
   const browse = useAddFolderBrowse(isOpen)
@@ -45,7 +47,7 @@ export function AddFolderDialog(props: AddFolderDialogProps) {
       open={isOpen}
       onOpenChange={handleOpenChange}
       label="Add folder"
-      className="flex h-[min(560px,80vh)] max-h-none w-[min(600px,92vw)] flex-col rounded-2xl border border-line-strong bg-page-2 p-4"
+      className="flex h-[min(560px,80vh)] max-h-none w-[min(600px,92vw)] flex-col rounded-card border border-line-strong bg-page-2 p-4"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-medium text-fg-2">Add folder</h2>
@@ -53,7 +55,7 @@ export function AddFolderDialog(props: AddFolderDialogProps) {
           type="button"
           onClick={handleClose}
           aria-label="Close"
-          className="flex size-8 items-center justify-center rounded-full text-fg-2 transition hover:bg-white/5 hover:text-fg"
+          className="flex size-8 items-center justify-center rounded-full text-fg-2 transition hover:bg-hover hover:text-fg"
         >
           <X className="size-4" aria-hidden />
         </button>

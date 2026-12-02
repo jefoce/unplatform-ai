@@ -22,7 +22,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-  primary: `${ACCENT_BUTTON_CLASSES} focus-visible:bg-hover-strong disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-40`,
+  primary: `${ACCENT_BUTTON_CLASSES} focus-visible:bg-hover-strong disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-100`,
   secondary: 'bg-surface-2 text-fg hover:bg-hover-strong focus-visible:bg-hover-strong',
   ghost: 'bg-transparent text-fg hover:bg-hover focus-visible:bg-hover-strong',
   outline:
@@ -63,8 +63,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={isDisabled === true || isLoading}
       aria-busy={isLoading || undefined}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition select-none',
-        'disabled:pointer-events-none disabled:opacity-40',
+        'inline-flex items-center justify-center gap-2 rounded-control font-semibold whitespace-nowrap transition select-none',
+        'disabled:pointer-events-none disabled:opacity-40 disabled:transition-none',
         VARIANTS[variant],
         SIZES[size],
         className,

@@ -23,7 +23,7 @@ export function MediaTileBadges(props: MediaTileBadgesProps) {
   return (
     <>
       {isMissing && (
-        <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 rounded-sm bg-danger/20 px-1.5 py-0.5 text-xxs font-medium text-danger">
+        <span className="pointer-events-none absolute top-1.5 left-1.5 z-20 rounded-chip bg-danger/20 px-1.5 py-0.5 text-xxs font-medium text-danger">
           Missing
         </span>
       )}

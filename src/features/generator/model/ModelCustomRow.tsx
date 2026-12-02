@@ -1,17 +1,19 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Check, Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
+import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
 import { CATALOG_CHECKING_REASON } from '@/core/catalog'
 import { cn } from '@/lib/cn'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
 
+import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import type { ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
 import { ModelReasonLine } from './ModelReasonLine'
+import { ModelRowCheck } from './ModelRowCheck'
 import type { PickerRow } from './picker-groups'
 
 interface ModelCustomRowProps extends ModelRowProps {
@@ -94,9 +96,9 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       disabled={isBlocked}
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-center gap-2 rounded-lg p-2 text-left',
-        !isBlocked && 'hover:bg-white/6',
-        isSelected && 'bg-white/6',
+        MODEL_ROW_CLASSES,
+        'gap-2',
+        modelRowStateClasses(isSelected, isBlocked),
         isBlocked && 'opacity-50',
       )}
     >
@@ -130,9 +132,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
           </span>
         )}
       </span>
-      <span className="flex size-3.5 shrink-0 items-center justify-center">
-        <Check size={14} className={cn('text-accent', !isSelected && 'invisible')} />
-      </span>
+      <ModelRowCheck isSelected={isSelected} />
     </button>
   )
 }

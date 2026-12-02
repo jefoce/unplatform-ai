@@ -68,7 +68,7 @@ export function UploadTile(props: UploadTileProps) {
   return (
     <div
       className={cn(
-        'relative aspect-square rounded-lg border border-line glass-control transition',
+        'relative aspect-square rounded-control border border-line glass-control transition',
         isOver && 'border-accent bg-accent/5',
       )}
     >
@@ -81,11 +81,11 @@ export function UploadTile(props: UploadTileProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'flex size-full flex-col items-center justify-center gap-2 rounded-lg text-xs font-medium text-fg-2 transition hover:bg-white/4',
+          'flex size-full flex-col items-center justify-center gap-2 rounded-control text-xs font-medium text-fg-2 transition hover:bg-hover',
           isBusy && 'opacity-60',
         )}
       >
-        <span className="flex size-10 items-center justify-center rounded-full bg-white/10">
+        <span className="flex size-10 items-center justify-center rounded-full bg-surface-2">
           <CloudUpload className="size-5" aria-hidden />
         </span>
         <span>{uploadLabel}</span>

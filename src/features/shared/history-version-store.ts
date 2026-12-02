@@ -12,6 +12,14 @@ export interface ViewedVersion {
   versionId: string
 }
 
+/**
+ * Highlighted version row, or the selected run row while its run is active.
+ */
+export interface CurrentIds {
+  currentVersionId: string | null
+  currentRunId: string | null
+}
+
 interface HistoryVersionState {
   viewed: ViewedVersion | null
   hovered: ViewedVersion | null
@@ -91,6 +99,7 @@ export function stageVersionIdOf(params: StageVersionParams): string | null {
 
 /**
  * The viewed version when it belongs to the stack and is complete.
+ * A selected run id resolves to the version the run wrote, so it stays selected.
  */
 export function viewedVersionOf(
   stack: EditStack | null,
@@ -100,9 +109,13 @@ export function viewedVersionOf(
     return null
   }
 
-  const version = stack.versions.find((entry) => {
-    return entry.id === viewed.versionId
-  })
+  const version =
+    stack.versions.find((entry) => {
+      return entry.id === viewed.versionId
+    }) ??
+    stack.versions.find((entry) => {
+      return entry.toolId === viewed.versionId
+    })
 
   if (isNil(version) || version.status !== 'completed') {
     return null

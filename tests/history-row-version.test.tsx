@@ -8,7 +8,7 @@ import { HistoryRow } from '../src/features/history/list/HistoryRow'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import { videoItem } from '../src/lib/feed/output-items'
-import { record, releaseAllSlots } from './helpers/history'
+import { handleNoop, record, releaseAllSlots } from './helpers/history'
 
 vi.mock('../src/lib/api/edits')
 
@@ -72,7 +72,7 @@ function renderRow() {
         },
       }}
     >
-      <HistoryRow item={rowItem()} />
+      <HistoryRow item={rowItem()} onMeasuredHeight={handleNoop} />
     </SWRConfig>,
   )
 }

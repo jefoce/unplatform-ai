@@ -29,7 +29,7 @@ import { PromptEditorBridge } from './PromptEditorBridge'
 import { PromptMentionsProvider } from './PromptMentionsProvider'
 import { PromptWarnings } from './PromptWarnings'
 
-const PLACEHOLDER = 'Describe the video. Refer to inputs as Image 1, Video 1, or Audio 1'
+const PLACEHOLDER = 'Describe your video'
 
 const DEFAULT_EDITOR_CLASS =
   'block min-h-33 w-full p-3 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none'
@@ -160,12 +160,15 @@ export function PromptField(props: PromptFieldProps) {
   }
 
   return (
-    <div className="mt-4 min-h-40 rounded-card glass-control">
+    <div data-prompt-card className="mt-4 min-h-40 concentric glass-control">
       <div className="max-h-50 overflow-y-auto">
         <div className="px-3 pt-3 text-sm/5 font-medium text-fg-2">Prompt</div>
         {editor}
       </div>
-      <div data-prompt-footer className="flex items-center gap-1 rounded-b-card px-3 pt-2 pb-3">
+      <div
+        data-prompt-footer
+        className="flex items-center gap-1 rounded-b-[inherit] px-3 pt-2 pb-3"
+      >
         <AudioChip />
         <SeedChip />
         <div className="ml-auto flex min-w-0 items-center gap-1">

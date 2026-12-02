@@ -132,7 +132,7 @@ export function CreditsPopover() {
             type="button"
             onClick={manualRefresh.run}
             disabled={manualRefresh.isRunning}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-subtle px-2 text-xs text-fg hover:bg-hover disabled:opacity-40"
+            className="inline-flex h-7 items-center gap-1.5 rounded-control bg-subtle px-2 text-xs text-fg hover:bg-hover disabled:opacity-40"
           >
             <RefreshCw size={12} className={refreshIconClass} aria-hidden />
             Refresh

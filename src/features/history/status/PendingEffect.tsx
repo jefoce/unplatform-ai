@@ -13,12 +13,13 @@ interface PendingEffectProps {
 
 /**
  * Centered glow and soft conic rings in the status tone.
- * The animations pause while the card is off screen.
+ * The animations pause while the card is off screen or the page is hidden.
  */
 export function PendingEffect(props: PendingEffectProps) {
   const { tone } = props
   const ref = useRef<HTMLDivElement>(null)
   const [isOnScreen, setIsOnScreen] = useState(true)
+  const [isVisible, setIsVisible] = useState(true)
 
   useEffect(() => {
     const node = ref.current
@@ -40,7 +41,21 @@ export function PendingEffect(props: PendingEffectProps) {
     }
   }, [])
 
-  const playState = isOnScreen ? 'running' : 'paused'
+  useEffect(() => {
+    const handleVisibility = (): void => {
+      setIsVisible(document.visibilityState !== 'hidden')
+    }
+
+    handleVisibility()
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
+
+  const isRunning = isOnScreen && isVisible
+  const playState = isRunning ? 'running' : 'paused'
 
   return (
     <div ref={ref} aria-hidden className="pending-effect" data-pending-effect="">

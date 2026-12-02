@@ -155,7 +155,7 @@ function createGhost(source: PointerDragSource, el: Element): HTMLDivElement {
   node.style.backgroundPosition = 'center'
   node.style.overflow = 'hidden'
   node.style.opacity = '0.92'
-  node.style.boxShadow = '0 16px 40px -12px #00000080'
+  node.style.boxShadow = 'var(--shadow-drag)'
   node.style.transform = 'translate(-50%, -50%)'
 
   if (!isNil(source.ghostSrc)) {

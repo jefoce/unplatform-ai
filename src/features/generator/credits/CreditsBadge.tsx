@@ -84,11 +84,11 @@ export function CreditsBadge() {
             type="button"
             aria-label={label}
             aria-busy={isLoading}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg glass-control px-2 text-xs font-medium"
+            className="inline-flex h-7 items-center gap-1.5 rounded-control glass-control px-2 text-xs font-medium"
           >
             <Wallet size={12} className="text-fg-2" aria-hidden />
             {isLoading && (
-              <span className="inline-block h-3 w-8 animate-pulse rounded-sm bg-white/10" />
+              <span className="inline-block h-3 w-8 animate-pulse rounded-chip bg-surface-2" />
             )}
             {!isLoading && <span className={tone}>{text}</span>}
           </button>
