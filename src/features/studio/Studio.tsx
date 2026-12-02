@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 
 import { GeneratorPanel } from '@/features/generator/panel/GeneratorPanel'
 import { HistorySection } from '@/features/history/list/HistorySection'
@@ -46,6 +46,11 @@ function handleWindowPaths(paths: string[]): void {
 export function Studio() {
   const tab = useWorkspaceTab()
   const imageWorkspace = useImageWorkspaceItems()
+
+  useEffect(() => {
+    // The hidden tab measured a zero width. Remeasure the revealed feed.
+    window.dispatchEvent(new Event('resize'))
+  }, [tab])
 
   usePointerBlur()
   useGlassLevel()

@@ -31,7 +31,6 @@ export function LazyVideoPoster(props: LazyVideoPosterProps) {
       {!isEmpty(poster) && (
         <RetryImage
           src={poster ?? ''}
-          loading="lazy"
           decoding="async"
           alt={alt ?? ''}
           kind="video"
