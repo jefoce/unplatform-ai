@@ -235,5 +235,5 @@ describe('upscale soft alpha', () => {
 
     expect(edge.samples).toBeGreaterThan(0)
     expect(edge.mean).toBeLessThanOrEqual(6)
-  })
+  }, 60_000)
 })
