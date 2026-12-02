@@ -19,7 +19,13 @@ import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { toolRunId } from '../common'
 import { encodeFrames } from '../video/encode'
-import { extractFrames, probeVideo, removeTempDir, videoContainerFor } from '../video/frames'
+import {
+  expectedFrameCount,
+  extractFrames,
+  probeVideo,
+  removeTempDir,
+  videoContainerFor,
+} from '../video/frames'
 import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'
@@ -73,7 +79,12 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
   await fs.mkdir(outputDir, { recursive: true })
 
   try {
-    const frames = await extractFrames({ sourcePath: source.file, outDir: inputDir, signal })
+    const frames = await extractFrames({
+      sourcePath: source.file,
+      outDir: inputDir,
+      signal,
+      expectedFrames: expectedFrameCount(info),
+    })
 
     await smoothFrames({
       frames,

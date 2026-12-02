@@ -64,6 +64,7 @@ describe('smooth motion frames', () => {
       sourcePath: source,
       outDir: path.join(root, 'frames'),
       signal,
+      expectedFrames: 10,
     })
 
     expect(extracted).toHaveLength(10)

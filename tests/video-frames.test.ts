@@ -2,8 +2,9 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import * as ffmpeg from '../src/server/media/ffmpeg'
 import { encodeFrames } from '../src/server/tools/video/encode'
 import {
   extractFrames,
@@ -43,6 +44,7 @@ describe('video frames', () => {
       sourcePath: FIXTURE,
       outDir,
       signal: new AbortController().signal,
+      expectedFrames: 24,
     })
 
     expect(files).toHaveLength(24)
@@ -55,7 +57,7 @@ describe('video frames', () => {
     const outPath = path.join(root, 'out.mp4')
     const signal = new AbortController().signal
 
-    await extractFrames({ sourcePath: FIXTURE, outDir: framesDir, signal })
+    await extractFrames({ sourcePath: FIXTURE, outDir: framesDir, signal, expectedFrames: 24 })
 
     await encodeFrames({
       framesDir,
@@ -72,12 +74,30 @@ describe('video frames', () => {
       sourcePath: outPath,
       outDir: path.join(root, 'rebuilt'),
       signal,
+      expectedFrames: 24,
     })
 
     expect(info.width).toBe(320)
     expect(info.height).toBe(240)
     expect(info.hasAudio).toBe(true)
     expect(rebuilt).toHaveLength(24)
+  })
+
+  it('rejects an over-long video before spawning ffmpeg', async () => {
+    const spawn = vi.spyOn(ffmpeg, 'runFfmpeg').mockResolvedValue()
+
+    await expect(
+      extractFrames({
+        sourcePath: FIXTURE,
+        outDir: path.join(root, 'too-long'),
+        signal: new AbortController().signal,
+        expectedFrames: 40_000,
+      }),
+    ).rejects.toThrow('the limit is 7200')
+
+    expect(spawn).not.toHaveBeenCalled()
+
+    spawn.mockRestore()
   })
 
   it('keeps h264 containers and rejects an aborted extraction', async () => {
@@ -94,6 +114,7 @@ describe('video frames', () => {
         sourcePath: FIXTURE,
         outDir: path.join(root, 'aborted'),
         signal: controller.signal,
+        expectedFrames: 24,
       }),
     ).rejects.toThrow('Tool cancelled')
   })

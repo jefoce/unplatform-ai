@@ -128,6 +128,7 @@ async function backgroundPixel(tool: ToolRecord): Promise<[number, number, numbe
       sourcePath: primaryOutput(tool).file,
       outDir: path.join(root, 'frames'),
       signal: controller.signal,
+      expectedFrames: 24,
     })
 
     const frame = frames[0]

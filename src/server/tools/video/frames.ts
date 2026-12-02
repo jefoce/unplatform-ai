@@ -37,6 +37,7 @@ export interface ExtractFramesParams {
   sourcePath: string
   outDir: string
   signal: AbortSignal
+  expectedFrames: number
 }
 
 export function frameFileName(index: number): string {
@@ -122,12 +123,25 @@ export async function probeVideo(sourcePath: string): Promise<VideoInfo> {
 }
 
 /**
+ * Expected decoded frame count from probe facts.
+ */
+export function expectedFrameCount(info: VideoInfo): number {
+  return Math.max(1, Math.round(info.durationSec * info.fps))
+}
+
+/**
  * Decodes every video frame to a numbered PNG.
  */
 export async function extractFrames(params: ExtractFramesParams): Promise<string[]> {
-  const { sourcePath, outDir, signal } = params
+  const { sourcePath, outDir, signal, expectedFrames } = params
 
   throwIfAborted(signal)
+
+  if (expectedFrames > VIDEO_TOOL_MAX_FRAMES) {
+    throw new Error(
+      `The video has ${String(expectedFrames)} frames, the limit is ${String(VIDEO_TOOL_MAX_FRAMES)}`,
+    )
+  }
 
   await fs.mkdir(outDir, { recursive: true })
 
@@ -142,6 +156,8 @@ export async function extractFrames(params: ExtractFramesParams): Promise<string
       'passthrough',
       '-start_number',
       '0',
+      '-frames:v',
+      String(VIDEO_TOOL_MAX_FRAMES + 1),
       '-y',
       framePattern(outDir),
     ],

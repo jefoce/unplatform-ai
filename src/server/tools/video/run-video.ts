@@ -19,7 +19,13 @@ import { ModelMissingError as MattingModelMissingError } from '../matting/sessio
 import { resolveToolSource } from '../source'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
 import { encodeFrames } from './encode'
-import { extractFrames, probeVideo, removeTempDir, type VideoInfo } from './frames'
+import {
+  expectedFrameCount,
+  extractFrames,
+  probeVideo,
+  removeTempDir,
+  type VideoInfo,
+} from './frames'
 import { isVideoToolMockMode } from './mock'
 import {
   containerFor,
@@ -72,6 +78,8 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
     return setProgress(id, progress)
   }
 
+  const totalFrames = expectedFrameCount(meta)
+
   if (plan.isMatting) {
     const provider = await runRawMattingVideo({
       sourcePath,
@@ -81,7 +89,7 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
       fps: meta.fps,
       audioCodec: meta.audioCodec,
       mode,
-      totalFrames: Math.max(1, Math.round(meta.durationSec * meta.fps)),
+      totalFrames,
       signal,
       onProgress,
     })
@@ -98,7 +106,12 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
 
   await fs.mkdir(outputDir, { recursive: true })
 
-  const frames = await extractFrames({ sourcePath, outDir: inputDir, signal })
+  const frames = await extractFrames({
+    sourcePath,
+    outDir: inputDir,
+    signal,
+    expectedFrames: totalFrames,
+  })
 
   await processFrames({ frames, outputDir, mode, signal, onProgress })
 

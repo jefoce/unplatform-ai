@@ -72,7 +72,7 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg decode arguments', () => {
 
   it('extracts every frame as a numbered png', async () => {
     const outDir = path.join(root, 'frames')
-    const files = await extractFrames({ sourcePath: FIXTURE, outDir, signal })
+    const files = await extractFrames({ sourcePath: FIXTURE, outDir, signal, expectedFrames: 24 })
 
     expect(files).toHaveLength(24)
   })
@@ -117,7 +117,7 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg encode arguments', () => {
     const framesDir = path.join(root, 'encode-frames')
     const outPath = path.join(root, 'encoded.mp4')
 
-    await extractFrames({ sourcePath: FIXTURE, outDir: framesDir, signal })
+    await extractFrames({ sourcePath: FIXTURE, outDir: framesDir, signal, expectedFrames: 24 })
 
     await encodeFrames({
       framesDir,
