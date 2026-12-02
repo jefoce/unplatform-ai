@@ -245,6 +245,12 @@ export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   useToolRunStore.getState().update(record.id, entryOf(record, false))
   syncRunActivity(record.id)
 
+  // A run started from the open viewer takes the selection, so its media is
+  // the run from the first frame instead of whatever version was open.
+  if (!isNil(meta) && useHistoryViewerStore.getState().selectedId === meta.itemId) {
+    useHistoryVersionStore.getState().openVersion({ recordId: meta.recordId, versionId: record.id })
+  }
+
   void pollRun(record.id)
 
   void Promise.all([refreshHistoryFeeds(), refreshImages()])

@@ -8,13 +8,13 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
-import {
-  useHistoryVersionStore,
-  viewedVersionIdOf,
-  viewedVersionOf,
-} from '@/features/shared/history-version-store'
+import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
-import { activeToolRunsFor, useToolRunTick } from '@/features/tools/tool-run-status'
+import {
+  activeToolRunsFor,
+  selectedToolRunFor,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
@@ -24,6 +24,7 @@ import { StatusOverlay } from '../status/StatusOverlay'
 import { FocusBandOverlay } from './FocusBandOverlay'
 import { HistoryModalContent } from './HistoryModalContent'
 import { HistoryModalVersion } from './HistoryModalVersion'
+import { RunBadge } from './RunBadge'
 import type { HistoryNav } from './use-history-nav'
 import { useSettledHoverVersion } from './use-settled-hover-version'
 
@@ -69,11 +70,8 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
 
   useToolRunTick()
 
-  const viewedId = viewedVersionIdOf(item.recordId, viewed)
-
-  const selectedRun = activeToolRunsFor(item.recordId).find((run) => {
-    return run.id === viewedId
-  })
+  const [run] = activeToolRunsFor(item.recordId)
+  const selectedRun = selectedToolRunFor(item.recordId, viewed)
 
   let hoverTarget: EditVersion | null = null
 
@@ -133,6 +131,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
           className="absolute inset-0 z-10 rounded-[inherit]"
         />
       )}
+      <RunBadge run={run} selectedRun={selectedRun} className="top-3 left-3" />
       {!isNil(compare.mode) && !isNil(compare.selection) && (
         <CompareOverlay
           recordId={item.recordId}

@@ -4,7 +4,12 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { TERMINAL_STATUSES } from '@/core/types'
-import { activeToolRunsFor, useToolRunTick } from '@/features/tools/tool-run-status'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import {
+  activeToolRunsFor,
+  selectedToolRunFor,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from '../actions/card-action'
@@ -19,7 +24,7 @@ import { toggleFavoriteId } from '../actions/record-actions'
 import { videoCardActions } from '../actions/video-card-actions'
 import { CardVignette } from './CardVignette'
 import { EditBadge } from './EditBadge'
-import { TileRunRow } from './TileRunRow'
+import { RunBadge } from './RunBadge'
 import { ToolRunOverlay } from './ToolRunOverlay'
 
 const isTerminal = (item: HistoryItem, isCompleted: boolean): boolean => {
@@ -64,11 +69,16 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
 
   useToolRunTick()
 
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
   if (isSelecting) {
     return null
   }
 
   const [run] = activeToolRunsFor(item.recordId)
+  const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isTerminalItem = isTerminal(item, isCompleted)
   const actions = actionList(item, isTerminalItem)
   let shownActions = actions
@@ -91,8 +101,8 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
     <>
       {isCompleted && <CardVignette scope="card" />}
       <EditBadge count={item.versionCount} />
-      <ToolRunOverlay isCompleted={isCompleted} run={run} />
-      {!isNil(run) && <TileRunRow run={run} />}
+      <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
+      <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
       {isCompleted && item.favorite && (
         <FavoriteBadge isFavorite onToggle={handleFavorite} isCompact={isCompact} />
       )}

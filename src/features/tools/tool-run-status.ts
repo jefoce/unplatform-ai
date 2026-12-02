@@ -11,6 +11,7 @@ import {
   toolErrorText,
   type ToolStatus,
 } from '@/core/tools/tool-types'
+import { type ViewedVersion,viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { cancelTool } from '@/lib/api/tools'
 
 import { clearToolActivity } from './tool-activity-store'
@@ -203,6 +204,25 @@ export function activeToolRunsFor(recordId: string): ToolRunView[] {
 export function useToolRunTick(): void {
   useToolRunStore((state) => {
     return state.version
+  })
+}
+
+/**
+ * Active run whose row is selected in the Versions strip.
+ * Another version selected returns undefined so the media keeps its own content.
+ */
+export function selectedToolRunFor(
+  recordId: string,
+  viewed: ViewedVersion | null,
+): ToolRunView | undefined {
+  const viewedId = viewedVersionIdOf(recordId, viewed)
+
+  if (isNil(viewedId)) {
+    return undefined
+  }
+
+  return activeToolRunsFor(recordId).find((run) => {
+    return run.id === viewedId
   })
 }
 
