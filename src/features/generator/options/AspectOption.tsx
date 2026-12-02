@@ -56,7 +56,7 @@ export function AspectOption(props: AspectOptionProps) {
             disabled={!isAllowed}
             onClick={handleSelect}
             className={cn(
-              'flex min-h-9 w-full items-center gap-2 rounded-lg p-2 text-sm font-medium',
+              'flex min-h-9 w-full items-center gap-2 rounded-control p-2 text-sm font-medium',
               !isAllowed && 'cursor-not-allowed opacity-40',
               option === selected && 'text-accent',
               !(option === selected) && 'text-fg',

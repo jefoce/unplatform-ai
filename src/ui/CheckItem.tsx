@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 const ARROW_KEYS = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'] as const
 
 const ITEM_CLASSES =
-  'flex min-h-8 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover-strong focus-visible:bg-hover'
+  'flex min-h-8 w-full items-center gap-2 rounded-control px-2 py-1.5 text-left hover:bg-hover-strong focus-visible:bg-hover'
 
 interface CheckItemProps {
   label: string

@@ -44,7 +44,7 @@ export function MattingPreview(props: MattingPreviewProps) {
   return (
     <div
       data-matting-preview
-      className="relative aspect-square overflow-hidden rounded-xl bg-page-2"
+      className="relative aspect-square overflow-hidden rounded-control bg-page-2"
       style={{ backgroundColor: greenScreen }}
     >
       {kind === 'image' && <AlphaChecker className="absolute inset-0">{preview}</AlphaChecker>}

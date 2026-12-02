@@ -35,7 +35,7 @@ export function DetailsPrompt(props: DetailsPromptProps) {
           type="button"
           aria-label="Copy prompt"
           onClick={handleCopyPrompt}
-          className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 transition hover:bg-hover hover:text-fg"
+          className="inline-flex size-6 items-center justify-center rounded-chip text-fg-2 transition hover:bg-hover hover:text-fg"
         >
           <Copy size={13} aria-hidden />
         </button>

@@ -11,7 +11,7 @@ interface ChipClassParams {
 
 function chipClass(params: ChipClassParams): string {
   const { value, duration, limit } = params
-  const base = 'h-8 rounded-md px-2 text-xs font-medium'
+  const base = 'h-8 rounded-chip px-2 text-xs font-medium'
 
   if (value > limit) {
     return `${base} bg-surface-2 text-fg-2 opacity-40`

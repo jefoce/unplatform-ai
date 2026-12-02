@@ -40,7 +40,7 @@ export function MediaTilePreview(props: MediaTilePreviewProps) {
       )}
 
       {isVideo && !isNil(durationSec) && durationSec > 0 && (
-        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-sm bg-vignette px-1 text-xxs">
+        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-chip bg-vignette px-1 text-xxs">
           {formatSecondsExact(durationSec)}
         </span>
       )}

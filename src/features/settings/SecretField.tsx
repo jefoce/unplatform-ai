@@ -117,7 +117,7 @@ export function SecretField(props: SecretFieldProps) {
             type="button"
             aria-pressed={isRemoved}
             onClick={handleRemove}
-            className="h-9 shrink-0 rounded-lg border border-line px-2.5 text-xs text-fg-2 hover:bg-hover hover:text-fg aria-pressed:border-danger/40 aria-pressed:text-danger"
+            className="h-9 shrink-0 rounded-control border border-line px-2.5 text-xs text-fg-2 hover:bg-hover hover:text-fg aria-pressed:border-danger/40 aria-pressed:text-danger"
           >
             {removeLabel}
           </button>

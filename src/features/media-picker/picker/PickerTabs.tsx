@@ -28,7 +28,7 @@ export function PickerTabs(props: PickerTabsProps) {
   const { tabs, folders, activeTab } = props
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 rounded-xl glass px-2 linux:bg-page-2">
+    <div className="flex h-12 shrink-0 items-center gap-2 rounded-control glass px-2 linux:bg-page-2">
       <div className="flex flex-1 scrollbar-none items-center gap-0.5 overflow-x-auto rounded-control glass-control p-0.5 [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           return (

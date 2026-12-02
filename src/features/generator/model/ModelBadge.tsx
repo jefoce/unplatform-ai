@@ -22,7 +22,7 @@ export function ModelBadge(props: ModelBadgeProps) {
     <span
       aria-label={label}
       data-model-badge
-      className="inline-flex h-6 items-center gap-1 rounded-md bg-model-badge px-1.5 text-xs text-fg-2"
+      className="inline-flex h-6 items-center gap-1 rounded-chip bg-model-badge px-1.5 text-xs text-fg-2"
     >
       <Icon size={12} aria-hidden />
       {text}

@@ -20,7 +20,7 @@ export function MediaBox(props: MediaBoxProps) {
   }
 
   return (
-    <div style={style} className="max-h-full max-w-full overflow-hidden rounded-xl">
+    <div style={style} className="max-h-full max-w-full overflow-hidden rounded-card">
       <div className="relative size-full">{children}</div>
     </div>
   )

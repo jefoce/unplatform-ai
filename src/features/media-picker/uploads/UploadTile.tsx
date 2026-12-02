@@ -68,7 +68,7 @@ export function UploadTile(props: UploadTileProps) {
   return (
     <div
       className={cn(
-        'relative aspect-square rounded-lg border border-line glass-control transition',
+        'relative aspect-square rounded-control border border-line glass-control transition',
         isOver && 'border-accent bg-accent/5',
       )}
     >
@@ -81,7 +81,7 @@ export function UploadTile(props: UploadTileProps) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={cn(
-          'flex size-full flex-col items-center justify-center gap-2 rounded-lg text-xs font-medium text-fg-2 transition hover:bg-hover',
+          'flex size-full flex-col items-center justify-center gap-2 rounded-control text-xs font-medium text-fg-2 transition hover:bg-hover',
           isBusy && 'opacity-60',
         )}
       >

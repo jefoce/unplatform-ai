@@ -29,7 +29,7 @@ export function PanelHeader(props: PanelHeaderProps) {
           type="button"
           aria-label={settingsLabel}
           onClick={handleOpenSettings}
-          className="relative inline-flex size-7 items-center justify-center rounded-lg glass-control text-fg-2 hover:bg-hover hover:text-fg"
+          className="relative inline-flex size-7 items-center justify-center rounded-control glass-control text-fg-2 hover:bg-hover hover:text-fg"
         >
           <Settings size={14} aria-hidden />
           {props.isKeyMissing && (

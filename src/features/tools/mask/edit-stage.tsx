@@ -81,7 +81,7 @@ export function EditStage(props: EditStageProps) {
         onPointerUp={zoom.handlePointerUp}
         onPointerCancel={zoom.handlePointerUp}
         className={cn(
-          'relative size-full touch-none overflow-hidden rounded-xl select-none',
+          'relative size-full touch-none overflow-hidden rounded-control select-none',
           (isPanMode || zoom.state.scale > 1) && !zoom.isPanning && 'cursor-grab',
           zoom.isPanning && 'cursor-grabbing',
         )}

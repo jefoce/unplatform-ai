@@ -3,13 +3,13 @@ import { cn } from '@/lib/cn'
 /**
  * Row shell shared by every model picker row.
  */
-export const MODEL_ROW_CLASSES = 'flex w-full items-center gap-3 rounded-lg p-2 text-left'
+export const MODEL_ROW_CLASSES = 'flex w-full items-center gap-3 rounded-control p-2 text-left'
 
 /**
  * Icon tile at the left of a model row.
  */
 export const MODEL_ICON_CLASSES =
-  'flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-fg-2'
+  'flex size-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-fg-2'
 
 /**
  * Selected check slot at the right of a model row.

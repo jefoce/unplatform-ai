@@ -31,7 +31,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
   return (
     <div
       className={cn(
-        'flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border border-line glass-control p-2 text-center',
+        'flex aspect-square flex-col items-center justify-center gap-1.5 rounded-control border border-line glass-control p-2 text-center',
         hasError && 'border-danger/50 bg-danger/10',
       )}
     >
@@ -44,7 +44,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
               <button
                 type="button"
                 onClick={props.onRetry}
-                className="rounded-sm px-1.5 py-0.5 text-xxs font-medium text-fg transition hover:bg-hover-strong"
+                className="rounded-chip px-1.5 py-0.5 text-xxs font-medium text-fg transition hover:bg-hover-strong"
               >
                 Retry
               </button>
@@ -54,7 +54,7 @@ export function UploadProgressTile(props: UploadProgressTileProps) {
                 type="button"
                 onClick={props.onDismiss}
                 aria-label="Dismiss upload"
-                className="rounded-sm p-0.5 text-fg-2 transition hover:bg-hover-strong hover:text-fg"
+                className="rounded-chip p-0.5 text-fg-2 transition hover:bg-hover-strong hover:text-fg"
               >
                 <X className="size-3" aria-hidden />
               </button>

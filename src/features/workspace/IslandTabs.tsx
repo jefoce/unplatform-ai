@@ -20,7 +20,7 @@ interface IslandTabsProps {
 }
 
 const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-2xl border border-line-strong glass-control px-2 shadow-toolbar'
+  'flex h-12 items-center rounded-card border border-line-strong glass-control px-2 shadow-toolbar'
 
 function handleTab(value: string): void {
   if (isOneOf(WORKSPACE_TABS, value)) {
@@ -55,7 +55,7 @@ export function IslandTabs(props: IslandTabsProps) {
             aria-label={settingsLabel}
             data-landmark="island-settings"
             onClick={props.onOpenSettings}
-            className="relative inline-flex size-7 items-center justify-center rounded-lg glass-control text-fg-2 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg"
+            className="relative inline-flex size-7 items-center justify-center rounded-control glass-control text-fg-2 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg"
           >
             <Settings size={14} aria-hidden />
             {isKeyMissing && (

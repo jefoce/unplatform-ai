@@ -46,7 +46,7 @@ export function MediaTileControls(props: MediaTileControlsProps) {
         aria-label={selectLabel ?? label}
         aria-pressed={isSelected}
         className={cn(
-          'absolute inset-0 z-10 size-full rounded-lg',
+          'absolute inset-0 z-10 size-full rounded-control',
           isBlocked && 'cursor-not-allowed',
           !isBlocked && 'cursor-pointer',
         )}

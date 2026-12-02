@@ -30,7 +30,7 @@ interface MaskLayerRowProps {
   onReplaceVersion: (refId: string, item: UploadItem) => void
 }
 
-const ROW_CLASSES = 'flex h-10 shrink-0 items-center gap-2 rounded-md px-1 text-left'
+const ROW_CLASSES = 'flex h-10 shrink-0 items-center gap-2 rounded-chip px-1 text-left'
 
 /**
  * One mask layer row, with its swatch, reference and delete button.
@@ -94,7 +94,7 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
       <MaskLayerSwatch area={area} width={width} height={height} />
 
       {!isNil(maskReference) && (
-        <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-2">
+        <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-chip bg-surface-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- upload thumb from /api/media */}
           <img src={maskReference.src} alt="" className="size-7 object-cover" data-mask-layer-ref />
           <LinkedVersionChip upload={maskReference.upload} onReplace={handleReplace} />
@@ -109,7 +109,7 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
         type="button"
         aria-label={`Delete layer ${String(number)}`}
         onClick={handleDelete}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md text-fg-3 hover:bg-hover-strong"
+        className="flex size-7 shrink-0 items-center justify-center rounded-chip text-fg-3 hover:bg-hover-strong"
       >
         <Trash2 size={14} aria-hidden />
       </button>

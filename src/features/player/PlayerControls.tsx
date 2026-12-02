@@ -9,7 +9,7 @@ import { formatClock } from '@/lib/format'
 import type { VideoApi } from './use-video-state'
 
 const CONTROL_BUTTON_CLASSES =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-hover-strong'
+  'inline-flex h-8 w-8 items-center justify-center rounded-control text-fg transition-colors hover:bg-hover-strong'
 
 const SEEK_CLASSES = [
   'h-4 w-full cursor-pointer appearance-none bg-transparent',

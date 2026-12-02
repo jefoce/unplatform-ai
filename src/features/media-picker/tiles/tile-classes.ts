@@ -43,7 +43,7 @@ export function pickerColumns(width: number): number {
  * Square tile shared by picker uploads and generation outputs.
  */
 export const PICKER_TILE_CLASSES =
-  'group relative aspect-square overflow-hidden rounded-lg border border-line glass-control'
+  'group relative aspect-square overflow-hidden rounded-control border border-line glass-control'
 
 /**
  * Card icon button surface for the tile overlay controls, at the small size.

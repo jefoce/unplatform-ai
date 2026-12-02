@@ -34,7 +34,7 @@ export function MaskLinkedQuarter(props: MaskLinkedQuarterProps) {
       data-mask-linked-quarter
       aria-label={`Preview ${upload.originalName}`}
       onClick={handleOpen}
-      className="group/quarter relative size-7 overflow-hidden rounded-sm bg-surface-2"
+      className="group/quarter relative size-7 overflow-hidden rounded-chip bg-surface-2"
     >
       <RetryImage
         src={thumbUrl({ ref: `uploads/${upload.id}`, w: 80 })}

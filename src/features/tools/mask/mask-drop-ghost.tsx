@@ -12,7 +12,7 @@ export function MaskDropGhost(props: MaskDropGhostProps) {
     <div
       data-mask-drop-ghost
       aria-hidden
-      className="pointer-events-none absolute rounded-md border border-accent/60"
+      className="pointer-events-none absolute rounded-chip border border-accent/60"
       style={props.ghost}
     />
   )

@@ -60,7 +60,7 @@ export function InputThumb(props: InputThumbProps) {
         onClick={handleOpen}
         onKeyDown={handleKeyDown}
         className={cn(
-          'group relative size-10 cursor-pointer overflow-hidden rounded-lg border border-line bg-subtle transition-transform hover:z-10 hover:scale-125 hover:rotate-0',
+          'group relative size-10 cursor-pointer overflow-hidden rounded-control border border-line bg-subtle transition-transform hover:z-10 hover:scale-125 hover:rotate-0',
           index % 2 === 0 && '-rotate-[5deg]',
           !(index % 2 === 0) && 'rotate-[5deg]',
         )}

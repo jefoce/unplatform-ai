@@ -57,7 +57,7 @@ export function StatusOverlay(props: StatusOverlayProps) {
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl bg-surface',
+        'relative overflow-hidden rounded-card bg-surface',
         isFill && 'h-full w-full',
         props.className,
       )}

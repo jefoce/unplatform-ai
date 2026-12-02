@@ -39,7 +39,7 @@ const VARIANTS = {
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {
-  sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-lg bg-surface-2 px-1.5 text-xs/4 font-medium hover:bg-hover`,
+  sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-chip bg-surface-2 px-1.5 text-xs/4 font-medium hover:bg-hover`,
   md: `${CONTROL_HEIGHT_CLASSES.md} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
   lg: `${CONTROL_HEIGHT_CLASSES.lg} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
   bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,

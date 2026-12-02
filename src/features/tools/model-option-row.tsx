@@ -32,7 +32,7 @@ export function ModelOptionRow(props: ModelOptionRowProps) {
   const download = isReady && (
     <Button
       variant="soft"
-      className="h-7 rounded-lg px-3 text-xs"
+      className="h-7 rounded-control px-3 text-xs"
       data-model-download
       onClick={handleDownload}
     >

@@ -41,11 +41,11 @@ export function ReferenceVersionRow(props: ReferenceVersionRowProps) {
       onFocus={handleHover}
       onClick={handleSelect}
       className={cn(
-        'flex w-full items-center gap-2 rounded-md p-1 text-left transition-colors hover:bg-hover',
+        'flex w-full items-center gap-2 rounded-chip p-1 text-left transition-colors hover:bg-hover',
         isUsed && 'bg-hover',
       )}
     >
-      <span className="relative size-8 shrink-0 overflow-hidden rounded-sm bg-vignette-mid">
+      <span className="relative size-8 shrink-0 overflow-hidden rounded-chip bg-vignette-mid">
         <RetryImage
           src={refVersionThumb({ recordId, version: row.version, w: 80 })}
           alt=""

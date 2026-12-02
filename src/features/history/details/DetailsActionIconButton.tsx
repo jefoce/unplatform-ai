@@ -24,7 +24,7 @@ export function DetailsActionIconButton(props: DetailsActionIconButtonProps) {
       aria-label={action.label}
       onClick={handleClick}
       className={cn(
-        'inline-flex h-6 w-7.5 items-center justify-center rounded-lg text-fg-2 transition hover:bg-hover',
+        'inline-flex h-6 w-7.5 items-center justify-center rounded-control text-fg-2 transition hover:bg-hover',
         action.isActive === true && 'text-favorite',
       )}
     >

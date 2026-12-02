@@ -56,7 +56,7 @@ export function SkeletonList(props: SkeletonListProps) {
                   aspectRatio: MEDIA_ASPECT_CSS,
                 }}
               />
-              <div className="min-h-0 flex-1 animate-pulse rounded-2xl bg-page-2" />
+              <div className="min-h-0 flex-1 animate-pulse rounded-card bg-page-2" />
             </div>
           </div>
         )

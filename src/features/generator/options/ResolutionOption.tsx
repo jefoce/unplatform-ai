@@ -39,7 +39,7 @@ export function ResolutionOption(props: ResolutionOptionProps) {
         onClick={handleSelect}
         data-selected={selectedAttr}
         className={cn(
-          'flex min-h-9 w-full items-center gap-2 rounded-lg p-2 text-sm font-medium',
+          'flex min-h-9 w-full items-center gap-2 rounded-control p-2 text-sm font-medium',
           isSelected && 'text-accent',
           !isSelected && 'text-fg hover:bg-hover',
         )}

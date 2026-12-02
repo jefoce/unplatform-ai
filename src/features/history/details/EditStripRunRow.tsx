@@ -112,7 +112,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
       data-edit-status={run.status}
       data-edit-run-current={Boolean(isCurrent)}
       className={cn(
-        'flex items-center gap-1.5 rounded-lg px-2 py-1',
+        'flex items-center gap-1.5 rounded-control px-2 py-1',
         isCurrent && 'bg-hover-strong',
       )}
     >
@@ -125,7 +125,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
       >
         <div
           data-version-thumb
-          className="relative flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-2"
+          className="relative flex size-7 shrink-0 items-center justify-center rounded-chip bg-surface-2"
         >
           {thumb}
         </div>

@@ -239,7 +239,7 @@ export function GenerateButton(props: GenerateButtonProps) {
           aria-busy={busyValue(isWorking)}
           aria-describedby={describedBy(describedIds)}
           className={cn(
-            'flex items-center justify-center rounded-xl transition-transform duration-200',
+            'flex items-center justify-center rounded-control transition-transform duration-200',
             BUTTON_CLASSES[variant],
             buttonClassOf(isTool, variant),
             surfaceClass,

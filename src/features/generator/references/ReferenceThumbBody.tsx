@@ -69,7 +69,7 @@ export function ReferenceThumbBody(props: ReferenceThumbBodyProps) {
       {!isNil(audioUpload) && <AudioReference upload={audioUpload} src={audioSrc} name={name} />}
 
       {!isNil(videoDuration) && (
-        <span className="pointer-events-none absolute bottom-1 left-1 rounded-sm bg-scrim/60 px-1 text-xxs font-medium text-fg tabular-nums">
+        <span className="pointer-events-none absolute bottom-1 left-1 rounded-chip bg-scrim/60 px-1 text-xxs font-medium text-fg tabular-nums">
           {formatSecondsExact(videoDuration)}
         </span>
       )}

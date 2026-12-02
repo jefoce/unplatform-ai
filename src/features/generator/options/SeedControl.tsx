@@ -75,7 +75,7 @@ export function SeedControl(props: SeedControlProps) {
         <button
           type="button"
           onClick={handleRandomize}
-          className="h-8 w-full rounded-lg bg-subtle text-xs font-medium text-fg hover:bg-hover"
+          className="h-8 w-full rounded-control bg-subtle text-xs font-medium text-fg hover:bg-hover"
         >
           Randomize
         </button>

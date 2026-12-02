@@ -181,7 +181,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
         <div className="flex min-h-0 w-90 shrink-0 flex-col gap-2">
           <div
             data-mask-picker
-            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface-2"
+            className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-control border border-line bg-surface-2"
           >
             <PickerBody variant="embedded" request={pickerRequest} />
           </div>

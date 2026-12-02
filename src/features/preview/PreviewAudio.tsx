@@ -70,7 +70,7 @@ export function PreviewAudio(props: PreviewAudioProps) {
   const playLabel = isPlaying ? 'Pause' : 'Play'
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-3 rounded-2xl bg-surface p-4">
+    <div className="flex w-full max-w-2xl flex-col gap-3 rounded-card bg-surface p-4">
       <span className="truncate text-sm font-semibold">{item.originalName}</span>
 
       <PreviewAudioWave bars={bars} played={played} at={at} total={total} onToggle={handleToggle} />

@@ -10,7 +10,7 @@ import { ordinalOf } from './job-status'
 import { type JobCategory, type JobEntry } from './job-types'
 
 const THUMB_CLASSES =
-  'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2 text-fg-3'
+  'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-2 text-fg-3'
 
 const FALLBACK_ICONS = {
   video: Film,
@@ -63,7 +63,7 @@ export function JobRow(props: JobRowProps) {
   return (
     <li
       data-job-row={entry.id}
-      className="flex items-center gap-2 rounded-lg p-1.5 transition hover:bg-hover"
+      className="flex items-center gap-2 rounded-control p-1.5 transition hover:bg-hover"
     >
       <button
         type="button"

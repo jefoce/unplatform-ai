@@ -75,7 +75,9 @@ export function FolderGrid(props: FolderGridProps) {
 
         {isInitialLoading &&
           SKELETON.map((key) => {
-            return <div key={key} className="aspect-square animate-pulse rounded-lg bg-surface-2" />
+            return (
+              <div key={key} className="aspect-square animate-pulse rounded-control bg-surface-2" />
+            )
           })}
 
         {!props.isLoading && isEmptyList && (

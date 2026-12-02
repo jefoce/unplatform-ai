@@ -23,7 +23,7 @@ export function ReferenceVersionPreview(props: ReferenceVersionPreviewProps) {
 
   return (
     <span
-      className="relative block shrink-0 overflow-hidden rounded-md bg-vignette-mid"
+      className="relative block shrink-0 overflow-hidden rounded-chip bg-vignette-mid"
       style={{
         width: Math.round(width * scale),
         height: Math.round(height * scale),

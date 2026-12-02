@@ -28,9 +28,9 @@ export function PromptWarningRow(props: PromptWarningRowProps) {
     <button
       type="button"
       onClick={handleSelect}
-      className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-fg hover:bg-hover"
+      className="flex w-full items-center gap-1.5 rounded-chip px-2 py-1.5 text-left text-xs text-fg hover:bg-hover"
     >
-      <span className="inline-flex shrink-0 items-center rounded-sm bg-danger/10 px-1 font-medium text-danger">
+      <span className="inline-flex shrink-0 items-center rounded-chip bg-danger/10 px-1 font-medium text-danger">
         {chip}
       </span>
       <span className="text-fg-2">{issueText(issue).replace(`${chip} `, '')}</span>

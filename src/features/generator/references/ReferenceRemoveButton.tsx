@@ -46,7 +46,7 @@ export function ReferenceRemoveButton(props: ReferenceRemoveButtonProps) {
       aria-label={`Remove ${label}`}
       aria-disabled={isDisabled}
       className={cn(
-        'absolute -top-2 -right-2 z-20 size-4 items-center justify-center rounded-md border border-line bg-surface-2 text-fg',
+        'absolute -top-2 -right-2 z-20 size-4 items-center justify-center rounded-chip border border-line bg-surface-2 text-fg',
         overlayClass,
         isDisabled === true && 'cursor-not-allowed opacity-40',
       )}

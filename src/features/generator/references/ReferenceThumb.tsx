@@ -99,13 +99,13 @@ function thumbTileClass(params: ThumbTileParams): string {
 
   if (isCompact) {
     return cn(
-      'group relative size-16 cursor-grab rounded-md active:cursor-grabbing',
+      'group relative size-16 cursor-grab rounded-chip active:cursor-grabbing',
       isLifted && 'cursor-grabbing shadow-2xl',
     )
   }
 
   return cn(
-    'group relative cursor-grab rounded-xl active:cursor-grabbing',
+    'group relative cursor-grab rounded-control active:cursor-grabbing',
     isAudio && 'col-span-2 aspect-[2.12/1]',
     !isAudio && 'aspect-square',
     isLifted && 'cursor-grabbing shadow-2xl',

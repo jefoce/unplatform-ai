@@ -55,7 +55,7 @@ export function AudioReference(props: AudioReferenceProps) {
   const playLabel = isPlaying ? 'Pause' : 'Play'
 
   return (
-    <div className="flex size-full flex-col justify-between overflow-hidden rounded-xl bg-surface-2 px-1.5 py-1">
+    <div className="flex size-full flex-col justify-between overflow-hidden rounded-control bg-surface-2 px-1.5 py-1">
       <span className="flex h-4 w-full items-end gap-px">
         {bars.map((height, index) => {
           return (

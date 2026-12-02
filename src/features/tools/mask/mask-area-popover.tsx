@@ -76,7 +76,7 @@ export function MaskAreaPopover(props: MaskAreaPopoverProps) {
                 value={shape}
                 onClick={handleShape}
                 className={cn(
-                  'rounded-md px-2 py-1 text-xxs font-semibold text-fg-2 hover:bg-hover hover:text-fg',
+                  'rounded-chip px-2 py-1 text-xxs font-semibold text-fg-2 hover:bg-hover hover:text-fg',
                   isActive && 'bg-accent/15 text-accent',
                 )}
               >
@@ -101,7 +101,7 @@ export function MaskAreaPopover(props: MaskAreaPopoverProps) {
         type="button"
         data-remove-area
         onClick={handleDelete}
-        className="self-start rounded-md px-2 py-1 text-xxs font-semibold text-danger hover:bg-danger/10"
+        className="self-start rounded-chip px-2 py-1 text-xxs font-semibold text-danger hover:bg-danger/10"
       >
         Remove area
       </button>

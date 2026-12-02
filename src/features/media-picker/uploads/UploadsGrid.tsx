@@ -88,7 +88,9 @@ export function UploadsGrid(props: UploadsGridProps) {
         })}
         {isInitialLoading &&
           SKELETON.map((key) => {
-            return <div key={key} className="aspect-square animate-pulse rounded-lg bg-surface-2" />
+            return (
+              <div key={key} className="aspect-square animate-pulse rounded-control bg-surface-2" />
+            )
           })}
         {!isLoading && isEmptyList && (
           <p className="col-span-full py-8 text-center text-sm text-fg-2">No uploads yet</p>
