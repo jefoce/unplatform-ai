@@ -83,8 +83,15 @@ export function useToolBar(): ToolBarState {
       engine,
       binding: sourceBinding(source),
     })
-      .then(() => {
+      .then(({ isDuplicate }) => {
         rememberToolEngine(kind, engine)
+
+        if (isDuplicate) {
+          toast('Already queued')
+
+          return
+        }
+
         toast.success(`${TOOL_CATALOG[kind].verb} queued`)
       })
       .catch(toastError)

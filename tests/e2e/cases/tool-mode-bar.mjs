@@ -439,15 +439,9 @@ async function imageBarCase(context) {
     await clickVisible(driver, '[data-tool-bar-primary]')
 
     await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-edit-run]`)})`,
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-run-badge]`)})`,
       10_000,
-      'the running row on the source card',
-    )
-
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-pending-effect] [data-tone="accent"] .pending-ring`)})`,
-      10_000,
-      'the status ring on the source card',
+      'the run badge on the source card',
     )
 
     const isBarIdle = await driver.evaluate(
@@ -650,9 +644,9 @@ async function videoBarCase(context) {
     )
 
     await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-pending-effect] [data-tone="accent"] .pending-ring`)})`,
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-run-badge]`)})`,
       10_000,
-      'the status ring on the source card',
+      'the run badge on the source card',
     )
 
     await waitForAppendedVersion(server, record.id, beforeVersions)
