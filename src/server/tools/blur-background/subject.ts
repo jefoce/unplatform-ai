@@ -126,6 +126,7 @@ export interface SubjectReader {
 export interface LoadSubjectParams {
   source: string
   reader: SubjectReader
+  signal?: AbortSignal
 }
 
 /**
@@ -150,8 +151,13 @@ export async function createSubjectReader(): Promise<SubjectReader | null> {
  * Subject mask at the source size, the portrait that stays sharp.
  */
 export async function loadSubjectMask(params: LoadSubjectParams): Promise<DepthMap> {
-  const { source, reader } = params
-  const result = await removeBackgroundImage({ source, edge: 'soft', executor: reader.executor })
+  const { source, reader, signal } = params
+  const result = await removeBackgroundImage({
+    source,
+    edge: 'soft',
+    executor: reader.executor,
+    signal,
+  })
 
   const { data, info } = await sharpQueue.run(() => {
     return sharp(result.mask, SHARP_INPUT_OPTIONS)

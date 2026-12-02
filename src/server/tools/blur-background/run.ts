@@ -176,7 +176,7 @@ export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutp
   let subject: DepthMap | undefined
 
   if (!isNil(subjectReader)) {
-    subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
+    subject = await loadSubjectMask({ source: source.file, reader: subjectReader, signal })
   }
 
   const pixels = await blurPixels({
@@ -249,7 +249,7 @@ async function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult>
     let subject: DepthMap | null = null
 
     if (!isNil(subjectReader)) {
-      subject = await loadSubjectMask({ source: source.file, reader: subjectReader })
+      subject = await loadSubjectMask({ source: source.file, reader: subjectReader, signal })
     }
 
     return {

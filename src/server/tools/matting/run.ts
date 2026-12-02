@@ -89,6 +89,7 @@ export async function runRemoveBackgroundTool(
       source: source.file,
       edge: inputs.data.edge,
       executor,
+      signal,
     })
 
     signal?.throwIfAborted()
