@@ -102,7 +102,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
         <span
           aria-hidden
           className={cn(
-            'pointer-events-none absolute inset-0 z-20 border-2 border-white',
+            'pointer-events-none absolute inset-0 z-20 border-2 border-fg',
             TILE_RADIUS.list.video,
           )}
         />

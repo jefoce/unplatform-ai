@@ -55,7 +55,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
                 <ImageIcon size={16} aria-hidden />
               </span>
             }
-            className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-black/40 object-contain"
+            className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-scrim/40 object-contain"
           />
         )}
 
@@ -100,7 +100,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           onClick={props.onRemove}
           aria-label={`Remove ${label.toLowerCase()}`}
           className={cn(
-            'absolute -top-1.5 -right-1.5 z-20 size-6 items-center justify-center rounded-full bg-solid-overlay text-fg hover:bg-black',
+            'absolute -top-1.5 -right-1.5 z-20 size-6 items-center justify-center rounded-full bg-solid-overlay text-fg hover:bg-stage',
             isBroken && 'flex',
             !isBroken && 'hidden group-hover:flex pointer-coarse:flex',
           )}

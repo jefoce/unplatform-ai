@@ -48,8 +48,8 @@ export function EditStripRow(props: EditStripRowProps) {
       data-edit-status={version.status}
       className={cn(
         'group/row flex items-center gap-1.5 rounded-lg px-2 py-1',
-        isCover && 'bg-white/5',
-        isCurrent && 'bg-white/10',
+        isCover && 'bg-hover',
+        isCurrent && 'bg-hover-strong',
       )}
     >
       <EditStripOpenButton row={row} onOpen={props.onOpen} onPreview={props.onPreview} />

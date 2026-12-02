@@ -32,7 +32,7 @@ export function ComparePane(props: ComparePaneProps) {
         className="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-70"
       />
 
-      <span className="absolute top-2 left-2 z-10 rounded-md bg-black/70 px-2 py-0.5 text-xxs text-fg-2">
+      <span className="absolute top-2 left-2 z-10 rounded-md bg-scrim/70 px-2 py-0.5 text-xxs text-fg-2">
         {label}
       </span>
       {version.hasAlpha && (

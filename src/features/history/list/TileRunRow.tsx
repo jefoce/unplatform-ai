@@ -24,7 +24,7 @@ export function TileRunRow(props: TileRunRowProps) {
     <div
       data-edit-run={run.id}
       data-edit-status={run.status}
-      className="absolute inset-x-2 bottom-2 z-20 flex items-center gap-2 rounded-lg bg-black/60 px-2 py-1 backdrop-blur-sm linux:bg-page"
+      className="absolute inset-x-2 bottom-2 z-20 flex items-center gap-2 rounded-lg bg-scrim/60 px-2 py-1 backdrop-blur-sm linux:bg-page"
     >
       <Spinner size={14} />
       <p className="min-w-0 flex-1 truncate text-xxs text-fg">{run.label}</p>

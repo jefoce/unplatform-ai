@@ -54,7 +54,7 @@ export function MaskReferenceCard(props: MaskReferenceCardProps) {
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-white/20 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-fg/20 to-transparent"
         />
 
         <button

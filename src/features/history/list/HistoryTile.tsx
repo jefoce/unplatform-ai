@@ -256,7 +256,7 @@ export function HistoryTile(props: HistoryTileProps) {
       {isSelected && (
         <span
           aria-hidden
-          className={cn('pointer-events-none absolute inset-0 z-20 border-2 border-white', radius)}
+          className={cn('pointer-events-none absolute inset-0 z-20 border-2 border-fg', radius)}
         />
       )}
     </div>

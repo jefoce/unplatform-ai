@@ -35,7 +35,7 @@ export const BAR_ICON_CLASSES =
 
 const VARIANTS = {
   default: 'text-fg',
-  warning: 'bg-warn text-white',
+  warning: 'bg-warn text-fg',
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {

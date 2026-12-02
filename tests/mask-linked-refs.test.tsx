@@ -31,7 +31,7 @@ describe('mask linked refs', () => {
     expect(quad?.className).toContain('size-16')
     expect(quarters).toHaveLength(4)
     expect(quarters[3]?.textContent).toBe('+2')
-    expect(quarters[3]?.className).toContain('bg-black/60')
+    expect(quarters[3]?.className).toContain('bg-scrim/60')
   })
 
   it('turns every image quarter into a preview with no remove control', () => {
@@ -50,11 +50,11 @@ describe('mask linked refs', () => {
     expect(quarters).toHaveLength(2)
 
     for (const quarter of quarters) {
-      const overlay = quarter.querySelector('[class~="bg-black/50"]')
+      const overlay = quarter.querySelector('[class~="bg-scrim/50"]')
 
       expect(quarter.className).toContain('group/quarter')
       expect(quarter.querySelector('svg')).toBeTruthy()
-      expect(overlay?.classList.contains('bg-black/50')).toBe(true)
+      expect(overlay?.classList.contains('bg-scrim/50')).toBe(true)
     }
 
     expect(container.querySelector('[aria-label^="Remove"]')).toBeNull()

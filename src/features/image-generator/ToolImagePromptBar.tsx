@@ -105,7 +105,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel glass p-1 shadow-[0_32px_24px_rgba(0,0,0,0.15)] [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
+          className="rounded-panel glass p-1 shadow-prompt [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
         >
           <div

@@ -35,7 +35,7 @@ export function MaskBrushPreview(props: MaskBrushPreviewProps) {
 
   const background = isPressed
     ? 'transparent'
-    : `radial-gradient(circle, rgb(168 255 62 / 0.3) 0%, rgb(168 255 62 / 0.3) ${String(hardStop)}%, rgb(168 255 62 / 0) 100%)`
+    : `radial-gradient(circle, color-mix(in srgb, var(--color-accent) 30%, transparent) 0%, color-mix(in srgb, var(--color-accent) 30%, transparent) ${String(hardStop)}%, transparent 100%)`
 
   const opacity = isShown ? 1 : 0
 

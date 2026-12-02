@@ -86,11 +86,11 @@ export function InputThumb(props: InputThumbProps) {
             alt=""
             loading="lazy"
             decoding="async"
-            className="size-full rounded-[inherit] bg-black/40 object-cover"
+            className="size-full rounded-[inherit] bg-scrim/40 object-cover"
           />
         )}
         <span
-          className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/50"
+          className="pointer-events-none absolute inset-0 bg-transparent transition-colors group-hover:bg-scrim/50"
           aria-hidden
         />
       </div>

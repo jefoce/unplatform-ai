@@ -30,7 +30,7 @@ export function PreviewHeader(props: PreviewHeaderProps) {
       <div className="flex min-w-0 items-center gap-2">
         <span className="truncate text-sm font-medium">{item?.originalName ?? 'File missing'}</span>
         {isLink && (
-          <span className="flex shrink-0 items-center gap-1 rounded-sm bg-black/40 px-1.5 py-0.5 text-xxs text-fg-2">
+          <span className="flex shrink-0 items-center gap-1 rounded-sm bg-scrim/40 px-1.5 py-0.5 text-xxs text-fg-2">
             <Link2 size={11} aria-hidden />
             Link
           </span>

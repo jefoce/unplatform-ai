@@ -36,7 +36,7 @@ export function LazyVideoPoster(props: LazyVideoPosterProps) {
           alt={alt ?? ''}
           kind="video"
           className={cn(
-            'size-full rounded-[inherit] bg-black',
+            'size-full rounded-[inherit] bg-stage',
             posterFit === 'cover' && 'object-cover',
             !(posterFit === 'cover') && 'object-contain',
           )}

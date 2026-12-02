@@ -34,7 +34,7 @@ const RANGE_CLASSES = {
 } satisfies Record<SliderTone, string>
 
 const THUMB_CLASSES = {
-  default: 'bg-white',
+  default: 'bg-fg',
   glass: 'bg-fg',
 } satisfies Record<SliderTone, string>
 

@@ -2,6 +2,7 @@
 
 import { isNil } from 'lodash-es'
 import { CircleAlert, RotateCcw, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import type { ToolActivity } from '@/core/tools/tool-activity'
 import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
@@ -52,6 +53,18 @@ function activityDetailOf(activity: ToolActivity, fromNumber: number): string {
   return `${source} · ${String(Math.round(activity.percent))}%`
 }
 
+function thumbOf(run: ToolRunView, progress: number | null): ReactNode {
+  if (run.isInterrupted) {
+    return <CircleAlert size={14} className="text-danger" aria-hidden />
+  }
+
+  if (!isNil(progress)) {
+    return <ProgressRing value={progress} size={18} label={`${run.label} progress`} />
+  }
+
+  return <Spinner size={14} />
+}
+
 /**
  * Placeholder row for a run that has not written its version yet.
  */
@@ -71,13 +84,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     progress = activity.percent
   }
 
-  let thumb = <Spinner size={14} />
-
-  if (run.isInterrupted) {
-    thumb = <CircleAlert size={14} className="text-danger" aria-hidden />
-  } else if (!isNil(progress)) {
-    thumb = <ProgressRing value={progress} size={18} label={`${run.label} progress`} />
-  }
+  const thumb = thumbOf(run, progress)
 
   const handleOpen = () => {
     props.onOpen(run.id)
@@ -104,7 +111,10 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
       data-edit-run={run.id}
       data-edit-status={run.status}
       data-edit-run-current={Boolean(isCurrent)}
-      className={cn('flex items-center gap-1.5 rounded-lg px-2 py-1', isCurrent && 'bg-white/10')}
+      className={cn(
+        'flex items-center gap-1.5 rounded-lg px-2 py-1',
+        isCurrent && 'bg-hover-strong',
+      )}
     >
       <button
         type="button"

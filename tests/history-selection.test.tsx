@@ -146,14 +146,14 @@ describe.each(KINDS)('$kind selection cards', (kind) => {
     const box = screen.getByRole('checkbox')
 
     expect(box.className).toContain('border-[1.5px]')
-    expect(box.className).toContain('border-white/90')
+    expect(box.className).toContain('border-fg/90')
 
     act(() => {
       return fireEvent.click(box)
     })
 
     expect(box.getAttribute('aria-checked')).toBe('true')
-    expect(box.className).toContain('bg-white')
+    expect(box.className).toContain('bg-fg')
   })
 
   it('is always round in the grid', () => {

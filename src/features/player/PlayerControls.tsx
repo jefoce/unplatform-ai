@@ -9,14 +9,14 @@ import { formatClock } from '@/lib/format'
 import type { VideoApi } from './use-video-state'
 
 const CONTROL_BUTTON_CLASSES =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-white transition-colors hover:bg-white/10'
+  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg transition-colors hover:bg-hover-strong'
 
 const SEEK_CLASSES = [
   'h-4 w-full cursor-pointer appearance-none bg-transparent',
-  '[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-accent)_var(--progress),rgba(255,255,255,0.24)_var(--progress))]',
-  '[&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:[margin-top:-3px]',
-  '[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[linear-gradient(to_right,var(--color-accent)_var(--progress),rgba(255,255,255,0.24)_var(--progress))]',
-  '[&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white',
+  '[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-accent)_var(--progress),var(--color-track)_var(--progress))]',
+  '[&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-fg [&::-webkit-slider-thumb]:[margin-top:-3px]',
+  '[&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[linear-gradient(to_right,var(--color-accent)_var(--progress),var(--color-track)_var(--progress))]',
+  '[&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-fg',
 ].join(' ')
 
 const HOVER_REVEAL_CLASSES =
@@ -63,7 +63,7 @@ export function PlayerControls(props: PlayerControlsProps) {
     <div
       onClick={handleStopPropagation}
       className={cn(
-        'absolute inset-x-0 bottom-0 z-20 flex h-22 flex-col justify-end gap-2 bg-linear-to-t from-black/80 via-black/40 to-transparent px-3 pb-3 transition-opacity duration-150',
+        'absolute inset-x-0 bottom-0 z-20 flex h-22 flex-col justify-end gap-2 bg-linear-to-t from-stage/80 via-scrim/40 to-transparent px-3 pb-3 transition-opacity duration-150',
         !isPaused && HOVER_REVEAL_CLASSES,
       )}
     >
@@ -79,7 +79,7 @@ export function PlayerControls(props: PlayerControlsProps) {
         style={{ '--progress': `${progress}%` } as CSSProperties}
         className={SEEK_CLASSES}
       />
-      <div className="flex items-center gap-1.5 text-xs text-white/80">
+      <div className="flex items-center gap-1.5 text-xs text-fg/80">
         <button
           type="button"
           aria-label={playLabel}
