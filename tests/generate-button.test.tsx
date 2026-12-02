@@ -49,6 +49,13 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     expect(tooltip.textContent).toBe('Prompt is required')
   })
 
+  it('keeps an opaque disabled fill without opacity or transitions', () => {
+    expect(ACCENT_DISABLED_CLASSES).toContain('bg-disabled-surface')
+    expect(ACCENT_DISABLED_CLASSES).toContain('text-disabled')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('opacity-')
+    expect(ACCENT_DISABLED_CLASSES).toContain('transition-none')
+  })
+
   it('disables while the price is loading and describes the wait', async () => {
     render(
       <GenerateButton

@@ -6,9 +6,10 @@ export const ACCENT_BUTTON_CLASSES = 'accent-surface text-on-accent active:scale
 
 /**
  * One disabled surface for every accent button.
+ * Opaque, so the neutral liquid shape never shows through the fill.
  */
 export const ACCENT_DISABLED_CLASSES =
-  'bg-disabled-surface text-disabled opacity-40 cursor-not-allowed'
+  'bg-disabled-surface text-disabled cursor-not-allowed transition-none'
 
 /**
  * Enabled surface, or the disabled one when the action cannot run.
