@@ -24,7 +24,7 @@ import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { outputsOf } from './tool-run-outputs'
 
-const TOOL_JOBS_PATH = '/api/v1/tools/jobs'
+export const TOOL_JOBS_PATH = '/api/v1/tools/jobs'
 
 const TOOL_POLL_INTERVAL_MS = 2_000
 
