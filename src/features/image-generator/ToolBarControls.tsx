@@ -66,7 +66,7 @@ export function ToolBarControls(props: ToolBarControlsProps) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-2" data-landmark="tool-bar-controls">
-      <div className="flex min-w-0 flex-wrap items-center gap-1" data-image-controls>
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2" data-image-controls>
         <ModelPicker
           variant="bar"
           kind="image"

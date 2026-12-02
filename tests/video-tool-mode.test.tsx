@@ -31,13 +31,16 @@ describe('video tool mode', () => {
 })
 
 describe('settings trigger', () => {
-  it('renders one equal-width control for a settings popover', () => {
+  it('renders one content-fit control for a settings popover', () => {
     render(
       <Popover>
         <SettingsTrigger>Duration</SettingsTrigger>
       </Popover>,
     )
 
-    expect(screen.getByRole('button', { name: 'Duration' }).className).toContain('flex-1')
+    const className = screen.getByRole('button', { name: 'Duration' }).className
+
+    expect(className).toContain('shrink-0')
+    expect(className).not.toContain('flex-1')
   })
 })
