@@ -6,6 +6,19 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
+import { BUILTIN_MODELS } from '@/core/models/builtin-models'
+
+function modelById(id: string) {
+  const model = BUILTIN_MODELS.find((entry) => {
+    return entry.id === id
+  })
+
+  if (!model) {
+    throw new Error(`Missing built-in model ${id}`)
+  }
+
+  return model
+}
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'cf-temp-sweep-'))
 
@@ -173,5 +186,29 @@ describe('sweepInterruptedTemps', () => {
     expect(await exists(oldDir)).toBe(false)
     expect(await exists(partFile)).toBe(false)
     expect(await exists(orphanBackup)).toBe(true)
+  })
+})
+
+describe('sweepModels parts', () => {
+  const models = path.join(root, 'models')
+  const resumable = modelById('yunet')
+  const oversize = modelById('realesr-x4v3')
+
+  it('keeps a resumable part and removes parts that cannot resume', async () => {
+    const resumablePart = path.join(models, `${resumable.id}.tar.zst.part`)
+    const oversizePart = path.join(models, `${oversize.id}.tar.zst.part`)
+    const unknownPart = path.join(models, 'model-unknown.tar.zst.part')
+
+    await mkdir(models, { recursive: true })
+    await writeFile(resumablePart, 'bytes')
+    await writeFile(oversizePart, Buffer.alloc(oversize.archiveBytes + 1))
+    await writeFile(unknownPart, 'bytes')
+
+    const removed = await sweepModels()
+
+    expect(removed).toBe(2)
+    expect(await exists(resumablePart)).toBe(true)
+    expect(await exists(oversizePart)).toBe(false)
+    expect(await exists(unknownPart)).toBe(false)
   })
 })

@@ -5,11 +5,13 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { modelsRoot, removeTree } from './store'
+import { BUILTIN_MODELS } from '@/core/models/builtin-models'
+
+import { modelsRoot, removeTree, sizeOrNull } from './store'
 
 const MODEL_TEMP_NAME = /^\..+\.tmp-[0-9a-f-]{36}$/
 const MODEL_BACKUP_NAME = /^\.(.+)\.old-[0-9a-f-]{36}$/
-const MODEL_PART_NAME = /\.part$/
+const MODEL_PART_NAME = /^(.+)\.tar\.zst\.part$/
 
 /**
  * A model download leaves a part file, extraction a temp dir and a swap a backup.
@@ -28,9 +30,7 @@ export async function sweepModels(): Promise<number> {
     const full = path.join(root, entry.name)
 
     if (entry.isFile() && MODEL_PART_NAME.test(entry.name)) {
-      removed += await removeModelEntry(full, () => {
-        return fs.unlink(full)
-      })
+      removed += await sweepModelPart(full, entry.name)
 
       continue
     }
@@ -57,6 +57,40 @@ export async function sweepModels(): Promise<number> {
   }
 
   return removed
+}
+
+async function sweepModelPart(full: string, name: string): Promise<number> {
+  if (await isResumablePart(full, name)) {
+    return 0
+  }
+
+  return removeModelEntry(full, () => {
+    return fs.unlink(full)
+  })
+}
+
+/**
+ * Keeps a part only when the downloader can resume from it.
+ * That needs a current built-in id and fewer bytes than the archive.
+ */
+async function isResumablePart(full: string, name: string): Promise<boolean> {
+  const match = MODEL_PART_NAME.exec(name)
+
+  if (isNil(match)) {
+    return false
+  }
+
+  const model = BUILTIN_MODELS.find((entry) => {
+    return entry.id === match[1]
+  })
+
+  if (isNil(model)) {
+    return false
+  }
+
+  const size = await sizeOrNull(full)
+
+  return !isNil(size) && size < model.archiveBytes
 }
 
 async function removeModelEntry(full: string, remove: () => Promise<void>): Promise<number> {
