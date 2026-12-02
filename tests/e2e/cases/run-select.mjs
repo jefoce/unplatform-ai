@@ -109,6 +109,12 @@ async function runSelectCase(context, kind) {
 
   await startUpscale(driver)
   await driver.waitFor(viewerExists('[data-edit-run]'), WAIT_MS, 'the pending run row')
+  await driver.waitFor(
+    viewerExists('[data-edit-run][data-edit-run-current="true"]'),
+    WAIT_MS,
+    'the run row selected as soon as the run starts',
+  )
+  await driver.waitFor(viewerExists('[data-pending-effect]'), WAIT_MS, 'the run ring on start')
 
   const rootVersion = await readAttribute(driver, '[data-edit-version]', 'data-edit-version')
 
@@ -117,7 +123,9 @@ async function runSelectCase(context, kind) {
   }
 
   await closeUpscalePanel(driver)
-  await driver.click(`[role="dialog"] [data-edit-version="${rootVersion}"] [data-version-open]`)
+  await driver.mouseClick(
+    `[role="dialog"] [data-edit-version="${rootVersion}"] [data-version-open]`,
+  )
   await driver.waitFor(
     `window.__e2e.exists('[role="dialog"] [data-version-stage="${rootVersion}"]')`,
     WAIT_MS,
@@ -128,19 +136,29 @@ async function runSelectCase(context, kind) {
     throw new Error('The selected version still shows the run ring')
   }
 
+  await driver.waitFor(
+    viewerExists('[data-run-badge]'),
+    WAIT_MS,
+    'the run badge on another version',
+  )
+
   const runId = await readAttribute(driver, '[data-edit-run]', 'data-edit-run')
 
   if (runId === null) {
     throw new Error('The viewer has no run row')
   }
 
-  await driver.click(`[role="dialog"] [data-edit-run="${runId}"] [data-run-open]`)
+  await driver.mouseClick(`[role="dialog"] [data-edit-run="${runId}"] [data-run-open]`)
   await driver.waitFor(
     viewerExists('[data-edit-run][data-edit-run-current="true"]'),
     WAIT_MS,
     'the selected run row',
   )
   await driver.waitFor(viewerExists('[data-pending-effect]'), WAIT_MS, 'the run ring on the media')
+
+  if (await driver.evaluate(viewerExists('[data-run-badge]'))) {
+    throw new Error('The selected run still shows the small run badge')
+  }
 
   console.log(`# screenshot ${await driver.captureScreenshot(`run-select-${kind}-running`)}`)
 
@@ -169,7 +187,7 @@ function videoCase(context) {
   return runSelectCase(context, 'video')
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/history/details/**',
