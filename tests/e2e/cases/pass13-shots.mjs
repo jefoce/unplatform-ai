@@ -128,6 +128,11 @@ async function paletteShots(context) {
   await tileClick(driver, 'Open image details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
   await shoot(driver, 'pass13-viewer')
+
+  await driver.click('[aria-label="Copy prompt"]')
+  await driver.waitFor(`window.__e2e.exists('[data-sonner-toast]')`, WAIT_MS, 'the toast')
+  await delay(700)
+  await shoot(driver, 'pass13-toast')
   await closeOverlay(driver)
 
   await enterTool(driver)
