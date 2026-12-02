@@ -100,7 +100,7 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
   return (
     <>
       {isCompleted && <CardVignette scope="card" />}
-      <EditBadge count={item.versionCount} />
+      {isNil(selectedRun) && <EditBadge count={item.versionCount} />}
       <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
       <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
       {isCompleted && item.favorite && (

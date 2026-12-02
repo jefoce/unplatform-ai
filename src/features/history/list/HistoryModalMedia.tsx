@@ -128,7 +128,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
         <StatusOverlay
           view={toolRunStatusView(selectedRun)}
           fill
-          className="absolute inset-0 z-10 rounded-[inherit]"
+          className="absolute -inset-px z-10 rounded-[inherit] bg-surface"
         />
       )}
       <RunBadge run={run} selectedRun={selectedRun} className="top-3 left-3" />
