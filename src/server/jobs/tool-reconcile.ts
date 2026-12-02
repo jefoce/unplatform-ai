@@ -3,15 +3,22 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
+import { isNil, last } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 
+import { removeEditVersionFiles } from '../edits/edit-files'
+import { syncRecordEditSummary } from '../edits/record-summary'
+import { deleteEditStack, readEditStack, saveEditStack } from '../repos/edit-stacks'
 import { getTool, listTools, updateTool } from '../repos/tools'
+import { withLock } from '../sync/lock'
+import { toolRunId } from '../tools/common'
+import { removeTempDir } from '../tools/video/frames'
 import { createToolItem } from './tool-new-item'
 import { startTool } from './tool-queue'
+import { runTempDirPath } from './tool-run-outputs'
 
 export type ToolRestartAction = 'start' | 'cancel' | 'resume' | 'recheck' | 'fail' | 'none'
 
@@ -89,13 +96,94 @@ async function missingOutput(record: ToolRecord): Promise<string | null> {
 }
 
 /**
+ * Drops the versions a failed or cancelled run wrote
+ * then removes its scratch dir.
+ */
+export async function removeRunArtifacts(record: ToolRecord): Promise<void> {
+  await removeTempDir(runTempDirPath(toolRunId(record)))
+
+  if (!isRecordSource(record.source)) {
+    return
+  }
+
+  const recordId = record.source.recordId
+
+  const removed = await withLock(recordId, async () => {
+    const stack = await readEditStack(recordId)
+
+    if (isNil(stack)) {
+      return []
+    }
+
+    const dropped = stack.versions.filter((version) => {
+      return version.toolId === record.id
+    })
+
+    if (dropped.length === 0) {
+      return []
+    }
+
+    const kept = stack.versions.filter((version) => {
+      return version.toolId !== record.id
+    })
+
+    if (kept.length === 0) {
+      await deleteEditStack(recordId)
+
+      return dropped
+    }
+
+    const isCoverKept = kept.some((version) => {
+      return version.id === stack.coverId
+    })
+
+    const lastVersion = last(kept)
+    let coverId = stack.coverId
+
+    if (!isCoverKept && !isNil(lastVersion)) {
+      coverId = lastVersion.id
+    }
+
+    await saveEditStack({ recordId, coverId, versions: kept })
+
+    return dropped
+  })
+
+  for (const version of removed) {
+    await removeEditVersionFiles(recordId, version)
+  }
+
+  if (removed.length > 0) {
+    await syncRecordEditSummary(recordId)
+  }
+}
+
+/**
  * Re-checks the saved files.
  * A missing one fails the record.
  */
 export async function completeSaving(id: string): Promise<void> {
   const record = await getTool(id)
 
-  if (isNil(record) || record.status !== 'saving') {
+  if (isNil(record)) {
+    return
+  }
+
+  if (record.status === 'cancelled') {
+    await removeRunArtifacts(record)
+
+    await updateTool(id, (current) => {
+      if (current.status !== 'cancelled' || current.outputs.length === 0) {
+        return null
+      }
+
+      return { ...current, outputs: [] }
+    })
+
+    return
+  }
+
+  if (record.status !== 'saving') {
     return
   }
 

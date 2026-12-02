@@ -1,11 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import type * as ToolQueue from '@/server/jobs/tool-queue'
 import type * as ToolReconcile from '@/server/jobs/tool-reconcile'
+import type * as EditStacksRepo from '@/server/repos/edit-stacks'
 import type * as ToolsRepo from '@/server/repos/tools'
 
 import { makeTool, markStatus, openToolsRepo, resetTools, TOOLS_DIR } from './helpers/tools-fixture'
@@ -13,11 +16,13 @@ import { makeTool, markStatus, openToolsRepo, resetTools, TOOLS_DIR } from './he
 let repo: typeof ToolsRepo
 let queue: typeof ToolQueue
 let reconcile: typeof ToolReconcile
+let stacks: typeof EditStacksRepo
 
 beforeAll(async () => {
   repo = await openToolsRepo()
   queue = await import('@/server/jobs/tool-queue')
   reconcile = await import('@/server/jobs/tool-reconcile')
+  stacks = await import('@/server/repos/edit-stacks')
 })
 
 beforeEach(async () => {
@@ -236,5 +241,51 @@ describe('resume saving records', () => {
     expect(result?.status).toBe('completed')
     expect(result?.outcome).toBe('no-faces')
     expect(result?.outputs).toEqual([])
+  })
+})
+
+describe('complete saving records', () => {
+  it('drops the version and outputs of a run cancelled while saving', async () => {
+    const recordId = randomUUID()
+    const versionId = randomUUID()
+
+    const tool = makeTool({
+      status: 'saving',
+      source: { recordKind: 'image', recordId },
+      outputs: [
+        {
+          index: 0,
+          kind: 'image',
+          file: path.join(TOOLS_DIR, `${versionId}.png`),
+          role: 'primary',
+        },
+      ],
+    })
+
+    const version: EditVersion = {
+      id: versionId,
+      parentId: null,
+      toolId: tool.id,
+      file: `edits/${recordId}/${versionId}.png`,
+      width: 40,
+      height: 20,
+      hasAlpha: false,
+      label: 'Upscale 2x',
+      createdAt: new Date().toISOString(),
+      status: 'completed',
+    }
+
+    await stacks.saveEditStack({ recordId, coverId: version.id, versions: [version] })
+    await repo.saveTool(tool)
+
+    await repo.updateTool(tool.id, (current) => {
+      return { ...current, status: 'cancelled' }
+    })
+
+    await reconcile.completeSaving(tool.id)
+
+    expect(await stacks.readEditStack(recordId)).toBeNull()
+
+    expect((await repo.getTool(tool.id))?.outputs).toEqual([])
   })
 })
