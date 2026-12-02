@@ -84,4 +84,15 @@ describe('SelectionToolbar', () => {
       expect(button.closest('[inert]')).toBeNull()
     }
   })
+
+  it('keeps labels on one line and bounds the bar to the history width', () => {
+    const toolbar = renderToolbar({ isActive: true })
+
+    expect(toolbar.className).toContain('max-w-[calc(100%-2rem)]')
+    expect(toolbar.className).toContain('overflow-x-auto')
+
+    for (const button of toolbar.querySelectorAll('button')) {
+      expect(button.className).toContain('whitespace-nowrap')
+    }
+  })
 })
