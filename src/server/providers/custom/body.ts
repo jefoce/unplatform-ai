@@ -34,7 +34,17 @@ interface UpaiAudioReference {
   audio_url: UpaiImageUrl
 }
 
-type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
+export type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
+
+export type UpaiToolOptions = Record<string, string | number>
+
+export interface UpaiToolBody {
+  model: string
+  prompt: string
+  input_references?: UpaiReference[]
+  masks?: MaskWire[]
+  tool_options?: UpaiToolOptions
+}
 
 export interface UpaiVideoBody {
   model: string
@@ -68,7 +78,7 @@ function mediaPayload(media: Readonly<Dict<ResolvedMedia>>, id: string): Resolve
   return payload
 }
 
-function referencePart(media: ResolvedMedia): UpaiReference {
+export function referencePart(media: ResolvedMedia): UpaiReference {
   const url = { url: media.url }
 
   if (media.kind === 'image') {

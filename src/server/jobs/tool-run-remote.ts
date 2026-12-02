@@ -20,11 +20,11 @@ import { loadTool, updateTool } from '../repos/tools'
 import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 import { instanceLimiter } from '../services/instance-limiter'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
+import { sourceReferenceFor } from '../tools/source-ref'
+import { toolBody, type ToolJobPaths, toolJobPaths } from './tool-job-payload'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { outputsOf } from './tool-run-outputs'
-
-export const TOOL_JOBS_PATH = '/api/v1/tools/jobs'
 
 const TOOL_POLL_INTERVAL_MS = 2_000
 
@@ -51,6 +51,7 @@ interface ToolJobParams {
 interface PollParams {
   endpoint: CustomEndpoint
   jobId: string
+  paths: ToolJobPaths
   signal: AbortSignal
 }
 
@@ -58,13 +59,13 @@ async function cancelRun(id: string, endpoint: CustomEndpoint): Promise<void> {
   const current = await loadTool(id)
   const jobId = current?.sessionId
 
-  if (isNil(jobId)) {
+  if (isNil(current) || isNil(jobId)) {
     return
   }
 
   await cancelRemoteJobQuietly({
     endpoint,
-    path: `${TOOL_JOBS_PATH}/${encodeURIComponent(jobId)}/cancel`,
+    path: toolJobPaths(current.role).cancel(jobId),
   })
 }
 
@@ -76,23 +77,24 @@ async function submitJob(params: ToolJobParams): Promise<string> {
     throw protocolError('Tool has no binding')
   }
 
-  const masks = await maskWireFor({ record, endpoint, signal })
+  const paths = toolJobPaths(record.role)
+
+  const [masks, source] = await Promise.all([
+    maskWireFor({ record, endpoint, signal }),
+    sourceReferenceFor({ record, endpoint, signal }),
+  ])
+
+  const body = toolBody({ record, modelId: binding.modelId, source, masks })
   const limiter = instanceLimiter(endpoint.id)
 
   const payload = await limiter.run(() => {
     return requestJson({
       endpoint,
-      path: TOOL_JOBS_PATH,
+      path: paths.submit,
       init: {
         method: 'POST',
         headers: requestHeaders(true),
-        body: JSON.stringify({
-          model: binding.modelId,
-          inputs: record.inputs,
-          source: record.source,
-          masks,
-          tool_options: record.toolOptions,
-        }),
+        body: JSON.stringify(body),
       },
       timeoutMs: FETCH_TIMEOUTS.submit,
     })
@@ -108,11 +110,11 @@ async function submitJob(params: ToolJobParams): Promise<string> {
 }
 
 async function readJob(params: PollParams): Promise<UpaiJob> {
-  const { endpoint, jobId, signal } = params
+  const { endpoint, jobId, paths, signal } = params
 
   const payload = await requestJson({
     endpoint,
-    path: `${TOOL_JOBS_PATH}/${encodeURIComponent(jobId)}`,
+    path: paths.read(jobId),
     init: { headers: requestHeaders(false), signal },
     timeoutMs: FETCH_TIMEOUTS.poll,
   })
@@ -191,7 +193,7 @@ async function runJob(params: ToolJobParams): Promise<void> {
     return
   }
 
-  const job = await waitForJob({ endpoint, jobId, signal })
+  const job = await waitForJob({ endpoint, jobId, paths: toolJobPaths(record.role), signal })
 
   if (job.status === 'cancelled') {
     await setStatus({ id: record.id, status: 'cancelled' })

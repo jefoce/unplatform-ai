@@ -75,8 +75,14 @@ function isFinalStatus(status: UpaiJobStatus): boolean {
   })
 }
 
+export const IMAGE_JOBS_PATH = '/api/v1/images/jobs'
+
+export function imageJobPath(jobId: string, suffix = ''): string {
+  return `${IMAGE_JOBS_PATH}/${encodeURIComponent(jobId)}${suffix}`
+}
+
 function jobPath(params: ImageJobParams, suffix = ''): string {
-  return `/api/v1/images/jobs/${encodeURIComponent(params.jobId)}${suffix}`
+  return imageJobPath(params.jobId, suffix)
 }
 
 function imageModelOf(model: UpaiModel): ProviderImageModel {
@@ -229,7 +235,7 @@ async function generate(
 
   const payload = await requestJson({
     endpoint,
-    path: '/api/v1/images/jobs',
+    path: IMAGE_JOBS_PATH,
     init: {
       method: 'POST',
       headers: requestHeaders(true),

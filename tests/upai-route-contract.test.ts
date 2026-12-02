@@ -14,7 +14,8 @@ import { WAN_30 } from '../src/core/presets/video/wan/wan-3.0'
 import type { CustomEndpoint } from '../src/core/schemas/custom-endpoint'
 import type { GenerationInput } from '../src/core/schemas/generation-record'
 import type { ImageGenerationInput } from '../src/core/schemas/image-record'
-import { TOOL_JOBS_PATH } from '../src/server/jobs/tool-run-remote'
+import type { ToolRole } from '../src/core/tools/tool-types'
+import { toolJobPaths } from '../src/server/jobs/tool-job-payload'
 import { runHealthProbe } from '../src/server/providers/custom/health'
 import { createCustomImageProvider } from '../src/server/providers/custom/image'
 import { fetchCustomResultBuffer } from '../src/server/providers/custom/result'
@@ -67,14 +68,23 @@ const IMAGE_INPUT: ImageGenerationInput = {
   seed: null,
 }
 
-const TOOL_ROUTES = [
-  `POST ${TOOL_JOBS_PATH}`,
-  `GET ${TOOL_JOBS_PATH}/{id}`,
-  `POST ${TOOL_JOBS_PATH}/{id}/cancel`,
-] as const
-
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
 const SHA256_PATTERN = /[0-9a-f]{64}/gi
+
+function toolRoutes(role: ToolRole): string[] {
+  const paths = toolJobPaths(role)
+
+  return [
+    `POST ${paths.submit}`,
+    `GET ${paths.read(createJob.id)}`,
+    `POST ${paths.cancel(createJob.id)}`,
+    `GET ${paths.read(createJob.id)}/content`,
+  ]
+}
+
+const TOOL_ROUTES = [...toolRoutes('upscale'), ...toolRoutes('smooth_motion')].map((route) => {
+  return normalizePath(route)
+})
 
 const requests: RecordedRequest[] = []
 
@@ -111,6 +121,25 @@ const EXACT_RESPONSES: Record<string, ExactResponse> = {
   'POST /api/v1/uploads': { body: upload, status: 201 },
 }
 
+function respondToJobRoute(method: string, pathname: string): Response | null {
+  if (method === 'POST' && pathname.endsWith('/cancel')) {
+    return new Response(null, { status: 204 })
+  }
+
+  if (method === 'GET' && pathname.endsWith('/content')) {
+    return new Response(new Uint8Array([1, 2, 3]), {
+      status: 200,
+      headers: { 'content-type': 'image/png' },
+    })
+  }
+
+  if (method === 'GET' && /^\/api\/v1\/(videos|images\/jobs)\/[^/]+$/.test(pathname)) {
+    return json(completedJob)
+  }
+
+  return null
+}
+
 function respond(method: string, pathname: string): Response {
   const exact = EXACT_RESPONSES[`${method} ${pathname}`]
 
@@ -126,19 +155,21 @@ function respond(method: string, pathname: string): Response {
     return new Response(null, { status: 204 })
   }
 
-  if (method === 'POST' && pathname.endsWith('/cancel')) {
-    return new Response(null, { status: 204 })
+  const jobRoute = respondToJobRoute(method, pathname)
+
+  if (!isNil(jobRoute)) {
+    return jobRoute
   }
 
-  if (method === 'GET' && pathname.endsWith('/content')) {
-    return new Response(new Uint8Array([1, 2, 3]), {
-      status: 200,
-      headers: { 'content-type': 'image/png' },
-    })
+  if (method === 'GET') {
+    return json({ error: { code: 'not_found', message: 'not found', details: {} } }, 404)
   }
 
-  if (method === 'GET' && /^\/api\/v1\/(videos|images\/jobs)\/[^/]+$/.test(pathname)) {
-    return json(completedJob)
+  if (method === 'POST') {
+    return json(
+      { error: { code: 'method_not_allowed', message: 'Method Not Allowed', details: {} } },
+      405,
+    )
   }
 
   throw new Error(`Unexpected request: ${method} ${pathname}`)
@@ -230,7 +261,7 @@ async function collectRoutes(): Promise<void> {
 
   await fetchCustomResultBuffer({
     endpoint: ENDPOINT,
-    url: `${ENDPOINT.baseUrl}/upai${TOOL_JOBS_PATH}/${createJob.id}/content?index=0`,
+    url: `${ENDPOINT.baseUrl}/upai${toolJobPaths('upscale').read(createJob.id)}/content?index=0`,
   })
 }
 
@@ -273,5 +304,12 @@ describe('UPAI/1 route contract', () => {
         true,
       )
     }
+  })
+
+  it('answers method_not_allowed for a POST the pack has no route for', async () => {
+    const response = respond('POST', '/api/v1/tools/jobs')
+
+    expect(response.status).toBe(405)
+    expect(await response.json()).toMatchObject({ error: { code: 'method_not_allowed' } })
   })
 })

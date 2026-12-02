@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => {
     cancelRemoteJob: vi.fn(),
     getEndpoint: vi.fn(),
     maskWireFor: vi.fn(),
+    sourceReferenceFor: vi.fn(),
   }
 })
 
@@ -63,6 +64,10 @@ vi.mock('@/server/tools/mask/run', () => {
   }
 })
 
+vi.mock('@/server/tools/source-ref', () => {
+  return { sourceReferenceFor: mocks.sourceReferenceFor }
+})
+
 vi.mock('@/server/jobs/tool-reconcile', () => {
   return { completeSaving: vi.fn() }
 })
@@ -112,8 +117,15 @@ beforeEach(() => {
   mocks.cancelRemoteJob.mockReset()
   mocks.getEndpoint.mockReset()
   mocks.maskWireFor.mockReset()
+  mocks.sourceReferenceFor.mockReset()
 
   mocks.maskWireFor.mockResolvedValue([])
+
+  mocks.sourceReferenceFor.mockResolvedValue({
+    type: 'image_url',
+    image_url: { url: `upai-upload:${'a'.repeat(64)}` },
+  })
+
   mocks.getEndpoint.mockResolvedValue({ id: 'cu1' })
   mocks.cancelRemoteJob.mockResolvedValue(undefined)
 })

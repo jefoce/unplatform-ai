@@ -1,17 +1,11 @@
 import 'server-only'
 
-import { createHash } from 'node:crypto'
-
 import { isNil } from 'lodash-es'
 
-import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { PixelSize } from '@/core/media/geometry'
-import { UpaiUploadSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
-import { endpointResponseError } from '../../jobs/custom-endpoint-errors'
-import { getEndpointToken } from '../../providers/custom/endpoint-source'
-import { customRequest, readCustomJson, requestHeaders } from '../../providers/custom/http'
+import { ensureFileRef } from '../../jobs/custom-endpoint-upload'
 import type { PreparedMask } from '../../providers/types'
 import { readMaskPng } from './image'
 
@@ -88,61 +82,10 @@ export function decodeMaskDataUrl(dataUrl: string): Buffer {
   return Buffer.from(dataUrl.slice(PNG_DATA_URL_PREFIX.length), 'base64')
 }
 
-async function ensurePngRef(params: PngRefParams): Promise<string> {
+function ensurePngRef(params: PngRefParams): Promise<string> {
   const { endpoint, bytes, signal } = params
-  const sha256 = createHash('sha256').update(bytes).digest('hex')
 
-  const maxUploadBytes = endpoint.lastHealth?.maxUploadBytes ?? 0
-
-  if (maxUploadBytes > 0 && bytes.length > maxUploadBytes) {
-    throw new Error('Mask is larger than the endpoint upload limit')
-  }
-
-  const head = await customRequest({
-    endpoint,
-    path: `/api/v1/uploads/${sha256}`,
-    init: { method: 'HEAD', headers: requestHeaders(false), signal },
-    timeoutMs: FETCH_TIMEOUTS.meta,
-  })
-
-  if (head.status === 200) {
-    return `upai-upload:${sha256}`
-  }
-
-  if (head.status !== 404) {
-    throw await endpointError(head, endpoint)
-  }
-
-  const form = new FormData()
-
-  form.append('file', new Blob([new Uint8Array(bytes)], { type: 'image/png' }), `${sha256}.png`)
-
-  const res = await customRequest({
-    endpoint,
-    path: '/api/v1/uploads',
-    init: { method: 'POST', body: form, headers: requestHeaders(false), signal },
-    timeoutMs: FETCH_TIMEOUTS.submit,
-  })
-
-  if (res.status !== 201) {
-    throw await endpointError(res, endpoint)
-  }
-
-  const parsed = UpaiUploadSchema.safeParse(await readCustomJson(res))
-
-  if (!parsed.success) {
-    throw new Error('Upload response is not upai/1')
-  }
-
-  return parsed.data.ref
-}
-
-async function endpointError(res: Response, endpoint: CustomEndpoint): Promise<Error> {
-  return endpointResponseError({
-    status: res.status,
-    error: null,
-    isMissingToken: isNil(getEndpointToken(endpoint.id)),
-  })
+  return ensureFileRef({ endpoint, bytes, mime: 'image/png', ext: 'png', signal })
 }
 
 /**

@@ -130,8 +130,14 @@ interface JobPathParams {
   job: JobRef
 }
 
+export const VIDEO_JOBS_PATH = '/api/v1/videos'
+
+export function videoJobPath(jobId: string, suffix = ''): string {
+  return `${VIDEO_JOBS_PATH}/${encodeURIComponent(jobId)}${suffix}`
+}
+
 function videoPath(params: JobPathParams): string {
-  return `/api/v1/videos/${encodeURIComponent(params.job.jobId)}`
+  return videoJobPath(params.job.jobId)
 }
 
 interface SubmitParams {
@@ -144,7 +150,7 @@ async function submitJob(params: SubmitParams): Promise<SubmittedJob> {
 
   const payload = await requestJson({
     endpoint,
-    path: '/api/v1/videos',
+    path: VIDEO_JOBS_PATH,
     init: {
       method: 'POST',
       headers: requestHeaders(true),
