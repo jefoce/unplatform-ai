@@ -5,10 +5,17 @@ import { flattenVersionTree } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { thumbUrl } from '@/lib/api/media-urls'
 
+export const REF_VERSION_PREVIEW_MAX = 480
+
 export interface RefVersionRow {
   version: EditVersion
   number: number
   label: string
+}
+
+export interface RefVersionPreviewSize {
+  width: number
+  height: number
 }
 
 interface RefVersionThumbParams {
@@ -65,6 +72,18 @@ export function refVersionRows(stack: EditStack, usedId: string | null): RefVers
       'desc',
     ),
   ]
+}
+
+/**
+ * Pixel size of the large preview for one version.
+ * The version column uses the same height so it never grows past the image.
+ */
+export function refVersionPreviewSize(version: EditVersion): RefVersionPreviewSize {
+  const width = version.width > 0 ? version.width : REF_VERSION_PREVIEW_MAX
+  const height = version.height > 0 ? version.height : REF_VERSION_PREVIEW_MAX
+  const scale = Math.min(1, REF_VERSION_PREVIEW_MAX / Math.max(width, height))
+
+  return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }
 
 /**

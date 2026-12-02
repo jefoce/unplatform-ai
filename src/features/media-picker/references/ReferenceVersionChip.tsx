@@ -7,9 +7,9 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
-import { refVersionRows } from './reference-versions'
+import { refVersionPreviewSize, type RefVersionRow, refVersionRows } from './reference-versions'
+import { ReferenceVersionColumn } from './ReferenceVersionColumn'
 import { ReferenceVersionPreview } from './ReferenceVersionPreview'
-import { ReferenceVersionRow } from './ReferenceVersionRow'
 import { useRecordVersions } from './use-record-versions'
 
 interface ReferenceVersionChipProps {
@@ -29,20 +29,28 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const stack = useRecordVersions(recordId, versionCount > 1)
 
-  if (versionCount < 2 || isNil(stack) || stack.versions.length < 2) {
-    return null
+  let rows: RefVersionRow[] = []
+
+  if (!isNil(stack)) {
+    rows = refVersionRows(stack, selectedVersionId)
   }
 
-  const rows = refVersionRows(stack, selectedVersionId)
   const used = rows[0]
-
-  if (isNil(used)) {
-    return null
-  }
 
   const hovered = rows.find((row) => {
     return row.version.id === hoveredId
   })
+
+  let columnHeight = 0
+
+  if (!isNil(used)) {
+    // The column keeps the used preview height. Hover only changes the image.
+    columnHeight = refVersionPreviewSize(used.version).height
+  }
+
+  if (versionCount < 2 || isNil(stack) || stack.versions.length < 2 || isNil(used)) {
+    return null
+  }
 
   const handleOpenChange = (isNextOpen: boolean): void => {
     setIsOpen(isNextOpen)
@@ -73,24 +81,24 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
         </Chip>
       </PopoverTrigger>
 
-      <PopoverContent side="top" align="end" sideOffset={6} className="w-auto max-w-none p-1.5">
-        <div className="flex items-start gap-2">
+      <PopoverContent
+        data-version-popover
+        side="top"
+        align="end"
+        sideOffset={6}
+        className="w-auto max-w-none p-1.5"
+      >
+        <div className="flex items-stretch gap-2">
           <ReferenceVersionPreview recordId={recordId} version={(hovered ?? used).version} />
 
-          <div className="flex max-h-80 w-56 flex-col gap-0.5 overflow-y-auto pr-0.5">
-            {rows.map((row) => {
-              return (
-                <ReferenceVersionRow
-                  key={row.version.id}
-                  recordId={recordId}
-                  row={row}
-                  isUsed={row.version.id === used.version.id}
-                  onHover={handleHover}
-                  onSelect={handleSelect}
-                />
-              )
-            })}
-          </div>
+          <ReferenceVersionColumn
+            recordId={recordId}
+            rows={rows}
+            usedId={used.version.id}
+            height={columnHeight}
+            onHover={handleHover}
+            onSelect={handleSelect}
+          />
         </div>
       </PopoverContent>
     </Popover>
