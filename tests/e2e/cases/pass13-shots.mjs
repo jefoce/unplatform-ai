@@ -99,7 +99,12 @@ async function paletteShots(context) {
   await delay(800)
   await shoot(driver, 'pass13-generate')
 
-  await driver.evaluate(`document.querySelector('[data-jobs-trigger]').click()`)
+  await driver.evaluate(`(() => {
+    const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
+    if (trigger === undefined) return false
+    trigger.click()
+    return true
+  })()`)
   await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
   await shoot(driver, 'pass13-jobs')
   await closeOverlay(driver)

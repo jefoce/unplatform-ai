@@ -103,17 +103,33 @@ async function disabledSurfaceCase(context) {
 
   const expected = parseRgb(state.background)
   const rect = await rectOf(driver, '[data-tool-bar-primary]')
-  const inset = Math.min(8, rect.width / 6, rect.height / 4)
-  const pixels = await clipPixels(driver, rect, inset)
-  const off = pixels.find((pixel) => {
-    return pixel.some((channel, index) => {
-      return Math.abs(channel - expected[index]) > COLOR_TOLERANCE
-    })
+  const pixels = await clipPixels(driver, rect, 2)
+  // The label and its antialiasing are a minority. The opaque fill must dominate.
+  const counts = new Map()
+
+  for (const pixel of pixels) {
+    const key = pixel.join(',')
+
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+
+  let dominant = ''
+  let best = 0
+
+  for (const [key, count] of counts) {
+    if (count > best) {
+      best = count
+      dominant = key
+    }
+  }
+
+  const off = dominant.split(',').some((channel, index) => {
+    return Math.abs(Number(channel) - expected[index]) > COLOR_TOLERANCE
   })
 
-  if (off !== undefined) {
+  if (off) {
     throw new Error(
-      `The disabled fill is not opaque: ${JSON.stringify(off)} instead of ${JSON.stringify(expected)}`,
+      `The disabled fill is not opaque: ${dominant} instead of ${JSON.stringify(expected)}`,
     )
   }
 
@@ -129,7 +145,8 @@ function isInside(rect, point) {
   )
 }
 
-async function auditField(driver, tab) {
+async function auditField(context, tab) {
+  const { driver } = context
   const shell = tab === 'Image' ? '[data-landmark="prompt-bar-shell"]' : '[data-prompt-card]'
 
   await gotoTab(driver, tab)
@@ -171,11 +188,9 @@ async function auditField(driver, tab) {
 }
 
 async function fieldGreenCase(context) {
-  const { driver } = context
-
   await openApp(context)
-  await auditField(driver, 'Image')
-  await auditField(driver, 'Video')
+  await auditField(context, 'Image')
+  await auditField(context, 'Video')
 }
 
 export const widths = [1440, 2560]

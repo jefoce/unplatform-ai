@@ -24,12 +24,18 @@ async function selectImages(driver, prompts) {
 async function measureToolbar(driver) {
   return driver.evaluate(`(() => {
     const toolbar = document.querySelector('[role="toolbar"]')
-    const feed = document.querySelector('[data-landmark="feed-scroll"]')
-    if (toolbar === null || feed === null) return null
+    const feed = [...document.querySelectorAll('[data-landmark="feed-scroll"]')].find((node) => {
+      return node.getClientRects().length > 0
+    })
+    if (toolbar === null || feed === undefined) return null
     const tb = toolbar.getBoundingClientRect()
     const fb = feed.getBoundingClientRect()
     const labels = [...toolbar.querySelectorAll('button, span')].filter((node) => {
-      return node.innerText.trim() !== ''
+      // Skip layout wrappers around a button. Only elements holding text can wrap.
+      const hasText = [...node.childNodes].some((child) => {
+        return child.nodeType === Node.TEXT_NODE && child.textContent.trim() !== ''
+      })
+      return hasText && node.innerText.trim() !== ''
     })
     const wrapping = labels.filter((node) => {
       return getComputedStyle(node).whiteSpace !== 'nowrap'
