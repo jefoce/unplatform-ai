@@ -213,5 +213,6 @@ export const idleCpuCases = [
     name: 'cpu/idle',
     run: idleCpuCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
+    solo: true,
   },
 ]
