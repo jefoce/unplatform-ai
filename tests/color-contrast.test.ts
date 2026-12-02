@@ -162,3 +162,28 @@ describe('neutral contrast', () => {
     expect(on('accent', 'surface')).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+describe('0.6.0 palette', () => {
+  it('keeps the published neutral values', () => {
+    expect(tokens.get('page')).toBe('#0f1113')
+    expect(tokens.get('page-2')).toBe('#141719')
+    expect(tokens.get('surface')).toBe('#1b1e21')
+    expect(tokens.get('surface-2')).toBe('#23262a')
+    expect(tokens.get('glass')).toBe('#23262acc')
+    expect(tokens.get('glass-light')).toBe('#23262ae0')
+    expect(tokens.get('glass-menu')).toBe('#23262ae6')
+    expect(tokens.get('toast')).toBe('#23262af2')
+    expect(tokens.get('solid-overlay')).toBe('#23262a')
+    expect(tokens.get('solid-pill')).toBe('#131517')
+    expect(tokens.get('disabled')).toBe('#737475')
+    expect(tokens.get('disabled-surface')).toBe('#292b2c')
+  })
+
+  it('keeps the branch color tokens on the same scale', () => {
+    expect(tokens.get('track')).toBe('#ffffff3d')
+    expect(tokens.get('model-badge')).toBe('#ffffff0d')
+    expect(tokens.get('magic-hi')).toBe('#f9f8fa')
+    expect(tokens.get('magic-low')).toBe('#5cffb0')
+    expect(tokens.get('stage')).toBe('#000000')
+  })
+})
