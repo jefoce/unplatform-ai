@@ -107,7 +107,7 @@ interface MaskWireForParams {
 export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[] | undefined> {
   const { record, endpoint, signal } = params
 
-  if (record.role !== 'inpaint') {
+  if (record.role !== 'inpaint' && record.role !== 'clean_up') {
     return undefined
   }
 
