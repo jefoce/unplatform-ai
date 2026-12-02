@@ -41,5 +41,7 @@ export const SEEDREAM_FAMILY = {
   referenceLimits: IMAGE_REFERENCE_LIMITS,
   // Live supported_parameters read 2026-10-29.
   params: ['n', 'aspect_ratio', 'resolution', 'input_references', 'seed'],
+  // No native mask field. A marked guide image carries the areas.
+  maskTransport: 'guide',
   errors: SEEDREAM_ERRORS,
 } as const satisfies Partial<ImagePreset>

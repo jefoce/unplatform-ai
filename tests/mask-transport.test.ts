@@ -52,6 +52,7 @@ describe('mask transport contract', () => {
 describe('preset mask transport', () => {
   const masked = {
     ...GEMINI_31_FLASH_IMAGE,
+    maskTransport: undefined,
     maskMax: 4,
     maskPrompts: true,
   }
