@@ -85,10 +85,10 @@ function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeomet
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   const paths = shapePaths(geometry)
   const { frame, shape } = paint
-  const accent = geometry.isDisabled ? 'var(--color-disabled-surface)' : 'var(--color-accent)'
+  const tone = geometry.isDisabled ? 'var(--color-disabled-surface)' : 'var(--color-fg-3)'
   const rimColor = geometry.isDisabled ? 'var(--color-line)' : 'var(--color-line-strong)'
 
-  frame.style.setProperty('--liquid-accent', accent)
+  frame.style.setProperty('--liquid-tone', tone)
   frame.style.setProperty('--liquid-rim', rimColor)
 
   shape.style.left = `${String(geometry.left)}px`
@@ -112,7 +112,7 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
 
 /**
  * Draws one fill and one rim behind the prompt field and the generate button,
- * with the accent blend laid along the panel bottom edge.
+ * with the neutral blend laid along the panel bottom edge.
  */
 function useLiquidDraw(isEnabled: boolean) {
   const frameRef = useRef<HTMLDivElement>(null)

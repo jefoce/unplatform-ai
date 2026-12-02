@@ -84,7 +84,7 @@
   --font-grotesk: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --workspace-air:
     radial-gradient(120% 80% at 50% -10%, #ffffff08 0%, #ffffff00 55%),
-    radial-gradient(80% 60% at 100% 110%, rgb(168 255 62 / 0.025) 0%, transparent 60%);
+    radial-gradient(80% 60% at 100% 110%, #ffffff06 0%, transparent 60%);
 }
 
 @theme {
@@ -208,7 +208,7 @@
   background: conic-gradient(
     from var(--ring-angle),
     transparent 200deg,
-    var(--liquid-accent, var(--color-accent)) 250deg,
+    var(--liquid-tone, var(--color-fg-3)) 250deg,
     transparent 300deg
   );
   -webkit-mask-image: radial-gradient(
