@@ -163,6 +163,8 @@ export interface ImageGenerateParams {
   input: ImageGenerationInput
   references: readonly ImageReferencePayload[]
   masks?: readonly PreparedMask[]
+  // Absolute output index of the first item in this call. Direct provider calls default to 0.
+  start?: number
 }
 
 interface ImageResultData {

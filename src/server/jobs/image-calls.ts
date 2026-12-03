@@ -124,6 +124,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
       input: { ...record.input, count: call.count, seed, prompt: prompt ?? record.input.prompt },
       references,
       masks,
+      start: call.start,
     })
 
     if (record.provider === 'custom') {

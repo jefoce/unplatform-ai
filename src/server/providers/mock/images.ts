@@ -22,6 +22,7 @@ import type {
   ImageGenerateParams,
   ImageProvider,
   ImageResult,
+  ImageResultItem,
   ProviderImageModel,
   ProviderImageModelList,
 } from '../types'
@@ -162,6 +163,7 @@ export function assertDeclaredFields(params: ImageGenerateParams): void {
 
 async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   const { input } = params
+  const start = params.start ?? 0
 
   assertDeclaredFields(params)
 
@@ -184,28 +186,34 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
     prompt: input.prompt,
   })
 
-  const items = await Promise.all(
-    Array.from({ length: input.count }, async (_, index) => {
-      const fixture = await fixtureItem(match?.output.images?.[index])
+  const items: ImageResultItem[] = []
 
-      if (!isNil(fixture)) {
-        return fixture
-      }
+  for (let index = 0; index < input.count; index += 1) {
+    const fixture = await fixtureItem(match?.output.images?.[start + index])
 
-      const png = await sharp({
-        create: {
-          width: size.width,
-          height: size.height,
-          channels: 3,
-          background: colorFor(input.prompt, index),
-        },
-      })
-        .png()
-        .toBuffer()
+    if (!isNil(fixture)) {
+      items.push(fixture)
+      continue
+    }
 
-      return { b64: png.toString('base64'), mediaType: 'image/png' as const }
-    }),
-  )
+    // A matched fixture defines the output. Only a prompt with no fixture gets a solid PNG.
+    if (!isNil(match)) {
+      continue
+    }
+
+    const png = await sharp({
+      create: {
+        width: size.width,
+        height: size.height,
+        channels: 3,
+        background: colorFor(input.prompt, index),
+      },
+    })
+      .png()
+      .toBuffer()
+
+    items.push({ b64: png.toString('base64'), mediaType: 'image/png' })
+  }
 
   return { items, costUsd: 0 }
 }
