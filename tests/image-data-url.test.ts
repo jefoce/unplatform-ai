@@ -238,24 +238,21 @@ describe('encodeImages formats', () => {
 
 describe('encodeImages limits', () => {
   it('moves 30 images to the same step when the budget shrinks', async () => {
-    const sources = await Promise.all(
-      Array.from({ length: 30 }, () => {
-        return sharp({
-          create: {
-            width: 800,
-            height: 600,
-            channels: 3,
-            background: '#808080',
-            noise: { type: 'gaussian', mean: 128, sigma: 50 },
-          },
-        })
-          .jpeg()
-          .toBuffer()
-      }),
-    )
+    // One small noisy source keeps the fixture cheap. The budget step still encodes 30 copies twice.
+    const source = await sharp({
+      create: {
+        width: 400,
+        height: 300,
+        channels: 3,
+        background: '#808080',
+        noise: { type: 'gaussian', mean: 128, sigma: 50 },
+      },
+    })
+      .jpeg()
+      .toBuffer()
 
     const uploads = await Promise.all(
-      sources.map((source) => {
+      Array.from({ length: 30 }, () => {
         return fixture(source, '.jpg')
       }),
     )
@@ -275,8 +272,7 @@ describe('encodeImages limits', () => {
     for (const image of tight.plan.images) {
       expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(tight.plan.maxSide)
     }
-    // 30 CPU-bound sharp encodes need headroom under full-suite load.
-  }, 60_000)
+  }, 30_000)
 
   it('deletes every cached step with the upload', async () => {
     const upload = await fixture(await jpeg(400, 300), '.jpg')
