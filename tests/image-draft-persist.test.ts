@@ -97,6 +97,36 @@ describe('image draft persistence', () => {
     expect(state.references).toEqual([])
   })
 
+  it('moves a persisted deprecated selection to its successor', async () => {
+    window.localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        state: {
+          presetId: 'gpt-image-2.5-flare',
+          prompt: 'a fox',
+          count: 1,
+          aspectRatio: '16:9',
+          resolution: null,
+          quality: 'xhigh',
+          background: 'transparent',
+          references: [],
+          seed: null,
+        },
+        version: 1,
+      }),
+    )
+
+    const { useImageGeneratorStore } = await import('@/features/image-generator/store')
+
+    await waitForRehydrate()
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.presetId).toBe('gpt-image-2.6-flare')
+    expect(state.quality).toBe('xhigh')
+    expect(state.background).toBe('transparent')
+  })
+
   it('keeps a custom preset before its catalog entry loads', async () => {
     const presetId = 'custom.ep1.sdxl'
 

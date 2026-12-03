@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
@@ -73,5 +74,36 @@ describe('reuseImagePrompt', () => {
     expect(state.seed).toBe(42)
     expect(state.prompt).toBe('a cat')
     expect(mocks.setWorkspaceTab).toHaveBeenCalledWith('image')
+  })
+
+  it('moves a deprecated record to its successor with one notice', async () => {
+    mocks.fetchUploadsByIds.mockResolvedValue([])
+
+    const base = required(imageItemsOf(['reuse-old'])[0], 'image item')
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        presetId: 'gpt-image-2.5-flare',
+        resolution: null,
+        quality: 'xhigh' as const,
+        background: 'transparent' as const,
+      },
+      seedUsed: null,
+      seedLocked: false,
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.presetId).toBe('gpt-image-2.6-flare')
+    expect(state.quality).toBe('xhigh')
+    expect(state.background).toBe('transparent')
+
+    expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
+      'Reused with GPT Image 2.6 Flare. GPT Image 2.5 Flare is deprecated.',
+    )
   })
 })

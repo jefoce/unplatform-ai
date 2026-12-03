@@ -137,7 +137,10 @@ describe('regenerateItem', () => {
     const item = required(imageItems(failedRecord())[0], 'failed image item')
     const pending = regenerateItem(item)
 
-    expect(mocks.createImage).toHaveBeenCalledWith(item.source.input)
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ presetId: 'gpt-image-2.6-sunburst' }),
+    )
+
     expect(mocks.refreshImages).not.toHaveBeenCalled()
 
     required(resolveCreate, 'create resolver')(failedRecord())
@@ -172,13 +175,13 @@ describe('regenerateItem', () => {
     expect(mocks.createImage).toHaveBeenCalledWith(expect.objectContaining({ seed: null }))
   })
 
-  it('loads the draft for a removed custom model and submits nothing', async () => {
+  it('falls back to the default model for a removed custom model and submits nothing', async () => {
     const item = required(imageItems(removedCustomRecord())[0], 'removed custom image item')
 
     await regenerateItem(item)
 
     expect(mocks.createImage).not.toHaveBeenCalled()
-    expect(useImageGeneratorStore.getState().presetId).toBe('custom.cu1.gone')
+    expect(useImageGeneratorStore.getState().presetId).toBe('gemini-3.1-flash-image')
     expect(presetTitleOf('custom.cu1.gone')).toBe('Gone Workflow')
   })
 })

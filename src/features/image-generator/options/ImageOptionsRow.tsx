@@ -16,6 +16,7 @@ import { OptionPopover } from '@/ui/OptionPopover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 import { useImageGeneratorStore } from '../store'
+import { ComplexityChip } from './ComplexityChip'
 import { ImageSeedChip } from './ImageSeedChip'
 
 const BACKGROUND_ICONS: Record<ImageBackground, ReactNode> = {
@@ -106,7 +107,6 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
   })
 
   const resolutionChoices = imageResolutionChoices(preset, aspectRatio)
-  const resolutionDetail = resolutionDetailFor(preset, aspectRatio)
 
   return (
     <>
@@ -129,7 +129,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
           onValueChange={setResolution}
           icon={<Monitor size={14} aria-hidden />}
           optionIcon={resolutionIcon}
-          optionDetail={resolutionDetail}
+          optionDetail={resolutionDetailFor(preset, aspectRatio)}
           contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
         />
       )}
@@ -157,6 +157,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
         />
       )}
 
+      {!isNil(preset.complexities) && <ComplexityChip options={preset.complexities} />}
       <ImageSeedChip />
     </>
   )

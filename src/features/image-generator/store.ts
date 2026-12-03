@@ -9,7 +9,12 @@ import { type MaskDoc, MaskDocSchema } from '@/core/mask/areas'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
-import type { ImageAspectChoice, ImageBackground, ImageQuality } from '@/core/presets/image/types'
+import type {
+  ImageAspectChoice,
+  ImageBackground,
+  ImageComplexity,
+  ImageQuality,
+} from '@/core/presets/image/types'
 import { ImageInputSchema } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { RememberModelParams } from '@/features/generator/store/store-state'
@@ -22,6 +27,7 @@ import {
   imageDefaults,
   imageDraftForPreset,
   migrateImageDraft,
+  normalizedImageDraft,
 } from './image-draft'
 import { discardMaskFiles } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
@@ -54,6 +60,7 @@ interface ImageGeneratorState extends ImageDraft, MaskActions {
   setResolution: (resolution: string | null) => void
   setQuality: (quality: ImageQuality | null) => void
   setBackground: (background: ImageBackground | null) => void
+  setComplexity: (complexity: ImageComplexity | null) => void
   setSeed: (seed: number | null) => void
   addReferences: (items: UploadItem[]) => void
   replaceReferences: (items: UploadItem[]) => void
@@ -158,6 +165,9 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       setBackground: (background) => {
         set({ background })
       },
+      setComplexity: (complexity) => {
+        set({ complexity })
+      },
       setSeed: (seed) => {
         set({ seed })
       },
@@ -257,6 +267,7 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       resolution: state.resolution,
       quality: state.quality,
       background: state.background,
+      complexity: state.complexity ?? null,
       references: state.references,
       maskPrimaryImageId: state.maskPrimaryImageId,
       maskDoc: state.maskDoc,
@@ -266,14 +277,6 @@ export const useImageGeneratorStore = createDraftStore<ImageGeneratorState, Imag
       modelIcon: state.modelIcon,
     }
   },
-  normalize: (state) => {
-    const found = findImagePreset(state.presetId)
-
-    if (isNil(found) && isCustomPresetId(state.presetId)) {
-      return {}
-    }
-
-    return imageDraftForPreset(state, found ?? currentImagePreset(state.presetId))
-  },
+  normalize: normalizedImageDraft,
 })
 /* eslint-enable max-lines-per-function */

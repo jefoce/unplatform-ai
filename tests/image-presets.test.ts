@@ -38,7 +38,7 @@ const tokenRule = (preset: ImagePreset): PricingConfig | null => {
 }
 
 describe('image presets', () => {
-  it('ships the 12 models in family order', () => {
+  it('ships the 14 models in family order', () => {
     expect(
       IMAGE_PRESETS.map((preset) => {
         return preset.id
@@ -52,6 +52,8 @@ describe('image presets', () => {
       'seedream-5-0-flash',
       'seedream-5-0-lite',
       'seedream-5-0-pro',
+      'gpt-image-2.6-sunburst',
+      'gpt-image-2.6-flare',
       'gpt-image-2.5-sunburst',
       'gpt-image-2.5-flare',
       'gpt-image-2',

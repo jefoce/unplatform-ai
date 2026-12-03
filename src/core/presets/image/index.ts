@@ -7,6 +7,8 @@ import { GEMINI_NANO_BANANA_21 } from './gemini/gemini-nano-banana-2.1'
 import { GPT_IMAGE_2 } from './openai/gpt-image-2'
 import { GPT_IMAGE_25_FLARE } from './openai/gpt-image-2.5-flare'
 import { GPT_IMAGE_25_SUNBURST } from './openai/gpt-image-2.5-sunburst'
+import { GPT_IMAGE_26_FLARE } from './openai/gpt-image-2.6-flare'
+import { GPT_IMAGE_26_SUNBURST } from './openai/gpt-image-2.6-sunburst'
 import { SEEDREAM_5_FLASH } from './seedream/seedream-5-0-flash'
 import { SEEDREAM_5_LITE } from './seedream/seedream-5-0-lite'
 import { SEEDREAM_5_PRO } from './seedream/seedream-5-0-pro'
@@ -21,6 +23,8 @@ export const IMAGE_PRESETS = [
   SEEDREAM_5_FLASH,
   SEEDREAM_5_LITE,
   SEEDREAM_5_PRO,
+  GPT_IMAGE_26_SUNBURST,
+  GPT_IMAGE_26_FLARE,
   GPT_IMAGE_25_SUNBURST,
   GPT_IMAGE_25_FLARE,
   GPT_IMAGE_2,

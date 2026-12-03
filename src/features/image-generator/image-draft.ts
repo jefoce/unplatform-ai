@@ -3,17 +3,26 @@ import { isEmpty, isNil } from 'lodash-es'
 import { IMAGE_COUNT_MAX } from '@/core/constants'
 import { isRecord } from '@/core/guards'
 import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
+import { isCustomPresetId } from '@/core/presets/custom'
+import { findImagePreset } from '@/core/presets/image'
 import type {
   ImageAspectChoice,
   ImageBackground,
+  ImageComplexity,
   ImageOption,
   ImagePreset,
   ImageQuality,
 } from '@/core/presets/image/types'
+import { resolveReuseModel } from '@/core/presets/model-successors'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { docTrimmedToRefs } from './mask-doc'
-import { imageMaskRefMax, imageReferenceMax, isImageMaskCapable } from './preset'
+import {
+  currentImagePreset,
+  imageMaskRefMax,
+  imageReferenceMax,
+  isImageMaskCapable,
+} from './preset'
 
 export interface ImageDefaults {
   count: number
@@ -21,6 +30,7 @@ export interface ImageDefaults {
   resolution: string | null
   quality: ImageQuality | null
   background: ImageBackground | null
+  complexity: ImageComplexity | null
   seed: number | null
 }
 
@@ -65,6 +75,7 @@ export function imageDefaults(preset: ImagePreset): ImageDefaults {
     resolution: preset.defaultResolution,
     quality: preset.defaultQuality,
     background: preset.defaultBackground,
+    complexity: null,
     seed: null,
   }
 }
@@ -92,6 +103,31 @@ function maskSourceRecordIdOf(
   }
 
   return recordId
+}
+
+/**
+ * Reapplies the preset rules to a restored draft and follows a deprecated id.
+ */
+export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraftValues> {
+  const found = findImagePreset(state.presetId)
+
+  if (isNil(found) && isCustomPresetId(state.presetId)) {
+    return {}
+  }
+
+  const resolved = resolveReuseModel({
+    kind: 'image',
+    modelId: state.presetId,
+    options: {
+      aspectRatio: state.aspectRatio,
+      resolution: state.resolution,
+      quality: state.quality,
+      background: state.background,
+      complexity: state.complexity ?? null,
+    },
+  })
+
+  return imageDraftForPreset(state, currentImagePreset(resolved.presetId))
 }
 
 export function imageDraftForPreset(
@@ -134,6 +170,11 @@ export function imageDraftForPreset(
       options: preset.backgrounds,
       value: draft.background,
       fallback: preset.defaultBackground,
+    }),
+    complexity: keepOption({
+      options: preset.complexities ?? null,
+      value: draft.complexity ?? null,
+      fallback: null,
     }),
     references: draft.references.slice(0, imageReferenceMax(preset)),
     maskPrimaryImageId,

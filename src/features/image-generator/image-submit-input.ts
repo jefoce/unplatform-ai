@@ -80,6 +80,7 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
     resolution: state.resolution,
     quality: state.quality,
     background: state.background,
+    complexity: state.complexity ?? null,
     references: [...state.references],
     seed: state.seed,
   }

@@ -23,7 +23,7 @@ describe('image models list', () => {
     const list = await fetchImageModelList(true)
 
     expect(list.isFresh).toBe(true)
-    expect(list.models).toHaveLength(12)
+    expect(list.models).toHaveLength(14)
 
     const pro = list.models.find((model) => {
       return model.modelId === 'google/gemini-3-pro-image'

@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import { resolveReuseModel, reuseModelNotice } from '@/core/presets/model-successors'
 import { snapshotTitle } from '@/core/record-source'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
@@ -122,10 +123,26 @@ export async function revealImageItem(item: ImageGridItem): Promise<void> {
   }
 }
 
-/** Loads the record settings, references and seed into the image generator. */
+/**
+ * Loads the record settings, references and seed into the image generator.
+ */
 export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   const input = item.source.input
   const store = useImageGeneratorStore.getState()
+
+  const resolved = resolveReuseModel({
+    kind: 'image',
+    modelId: input.presetId,
+    options: {
+      aspectRatio: input.aspectRatio,
+      resolution: input.resolution,
+      quality: input.quality,
+      background: input.background,
+      complexity: input.complexity ?? null,
+    },
+  })
+
+  const notice = reuseModelNotice(resolved, input.presetId)
 
   try {
     let uploads: UploadItem[] = []
@@ -135,18 +152,24 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     }
 
     rememberPresetTitle(input.presetId, snapshotTitle(item.source))
-    store.setPreset(input.presetId)
+    store.setPreset(resolved.presetId)
     store.setPrompt(input.prompt)
     store.setCount(input.count)
-    store.setAspectRatio(input.aspectRatio)
-    store.setResolution(input.resolution)
-    store.setQuality(input.quality)
-    store.setBackground(input.background)
+    store.setAspectRatio(resolved.options.aspectRatio)
+    store.setResolution(resolved.options.resolution)
+    store.setQuality(resolved.options.quality)
+    store.setBackground(resolved.options.background)
+    store.setComplexity(resolved.options.complexity)
     store.setSeed(input.seed)
     store.replaceReferences(uploads)
 
     setWorkspaceTab('image')
-    toast.success('Prompt loaded')
+
+    if (isNil(notice)) {
+      toast.success('Prompt loaded')
+    } else {
+      toast.success(notice)
+    }
   } catch (error) {
     toastError(error)
   }

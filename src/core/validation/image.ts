@@ -3,7 +3,12 @@ import { isNil, upperFirst } from 'lodash-es'
 import { IMAGE_COUNT_MAX, IMAGE_REFERENCE_MAX } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { MediaKindCounts } from '../media/media-types'
-import type { ImageAspectChoice, ImageOption, ImagePreset } from '../presets/image/types'
+import type {
+  ImageAspectChoice,
+  ImageComplexity,
+  ImageOption,
+  ImagePreset,
+} from '../presets/image/types'
 import { missingSlots } from '../prompt-tokens'
 import type { ImageGenerationInput } from '../schemas/image-record'
 import type { ValidationIssue } from './common'
@@ -101,6 +106,31 @@ const referenceProblems = (preset: ImagePreset, count: number): ValidationIssue[
   return referenceCapProblems(preset, count)
 }
 
+const complexityProblems = (
+  preset: ImagePreset,
+  value: ImageComplexity | null,
+): ValidationIssue[] => {
+  if (isNil(value)) {
+    return []
+  }
+
+  const options = preset.complexities ?? null
+
+  if (isNil(options)) {
+    return issue('This model does not take a complexity')
+  }
+
+  const isSupported = options.some((option) => {
+    return option.value === value
+  })
+
+  if (!isSupported) {
+    return issue('Complexity is not supported by this model')
+  }
+
+  return []
+}
+
 const seedProblems = (preset: ImagePreset, seed: number | null): ValidationIssue[] => {
   if (isNil(seed)) {
     return []
@@ -145,6 +175,7 @@ export function validateImageSettings(
       options: preset.backgrounds,
       value: input.background,
     }),
+    ...complexityProblems(preset, input.complexity ?? null),
     ...referenceProblems(preset, input.references.length),
     ...seedProblems(preset, input.seed),
   ]

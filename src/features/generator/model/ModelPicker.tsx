@@ -28,7 +28,9 @@ import { useCatalogRefresh } from './use-catalog-refresh'
 import { resolvedModel, usePickerDraft } from './use-model-picker'
 import { videoPickerModel } from './video-picker-model'
 
-const VIDEO_MODELS = VIDEO_PRESETS.map((preset) => {
+const VIDEO_MODELS = VIDEO_PRESETS.filter((preset) => {
+  return preset.deprecated !== true
+}).map((preset) => {
   return videoPickerModel(preset, null)
 })
 

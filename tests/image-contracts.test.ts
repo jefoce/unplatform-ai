@@ -232,7 +232,7 @@ const CONTRACT_TYPES: ContractTypes | null = null
 
 describe('image registry', () => {
   it('registers the shipped presets', () => {
-    expect(IMAGE_PRESETS.length).toBe(12)
+    expect(IMAGE_PRESETS.length).toBe(14)
     expect(findImagePreset(PRESET.id)).toBe(PRESET)
     expect(findImagePreset(DEFAULT_IMAGE_PRESET_ID)).not.toBeNull()
     expect(IMAGE_RESOLUTIONS).toContain(PRESET.defaultResolution)

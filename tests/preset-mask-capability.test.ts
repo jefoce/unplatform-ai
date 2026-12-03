@@ -24,6 +24,8 @@ const EXPECTED: Record<string, MaskCapability> = {
   'seedream-5-0-flash': { capable: true, transport: 'guide' },
   'seedream-5-0-lite': { capable: true, transport: 'guide' },
   'seedream-5-0-pro': { capable: true, transport: 'guide' },
+  'gpt-image-2.6-sunburst': { capable: true, transport: 'guide' },
+  'gpt-image-2.6-flare': { capable: true, transport: 'guide' },
   'gpt-image-2.5-sunburst': { capable: true, transport: 'guide' },
   'gpt-image-2.5-flare': { capable: true, transport: 'guide' },
   'gpt-image-2': { capable: true, transport: 'guide' },

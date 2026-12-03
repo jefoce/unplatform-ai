@@ -1,0 +1,106 @@
+import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+
+const WAIT_MS = 30_000
+const MODEL_CHIP = '[data-demo-model-trigger="image"]'
+const DEPRECATED_ID = 'gpt-image-2.5-flare'
+const SUCCESSOR_TITLE = 'GPT Image 2.6 Flare'
+
+function modelChipText(driver) {
+  return driver.evaluate(`(() => {
+    const chip = document.querySelector(${JSON.stringify(MODEL_CHIP)})
+    return chip === null ? null : chip.innerText
+  })()`)
+}
+
+async function waitForSuccessorChip(driver, label) {
+  await driver.waitFor(
+    `(() => {
+      const chip = document.querySelector(${JSON.stringify(MODEL_CHIP)})
+      return chip !== null && chip.innerText.includes(${JSON.stringify(SUCCESSOR_TITLE)})
+    })()`,
+    WAIT_MS,
+    label,
+  )
+
+  const text = await modelChipText(driver)
+
+  if (text === null || text.includes('2.5 Flare')) {
+    throw new Error(`The deprecated model stayed selected: ${String(text)}`)
+  }
+}
+
+async function persistedSelection(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await driver.evaluate(`localStorage.setItem(${JSON.stringify(STORAGE_KEYS.imageDraft)}, JSON.stringify({
+    state: {
+      presetId: ${JSON.stringify(DEPRECATED_ID)},
+      prompt: '',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: null,
+      quality: 'high',
+      background: 'transparent',
+      references: [],
+      seed: null,
+    },
+    version: 1,
+  }))`)
+  await driver.reload()
+  await gotoTab(driver, 'Image')
+  await waitForSuccessorChip(driver, 'the successor model chip after rehydrate')
+}
+
+async function reuseDeprecatedImage(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e deprecated reuse ${String(Date.now())}`, {
+    presetId: DEPRECATED_ID,
+    resolution: null,
+    quality: 'high',
+    background: 'transparent',
+  })
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists('#history-item-${record.id}')`,
+      WAIT_MS,
+      'the deprecated image tile',
+    )
+
+    await driver.mouseClick(`#history-item-${record.id} [aria-label="More actions"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, 10_000, 'the more menu')
+    await driver.clickText('Reuse prompt')
+    await waitForSuccessorChip(driver, 'the successor model chip after reuse')
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' })
+  }
+}
+
+export const widths = [1440]
+
+export const globs = [
+  'src/core/presets/**',
+  'src/features/history/**',
+  'src/features/image-generator/**',
+]
+
+export const modelSuccessorCases = [
+  {
+    name: 'models/persisted-deprecated-selection',
+    run: persistedSelection,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'models/reuse-deprecated-image',
+    run: reuseDeprecatedImage,
+    needsSeed: false,
+    fresh: true,
+  },
+]
