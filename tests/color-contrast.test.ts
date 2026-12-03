@@ -162,9 +162,8 @@ describe('neutral contrast', () => {
     expect(on('accent', 'surface')).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('keeps the disabled accent label readable on both gradient ends', () => {
-    expect(on('accent-disabled-fg', 'accent-disabled-from')).toBeGreaterThanOrEqual(3)
-    expect(on('accent-disabled-fg', 'accent-disabled-to')).toBeGreaterThanOrEqual(3)
+  it('keeps the disabled accent label readable on its solid fill', () => {
+    expect(on('accent-disabled-fg', 'accent-disabled')).toBeGreaterThanOrEqual(3)
   })
 })
 

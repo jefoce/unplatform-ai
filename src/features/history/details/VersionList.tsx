@@ -20,6 +20,7 @@ import {
 } from '@/features/tools/tool-run-status'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { useBoolean } from '@/lib/use-boolean'
+import { useHoverPreview } from '@/lib/use-hover-preview'
 import { Button } from '@/ui/Button'
 
 import { DeleteConfirm } from '../actions/DeleteConfirm'
@@ -94,6 +95,29 @@ function previewEditVersion(params: PreviewEditVersionParams): void {
 }
 
 /**
+ * Row hover preview that clears only after a short gap between rows.
+ */
+function useVersionPreview(
+  recordId: string,
+  recordKind: RecordKind,
+): (version: EditVersion | null) => void {
+  const hoverPreview = useHoverPreview(() => {
+    previewEditVersion({ recordId, recordKind, version: null })
+  })
+
+  return (version: EditVersion | null): void => {
+    if (isNil(version)) {
+      hoverPreview.release()
+
+      return
+    }
+
+    hoverPreview.hold()
+    previewEditVersion({ recordId, recordKind, version })
+  }
+}
+
+/**
  * Flat version list for one history card, oldest first.
  */
 export function VersionList(props: VersionListProps) {
@@ -109,6 +133,8 @@ export function VersionList(props: VersionListProps) {
 
   useToolRunTick()
   useStoppedToolRuns()
+  const handlePreview = useVersionPreview(recordId, recordKind)
+
   const runs = activeToolRunsFor(recordId)
 
   if (isNil(stack)) {
@@ -135,10 +161,6 @@ export function VersionList(props: VersionListProps) {
     rows = allRows.filter((row) => {
       return row.version.hidden !== true
     })
-  }
-
-  const handlePreview = (version: EditVersion | null) => {
-    previewEditVersion({ recordId, recordKind, version })
   }
 
   const currentIds = currentIdsOf({ stack, runs, viewed })

@@ -39,8 +39,7 @@
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
-  --color-accent-disabled-from: #3e512e; /* 20% accent into surface-2, gradient top */
-  --color-accent-disabled-to: #445c2f; /* 25% accent into surface-2, gradient bottom */
+  --color-accent-disabled: #41572e; /* accent darkened and desaturated, 42% of its lightness */
   --color-accent-disabled-fg: #a6b09c; /* 3.3:1 on the fill, a dark token stays below 3:1 */
   --color-glass: #23262acc; /* Full tint, 80% plus blur */
   --color-glass-light: #23262ae0; /* Light tint, 88%, no blur */
@@ -192,12 +191,15 @@
     var(--tw-shadow, 0 0 #0000);
 }
 
-/* Inner corners: parent radius minus the parent inset, never under the control radius. */
+/* Inner corners: parent radius minus the parent inset, clamped to the control radius unless overridden. */
 @utility concentric {
-  border-radius: max(var(--radius-control), calc(var(--r-outer) - var(--inset)));
+  border-radius: max(
+    var(--concentric-min, var(--radius-control)),
+    calc(var(--r-outer) - var(--inset))
+  );
 }
 
-/* One fill and one rim for the generate silhouette. Neutral when the run is blocked. */
+/* One fill and one rim for the generate silhouette, the same in every state. */
 @utility liquid-fill {
   fill: url(#liquid-fill-gradient);
 }
@@ -240,14 +242,6 @@
 [data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:active)
   [data-liquid-blend] {
   opacity: 1;
-}
-
-[data-liquid-disabled] > .liquid-blend {
-  background: var(--color-disabled-surface);
-  animation: none;
-  opacity: 0.12;
-  filter: none;
-  transition: none;
 }
 
 /* Accent action surface: conic ring and soft glow, both turning with the angle. */

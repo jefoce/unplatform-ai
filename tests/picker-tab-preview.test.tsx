@@ -7,6 +7,10 @@ import { FolderFileTile } from '@/features/media-picker/folders/FolderFileTile'
 import { GenerationTile } from '@/features/media-picker/picker/GenerationTile'
 import { useMediaPickerStore } from '@/features/media-picker/picker/store'
 import { UploadsGrid } from '@/features/media-picker/uploads/UploadsGrid'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
+import { registerOpenRecordAtVersion } from '@/lib/open-record-at-version'
 
 import { upload } from './helpers/validation-fixtures'
 
@@ -37,15 +41,21 @@ const ITEM: GridItem = {
   canSelect: true,
 }
 
+let unregister = () => {}
+
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer)
 
-  useMediaPickerStore.setState({ outputUploads: {} })
+  useMediaPickerStore.setState({ outputUploads: {}, versionIds: {} })
+  unregister = registerOpenRecordAtVersion(applyOpenRecordAtVersion)
 })
 
 afterEach(() => {
+  unregister()
   cleanup()
   vi.unstubAllGlobals()
+  useHistoryVersionStore.getState().clear()
+  useHistoryViewerStore.getState().close()
 })
 
 describe('picker tab previews', () => {
@@ -79,6 +89,21 @@ describe('picker tab previews', () => {
     render(<GenerationTile item={ITEM} modeKind="toggle" output={{}} />)
 
     expect(screen.getByRole('button', { name: 'Preview Fixture generation' })).not.toBeNull()
+  })
+
+  it('opens the record at the version selected in the picker', () => {
+    useMediaPickerStore.setState({ versionIds: { 'record-1': 'v3' } })
+
+    render(<GenerationTile item={ITEM} modeKind="toggle" output={{}} />)
+    screen.getByRole('button', { name: 'Preview Fixture generation' }).click()
+
+    expect(useHistoryViewerStore.getState().selectedId).toBe('record-1')
+    expect(useHistoryViewerStore.getState().selectedKind).toBe('image')
+
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-1',
+      versionId: 'v3',
+    })
   })
 
   it('shows a preview on a folder file tile', () => {

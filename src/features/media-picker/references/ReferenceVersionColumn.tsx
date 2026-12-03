@@ -14,6 +14,7 @@ interface ReferenceVersionColumnProps {
   usedId: string
   height: number
   onHover: (version: EditVersion) => void
+  onHoverEnd: () => void
   onSelect: (versionId: string) => void
 }
 
@@ -38,7 +39,7 @@ export function ReferenceVersionColumn(props: ReferenceVersionColumnProps) {
 
   return (
     <div data-version-list className="relative w-56 shrink-0" style={{ height }}>
-      <div ref={measureList} className="flex size-full flex-col gap-0.5 overflow-y-auto pr-0.5">
+      <div ref={measureList} className="flex size-full flex-col overflow-y-auto pr-0.5">
         {rows.map((row) => {
           return (
             <ReferenceVersionRow
@@ -47,6 +48,7 @@ export function ReferenceVersionColumn(props: ReferenceVersionColumnProps) {
               row={row}
               isUsed={row.version.id === usedId}
               onHover={props.onHover}
+              onHoverEnd={props.onHoverEnd}
               onSelect={props.onSelect}
             />
           )

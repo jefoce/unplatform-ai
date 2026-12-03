@@ -8,7 +8,11 @@ import type { MaskDoc } from '@/core/mask/areas'
 import { ImageReferences } from '@/features/image-generator/ImageReferences'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { closePreview, usePreviewStore } from '@/features/preview/preview-store'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
+import { applyOpenRecordAtVersion } from '@/features/shared/open-record-at-version'
+import { registerOpenRecordAtVersion } from '@/lib/open-record-at-version'
 
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 
@@ -35,6 +39,8 @@ vi.mock('@/core/mask/areas', async (importOriginal) => {
 const first = upload('image-1', 'image')
 const second = upload('image-2', 'image')
 
+let unregister = () => {}
+
 beforeEach(() => {
   useImageGeneratorStore.setState({
     references: [first.id, second.id],
@@ -43,11 +49,15 @@ beforeEach(() => {
   })
 
   useMaskRegionsStore.setState({ regions: [] })
+  unregister = registerOpenRecordAtVersion(applyOpenRecordAtVersion)
 })
 
 afterEach(() => {
+  unregister()
   cleanup()
   closePreview()
+  useHistoryVersionStore.getState().clear()
+  useHistoryViewerStore.getState().close()
 })
 
 describe('image reference chip size', () => {
@@ -141,5 +151,28 @@ describe('image reference chip preview', () => {
     })
 
     expect(useImageGeneratorStore.getState().references).toEqual(['image-1'])
+  })
+
+  it('opens the source record at the referenced version', () => {
+    const linked = upload('image-1', 'image', {
+      sourceRecordId: 'record-9',
+      refVersionId: 'v3',
+    })
+
+    useImageGeneratorStore.setState({
+      references: [linked.id],
+      uploadsById: uploadsOf(linked),
+    })
+
+    render(<ImageReferences />)
+    fireEvent.click(screen.getByRole('button', { name: 'Preview image-1.png' }))
+
+    expect(useHistoryViewerStore.getState().selectedId).toBe('record-9')
+    expect(useHistoryViewerStore.getState().selectedKind).toBe('image')
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-9',
+      versionId: 'v3',
+    })
+    expect(usePreviewStore.getState().request).toBeNull()
   })
 })

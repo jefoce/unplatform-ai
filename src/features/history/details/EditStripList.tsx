@@ -88,7 +88,7 @@ export function EditStripList(props: EditStripListProps) {
     <div className={cn('relative flex flex-col', viewportClass(isCompact))}>
       <ul
         ref={listRef}
-        className="flex min-h-0 grow basis-0 flex-col gap-0.5 overflow-y-auto"
+        className="flex min-h-0 grow basis-0 flex-col overflow-y-auto"
         style={viewportStyle(isCompact)}
       >
         {rows.map((row) => {

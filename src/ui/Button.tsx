@@ -22,7 +22,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANTS = {
-  primary: `${ACCENT_BUTTON_CLASSES} focus-visible:bg-hover-strong disabled:bg-disabled-surface disabled:text-disabled disabled:opacity-100`,
+  primary: `${ACCENT_BUTTON_CLASSES} focus-visible:bg-hover-strong disabled:bg-accent-disabled disabled:text-accent-disabled-fg disabled:opacity-100`,
   secondary: 'bg-surface-2 text-fg hover:bg-hover-strong focus-visible:bg-hover-strong',
   ghost: 'bg-transparent text-fg hover:bg-hover focus-visible:bg-hover-strong',
   outline:

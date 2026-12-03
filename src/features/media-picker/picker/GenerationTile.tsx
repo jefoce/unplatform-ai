@@ -17,6 +17,7 @@ import {
 import { openPreview, type PreviewItem } from '@/features/preview/preview-store'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
+import { openRecordAtVersion } from '@/lib/open-record-at-version'
 import { Tooltip } from '@/ui/Tooltip'
 import { usePointerDrag } from '@/ui/use-pointer-drag'
 
@@ -107,6 +108,27 @@ function previewItemOf(item: GridItem): PreviewItem {
   }
 }
 
+interface PreviewGenerationParams {
+  item: GridItem
+  versionId: string | null
+}
+
+/**
+ * Opens the selected version in the viewer, else the media preview.
+ */
+function previewGeneration(params: PreviewGenerationParams): void {
+  const { item, versionId } = params
+
+  if (!isNil(versionId)) {
+    openRecordAtVersion({ recordId: item.recordId, versionId, kind: item.recordKind })
+    closeMediaPicker()
+
+    return
+  }
+
+  openPreview({ items: [previewItemOf(item)], index: 0 })
+}
+
 /**
  * One generation tile in the picker, image output or video record.
  */
@@ -150,7 +172,7 @@ export function GenerationTile(props: GenerationTileProps) {
   }
 
   const handlePreview = (): void => {
-    openPreview({ items: [previewItemOf(item)], index: 0 })
+    previewGeneration({ item, versionId: version.versionId })
   }
 
   const hasPreview = isNonEmptyString(item.previewRef)

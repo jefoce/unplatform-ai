@@ -29,6 +29,10 @@ function generateReadExpression(panelSelector) {
     const blendStyle = blend === null ? null : getComputedStyle(blend)
     const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
     const bodyStyle = body === null ? null : getComputedStyle(body)
+    const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
+    const surfaceBox = surface === null ? null : surface.getBoundingClientRect()
+    const surfaceStyle = surface === null ? null : getComputedStyle(surface)
+    const rim = shape.querySelector('.liquid-rim')
     const probe = document.createElement('div')
     probe.className = 'glass-control'
     document.body.appendChild(probe)
@@ -57,6 +61,14 @@ function generateReadExpression(panelSelector) {
       panelTop: panelBox.top,
       panelBottom: panelBox.bottom,
       panelWidth: panelBox.width,
+      panelRadius: Number.parseFloat(panelStyle.borderTopLeftRadius),
+      panelBottomRadius: Number.parseFloat(panelStyle.borderBottomLeftRadius),
+      panelShadow: panelStyle.boxShadow,
+      surfaceLeft: surfaceBox === null ? null : surfaceBox.left,
+      surfaceTop: surfaceBox === null ? null : surfaceBox.top,
+      surfaceRadius:
+        surfaceStyle === null ? null : Number.parseFloat(surfaceStyle.borderTopLeftRadius),
+      rimStroke: rim === null ? null : getComputedStyle(rim).stroke,
       panelAnimation: panelStyle.animationName,
       glowTransition: getComputedStyle(button, '::before').transitionProperty,
       bodyBackground: bodyStyle === null ? null : bodyStyle.backgroundColor,
@@ -121,6 +133,34 @@ function medianColor(data, channels) {
   return { r: median(0), g: median(1), b: median(2) }
 }
 
+/**
+ * Bright pixels above the field interior along one vertical scan through the bottom edge.
+ * A doubled rim raises two pixels above the interior.
+ */
+async function bottomEdgeRims(file, view) {
+  const meta = await sharp(file).metadata()
+  const dpr = view.dpr
+  const left = Math.max(0, Math.round((view.panelLeft + 12) * dpr))
+  const top = Math.max(0, Math.round((view.panelBottom - 4) * dpr))
+  const height = Math.min(Math.round(9 * dpr), meta.height - top)
+  const { data, info } = await sharp(file)
+    .extract({ left, top, width: 1, height })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const values = []
+
+  for (let index = 0; index < info.height; index += 1) {
+    const offset = index * info.channels
+    values.push((data[offset] + data[offset + 1] + data[offset + 2]) / 3)
+  }
+
+  const inside = (values[0] + values[1] + values[2]) / 3
+
+  return values.filter((value) => {
+    return value >= inside + 6
+  }).length
+}
+
 async function sampleColor(file, meta, box, dpr) {
   const region = pixelBox(box, dpr)
   const width = Math.min(region.width, meta.width - region.left)
@@ -162,6 +202,36 @@ function parseColor(text) {
   const parts = match[1].split(',').map(Number)
 
   return { r: parts[0], g: parts[1], b: parts[2] }
+}
+
+function strokeAlpha(text) {
+  if (typeof text !== 'string') return 0
+
+  const match = text.match(/rgba?\(([^)]+)\)/)
+
+  if (match === null) return 0
+
+  const parts = match[1].split(',').map(Number)
+
+  return parts.length >= 4 ? parts[3] : 1
+}
+
+/**
+ * Field corner radius that matches the outer surface radius minus the total inset.
+ */
+function assertConcentric(view, label) {
+  const inset = view.panelLeft - view.surfaceLeft
+  const expected = view.surfaceRadius - inset
+
+  assert(inset > 0, `${label} has no inset between surface and field, ${String(inset)}`)
+  assert(
+    Math.abs(view.panelRadius - expected) <= 0.5,
+    `${label} top-left radius ${String(view.panelRadius)} is not ${String(expected)}`,
+  )
+  assert(
+    Math.abs(view.panelBottomRadius - expected) <= 0.5,
+    `${label} bottom-left radius ${String(view.panelBottomRadius)} is not ${String(expected)}`,
+  )
 }
 
 /**
@@ -287,6 +357,11 @@ async function liquid(context) {
     enabled.radius !== null && Number(enabled.radius) > 0,
     `the outer corner radius is ${String(enabled.radius)}`,
   )
+  assertConcentric(enabled, 'the enabled field')
+  assert(
+    strokeAlpha(enabled.rimStroke) >= 0.09,
+    `the enabled rim alpha is ${String(strokeAlpha(enabled.rimStroke))}`,
+  )
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
   assert(
     enabled.liquidTone !== null && isNeutral(parseColor(enabled.liquidTone), 12),
@@ -384,22 +459,29 @@ async function liquidDisabled(context) {
   assert(disabled !== null, 'the disabled generate button is missing')
   assert(!disabled.buttonClassName.includes('accent-surface'), 'disabled generate still glows')
   assert(
-    disabled.buttonClassName.includes('bg-disabled-surface'),
-    'disabled generate is not neutral',
+    disabled.buttonClassName.includes('bg-accent-disabled'),
+    'disabled generate has no solid fill',
   )
   assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
   assert(disabled.disabled, 'generate is not disabled without a provider')
+  assertConcentric(disabled, 'the disabled field')
+  assert(
+    strokeAlpha(disabled.rimStroke) >= 0.09,
+    `the disabled rim alpha is ${String(strokeAlpha(disabled.rimStroke))}`,
+  )
   assert(
     disabled.blendBackground === null || !disabled.blendBackground.includes(ACCENT),
     `disabled blend is still accent ${String(disabled.blendBackground)}`,
   )
-  assert(disabled.blendAnimation === 'none', 'disabled blend still animates')
   assert(
-    disabled.blendOpacity !== null && Number(disabled.blendOpacity) < 0.2,
+    disabled.blendOpacity !== null && Number(disabled.blendOpacity) >= 0.55,
     `disabled blend opacity ${String(disabled.blendOpacity)}`,
   )
 
-  await driver.captureScreenshot('liquid-disabled')
+  const disabledShot = await driver.captureScreenshot('liquid-disabled')
+  const disabledRims = await bottomEdgeRims(disabledShot, disabled)
+
+  assert(disabledRims === 1, `the disabled field bottom edge has ${String(disabledRims)} rims`)
 }
 
 async function enterToolMode(driver, tool) {

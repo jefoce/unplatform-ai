@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import { useHoverPreview } from '@/lib/use-hover-preview'
 import { Chip } from '@/ui/Chip'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
@@ -28,6 +29,10 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const stack = useRecordVersions(recordId, versionCount > 1)
+
+  const hoverPreview = useHoverPreview(() => {
+    setHoveredId(null)
+  })
 
   let rows: RefVersionRow[] = []
 
@@ -61,7 +66,12 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
   }
 
   const handleHover = (version: EditVersion): void => {
+    hoverPreview.hold()
     setHoveredId(version.id)
+  }
+
+  const handleHoverEnd = (): void => {
+    hoverPreview.release()
   }
 
   const handleSelect = (versionId: string): void => {
@@ -97,6 +107,7 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
             usedId={used.version.id}
             height={columnHeight}
             onHover={handleHover}
+            onHoverEnd={handleHoverEnd}
             onSelect={handleSelect}
           />
         </div>

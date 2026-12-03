@@ -22,7 +22,6 @@ interface LiquidGeometry {
   buttonBottom: number
   radius: number
   fillet: number
-  isDisabled: boolean
 }
 
 interface LiquidPaint {
@@ -78,18 +77,15 @@ function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeomet
     buttonBottom,
     radius: half(radius),
     fillet: half(Math.min(buttonLeft / 2, neck / 2)),
-    isDisabled: button.matches(':disabled'),
   }
 }
 
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   const paths = shapePaths(geometry)
   const { frame, shape } = paint
-  const tone = geometry.isDisabled ? 'var(--color-disabled-surface)' : 'var(--color-fg-3)'
-  const rimColor = geometry.isDisabled ? 'var(--color-line)' : 'var(--color-line-strong)'
 
-  frame.style.setProperty('--liquid-tone', tone)
-  frame.style.setProperty('--liquid-rim', rimColor)
+  frame.style.setProperty('--liquid-tone', 'var(--color-fg-3)')
+  frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
 
   shape.style.left = `${String(geometry.left)}px`
   shape.style.top = `${String(geometry.top)}px`
@@ -107,7 +103,6 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   paint.blend.style.width = `${String(geometry.width)}px`
   paint.blend.style.height = `${String(geometry.buttonBottom)}px`
   paint.blend.style.clipPath = `path("${paths.fill}")`
-  paint.blend.toggleAttribute('data-liquid-disabled', geometry.isDisabled)
 }
 
 /**
