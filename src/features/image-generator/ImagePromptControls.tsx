@@ -6,10 +6,7 @@ import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
-import {
-  IMAGE_PROMPT_PLACEHOLDER,
-  PromptField,
-} from '@/features/generator/prompt/PromptField'
+import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
 import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
 
 import { imagePickerModels } from './image-picker-models'
