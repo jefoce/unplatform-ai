@@ -224,6 +224,11 @@ async function auditViewer(context) {
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.all('[aria-label="Open image details"]').length > 0`,
+    WAIT_MS,
+    'the image history tile',
+  )
   await tileClick(driver, 'Open image details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
   assertClean('viewer', await collect(driver, 'viewer'))
