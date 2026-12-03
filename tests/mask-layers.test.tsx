@@ -129,7 +129,7 @@ describe('mask layers', () => {
       />,
     )
 
-    const row = screen.getByText('Layer 2').closest('[data-mask-layer-row]')
+    const row = screen.getByText('Layer 2').closest<HTMLElement>('[data-mask-layer-row]')
 
     if (row === null) {
       throw new Error('Layer 2 has no row')
@@ -186,5 +186,87 @@ describe('mask layer without a reference', () => {
     expect(screen.getByText('Layer 1')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '+ Layer' }))
     expect(onAdd).toHaveBeenCalledOnce()
+  })
+})
+
+describe('mask layer keyboard', () => {
+  it('selects the focused row with Enter and Space', () => {
+    const onSelect = vi.fn()
+
+    render(
+      <MaskLayersList
+        areas={[AREA_A, AREA_B]}
+        activeId="area-a"
+        width={100}
+        height={100}
+        onAdd={vi.fn()}
+        onSelect={onSelect}
+        onDelete={vi.fn()}
+        onDropUpload={vi.fn()}
+        onReplaceVersion={vi.fn()}
+      />,
+    )
+
+    const row = screen.getByText('Layer 2').closest<HTMLElement>('[data-mask-layer-row]')
+
+    if (row === null) {
+      throw new Error('Layer 2 has no row')
+    }
+
+    row.focus()
+    fireEvent.keyDown(row, { key: 'Enter' })
+
+    expect(onSelect).toHaveBeenLastCalledWith('area-b')
+
+    fireEvent.keyDown(row, { key: ' ' })
+
+    expect(onSelect).toHaveBeenCalledTimes(2)
+
+    onSelect.mockClear()
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Delete layer 2' }), { key: 'Enter' })
+
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+})
+
+describe('mask layer keyboard', () => {
+  it('selects the focused row with Enter and Space', () => {
+    const onSelect = vi.fn()
+
+    render(
+      <MaskLayersList
+        areas={[AREA_A, AREA_B]}
+        activeId="area-a"
+        width={100}
+        height={100}
+        onAdd={vi.fn()}
+        onSelect={onSelect}
+        onDelete={vi.fn()}
+        onDropUpload={vi.fn()}
+        onReplaceVersion={vi.fn()}
+      />,
+    )
+
+    const row = screen.getByText('Layer 2').closest<HTMLElement>('[data-mask-layer-row]')
+
+    if (row === null) {
+      throw new Error('Layer 2 has no row')
+    }
+
+    row.focus()
+    fireEvent.keyDown(row, { key: 'Enter' })
+
+    expect(onSelect).toHaveBeenLastCalledWith('area-b')
+
+    fireEvent.keyDown(row, { key: ' ' })
+
+    expect(onSelect).toHaveBeenCalledTimes(2)
+
+    onSelect.mockClear()
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Delete layer 2' }), { key: 'Enter' })
+
+    expect(onSelect).not.toHaveBeenCalled()
   })
 })

@@ -96,11 +96,15 @@ async function videoPickerShot(context) {
 }
 
 async function pass12ShotsCase(context) {
-  await context.fixture('savedImage')
-  await context.fixture('savedVideo')
-  await promptShot(context)
-  await selectedShot(context)
-  await videoPickerShot(context)
+  try {
+    await context.fixture('savedImage')
+    await context.fixture('savedVideo')
+    await promptShot(context)
+    await selectedShot(context)
+    await videoPickerShot(context)
+  } finally {
+    await context.driver.send('Emulation.clearDeviceMetricsOverride')
+  }
 }
 
 export const widths = [1440]

@@ -374,7 +374,7 @@ async function clearResetKeys(driver) {
  * Throws when a needed seed record is gone, which means a previous case leaked state.
  */
 async function resetPage(params) {
-  const { driver, server, seed, needsSeed, previousName } = params
+  const { driver, server, seed, needsSeed, previousName, width, height } = params
   const url = resetUrl(server)
   const reset = new URL(url)
   const resetPath = `${reset.pathname}${reset.search}`
@@ -398,6 +398,9 @@ async function resetPage(params) {
     await driver.navigate(url)
     await driver.waitFor(RESET_READY, RESET_WAIT_MS, 'the history feed reset')
   }
+
+  // A shot case may leave a DPR 2 device-metrics override behind.
+  await driver.setViewport(width, height)
 
   if (!needsSeed) {
     return
@@ -584,8 +587,12 @@ async function runShard(params) {
           seed,
           needsSeed,
           previousName,
+          width,
+          height,
         })
       }
+
+      context.reset = reset
 
       const resetStarted = Date.now()
       let resetError
