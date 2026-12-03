@@ -169,10 +169,12 @@ describe('image reference chip preview', () => {
 
     expect(useHistoryViewerStore.getState().selectedId).toBe('record-9')
     expect(useHistoryViewerStore.getState().selectedKind).toBe('image')
+
     expect(useHistoryVersionStore.getState().viewed).toEqual({
       recordId: 'record-9',
       versionId: 'v3',
     })
+
     expect(usePreviewStore.getState().request).toBeNull()
   })
 })

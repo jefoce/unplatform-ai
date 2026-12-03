@@ -107,14 +107,17 @@ describe('captured image catalog', () => {
 
     const list = await fetchImageModelList(true)
     const missingProvider = fixtureProvider(list.models, { state: 'not_found', reason: 'HTTP 404' })
+
     const uncapturedProvider = fixtureProvider(list.models, {
       state: 'unknown',
       reason: 'live models list returned 403',
     })
+
     const statuses = new Map<string, string>()
 
     for (const preset of IMAGE_PRESETS) {
       const binding = primaryBinding(preset)
+
       const presetProvider = UNCAPTURED_UNVERIFIED_MODEL_IDS.has(binding.modelId)
         ? uncapturedProvider
         : missingProvider

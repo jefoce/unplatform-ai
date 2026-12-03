@@ -152,6 +152,7 @@ export async function createSubjectReader(): Promise<SubjectReader | null> {
  */
 export async function loadSubjectMask(params: LoadSubjectParams): Promise<DepthMap> {
   const { source, reader, signal } = params
+
   const result = await removeBackgroundImage({
     source,
     edge: 'soft',

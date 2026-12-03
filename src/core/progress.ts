@@ -34,7 +34,13 @@ interface RunProgressEntry {
 export function progressView(entry: ProgressEntry): ProgressView {
   const { phase, progress } = entry
 
-  if (phase !== 'running' || isNil(progress) || !Number.isFinite(progress) || progress <= 0) {
+  if (
+    !isOneOf(PROGRESS_PHASES, phase) ||
+    phase !== 'running' ||
+    isNil(progress) ||
+    !Number.isFinite(progress) ||
+    progress <= 0
+  ) {
     return { kind: 'spinner' }
   }
 
