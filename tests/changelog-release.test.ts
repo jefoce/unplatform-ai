@@ -56,7 +56,7 @@ describe('0.6.0 release notes', () => {
 
     expect(text).toContain('Undo restores')
     expect(text).toContain('ring and a percent only for real progress')
-    expect(text).toContain('keep their work in memory')
+    expect(text).toContain('Image tool runs write only the final result')
     expect(text).toContain('Unplatform website')
   })
 })

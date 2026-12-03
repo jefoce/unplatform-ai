@@ -71,7 +71,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The installer carries one copy of the ONNX runtime. Model packs stay out of the installer, and each model downloads on first use.
 - Every tool runs through one queue, so restore, blur, smooth motion and clean up take turns.
 - Tool models share one pool that keeps at most 3 loaded and frees a model after 5 idle minutes.
-- Tools keep their work in memory and write only the result, so they wear the disk less.
+- Image tool runs write only the final result, so they wear the disk less.
 - The stage fills edge to edge at every zoom above fit.
 - Adding or removing an area keeps each mask reference on its area.
 - The status palette and the pending glow are rebuilt so each state reads by color alone.
