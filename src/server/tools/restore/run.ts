@@ -10,9 +10,7 @@ import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
-import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { loadTool, updateTool } from '../../repos/tools'
-import { toolRunId } from '../common'
 import { resolveToolSource, type SourceImage } from '../source'
 import { isGrayImage } from './colorize'
 import { type RestoreEngineSet, restoreImage, type RestoreResult } from './engine'
@@ -154,7 +152,6 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     throw new HttpError(400, 'Restore works on images only')
   }
 
-  const recordId = toolRunId(record)
   const inputs = RestoreToolInputSchema.parse(record.inputs)
 
   signal?.throwIfAborted()
@@ -182,11 +179,10 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     return []
   }
 
-  const file = await writeRunTempFile({ recordId, ext: run.result.ext, data: run.result.data })
-
   return [
     {
-      file,
+      data: run.result.data,
+      ext: run.result.ext,
       kind: 'image',
       width: run.result.width,
       height: run.result.height,

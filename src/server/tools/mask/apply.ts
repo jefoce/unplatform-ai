@@ -11,9 +11,7 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
-import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { loadTool } from '../../repos/tools'
-import { toolRunId } from '../common'
 import { resolveToolSource } from '../source'
 import { applyMaskOps, composeRgba, encodeMaskPng, encodePng, readRgb, resizeMask } from './image'
 
@@ -60,7 +58,6 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
     throw new HttpError(400, 'Tool is not a mask apply job')
   }
 
-  const recordId = toolRunId(record)
   const inputs = MaskApplyToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
@@ -99,17 +96,16 @@ export async function runMaskApplyTool(params: RunMaskApplyParams): Promise<Tool
   })
 
   const maskPng = await encodeMaskPng({ mask, width: size.width, height: size.height })
-  const file = await writeRunTempFile({ recordId, ext: 'png', data })
-  const maskFile = await writeRunTempFile({ recordId, ext: 'png', data: maskPng })
 
   return [
     {
-      file,
+      data,
+      ext: 'png',
       kind: 'image',
       width: size.width,
       height: size.height,
       hasAlpha: true,
-      masks: [maskFile],
+      maskData: maskPng,
       label: TOOL_CATALOG.mask.label,
     },
   ]

@@ -18,10 +18,8 @@ import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
-import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
-import { toolRunId } from '../common'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
 import { resolveToolSource, rootVersion, type SourceImage } from '../source'
@@ -173,8 +171,6 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
 
   signal?.throwIfAborted()
 
-  const recordId = toolRunId(record)
-
   const source = await resolveToolSource({
     record,
     fromVersionId: record.fromVersionId ?? null,
@@ -188,11 +184,10 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
     signal,
   })
 
-  const file = await writeRunTempFile({ recordId, ext: result.ext, data: result.data })
-
   return [
     {
-      file,
+      data: result.data,
+      ext: result.ext,
       kind: 'image',
       width: result.width,
       height: result.height,

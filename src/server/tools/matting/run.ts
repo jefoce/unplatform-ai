@@ -13,11 +13,10 @@ import { RemoveBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
-import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
-import { failModelMissing, toolRunId } from '../common'
+import { failModelMissing } from '../common'
 import { resolveToolSource } from '../source'
 import { removeBackgroundImage } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
@@ -67,7 +66,6 @@ export async function runRemoveBackgroundTool(
     throw new HttpError(400, 'Tool is not a background remover')
   }
 
-  const recordId = toolRunId(record)
   const inputs = RemoveBackgroundToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
@@ -94,17 +92,15 @@ export async function runRemoveBackgroundTool(
 
     signal?.throwIfAborted()
 
-    const file = await writeRunTempFile({ recordId, ext: 'png', data: result.data })
-    const mask = await writeRunTempFile({ recordId, ext: 'png', data: result.mask })
-
     return [
       {
-        file,
+        data: result.data,
+        ext: 'png',
         kind: 'image',
         width: result.width,
         height: result.height,
         hasAlpha: true,
-        masks: [mask],
+        maskData: result.mask,
         label: TOOL_CATALOG.remove_background.label,
         epUsed: result.epUsed,
       },

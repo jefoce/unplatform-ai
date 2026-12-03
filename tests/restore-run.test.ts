@@ -18,7 +18,7 @@ process.env.RESTORE_MOCK = '1'
 const edits = await import('../src/server/repos/edit-stacks')
 const images = await import('../src/server/repos/images')
 const tools = await import('../src/server/repos/tools')
-const outputs = await import('../src/server/jobs/tool-run-outputs')
+const outputs = await import('../src/server/jobs/tool-run-store')
 const run = await import('../src/server/tools/restore/run')
 
 afterAll(async () => {
