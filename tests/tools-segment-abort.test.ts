@@ -6,7 +6,6 @@ import { isNil } from 'lodash-es'
 import sharp from 'sharp'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
 import type { ToolSource } from '@/core/schemas/tool-record'
 import type { EngineWorker } from '@/server/tools/onnx/engine-process'
 import type * as Sam2Module from '@/server/tools/segment/sam2'
@@ -89,9 +88,8 @@ describe('sam2 abort', () => {
     })
 
     const controller = new AbortController()
-    const data = new Float32Array(SEGMENT_MODEL_SIDE_PX * SEGMENT_MODEL_SIDE_PX * 3)
 
-    const run = client.encode(data, controller.signal)
+    const run = client.encode(path.join(root, 'source.png'), controller.signal)
     const rejected = expect(run).rejects.toThrow('The segment run was cancelled')
 
     await fake.posted

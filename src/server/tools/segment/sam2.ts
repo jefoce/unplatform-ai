@@ -3,11 +3,12 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { SEGMENT_MODEL_SIDE_PX } from '@/core/constants'
+import { MAX_IMAGE_PIXELS } from '@/core/constants'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
+import { type Sam2Embeddings, type Sam2Encoded, segmentEmbeddings } from './embeddings'
 
 const EmbeddingReplySchema = z.object({
   dims: z.array(z.number().int().positive()).length(4),
@@ -18,13 +19,16 @@ const EncodedReplySchema = z.object({
   type: z.literal('encoded'),
   id: z.number().int(),
   maps: z.array(EmbeddingReplySchema).length(3),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
 })
 
 const MaskReplySchema = z.object({
   type: z.literal('mask'),
   id: z.number().int(),
   score: z.number(),
-  dims: z.array(z.number().int().positive()).length(4),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
   data: z.instanceof(ArrayBuffer),
 })
 
@@ -41,26 +45,19 @@ export interface Sam2Box {
   y2: number
 }
 
-export interface Sam2Embedding {
-  dims: number[]
-  data: Float32Array
-}
-
-export interface Sam2Embeddings {
-  maps: Sam2Embedding[]
-}
-
 export interface Sam2Mask {
+  png: Uint8Array
   width: number
   height: number
   score: number
-  logits: Float32Array
 }
 
 export interface Sam2DecodeParams {
   embeddings: Sam2Embeddings
   points: Sam2Point[]
   box?: Sam2Box
+  width: number
+  height: number
 }
 
 export interface Sam2ClientParams {
@@ -70,7 +67,7 @@ export interface Sam2ClientParams {
 }
 
 export interface Sam2Client {
-  encode(data: Float32Array, signal?: AbortSignal): Promise<Sam2Embeddings>
+  encode(sourcePath: string, signal?: AbortSignal): Promise<Sam2Encoded>
   decode(params: Sam2DecodeParams, signal?: AbortSignal): Promise<Sam2Mask>
 }
 
@@ -109,15 +106,13 @@ function decodeBox(box: Sam2Box | undefined): Float32Array {
 }
 
 function parseMask(reply: z.infer<typeof MaskReplySchema>): Sam2Mask {
-  const width = reply.dims[3] ?? 0
-  const height = reply.dims[2] ?? 0
-  const logits = new Float32Array(reply.data)
+  const png = new Uint8Array(reply.data)
 
-  if (logits.length !== width * height) {
-    throw new Error('Segmentation worker returned a mask that does not match its size')
+  if (png.byteLength === 0) {
+    throw new Error('Segmentation worker returned an empty mask')
   }
 
-  return { width, height, score: reply.score, logits }
+  return { png, width: reply.width, height: reply.height, score: reply.score }
 }
 
 function defaultWorker(): EngineWorker {
@@ -133,23 +128,15 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
     modelPath: encoderPath,
   })
 
-  async function encode(tensor: Float32Array, signal?: AbortSignal): Promise<Sam2Embeddings> {
-    const expected = SEGMENT_MODEL_SIDE_PX * SEGMENT_MODEL_SIDE_PX * 3
-
-    if (tensor.length !== expected) {
-      throw new Error('Segmentation encoder needs a 1024 px three channel tensor')
-    }
-
-    const data = exactBuffer(tensor)
-
+  async function encode(sourcePath: string, signal?: AbortSignal): Promise<Sam2Encoded> {
     const reply = await client.request({
       message: {
         type: 'encode',
         encoderPath,
         decoderPath,
-        data,
+        sourcePath,
+        maxImagePixels: MAX_IMAGE_PIXELS,
       },
-      transfer: [data],
       signal,
     })
 
@@ -159,11 +146,13 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
       throw new Error('Segmentation worker returned the wrong reply for encode')
     }
 
-    return {
+    const embeddings = {
       maps: parsed.data.maps.map((map) => {
         return { dims: map.dims, data: new Float32Array(map.data) }
       }),
     }
+
+    return { embeddings, width: parsed.data.width, height: parsed.data.height }
   }
 
   async function decode(input: Sam2DecodeParams, signal?: AbortSignal): Promise<Sam2Mask> {
@@ -187,6 +176,8 @@ export function createSam2Client(params: Sam2ClientParams): Sam2Client {
         labels: labelBuffer,
         box: boxBuffer,
         maps,
+        width: input.width,
+        height: input.height,
       },
       transfer: [
         pointBuffer,
@@ -216,6 +207,9 @@ export function getSam2Client(paths: Sam2ClientParams): Sam2Client {
     tool: 'segment',
     modelPath: paths.encoderPath,
     spawn: paths.spawn ?? defaultWorker,
+    onUnload: () => {
+      segmentEmbeddings.clear()
+    },
     createClient: (workerSpawn) => {
       return createSam2Client({
         encoderPath: paths.encoderPath,
@@ -226,9 +220,9 @@ export function getSam2Client(paths: Sam2ClientParams): Sam2Client {
   })
 
   return {
-    encode: (data, signal) => {
+    encode: (sourcePath, signal) => {
       return withModel(modelId, (client: Sam2Client) => {
-        return client.encode(data, signal)
+        return client.encode(sourcePath, signal)
       })
     },
     decode: (params, signal) => {

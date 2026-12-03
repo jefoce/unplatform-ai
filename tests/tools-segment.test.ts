@@ -20,7 +20,7 @@ import { adaptWorker } from './stubs/engine-worker'
 const ROOT = path.join(os.tmpdir(), `segment-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const PREVIOUS_MOCK = process.env.SEGMENT_MOCK
-const MODEL_SIDE = 1024
+const SOURCE_PATH = '/tmp/segment-source.png'
 
 process.env.STORAGE_ROOT = ROOT
 process.env.SEGMENT_MOCK = '1'
@@ -118,16 +118,18 @@ const { parentPort } = require('node:worker_threads')
 parentPort.on('message', (message) => {
   try {
     if (message.type === 'encode') {
-      if (message.data.byteLength !== ${MODEL_SIDE * MODEL_SIDE * 3 * 4}) {
-        throw new Error('encoder tensor size')
-      }
+      if (typeof message.sourcePath !== 'string') throw new Error('encoder source')
+      if (!(message.maxImagePixels > 0)) throw new Error('pixel limit')
 
       const maps = [0, 1, 2].map((index) => {
         const data = Float32Array.from([index, index, index, index])
         return { dims: [1, 1, 2, 2], data: data.buffer }
       })
 
-      parentPort.postMessage({ type: 'encoded', id: message.id, maps }, maps.map((map) => map.data))
+      parentPort.postMessage(
+        { type: 'encoded', id: message.id, maps, width: 64, height: 48 },
+        maps.map((map) => map.data),
+      )
       return
     }
 
@@ -140,11 +142,12 @@ parentPort.on('message', (message) => {
       if (points.length !== message.pointCount * 2) throw new Error('point count')
       if (labels.length !== message.pointCount) throw new Error('label count')
       if (box.length !== 0 && box.length !== 4) throw new Error('box size')
+      if (message.width !== 64 || message.height !== 48) throw new Error('source size')
 
-      const data = Float32Array.from([-1, 1, 1, -1])
+      const data = Uint8Array.from([137, 80, 78, 71])
 
       parentPort.postMessage(
-        { type: 'mask', id: message.id, score: 0.75, dims: [1, 1, 2, 2], data: data.buffer },
+        { type: 'mask', id: message.id, score: 0.75, width: 64, height: 48, data: data.buffer },
         [data.buffer],
       )
       return
@@ -242,33 +245,41 @@ describe('sam2 client protocol', () => {
     })
 
     try {
-      const embeddings = await client.encode(new Float32Array(MODEL_SIDE * MODEL_SIDE * 3))
+      const encoded = await client.encode(SOURCE_PATH)
 
-      expect(embeddings.maps).toHaveLength(3)
-      expect(embeddings.maps[2]?.data[0]).toBe(2)
+      expect(encoded.embeddings.maps).toHaveLength(3)
+      expect(encoded.embeddings.maps[2]?.data[0]).toBe(2)
+      expect(encoded.width).toBe(64)
+      expect(encoded.height).toBe(48)
 
       const mask = await client.decode({
-        embeddings,
+        embeddings: encoded.embeddings,
         points: [{ x: 10, y: 20, label: 1 }],
+        width: encoded.width,
+        height: encoded.height,
       })
 
-      expect(mask.width).toBe(2)
-      expect(mask.height).toBe(2)
+      expect(mask.width).toBe(64)
+      expect(mask.height).toBe(48)
       expect(mask.score).toBe(0.75)
-      expect([...mask.logits]).toEqual([-1, 1, 1, -1])
+      expect([...mask.png]).toEqual([137, 80, 78, 71])
 
       const boxed = await client.decode({
-        embeddings,
+        embeddings: encoded.embeddings,
         points: [{ x: 10, y: 20, label: 0 }],
         box: { x1: 1, y1: 2, x2: 30, y2: 40 },
+        width: encoded.width,
+        height: encoded.height,
       })
 
       expect(boxed.score).toBe(0.75)
 
       const boxOnly = await client.decode({
-        embeddings,
+        embeddings: encoded.embeddings,
         points: [],
         box: { x1: 1, y1: 2, x2: 30, y2: 40 },
+        width: encoded.width,
+        height: encoded.height,
       })
 
       expect(boxOnly.score).toBe(0.75)

@@ -1,8 +1,15 @@
 // @ts-check
 import * as ort from 'onnxruntime-node'
 
+import { decodeRgb, encodePng, resizeRaw } from '../onnx/image-decode.mjs'
+
 const MODEL_SIDE = 1024
 const EMBEDDING_INPUTS = 3
+
+// SAM 2 resizes to a square with bilinear interpolation and no padding.
+// See facebookresearch/sam2 sam2/utils/transforms.py SAM2Transforms.
+const CHANNEL_MEAN = /** @type {[number, number, number]} */ ([0.485, 0.456, 0.406])
+const CHANNEL_STD = /** @type {[number, number, number]} */ ([0.229, 0.224, 0.225])
 
 /**
  * @typedef {object} EmbeddedMap
@@ -16,7 +23,8 @@ const EMBEDDING_INPUTS = 3
  * @property {number} id
  * @property {string} encoderPath
  * @property {string} decoderPath
- * @property {ArrayBuffer} data
+ * @property {string} sourcePath
+ * @property {number} maxImagePixels
  * @property {number} [idleMs]
  */
 
@@ -31,6 +39,8 @@ const EMBEDDING_INPUTS = 3
  * @property {ArrayBuffer} labels
  * @property {ArrayBuffer} box
  * @property {EmbeddedMap[]} maps
+ * @property {number} width
+ * @property {number} height
  * @property {number} [idleMs]
  */
 
@@ -55,7 +65,7 @@ function embeddingNames(session) {
 /**
  * @param {EncodeRequest} message
  * @param {import('../onnx/worker-core.mjs').ModelSession} modelState
- * @returns {Promise<EmbeddedMap[]>}
+ * @returns {Promise<{ maps: EmbeddedMap[], width: number, height: number }>}
  */
 async function inferEncode(message, modelState) {
   const inputName = modelState.session.inputNames[0]
@@ -64,11 +74,32 @@ async function inferEncode(message, modelState) {
     throw new Error('The segmentation encoder has no input')
   }
 
-  const data = new Float32Array(message.data)
-  const expected = MODEL_SIDE * MODEL_SIDE * 3
+  const decoded = await decodeRgb(message.sourcePath, message.maxImagePixels)
+  // Bilinear fill matches torchvision F.interpolate in SAM2Transforms.
+  const resized = await resizeRaw(
+    decoded.data,
+    decoded.width,
+    decoded.height,
+    3,
+    MODEL_SIDE,
+    MODEL_SIDE,
+    'linear',
+    true,
+  )
+  const plane = MODEL_SIDE * MODEL_SIDE
+  const data = new Float32Array(plane * 3)
 
-  if (data.length !== expected) {
-    throw new Error(`The segmentation encoder needs ${expected} floats`)
+  for (let y = 0; y < MODEL_SIDE; y += 1) {
+    for (let x = 0; x < MODEL_SIDE; x += 1) {
+      const source = (y * MODEL_SIDE + x) * 3
+      const target = y * MODEL_SIDE + x
+
+      data[target] = ((resized.data[source] ?? 0) / 255 - CHANNEL_MEAN[0]) / CHANNEL_STD[0]
+      data[plane + target] =
+        ((resized.data[source + 1] ?? 0) / 255 - CHANNEL_MEAN[1]) / CHANNEL_STD[1]
+      data[plane * 2 + target] =
+        ((resized.data[source + 2] ?? 0) / 255 - CHANNEL_MEAN[2]) / CHANNEL_STD[2]
+    }
   }
 
   const outputs = await modelState.session.run({
@@ -80,7 +111,7 @@ async function inferEncode(message, modelState) {
     throw new Error('The segmentation encoder did not return three embeddings')
   }
 
-  return names.map((name) => {
+  const maps = names.map((name) => {
     const tensor = outputs[name]
 
     if (tensor === undefined) {
@@ -91,6 +122,8 @@ async function inferEncode(message, modelState) {
 
     return { dims: Array.from(tensor.dims), data: copy.buffer }
   })
+
+  return { maps, width: decoded.width, height: decoded.height }
 }
 
 /**
@@ -112,13 +145,20 @@ async function runEncode(core, message) {
       return inferEncode(message, encoder)
     },
   })
-  const maps = /** @type {EmbeddedMap[]} */ (value)
+  const encoded = /** @type {{ maps: EmbeddedMap[], width: number, height: number }} */ (value)
 
   core.armIdle(message.idleMs)
 
   return {
-    result: { type: 'encoded', id: message.id, maps, epUsed },
-    transfer: maps.map((map) => {
+    result: {
+      type: 'encoded',
+      id: message.id,
+      maps: encoded.maps,
+      width: encoded.width,
+      height: encoded.height,
+      epUsed,
+    },
+    transfer: encoded.maps.map((map) => {
       return map.data
     }),
   }
@@ -186,7 +226,7 @@ function promptFeed(message, decoder, embeddings) {
 
 /**
  * @param {import('onnxruntime-node').InferenceSession.ReturnType} outputs
- * @returns {{ score: number, dims: number[], data: ArrayBuffer }}
+ * @returns {{ score: number, width: number, height: number, data: ArrayBuffer }}
  */
 function bestMask(outputs) {
   const masks = /** @type {import('onnxruntime-node').Tensor | undefined} */ (outputs.pred_masks)
@@ -224,9 +264,59 @@ function bestMask(outputs) {
 
   return {
     score: Number(scoreData[best] ?? 0),
-    dims: [1, 1, height, width],
+    width,
+    height,
     data: Float32Array.from(slice).buffer,
   }
+}
+
+/**
+ * @param {number} value
+ * @param {number} max
+ * @returns {number}
+ */
+function clampInt(value, max) {
+  return Math.max(0, Math.min(max, value))
+}
+
+/**
+ * Samples the full mask back to the source frame.
+ * @param {{ logits: Float32Array, cropWidth: number, cropHeight: number, width: number, height: number }} params
+ * @returns {Uint8ClampedArray}
+ */
+function thresholdMask(params) {
+  const { logits, cropWidth, cropHeight, width, height } = params
+  const bytes = new Uint8ClampedArray(width * height)
+  const stride = Math.ceil(cropWidth)
+  const scaleX = cropWidth / width
+  const scaleY = cropHeight / height
+
+  for (let y = 0; y < height; y += 1) {
+    const sampleY = (y + 0.5) * scaleY - 0.5
+    const y0 = clampInt(Math.floor(sampleY), Math.ceil(cropHeight) - 1)
+    const y1 = clampInt(y0 + 1, Math.ceil(cropHeight) - 1)
+    const dy = Math.max(0, Math.min(1, sampleY - y0))
+
+    for (let x = 0; x < width; x += 1) {
+      const sampleX = (x + 0.5) * scaleX - 0.5
+      const x0 = clampInt(Math.floor(sampleX), stride - 1)
+      const x1 = clampInt(x0 + 1, stride - 1)
+      const dx = Math.max(0, Math.min(1, sampleX - x0))
+
+      const top = (logits[y0 * stride + x0] ?? 0) * (1 - dx) + (logits[y0 * stride + x1] ?? 0) * dx
+
+      const bottom =
+        (logits[y1 * stride + x0] ?? 0) * (1 - dx) + (logits[y1 * stride + x1] ?? 0) * dx
+
+      const value = top * (1 - dy) + bottom * dy
+
+      if (value > 0) {
+        bytes[y * width + x] = 255
+      }
+    }
+  }
+
+  return bytes
 }
 
 /**
@@ -244,14 +334,31 @@ async function runDecode(core, message) {
   const feed = promptFeed(message, decoder.session, message.maps)
   const outputs = await decoder.session.run(feed)
   const mask = bestMask(outputs)
+  const bytes = thresholdMask({
+    logits: new Float32Array(mask.data),
+    cropWidth: mask.width,
+    cropHeight: mask.height,
+    width: message.width,
+    height: message.height,
+  })
+  const png = await encodePng(bytes, message.width, message.height, 1)
+  const data = new Uint8Array(png).buffer
 
   core.armIdle(message.idleMs)
 
   const epUsed = decoder.epUsed ?? encoder.epUsed
 
   return {
-    result: { type: 'mask', id: message.id, ...mask, epUsed },
-    transfer: [mask.data],
+    result: {
+      type: 'mask',
+      id: message.id,
+      score: mask.score,
+      width: message.width,
+      height: message.height,
+      data,
+      epUsed,
+    },
+    transfer: [data],
   }
 }
 

@@ -1,25 +1,75 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-
-import { SEGMENT_EMBEDDING_CACHE_SIZE } from '@/core/constants'
+import { isNil, sumBy } from 'lodash-es'
 
 import { globalState } from '../../global-state'
-import type { Sam2Embeddings } from './sam2'
+
+const MB = 1024 * 1024
+
+interface Sam2Embedding {
+  dims: number[]
+  data: Float32Array
+}
+
+export interface Sam2Embeddings {
+  maps: Sam2Embedding[]
+}
+
+export interface Sam2Encoded {
+  embeddings: Sam2Embeddings
+  width: number
+  height: number
+}
+
+/**
+ * Image embeddings kept for repeated clicks on the same file.
+ */
+export const SEGMENT_EMBEDDING_CACHE_BYTES = 128 * MB
 
 export interface EmbeddingCache {
-  get(key: string): Sam2Embeddings | undefined
-  set(key: string, embeddings: Sam2Embeddings): void
+  get(key: string): Sam2Encoded | undefined
+  set(key: string, value: Sam2Encoded): void
   has(key: string): boolean
   size(): number
+  bytes(): number
   keys(): string[]
+  clear(): void
+}
+
+interface CacheEntry {
+  value: Sam2Encoded
+  bytes: number
+}
+
+function embeddedBytes(value: Sam2Encoded): number {
+  return sumBy(value.embeddings.maps, (map) => {
+    return map.data.byteLength
+  })
 }
 
 /**
  * Keeps the newest image embeddings and evicts the least recently used one.
  */
-export function createEmbeddingCache(limit = SEGMENT_EMBEDDING_CACHE_SIZE): EmbeddingCache {
-  const entries = new Map<string, Sam2Embeddings>()
+export function createEmbeddingCache(maxBytes = SEGMENT_EMBEDDING_CACHE_BYTES): EmbeddingCache {
+  const entries = new Map<string, CacheEntry>()
+  let totalBytes = 0
+
+  function dropOldest(): void {
+    const oldest = entries.keys().next().value
+
+    if (isNil(oldest)) {
+      return
+    }
+
+    const entry = entries.get(oldest)
+
+    if (isNil(entry)) {
+      return
+    }
+
+    entries.delete(oldest)
+    totalBytes -= entry.bytes
+  }
 
   return {
     get(key) {
@@ -32,21 +82,23 @@ export function createEmbeddingCache(limit = SEGMENT_EMBEDDING_CACHE_SIZE): Embe
       entries.delete(key)
       entries.set(key, found)
 
-      return found
+      return found.value
     },
 
-    set(key, embeddings) {
-      entries.delete(key)
-      entries.set(key, embeddings)
+    set(key, value) {
+      const bytes = embeddedBytes(value)
+      const previous = entries.get(key)
 
-      while (entries.size > limit) {
-        const oldest = entries.keys().next().value
+      if (!isNil(previous)) {
+        entries.delete(key)
+        totalBytes -= previous.bytes
+      }
 
-        if (isNil(oldest)) {
-          break
-        }
+      entries.set(key, { value, bytes })
+      totalBytes += bytes
 
-        entries.delete(oldest)
+      while (totalBytes > maxBytes && entries.size > 0) {
+        dropOldest()
       }
     },
 
@@ -58,8 +110,17 @@ export function createEmbeddingCache(limit = SEGMENT_EMBEDDING_CACHE_SIZE): Embe
       return entries.size
     },
 
+    bytes() {
+      return totalBytes
+    },
+
     keys() {
       return [...entries.keys()]
+    },
+
+    clear() {
+      entries.clear()
+      totalBytes = 0
     },
   }
 }

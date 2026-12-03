@@ -46,6 +46,7 @@ interface ModelPoolSpec<TClient = InferClient> {
   modelPath: string
   spawn: () => EngineWorker
   createClient: (spawn: () => EngineWorker) => TClient
+  onUnload?: () => void
 }
 
 export interface ModelPool {
@@ -74,6 +75,7 @@ interface LoadedModel {
   holders: number
   exited: boolean
   idleTimer: NodeJS.Timeout | null
+  onUnload: (() => void) | undefined
 }
 
 interface LoadParams {
@@ -104,10 +106,12 @@ async function loadModel(params: LoadParams, options: ModelPoolOptions): Promise
     holders: 0,
     exited: false,
     idleTimer: null,
+    onUnload: spec.onUnload,
   }
 
   worker.onExit(() => {
     entry.exited = true
+    entry.onUnload?.()
 
     if (loaded.get(modelId) === entry) {
       clearIdle(entry)

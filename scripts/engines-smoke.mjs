@@ -575,29 +575,6 @@ async function runMattingModel(model) {
   })
 }
 
-async function segmentTensor(file) {
-  const decoded = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-  const side = 1024
-  const resized = await sharp(decoded.data, {
-    raw: { width: decoded.info.width, height: decoded.info.height, channels: 3 },
-  })
-    .resize(side, side, { fit: 'fill', kernel: 'linear' })
-    .raw()
-    .toBuffer()
-  const plane = side * side
-  const data = new Float32Array(plane * 3)
-  const mean = [0.485, 0.456, 0.406]
-  const std = [0.229, 0.224, 0.225]
-
-  for (let index = 0; index < plane; index += 1) {
-    data[index] = ((resized[index * 3] ?? 0) / 255 - mean[0]) / std[0]
-    data[plane + index] = ((resized[index * 3 + 1] ?? 0) / 255 - mean[1]) / std[1]
-    data[plane * 2 + index] = ((resized[index * 3 + 2] ?? 0) / 255 - mean[2]) / std[2]
-  }
-
-  return data
-}
-
 async function maskBytes(file, width, height) {
   const decoded = await sharp(file).greyscale().raw().toBuffer({ resolveWithObject: true })
   const bytes = new Uint8Array(width * height)
@@ -650,42 +627,29 @@ async function runSegmentModel(model) {
     suffix: '.onnx',
   })
   const client = segment.getSam2Client({ encoderPath, decoderPath })
-  const decoded = await sharp(SEGMENT_IMAGE).metadata()
-  const width = decoded.width ?? 0
-  const height = decoded.height ?? 0
-  let reference = await maskBytes(SEGMENT_MASK, width, height)
 
   const result = await measure(async () => {
     flushSharpCache()
-    let tensor = await segmentTensor(SEGMENT_IMAGE)
-    let embeddings = await client.encode(tensor)
+    let encoded = await client.encode(SEGMENT_IMAGE)
+    const width = encoded.width
+    const height = encoded.height
+    let reference = await maskBytes(SEGMENT_MASK, width, height)
     const point = { x: 560 * (1024 / width), y: 384 * (1024 / height), label: 1 }
-    let mask = await client.decode({ embeddings, points: [point] })
-    const bytes = new Uint8Array(width * height)
-    const stride = Math.ceil(mask.width)
-    const scaleX = mask.width / width
-    const scaleY = mask.height / height
-
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const sourceY = Math.min(Math.ceil(mask.height) - 1, Math.floor((y + 0.5) * scaleY))
-        const sourceX = Math.min(stride - 1, Math.floor((x + 0.5) * scaleX))
-        const value = mask.logits[sourceY * stride + sourceX] ?? 0
-
-        bytes[y * width + x] = value > 0 ? 255 : 0
-      }
-    }
-
-    const file = await writeOutput(
-      `${model.id}-segment.png`,
-      await pngOfRaw(bytes, width, height, 1),
-    )
-    const score = iou(bytes, reference)
+    let mask = await client.decode({
+      embeddings: encoded.embeddings,
+      points: [point],
+      width,
+      height,
+    })
+    const png = Buffer.from(mask.png)
+    const decoded = await sharp(png).greyscale().raw().toBuffer()
+    const file = await writeOutput(`${model.id}-segment.png`, png)
+    const score = iou(decoded, reference)
 
     // The smoke retained its own fixtures across the drain check. Release them
     // before the next row so the RSS figure describes the app, not the harness.
-    tensor = undefined
-    embeddings = undefined
+    encoded = undefined
+    reference = undefined
     mask = undefined
 
     flushSharpCache()
@@ -694,15 +658,13 @@ async function runSegmentModel(model) {
     return {
       file,
       output: `${width}x${height}`,
-      bytes: bytes.length,
+      bytes: decoded.length,
       check:
         score >= 0.8
           ? { pass: true, detail: `IoU ${score.toFixed(3)}` }
           : { pass: false, detail: `IoU ${score.toFixed(3)} is below 0.8` },
     }
   })
-
-  reference = undefined
 
   flushSharpCache()
   await settle()
@@ -1434,12 +1396,10 @@ async function segmentCancelCase() {
   const prepare = async () => {
     const client = segment.getSam2Client({ encoderPath, decoderPath })
 
-    await client.encode(await segmentTensor(SEGMENT_IMAGE))
-
-    const tensor = await segmentTensor(SEGMENT_IMAGE)
+    await client.encode(SEGMENT_IMAGE)
 
     return (signal) => {
-      return client.encode(tensor, signal)
+      return client.encode(SEGMENT_IMAGE, signal)
     }
   }
 
@@ -1450,7 +1410,7 @@ async function segmentCancelCase() {
     warm: async () => {
       const client = segment.getSam2Client({ encoderPath, decoderPath })
 
-      await client.encode(await segmentTensor(SEGMENT_IMAGE))
+      await client.encode(SEGMENT_IMAGE)
     },
   }
 }
