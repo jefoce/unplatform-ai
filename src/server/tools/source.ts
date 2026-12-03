@@ -66,7 +66,6 @@ function findSavedOutput(params: SavedOutputParams): ImageSavedOutput {
   return found
 }
 
-
 function resolveVersion(
   outputId: string | undefined,
   versions: EditVersion[],

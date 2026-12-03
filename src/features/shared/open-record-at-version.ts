@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { openRecordAtVersion,type OpenRecordAtVersionParams } from '@/lib/open-record-at-version'
+import { openRecordAtVersion, type OpenRecordAtVersionParams } from '@/lib/open-record-at-version'
 
 import { useHistoryVersionStore } from './history-version-store'
 import { useHistoryViewerStore } from './history-viewer-store'
