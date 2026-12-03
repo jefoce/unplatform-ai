@@ -1,4 +1,5 @@
 import { clickLabelPrefix, gotoTab, openApp, setPrompt, setView, tileClick } from '../lib/dom.mjs'
+import { appliedGlassLevel, glassLevelsForOs, readIsLinux } from '../lib/glass-platform.mjs'
 import { innerRadius } from '../lib/radius.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -78,7 +79,7 @@ async function waitGlassLevel(driver, level) {
   )
 }
 
-async function setStoredGlass(driver, level) {
+async function setStoredGlass(driver, level, isLinux) {
   await driver.evaluate(
     `localStorage.setItem(${JSON.stringify(GLASS_STORE)}, JSON.stringify({ state: { level: ${JSON.stringify(level)} }, version: 0 }))`,
   )
@@ -88,7 +89,7 @@ async function setStoredGlass(driver, level) {
     30_000,
     'the app after setting glass',
   )
-  await waitGlassLevel(driver, level)
+  await waitGlassLevel(driver, appliedGlassLevel(level, isLinux))
 }
 
 async function readProbe(driver, selector) {
@@ -148,8 +149,8 @@ function assertFill(name, fill, panel) {
   )
 }
 
-async function samplePalette(driver, level) {
-  await setStoredGlass(driver, level)
+async function samplePalette(driver, level, isLinux) {
+  await setStoredGlass(driver, level, isLinux)
 
   await openReferencesTab(driver)
   const aside = await readProbe(driver, 'main[data-landmark="studio-main"]:not([hidden]) aside')
@@ -190,8 +191,15 @@ async function paletteCase(context) {
 
   await openApp(context)
 
-  for (const level of ['full', 'light', 'off']) {
-    await samplePalette(driver, level)
+  const isLinux = await readIsLinux(driver)
+
+  if (isLinux) {
+    // Linux drops Full, so the palette checks the Light and Off solids only.
+    console.log('# palette checks Light and Off solids on Linux')
+  }
+
+  for (const level of glassLevelsForOs(isLinux)) {
+    await samplePalette(driver, level, isLinux)
   }
 }
 
@@ -219,7 +227,10 @@ async function radiusCase(context) {
 
   await context.fixture('savedImage')
   await openApp(context)
-  await setStoredGlass(driver, 'full')
+
+  const isLinux = await readIsLinux(driver)
+
+  await setStoredGlass(driver, 'full', isLinux)
 
   await openFramesTab(driver)
   const aside = await readProbe(driver, 'main[data-landmark="studio-main"]:not([hidden]) aside')
