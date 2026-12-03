@@ -9,6 +9,7 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { loadTool } from '../../repos/tools'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource } from '../source'
 import { runBlurBackground } from './run'
 
@@ -41,6 +42,7 @@ export async function runBlurBackgroundTool(
   const source = await resolveToolSource({
     record,
     fromVersionId: record.fromVersionId ?? null,
+    probe: probeSourceMeta,
     kind: 'image',
     action: TOOL_CATALOG.blur_background.verb,
   })

@@ -12,10 +12,11 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
 import { failModelMissing } from '../common'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource } from '../source'
-import { executorTileSize, type TileExecutor, upscaleImage } from './engine'
-import { isUpscaleMockMode, mockExecutor } from './mock'
-import { createRealEsrExecutor, ModelMissingError } from './realesr'
+import { executorTileSize, type TileExecutor, upscaleImageJob } from './engine'
+import { isUpscaleMockMode } from './mock'
+import { createMockEsrExecutor, createRealEsrExecutor, ModelMissingError } from './realesr'
 
 export interface RunUpscaleParams {
   id: string
@@ -24,7 +25,7 @@ export interface RunUpscaleParams {
 
 async function createExecutor(modelId: string | undefined): Promise<TileExecutor> {
   if (isUpscaleMockMode()) {
-    return mockExecutor
+    return createMockEsrExecutor()
   }
 
   const requestedId = modelId ?? DEFAULT_MODEL_ID_BY_ROLE.upscale
@@ -67,6 +68,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
+      probe: probeSourceMeta,
       kind: 'image',
       action: TOOL_CATALOG.upscale.verb,
     })
@@ -74,7 +76,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     const executor = await createExecutor(inputs.data.modelId)
     const tileSize = await executorTileSize(executor)
 
-    const result = await upscaleImage({
+    const result = await upscaleImageJob({
       source: source.file,
       scale: inputs.data.scale,
       executor,

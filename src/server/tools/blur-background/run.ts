@@ -9,7 +9,6 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { runLocalToolPreview } from '../../jobs/tool-local-task'
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { resolveToolSource, type SourceImage } from '../source'
@@ -22,19 +21,11 @@ import {
   orientDepth,
   type RgbaImage,
 } from './engine'
+import { runBlurToolJob } from './job'
 import { isBlurMockMode, mockDepthExecutor } from './mock'
-import { createDepthExecutor, type DepthExecutor } from './session'
+import { readSource, resized, type RgbaSource } from './read'
+import { type BlurDepthConfig, createDepthExecutor, type DepthExecutor } from './session'
 import { createSubjectReader, loadSubjectMask } from './subject'
-
-interface RgbaSource extends RgbaImage {
-  format: string | undefined
-  hasAlpha: boolean
-}
-
-interface ResizeParams {
-  image: RgbaImage
-  maxSide: number
-}
 
 interface ReadDepthParams {
   image: RgbaImage
@@ -47,6 +38,7 @@ interface DepthSetup {
   executor: DepthExecutor
   modelId: string
   depthMode: DepthMode
+  config: BlurDepthConfig | null
 }
 
 interface RunBlurParams {
@@ -78,48 +70,6 @@ const previewCache = createTtlCache<BlurPreviewSource>({
   failTtlMs: 30_000,
 })
 
-async function readSource(file: string): Promise<RgbaSource> {
-  const metadata = await sharpQueue.run(() => {
-    return sharp(file, SHARP_INPUT_OPTIONS).metadata()
-  })
-
-  const { data, info } = await sharpQueue.run(() => {
-    return sharp(file, SHARP_INPUT_OPTIONS)
-      .rotate()
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-  })
-
-  return {
-    data: Buffer.from(data),
-    width: info.width,
-    height: info.height,
-    format: metadata.format,
-    hasAlpha: metadata.hasAlpha ?? false,
-  }
-}
-
-function resized(params: ResizeParams): Promise<RgbaImage> {
-  const { image, maxSide } = params
-  const longSide = Math.max(image.width, image.height)
-
-  if (longSide <= maxSide) {
-    return Promise.resolve(image)
-  }
-
-  return sharpQueue.run(async () => {
-    const { data, info } = await sharp(image.data, {
-      raw: { width: image.width, height: image.height, channels: 4 },
-    })
-      .resize({ width: maxSide, height: maxSide, fit: 'inside', kernel: 'lanczos3' })
-      .raw()
-      .toBuffer({ resolveWithObject: true })
-
-    return { data: Buffer.from(data), width: info.width, height: info.height }
-  })
-}
-
 async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
   const { image, executor, depthMode, signal } = params
   const small = await resized({ image, maxSide: BLUR_PREVIEW_MAX_SIDE_PX })
@@ -138,30 +88,48 @@ async function createDepth(): Promise<DepthSetup> {
       executor: mockDepthExecutor,
       modelId: 'mock',
       depthMode: 'inverse',
+      config: null,
     }
   }
 
   const depth = await resolveDepth()
 
+  const config: BlurDepthConfig = {
+    modelPath: depth.modelPath,
+    size: depth.preprocessor.size,
+    multipleOf: depth.preprocessor.multipleOf,
+    resample: depth.preprocessor.resample,
+    mean: depth.preprocessor.mean,
+    std: depth.preprocessor.std,
+  }
+
   return {
-    executor: createDepthExecutor({
-      modelPath: depth.modelPath,
-      size: depth.preprocessor.size,
-      multipleOf: depth.preprocessor.multipleOf,
-      resample: depth.preprocessor.resample,
-      mean: depth.preprocessor.mean,
-      std: depth.preprocessor.std,
-    }),
+    executor: createDepthExecutor(config),
     modelId: depth.model.id,
     depthMode: depth.model.depthMode ?? 'inverse',
+    config,
   }
 }
 
 export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutput> {
   const { request, source, signal } = params
 
-  const image = await readSource(source.file)
   const depthSetup = await createDepth()
+
+  if (!isNil(depthSetup.config) && !isNil(depthSetup.executor.runImageJob)) {
+    return runBlurToolJob({
+      sourceFile: source.file,
+      strength: request.strength,
+      focus: request.focus,
+      depth: depthSetup.config,
+      depthMode: depthSetup.depthMode,
+      executor: depthSetup.executor,
+      subjectReader: await createSubjectReader(),
+      signal,
+    })
+  }
+
+  const image = await readSource(source.file)
   const subjectReader = await createSubjectReader()
 
   const depth = await loadDepth({

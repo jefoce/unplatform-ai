@@ -12,10 +12,10 @@ import { isRecordSource, type ToolRecord, type ToolSource } from '@/core/schemas
 
 import { HttpError } from '../errors'
 import { resolveMediaRef } from '../fs/media-ref'
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { readEditStack } from '../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../repos/images'
 import { getUpload } from '../repos/uploads'
+import { probeFile, type SourceProbe } from './onnx/source-meta'
 import { resolveSource as resolveVideoSource, type SourceVideo } from './video/source'
 
 export interface SourceImage {
@@ -66,6 +66,7 @@ function findSavedOutput(params: SavedOutputParams): ImageSavedOutput {
   return found
 }
 
+
 function resolveVersion(
   outputId: string | undefined,
   versions: EditVersion[],
@@ -88,7 +89,7 @@ export async function resolveSource(
   action = 'Remove background',
 ): Promise<SourceImage> {
   if (!isRecordSource(source)) {
-    const upload = await resolveUploadSource(source.uploadId, action)
+    const upload = await resolveUploadSource(source.uploadId, { action })
 
     // Upload sources are read only, so they carry no record id.
     return { ...upload, recordId: '', parentVersionId: null }
@@ -128,17 +129,13 @@ export async function resolveSource(
     throw new HttpError(404, 'Saved image file not found')
   }
 
-  const metadata = await sharpQueue.run(() => {
-    return sharp(file, SHARP_INPUT_OPTIONS).metadata()
-  })
-
   return {
     recordId: record.id,
     file,
     ref: `images/${path.basename(output.file)}`,
     width: output.width,
     height: output.height,
-    hasAlpha: metadata.hasAlpha ?? false,
+    hasAlpha: output.hasAlpha ?? false,
     parentVersionId: null,
   }
 }
@@ -148,6 +145,7 @@ interface ResolveToolSourceParams {
   fromVersionId: string | null
   kind: 'image'
   action?: string
+  probe?: SourceProbe
 }
 
 interface ResolveVideoToolSourceParams {
@@ -187,11 +185,11 @@ export async function resolveToolSource(
     return resolveVideoSource({ source: record.source, fromVersionId })
   }
 
-  const { action = 'Remove background' } = params
+  const { action = 'Remove background', probe } = params
   const source = record.source
 
   if (!isRecordSource(source)) {
-    const upload = await resolveUploadSource(source.uploadId, action)
+    const upload = await resolveUploadSource(source.uploadId, { action, probe })
 
     return { ...upload, recordId: '', parentVersionId: null }
   }
@@ -259,13 +257,19 @@ export async function resolveRefVersion(
   })
 }
 
+interface ResolveUploadOptions {
+  action?: string
+  probe?: SourceProbe
+}
+
 /**
  * Resolves one stored upload as an image source for the mask editor.
  */
 export async function resolveUploadSource(
   uploadId: string,
-  action = 'Mask',
+  options?: ResolveUploadOptions,
 ): Promise<UploadSourceImage> {
+  const { action = 'Mask', probe } = options ?? {}
   const upload = await getUpload(uploadId)
 
   if (isNil(upload) || upload.kind !== 'image') {
@@ -274,9 +278,7 @@ export async function resolveUploadSource(
 
   const resolved = await resolveMediaRef(['uploads', upload.id])
 
-  const metadata = await sharpQueue.run(() => {
-    return sharp(resolved.absolutePath, SHARP_INPUT_OPTIONS).metadata()
-  })
+  const metadata = await probeFile(resolved.absolutePath, probe)
 
   return {
     uploadId: upload.id,

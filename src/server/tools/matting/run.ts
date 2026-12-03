@@ -17,8 +17,9 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
 import { failModelMissing } from '../common'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource } from '../source'
-import { removeBackgroundImage } from './engine'
+import { removeBackgroundImage, removeBackgroundImageJob } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
 import { createMattingSessionExecutor, ModelMissingError } from './session'
 import type { MattingExecutor } from './types'
@@ -78,17 +79,21 @@ export async function runRemoveBackgroundTool(
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
+      probe: probeSourceMeta,
       kind: 'image',
     })
 
     const executor = await createExecutor(inputs.data.modelId)
 
-    const result = await removeBackgroundImage({
-      source: source.file,
-      edge: inputs.data.edge,
-      executor,
-      signal,
-    })
+    const job = { source: source.file, edge: inputs.data.edge, executor, signal }
+
+    let result
+
+    if (isMattingMockMode()) {
+      result = await removeBackgroundImage(job)
+    } else {
+      result = await removeBackgroundImageJob(job)
+    }
 
     signal?.throwIfAborted()
 

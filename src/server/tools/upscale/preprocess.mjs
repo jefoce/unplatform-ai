@@ -313,7 +313,7 @@ async function inferTile(input, modelState) {
  * @param {PixelBuffer} input
  * @returns {Promise<{ output: PixelBuffer, epUsed: string }>}
  */
-async function runTile(core, message, input) {
+export async function runTile(core, message, input) {
   core.clearIdle()
 
   try {

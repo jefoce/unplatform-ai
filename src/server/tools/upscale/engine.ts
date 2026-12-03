@@ -2,29 +2,41 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { UPSCALE_TILE_PX } from '@/core/constants'
-import {
-  axisWeights,
-  blendTiles,
-  type PixelBuffer,
-  type WeightedTile,
-} from '@/core/tools/tiling/seam'
-import {
-  planTiles,
-  type TilePlan,
-  type TileRect,
-  type UpscaleScale,
-} from '@/core/tools/tiling/tile-plan'
+import { MAX_IMAGE_PIXELS, UPSCALE_TILE_OVERLAP_PX, UPSCALE_TILE_PX } from '@/core/constants'
+import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import { planTiles, type TilePlan, type UpscaleScale } from '@/core/tools/tiling/tile-plan'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
+import { premultiplyAlpha, unpremultiplyAlpha, upscalePixels } from '../onnx/upscale-pixels.mjs'
 
 export interface RunTileParams {
   scale: UpscaleScale
   signal?: AbortSignal
 }
 
+export interface UpscaleJobParams {
+  source: string
+  scale: UpscaleScale
+  plan: TilePlan | null
+  tileSize?: number
+  overlap?: number
+  format?: 'auto' | 'png'
+  maxImagePixels: number
+  mock?: boolean
+  signal?: AbortSignal
+}
+
+export interface UpscaleJobReply {
+  data: ArrayBuffer
+  ext: string
+  width: number
+  height: number
+  hasAlpha: boolean
+}
+
 export interface TileExecutor {
   runTile: (input: PixelBuffer, params: RunTileParams) => Promise<PixelBuffer>
+  runImageJob?: (params: UpscaleJobParams) => Promise<UpscaleJobReply>
   tileSize?: () => Promise<number>
 }
 
@@ -68,25 +80,6 @@ interface DecodedImage {
   hasAlpha: boolean
 }
 
-interface TileOutputCheck {
-  output: PixelBuffer
-  width: number
-  height: number
-  channels: 3 | 4
-}
-
-function channelsOf(count: number): 3 | 4 {
-  if (count === 3) {
-    return 3
-  }
-
-  if (count === 4) {
-    return 4
-  }
-
-  throw new Error(`Unsupported channel count ${String(count)}`)
-}
-
 async function decodeImage(source: string): Promise<DecodedImage> {
   return sharpQueue.run(async () => {
     const metadata = await sharp(source, SHARP_INPUT_OPTIONS).metadata()
@@ -100,7 +93,11 @@ async function decodeImage(source: string): Promise<DecodedImage> {
     }
 
     const decoded = await pipeline.raw().toBuffer({ resolveWithObject: true })
-    const channels = channelsOf(decoded.info.channels)
+    const channels = decoded.info.channels
+
+    if (channels !== 3 && channels !== 4) {
+      throw new Error(`Unsupported channel count ${String(channels)}`)
+    }
 
     return {
       buffer: {
@@ -112,72 +109,6 @@ async function decodeImage(source: string): Promise<DecodedImage> {
       hasAlpha,
     }
   })
-}
-
-/**
- * Scales RGB by alpha so hidden transparent pixels cannot bleed into edges.
- * The tiles and the blend then work in premultiplied space.
- */
-function premultiplyAlpha(buffer: PixelBuffer): void {
-  const { data, channels } = buffer
-
-  if (channels !== 4) {
-    return
-  }
-
-  for (let index = 0; index < data.length; index += 4) {
-    const alpha = data[index + 3] ?? 0
-
-    data[index] = Math.round(((data[index] ?? 0) * alpha) / 255)
-    data[index + 1] = Math.round(((data[index + 1] ?? 0) * alpha) / 255)
-    data[index + 2] = Math.round(((data[index + 2] ?? 0) * alpha) / 255)
-  }
-}
-
-function unpremultiplyAlpha(buffer: PixelBuffer): void {
-  const { data, channels } = buffer
-
-  if (channels !== 4) {
-    return
-  }
-
-  for (let index = 0; index < data.length; index += 4) {
-    const alpha = data[index + 3] ?? 0
-
-    if (alpha === 0) {
-      data[index] = 0
-      data[index + 1] = 0
-      data[index + 2] = 0
-
-      continue
-    }
-
-    data[index] = Math.min(255, Math.round(((data[index] ?? 0) * 255) / alpha))
-    data[index + 1] = Math.min(255, Math.round(((data[index + 1] ?? 0) * 255) / alpha))
-    data[index + 2] = Math.min(255, Math.round(((data[index + 2] ?? 0) * 255) / alpha))
-  }
-}
-
-function cropBuffer(source: PixelBuffer, rect: TileRect): PixelBuffer {
-  const { channels } = source
-  const data = new Uint8ClampedArray(rect.width * rect.height * channels)
-  const rowBytes = rect.width * channels
-
-  for (let y = 0; y < rect.height; y += 1) {
-    const from = ((rect.y + y) * source.width + rect.x) * channels
-
-    data.set(source.data.subarray(from, from + rowBytes), y * rowBytes)
-  }
-
-  return { width: rect.width, height: rect.height, channels, data }
-}
-
-function assertTileOutput(params: TileOutputCheck): void {
-  const { output, width, height, channels } = params
-
-  if (output.width !== width || output.height !== height || output.channels !== channels) {
-    throw new Error('Executor returned a tile of the wrong size')
-  }
 }
 
 interface EncodeImageParams {
@@ -207,10 +138,13 @@ async function encodeImage(params: EncodeImageParams): Promise<EncodedImage> {
   })
 }
 
+/**
+ * In-process upscale, kept for the video frame pipeline.
+ * The image tool path sends the whole job to the engine child instead.
+ */
 export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
   const { source, scale, executor, tileSize, format = 'auto', signal } = params
-  const decoded = await decodeImage(source)
-  const { buffer, hasAlpha } = decoded
+  const { buffer, hasAlpha } = await decodeImage(source)
 
   if (hasAlpha) {
     premultiplyAlpha(buffer)
@@ -219,41 +153,14 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
   const plan =
     params.plan ?? planTiles({ width: buffer.width, height: buffer.height, scale, tileSize })
 
-  const weighted: WeightedTile[] = []
-
-  for (const tile of plan.tiles) {
-    signal?.throwIfAborted()
-
-    const column = plan.columns[tile.column]
-    const row = plan.rows[tile.row]
-
-    if (isNil(column) || isNil(row)) {
-      throw new Error('Tile plan index out of range')
-    }
-
-    const input = cropBuffer(buffer, tile.source)
-    const output = await executor.runTile(input, { scale, signal })
-
-    assertTileOutput({
-      output,
-      width: tile.dest.width,
-      height: tile.dest.height,
-      channels: buffer.channels,
-    })
-
-    weighted.push({
-      buffer: output,
-      dest: tile.dest,
-      weightsX: axisWeights(column, scale),
-      weightsY: axisWeights(row, scale),
-    })
-  }
-
-  const blended = blendTiles({
-    width: plan.sourceWidth * scale,
-    height: plan.sourceHeight * scale,
-    channels: buffer.channels,
-    tiles: weighted,
+  const blended = await upscalePixels({
+    buffer,
+    plan,
+    scale,
+    signal,
+    runTile: (input) => {
+      return executor.runTile(input, { scale, signal })
+    },
   })
 
   if (hasAlpha) {
@@ -263,4 +170,37 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
   const encoded = await encodeImage({ buffer: blended, hasAlpha, format })
 
   return { ...encoded, width: blended.width, height: blended.height, hasAlpha }
+}
+
+/**
+ * Image tool upscale: the child decodes, tiles, runs the model and encodes.
+ */
+export async function upscaleImageJob(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+  const { source, scale, executor, plan, format = 'auto', signal } = params
+  const tileSize = params.tileSize ?? (await executorTileSize(executor))
+
+  if (isNil(executor.runImageJob)) {
+    throw new Error('The upscale executor cannot run image jobs')
+  }
+
+  const reply = await executor.runImageJob({
+    source,
+    scale,
+    plan,
+    tileSize,
+    overlap: UPSCALE_TILE_OVERLAP_PX,
+    format,
+    maxImagePixels: MAX_IMAGE_PIXELS,
+    signal,
+  })
+
+  const resultFormat = reply.ext === 'png' ? 'png' : 'jpeg'
+
+  return {
+    data: Buffer.from(reply.data),
+    format: resultFormat,
+    width: reply.width,
+    height: reply.height,
+    hasAlpha: reply.hasAlpha,
+  }
 }

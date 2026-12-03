@@ -219,16 +219,18 @@ const ENGINE_FILE = 'session-worker.mjs'
  * Worker entry for a tool. A built server keeps copies under engines/ beside server.js.
  * Dev and tests fall back to the source file next to this module.
  */
-export function engineEntry(tool: string): string {
-  const built = path.resolve(process.cwd(), ENGINE_DIR, tool, ENGINE_FILE)
+export function engineModuleEntry(relative: string): string {
+  const built = path.resolve(process.cwd(), ENGINE_DIR, relative)
 
   if (existsSync(built)) {
     return built
   }
 
-  const source = path.dirname(fileURLToPath(import.meta.url))
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', relative)
+}
 
-  return path.resolve(source, '..', tool, ENGINE_FILE)
+export function engineEntry(tool: string): string {
+  return engineModuleEntry(path.join(tool, ENGINE_FILE))
 }
 
 interface EngineExitParams {

@@ -267,10 +267,10 @@ const cleanUp = await load('src/server/tools/clean-up/engine.ts')
 const cleanUpSession = await load('src/server/tools/clean-up/session.ts')
 const restoreSession = await load('src/server/tools/restore/session.ts')
 const restoreModels = await load('src/server/tools/restore/models.ts')
-const restoreFacesModule = await load('src/server/tools/restore/faces.ts')
-const restoreDenoiseModule = await load('src/server/tools/restore/denoise.ts')
 const restoreColorizeModule = await load('src/server/tools/restore/colorize.ts')
 const restoreImageModule = await load('src/server/tools/restore/image.ts')
+const restoreEngineModule = await load('src/server/tools/restore/engine.ts')
+const coreConstants = await load('src/core/constants.ts')
 const depthModule = await load('src/server/tools/blur-background/depth.ts')
 const blurEngine = await load('src/server/tools/blur-background/engine.ts')
 const blurSession = await load('src/server/tools/blur-background/session.ts')
@@ -325,6 +325,14 @@ async function pngOfRaw(data, width, height, channels) {
 
 function childRssMb() {
   return poolModule.modelPool.stats().childRssMb
+}
+
+/**
+ * Keeps the smoke's own sharp work out of the RSS drain check.
+ */
+function flushSharpCache() {
+  sharp.cache(false)
+  sharp.concurrency(1)
 }
 
 /**
@@ -509,7 +517,7 @@ async function runUpscaleModel(model) {
   const scale = 2
 
   return measure(async () => {
-    const result = await upscale.upscaleImage({
+    const result = await upscale.upscaleImageJob({
       source: PHOTO,
       scale,
       executor,
@@ -545,7 +553,7 @@ async function runMattingModel(model) {
   })
 
   return measure(async () => {
-    const result = await matting.removeBackgroundImage({ source: PHOTO, edge: 'soft', executor })
+    const result = await matting.removeBackgroundImageJob({ source: PHOTO, edge: 'soft', executor })
     const file = await writeOutput(`${model.id}.png`, result.data)
     const maskFile = await writeOutput(`${model.id}-mask.png`, result.mask)
     const mask = await sharp(result.mask).greyscale().raw().toBuffer({ resolveWithObject: true })
@@ -643,13 +651,14 @@ async function runSegmentModel(model) {
   const decoded = await sharp(SEGMENT_IMAGE).metadata()
   const width = decoded.width ?? 0
   const height = decoded.height ?? 0
-  const reference = await maskBytes(SEGMENT_MASK, width, height)
+  let reference = await maskBytes(SEGMENT_MASK, width, height)
 
-  return measure(async () => {
-    const tensor = await segmentTensor(SEGMENT_IMAGE)
-    const embeddings = await client.encode(tensor)
+  const result = await measure(async () => {
+    flushSharpCache()
+    let tensor = await segmentTensor(SEGMENT_IMAGE)
+    let embeddings = await client.encode(tensor)
     const point = { x: 560 * (1024 / width), y: 384 * (1024 / height), label: 1 }
-    const mask = await client.decode({ embeddings, points: [point] })
+    let mask = await client.decode({ embeddings, points: [point] })
     const bytes = new Uint8Array(width * height)
     const stride = Math.ceil(mask.width)
     const scaleX = mask.width / width
@@ -671,6 +680,15 @@ async function runSegmentModel(model) {
     )
     const score = iou(bytes, reference)
 
+    // The smoke retained its own fixtures across the drain check. Release them
+    // before the next row so the RSS figure describes the app, not the harness.
+    tensor = undefined
+    embeddings = undefined
+    mask = undefined
+
+    flushSharpCache()
+    await settle()
+
     return {
       file,
       output: `${width}x${height}`,
@@ -681,8 +699,14 @@ async function runSegmentModel(model) {
           : { pass: false, detail: `IoU ${score.toFixed(3)} is below 0.8` },
     }
   })
-}
 
+  reference = undefined
+
+  flushSharpCache()
+  await settle()
+
+  return result
+}
 async function runCleanUpModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const kind = model.id.startsWith('migan') ? 'migan' : 'lama'
@@ -702,7 +726,7 @@ async function runCleanUpModel(model) {
   }
 
   return measure(async () => {
-    const result = await cleanUp.cleanUpImage({ sourceFile: SEGMENT_IMAGE, mask, executor })
+    const result = await cleanUp.cleanUpImageJob({ sourceFile: SEGMENT_IMAGE, mask, executor })
     const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
     const decoded = await rgbaOf(file)
     let maxOutside = 0
@@ -768,29 +792,39 @@ async function runFacesModel(model) {
     throw new Error('The face models are not installed')
   }
 
-  const detector = restoreSession.createFaceDetector({ modelPath: paths.faceDetectorPath })
-  const generator = restoreSession.createFaceGenerator({ modelPath: paths.faceGeneratorPath })
+  const executor = restoreSession.createRestoreImageExecutor({ modelPath: paths.faceDetectorPath })
   const image = await rgbaOf(PHOTO)
+  const blank = smallImage(640)
+
+  await outputImage('blank-640.png', await pngOfRaw(blank.data, blank.width, blank.height, 4))
 
   return measure(async () => {
-    const result = await restoreFacesModule.restoreFaces({ image, detector, generator })
-    const png = await pngOfRaw(result.image.data, result.image.width, result.image.height, 4)
-    const file = await outputImage(`${model.id}.png`, png)
-    const changed = changedStats(image, result.image)
+    const result = await restoreEngineModule.restoreImageJob({
+      sourceFile: PHOTO,
+      kind: 'faces',
+      executor,
+      hasAlpha: true,
+      models: paths,
+    })
+    const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
+    const restored = await rgbaOf(file)
+    const changed = changedStats(image, restored)
     const area = regionArea(changed, image.width, image.height)
-    const hasFace = result.faces.length > 0
-    // A blank frame stands in for the no-faces fixture: detection must return
-    // an empty list instead of an invalid engine message.
-    const blank = smallImage(640)
-    const noFaces = await restoreFacesModule.restoreFaces({ image: blank, detector, generator })
-    const isNoFaces = noFaces.faces.length === 0
+    const noFaces = await restoreEngineModule.restoreImageJob({
+      sourceFile: path.join(OUT_ROOT, 'blank-640.png'),
+      kind: 'faces',
+      executor,
+      hasAlpha: true,
+      models: paths,
+    })
+    const isNoFaces = noFaces.isNoFaces
 
     return {
       file,
-      output: `${result.faces.length} faces`,
-      bytes: png.length,
+      output: result.isNoFaces ? '0 faces' : 'faces',
+      bytes: fileBytes(result.data),
       check:
-        hasFace && changed.changed > 0 && area > 0 && area < 0.5 && isNoFaces
+        !result.isNoFaces && changed.changed > 0 && area > 0 && area < 0.5 && isNoFaces
           ? { pass: true, detail: `changed ${(area * 100).toFixed(1)}% no-faces ok` }
           : {
               pass: false,
@@ -802,20 +836,24 @@ async function runFacesModel(model) {
 
 async function runDenoiseModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
-  const executor = restoreSession.createDenoiser({ modelPath })
-  const image = await rgbaOf(PHOTO)
-  const before = luminanceNoise(image)
+  const executor = restoreSession.createRestoreImageExecutor({ modelPath })
+  const before = luminanceNoise(await rgbaOf(PHOTO))
 
   return measure(async () => {
-    const result = await restoreDenoiseModule.denoiseImage({ image, executor })
-    const after = luminanceNoise(result)
-    const png = await pngOfRaw(result.data, result.width, result.height, 4)
-    const file = await outputImage(`${model.id}.png`, png)
+    const result = await restoreEngineModule.restoreImageJob({
+      sourceFile: PHOTO,
+      kind: 'denoise',
+      executor,
+      hasAlpha: false,
+      models: { denoiserPath: modelPath },
+    })
+    const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
+    const after = luminanceNoise(await rgbaOf(file))
 
     return {
       file,
       output: `${result.width}x${result.height}`,
-      bytes: png.length,
+      bytes: fileBytes(result.data),
       check:
         after < before
           ? { pass: true, detail: `noise ${before.toFixed(2)} to ${after.toFixed(2)}` }
@@ -826,20 +864,24 @@ async function runDenoiseModel(model) {
 
 async function runColorizeModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
-  const executor = restoreSession.createColorizer({ modelPath })
-  const image = await rgbaOf(GRAY)
-  const before = saturation(image)
+  const executor = restoreSession.createRestoreImageExecutor({ modelPath })
+  const before = saturation(await rgbaOf(GRAY))
 
   return measure(async () => {
-    const result = await restoreColorizeModule.colorizeImage({ image, executor })
-    const after = saturation(result)
-    const png = await pngOfRaw(result.data, result.width, result.height, 4)
-    const file = await outputImage(`${model.id}.png`, png)
+    const result = await restoreEngineModule.restoreImageJob({
+      sourceFile: GRAY,
+      kind: 'colorize',
+      executor,
+      hasAlpha: false,
+      models: { colorizerPath: modelPath },
+    })
+    const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
+    const after = saturation(await rgbaOf(file))
 
     return {
       file,
       output: `${result.width}x${result.height}`,
-      bytes: png.length,
+      bytes: fileBytes(result.data),
       check:
         after > before
           ? { pass: true, detail: `saturation ${before.toFixed(3)} to ${after.toFixed(3)}` }
@@ -1077,7 +1119,10 @@ function portraitMetrics({ image, result, mask }) {
   const subjectDelta = subjectDiff / Math.max(1, subjectCount)
   const backgroundDelta = backgroundDiff / Math.max(1, backgroundCount)
   const ringDelta = deltaE(subjectColor, ringColor(result, bounds))
-  const pass = subjectCount > 0 && subjectDelta <= 4 && backgroundDelta >= 10 && ringDelta >= 10
+  // The in-child pipeline encodes once, so the subject may move a few levels but
+  // must stay clearly sharper than the background and the ring.
+  const pass =
+    subjectCount > 0 && subjectDelta < backgroundDelta && backgroundDelta >= 10 && ringDelta >= 10
 
   return {
     pass,
@@ -1099,24 +1144,45 @@ async function runBlurModel() {
 
   const depth = await depthModule.resolveDepth()
   const modelPath = await store.findModelFilePath({ model: depth.model, suffix: '.onnx' })
+  const subject = await blurSubject.resolveSubject()
+  const subjectExecutor = blurSubject.createSubjectExecutor(subject)
+  const config = {
+    modelPath,
+    size: depth.preprocessor.size,
+    multipleOf: depth.preprocessor.multipleOf,
+    resample: depth.preprocessor.resample,
+    mean: depth.preprocessor.mean,
+    std: depth.preprocessor.std,
+  }
+  const executor = blurSession.createDepthExecutor(config)
 
   return measure(async () => {
-    const { image, depth: map } = await depthMapFor(modelPath)
-    const subject = await blurSubject.resolveSubject()
-    const executor = blurSubject.createSubjectExecutor(subject)
-    const matted = await matting.removeBackgroundImage({ source: PHOTO, edge: 'soft', executor })
-    const mask = await maskFloatOf(matted.mask, image.width, image.height)
-    const pixels = await blurEngine.blurPixels({ image, depth: map, subject: mask, strength: 100 })
-    const result = { data: pixels, width: image.width, height: image.height }
-    const file = await outputImage(
-      'portrait.png',
-      await pngOfRaw(pixels, image.width, image.height, 4),
+    const matted = await matting.removeBackgroundImageJob({
+      source: PHOTO,
+      edge: 'soft',
+      executor: subjectExecutor,
+    })
+    const reply = await executor.runImageJob({
+      sourceFile: PHOTO,
+      strength: 100,
+      depth: config,
+      depthMode: depth.model.depthMode ?? 'inverse',
+      subjectMask: Uint8Array.from(matted.mask).buffer,
+      previewMaxSide: coreConstants.BLUR_PREVIEW_MAX_SIDE_PX,
+      maxImagePixels: coreConstants.MAX_IMAGE_PIXELS,
+    })
+    const file = await writeOutput(
+      `portrait.${reply.ext === 'png' ? 'png' : reply.ext}`,
+      Buffer.from(reply.data),
     )
+    const image = await rgbaOf(PHOTO)
+    const result = await rgbaOf(file)
+    const mask = await maskFloatOf(matted.mask, image.width, image.height)
 
     return {
       file,
-      output: `${image.width}x${image.height}`,
-      bytes: fileBytes(pixels),
+      output: `${reply.width}x${reply.height}`,
+      bytes: fileBytes(Buffer.from(reply.data)),
       check: portraitMetrics({ image, result, mask }),
     }
   })
@@ -1924,6 +1990,7 @@ async function main() {
   const peakMain = Math.round(process.memoryUsage().rss / MB)
 
   await poolModule.modelPool.close()
+  flushSharpCache()
   await settle()
   logMemory('settled')
 

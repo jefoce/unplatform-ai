@@ -1,9 +1,10 @@
 import 'server-only'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
-import type { CleanUpExecutor } from './engine'
+import type { CleanUpExecutor, CleanUpImageJobReply, CleanUpJobParams } from './engine'
 
 export type CleanUpModelKind = 'migan' | 'lama'
 
@@ -55,6 +56,35 @@ export function createCleanUpExecutor(params: CleanUpExecutorParams): CleanUpExe
           height: output.height,
           channels: 3,
           data: new Uint8ClampedArray(output.data),
+        }
+      })
+    },
+    async runImageJob(job: CleanUpJobParams): Promise<CleanUpImageJobReply> {
+      return withModel(modelId, async (client: InferClient) => {
+        const mask = new Uint8Array(job.mask)
+
+        const reply = await requestImageJob({
+          client,
+          tool: 'clean-up',
+          signal: job.signal,
+          message: {
+            tool: 'clean-up',
+            modelPath,
+            kind,
+            sourcePath: job.sourceFile,
+            mask: mask.buffer,
+            maxImagePixels: job.maxImagePixels,
+            tunables: job.tunables,
+          },
+          transfer: [mask.buffer],
+        })
+
+        return {
+          data: reply.data,
+          width: reply.width,
+          height: reply.height,
+          ext: reply.ext,
+          hasAlpha: reply.hasAlpha,
         }
       })
     },
