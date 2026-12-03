@@ -50,6 +50,11 @@ async function persistedSelection(context) {
     version: 1,
   }))`)
   await driver.reload()
+  await driver.waitFor(
+    `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
+    WAIT_MS,
+    'the app after reload',
+  )
   await gotoTab(driver, 'Image')
   await waitForSuccessorChip(driver, 'the successor model chip after rehydrate')
 }
