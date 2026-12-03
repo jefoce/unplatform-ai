@@ -30,7 +30,7 @@ export function SettingsOptionPopover<T extends string>(props: SettingsOptionPop
       trigger={
         <SettingsTrigger ariaLabel={`${label}: ${labels[value] ?? value}`}>
           {label}: {labels[value] ?? value}
-          <ChevronDown size={12} aria-hidden />
+          <ChevronDown size={12} aria-hidden className="ml-auto" />
         </SettingsTrigger>
       }
     />

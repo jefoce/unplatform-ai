@@ -35,7 +35,7 @@ export function VideoToolModel(props: VideoToolModelProps) {
     <Popover>
       <SettingsTrigger ariaLabel="Tool model">
         {label}
-        <ChevronDown size={12} aria-hidden />
+        <ChevronDown size={12} aria-hidden className="ml-auto" />
       </SettingsTrigger>
       <PopoverContent align="start" className="z-50 w-72">
         <ModelOptionList
