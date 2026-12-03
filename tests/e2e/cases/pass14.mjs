@@ -5,15 +5,29 @@ import { gotoTab, openApp } from '../lib/dom.mjs'
 const WAIT_MS = 30_000
 const GREEN_LIMIT = 8
 const COLOR_TOLERANCE = 2
+const FILL_OFF_LIMIT = 0.25
 
-function parseRgb(value) {
-  const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+function parseHex(value) {
+  const hex = value.trim().replace('#', '')
 
-  if (match === null) {
-    throw new Error(`Unreadable color: ${value}`)
+  return [
+    Number.parseInt(hex.slice(0, 2), 16),
+    Number.parseInt(hex.slice(2, 4), 16),
+    Number.parseInt(hex.slice(4, 6), 16),
+  ]
+}
+
+async function tokenRgb(driver, name) {
+  const token = `--color-${name}`
+  const value = await driver.evaluate(
+    `getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(token)})`,
+  )
+
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`Missing token ${token}`)
   }
 
-  return [Number(match[1]), Number(match[2]), Number(match[3])]
+  return parseHex(value)
 }
 
 async function clipPixels(driver, rect, inset = 0) {
@@ -88,7 +102,6 @@ async function disabledSurfaceCase(context) {
     const style = getComputedStyle(button)
     return {
       disabled: button.disabled,
-      background: style.backgroundColor,
       animation: style.animationName,
     }
   })()`)
@@ -101,39 +114,44 @@ async function disabledSurfaceCase(context) {
     throw new Error(`The disabled Generate button still animates: ${state.animation}`)
   }
 
-  const expected = parseRgb(state.background)
+  const from = await tokenRgb(driver, 'accent-disabled-from')
+  const to = await tokenRgb(driver, 'accent-disabled-to')
+  const low = from.map((channel, index) => {
+    return Math.min(channel, to[index])
+  })
+  const high = from.map((channel, index) => {
+    return Math.max(channel, to[index])
+  })
   const rect = await rectOf(driver, '[data-tool-bar-primary]')
   const pixels = await clipPixels(driver, rect, 2)
-  // The label and its antialiasing are a minority. The opaque fill must dominate.
-  const counts = new Map()
+  // The label and its antialiasing are a minority. Every other pixel must sit
+  // between the two gradient ends, so a stale neutral fill fails.
+  let off = 0
 
   for (const pixel of pixels) {
-    const key = pixel.join(',')
+    const isFill = pixel.every((channel, index) => {
+      return channel >= low[index] - COLOR_TOLERANCE && channel <= high[index] + COLOR_TOLERANCE
+    })
 
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  }
-
-  let dominant = ''
-  let best = 0
-
-  for (const [key, count] of counts) {
-    if (count > best) {
-      best = count
-      dominant = key
+    if (!isFill) {
+      off += 1
     }
   }
 
-  const off = dominant.split(',').some((channel, index) => {
-    return Math.abs(Number(channel) - expected[index]) > COLOR_TOLERANCE
-  })
+  const fraction = pixels.length === 0 ? 1 : off / pixels.length
+  const fractionText = fraction.toFixed(4)
 
-  if (off) {
-    throw new Error(
-      `The disabled fill is not opaque: ${dominant} instead of ${JSON.stringify(expected)}`,
-    )
-  }
+  console.log(
+    `# pass14 disabled off-fill fraction ${fractionText} (limit ${String(FILL_OFF_LIMIT)})`,
+  )
 
   await driver.captureScreenshot(`pass14-disabled-${String(context.width)}`)
+
+  if (fraction > FILL_OFF_LIMIT) {
+    throw new Error(
+      `The disabled fill is not bounded: off-fill fraction ${fractionText} above ${String(FILL_OFF_LIMIT)}`,
+    )
+  }
 }
 
 function isInside(rect, point) {
