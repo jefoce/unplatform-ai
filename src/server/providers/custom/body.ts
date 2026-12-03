@@ -36,14 +36,12 @@ interface UpaiAudioReference {
 
 export type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
 
-export type UpaiToolOptions = Record<string, string | number>
-
 export interface UpaiToolBody {
   model: string
   prompt: string
   input_references?: UpaiReference[]
   masks?: MaskWire[]
-  tool_options?: UpaiToolOptions
+  tool_options?: Record<string, string | number>
 }
 
 export interface UpaiVideoBody {
