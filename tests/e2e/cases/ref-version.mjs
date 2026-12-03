@@ -20,7 +20,7 @@ const WAIT_MS = 30_000
 const POLL_MS = 250
 
 function version(params) {
-  const { id, parentId, label, file, width, height } = params
+  const { id, parentId, label, file, width, height, createdAt } = params
 
   return {
     id,
@@ -31,7 +31,7 @@ function version(params) {
     height,
     hasAlpha: false,
     label,
-    createdAt: '2026-01-01T00:00:00.000Z',
+    createdAt,
     status: 'completed',
   }
 }
@@ -76,6 +76,7 @@ async function seedThreeVersions(server) {
         id: rootId,
         parentId: null,
         label: 'Original',
+        createdAt: '2026-01-01T00:00:00.000Z',
         file: `images/${output.file}`,
         width: output.width,
         height: output.height,
@@ -84,6 +85,7 @@ async function seedThreeVersions(server) {
         id: secondId,
         parentId: rootId,
         label: 'Upscale 4x',
+        createdAt: '2026-01-01T00:00:01.000Z',
         file: `edits/${record.id}/${secondFile}`,
         width: output.width,
         height: output.height,
@@ -92,6 +94,7 @@ async function seedThreeVersions(server) {
         id: thirdId,
         parentId: secondId,
         label: 'Mask edit',
+        createdAt: '2026-01-01T00:00:02.000Z',
         file: `edits/${record.id}/${thirdFile}`,
         width: output.width,
         height: output.height,
@@ -187,23 +190,38 @@ async function refVersionCase(context) {
 
     await openImagePicker(driver)
     await pickerTab(driver, 'Generations')
+
+    // An earlier case in the shard can leave its own stack tile in the picker.
+    // Scope the chip to the fresh stack so another record cannot answer the click.
+    const tileExpr = `window.__e2e.all('[data-picker-tile]').find((tile) => tile.innerHTML.includes(${JSON.stringify(seeded.record.id)}))`
+
     await driver.waitFor(
-      `window.__e2e.exists('[aria-label^="Version "]')`,
+      `(() => {
+        const tile = ${tileExpr}
+        return tile !== undefined && tile.querySelector('[aria-label^="Version "]') !== null
+      })()`,
       WAIT_MS,
-      'the version chip',
+      'the stack version chip',
     )
-    await driver.evaluate(`document.querySelector('[aria-label^="Version "]').click()`)
+    await driver.evaluate(`(() => {
+      const tile = ${tileExpr}
+      tile.querySelector('[aria-label^="Version "]').click()
+    })()`)
     await driver.waitFor(
-      `window.__e2e.all('[role="dialog"] button').some((node) => node.innerText.includes('Upscale 4x'))`,
+      `window.__e2e.all('[data-version-popover] button').some((node) => node.innerText.includes('Upscale 4x'))`,
       WAIT_MS,
       'the V2 row',
     )
     await driver.evaluate(`(() => {
-      const row = window.__e2e.all('[role="dialog"] button').find((node) => node.innerText.includes('Upscale 4x'))
+      const row = window.__e2e.all('[data-version-popover] button').find((node) => node.innerText.includes('Upscale 4x'))
       row.click()
     })()`)
     await driver.waitFor(
-      `window.__e2e.exists('[aria-label^="Version 2"]')`,
+      `(() => {
+        const tile = ${tileExpr}
+        const chip = tile?.querySelector('[aria-label^="Version "]')
+        return chip !== undefined && chip !== null && chip.getAttribute('aria-label').startsWith('Version 2')
+      })()`,
       WAIT_MS,
       'the chip to switch to V2',
     )
