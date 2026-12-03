@@ -1,9 +1,12 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { referenceUploads } from '@/features/generator/references/reference-notes'
 import { SortableReference } from '@/features/generator/references/SortableReference'
 import { type ActionKey, openPreview } from '@/features/preview/preview-store'
+import { openUploadVersion } from '@/features/shared/open-record-at-version'
 
 import { openImageReplacePicker } from './image-picker'
 import { maskRefIdsOf } from './mask-doc'
@@ -81,6 +84,10 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
   const versionReplace = isMaskExtra ? undefined : handleVersionReplace
 
   const handlePreview = (): void => {
+    if (!isNil(upload) && openUploadVersion(upload)) {
+      return
+    }
+
     const items = referenceUploads(references, uploadsById)
 
     const index = items.findIndex((item) => {

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 /**
  * Grace period before an unhovered preview clears.
  */
-export const HOVER_CLEAR_MS = 120
+const HOVER_CLEAR_MS = 120
 
 type TimerId = ReturnType<typeof setTimeout>
 

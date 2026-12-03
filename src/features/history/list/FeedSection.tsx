@@ -19,6 +19,7 @@ import { FeedContent } from './FeedContent'
 import { HistoryModal } from './HistoryModal'
 import { isSavedItem } from './saved-items'
 import { useFeedSelection } from './use-feed-selection'
+import { useOpenRecordAtVersion } from './use-open-record-at-version'
 import { useScrollRestore } from './use-scroll-restore'
 import type { HistoryView } from './view-store'
 
@@ -177,6 +178,9 @@ export function FeedSection(props: FeedSectionProps) {
   })
 
   const isViewerOwner = ownsViewer(selectedKind, props.emptyKind)
+
+  useOpenRecordAtVersion()
+
   const paddingClass = isSelecting ? props.padding.selecting : props.padding.base
 
   return (
