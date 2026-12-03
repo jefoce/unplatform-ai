@@ -472,7 +472,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `RESTORE_MODEL_SIDE_PX`           | 512                                                  | Side of the face restorer and colorizer crops                                  |
 | `ROW_MIN_HEIGHT`                  | 280                                                  | Minimum list row height                                                        |
 | `SEED_MAX`                        | 2147483647                                           | Maximum seed value                                                             |
-| `SEGMENT_EMBEDDING_CACHE_SIZE`    | 3                                                    | Image embeddings kept for repeated clicks                                      |
+| `SEGMENT_EMBEDDING_CACHE_BYTES`   | 134,217,728                                          | Image embeddings kept for repeated clicks, LRU by bytes                        |
 | `SEGMENT_MODEL_SIDE_PX`           | 1024                                                 | SAM 2.1 tiny input side                                                        |
 | `SHUTDOWN_DOWNLOAD_WAIT_MS`       | 630000                                               | Shutdown wait for a download                                                   |
 | `SHUTDOWN_EXIT_DELAY_MS`          | 100                                                  | Delay between shutdown steps                                                   |
@@ -600,7 +600,7 @@ The toolbar offers segment, brush, erase and hand. Hand pans the canvas without 
 
 The brush paints on a display-size canvas during the stroke, with dabs every quarter of the radius and the stamp capped at 512 screen px. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask before the canvas swaps and redraws.
 
-Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_SIZE` = 3 keeps repeated clicks on one file fast, and both sessions unload after `MODEL_POOL_IDLE_MS` = 5 min.
+Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_BYTES` = 128 MB (134,217,728 bytes) keeps repeated clicks on one file fast and evicts the least recently used image, and both sessions unload after `MODEL_POOL_IDLE_MS` = 5 min.
 
 ### Mask drag payload
 

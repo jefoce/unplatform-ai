@@ -2,9 +2,9 @@ import 'server-only'
 
 import { isNil, sumBy } from 'lodash-es'
 
-import { globalState } from '../../global-state'
+import { SEGMENT_EMBEDDING_CACHE_BYTES } from '@/core/constants'
 
-const MB = 1024 * 1024
+import { globalState } from '../../global-state'
 
 interface Sam2Embedding {
   dims: number[]
@@ -20,11 +20,6 @@ export interface Sam2Encoded {
   width: number
   height: number
 }
-
-/**
- * Image embeddings kept for repeated clicks on the same file.
- */
-export const SEGMENT_EMBEDDING_CACHE_BYTES = 128 * MB
 
 export interface EmbeddingCache {
   get(key: string): Sam2Encoded | undefined

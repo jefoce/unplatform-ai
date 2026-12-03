@@ -793,3 +793,27 @@ The UI exposes stable `data-demo-*` attributes. Values are ids, never positions.
 ### CSP
 
 The dev server's content security policy allows `script-src 'unsafe-eval'` because React dev needs eval. Demo mode runs on `pnpm dev`, so that line stays. Do not loosen the CSP for a production build.
+
+## 21. Known limits
+
+### Video tool memory
+
+Measured on a 10 s 1920x1080 clip at 5 fps (50 frames), main-process RSS in MB, after `gc()` at each sample. The clip lives in `$TMPDIR`. The runs share one process, so the smooth motion pre value includes the matting high-water. A fresh process starts near 125 MB.
+
+| Run                | Pre   | Peak  | +5 s  | +30 s |
+| ------------------ | ----- | ----- | ----- | ----- |
+| Matting            | 125   | 568   | 547   | 547   |
+| Smooth motion, 2x  | 547   | 669   | 669   | 669   |
+
+Before the release fix the peaks and post-run values were:
+
+| Run                | Pre   | Peak  | +5 s  | +30 s |
+| ------------------ | ----- | ----- | ----- | ----- |
+| Matting            | 122   | 582   | 560   | 560   |
+| Smooth motion, 2x  | 560   | 771   | 771   | 771   |
+
+The run now drops the frame store buffers, the two rgba source images, the output buffer, the RIFE reuse buffers and the ffmpeg pipes. Live `arrayBuffers` return to about 0.3 MB after the run. Main RSS still sits near the peak because the allocator keeps the freed decode pages resident. That part is not a retained reference, it is the cost of streaming every decoded frame through the main process.
+
+The peak itself remains. Each frame crosses the Node IPC channel as a copy: `EngineProcess.postMessage` passes only the message, so the transfer list is dropped and the matting batch and the RIFE pair are serialized into the child and back. A 1080p frame is about 6.2 MB of rgb24 and 8.3 MB of rgba, so one smooth motion pair costs two input copies plus one reply copy at the same time as the decoder window.
+
+The 0.6.1 plan moves ffmpeg decode and encode into the engine child. The child would read the source, keep the frame window and write the output itself, and the main process would hold only the model tensors and the final path. That removes the per-frame IPC copy holder and the decode pages from main RSS.

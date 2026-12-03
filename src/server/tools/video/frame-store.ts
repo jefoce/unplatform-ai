@@ -22,6 +22,8 @@ export interface FrameStore {
   put(frame: Buffer): Promise<StoredFrame>
   take(frame: StoredFrame): Promise<Buffer>
   drop(frame: StoredFrame): Promise<void>
+  count(): number
+  clear(): Promise<void>
 }
 
 interface FrameStoreState {
@@ -31,6 +33,7 @@ interface FrameStoreState {
   heldFrames: number
   nextIndex: number
   hasLoggedSpill: boolean
+  held: Set<StoredFrame>
 }
 
 /**
@@ -45,6 +48,7 @@ export function createFrameStore(params: FrameStoreParams): FrameStore {
     heldFrames: 0,
     nextIndex: 0,
     hasLoggedSpill: false,
+    held: new Set(),
   }
 
   async function spill(frame: Buffer): Promise<StoredFrame> {
@@ -63,16 +67,38 @@ export function createFrameStore(params: FrameStoreParams): FrameStore {
     return { buffer: null, file, bytes: frame.length }
   }
 
+  async function drop(stored: StoredFrame): Promise<void> {
+    if (!isNil(stored.buffer)) {
+      state.held.delete(stored)
+      state.heldBytes -= stored.bytes
+      state.heldFrames -= 1
+      stored.buffer = null
+
+      return
+    }
+
+    if (!isNil(stored.file)) {
+      await fs.unlink(stored.file).catch(() => {
+        return null
+      })
+
+      stored.file = null
+    }
+  }
+
   return {
     async put(frame: Buffer): Promise<StoredFrame> {
       const hasWindowRoom = state.heldFrames < VIDEO_FRAME_WINDOW
       const hasBudget = state.heldBytes + frame.length <= state.budgetBytes
 
       if (hasWindowRoom && hasBudget) {
+        const stored: StoredFrame = { buffer: frame, file: null, bytes: frame.length }
+
+        state.held.add(stored)
         state.heldBytes += frame.length
         state.heldFrames += 1
 
-        return { buffer: frame, file: null, bytes: frame.length }
+        return stored
       }
 
       return spill(frame)
@@ -88,21 +114,13 @@ export function createFrameStore(params: FrameStoreParams): FrameStore {
 
       return fs.readFile(stored.file)
     },
-    async drop(stored: StoredFrame): Promise<void> {
-      if (!isNil(stored.buffer)) {
-        state.heldBytes -= stored.bytes
-        state.heldFrames -= 1
-        stored.buffer = null
-
-        return
-      }
-
-      if (!isNil(stored.file)) {
-        await fs.unlink(stored.file).catch(() => {
-          return null
-        })
-
-        stored.file = null
+    drop,
+    count(): number {
+      return state.held.size
+    },
+    async clear(): Promise<void> {
+      for (const stored of [...state.held]) {
+        await drop(stored)
       }
     },
   }

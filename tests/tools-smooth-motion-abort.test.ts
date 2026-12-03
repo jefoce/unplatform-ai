@@ -129,6 +129,12 @@ describe('smooth frames abort between frames', () => {
       abort() {
         isAborted = true
       },
+      release() {
+        // The fake engine holds no frame buffers.
+      },
+      bufferedBytes() {
+        return 0
+      },
     }
 
     const controller = new AbortController()

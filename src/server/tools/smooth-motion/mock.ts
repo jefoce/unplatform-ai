@@ -18,4 +18,10 @@ export const mockRifeEngine: RifeEngine = {
   abort() {
     // The mock copies frames synchronously and spawns no worker.
   },
+  release() {
+    // The mock holds no frame buffers between calls.
+  },
+  bufferedBytes() {
+    return 0
+  },
 }

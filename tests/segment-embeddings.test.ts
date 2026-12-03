@@ -3,12 +3,9 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { SEGMENT_EMBEDDING_CACHE_BYTES } from '@/core/constants'
 import { modelPool } from '@/server/tools/onnx/model-pool'
-import {
-  createEmbeddingCache,
-  SEGMENT_EMBEDDING_CACHE_BYTES,
-  segmentEmbeddings,
-} from '@/server/tools/segment/embeddings'
+import { createEmbeddingCache, segmentEmbeddings } from '@/server/tools/segment/embeddings'
 import { getSam2Client } from '@/server/tools/segment/sam2'
 
 import { createSilentWorker } from './helpers/silent-worker'

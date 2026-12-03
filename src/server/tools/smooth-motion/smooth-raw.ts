@@ -6,7 +6,7 @@ import { SMOOTH_MOTION_THUMB_PX } from '@/core/constants'
 import type { SmoothMotionMode } from '@/core/tools/smooth-motion'
 
 import sharp, { sharpQueue } from '../../media/sharp'
-import { createFrameStore, type StoredFrame } from '../video/frame-store'
+import { createFrameStore, type FrameStore, type StoredFrame } from '../video/frame-store'
 import type { RawFramesEncoder } from '../video/raw-frames'
 import { isSceneCut, outputFrameCount, timestepsFor } from './interpolate'
 import type { RifeEngine } from './session'
@@ -58,6 +58,48 @@ interface SourceImage {
   data: Uint8ClampedArray
   slot: number
 }
+
+interface EmitInterpolatedParams {
+  times: number[]
+  isCut: boolean
+  first: SmoothImage
+  second: SmoothImage
+  engine: RifeEngine
+  signal: AbortSignal
+  emit: (image: SmoothImage) => Promise<void>
+}
+
+interface EmitRepeatedParams {
+  first: SmoothImage
+  total: number
+  current: () => number
+  engine: RifeEngine
+  signal: AbortSignal
+  emit: (image: SmoothImage) => Promise<void>
+}
+
+interface SmoothFrameState {
+  imageSlot: number
+  first: SmoothImage | null
+  firstRef: StoredFrame | null
+  previousThumb: Uint8Array | null
+}
+
+interface SmoothFrameParams {
+  frame: Buffer
+  store: FrameStore
+  sourceImages: [Uint8ClampedArray, Uint8ClampedArray]
+  state: SmoothFrameState
+  width: number
+  height: number
+  times: number[]
+  engine: RifeEngine
+  signal: AbortSignal
+  emit: (image: SmoothImage) => Promise<void>
+}
+
+const EMPTY_IMAGE = new Uint8ClampedArray(0)
+const EMPTY_BUFFER = Buffer.alloc(0)
 
 /**
  * Alternates the two rgba buffers so the current frame and its pair never
@@ -144,12 +186,15 @@ export async function smoothRawFrames(params: SmoothRawFramesParams): Promise<nu
     new Uint8ClampedArray(width * height * 4),
   ]
 
-  const output = Buffer.allocUnsafe(width * height * 3)
+  let output = Buffer.allocUnsafe(width * height * 3)
 
-  let imageSlot = 0
-  let firstRef: StoredFrame | null = null
-  let first: SmoothImage | null = null
-  let previousThumb: Uint8Array | null = null
+  const state: SmoothFrameState = {
+    imageSlot: 0,
+    first: null,
+    firstRef: null,
+    previousThumb: null,
+  }
+
   let done = 0
 
   const emit = async (image: SmoothImage): Promise<void> => {
@@ -161,64 +206,118 @@ export async function smoothRawFrames(params: SmoothRawFramesParams): Promise<nu
     onProgress?.({ done, total })
   }
 
-  for await (const frame of frames) {
-    throwIfAborted(signal, engine)
-
-    const ref = await store.put(frame)
-    const data = await store.take(ref)
-    const source = sourceImage({ images: sourceImages, slot: imageSlot })
-
-    imageSlot = source.slot
-    fillRgba({ target: source.data, frame: data, width, height })
-
-    const image: SmoothImage = { width, height, data: source.data }
-    const thumb = await thumbOf({ frame: data, width, height })
-
-    if (isNil(first) || isNil(firstRef) || isNil(previousThumb)) {
-      first = image
-      firstRef = ref
-      previousThumb = thumb
-
-      await emit(image)
-
-      continue
-    }
-
-    const isCut = isSceneCut({ first: previousThumb, second: thumb })
-
-    for (const timestep of times) {
+  try {
+    for await (const frame of frames) {
       throwIfAborted(signal, engine)
 
-      let mid = first
-
-      if (!isCut) {
-        mid = await interpolatePair({ first, second: image, timestep, engine, signal })
-      }
-
-      await emit(mid)
+      await smoothFrame({
+        frame,
+        store,
+        sourceImages,
+        state,
+        width,
+        height,
+        times,
+        engine,
+        signal,
+        emit,
+      })
     }
 
+    if (isNil(state.first) || isNil(state.firstRef)) {
+      throw new Error('No frames to smooth')
+    }
+
+    await emitRepeated({
+      first: state.first,
+      total,
+      current: () => {
+        return done
+      },
+      signal,
+      engine,
+      emit,
+    })
+
+    throwIfAborted(signal, engine)
+
+    return done
+  } finally {
+    if (!isNil(state.firstRef)) {
+      await store.drop(state.firstRef)
+    }
+
+    await store.clear()
+    sourceImages[0] = EMPTY_IMAGE
+    sourceImages[1] = EMPTY_IMAGE
+    output = EMPTY_BUFFER
+  }
+}
+
+async function smoothFrame(params: SmoothFrameParams): Promise<void> {
+  const { frame, store, sourceImages, state, width, height, times, engine, signal, emit } = params
+  const ref = await store.put(frame)
+  const data = await store.take(ref)
+  const source = sourceImage({ images: sourceImages, slot: state.imageSlot })
+
+  state.imageSlot = source.slot
+  fillRgba({ target: source.data, frame: data, width, height })
+
+  const image: SmoothImage = { width, height, data: source.data }
+  const thumb = await thumbOf({ frame: data, width, height })
+
+  if (isNil(state.first) || isNil(state.firstRef) || isNil(state.previousThumb)) {
+    state.first = image
+    state.firstRef = ref
+    state.previousThumb = thumb
+
     await emit(image)
-    await store.drop(firstRef)
 
-    first = image
-    firstRef = ref
-    previousThumb = thumb
+    return
   }
 
-  if (isNil(first) || isNil(firstRef)) {
-    throw new Error('No frames to smooth')
-  }
+  const isCut = isSceneCut({ first: state.previousThumb, second: thumb })
 
-  // Repeat the last frame so the output lasts the source duration exactly.
-  while (done < total) {
+  await emitInterpolated({
+    times,
+    isCut,
+    first: state.first,
+    second: image,
+    engine,
+    signal,
+    emit,
+  })
+
+  await emit(image)
+  await store.drop(state.firstRef)
+
+  state.first = image
+  state.firstRef = ref
+  state.previousThumb = thumb
+}
+
+async function emitRepeated(params: EmitRepeatedParams): Promise<void> {
+  const { first, total, current, engine, signal, emit } = params
+
+  while (current() < total) {
     throwIfAborted(signal, engine)
 
     await emit(first)
   }
+}
 
-  await store.drop(firstRef)
-  throwIfAborted(signal, engine)
+async function emitInterpolated(params: EmitInterpolatedParams): Promise<void> {
+  const { times, isCut, first, second, engine, signal, emit } = params
 
-  return done
+  for (const timestep of times) {
+    throwIfAborted(signal, engine)
+
+    let mid = first
+
+    if (!isCut) {
+      mid = await interpolatePair({ first, second, timestep, engine, signal })
+    }
+
+    await emit(mid)
+  }
 }

@@ -134,6 +134,10 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
     if (!isClosed) {
       child.kill('SIGKILL')
     }
+
+    stdout.destroy()
+    chunks.length = 0
+    window.length = 0
   }
 
   const exitCode = await closed
@@ -275,6 +279,12 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
 
   let isClosed = false
 
+  function releasePipes(): void {
+    stdin.destroy()
+    child.stdout?.destroy()
+    child.stderr?.destroy()
+  }
+
   return {
     async write(frame: Buffer): Promise<void> {
       if (isClosed) {
@@ -305,6 +315,8 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
       isClosed = true
       stdin.end()
       await done
+
+      releasePipes()
     },
     abort(): void {
       if (isClosed) {
@@ -313,6 +325,7 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
 
       isClosed = true
       child.kill('SIGKILL')
+      releasePipes()
 
       void done.catch(() => {
         return null

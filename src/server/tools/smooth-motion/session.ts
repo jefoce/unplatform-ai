@@ -20,6 +20,8 @@ interface RifeParams {
 export interface RifeEngine {
   run: (params: RifeParams, signal?: AbortSignal) => Promise<SmoothImage>
   abort: () => void
+  release: () => void
+  bufferedBytes: () => number
 }
 
 export interface RifeEngineParams {
@@ -150,6 +152,16 @@ export function createRifeEngine(params: RifeEngineParams): RifeEngine {
     },
     abort() {
       void modelPool.terminate(modelId)
+    },
+    release() {
+      reuse = null
+    },
+    bufferedBytes() {
+      if (isNil(reuse)) {
+        return 0
+      }
+
+      return reuse.first.length + reuse.second.length + reuse.output.length
     },
   }
 }

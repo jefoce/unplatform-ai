@@ -11,7 +11,7 @@ import {
 import type { TilePlan, TileRect, UpscaleScale } from '@/core/tools/tiling/tile-plan'
 
 import type { TileExecutor } from '../upscale/engine'
-import { createFrameStore } from './frame-store'
+import { createFrameStore, type FrameStore } from './frame-store'
 import type { FrameMode } from './pipeline'
 import type { RawFramesEncoder } from './raw-frames'
 import { assertRawFrameCounts } from './raw-matting'
@@ -147,31 +147,48 @@ export async function processRawUpscale(params: ProcessRawUpscaleParams): Promis
   let decoded = 0
   let encoded = 0
 
-  for await (const frame of frames) {
-    signal.throwIfAborted()
-
-    const stored = await store.put(frame)
-
-    try {
-      const data = await store.take(stored)
-      let output = data
-
-      if (!mode.isMock) {
-        output = await upscaleFrame({ mode, data, width, height, signal })
-      }
-
-      await encoder.write(output)
+  try {
+    for await (const frame of frames) {
+      signal.throwIfAborted()
+      await writeUpscaledFrame({ store, frame, mode, encoder, width, height, signal })
       encoded += 1
-    } finally {
-      await store.drop(stored)
+      decoded += 1
+      await onProgress(Math.round((encoded / totalFrames) * FRAME_PROGRESS_MAX))
     }
 
-    decoded += 1
-    await onProgress(Math.round((encoded / totalFrames) * FRAME_PROGRESS_MAX))
+    assertRawFrameCounts({ decoded, encoded, totalFrames })
+    await onProgress(FRAME_PROGRESS_MAX)
+  } finally {
+    await store.clear()
   }
+}
 
-  assertRawFrameCounts({ decoded, encoded, totalFrames })
-  await onProgress(FRAME_PROGRESS_MAX)
+interface WriteUpscaledFrameParams {
+  store: FrameStore
+  frame: Buffer
+  mode: FrameMode
+  encoder: RawFramesEncoder
+  width: number
+  height: number
+  signal: AbortSignal
+}
+
+async function writeUpscaledFrame(params: WriteUpscaledFrameParams): Promise<void> {
+  const { store, frame, mode, encoder, width, height, signal } = params
+  const stored = await store.put(frame)
+
+  try {
+    const data = await store.take(stored)
+    let output = data
+
+    if (!mode.isMock) {
+      output = await upscaleFrame({ mode, data, width, height, signal })
+    }
+
+    await encoder.write(output)
+  } finally {
+    await store.drop(stored)
+  }
 }
 
 interface UpscaleFrameParams {

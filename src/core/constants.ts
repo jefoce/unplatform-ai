@@ -95,9 +95,9 @@ export const TOOL_RUN_POLL_MS = fastTiming({
 export const SEGMENT_MODEL_SIDE_PX = 1024
 
 /**
- * Image embeddings kept for repeated clicks on the same file.
+ * Image embeddings kept for repeated clicks on the same file, bounded by bytes.
  */
-export const SEGMENT_EMBEDDING_CACHE_SIZE = 3
+export const SEGMENT_EMBEDDING_CACHE_BYTES = 134_217_728
 
 /**
  * Brush radius bounds in image pixels.

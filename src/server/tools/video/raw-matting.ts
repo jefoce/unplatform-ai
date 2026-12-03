@@ -122,12 +122,16 @@ async function flushMattingBatch(params: FlushRawBatchParams): Promise<number> {
 
   let written = 0
 
-  for (const frame of frames) {
-    await encoder.write(frame)
-    written += 1
-  }
+  try {
+    for (const frame of frames) {
+      await encoder.write(frame)
+      written += 1
+    }
 
-  return written
+    return written
+  } finally {
+    frames.length = 0
+  }
 }
 
 interface AssertRawFrameCountsParams {
@@ -167,53 +171,57 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
   let decoded = 0
   let encoded = 0
 
-  for await (const frame of frames) {
-    signal.throwIfAborted()
-    decoded += 1
+  try {
+    for await (const frame of frames) {
+      signal.throwIfAborted()
+      decoded += 1
 
-    batch = {
-      ...batch,
-      originals: [...batch.originals, rawFrameOf({ frame, width, height })],
+      batch = {
+        ...batch,
+        originals: [...batch.originals, rawFrameOf({ frame, width, height })],
+      }
+
+      if (batch.originals.length < VIDEO_RAW_BATCH_FRAMES) {
+        continue
+      }
+
+      const prepared = await prepareRawBatch({ originals: batch.originals, mode })
+
+      encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })
+
+      done += prepared.originals.length
+      batch = { originals: [], modelInputs: [], contents: [] }
+
+      await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX))
     }
 
-    if (batch.originals.length < VIDEO_RAW_BATCH_FRAMES) {
-      continue
+    if (batch.originals.length > 0) {
+      const prepared = await prepareRawBatch({ originals: batch.originals, mode })
+
+      encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })
+
+      done += prepared.originals.length
     }
-
-    const prepared = await prepareRawBatch({ originals: batch.originals, mode })
-
-    encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })
-
-    done += prepared.originals.length
-    batch = { originals: [], modelInputs: [], contents: [] }
 
     await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX))
-  }
+    assertRawFrameCounts({ decoded, encoded, totalFrames })
 
-  if (batch.originals.length > 0) {
-    const prepared = await prepareRawBatch({ originals: batch.originals, mode })
+    const executor = mode.mattingExecutor
 
-    encoded += await flushMattingBatch({ batch: prepared, mode, encoder, signal })
+    if (mode.mattingMock || isNil(executor)) {
+      if (mode.mattingMock) {
+        return 'mock'
+      }
 
-    done += prepared.originals.length
-  }
-
-  await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX))
-  assertRawFrameCounts({ decoded, encoded, totalFrames })
-
-  const executor = mode.mattingExecutor
-
-  if (mode.mattingMock || isNil(executor)) {
-    if (mode.mattingMock) {
-      return 'mock'
+      return null
     }
 
-    return null
+    const model = await executor.modelInfo()
+
+    return model.epUsed
+  } finally {
+    batch = { originals: [], modelInputs: [], contents: [] }
   }
-
-  const model = await executor.modelInfo()
-
-  return model.epUsed
 }
 
 /**

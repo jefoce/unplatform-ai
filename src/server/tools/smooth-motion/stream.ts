@@ -74,5 +74,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
     encoder.abort()
 
     throw error
+  } finally {
+    engine.release()
   }
 }
