@@ -498,6 +498,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `TOOL_OUTPUT_MIN_BYTES.image`     | 16                                                   | Smallest image file a tool run may store                                       |
 | `TOOL_OUTPUT_MIN_BYTES.video`     | 1024                                                 | Smallest video file a tool run may store                                       |
 | `TOOL_SEGMENT_TIMEOUT_MS`         | 2000                                                 | Longest synchronous click segmentation                                         |
+| `VIDEO_FRAME_WINDOW`              | 8                                                    | Most decoded frames the main process keeps alive for one video tool            |
 | `VIDEO_MAX_PIXELS`                | 268435456                                            | Largest output a video upscale may produce                                     |
 | `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
 | `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
