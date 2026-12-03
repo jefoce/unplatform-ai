@@ -188,8 +188,7 @@ export function jsonDirStore<T extends HasId>(params: JsonDirStoreParams<T>): Js
       return Array.from((await load({ state, dir, schema })).values())
     },
     async get(id) {
-      const map = state.loaded ? state.map : null
-      const cached = map?.get(id)
+      const cached = state.map.get(id)
 
       if (cached) {
         return cached
