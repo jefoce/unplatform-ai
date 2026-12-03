@@ -795,6 +795,14 @@ async function main() {
     })
 
     if (entries.length === 0) {
+      const hasSoloAtWidth = soloCases.some((entry) => {
+        return entry.widths.includes(width)
+      })
+
+      if (hasSoloAtWidth) {
+        continue
+      }
+
       throw new Error(`No case runs at width ${String(width)}`)
     }
 

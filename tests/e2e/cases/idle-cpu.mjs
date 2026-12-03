@@ -107,8 +107,9 @@ async function settlePaintWindow(driver) {
 
 /**
  * Counts paint timeline events over one idle window.
+ * The trace covers the whole browser, so count only the app renderer.
  */
-async function paintWindow(driver, ms) {
+async function paintWindow(driver, ms, baseUrl) {
   await settlePaintWindow(driver)
 
   const events = []
@@ -125,19 +126,34 @@ async function paintWindow(driver, ms) {
     categories: 'devtools.timeline',
     transferMode: 'ReportEvents',
   })
+
+  await driver.evaluate(
+    `fetch(${JSON.stringify(`${baseUrl}/api/health?e2e-paint-marker=1`)}, { cache: 'no-store' }).catch(() => {})`,
+  )
+
   await delay(ms)
   await driver.send('Tracing.end')
   await Promise.race([complete, delay(5_000)])
   offData()
   offComplete()
 
+  const markerPid = events.find((event) => {
+    const url = event.args?.data?.url
+
+    return (
+      event.name === 'ResourceSendRequest' && typeof url === 'string' && url.startsWith(baseUrl)
+    )
+  })?.pid
+
   return events.filter((event) => {
-    return event.name === 'Paint' || event.name === 'PrePaint'
+    const isPaint = event.name === 'Paint' || event.name === 'PrePaint'
+
+    return isPaint && (markerPid === undefined || event.pid === markerPid)
   }).length
 }
 
 async function idleCpuCase(context) {
-  const { driver, fixture } = context
+  const { driver, fixture, server } = context
 
   await fixture('savedVideo')
   await openApp(context)
@@ -156,7 +172,7 @@ async function idleCpuCase(context) {
     'the enabled image generate',
   )
   const image = await idleWindow(driver, 'image tab')
-  const paints = await paintWindow(driver, IDLE_MS)
+  const paints = await paintWindow(driver, IDLE_MS, server.baseUrl)
 
   await gotoTab(driver, 'Video')
   await driver.waitFor(
