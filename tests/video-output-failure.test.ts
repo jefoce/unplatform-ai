@@ -20,6 +20,9 @@ import { record } from './helpers/history-records'
 const FIXTURE = path.join(process.cwd(), 'tests', 'fixtures', 'media', 'sample.mp4')
 const RECORD_ID = '22222222-2222-4222-8222-222222222222'
 
+// Upscale also encodes through raw frames, so the first run needs a valid file.
+const encoderState = vi.hoisted(() => ({ isEmpty: false }))
+
 vi.mock('@/server/tools/video/raw-frames', async (importOriginal) => {
   const actual = await importOriginal<typeof RawFramesModule>()
 
@@ -31,9 +34,18 @@ vi.mock('@/server/tools/video/raw-frames', async (importOriginal) => {
           return
         },
         async close(): Promise<void> {
-          const { writeFile } = await import('node:fs/promises')
+          const { copyFile, writeFile } = await import('node:fs/promises')
 
-          await writeFile(params.outPath, Buffer.alloc(0))
+          if (encoderState.isEmpty) {
+            await writeFile(params.outPath, Buffer.alloc(0))
+
+            return
+          }
+
+          await copyFile(
+            path.join(process.cwd(), 'tests', 'fixtures', 'media', 'sample.mp4'),
+            params.outPath,
+          )
         },
         abort(): void {
           return
@@ -107,6 +119,7 @@ describe('video output check', () => {
     })
 
     await saveTool(second)
+    encoderState.isEmpty = true
     await runLocalTool(second.id, new AbortController().signal)
 
     const failed = await loadTool(second.id)
