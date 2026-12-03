@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 
 import { appVersion } from '@/core/app-version'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { isDemoMode } from '@/server/config/mock-mode'
 import { errorResponse, jsonResponse } from '@/server/http'
 import { downloadQueueIds } from '@/server/jobs/download-queue'
 import { imageSendingCount } from '@/server/jobs/image-submit-queue'
@@ -57,6 +58,7 @@ export async function GET(request: Request) {
       version: appVersion(),
       bootNonce: bootNonce(),
       desktop: desktopMode(),
+      demo: isDemoMode(),
       ready: isBooted(),
       generating,
       customVideo,

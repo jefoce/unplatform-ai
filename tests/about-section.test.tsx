@@ -3,10 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AboutSection } from '@/features/updates/AboutSection'
+import { WEBSITE_URL } from '@/features/updates/links'
 
 const platformMock = vi.hoisted(() => {
   return {
-    openExternal: vi.fn(),
+    openExternal: vi.fn(async () => {}),
     openNotices: vi.fn(),
     openThirdPartyLicenses: vi.fn(async () => {}),
   }
@@ -26,6 +27,7 @@ describe('AboutSection links', () => {
     render(<AboutSection version="0.5.0" />)
 
     const links = [
+      screen.getByRole('button', { name: 'Unplatform website' }),
       screen.getByRole('button', { name: 'Licensed under AGPL-3.0' }),
       screen.getByRole('button', { name: 'Source code' }),
       screen.getByRole('button', { name: 'Third-party notices' }),
@@ -44,5 +46,13 @@ describe('AboutSection links', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Third-party licenses' }))
 
     expect(platformMock.openThirdPartyLicenses).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the Unplatform website', () => {
+    render(<AboutSection version="0.5.0" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unplatform website' }))
+
+    expect(platformMock.openExternal).toHaveBeenCalledWith(WEBSITE_URL)
   })
 })

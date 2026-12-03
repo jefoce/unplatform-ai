@@ -4,12 +4,14 @@ import { isNil } from 'lodash-es'
 import { Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
 import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { RatioIcon } from '@/ui/RatioIcon'
 
+import { showReuseSwap } from '../actions/reuse-swap'
 import { imageOutputSeed, imageSettingChips } from './details-info'
 
 const SETTING_CLASSES =
@@ -48,6 +50,20 @@ export function ImageSettings(props: ImageSettingsProps) {
     })
 
     store.setPreset(resolved.presetId)
+
+    const notice = reuseModelNotice(resolved, input.presetId)
+
+    const handleUndo = () => {
+      useImageGeneratorStore.getState().setPreset(input.presetId)
+    }
+
+    if (!isNil(notice)) {
+      showReuseSwap({
+        draftKey: 'image',
+        message: notice,
+        onUndo: handleUndo,
+      })
+    }
 
     const nextPreset = currentImagePreset(useImageGeneratorStore.getState().presetId)
     const nextSeed = nextPreset.seed ? seed : null

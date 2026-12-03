@@ -3,7 +3,8 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { resolveReuseModel, reuseModelNotice } from '@/core/presets/model-successors'
+import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
@@ -28,6 +29,7 @@ import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
+import { showReuseSwap } from './reuse-swap'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
@@ -168,7 +170,13 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     if (isNil(notice)) {
       toast.success('Prompt loaded')
     } else {
-      toast.success(notice)
+      showReuseSwap({
+        draftKey: 'image',
+        message: notice,
+        onUndo: () => {
+          useImageGeneratorStore.getState().setPreset(input.presetId)
+        },
+      })
     }
   } catch (error) {
     toastError(error)

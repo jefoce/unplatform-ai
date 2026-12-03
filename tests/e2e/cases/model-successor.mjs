@@ -59,6 +59,20 @@ async function persistedSelection(context) {
   await waitForSuccessorChip(driver, 'the successor model chip after rehydrate')
 }
 
+async function waitForSwapToast(driver) {
+  await driver.waitFor(
+    `(() => {
+      const toast = [...document.querySelectorAll('[data-sonner-toast]')].find((node) => {
+        return node.innerText.includes('the newer version at the same price')
+      })
+      if (toast === undefined) return false
+      return [...toast.querySelectorAll('button')].some((node) => node.innerText.trim() === 'Undo')
+    })()`,
+    WAIT_MS,
+    'the same-price toast with Undo',
+  )
+}
+
 async function reuseDeprecatedImage(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e deprecated reuse ${String(Date.now())}`, {
@@ -83,6 +97,7 @@ async function reuseDeprecatedImage(context) {
     await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, 10_000, 'the more menu')
     await driver.clickText('Reuse prompt')
     await waitForSuccessorChip(driver, 'the successor model chip after reuse')
+    await waitForSwapToast(driver)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' })
   }

@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
+import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { imageItemsOf } from './helpers/image-history'
@@ -29,12 +30,13 @@ vi.mock('@/features/generator/media-actions', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn() } }
+  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
 })
 
 beforeEach(() => {
   mocks.fetchUploadsByIds.mockReset()
   mocks.setWorkspaceTab.mockReset()
+  resetReuseSwaps()
 
   useImageGeneratorStore.setState({
     presetId: 'gemini-3.1-flash-image',
@@ -102,8 +104,11 @@ describe('reuseImagePrompt', () => {
     expect(state.quality).toBe('xhigh')
     expect(state.background).toBe('transparent')
 
-    expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
-      'Reused with GPT Image 2.6 Flare. GPT Image 2.5 Flare is deprecated.',
+    expect(vi.mocked(toast.info)).toHaveBeenCalledWith(
+      'Switched to GPT Image 2.6 Flare, the newer version at the same price.',
+      expect.objectContaining({
+        action: expect.objectContaining({ label: 'Undo' }),
+      }),
     )
   })
 })

@@ -6,10 +6,11 @@ import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '../src/
 import {
   followSuccessorId,
   resolveReuseModel,
-  type ReuseImageOptions,
-  reuseModelNotice,
+  type ReuseImageResult,
   type SuccessorNode,
 } from '../src/core/presets/model-successors'
+import { reuseModelNotice } from '../src/core/presets/reuse-notice'
+import { type ReuseImageOptions, reusePriceReason } from '../src/core/presets/reuse-price'
 
 const imageOptions = (overrides: Partial<ReuseImageOptions> = {}): ReuseImageOptions => {
   return {
@@ -24,6 +25,14 @@ const imageOptions = (overrides: Partial<ReuseImageOptions> = {}): ReuseImageOpt
 
 const findNode = (nodes: Record<string, SuccessorNode>, id: string): SuccessorNode | null => {
   return nodes[id] ?? null
+}
+
+const deprecatedImageResult = (): ReuseImageResult => {
+  return resolveReuseModel({
+    kind: 'image',
+    modelId: 'gpt-image-2.5-flare',
+    options: imageOptions(),
+  })
 }
 
 describe('deprecated presets', () => {
@@ -68,6 +77,7 @@ describe('resolveReuseModel', () => {
     expect(result.options).toMatchObject({ quality: 'xhigh', background: 'transparent' })
     expect(result.options.complexity).toBeNull()
     expect(result.changes).toEqual([])
+    expect(result.reason).toBe('same-price')
   })
 
   it('drops complexity when the target does not declare it', () => {
@@ -91,6 +101,7 @@ describe('resolveReuseModel', () => {
     expect(result.presetId).toBe('gpt-image-2.6-flare')
     expect(result.options.complexity).toBeNull()
     expect(result.changes).toContain('Complexity removed')
+    expect(result.reason).toBe('same-price')
   })
 
   it('falls back to the default image model for an unknown id', () => {
@@ -166,16 +177,76 @@ describe('followSuccessorId', () => {
   })
 })
 
+describe('reusePriceReason', () => {
+  it('treats a change within one percent as the same price', () => {
+    expect(reusePriceReason(0.06, 0.0603)).toEqual({ reason: 'same-price', priceUsd: 0.0603 })
+  })
+
+  it('reports a larger change as a different price', () => {
+    expect(reusePriceReason(0.06, 0.08)).toEqual({ reason: 'price-changed', priceUsd: 0.08 })
+  })
+
+  it('falls back to deprecated without prices', () => {
+    expect(reusePriceReason(null, 0.08)).toEqual({ reason: 'deprecated', priceUsd: 0.08 })
+    expect(reusePriceReason(0.06, null)).toEqual({ reason: 'deprecated', priceUsd: null })
+  })
+})
+
 describe('reuseModelNotice', () => {
-  it('names the successor and the deprecated model', () => {
+  it('says the newer version costs the same', () => {
+    const result = deprecatedImageResult()
+
+    expect(result.reason).toBe('same-price')
+
+    expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
+      'Switched to GPT Image 2.6 Flare, the newer version at the same price.',
+    )
+  })
+
+  it('names the old price and the new estimate when the price changed', () => {
+    const result: ReuseImageResult = {
+      ...deprecatedImageResult(),
+      reason: 'price-changed',
+      priceUsd: 0.06,
+    }
+
+    expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
+      'GPT Image 2.5 Flare was replaced by GPT Image 2.6 Flare. The price changed to ~$0.06.',
+    )
+  })
+
+  it('says the old model is gone when there is no price data', () => {
+    const result: ReuseImageResult = {
+      ...deprecatedImageResult(),
+      reason: 'deprecated',
+      priceUsd: null,
+    }
+
+    expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
+      'GPT Image 2.5 Flare is no longer offered. Switched to GPT Image 2.6 Flare.',
+    )
+  })
+
+  it('adds the changed options as one short line', () => {
     const result = resolveReuseModel({
       kind: 'image',
       modelId: 'gpt-image-2.5-flare',
-      options: imageOptions(),
+      options: imageOptions({ complexity: 'high' }),
     })
 
     expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
-      'Reused with GPT Image 2.6 Flare. GPT Image 2.5 Flare is deprecated.',
+      'Switched to GPT Image 2.6 Flare, the newer version at the same price. Complexity removed.',
+    )
+  })
+
+  it('shows the old value of a changed option', () => {
+    const result: ReuseImageResult = {
+      ...deprecatedImageResult(),
+      changes: ['Quality: max is now high'],
+    }
+
+    expect(reuseModelNotice(result, 'gpt-image-2.5-flare')).toBe(
+      'Switched to GPT Image 2.6 Flare, the newer version at the same price. Quality: max is now high.',
     )
   })
 
@@ -186,6 +257,7 @@ describe('reuseModelNotice', () => {
       options: imageOptions(),
     })
 
+    expect(result.reason).toBeNull()
     expect(reuseModelNotice(result, 'gpt-image-2.6-flare')).toBeNull()
   })
 })

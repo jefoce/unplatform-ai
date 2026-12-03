@@ -19,6 +19,7 @@ import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { AppSection } from '@/features/updates/AppSection'
 import { UpdateToast } from '@/features/updates/UpdateToast'
 import { useUpdateCheck } from '@/features/updates/use-update-check'
+import { WebsiteIntroToast } from '@/features/updates/WebsiteIntroToast'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
 import { useImageWorkspaceItems } from '@/features/workspace/use-image-workspace-items'
@@ -88,6 +89,7 @@ export function Studio() {
         <MaskEditMode />
         <SettingsModal appSection={<AppSection />} />
         <UpdateToast />
+        <WebsiteIntroToast />
         <ServerReconnect />
       </JobWatcher>
     </EndpointsStatusProvider>
