@@ -44,8 +44,14 @@ describe('collapseVersionedDylib', () => {
     const stat = await fs.lstat(versioned)
     const content = await fs.readFile(versioned, 'utf8')
 
-    expect(stat.isSymbolicLink()).toBe(true)
-    expect(await fs.readlink(versioned)).toBe('libonnxruntime.1.dylib')
+    if (process.platform === 'win32') {
+      expect(stat.isSymbolicLink()).toBe(false)
+      expect(stat.nlink).toBeGreaterThanOrEqual(2)
+    } else {
+      expect(stat.isSymbolicLink()).toBe(true)
+      expect(await fs.readlink(versioned)).toBe('libonnxruntime.1.dylib')
+    }
+
     expect(content).toBe('runtime-bytes')
   })
 
