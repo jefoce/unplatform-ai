@@ -157,6 +157,18 @@ describe('e2e-windows image case', () => {
   })
 })
 
+describe('protocol pack checkout', () => {
+  it('checks out full history so the SOURCE commit is present', () => {
+    for (const name of ['checks', 'windows']) {
+      const step = stepBlock(jobBlock(name), 'Check out the protocol pack')
+
+      expect(step).toContain('repository: jefoce/unplatform-ai-provider-node')
+      expect(step).toContain('path: pack-repo')
+      expect(step).toContain('fetch-depth: 0')
+    }
+  })
+})
+
 describe('e2e server start command', () => {
   const source = fs.readFileSync(SERVER, 'utf8')
 
