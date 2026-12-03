@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { clampByte } from '../onnx/tensors.mjs'
+import { clampByte } from '../onnx/image-bytes.mjs'
 import type { RgbaImage } from './image'
 
 const WHITE = { x: 0.95047, y: 1, z: 1.08883 }

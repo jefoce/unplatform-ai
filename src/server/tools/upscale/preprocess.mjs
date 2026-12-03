@@ -2,8 +2,9 @@
 import * as ort from 'onnxruntime-node'
 import sharp from 'sharp'
 
+import { unitByte } from '../onnx/image-bytes.mjs'
 import { modelInputSize } from '../onnx/session.mjs'
-import { toTensor, unitByte } from '../onnx/tensors.mjs'
+import { toTensor } from '../onnx/tensors.mjs'
 
 /**
  * @typedef {object} UpscaleRequest

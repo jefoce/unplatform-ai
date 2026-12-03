@@ -3,7 +3,7 @@ import 'server-only'
 import { featherMask, growMask } from '@/core/tools/mask/mask-ops'
 
 import sharp, { sharpQueue } from '../../media/sharp'
-import { clampByte } from '../onnx/tensors.mjs'
+import { clampByte } from '../onnx/image-bytes.mjs'
 import type { CleanUpCrop, RawImage } from './geometry'
 
 /**

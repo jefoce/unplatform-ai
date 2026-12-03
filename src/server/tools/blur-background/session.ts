@@ -1,9 +1,9 @@
 import 'server-only'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { rgbBytes } from '../onnx/image-bytes.mjs'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { modelPool, withModel } from '../onnx/model-pool'
-import { rgbBytes } from '../onnx/tensors.mjs'
 import type { DepthMap, RgbaImage } from './engine'
 
 export interface DepthExecutor {
