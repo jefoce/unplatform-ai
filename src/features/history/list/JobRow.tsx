@@ -3,8 +3,9 @@
 import { compact, isNil } from 'lodash-es'
 import { Boxes, Film, Image as ImageIcon, type LucideIcon, RotateCcw, Wand2, X } from 'lucide-react'
 
+import { progressView } from '@/core/progress'
 import { IconButton } from '@/ui/IconButton'
-import { ProgressRing } from '@/ui/ProgressRing'
+import { ProgressMark } from '@/ui/ProgressMark'
 
 import { ordinalOf } from './job-status'
 import { type JobCategory, type JobEntry } from './job-types'
@@ -33,6 +34,7 @@ export function JobRow(props: JobRowProps) {
   const { entry } = props
   const Fallback = FALLBACK_ICONS[entry.category]
   const ringTone = entry.group === 'running' ? 'accent' : 'gray'
+  const spinnerTone = entry.group === 'running' ? 'accent' : 'muted'
   let queueText: string | null = null
 
   if (!isNil(entry.queuePosition)) {
@@ -40,6 +42,7 @@ export function JobRow(props: JobRowProps) {
   }
 
   const statusLine = compact([entry.statusText, queueText]).join(' · ')
+  const progress = progressView(entry)
 
   const handleOpen = () => {
     if (isNil(entry.target)) {
@@ -86,8 +89,14 @@ export function JobRow(props: JobRowProps) {
       </button>
 
       <span className="flex shrink-0 items-center gap-1 text-xxs text-fg-3 tabular-nums">
-        <ProgressRing value={entry.progress} size={16} tone={ringTone} label={entry.title} />
-        {!isNil(entry.progress) && <span>{Math.round(entry.progress)}%</span>}
+        <ProgressMark
+          view={progress}
+          size={16}
+          label={entry.title}
+          ringTone={ringTone}
+          spinnerTone={spinnerTone}
+        />
+        {progress.kind === 'ring' && <span>{Math.round(progress.value)}%</span>}
       </span>
 
       {!isNil(entry.retry) && (

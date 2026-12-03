@@ -1,6 +1,7 @@
 import { compact, groupBy, isEmpty, isNil, orderBy } from 'lodash-es'
 
 import type { ModelInstallView } from '@/core/models/model-types'
+import { type ProgressPhase, progressPhaseOfRun } from '@/core/progress'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { imageItems, videoItem } from '@/lib/feed/output-items'
@@ -84,6 +85,7 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
 
   const cancel = videoCancel(record)
   const target: HistoryJobTarget = { kind: 'history', itemId: record.id, recordKind: 'video' }
+  const phase: ProgressPhase = group === 'waiting' ? 'waiting' : 'running'
 
   return {
     id: `video:${record.id}`,
@@ -93,6 +95,7 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
     statusText: videoStatusText(record),
     thumbSrc,
     progress: videoProgress(record),
+    phase,
     queuePosition: null,
     createdAt: record.createdAt,
     finishedAt: record.updatedAt,
@@ -127,6 +130,8 @@ function imageEntry(record: ImageRecord): JobEntry | null {
     recordKind: 'image',
   }
 
+  const phase: ProgressPhase = record.status === 'saving' ? 'saving' : 'running'
+
   return {
     id: `image:${record.id}`,
     category: 'image',
@@ -135,6 +140,7 @@ function imageEntry(record: ImageRecord): JobEntry | null {
     statusText: imageStatusText(record.status),
     thumbSrc,
     progress: imageProgress(record),
+    phase,
     queuePosition: null,
     createdAt: record.createdAt,
     finishedAt: record.updatedAt,
@@ -184,6 +190,7 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | n
     statusText: toolStatusText(view),
     thumbSrc,
     progress: view.progress,
+    phase: progressPhaseOfRun({ status: view.status, isWaiting: view.isWaiting }),
     queuePosition: null,
     createdAt,
     finishedAt: updatedAt,
@@ -213,6 +220,7 @@ function downloadEntry(model: ModelInstallView): JobEntry {
     statusText,
     thumbSrc: null,
     progress,
+    phase: 'running',
     queuePosition: null,
     createdAt: '',
     finishedAt: null,

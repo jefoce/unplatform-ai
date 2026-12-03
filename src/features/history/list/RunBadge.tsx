@@ -35,6 +35,7 @@ export function RunBadge(props: RunBadgeProps) {
         tone={view.tone}
         isLabelVisible
         progress={view.progressPercent}
+        progressPhase={view.progressPhase}
       />
     </div>
   )

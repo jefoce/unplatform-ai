@@ -1,5 +1,6 @@
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { ModelInstallView } from '@/core/models/model-types'
+import type { ProgressPhase } from '@/core/progress'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
@@ -73,6 +74,7 @@ export interface JobEntry {
   statusText: string
   thumbSrc: string | null
   progress: number | null
+  phase: ProgressPhase
   queuePosition: number | null
   createdAt: string
   finishedAt: string | null

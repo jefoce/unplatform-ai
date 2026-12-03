@@ -1,9 +1,10 @@
 import { isNil } from 'lodash-es'
 
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
+import { progressView } from '@/core/progress'
 import { cn } from '@/lib/cn'
 import { Price } from '@/ui/Price'
-import { Spinner } from '@/ui/Spinner'
+import { ProgressMark } from '@/ui/ProgressMark'
 
 interface PriceTextParams {
   usd: number | null
@@ -83,7 +84,13 @@ function panelContent(params: PanelContentParams) {
   return (
     <>
       {actionText(label)}
-      {isWorking && <Spinner size={16} tone={tone} />}
+      {isWorking && (
+        <ProgressMark
+          view={progressView({ phase: 'running', progress: null })}
+          size={16}
+          spinnerTone={tone}
+        />
+      )}
       {isPriceShown && (
         <Price
           current={price}
@@ -121,7 +128,13 @@ function compactContent(params: CompactContentParams) {
     <>
       <span className={cn('flex items-center gap-1.5 text-xs font-bold', !isTool && 'uppercase')}>
         {actionText(label)}
-        {isWorking && <Spinner size={12} tone={tone} />}
+        {isWorking && (
+          <ProgressMark
+            view={progressView({ phase: 'running', progress: null })}
+            size={12}
+            spinnerTone={tone}
+          />
+        )}
       </span>
       {isPriceShown && (
         <span className="text-xs font-medium whitespace-nowrap tabular-nums">{priceLabel}</span>
