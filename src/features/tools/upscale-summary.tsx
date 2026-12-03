@@ -36,7 +36,9 @@ export function UpscaleSummary(props: UpscaleSummaryProps) {
         </p>
       )}
       <div className="min-h-1.5">
-        {isRunning && <ProgressBar value={(progress ?? 0) / 100} label="Upscale progress" />}
+        {isRunning && !isNil(progress) && (
+          <ProgressBar value={progress / 100} label="Upscale progress" />
+        )}
       </div>
     </>
   )

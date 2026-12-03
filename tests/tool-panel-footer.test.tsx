@@ -8,6 +8,8 @@ import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { ToolRunContext } from '@/features/tools/tool-run-target'
 import type { ToolRunMeta } from '@/features/tools/tool-run-types'
 
+import { makeTool } from './helpers/tools-fixture'
+
 const META: ToolRunMeta = {
   recordId: 'record-1',
   itemId: 'item-1',
@@ -35,6 +37,22 @@ function showFailedRun(): void {
     toolKind: 'upscale',
     recordId: META.recordId,
     activity: { phase: 'failed', message: 'The tool run failed', updatedAt: 0 },
+  })
+}
+
+function showActiveRun(progress: number | null): void {
+  runMeta.set('run-1', META)
+
+  useToolRunStore.getState().update('run-1', {
+    record: makeTool({ status: 'running', progress: progress ?? undefined }),
+    error: null,
+    isDone: false,
+  })
+
+  setToolActivity({
+    toolKind: 'upscale',
+    recordId: META.recordId,
+    activity: { phase: 'running', percent: progress ?? undefined, updatedAt: 0 },
   })
 }
 
@@ -109,6 +127,19 @@ describe('tool panel footer', () => {
 
     expect(onPrimary).toHaveBeenCalledTimes(1)
     expect(runEntries.size).toBe(0)
+  })
+
+  it('shows a ring for real progress and a spinner without one', () => {
+    showActiveRun(40)
+    renderFooter()
+
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Upscale 40%')
+
+    cleanup()
+    showActiveRun(null)
+    renderFooter()
+
+    expect(screen.getByRole('status')).toBeTruthy()
   })
 
   it('keeps Cancel on the left of the primary action', () => {

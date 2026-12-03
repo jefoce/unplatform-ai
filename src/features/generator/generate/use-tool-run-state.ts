@@ -2,6 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
+import { progressPhaseOfRun, progressView } from '@/core/progress'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { toolErrorText } from '@/core/tools/tool-types'
 import { useToolFooterState } from '@/features/tools/tool-footer-state'
@@ -16,7 +17,7 @@ interface BarRunTextParams {
   label: string
 }
 
-function barRunText(params: BarRunTextParams): string {
+export function barRunText(params: BarRunTextParams): string {
   const { entry, label } = params
   const record = entry.record
 
@@ -29,11 +30,16 @@ function barRunText(params: BarRunTextParams): string {
       return 'Waiting'
     }
 
-    return `Waiting \u00b7 ${record.waitingFor}`
+    return `Waiting · ${record.waitingFor}`
   }
 
-  if (!isNil(record.progress)) {
-    return `${label} ${String(record.progress)}%`
+  const view = progressView({
+    phase: progressPhaseOfRun({ status: record.status, isWaiting: false }),
+    progress: record.progress ?? null,
+  })
+
+  if (view.kind === 'ring') {
+    return `${label} ${String(Math.round(view.value))}%`
   }
 
   return label

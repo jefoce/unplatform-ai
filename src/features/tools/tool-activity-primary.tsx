@@ -37,7 +37,7 @@ export function ToolActivityPrimary(props: ToolActivityPrimaryProps) {
     >
       <ToolCancelButton label="Cancel" isDisabled={isCancelDisabled} onCancel={props.onCancel} />
       <Button size="md" variant="primary" className="min-w-20" data-tool-primary disabled aria-busy>
-        <ProgressMark view={view} size={16} label={state.text} />
+        <ProgressMark view={view} size={16} label={state.run?.label ?? 'Tool progress'} />
         {state.text}
       </Button>
     </div>
