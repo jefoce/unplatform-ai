@@ -90,61 +90,65 @@ async function maskShot(context) {
 async function paletteShots(context) {
   const { driver } = context
 
-  await context.fixture('savedImage')
-  await openApp(context)
-  await dpr2(driver)
+  try {
+    await context.fixture('savedImage')
+    await openApp(context)
+    await dpr2(driver)
 
-  await gotoTab(driver, 'Image')
-  await setPrompt(driver, 'A quiet cabin above the fog at dawn')
-  await delay(800)
-  await shoot(driver, 'pass13-generate')
+    await gotoTab(driver, 'Image')
+    await setPrompt(driver, 'A quiet cabin above the fog at dawn')
+    await delay(800)
+    await shoot(driver, 'pass13-generate')
 
-  await driver.evaluate(`(() => {
+    await driver.evaluate(`(() => {
     const trigger = window.__e2e.all('[data-jobs-trigger]').find((node) => node.getClientRects().length > 0)
     if (trigger === undefined) return false
     trigger.click()
     return true
   })()`)
-  await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
-  await shoot(driver, 'pass13-jobs')
-  await closeOverlay(driver)
+    await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+    await shoot(driver, 'pass13-jobs')
+    await closeOverlay(driver)
 
-  await driver.click('[data-image-prompt-bar] [data-model-chip]')
-  await driver.waitFor(`window.__e2e.exists('[aria-label="Search models"]')`, WAIT_MS, 'the menu')
-  await shoot(driver, 'pass13-menu')
-  await closeOverlay(driver)
+    await driver.click('[data-image-prompt-bar] [data-model-chip]')
+    await driver.waitFor(`window.__e2e.exists('[aria-label="Search models"]')`, WAIT_MS, 'the menu')
+    await shoot(driver, 'pass13-menu')
+    await closeOverlay(driver)
 
-  await clickLabelPrefix(driver, 'Settings')
-  await driver.waitFor(`window.__e2e.exists('[data-endpoint-row]')`, WAIT_MS, 'the settings rows')
-  await shoot(driver, 'pass13-settings')
-  await closeOverlay(driver)
+    await clickLabelPrefix(driver, 'Settings')
+    await driver.waitFor(`window.__e2e.exists('[data-endpoint-row]')`, WAIT_MS, 'the settings rows')
+    await shoot(driver, 'pass13-settings')
+    await closeOverlay(driver)
 
-  await openImagePicker(driver)
-  await waitPicker(driver)
-  await shoot(driver, 'pass13-picker')
-  await driver.clickLabel('Close picker')
+    await openImagePicker(driver)
+    await waitPicker(driver)
+    await shoot(driver, 'pass13-picker')
+    await driver.clickLabel('Close picker')
 
-  await gotoTab(driver, 'Video')
-  await delay(800)
-  await shoot(driver, 'pass13-video')
+    await gotoTab(driver, 'Video')
+    await delay(800)
+    await shoot(driver, 'pass13-video')
 
-  await gotoTab(driver, 'Image')
-  await setView(driver, 'Grid')
-  await tileClick(driver, 'Open image details')
-  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
-  await shoot(driver, 'pass13-viewer')
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await tileClick(driver, 'Open image details')
+    await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
+    await shoot(driver, 'pass13-viewer')
 
-  await driver.click('[aria-label="Copy prompt"]')
-  await driver.waitFor(`window.__e2e.exists('[data-sonner-toast]')`, WAIT_MS, 'the toast')
-  await delay(700)
-  await shoot(driver, 'pass13-toast')
-  await closeOverlay(driver)
+    await driver.click('[aria-label="Copy prompt"]')
+    await driver.waitFor(`window.__e2e.exists('[data-sonner-toast]')`, WAIT_MS, 'the toast')
+    await delay(700)
+    await shoot(driver, 'pass13-toast')
+    await closeOverlay(driver)
 
-  await enterTool(driver)
-  await delay(500)
-  await shoot(driver, 'pass13-tool')
+    await enterTool(driver)
+    await delay(500)
+    await shoot(driver, 'pass13-tool')
 
-  await maskShot(context)
+    await maskShot(context)
+  } finally {
+    await driver.send('Emulation.clearDeviceMetricsOverride')
+  }
 }
 
 export const widths = [1440]

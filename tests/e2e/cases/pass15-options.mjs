@@ -274,6 +274,7 @@ async function optionLayoutCase(context) {
     await checkPromptBar(driver)
     await shoot(driver, 'p15-option-image-tool')
   } finally {
+    await driver.send('Emulation.clearDeviceMetricsOverride')
     await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
