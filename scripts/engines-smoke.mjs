@@ -328,6 +328,14 @@ function childRssMb() {
 }
 
 /**
+ * Keeps the smoke's own sharp work out of the RSS drain check.
+ */
+function flushSharpCache() {
+  sharp.cache(false)
+  sharp.concurrency(1)
+}
+
+/**
  * Gives IPC copies time to free and runs the collector when --expose-gc is on.
  * macOS can keep the freed pages in its malloc cache, so this cannot force RSS down.
  */
@@ -646,6 +654,7 @@ async function runSegmentModel(model) {
   let reference = await maskBytes(SEGMENT_MASK, width, height)
 
   const result = await measure(async () => {
+    flushSharpCache()
     let tensor = await segmentTensor(SEGMENT_IMAGE)
     let embeddings = await client.encode(tensor)
     const point = { x: 560 * (1024 / width), y: 384 * (1024 / height), label: 1 }
@@ -677,6 +686,7 @@ async function runSegmentModel(model) {
     embeddings = undefined
     mask = undefined
 
+    flushSharpCache()
     await settle()
 
     return {
@@ -692,6 +702,7 @@ async function runSegmentModel(model) {
 
   reference = undefined
 
+  flushSharpCache()
   await settle()
 
   return result
@@ -1979,6 +1990,7 @@ async function main() {
   const peakMain = Math.round(process.memoryUsage().rss / MB)
 
   await poolModule.modelPool.close()
+  flushSharpCache()
   await settle()
   logMemory('settled')
 
