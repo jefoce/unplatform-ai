@@ -71,6 +71,7 @@ export type ImageSubmitBody = z.infer<typeof ImageSubmitSchema>
 export const ImageEstimateSchema = ImageSubmitSchema.omit({
   prompt: true,
   seed: true,
+  complexity: true,
   maskPrimaryImageId: true,
   maskRefIds: true,
   masks: true,
@@ -88,7 +89,7 @@ export type ImageEstimateBody = z.infer<typeof ImageEstimateSchema>
  */
 export function imageEstimateBody(input: ImageGenerationInput): ImageEstimateBody {
   return {
-    ...omit(input, ['prompt', 'seed', 'maskPrimaryImageId', 'maskRefIds', 'masks']),
+    ...omit(input, ['prompt', 'seed', 'complexity', 'maskPrimaryImageId', 'maskRefIds', 'masks']),
     promptChars: input.prompt.length,
   }
 }

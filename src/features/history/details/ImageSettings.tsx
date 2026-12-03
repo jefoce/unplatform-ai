@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
+import { resolveReuseModel } from '@/core/presets/model-successors'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
@@ -32,8 +33,21 @@ export function ImageSettings(props: ImageSettingsProps) {
     }
 
     const store = useImageGeneratorStore.getState()
+    const input = item.source.input
 
-    store.setPreset(item.source.input.presetId)
+    const resolved = resolveReuseModel({
+      kind: 'image',
+      modelId: input.presetId,
+      options: {
+        aspectRatio: input.aspectRatio,
+        resolution: input.resolution,
+        quality: input.quality,
+        background: input.background,
+        complexity: input.complexity ?? null,
+      },
+    })
+
+    store.setPreset(resolved.presetId)
 
     const nextPreset = currentImagePreset(useImageGeneratorStore.getState().presetId)
     const nextSeed = nextPreset.seed ? seed : null

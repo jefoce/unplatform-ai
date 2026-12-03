@@ -1,9 +1,10 @@
 'use client'
 
-import { compact, uniq } from 'lodash-es'
+import { compact, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
+import { resolveReuseModel, reuseModelNotice } from '@/core/presets/model-successors'
 import { snapshotTitle } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -147,11 +148,28 @@ function ghostUploads(params: GhostUploadsParams): UploadItem[] {
     })
 }
 
-/** Copies a record input into the generator, reusing the seed actually sent. */
+/**
+ * Copies a record input into the generator, reusing the seed actually sent.
+ */
 export async function rerunRecord(record: GenerationRecord, presetId?: string): Promise<boolean> {
   const ids = uniq(
     compact([record.input.frames.start, record.input.frames.end, ...record.input.references]),
   )
+
+  const requestedId = presetId ?? record.input.presetId
+
+  const resolved = resolveReuseModel({
+    kind: 'video',
+    modelId: requestedId,
+    options: {
+      aspectRatio: record.input.aspectRatio,
+      resolution: record.input.resolution,
+      duration: record.input.duration,
+      audio: record.input.audio,
+    },
+  })
+
+  const notice = reuseModelNotice(resolved, requestedId)
 
   try {
     let uploads: UploadItem[] = []
@@ -164,14 +182,24 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
 
     rememberPresetTitle(record.input.presetId, snapshotTitle(record))
 
-    useGeneratorStore
-      .getState()
-      .loadInput(
-        { ...record.input, presetId: presetId ?? record.input.presetId, seed: record.seedUsed },
-        [...uploads, ...ghosts],
-      )
+    useGeneratorStore.getState().loadInput(
+      {
+        ...record.input,
+        presetId: resolved.presetId,
+        aspectRatio: resolved.options.aspectRatio,
+        resolution: resolved.options.resolution,
+        duration: resolved.options.duration,
+        audio: resolved.options.audio,
+        seed: record.seedUsed,
+      },
+      [...uploads, ...ghosts],
+    )
 
-    toast.success('Settings loaded')
+    if (isNil(notice)) {
+      toast.success('Settings loaded')
+    } else {
+      toast.success(notice)
+    }
 
     if (ghosts.length > 0) {
       toast(`${ghosts.length} inputs no longer exist`)

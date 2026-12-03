@@ -48,6 +48,9 @@ export type ImageQuality = (typeof IMAGE_QUALITIES)[number]
 export const IMAGE_BACKGROUNDS = ['auto', 'opaque', 'transparent'] as const
 export type ImageBackground = (typeof IMAGE_BACKGROUNDS)[number]
 
+export const IMAGE_COMPLEXITIES = ['low', 'medium', 'high'] as const
+export type ImageComplexity = (typeof IMAGE_COMPLEXITIES)[number]
+
 export const IMAGE_FAMILIES = ['gemini', 'openai', 'seedream', 'flux', 'custom'] as const
 export type ImageFamily = (typeof IMAGE_FAMILIES)[number]
 
@@ -57,6 +60,7 @@ export const IMAGE_PARAMS = [
   'resolution',
   'quality',
   'background',
+  'complexity',
   'seed',
   'input_references',
 ] as const
@@ -102,6 +106,11 @@ export interface ImagePreset {
   defaultBackground: ImageBackground | null
 
   /**
+   * Planning effort chips. null hides the control and never sends the field.
+   */
+  complexities?: readonly ImageOption<ImageComplexity>[] | null
+
+  /**
    * Request fields this model accepts. Others are never sent.
    */
   params: readonly ImageParam[]
@@ -143,4 +152,14 @@ export interface ImagePreset {
   refLabels?: Partial<Record<MediaKind, string>>
   bindings: readonly [BindingBase, ...BindingBase[]]
   errors: readonly Rule[]
+
+  /**
+   * Hidden from the picker and from new defaults. History still resolves it.
+   */
+  deprecated?: boolean
+
+  /**
+   * Same-kind id that replaces a deprecated preset.
+   */
+  replacedBy?: string
 }

@@ -14,6 +14,8 @@ export const PRESET_FAMILIES: Dict<string> = {
   'Seedream 5 Flash': 'Seedream',
   'Seedream 5 Lite': 'Seedream',
   'Seedream 5 Pro': 'Seedream',
+  'GPT Image 2.6 Flare': 'GPT Image',
+  'GPT Image 2.6 Sunburst': 'GPT Image',
   'GPT Image 2.5 Flare': 'GPT Image',
   'GPT Image 2.5 Sunburst': 'GPT Image',
   'GPT Image 2': 'GPT Image',

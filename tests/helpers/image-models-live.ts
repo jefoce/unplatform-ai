@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { vi } from 'vitest'
 
 const GEMINI_WIDE = [
@@ -69,6 +70,7 @@ interface LiveSpec {
   aspectRatios: string[]
   qualities?: string[]
   backgrounds?: string[]
+  complexities?: string[]
   maxN: number
   referenceMax: number
   seed: boolean
@@ -81,6 +83,21 @@ export const GEMINI_21: LiveSpec = {
   maxN: 1,
   referenceMax: 14,
   seed: false,
+}
+
+const GPT_LIVE: Omit<LiveSpec, 'id'> = {
+  resolutions: null,
+  aspectRatios: GPT_RATIOS,
+  qualities: GPT_QUALITIES,
+  backgrounds: ['auto', 'transparent', 'opaque'],
+  maxN: 10,
+  referenceMax: 16,
+  seed: false,
+}
+
+const GPT_COMPLEXITY_LIVE: Omit<LiveSpec, 'id'> = {
+  ...GPT_LIVE,
+  complexities: ['low', 'medium', 'high'],
 }
 
 const MODELS: LiveSpec[] = [
@@ -141,26 +158,10 @@ const MODELS: LiveSpec[] = [
     referenceMax: 14,
     seed: true,
   },
-  {
-    id: 'openai/gpt-image-2.5-sunburst',
-    resolutions: null,
-    aspectRatios: GPT_RATIOS,
-    qualities: GPT_QUALITIES,
-    backgrounds: ['auto', 'transparent', 'opaque'],
-    maxN: 10,
-    referenceMax: 16,
-    seed: false,
-  },
-  {
-    id: 'openai/gpt-image-2.5-flare',
-    resolutions: null,
-    aspectRatios: GPT_RATIOS,
-    qualities: GPT_QUALITIES,
-    backgrounds: ['auto', 'transparent', 'opaque'],
-    maxN: 10,
-    referenceMax: 16,
-    seed: false,
-  },
+  { ...GPT_COMPLEXITY_LIVE, id: 'openai/gpt-image-2.6-sunburst' },
+  { ...GPT_COMPLEXITY_LIVE, id: 'openai/gpt-image-2.6-flare' },
+  { ...GPT_LIVE, id: 'openai/gpt-image-2.5-sunburst' },
+  { ...GPT_LIVE, id: 'openai/gpt-image-2.5-flare' },
   {
     id: 'openai/gpt-image-2',
     resolutions: null,
@@ -182,7 +183,7 @@ const MODELS: LiveSpec[] = [
 ]
 
 function params(spec: LiveSpec): unknown {
-  return {
+  const base = {
     resolution: spec.resolutions,
     aspect_ratio: spec.aspectRatios,
     quality: spec.qualities ?? null,
@@ -192,6 +193,12 @@ function params(spec: LiveSpec): unknown {
     input_references: { max: spec.referenceMax },
     seed: spec.seed,
   }
+
+  if (isNil(spec.complexities)) {
+    return base
+  }
+
+  return { ...base, complexity: spec.complexities }
 }
 
 export function modelEntry(spec: LiveSpec): unknown {

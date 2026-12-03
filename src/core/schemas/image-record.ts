@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
-import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
+import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
@@ -88,6 +88,7 @@ export const ImageInputSchema = z.object({
   resolution: z.string().nullable(),
   quality: z.enum(IMAGE_QUALITIES).nullable(),
   background: z.enum(IMAGE_BACKGROUNDS).nullable(),
+  complexity: z.enum(IMAGE_COMPLEXITIES).nullable().optional(),
   references: z.array(z.string()),
   maskPrimaryImageId: z.string().nullable().optional(),
   maskRefIds: z.array(z.string()).optional(),

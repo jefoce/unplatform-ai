@@ -212,7 +212,7 @@ describe('use image seed', () => {
 
     const state = useImageGeneratorStore.getState()
 
-    expect(state.presetId).toBe('gpt-image-2.5-sunburst')
+    expect(state.presetId).toBe('gpt-image-2.6-sunburst')
     expect(state.seed).toBeNull()
   })
 })
