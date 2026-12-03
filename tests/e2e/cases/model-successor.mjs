@@ -62,18 +62,19 @@ async function reuseDeprecatedImage(context) {
     quality: 'high',
     background: 'transparent',
   })
+  const output = record.outputs[0]
 
   try {
     await openApp(context)
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await driver.waitFor(
-      `window.__e2e.exists('#history-item-${record.id}')`,
+      `window.__e2e.exists('#history-item-${output.id}')`,
       WAIT_MS,
       'the deprecated image tile',
     )
 
-    await driver.mouseClick(`#history-item-${record.id} [aria-label="More actions"]`)
+    await driver.mouseClick(`#history-item-${output.id} [aria-label="More actions"]`)
     await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, 10_000, 'the more menu')
     await driver.clickText('Reuse prompt')
     await waitForSuccessorChip(driver, 'the successor model chip after reuse')
