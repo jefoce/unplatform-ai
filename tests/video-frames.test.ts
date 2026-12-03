@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { VIDEO_FRAME_WINDOW } from '../src/core/constants'
 import { removeTempDir } from '../src/server/fs/temp-dir'
 import { assertFrameLimit, probeVideo, videoContainerFor } from '../src/server/tools/video/frames'
 import { readRawFrames } from '../src/server/tools/video/raw-frames'
@@ -47,6 +48,29 @@ describe('video frames', () => {
 
     expect(frames).toHaveLength(24)
     expect(frames[0]).toHaveLength(info.width * info.height * 3)
+  })
+
+  it('reuses no more than the video frame window', async () => {
+    const info = await probeVideo(FIXTURE)
+    const buffers = new Set<ArrayBufferLike>()
+    let count = 0
+
+    for await (const frame of readRawFrames({
+      sourcePath: FIXTURE,
+      width: info.width,
+      height: info.height,
+      signal: AbortSignal.timeout(60_000),
+    })) {
+      buffers.add(frame.buffer)
+      count += 1
+
+      if (count > VIDEO_FRAME_WINDOW) {
+        break
+      }
+    }
+
+    expect(count).toBe(VIDEO_FRAME_WINDOW + 1)
+    expect(buffers.size).toBeLessThanOrEqual(VIDEO_FRAME_WINDOW)
   })
 
   it('rejects an over-long video before spawning ffmpeg', () => {

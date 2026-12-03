@@ -488,6 +488,12 @@ export const VIDEO_TOOL_MAX_FRAMES = 7_200
 export const VIDEO_RAW_BATCH_FRAMES = 4
 
 /**
+ * Most decoded frames the main process keeps alive for one video tool.
+ * The decoder reuses this many buffers and pauses until the consumer pulls.
+ */
+export const VIDEO_FRAME_WINDOW = 8
+
+/**
  * Most bytes one tool step may hold in memory before it spills to disk.
  * A run uses the lower of this cap and a quarter of its free RAM.
  */
