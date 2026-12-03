@@ -59,7 +59,7 @@ export function ReferenceVersionColumn(props: ReferenceVersionColumnProps) {
         <span
           data-version-fade
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-glass-menu to-transparent linux:from-page-2"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-glass-menu to-transparent"
         />
       )}
     </div>

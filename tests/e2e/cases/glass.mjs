@@ -1,4 +1,5 @@
 import { clickLabelPrefix, gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { appliedGlassLevel, expectedSurfaceAlpha, readIsLinux } from '../lib/glass-platform.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const GLASS_STORE = STORAGE_KEYS.glassLevel
@@ -136,10 +137,28 @@ async function defaultFull(context) {
   await openApp(context)
   await resetLocal(driver, [GLASS_STORE])
   await openImageGrid(context)
-  await waitGlassLevel(driver, 'full')
+
+  const isLinux = await readIsLinux(driver)
+
+  await waitGlassLevel(driver, appliedGlassLevel('full', isLinux))
 
   const frame = await readGlassFrame(driver)
   logFrame('full', frame)
+
+  if (isLinux) {
+    // Linux clamps Full to Light and paints an opaque solid.
+    assert(frame.total === 0, `Linux Full clamp has ${String(frame.total)} blur surfaces`)
+    assert(frame.inGrid === 0, `Linux clamp has ${String(frame.inGrid)} blurred grid elements`)
+
+    const surface = await driver.evaluate(surfaceStyleExpression())
+    const solid = await driver.evaluate(solidOverlayExpression())
+    assert(surface !== null, 'No workspace surface')
+    assert(surface.filter === 'none', `Linux clamp surface filter is ${surface.filter}`)
+    assert(surface.background === solid, `Linux clamp surface is ${surface.background}`)
+
+    return
+  }
+
   assert(frame.total > 0, 'Full shows no backdrop-filter surfaces')
   assert(frame.inGrid === 0, `Full has ${String(frame.inGrid)} blurred grid elements`)
 
@@ -156,6 +175,9 @@ async function lightTint(context) {
   await openApp(context)
   await setStoredGlass(driver, 'light')
   await openImageGrid(context)
+
+  const isLinux = await readIsLinux(driver)
+
   await waitGlassLevel(driver, 'light')
 
   const frame = await readGlassFrame(driver)
@@ -170,10 +192,11 @@ async function lightTint(context) {
     `Light surface filter is ${surface.filter}`,
   )
 
+  const expectedAlpha = expectedSurfaceAlpha('light', isLinux)
   const alpha = alphaOf(surface.background)
   assert(
-    alpha.toFixed(2) === '0.88',
-    `Light surface alpha is ${String(alpha)}, expected 0.88 with no blur`,
+    alpha.toFixed(2) === expectedAlpha.toFixed(2),
+    `Light surface alpha is ${String(alpha)}, expected ${expectedAlpha.toFixed(2)} with no blur`,
   )
 }
 
@@ -184,10 +207,28 @@ async function fullBlurBudget(context) {
   await openApp(context)
   await setStoredGlass(driver, 'full')
   await openImageGrid(context)
-  await waitGlassLevel(driver, 'full')
+
+  const isLinux = await readIsLinux(driver)
+
+  await waitGlassLevel(driver, appliedGlassLevel('full', isLinux))
 
   const frame = await readGlassFrame(driver)
   logFrame('full', frame)
+
+  if (isLinux) {
+    // Linux clamps Full to Light, so the budget is zero blurred surfaces.
+    assert(frame.visible === 0, `Linux clamp shows ${String(frame.visible)} blur surfaces`)
+    assert(frame.inGrid === 0, `Linux clamp has ${String(frame.inGrid)} blurred grid elements`)
+
+    const surface = await driver.evaluate(surfaceStyleExpression())
+    const solid = await driver.evaluate(solidOverlayExpression())
+    assert(surface !== null, 'No workspace surface')
+    assert(surface.filter === 'none', `Linux clamp surface filter is ${surface.filter}`)
+    assert(surface.background === solid, `Linux clamp surface is ${surface.background}`)
+
+    return
+  }
+
   assert(
     frame.visible <= MAX_BLUR_SURFACES,
     `Full shows ${String(frame.visible)} visible blur surfaces`,
@@ -231,7 +272,14 @@ async function offSolid(context) {
   await openApp(context)
   await setStoredGlass(driver, 'off')
   await openImageGrid(context)
+
+  const isLinux = await readIsLinux(driver)
+
   await waitGlassLevel(driver, 'off')
+
+  if (isLinux) {
+    console.log('# off checks the same solid overlay on Linux')
+  }
 
   const frame = await readGlassFrame(driver)
   logFrame('off', frame)
@@ -252,13 +300,16 @@ async function reducedTransparency(context) {
 
   try {
     await openApp(context)
+
+    const isLinux = await readIsLinux(driver)
+
     await setStoredGlass(driver, 'full')
     await driver.waitFor(
       `matchMedia('(prefers-reduced-transparency: reduce)').matches`,
       5_000,
       'the reduced transparency emulation',
     )
-    await waitGlassLevel(driver, 'full')
+    await waitGlassLevel(driver, appliedGlassLevel('full', isLinux))
     await openImageGrid(context)
 
     const frame = await readGlassFrame(driver)
