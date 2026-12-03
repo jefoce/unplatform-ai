@@ -120,7 +120,11 @@ async function progressCase(context) {
       throw new Error(`The upscale summary never showed real progress: ${bars.join(',')}`)
     }
 
-    if (rings.some((label) => label.includes('0%'))) {
+    const hasZeroRing = rings.some((label) => {
+      return /(?:^|\s)0%$/.test(label)
+    })
+
+    if (hasZeroRing) {
       throw new Error(`A progress ring showed 0%: ${rings.join(',')}`)
     }
 

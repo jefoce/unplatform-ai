@@ -26,6 +26,42 @@ export interface ToolFooterState {
 const FAILED_MESSAGE = 'The tool run failed'
 
 /**
+ * Activity built from the run, used when the shared store has no live entry.
+ */
+function activityOfRun(run: ToolRunView): ToolActivity {
+  if (run.status === 'waiting') {
+    return { phase: 'waiting', message: run.waitingFor ?? undefined, updatedAt: Date.now() }
+  }
+
+  let percent = run.progress ?? undefined
+
+  if (run.status === 'saving') {
+    percent = undefined
+  }
+
+  return { phase: 'running', percent, updatedAt: Date.now() }
+}
+
+function isRunActive(run: ToolRunView | null): run is ToolRunView {
+  return !isNil(run) && !run.isDone && !run.isFailed && !run.isCancelled
+}
+
+/**
+ * The store activity while it is live, else one built from the tracked run.
+ */
+function footerActivityOf(storeActivity: ToolActivity, run: ToolRunView | null): ToolActivity {
+  if (isActiveActivity(storeActivity)) {
+    return storeActivity
+  }
+
+  if (isRunActive(run)) {
+    return activityOfRun(run)
+  }
+
+  return storeActivity
+}
+
+/**
  * One footer state from the shared tool activity.
  * Idle, downloading, waiting, running and failed all read the same store.
  */
@@ -35,7 +71,7 @@ export function useToolFooterState(params: UseToolFooterStateParams): ToolFooter
   useToolRunTick()
 
   // A missing owner never matches a real run, so the footer stays idle.
-  const activity = useToolActivity({
+  const storeActivity = useToolActivity({
     toolKind: toolKind ?? 'upscale',
     recordId: recordId ?? '',
   })
@@ -46,6 +82,7 @@ export function useToolFooterState(params: UseToolFooterStateParams): ToolFooter
     run = latestToolRunOfKind({ recordId, toolKind })
   }
 
+  const activity = footerActivityOf(storeActivity, run)
   const isActive = isActiveActivity(activity)
   const isFailed = activity.phase === 'failed'
   let text = label
