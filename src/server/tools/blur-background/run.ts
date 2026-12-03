@@ -9,7 +9,6 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { runLocalToolPreview } from '../../jobs/tool-local-task'
-import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
@@ -53,7 +52,6 @@ interface DepthSetup {
 interface RunBlurParams {
   request: BlurBackgroundRequest
   source: SourceImage
-  tempId: string
   signal?: AbortSignal
 }
 
@@ -160,7 +158,7 @@ async function createDepth(): Promise<DepthSetup> {
 }
 
 export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutput> {
-  const { request, source, tempId, signal } = params
+  const { request, source, signal } = params
 
   const image = await readSource(source.file)
   const depthSetup = await createDepth()
@@ -196,14 +194,9 @@ export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutp
 
   signal?.throwIfAborted()
 
-  const file = await writeRunTempFile({
-    recordId: tempId,
-    ext: encoded.ext,
-    data: encoded.data,
-  })
-
   return {
-    file,
+    data: encoded.data,
+    ext: encoded.ext,
     kind: 'image',
     width: image.width,
     height: image.height,

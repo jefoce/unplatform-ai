@@ -8,11 +8,10 @@ import { UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
-import { writeRunTempFile } from '../../jobs/tool-run-outputs'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
-import { failModelMissing, toolRunId } from '../common'
+import { failModelMissing } from '../common'
 import { resolveToolSource } from '../source'
 import { executorTileSize, type TileExecutor, upscaleImage } from './engine'
 import { isUpscaleMockMode, mockExecutor } from './mock'
@@ -56,7 +55,6 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     throw new HttpError(400, 'Tool is not an upscaler')
   }
 
-  const recordId = toolRunId(record)
   const inputs = UpscaleToolInputSchema.safeParse(record.inputs)
 
   if (!inputs.success) {
@@ -86,11 +84,11 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     })
 
     const ext = result.format === 'png' ? 'png' : 'jpg'
-    const file = await writeRunTempFile({ recordId, ext, data: result.data })
 
     return [
       {
-        file,
+        data: result.data,
+        ext,
         kind: 'image',
         width: result.width,
         height: result.height,

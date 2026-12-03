@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import type * as RunOutputsModule from '@/server/jobs/tool-run-outputs'
+import type * as RunOutputsModule from '@/server/jobs/tool-run-store'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
@@ -146,7 +146,7 @@ beforeAll(async () => {
     fs.mkdir(path.join(ROOT, 'images'), { recursive: true }),
   ])
 
-  runOutputs = await import('@/server/jobs/tool-run-outputs')
+  runOutputs = await import('@/server/jobs/tool-run-store')
   runModule = await import('@/server/tools/upscale/run')
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
@@ -183,8 +183,13 @@ describe('runUpscaleTool', () => {
     await tools.saveTool(toolRecord({ ...card, toolId, scale: 2 }))
 
     const outputs = await runModule.runUpscaleTool({ id: toolId })
-    const file = outputs[0]?.file ?? ''
-    const metadata = await sharp(file).metadata()
+    const output = outputs[0]
+
+    if (isNil(output) || !('data' in output)) {
+      throw new Error('Missing upscale output')
+    }
+
+    const metadata = await sharp(Buffer.from(output.data)).metadata()
 
     expect(outputs).toHaveLength(1)
     expect(metadata.width).toBe(240)

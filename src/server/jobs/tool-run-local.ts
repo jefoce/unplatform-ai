@@ -19,7 +19,8 @@ import { limiter } from './tool-local-task'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving, removeRunArtifacts } from './tool-reconcile'
 import { LOCAL_TOOL_RUNNERS } from './tool-registry'
-import { runTempDir, runTempDirPath, writeRunOutputs } from './tool-run-outputs'
+import { runTempDir, runTempDirPath } from './tool-run-outputs'
+import { writeRunOutputs } from './tool-run-store'
 import {
   claimWaitingOrder,
   enqueueWaiting,

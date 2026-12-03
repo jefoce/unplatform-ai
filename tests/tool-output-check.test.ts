@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { checkRunOutput } from '@/server/jobs/tool-run-outputs'
+import { checkRunOutput } from '@/server/jobs/tool-run-store'
 
 const fixtures = path.join(process.cwd(), 'tests', 'fixtures', 'media')
 const videoFixture = path.join(fixtures, 'sample.mp4')
@@ -73,7 +73,7 @@ describe('checkRunOutput', () => {
       height: 40,
     })
 
-    expect(checked.file).toBe(imageFixture)
+    expect(checked).toMatchObject({ file: imageFixture })
   })
 
   it('rejects an image sharp cannot decode', async () => {

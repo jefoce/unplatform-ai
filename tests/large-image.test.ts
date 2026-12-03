@@ -6,7 +6,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { POSTER_WIDTHS, THUMB_MAX_BYTES, THUMB_WIDTH } from '../src/core/constants'
-import { checkRunOutput } from '../src/server/jobs/tool-run-outputs'
+import { checkRunOutput } from '../src/server/jobs/tool-run-store'
 import { encodeWebpUnderCap } from '../src/server/media/webp-cap'
 import { required } from './helpers/required'
 
@@ -67,7 +67,7 @@ describe('large images', () => {
           height: size.height,
         })
 
-        expect(checked.file).toBe(file)
+        expect(checked).toMatchObject({ file })
       },
       CASE_TIMEOUT_MS,
     )

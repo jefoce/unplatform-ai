@@ -9,7 +9,6 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { loadTool } from '../../repos/tools'
-import { toolRunId } from '../common'
 import { resolveToolSource } from '../source'
 import { runBlurBackground } from './run'
 
@@ -49,7 +48,6 @@ export async function runBlurBackgroundTool(
   const output = await runBlurBackground({
     request: { strength: inputs.strength, focus: inputs.focus },
     source,
-    tempId: toolRunId(record),
     signal,
   })
 
