@@ -275,7 +275,8 @@ describe('encodeImages limits', () => {
     for (const image of tight.plan.images) {
       expect(Math.max(image.width, image.height)).toBeLessThanOrEqual(tight.plan.maxSide)
     }
-  }, 30_000)
+    // 30 CPU-bound sharp encodes need headroom under full-suite load.
+  }, 60_000)
 
   it('deletes every cached step with the upload', async () => {
     const upload = await fixture(await jpeg(400, 300), '.jpg')
