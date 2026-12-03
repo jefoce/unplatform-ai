@@ -812,6 +812,29 @@ Before the release fix the peaks and post-run values were:
 | Matting            | 122   | 582   | 560   | 560   |
 | Smooth motion, 2x  | 560   | 771   | 771   | 771   |
 
+### Repeated runs
+
+One process, the same 5 fps clip, real engines. Matting runs five times, then smooth motion runs five times. Main RSS in MB after `gc()`.
+
+| Run                 | Peak  | After |
+| ------------------- | ----- | ----- |
+| Before any run      |       | 126   |
+| Matting 1           | 574   | 569   |
+| Matting 2           | 722   | 716   |
+| Matting 3           | 783   | 766   |
+| Matting 4           | 809   | 798   |
+| Matting 5           | 895   | 877   |
+| Smooth motion 1     | 902   | 902   |
+| Smooth motion 2     | 977   | 977   |
+| Smooth motion 3     | 1025  | 1025  |
+| Smooth motion 4     | 1060  | 1060  |
+| Smooth motion 5     | 1078  | 1078  |
+| 30 s after the last |       | 1078  |
+
+The first matting runs add 147, 50, 32 and 80 MB. Smooth motion adds 75, 48, 36 and 18 MB after the first. A longer check of ten matting runs fell from 145 MB per run to 23 MB per run, and ten mock matting runs settled near 781 MB. The rate levels off below 50 MB per run after the warmup, and the 30 s sample is flat at the last value. Live `arrayBuffers` stay at 0.3 MB, so the growth is the native decode pages, not a reachable frame buffer.
+
+On a 30 fps 10 s clip (300 frames) a single run peaked at 707 MB for smooth motion and 795 MB for matting. The post-run and the 30 s samples stayed at those values.
+
 The run now drops the frame store buffers, the two rgba source images, the output buffer, the RIFE reuse buffers and the ffmpeg pipes. Live `arrayBuffers` return to about 0.3 MB after the run. Main RSS still sits near the peak because the allocator keeps the freed decode pages resident. That part is not a retained reference, it is the cost of streaming every decoded frame through the main process.
 
 The peak itself remains. Each frame crosses the Node IPC channel as a copy: `EngineProcess.postMessage` passes only the message, so the transfer list is dropped and the matting batch and the RIFE pair are serialized into the child and back. A 1080p frame is about 6.2 MB of rgb24 and 8.3 MB of rgba, so one smooth motion pair costs two input copies plus one reply copy at the same time as the decoder window.

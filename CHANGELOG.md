@@ -112,6 +112,10 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Deleting a mask area no longer leaves the next area selected or its reference behind.
 - A restart no longer reports an already finished job as done again, and the notice names the restart.
 
+### Known issues
+
+- After a video tool run, the app keeps up to about 950 MB of memory until restart. A later version moves the video pipeline into its own process.
+
 ## 0.5.2 - 2026-11-19
 
 ### Fixed
