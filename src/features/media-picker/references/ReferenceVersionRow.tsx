@@ -13,6 +13,7 @@ interface ReferenceVersionRowProps {
   row: RefVersionRow
   isUsed: boolean
   onHover: (version: EditVersion) => void
+  onHoverEnd: () => void
   onSelect: (versionId: string) => void
 }
 
@@ -38,10 +39,11 @@ export function ReferenceVersionRow(props: ReferenceVersionRowProps) {
       data-selected={selectedAttr}
       aria-current={selectedAttr}
       onMouseEnter={handleHover}
+      onMouseLeave={props.onHoverEnd}
       onFocus={handleHover}
       onClick={handleSelect}
       className={cn(
-        'flex w-full items-center gap-2 rounded-chip p-1 text-left transition-colors hover:bg-hover',
+        'flex w-full items-center gap-2 rounded-chip px-1 py-1.5 text-left transition-colors hover:bg-hover',
         isUsed && 'bg-hover',
       )}
     >

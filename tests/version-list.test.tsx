@@ -275,10 +275,11 @@ describe('edit version row preview', () => {
 
     fireEvent.mouseLeave(open)
 
-    const state = useHistoryVersionStore.getState()
+    await waitFor(() => {
+      expect(useHistoryVersionStore.getState().hovered).toBeNull()
+    })
 
-    expect(state.viewed).toBeNull()
-    expect(state.hovered).toBeNull()
+    expect(useHistoryVersionStore.getState().viewed).toBeNull()
     expect(setCover).not.toHaveBeenCalled()
   })
 
@@ -315,6 +316,8 @@ describe('edit version row preview', () => {
       versionId: THIRD_ID,
     })
 
-    expect(useHistoryVersionStore.getState().hovered).toBeNull()
+    await waitFor(() => {
+      expect(useHistoryVersionStore.getState().hovered).toBeNull()
+    })
   })
 })
