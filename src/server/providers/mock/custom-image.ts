@@ -74,7 +74,12 @@ export function createCustomMockImageProvider(options: CustomMockOptions): Image
       prompt: params.input.prompt,
     })
 
-    const items = await imageItems({ input: params.input, count, match })
+    const items = await imageItems({
+      input: params.input,
+      count,
+      match,
+      start: params.start ?? 0,
+    })
 
     const jobId = randomUUID()
 
@@ -133,34 +138,43 @@ interface ImageItemsParams {
   input: ImageGenerationInput
   count: number
   match: MatchedGeneration | null
+  start: number
 }
 
 async function imageItems(params: ImageItemsParams): Promise<ImageResultItem[]> {
-  const { input, count, match } = params
+  const { input, count, match, start } = params
   const size = sizeFor(input)
 
-  return Promise.all(
-    Array.from({ length: count }, async (_, index) => {
-      const item = await fixtureItem(match?.output.images?.[index])
+  const items: ImageResultItem[] = []
 
-      if (!isNil(item)) {
-        return item
-      }
+  for (let index = 0; index < count; index += 1) {
+    const item = await fixtureItem(match?.output.images?.[start + index])
 
-      const png = await sharp({
-        create: {
-          width: size.width,
-          height: size.height,
-          channels: 3,
-          background: BACKGROUND,
-        },
-      })
-        .png()
-        .toBuffer()
+    if (!isNil(item)) {
+      items.push(item)
+      continue
+    }
 
-      return { b64: png.toString('base64'), mediaType: 'image/png' as const }
-    }),
-  )
+    // A matched fixture defines the output. Only a prompt with no fixture gets a solid PNG.
+    if (!isNil(match)) {
+      continue
+    }
+
+    const png = await sharp({
+      create: {
+        width: size.width,
+        height: size.height,
+        channels: 3,
+        background: BACKGROUND,
+      },
+    })
+      .png()
+      .toBuffer()
+
+    items.push({ b64: png.toString('base64'), mediaType: 'image/png' })
+  }
+
+  return items
 }
 
 async function fixtureItem(relative: string | undefined): Promise<ImageResultItem | null> {

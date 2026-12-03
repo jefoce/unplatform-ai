@@ -73,6 +73,7 @@ async function outcomesFor(record: ImageRecord, outcome: CallOutcome): Promise<I
   }
 
   const outputs: ImageOutput[] = []
+  const returned = outcome.items.length
 
   for (let offset = 0; offset < outcome.count; offset += 1) {
     const item = outcome.items[offset]
@@ -80,7 +81,9 @@ async function outcomesFor(record: ImageRecord, outcome: CallOutcome): Promise<I
     const outputId = plannedOutputId(record, index)
 
     if (isNil(item)) {
-      outputs.push(failedOutput({ id: outputId, index, error: 'Provider returned fewer images' }))
+      const error = `The provider returned ${returned} of ${outcome.count} images`
+
+      outputs.push(failedOutput({ id: outputId, index, error }))
       continue
     }
 
