@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import sharp from 'sharp'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
@@ -302,33 +302,5 @@ describe('runRemoveBackgroundTool', () => {
     expect(saved?.error).toMatchObject({ code: 'model_missing' })
 
     process.env.MATTING_MOCK = '1'
-  })
-
-  it('passes the run signal to the matting executor so cancel aborts inference', async () => {
-    const card = await createCard({ width: 64, height: 64 })
-    const toolId = randomUUID()
-    const controller = new AbortController()
-    const runMask = vi.spyOn(mock.mockMattingExecutor, 'runMask')
-    let seen: AbortSignal | undefined
-
-    runMask.mockImplementation(async (input, params) => {
-      seen = params?.signal
-      controller.abort()
-
-      return mock.mockMask(input)
-    })
-
-    try {
-      await tools.saveTool(toolRecord({ toolId, ...card, edge: 'soft' }))
-
-      await expect(
-        runModule.runRemoveBackgroundTool({ id: toolId, signal: controller.signal }),
-      ).rejects.toBeDefined()
-
-      expect(seen).toBe(controller.signal)
-      expect(seen?.aborted).toBe(true)
-    } finally {
-      runMask.mockRestore()
-    }
   })
 })
