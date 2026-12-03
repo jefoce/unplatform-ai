@@ -4,7 +4,8 @@ import { compact, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
-import { resolveReuseModel, reuseModelNotice } from '@/core/presets/model-successors'
+import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -31,6 +32,8 @@ import {
 import { createKeyedQueue } from '@/lib/keyed-queue'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
+
+import { showReuseSwap } from './reuse-swap'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
@@ -198,7 +201,20 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
     if (isNil(notice)) {
       toast.success('Settings loaded')
     } else {
-      toast.success(notice)
+      showReuseSwap({
+        draftKey: 'video',
+        message: notice,
+        onUndo: () => {
+          useGeneratorStore.getState().loadInput(
+            {
+              ...record.input,
+              presetId: requestedId,
+              seed: record.seedUsed,
+            },
+            [...uploads, ...ghosts],
+          )
+        },
+      })
     }
 
     if (ghosts.length > 0) {

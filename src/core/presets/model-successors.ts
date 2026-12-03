@@ -2,14 +2,15 @@ import { clamp, isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from './image'
-import type {
-  ImageBackground,
-  ImageComplexity,
-  ImageOption,
-  ImagePreset,
-  ImageQuality,
-} from './image/types'
+import type { ImageOption, ImagePreset } from './image/types'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, minDuration, VIDEO_PRESETS } from './index'
+import {
+  imageReuseReason,
+  type ReuseImageOptions,
+  type ReuseReason,
+  type ReuseVideoOptions,
+  videoReuseReason,
+} from './reuse-price'
 import type { VideoPreset } from './video/types'
 
 /**
@@ -20,26 +21,13 @@ export interface SuccessorNode {
   replacedBy?: string
 }
 
-export interface ReuseImageOptions {
-  aspectRatio: string
-  resolution: string | null
-  quality: ImageQuality | null
-  background: ImageBackground | null
-  complexity: ImageComplexity | null
-}
-
-interface ReuseVideoOptions {
-  aspectRatio: string
-  resolution: string
-  duration: number
-  audio: boolean
-}
-
 export interface ReuseImageResult {
   kind: 'image'
   presetId: string
   options: ReuseImageOptions
   changes: string[]
+  reason: ReuseReason | null
+  priceUsd: number | null
 }
 
 export interface ReuseVideoResult {
@@ -47,6 +35,8 @@ export interface ReuseVideoResult {
   presetId: string
   options: ReuseVideoOptions
   changes: string[]
+  reason: ReuseReason | null
+  priceUsd: number | null
 }
 
 export type ReuseModelResult = ReuseImageResult | ReuseVideoResult
@@ -148,17 +138,27 @@ function noteChange(params: NoteChangeParams): void {
     return
   }
 
-  changes.push(`${label} set to ${next}`)
+  const isMissingPrevious = isNil(previous)
+  let previousText = String(previous)
+
+  if (isMissingPrevious) {
+    previousText = 'none'
+  }
+
+  changes.push(`${label}: ${previousText} is now ${next}`)
 }
 
-function resolveImageOptions(preset: ImagePreset, input: ReuseImageOptions): ReuseImageResult {
+function resolveImageOptions(
+  preset: ImagePreset,
+  input: ReuseImageOptions,
+): Omit<ReuseImageResult, 'reason' | 'priceUsd'> {
   const changes: string[] = []
 
   const isAspectListed = isOneOf(preset.aspectRatios, input.aspectRatio)
   const aspectRatio = isAspectListed ? input.aspectRatio : preset.defaultAspectRatio
 
   if (aspectRatio !== input.aspectRatio) {
-    changes.push(`Aspect set to ${aspectRatio}`)
+    changes.push(`Aspect: ${input.aspectRatio} is now ${aspectRatio}`)
   }
 
   const resolution = pickOption({
@@ -201,33 +201,36 @@ function resolveImageOptions(preset: ImagePreset, input: ReuseImageOptions): Reu
   }
 }
 
-function resolveVideoOptions(preset: VideoPreset, input: ReuseVideoOptions): ReuseVideoResult {
+function resolveVideoOptions(
+  preset: VideoPreset,
+  input: ReuseVideoOptions,
+): Omit<ReuseVideoResult, 'reason' | 'priceUsd'> {
   const changes: string[] = []
 
   const isAspectListed = isOneOf(preset.aspectRatios, input.aspectRatio)
   const aspectRatio = isAspectListed ? input.aspectRatio : preset.defaultAspectRatio
 
   if (aspectRatio !== input.aspectRatio) {
-    changes.push(`Aspect set to ${aspectRatio}`)
+    changes.push(`Aspect: ${input.aspectRatio} is now ${aspectRatio}`)
   }
 
   const isResolutionListed = isOneOf(preset.resolutions, input.resolution)
   const resolution = isResolutionListed ? input.resolution : preset.defaultResolution
 
   if (resolution !== input.resolution) {
-    changes.push(`Resolution set to ${resolution}`)
+    changes.push(`Resolution: ${input.resolution} is now ${resolution}`)
   }
 
   const duration = clamp(Math.round(input.duration), minDuration(preset), preset.duration.max)
 
   if (duration !== input.duration) {
-    changes.push(`Duration set to ${duration}s`)
+    changes.push(`Duration: ${input.duration}s is now ${duration}s`)
   }
 
   const hasAudio = preset.audio.supported ? input.audio : false
 
   if (hasAudio !== input.audio) {
-    const audioChange = hasAudio ? 'Audio turned on' : 'Audio turned off'
+    const audioChange = hasAudio ? 'Audio: off is now on' : 'Audio: on is now off'
 
     changes.push(audioChange)
   }
@@ -260,7 +263,17 @@ export function resolveReuseModel(
     const preset =
       findImagePreset(id) ?? findImagePreset(DEFAULT_IMAGE_PRESET_ID) ?? IMAGE_PRESETS[0]
 
-    return resolveImageOptions(preset, params.options)
+    const resolved = resolveImageOptions(preset, params.options)
+
+    return {
+      ...resolved,
+      ...imageReuseReason({
+        from: findImagePreset(params.modelId),
+        to: preset,
+        input: params.options,
+        resolved: resolved.options,
+      }),
+    }
   }
 
   const id = followSuccessorId({
@@ -271,39 +284,15 @@ export function resolveReuseModel(
 
   const preset = findPreset(id) ?? findPreset(DEFAULT_VIDEO_PRESET_ID) ?? VIDEO_PRESETS[0]
 
-  return resolveVideoOptions(preset, params.options)
-}
+  const resolved = resolveVideoOptions(preset, params.options)
 
-function titleOf(kind: 'image' | 'video', id: string): string {
-  if (kind === 'image') {
-    return findImagePreset(id)?.title ?? id
+  return {
+    ...resolved,
+    ...videoReuseReason({
+      from: findPreset(params.modelId),
+      to: preset,
+      input: params.options,
+      resolved: resolved.options,
+    }),
   }
-
-  return findPreset(id)?.title ?? id
-}
-
-/**
- * Toast text when a reuse moved to a newer model, with the changed options.
- * Returns null when the model did not change.
- */
-function isDeprecatedPreset(kind: 'image' | 'video', id: string): boolean {
-  if (kind === 'image') {
-    return findImagePreset(id)?.deprecated === true
-  }
-
-  return findPreset(id)?.deprecated === true
-}
-
-export function reuseModelNotice(result: ReuseModelResult, fromId: string): string | null {
-  if (result.presetId === fromId || !isDeprecatedPreset(result.kind, fromId)) {
-    return null
-  }
-
-  const base = `Reused with ${titleOf(result.kind, result.presetId)}. ${titleOf(result.kind, fromId)} is deprecated.`
-
-  if (result.changes.length === 0) {
-    return base
-  }
-
-  return `${base} ${result.changes.join('. ')}.`
 }
