@@ -12,6 +12,7 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
 import { failModelMissing } from '../common'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource } from '../source'
 import { executorTileSize, type TileExecutor, upscaleImageJob } from './engine'
 import { isUpscaleMockMode } from './mock'
@@ -67,6 +68,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
+      probe: probeSourceMeta,
       kind: 'image',
       action: TOOL_CATALOG.upscale.verb,
     })

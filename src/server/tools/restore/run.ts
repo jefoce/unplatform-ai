@@ -11,6 +11,7 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { loadTool, updateTool } from '../../repos/tools'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource, type SourceImage } from '../source'
 import { isGrayImage } from './colorize'
 import { type RestoreEngineSet, restoreImage, restoreImageJob, type RestoreResult } from './engine'
@@ -177,6 +178,7 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
   const source = await resolveToolSource({
     record,
     fromVersionId: record.fromVersionId ?? null,
+    probe: probeSourceMeta,
     kind: 'image',
     action: TOOL_CATALOG.restore.verb,
   })

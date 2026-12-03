@@ -22,6 +22,7 @@ import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
 import { readMaskRaw } from '../mask/pixels'
 import { decodeMaskDataUrl } from '../mask/upload'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource, rootVersion, type SourceImage } from '../source'
 import { cleanUpImage, cleanUpImageJob, type CleanUpResult } from './engine'
 import { type CleanUpEngineId, resolveCleanUpBuiltin } from './engines'
@@ -174,6 +175,7 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
   const source = await resolveToolSource({
     record,
     fromVersionId: record.fromVersionId ?? null,
+    probe: probeSourceMeta,
     kind: 'image',
     action: TOOL_CATALOG.clean_up.verb,
   })

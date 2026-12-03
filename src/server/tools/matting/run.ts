@@ -17,6 +17,7 @@ import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
 import { failModelMissing } from '../common'
+import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource } from '../source'
 import { removeBackgroundImage, removeBackgroundImageJob } from './engine'
 import { isMattingMockMode, mockMattingExecutor } from './mock'
@@ -78,6 +79,7 @@ export async function runRemoveBackgroundTool(
     const source = await resolveToolSource({
       record,
       fromVersionId: record.fromVersionId ?? null,
+      probe: probeSourceMeta,
       kind: 'image',
     })
 
