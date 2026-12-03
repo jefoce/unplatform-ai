@@ -21,7 +21,9 @@ const FIXTURE = path.join(process.cwd(), 'tests', 'fixtures', 'media', 'sample.m
 const RECORD_ID = '22222222-2222-4222-8222-222222222222'
 
 // Upscale also encodes through raw frames, so the first run needs a valid file.
-const encoderState = vi.hoisted(() => ({ isEmpty: false }))
+const encoderState = vi.hoisted(() => {
+  return { isEmpty: false }
+})
 
 vi.mock('@/server/tools/video/raw-frames', async (importOriginal) => {
   const actual = await importOriginal<typeof RawFramesModule>()
