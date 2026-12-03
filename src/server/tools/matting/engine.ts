@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { MAX_IMAGE_PIXELS } from '@/core/constants'
 import { edgeAlpha } from '@/core/tools/matting/edges'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
@@ -190,5 +191,37 @@ export async function removeBackgroundImage(
     width: original.width,
     height: original.height,
     epUsed: model.epUsed,
+  }
+}
+
+/**
+ * Runs the whole image job in the engine child. The main process decodes
+ * nothing and only writes the returned bytes.
+ */
+export async function removeBackgroundImageJob(
+  params: RemoveBackgroundImageParams,
+): Promise<RemoveBackgroundImageResult> {
+  const { source, edge, executor, signal } = params
+
+  if (isNil(executor.runImageJob)) {
+    throw new Error('The matting executor cannot run image jobs')
+  }
+
+  const model = await executor.modelInfo()
+
+  const reply = await executor.runImageJob({
+    source,
+    edge,
+    model,
+    maxImagePixels: MAX_IMAGE_PIXELS,
+    signal,
+  })
+
+  return {
+    data: Buffer.from(reply.data),
+    mask: Buffer.from(reply.mask),
+    width: reply.width,
+    height: reply.height,
+    epUsed: reply.epUsed,
   }
 }

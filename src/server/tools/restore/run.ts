@@ -13,7 +13,7 @@ import { HttpError } from '../../errors'
 import { loadTool, updateTool } from '../../repos/tools'
 import { resolveToolSource, type SourceImage } from '../source'
 import { isGrayImage } from './colorize'
-import { type RestoreEngineSet, restoreImage, type RestoreResult } from './engine'
+import { type RestoreEngineSet, restoreImage, restoreImageJob, type RestoreResult } from './engine'
 import { decodeRgba } from './image'
 import {
   isRestoreMockMode,
@@ -22,8 +22,8 @@ import {
   mockFaceGenerator,
   mockRestoreDetector,
 } from './mock'
-import { resolveRestoreModels } from './models'
-import { createColorizer, createDenoiser, createFaceDetector, createFaceGenerator } from './session'
+import { resolveRestoreModels, type RestoreModels } from './models'
+import { createRestoreImageExecutor } from './session'
 
 interface RunRestoreParams {
   request: RestoreRequest
@@ -43,37 +43,6 @@ const LABEL: Record<RestoreKind, string> = {
   colorize: 'Colorize',
 }
 
-async function realEngines(kind: RestoreKind): Promise<RestoreEngineSet> {
-  const models = await resolveRestoreModels(kind)
-
-  if (kind === 'faces') {
-    const { faceDetectorPath, faceGeneratorPath } = models
-
-    if (isNil(faceDetectorPath) || isNil(faceGeneratorPath)) {
-      throw new HttpError(409, 'The face models are not installed')
-    }
-
-    return {
-      detector: createFaceDetector({ modelPath: faceDetectorPath }),
-      faceGenerator: createFaceGenerator({ modelPath: faceGeneratorPath }),
-    }
-  }
-
-  if (kind === 'denoise') {
-    if (isNil(models.denoiserPath)) {
-      throw new HttpError(409, 'The denoiser is not installed')
-    }
-
-    return { denoiser: createDenoiser({ modelPath: models.denoiserPath }) }
-  }
-
-  if (isNil(models.colorizerPath)) {
-    throw new HttpError(409, 'The colorizer is not installed')
-  }
-
-  return { colorizer: createColorizer({ modelPath: models.colorizerPath }) }
-}
-
 function mockEngines(kind: RestoreKind): RestoreEngineSet {
   if (kind === 'faces') {
     return { detector: mockRestoreDetector, faceGenerator: mockFaceGenerator }
@@ -86,12 +55,48 @@ function mockEngines(kind: RestoreKind): RestoreEngineSet {
   return { colorizer: mockColorizeExecutor }
 }
 
-async function enginesFor(kind: RestoreKind): Promise<RestoreEngineSet> {
-  if (isRestoreMockMode()) {
-    return mockEngines(kind)
+interface RealRestoreParams {
+  kind: RestoreKind
+  sourceFile: string
+  hasAlpha: boolean
+  signal?: AbortSignal
+}
+
+function primaryRestorePath(kind: RestoreKind, models: RestoreModels): string {
+  if (kind === 'faces') {
+    if (isNil(models.faceDetectorPath) || isNil(models.faceGeneratorPath)) {
+      throw new HttpError(409, 'The face models are not installed')
+    }
+
+    return models.faceDetectorPath
   }
 
-  return realEngines(kind)
+  if (kind === 'denoise') {
+    if (isNil(models.denoiserPath)) {
+      throw new HttpError(409, 'The denoiser is not installed')
+    }
+
+    return models.denoiserPath
+  }
+
+  if (isNil(models.colorizerPath)) {
+    throw new HttpError(409, 'The colorizer is not installed')
+  }
+
+  return models.colorizerPath
+}
+
+async function runRealRestore(params: RealRestoreParams): Promise<RestoreResult> {
+  const { kind, sourceFile, hasAlpha, signal } = params
+  const models = await resolveRestoreModels(kind)
+  const executor = createRestoreImageExecutor({ modelPath: primaryRestorePath(kind, models) })
+  const result = await restoreImageJob({ sourceFile, kind, executor, hasAlpha, models, signal })
+
+  if (kind === 'colorize' && result.isGray !== true) {
+    throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)
+  }
+
+  return result
 }
 
 async function assertColorizable(sourceFile: string): Promise<void> {
@@ -110,20 +115,33 @@ async function assertColorizable(sourceFile: string): Promise<void> {
 async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
   const { request, source, signal } = params
 
-  if (request.kind === 'colorize') {
-    await assertColorizable(source.file)
+  if (isRestoreMockMode()) {
+    if (request.kind === 'colorize') {
+      await assertColorizable(source.file)
+    }
+
+    const result = await restoreImage({
+      sourceFile: source.file,
+      kind: request.kind,
+      engines: mockEngines(request.kind),
+      hasAlpha: source.hasAlpha,
+      signal,
+    })
+
+    return finishRestore(result)
   }
 
-  const engines = await enginesFor(request.kind)
-
-  const result = await restoreImage({
-    sourceFile: source.file,
+  const result = await runRealRestore({
     kind: request.kind,
-    engines,
+    sourceFile: source.file,
     hasAlpha: source.hasAlpha,
     signal,
   })
 
+  return finishRestore(result)
+}
+
+function finishRestore(result: RestoreResult): RestoreRunResult {
   if (result.isNoFaces) {
     return { result: null, outcome: 'no-faces', message: RESTORE_NO_FACES_MESSAGE }
   }

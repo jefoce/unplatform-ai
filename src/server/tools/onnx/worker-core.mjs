@@ -98,7 +98,17 @@ function closeChannel() {
  * @property {(modelPath: string, override?: { device: 'auto' | 'cpu' | 'coreml' | 'dml' | 'cuda', deviceId?: number }, job?: { frameCount: number }) => (string | import('./session.mjs').ExecutionProviderConfig)[]} executionProviders
  * @property {(modelPath: string) => number} intraOpNumThreads
  * @property {(core: WorkerCore, message: unknown) => Promise<WorkerReply>} handle
+ * @property {(core: WorkerCore, message: unknown) => Promise<WorkerReply>} [imageJob]
  */
+
+/**
+ * True when a message asks the child to run a whole image tool.
+ * @param {unknown} message
+ * @returns {boolean}
+ */
+function isImageJob(message) {
+  return /** @type {{ type?: string } | null | undefined} */ (message)?.type === 'image-job'
+}
 
 /**
  * Starts one ONNX session host for a worker role.
@@ -106,7 +116,7 @@ function closeChannel() {
  * @param {StartWorkerParams} params
  */
 export function startWorker(params) {
-  const { tool, executionProviders, intraOpNumThreads, handle } = params
+  const { tool, executionProviders, intraOpNumThreads, handle, imageJob } = params
   const server = createOnnxSessionServer({ ort, tool, executionProviders, intraOpNumThreads })
   /** @type {ReturnType<typeof setTimeout> | null} */
   let idleTimer = null
@@ -200,7 +210,9 @@ export function startWorker(params) {
       return
     }
 
-    handle(core, message)
+    const dispatcher = isImageJob(message) ? (imageJob ?? handle) : handle
+
+    dispatcher(core, message)
       .then((reply) => {
         postMessage({ ...reply.result, rss: process.memoryUsage().rss }, reply.transfer)
       })

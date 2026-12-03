@@ -3,7 +3,6 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
 import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-types'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
@@ -12,16 +11,17 @@ import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-proc
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import { EngineReplyError } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
+import { fetchMattingModelInfo, sendMattingImageJob } from './client'
 import { frameEntryOf, sendGreenBatch } from './green-batch'
 import type { RunMaskParams } from './run-params'
-import type { MattingExecutor, MattingMask, MattingModelInfo, RunGreenBatchParams } from './types'
-
-const MetaReplySchema = z.object({
-  type: z.literal('meta'),
-  width: z.number().int().positive(),
-  height: z.number().int().positive(),
-  epUsed: z.string(),
-})
+import type {
+  MattingExecutor,
+  MattingImageJob,
+  MattingImageJobReply,
+  MattingMask,
+  MattingModelInfo,
+  RunGreenBatchParams,
+} from './types'
 
 const MaskReplySchema = z.object({
   type: z.literal('result'),
@@ -54,6 +54,7 @@ interface SessionClient {
   runMask: (input: PixelBuffer, params?: RunMaskParams) => Promise<MattingMask>
   runMaskBatch: (inputs: PixelBuffer[], params?: RunMaskParams) => Promise<MattingMask[]>
   runGreenBatch: (params: RunGreenBatchParams) => Promise<Buffer[]>
+  runImageJob: (job: MattingImageJob) => Promise<MattingImageJobReply>
 }
 
 export interface MattingSessionExecutorParams {
@@ -171,27 +172,7 @@ function createSessionClient(params: SessionClientParams): SessionClient {
   const client: InferClient = createInferClient({ spawn, tool: 'matting', modelPath })
 
   async function modelInfo(): Promise<MattingModelInfo> {
-    if (isNil(state.width) || isNil(state.height)) {
-      const reply = await client.request({
-        message: { type: 'describe', modelPath, fallbackSide: MATTING_DYNAMIC_SIDE_PX },
-      })
-
-      const parsed = MetaReplySchema.safeParse(reply)
-
-      if (!parsed.success) {
-        throw new Error('The matting worker returned the wrong reply for model info')
-      }
-
-      state.width = parsed.data.width
-      state.height = parsed.data.height
-      state.epUsed = parsed.data.epUsed
-    }
-
-    if (isNil(state.width) || isNil(state.height) || isNil(state.epUsed)) {
-      throw new Error('The matting worker returned no model info')
-    }
-
-    return { width: state.width, height: state.height, epUsed: state.epUsed, fit, kernel }
+    return fetchMattingModelInfo({ client, modelPath, state, fit, kernel })
   }
 
   async function sendMask(request: SendMaskParams): Promise<MattingMask> {
@@ -252,7 +233,11 @@ function createSessionClient(params: SessionClientParams): SessionClient {
     return sendGreenBatch({ client, modelPath, normalization, params })
   }
 
-  return { modelInfo, runMask, runMaskBatch, runGreenBatch }
+  async function runImageJob(job: MattingImageJob): Promise<MattingImageJobReply> {
+    return sendMattingImageJob({ client, modelPath, job })
+  }
+
+  return { modelInfo, runMask, runMaskBatch, runGreenBatch, runImageJob }
 }
 
 export function createMattingSessionExecutor(
@@ -288,6 +273,11 @@ export function createMattingSessionExecutor(
     async runGreenBatch(params: RunGreenBatchParams): Promise<Buffer[]> {
       return withModel(modelId, (client: SessionClient) => {
         return client.runGreenBatch(params)
+      })
+    },
+    async runImageJob(job: MattingImageJob): Promise<MattingImageJobReply> {
+      return withModel(modelId, (client: SessionClient) => {
+        return client.runImageJob(job)
       })
     },
   }

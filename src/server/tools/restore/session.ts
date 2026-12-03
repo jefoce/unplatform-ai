@@ -4,11 +4,13 @@ import { RESTORE_DENOISE_MODEL_SIDE_PX } from '@/core/constants'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { rgbBytes } from '../onnx/image-bytes.mjs'
+import { requestImageJob } from '../onnx/image-job'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
 import type { AbPlane, ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
+import type { RestoreImageExecutor, RestoreJobMessage, RestoreJobReply } from './engine'
 import type { DetectedFace, FaceDetector, FaceGenerator } from './faces'
 import { resizeRgba, type RgbaImage } from './image'
 
@@ -48,6 +50,7 @@ function toRgba(output: InferOutput): RgbaImage {
   return { width: output.width, height: output.height, data }
 }
 
+/** @public */
 export function createFaceGenerator(params: RestoreExecutorParams): FaceGenerator {
   const modelId = register(params)
 
@@ -71,6 +74,7 @@ export function createFaceGenerator(params: RestoreExecutorParams): FaceGenerato
   }
 }
 
+/** @public */
 export function createColorizer(params: RestoreExecutorParams): ColorizeExecutor {
   const modelId = register(params)
 
@@ -125,6 +129,7 @@ function withSourceAlpha(params: WithAlphaParams): RgbaImage {
  * NAFNet SIDD has a fixed 256x256 input. The denoise plan pads every edge
  * tile to that size, so the crop goes in and comes back without scaling.
  */
+/** @public */
 export function createDenoiser(params: RestoreExecutorParams): DenoiseExecutor {
   const modelId = register(params)
 
@@ -198,6 +203,7 @@ function scaledFace(face: DetectedFace, scale: FaceScale): DetectedFace {
   }
 }
 
+/** @public */
 export function createFaceDetector(params: RestoreExecutorParams): FaceDetector {
   const modelId = register(params)
 
@@ -237,6 +243,45 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
         }
 
         return faces
+      })
+    },
+  }
+}
+
+/**
+ * One child runs every model a Restore row needs, so the pipeline stays inside.
+ */
+export function createRestoreImageExecutor(params: RestoreExecutorParams): RestoreImageExecutor {
+  const modelId = register(params)
+
+  return {
+    async runImageJob(job: RestoreJobMessage): Promise<RestoreJobReply> {
+      return withModel(modelId, async (client: InferClient) => {
+        const reply = await requestImageJob({
+          client,
+          tool: 'restore',
+          signal: job.signal,
+          message: {
+            tool: 'restore',
+            kind: job.kind,
+            sourcePath: job.sourceFile,
+            models: job.models,
+            tunables: job.tunables,
+            maxImagePixels: job.maxImagePixels,
+            hasAlpha: job.hasAlpha,
+          },
+        })
+
+        return {
+          data: reply.data,
+          width: reply.width,
+          height: reply.height,
+          ext: reply.ext,
+          hasAlpha: reply.hasAlpha,
+          isNoFaces: reply.isNoFaces ?? false,
+          isGray: reply.isGray ?? true,
+          epUsed: reply.epUsed,
+        }
       })
     },
   }

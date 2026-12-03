@@ -29,9 +29,26 @@ export interface RunGreenBatchParams {
   signal?: AbortSignal
 }
 
+export interface MattingImageJob {
+  source: string
+  edge: ToolEdgeMode
+  model: MattingModelInfo
+  maxImagePixels: number
+  signal?: AbortSignal
+}
+
+export interface MattingImageJobReply {
+  data: ArrayBuffer
+  mask: ArrayBuffer
+  width: number
+  height: number
+  epUsed?: string
+}
+
 export interface MattingExecutor {
   modelInfo(): Promise<MattingModelInfo>
   runMask(input: PixelBuffer, params?: RunMaskParams): Promise<MattingMask>
   runMaskBatch(inputs: PixelBuffer[], params?: RunMaskParams): Promise<MattingMask[]>
   runGreenBatch?(params: RunGreenBatchParams): Promise<Buffer[]>
+  runImageJob?(job: MattingImageJob): Promise<MattingImageJobReply>
 }

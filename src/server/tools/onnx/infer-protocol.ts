@@ -24,6 +24,20 @@ export const RawReplySchema = z
 
 export type InferReply = z.infer<typeof RawReplySchema>
 
+export const ImageResultSchema = z.object({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  ext: z.string(),
+  hasAlpha: z.boolean(),
+  data: z.instanceof(ArrayBuffer),
+  mask: z.instanceof(ArrayBuffer).optional(),
+  epUsed: z.string().optional(),
+  isNoFaces: z.boolean().optional(),
+  isGray: z.boolean().optional(),
+})
+
+export type ImageResult = z.infer<typeof ImageResultSchema>
+
 export interface InferInput {
   kind: string
   width: number

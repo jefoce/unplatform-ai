@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { MAX_IMAGE_PIXELS } from '@/core/constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
@@ -38,6 +39,7 @@ interface CleanUpRunInput {
 
 export interface CleanUpExecutor {
   run(params: CleanUpRunInput, signal?: AbortSignal): Promise<PixelBuffer>
+  runImageJob?(params: CleanUpJobParams): Promise<CleanUpImageJobReply>
 }
 
 export interface CleanUpResult {
@@ -205,5 +207,60 @@ export async function cleanUpImage(params: CleanUpImageParams): Promise<CleanUpR
     height: source.height,
     ext: encoded.ext,
     hasAlpha: source.hasAlpha,
+  }
+}
+
+/**
+ * Values the child pipeline needs, kept here so the main and child agree.
+ */
+const CLEAN_UP_TUNABLES = {
+  side: CLEAN_UP_MODEL_SIDE,
+  maskDilate: CLEAN_UP_MASK_DILATE_PX,
+  maskThreshold: MASK_THRESHOLD,
+  minCropSide: 512,
+  cropMargin: 1.6,
+  pasteFeather: 3,
+} as const
+
+export interface CleanUpJobParams {
+  sourceFile: string
+  mask: Uint8Array
+  maxImagePixels: number
+  tunables: typeof CLEAN_UP_TUNABLES
+  signal?: AbortSignal
+}
+
+export interface CleanUpImageJobReply {
+  data: ArrayBuffer
+  width: number
+  height: number
+  ext: string
+  hasAlpha: boolean
+}
+
+/**
+ * Sends the whole crop, inpaint and paste pipeline to the engine child.
+ */
+export async function cleanUpImageJob(params: CleanUpImageParams): Promise<CleanUpResult> {
+  const { sourceFile, mask, executor, signal } = params
+
+  if (isNil(executor.runImageJob)) {
+    throw new Error('The clean up executor cannot run image jobs')
+  }
+
+  const reply = await executor.runImageJob({
+    sourceFile,
+    mask,
+    maxImagePixels: MAX_IMAGE_PIXELS,
+    tunables: CLEAN_UP_TUNABLES,
+    signal,
+  })
+
+  return {
+    data: Buffer.from(reply.data),
+    width: reply.width,
+    height: reply.height,
+    ext: reply.ext,
+    hasAlpha: reply.hasAlpha,
   }
 }

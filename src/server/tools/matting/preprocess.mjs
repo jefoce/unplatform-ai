@@ -203,7 +203,7 @@ async function inferMask(core, message, modelState) {
  * @param {MaskRequest} message
  * @returns {Promise<import('../onnx/worker-core.mjs').WorkerReply>}
  */
-async function runMask(core, message) {
+export async function runMask(core, message) {
   core.clearIdle()
 
   try {
