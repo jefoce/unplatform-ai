@@ -1,12 +1,4 @@
-import {
-  dropFile,
-  gotoTab,
-  openApp,
-  pickerTab,
-  PNG_1PX,
-  resetLocal,
-  setPrompt,
-} from '../lib/dom.mjs'
+import { dropFile, gotoTab, openApp, PNG_1PX, resetLocal, setPrompt } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -25,41 +17,133 @@ async function waitMediaPicker(driver) {
   )
 }
 
-async function clickFirstUse(driver) {
-  const clicked = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => {
-      return (node.getAttribute('aria-label') ?? '').startsWith('Use ')
-    })
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
+/**
+ * Clicks the visible node the source returns with real mouse events.
+ * Uses the center, or the nearest point where an overlay does not cover it.
+ */
+async function clickTrusted(driver, source, message) {
+  const point = await driver.waitFor(
+    `(() => {
+      const node = ${source}
+      if (node === null || node === undefined) return null
+      const rect = node.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return null
+      const fractions = [[0.5, 0.5], [0.25, 0.5], [0.75, 0.5], [0.5, 0.25], [0.5, 0.75]]
+      for (const [fx, fy] of fractions) {
+        const x = rect.left + rect.width * fx
+        const y = rect.top + rect.height * fy
+        const hit = document.elementFromPoint(x, y)
+        if (hit !== null && (hit === node || node.contains(hit))) {
+          return { x, y }
+        }
+      }
+      return null
+    })()`,
+    WAIT_MS,
+    message,
+  )
 
-  if (!clicked) {
-    throw new Error('No generation tile in the picker')
-  }
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+async function clickText(driver, text) {
+  await clickTrusted(
+    driver,
+    `(() => {
+      const nodes = window.__e2e.all('button, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"]')
+      const node = nodes.find((item) => {
+        return item.getClientRects().length > 0 &&
+          (item.innerText.trim() === ${JSON.stringify(text)} || item.getAttribute('aria-label') === ${JSON.stringify(text)})
+      })
+      return node ?? null
+    })()`,
+    `the ${text} button`,
+  )
+}
+
+async function pickerTab(driver, label) {
+  await clickTrusted(
+    driver,
+    `(() => {
+      const tabs = window.__e2e.all('button[aria-pressed]')
+      const tab = tabs.find((node) => {
+        return node.getClientRects().length > 0 && node.innerText.trim() === ${JSON.stringify(label)}
+      })
+      return tab ?? null
+    })()`,
+    `the ${label} picker tab`,
+  )
+}
+
+async function clickSelector(driver, selector, message) {
+  await clickTrusted(
+    driver,
+    `window.__e2e.all(${JSON.stringify(selector)}).find((node) => {
+      return node.getClientRects().length > 0
+    }) ?? null`,
+    message,
+  )
+}
+
+async function openImageTab(driver) {
+  await clickSelector(driver, '[data-demo-workspace="image"]', 'the Image tab')
+  await driver.waitFor(
+    `window.__e2e.exists('main[data-landmark="studio-main"]:not([hidden]) [data-image-prompt-bar]')`,
+    15_000,
+    'the Image tab',
+  )
+}
+
+async function clickFirstUse(driver) {
+  await clickTrusted(
+    driver,
+    `(() => {
+      const buttons = window.__e2e.all('button')
+      const button = buttons.find((node) => {
+        return node.getClientRects().length > 0 &&
+          (node.getAttribute('aria-label') ?? '').startsWith('Use ')
+      })
+      return button ?? null
+    })()`,
+    'a generation tile',
+  )
 }
 
 async function selectApiModel(driver) {
-  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await clickSelector(driver, '[data-image-prompt-bar] [data-model-chip]', 'the image model picker')
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Search models"]')`,
     WAIT_MS,
     'the image model picker',
   )
 
-  const selected = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => {
-      return node.innerText.includes('Nano Banana 2')
-    })
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!selected) {
-    throw new Error('No Gemini API model row')
-  }
+  await clickTrusted(
+    driver,
+    `(() => {
+      const rows = window.__e2e.all('button')
+      const row = rows.find((node) => {
+        return node.getClientRects().length > 0 && node.innerText.includes('Nano Banana 2')
+      })
+      return row ?? null
+    })()`,
+    'the Nano Banana 2 model row',
+  )
 
   await driver.waitFor(
     `!window.__e2e.exists('[aria-label="Search models"]')`,
@@ -174,11 +258,11 @@ async function pickerStageCase(context) {
   await seedImage(server, 'e2e pointer stage')
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
-  await gotoTab(driver, 'Image')
+  await openImageTab(driver)
   await selectApiModel(driver)
   await setPrompt(driver, 'pointer drag')
 
-  await driver.clickLabel('Mask')
+  await clickSelector(driver, '[aria-label="Mask"]', 'the Mask button')
   await waitMediaPicker(driver)
   await pickerTab(driver, 'Generations')
   await clickFirstUse(driver)
@@ -188,8 +272,9 @@ async function pickerStageCase(context) {
     'the mask card',
   )
 
-  await driver.clickLabel('Open mask')
+  await clickSelector(driver, '[aria-label="Open mask"]', 'the Open mask button')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`, WAIT_MS, 'the editor')
+  await pickerTab(driver, 'Generations')
   await driver.waitFor(
     `window.__e2e.exists('${PICKER_TILE}') && window.__e2e.exists('${IMAGE_BOX}')`,
     WAIT_MS,
@@ -215,8 +300,6 @@ async function pickerStageCase(context) {
     })`,
   )
 
-  await pickerTab(driver, 'Generations')
-
   const before = await areaCount(driver)
   const dropPoint = await dragToPoint(driver, PICKER_TILE, IMAGE_BOX, 0.3, 0.3)
   await finishDrag(driver, dropPoint)
@@ -240,13 +323,13 @@ async function pickerStageCase(context) {
     throw new Error(`Escape added an area: ${String(beforeCancel)} to ${String(afterCancel)}`)
   }
 
-  await driver.clickText('Cancel')
+  await clickText(driver, 'Cancel')
   await driver.waitFor(
     `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Discard')`,
     WAIT_MS,
     'the discard dialog',
   )
-  await driver.clickText('Discard')
+  await clickText(driver, 'Discard')
   await driver.waitFor(
     `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
     WAIT_MS,
