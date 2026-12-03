@@ -136,6 +136,10 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
   await fs.writeFile(target, result.data)
 }
 
+/**
+ * Runs one video tool over PNG frames.
+ * The engine smoke still needs files to test one engine in isolation.
+ */
 export async function processFrames(params: ProcessFramesParams): Promise<void> {
   const { frames, outputDir, mode, signal, onProgress } = params
   const total = frames.length

@@ -16,21 +16,22 @@ import { loadTool } from '../../repos/tools'
 import { assertVideoToolReady } from '../availability'
 import { failModelMissing, toolRunId } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
+import { readFreeMemory } from '../onnx/memory-probe'
 import { resolveToolSource } from '../source'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
-import { encodeFrames } from './encode'
-import { expectedFrameCount, extractFrames, probeVideo, type VideoInfo } from './frames'
+import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from './frames'
+import { toolMemoryBudgetBytes } from './memory-budget'
 import { isVideoToolMockMode } from './mock'
 import {
   containerFor,
   type FrameMode,
+  type OutputSize,
   outputSize,
-  processFrames,
   type ToolPlan,
   versionLabel,
 } from './pipeline'
 import { readMode, readPlan, requireAbort, setProgress } from './plan'
-import { runRawMattingVideo } from './raw-video'
+import { runRawMattingVideo, runRawUpscaleVideo } from './raw-video'
 
 export interface RunVideoToolParams {
   id: string
@@ -60,19 +61,22 @@ interface RunFramesParams {
   meta: VideoInfo
   plan: ToolPlan
   mode: FrameMode
+  size: OutputSize
   tempDir: string
   tempOut: string
   signal: AbortSignal
 }
 
 async function runFrames(params: RunFramesParams): Promise<string | undefined> {
-  const { id, sourcePath, meta, plan, mode, tempDir, tempOut, signal } = params
+  const { id, sourcePath, meta, plan, mode, size, tempDir, tempOut, signal } = params
 
   const onProgress = (progress: number) => {
     return setProgress(id, progress)
   }
 
   const totalFrames = expectedFrameCount(meta)
+
+  assertFrameLimit(totalFrames)
 
   if (plan.isMatting) {
     const provider = await runRawMattingVideo({
@@ -95,27 +99,24 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
     return provider ?? undefined
   }
 
-  const inputDir = path.join(tempDir, 'in')
-  const outputDir = path.join(tempDir, 'out')
+  const budgetBytes = toolMemoryBudgetBytes(await readFreeMemory())
+  const spillDir = path.join(tempDir, 'spill')
 
-  await fs.mkdir(outputDir, { recursive: true })
-
-  const frames = await extractFrames({
-    sourcePath,
-    outDir: inputDir,
-    signal,
-    expectedFrames: totalFrames,
-  })
-
-  await processFrames({ frames, outputDir, mode, signal, onProgress })
-
-  await encodeFrames({
-    framesDir: outputDir,
-    fps: meta.fps,
+  await runRawUpscaleVideo({
     sourcePath,
     outPath: tempOut,
+    width: meta.width,
+    height: meta.height,
+    outWidth: size.width,
+    outHeight: size.height,
+    fps: meta.fps,
     audioCodec: meta.audioCodec,
+    mode,
+    totalFrames,
+    budgetBytes,
+    spillDir,
     signal,
+    onProgress,
   })
 
   return undefined
@@ -171,6 +172,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         meta,
         plan,
         mode,
+        size,
         tempDir,
         tempOut,
         signal,

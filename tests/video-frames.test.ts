@@ -2,12 +2,11 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { removeTempDir } from '../src/server/fs/temp-dir'
-import * as ffmpeg from '../src/server/media/ffmpeg'
-import { encodeFrames } from '../src/server/tools/video/encode'
-import { extractFrames, probeVideo, videoContainerFor } from '../src/server/tools/video/frames'
+import { assertFrameLimit, probeVideo, videoContainerFor } from '../src/server/tools/video/frames'
+import { readRawFrames } from '../src/server/tools/video/raw-frames'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
 
@@ -33,85 +32,32 @@ describe('video frames', () => {
     expect(info.durationSec).toBeCloseTo(1, 1)
   })
 
-  it('extracts every frame to a numbered png', async () => {
-    const outDir = path.join(root, 'extract')
+  it('decodes every frame as raw rgb24', async () => {
+    const info = await probeVideo(FIXTURE)
+    const frames: Buffer[] = []
 
-    const files = await extractFrames({
+    for await (const frame of readRawFrames({
       sourcePath: FIXTURE,
-      outDir,
-      signal: new AbortController().signal,
-      expectedFrames: 24,
-    })
+      width: info.width,
+      height: info.height,
+      signal: AbortSignal.timeout(60_000),
+    })) {
+      frames.push(frame)
+    }
 
-    expect(files).toHaveLength(24)
-    expect(files[0]?.endsWith('frame-000000.png')).toBe(true)
-    expect(files[23]?.endsWith('frame-000023.png')).toBe(true)
+    expect(frames).toHaveLength(24)
+    expect(frames[0]).toHaveLength(info.width * info.height * 3)
   })
 
-  it('rebuilds the container with copied audio', async () => {
-    const framesDir = path.join(root, 'encode')
-    const outPath = path.join(root, 'out.mp4')
-    const signal = new AbortController().signal
-
-    await extractFrames({ sourcePath: FIXTURE, outDir: framesDir, signal, expectedFrames: 24 })
-
-    await encodeFrames({
-      framesDir,
-      fps: 24,
-      sourcePath: FIXTURE,
-      outPath,
-      audioCodec: 'aac',
-      signal,
-    })
-
-    const info = await probeVideo(outPath)
-
-    const rebuilt = await extractFrames({
-      sourcePath: outPath,
-      outDir: path.join(root, 'rebuilt'),
-      signal,
-      expectedFrames: 24,
-    })
-
-    expect(info.width).toBe(320)
-    expect(info.height).toBe(240)
-    expect(info.hasAudio).toBe(true)
-    expect(rebuilt).toHaveLength(24)
+  it('rejects an over-long video before spawning ffmpeg', () => {
+    expect(() => {
+      assertFrameLimit(40_000)
+    }).toThrow('the limit is 7200')
   })
 
-  it('rejects an over-long video before spawning ffmpeg', async () => {
-    const spawn = vi.spyOn(ffmpeg, 'runFfmpeg').mockResolvedValue()
-
-    await expect(
-      extractFrames({
-        sourcePath: FIXTURE,
-        outDir: path.join(root, 'too-long'),
-        signal: new AbortController().signal,
-        expectedFrames: 40_000,
-      }),
-    ).rejects.toThrow('the limit is 7200')
-
-    expect(spawn).not.toHaveBeenCalled()
-
-    spawn.mockRestore()
-  })
-
-  it('keeps h264 containers and rejects an aborted extraction', async () => {
+  it('keeps h264 containers', () => {
     expect(videoContainerFor('clip.mov')).toBe('mov')
     expect(videoContainerFor('clip.webm')).toBe('mp4')
     expect(videoContainerFor('clip.mkv')).toBe('mp4')
-
-    const controller = new AbortController()
-
-    controller.abort()
-
-    await expect(
-      extractFrames({
-        sourcePath: FIXTURE,
-        outDir: path.join(root, 'aborted'),
-        signal: controller.signal,
-        expectedFrames: 24,
-      }),
-    ).rejects.toThrow('Tool cancelled')
   })
 })

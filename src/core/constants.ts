@@ -488,6 +488,12 @@ export const VIDEO_TOOL_MAX_FRAMES = 7_200
 export const VIDEO_RAW_BATCH_FRAMES = 4
 
 /**
+ * Most bytes one tool step may hold in memory before it spills to disk.
+ * A run uses the lower of this cap and a quarter of its free RAM.
+ */
+export const TOOL_MEMORY_BUDGET_BYTES = 1024 ** 3
+
+/**
  * Smallest file a tool run may store.
  * A truncated encode lands under this.
  */
@@ -553,11 +559,7 @@ export const ENDPOINT_JOB_FAILURE_THRESHOLD = 3
 /** Cached server tests kept in memory, oldest insertion evicted first. */
 export const ENDPOINT_TEST_CACHE_LIMIT = 32
 
-export const SUBMIT_GRACE_MS = fastTiming({
-  name: 'SUBMIT_GRACE',
-  normal: 10_000,
-  fast: 1_000,
-})
+export const SUBMIT_GRACE_MS = fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000 })
 
 export const SUBMIT_YIELD_MS = 50
 export const GRACE_STALE_MS = 60_000

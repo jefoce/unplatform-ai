@@ -22,6 +22,9 @@ export interface CopyFrameParams {
   target: string
 }
 
+/**
+ * Copies one PNG frame for the engine smoke mock loop.
+ */
 export async function copyFrame(params: CopyFrameParams): Promise<void> {
   const { source, target } = params
 

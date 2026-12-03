@@ -14,6 +14,58 @@ export interface RawFramesParams {
   signal: AbortSignal
 }
 
+interface TakeFrameParams {
+  chunks: Buffer[]
+  frameBytes: number
+}
+
+/**
+ * Removes one whole frame from the chunk queue without copying when a chunk
+ * already holds it. Keeps the decoder linear instead of concatenating every read.
+ */
+function takeFrame(params: TakeFrameParams): Buffer {
+  const { chunks, frameBytes } = params
+  const first = chunks[0]
+
+  if (isNil(first)) {
+    throw new Error('The video pipe ended inside a frame')
+  }
+
+  if (first.length >= frameBytes) {
+    if (first.length === frameBytes) {
+      chunks.shift()
+    } else {
+      chunks[0] = first.subarray(frameBytes)
+    }
+
+    return first.subarray(0, frameBytes)
+  }
+
+  const frame = Buffer.allocUnsafe(frameBytes)
+  let offset = 0
+
+  while (offset < frameBytes) {
+    const chunk = chunks[0]
+
+    if (isNil(chunk)) {
+      throw new Error('The video pipe ended inside a frame')
+    }
+
+    const take = Math.min(frameBytes - offset, chunk.length)
+
+    chunk.copy(frame, offset, 0, take)
+    offset += take
+
+    if (take === chunk.length) {
+      chunks.shift()
+    } else {
+      chunks[0] = chunk.subarray(take)
+    }
+  }
+
+  return frame
+}
+
 /**
  * Decodes the source into rgb24 frames of one fixed size.
  * The caller gets whole frames, never partial reads.
@@ -43,7 +95,8 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
     stderr = `${stderr}${error.message}`.slice(-2000)
   })
 
-  let pending = Buffer.alloc(0)
+  const chunks: Buffer[] = []
+  let buffered = 0
   let isClosed = false
 
   const closed = new Promise<number | null>((resolve) => {
@@ -55,11 +108,12 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
 
   try {
     for await (const chunk of stdout) {
-      pending = Buffer.concat([pending, chunk as Buffer])
+      chunks.push(chunk as Buffer)
+      buffered += (chunk as Buffer).length
 
-      while (pending.length >= frameBytes) {
-        yield pending.subarray(0, frameBytes)
-        pending = pending.subarray(frameBytes)
+      while (buffered >= frameBytes) {
+        yield takeFrame({ chunks, frameBytes })
+        buffered -= frameBytes
       }
     }
   } finally {
@@ -82,6 +136,7 @@ export interface RawEncoderParams {
   height: number
   fps: number
   audioCodec: string | null
+  shouldKeepAudio?: boolean
   signal: AbortSignal
 }
 
@@ -122,7 +177,7 @@ function spawnRawFfmpeg(args: string[], signal: AbortSignal) {
 }
 
 function encoderArgs(params: RawEncoderParams): string[] {
-  const { outPath, sourcePath, width, height, fps, audioCodec } = params
+  const { outPath, sourcePath, width, height, fps, audioCodec, shouldKeepAudio = true } = params
 
   const args = [
     '-f',
@@ -149,10 +204,11 @@ function encoderArgs(params: RawEncoderParams): string[] {
     '18',
     '-preset',
     'medium',
-    '-shortest',
   ]
 
-  if (!isNil(audioCodec)) {
+  if (!shouldKeepAudio) {
+    args.push('-an')
+  } else if (!isNil(audioCodec)) {
     args.push('-c:a', 'copy')
   }
 
