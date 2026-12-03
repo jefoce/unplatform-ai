@@ -264,7 +264,8 @@ async function radiusCase(context) {
     innerRadius(surface.radius, surface.pad, control),
   )
   assertRadius('body to chip', chip.radius, innerRadius(body.radius, body.pad, control))
-  assertRadius('body to prompt input', input.radius, innerRadius(body.radius, body.pad, control))
+  // The prompt field is concentric with the bar surface, so its liquid rim matches the bar.
+  assertRadius('body to prompt input', input.radius, body.radius - body.pad)
 
   await setView(driver, 'Grid')
   await driver.waitFor(
