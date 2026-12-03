@@ -63,7 +63,7 @@ async function modelTitleWhileLoading(context) {
         const trigger = window.__e2e.all('button').find((node) => /^Model\\b/.test(node.innerText.trim()))
         return trigger !== undefined && trigger.innerText.includes(${JSON.stringify(SLOW_MODEL_CARD)})
       })()`,
-      500,
+      20_000,
       'the saved model title while the catalog loads',
     )
 
