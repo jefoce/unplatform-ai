@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
 import { resolveChrome } from './find-chrome.mjs'
@@ -624,12 +625,7 @@ export async function startBrowser(width, height, options = {}) {
   const port = await freePort()
   const profile = await fs.mkdtemp(path.join(TEMP_BASE, 'chrome-'))
   const args = [
-    '--headless',
-    '--disable-gpu',
-    '--disable-extensions',
-    '--disable-dev-shm-usage',
-    '--no-first-run',
-    '--no-default-browser-check',
+    ...BASE_CHROME_FLAGS,
     mediaFlags,
     `--remote-debugging-port=${String(port)}`,
     `--user-data-dir=${profile}`,
