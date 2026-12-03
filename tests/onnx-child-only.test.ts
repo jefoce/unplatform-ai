@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { toPosixRelative } from './helpers/paths'
+
 const TOOLS_DIR = path.join(process.cwd(), 'src/server/tools')
 
 // Engine modules the main server may import. Every other .mjs runs in the child.
@@ -67,7 +69,10 @@ function importTargets(file: string): ImportTarget[] {
 }
 
 function childViolation(from: string, target: string): string[] {
-  if (!target.endsWith('.mjs') || PARENT_SHARED.has(path.relative(TOOLS_DIR, target))) {
+  if (
+    !target.endsWith('.mjs') ||
+    PARENT_SHARED.has(toPosixRelative(path.relative(TOOLS_DIR, target)))
+  ) {
     return []
   }
 
