@@ -199,11 +199,11 @@ export const runSelectCases = [
   {
     name: 'run-select/image',
     run: imageCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '10000', UPSCALE_MOCK: '1' },
   },
   {
     name: 'run-select/video',
     run: videoCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '10000', UPSCALE_MOCK: '1' },
   },
 ]

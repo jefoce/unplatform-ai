@@ -173,7 +173,9 @@ jobs:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
     name: e2e (${{ matrix.width }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # The 1440 job hit the 25 min cap at 25m16s. The suite stays sharded so a
+    # slow case cannot cancel the run, and the extra headroom covers it.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -181,8 +183,8 @@ jobs:
     env:
       # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
       E2E_CHROME_MAJOR: '157'
-      # The width matrix already runs two jobs, so keep one shard per width.
-      E2E_SHARDS: '1'
+      # Three shards per width run in this job, balanced by the last durations.
+      E2E_SHARDS: '3'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

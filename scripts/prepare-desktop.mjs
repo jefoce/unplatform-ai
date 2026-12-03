@@ -530,7 +530,12 @@ async function copyOnnxRuntimeBinaries(platform) {
   const binRelative = path.join('bin', 'napi-v6', name, arch)
   const sourceBin = path.join(ROOT, 'node_modules', 'onnxruntime-node', binRelative)
 
-  await canonicalizeOnnxRuntime({ resourcesDir: RESOURCES_DIR, sourceBin, binRelative })
+  await canonicalizeOnnxRuntime({
+    resourcesDir: RESOURCES_DIR,
+    sourceBin,
+    binRelative,
+    windows: platform.windows,
+  })
 }
 
 const MACHO_MAGIC = new Set([

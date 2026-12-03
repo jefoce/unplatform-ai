@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { toPosixRelative } from './helpers/paths'
+
 const SRC_DIR = path.join(process.cwd(), 'src')
 const SOURCE_EXTENSIONS = new Set(['.css', '.js', '.jsx', '.mjs', '.ts', '.tsx'])
 const REDUCED_MOTION = /prefers-reduced-motion(?!: no-preference)|motion-reduce:|motion-safe:/
@@ -10,9 +12,12 @@ const ALLOWED = new Set(['features/tools/mask/mask-magic-outline.tsx'])
 
 /** Source files under `src`, recursively. */
 function sourceFiles(): string[] {
-  return fs.readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' }).filter((file) => {
-    return SOURCE_EXTENSIONS.has(path.extname(file))
-  })
+  return fs
+    .readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' })
+    .filter((file) => {
+      return SOURCE_EXTENSIONS.has(path.extname(file))
+    })
+    .map(toPosixRelative)
 }
 
 describe('reduced motion', () => {

@@ -9,6 +9,7 @@ import {
   STORAGE_KEY_LIST as E2E_STORAGE_KEY_LIST,
   STORAGE_KEYS as E2E_STORAGE_KEYS,
 } from './e2e/lib/storage-keys.mjs'
+import { toPosixRelative } from './helpers/paths'
 
 const SRC = path.join(process.cwd(), 'src')
 const KEY_FILE = path.join('lib', 'storage-keys.ts')
@@ -53,7 +54,7 @@ function lineOffenses(params: LineScanParams): string[] {
     offenses.push(`${where} persist name literal: ${line.trim()}`)
   }
 
-  if (file !== STORAGE_FILE && DIRECT_STORAGE.test(line)) {
+  if (file !== toPosixRelative(STORAGE_FILE) && DIRECT_STORAGE.test(line)) {
     offenses.push(`${where} direct storage call: ${line.trim()}`)
   }
 
@@ -69,7 +70,7 @@ function findOffenses(): string[] {
     }
 
     const lines = fs.readFileSync(path.join(SRC, file), 'utf8').split('\n')
-    const shown = file.split(path.sep).join('/')
+    const shown = toPosixRelative(file)
 
     const hasPersist = lines.some((line) => {
       return /\bpersist\s*\(/.test(line)

@@ -113,8 +113,12 @@ describe('linux e2e shards', () => {
     expect(job).toContain('fail-fast: false')
   })
 
-  it('times out after 25 minutes', () => {
-    expect(job).toContain('timeout-minutes: 25')
+  it('times out after 35 minutes', () => {
+    expect(job).toContain('timeout-minutes: 35')
+  })
+
+  it('runs three shards per width', () => {
+    expect(job).toContain("E2E_SHARDS: '3'")
   })
 
   it('runs one width through bash', () => {
@@ -150,6 +154,18 @@ describe('e2e-windows image case', () => {
 
   it('runs the e2e script directly', () => {
     expect(step).toContain('run: node tests/e2e/run.mjs --case=image-first')
+  })
+})
+
+describe('protocol pack checkout', () => {
+  it('checks out full history so the SOURCE commit is present', () => {
+    for (const name of ['checks', 'windows']) {
+      const step = stepBlock(jobBlock(name), 'Check out the protocol pack')
+
+      expect(step).toContain('repository: jefoce/unplatform-ai-provider-node')
+      expect(step).toContain('path: pack-repo')
+      expect(step).toContain('fetch-depth: 0')
+    }
   })
 })
 

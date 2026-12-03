@@ -106,6 +106,7 @@ describe('one local tool at a time', () => {
       expect(settled?.waitingFor).toBeUndefined()
       expect(settled?.queuePosition).toBeUndefined()
     } finally {
+      releaseGate()
       registry.LOCAL_TOOL_RUNNERS.upscale = original
     }
   })
@@ -175,6 +176,7 @@ describe('live waiting list', () => {
       releaseGate()
       await Promise.all([first, second, third])
     } finally {
+      releaseGate()
       registry.LOCAL_TOOL_RUNNERS.upscale = original
     }
   }, 20_000)
@@ -215,6 +217,7 @@ describe('clean up preview in the queue', () => {
       releaseGate()
       await Promise.all([preview, run])
     } finally {
+      releaseGate()
       registry.LOCAL_TOOL_RUNNERS.upscale = original
     }
   }, 20_000)

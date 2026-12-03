@@ -26,6 +26,7 @@ import {
 } from './lib/server.mjs'
 import { mergeTimings, parseTimings, planShards, timingsByFile } from './lib/shards.mjs'
 import { STORAGE_KEY_LIST, STORAGE_KEYS } from './lib/storage-keys.mjs'
+import { selectRunWidths } from './lib/widths.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 const CASE_GLOB = 'tests/e2e/cases/**/*.mjs'
@@ -741,6 +742,12 @@ async function main() {
     throw new Error(`No case matches --case=${String(caseFilter)}`)
   }
 
+  const selectedWidths = selectRunWidths({
+    runWidths,
+    cases,
+    hasCaseFilter: caseFilter !== undefined,
+  })
+
   if (process.argv.includes('--list')) {
     for (const entry of cases) {
       const widths = entry.widths.join(',')
@@ -750,7 +757,7 @@ async function main() {
     const timings = await readTimings()
     const shardCount = shardCountFromEnv()
 
-    for (const width of runWidths) {
+    for (const width of selectedWidths) {
       const entries = cases.filter((entry) => {
         return entry.widths.includes(width)
       })
@@ -766,7 +773,7 @@ async function main() {
     return 0
   }
 
-  for (const width of runWidths) {
+  for (const width of selectedWidths) {
     if (!Number.isFinite(width) || width <= 0) {
       throw new Error(`Bad width: ${String(width)}`)
     }
@@ -798,7 +805,7 @@ async function main() {
   })
 
   // One build. Every width runs at once, each split into shards by last duration.
-  for (const width of runWidths) {
+  for (const width of selectedWidths) {
     const entries = plannedCases.filter((entry) => {
       return entry.widths.includes(width)
     })
@@ -843,7 +850,7 @@ async function main() {
 
   // Timing cases trace the whole browser, so they run alone after every shard.
   for (const solo of soloCases) {
-    for (const width of runWidths) {
+    for (const width of selectedWidths) {
       if (!solo.widths.includes(width)) {
         continue
       }

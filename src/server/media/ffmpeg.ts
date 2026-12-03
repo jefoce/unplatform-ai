@@ -1,7 +1,6 @@
 import 'server-only'
 
 import { type ChildProcess, execFile, type ExecFileException } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -11,6 +10,8 @@ import { isEmpty, isNil } from 'lodash-es'
 import { FFMPEG_TIMEOUTS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { PixelSize } from '@/core/media/geometry'
+
+import { ffmpegBinaryName, isRunnableFile } from './ffmpeg-binary'
 
 const MAX_BUFFER = 16 * 1024 * 1024
 
@@ -38,7 +39,9 @@ export function trackFfmpeg(child: ChildProcess): void {
 
 let resolvedPath: string | null = null
 
-/** `ffmpeg-static` is dev-only: production ships the sidecar and sets FFMPEG_PATH. */
+/**
+ * `ffmpeg-static` is dev-only: production ships the sidecar and sets FFMPEG_PATH.
+ */
 function devFfmpegPath(): string {
   if (process.env.NODE_ENV === 'production') {
     return ''
@@ -50,10 +53,9 @@ function devFfmpegPath(): string {
     const specifier = ['ffmpeg-static', 'package.json'].join('/')
     const pkgPath: string = Reflect.apply(req.resolve, req, [specifier])
 
-    const binaryName = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
-    const binary = path.join(path.dirname(pkgPath), binaryName)
+    const binary = path.join(path.dirname(pkgPath), ffmpegBinaryName(process.platform))
 
-    if (existsSync(binary)) {
+    if (isRunnableFile(binary)) {
       return binary
     }
 
@@ -92,10 +94,12 @@ export interface MediaProbe {
 
 let hasLogged = false
 
-/** Reports the ffmpeg binary once per process. */
+/**
+ * Reports the ffmpeg binary once per process.
+ */
 export function assertFfmpeg(): FfmpegStatus {
   const path = ffmpegPath()
-  const hasBinary = !isEmpty(path) && existsSync(/*turbopackIgnore: true*/ path)
+  const hasBinary = isRunnableFile(path)
 
   if (!hasLogged) {
     hasLogged = true

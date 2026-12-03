@@ -134,8 +134,6 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
     throw new HttpError(404, 'Tool not found')
   }
 
-  await assertVideoToolReady()
-
   const recordId = toolRunId(record)
   const plan = readPlan(record)
   const isMock = isVideoToolMockMode()
@@ -146,6 +144,9 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
       fromVersionId: record.fromVersionId ?? null,
       kind: 'video',
     })
+
+    // A missing source fails before the ffmpeg capability probes run.
+    await assertVideoToolReady()
 
     const mode = await readMode(plan, isMock)
 

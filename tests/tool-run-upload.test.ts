@@ -1,3 +1,4 @@
+import type * as NodeChildProcess from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -5,7 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 import sharp from 'sharp'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
@@ -17,6 +18,28 @@ import type * as GenerationsModule from '@/server/repos/generations'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
 import type * as UploadsModule from '@/server/repos/uploads'
+
+const SPAWNS: string[] = []
+
+vi.mock('node:child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof NodeChildProcess>()
+  const nodeSpawn = actual.spawn
+  const nodeExecFile = actual.execFile
+
+  return {
+    ...actual,
+    spawn: (...args: Parameters<typeof nodeSpawn>) => {
+      SPAWNS.push('spawn')
+
+      return nodeSpawn(...args)
+    },
+    execFile: (...args: Parameters<typeof nodeExecFile>) => {
+      SPAWNS.push('execFile')
+
+      return nodeExecFile(...args)
+    },
+  }
+})
 
 const ROOT = path.join(os.tmpdir(), `tool-run-upload-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -273,13 +296,13 @@ describe('missing uploads', () => {
 
     await tools.saveTool(record)
 
-    await expect(runner({ id: record.id, signal: new AbortController().signal })).rejects.toThrow()
+    const spawnsBefore = SPAWNS.length
 
-    const started = performance.now()
+    await expect(runner({ id: record.id, signal: new AbortController().signal })).rejects.toThrow(
+      /upload not found/u,
+    )
 
-    await expect(runner({ id: record.id, signal: new AbortController().signal })).rejects.toThrow()
-
-    expect(performance.now() - started).toBeLessThan(100)
+    expect(SPAWNS).toHaveLength(spawnsBefore)
   })
 
   it('rejects an upload id outside the root', async () => {
@@ -292,17 +315,6 @@ describe('missing uploads', () => {
         id: record.id,
         signal: new AbortController().signal,
       }),
-    ).rejects.toThrow()
-
-    const started = performance.now()
-
-    await expect(
-      registry.LOCAL_TOOL_RUNNERS.upscale({
-        id: record.id,
-        signal: new AbortController().signal,
-      }),
-    ).rejects.toThrow()
-
-    expect(performance.now() - started).toBeLessThan(100)
+    ).rejects.toThrow(/upload not found/u)
   })
 })

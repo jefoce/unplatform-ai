@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { toPosixRelative } from './helpers/paths'
+
 const SRC_DIR = path.join(process.cwd(), 'src')
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx'])
 const ALLOWED_PREFIXES = ['core/', 'server/']
@@ -16,9 +18,12 @@ const RAW_CLASS =
  * Source files under `src` that render UI.
  */
 function sourceFiles(): string[] {
-  return fs.readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' }).filter((file) => {
-    return SOURCE_EXTENSIONS.has(path.extname(file))
-  })
+  return fs
+    .readdirSync(SRC_DIR, { recursive: true, encoding: 'utf8' })
+    .filter((file) => {
+      return SOURCE_EXTENSIONS.has(path.extname(file))
+    })
+    .map(toPosixRelative)
 }
 
 function isAllowed(file: string): boolean {
