@@ -47,6 +47,13 @@ async function folderTileCase(context) {
     await openApp(context)
     await resetLocal(driver, [STORAGE_KEYS.videoDraft])
     await gotoTab(driver, 'Video')
+    await driver.waitFor(
+      `window.__e2e.all('button').some((node) => {
+        return node.innerText.trim() === 'References' && node.getClientRects().length > 0
+      })`,
+      15_000,
+      'the references tab',
+    )
     await driver.clickText('References')
     await driver.waitFor(
       `window.__e2e.exists('[data-references-box]')`,
