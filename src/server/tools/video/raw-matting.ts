@@ -48,12 +48,13 @@ interface FlushRawBatchParams {
 
 function rawFrameOf(params: RawFrameParams): PixelBuffer {
   const { frame, width, height } = params
+  const data = new Uint8ClampedArray(frame.buffer, frame.byteOffset, frame.byteLength)
 
   return {
     width,
     height,
     channels: 3,
-    data: new Uint8ClampedArray(frame),
+    data,
   }
 }
 

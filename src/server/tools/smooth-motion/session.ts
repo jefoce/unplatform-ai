@@ -1,7 +1,8 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
-import { rgbBytes } from '../onnx/image-bytes.mjs'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
@@ -30,11 +31,67 @@ function spawnSessionWorker(): EngineWorker {
   return spawnEngine(engineEntry('smooth-motion'))
 }
 
-function toImage(output: InferOutput): SmoothImage {
-  const data = new Uint8ClampedArray(output.width * output.height * 4)
-  const source = new Uint8Array(output.data)
+interface ReuseBuffers {
+  width: number
+  height: number
+  first: Buffer
+  second: Buffer
+  output: Uint8ClampedArray
+}
 
-  for (let index = 0; index < output.width * output.height; index += 1) {
+interface ReuseParams {
+  current: ReuseBuffers | null
+  width: number
+  height: number
+}
+
+interface ToImageParams {
+  output: InferOutput
+  target: Uint8ClampedArray
+}
+
+/**
+ * One buffer set per frame size, so a run overwrites instead of allocating.
+ */
+function reuseFor(params: ReuseParams): ReuseBuffers {
+  const { current, width, height } = params
+
+  if (!isNil(current) && current.width === width && current.height === height) {
+    return current
+  }
+
+  const pixels = width * height
+
+  return {
+    width,
+    height,
+    first: Buffer.allocUnsafe(pixels * 3),
+    second: Buffer.allocUnsafe(pixels * 3),
+    output: new Uint8ClampedArray(pixels * 4),
+  }
+}
+
+function rgbInto(target: Uint8Array, image: SmoothImage): void {
+  const { data, width, height } = image
+
+  for (let index = 0; index < width * height; index += 1) {
+    target[index * 3] = data[index * 4] ?? 0
+    target[index * 3 + 1] = data[index * 4 + 1] ?? 0
+    target[index * 3 + 2] = data[index * 4 + 2] ?? 0
+  }
+}
+
+function toImage(params: ToImageParams): SmoothImage {
+  const { output, target } = params
+  const pixels = output.width * output.height
+  const source = new Uint8Array(output.data)
+  let data = target
+
+  if (data.length !== pixels * 4) {
+    data = new Uint8ClampedArray(pixels * 4)
+  }
+
+  for (let index = 0; index < pixels; index += 1) {
     data[index * 4] = source[index * 3] ?? 0
     data[index * 4 + 1] = source[index * 3 + 1] ?? 0
     data[index * 4 + 2] = source[index * 3 + 2] ?? 0
@@ -60,23 +117,35 @@ export function createRifeEngine(params: RifeEngineParams): RifeEngine {
     },
   })
 
+  let reuse: ReuseBuffers | null = null
+
   return {
     async run(input, signal) {
+      const buffers = reuseFor({
+        current: reuse,
+        width: input.first.width,
+        height: input.first.height,
+      })
+
+      reuse = buffers
+      rgbInto(buffers.first, input.first)
+      rgbInto(buffers.second, input.second)
+
       return withModel(modelId, async (client: InferClient) => {
         const output = await client.run(
           {
             kind: 'rife',
             width: input.first.width,
             height: input.first.height,
-            data: rgbBytes(input.first),
-            data2: rgbBytes(input.second),
+            data: buffers.first,
+            data2: buffers.second,
             timestep: input.timestep,
             multipleOf: RIFE_PADDING,
           },
           signal,
         )
 
-        return toImage(output)
+        return toImage({ output, target: buffers.output })
       })
     },
     abort() {

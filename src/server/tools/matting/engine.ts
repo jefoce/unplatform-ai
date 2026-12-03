@@ -80,8 +80,12 @@ export async function prepareMattingInput(params: ModelInputParams): Promise<Mat
     targetHeight = content.height
   }
 
+  // A view keeps the source window in place, so the caller must not reuse it
+  // until this await settles.
+  const pixels = Buffer.from(buffer.data.buffer, buffer.data.byteOffset, buffer.data.byteLength)
+
   const decoded = await sharpQueue.run(async () => {
-    let pipeline = sharp(Buffer.from(buffer.data), {
+    let pipeline = sharp(pixels, {
       raw: { width: buffer.width, height: buffer.height, channels: buffer.channels },
     }).resize(targetWidth, targetHeight, { fit: 'fill', kernel: model.kernel })
 
@@ -103,7 +107,11 @@ export async function prepareMattingInput(params: ModelInputParams): Promise<Mat
       width: decoded.info.width,
       height: decoded.info.height,
       channels: 3,
-      data: new Uint8ClampedArray(decoded.data),
+      data: new Uint8ClampedArray(
+        decoded.data.buffer,
+        decoded.data.byteOffset,
+        decoded.data.byteLength,
+      ),
     },
     content,
   }

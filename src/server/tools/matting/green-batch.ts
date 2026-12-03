@@ -30,13 +30,28 @@ interface FrameEntry {
 }
 
 export function frameEntryOf(input: PixelBuffer): FrameEntry {
-  const bytes = new Uint8Array(input.data)
+  const { data } = input
+  const buffer = data.buffer
+
+  // Advanced IPC copies the buffer on send, so a whole view needs no local copy.
+  if (
+    buffer instanceof ArrayBuffer &&
+    data.byteOffset === 0 &&
+    data.byteLength === buffer.byteLength
+  ) {
+    return {
+      width: input.width,
+      height: input.height,
+      channels: input.channels,
+      data: buffer,
+    }
+  }
 
   return {
     width: input.width,
     height: input.height,
     channels: input.channels,
-    data: bytes.buffer,
+    data: new Uint8Array(data).buffer,
   }
 }
 
