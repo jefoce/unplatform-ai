@@ -17,6 +17,9 @@ const POLL_MS = 250
 
 const REPO_ROOT = process.cwd()
 const GENERATED_PROMPT = 'round10 fixture image'
+const SHORT_PROMPT = 'round10 short fixture image'
+const SHORT_REASON = 'The provider returned 1 of 3 images'
+const SHORT_PRESET = 'gpt-image-2'
 const COMFY_PROMPT = 'round10 comfyui image'
 const COMFY_PRESET = 'custom.demo-comfy.sdxl-image'
 const COMFY_FIXTURE_NAME = 'comfy.png'
@@ -68,6 +71,12 @@ async function buildFixtures(root) {
       {
         kind: 'image',
         match: { presetId: 'gemini-3.1-flash-image', prompt: GENERATED_PROMPT },
+        output: { images: ['fixtures/generated.png'] },
+        timeline: { pendingMs: 0, runningMs: 0 },
+      },
+      {
+        kind: 'image',
+        match: { presetId: SHORT_PRESET, prompt: SHORT_PROMPT },
         output: { images: ['fixtures/generated.png'] },
         timeline: { pendingMs: 0, runningMs: 0 },
       },
@@ -225,6 +234,60 @@ async function runFixtureGenerate(context) {
   const expected = await hashFile(path.join(root.fixturesDir, 'generated.png'))
 
   expectHash(actual, expected, 'generated image')
+  await expectNoKeychain(server)
+}
+
+async function runShortFixture(context) {
+  const { server, width } = context
+  const root = rootFor(width)
+  const created = await server.api('/api/images', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...imageBody(SHORT_PROMPT, SHORT_PRESET),
+      count: 3,
+      resolution: null,
+      quality: 'auto',
+    }),
+  })
+
+  const record = await waitFor(async () => {
+    const result = await server.api(`/api/images?ids=${created.id}`)
+    const [item] = result.items
+
+    if (item?.status === 'saving' || item?.status === 'submitting') {
+      return null
+    }
+
+    return item
+  }, 'the short fixture record')
+
+  if (record.status !== 'partial') {
+    throw new Error(`Expected a partial record, got ${String(record.status)}`)
+  }
+
+  const saved = record.outputs.filter((output) => {
+    return output.status === 'saved'
+  })
+  const failed = record.outputs.filter((output) => {
+    return output.status === 'failed'
+  })
+
+  if (record.outputs.length !== 3 || saved.length !== 1 || failed.length !== 2) {
+    throw new Error(
+      `Expected 1 saved and 2 failed of 3, got ${String(saved.length)} saved and ${String(failed.length)} failed`,
+    )
+  }
+
+  for (const output of failed) {
+    if (output.error !== SHORT_REASON) {
+      throw new Error(`Unexpected failed reason: ${String(output.error)}`)
+    }
+  }
+
+  const actual = await hashFile(path.join(root.storageRoot, 'images', saved[0].file))
+  const expected = await hashFile(path.join(root.fixturesDir, 'generated.png'))
+
+  expectHash(actual, expected, 'short fixture image')
   await expectNoKeychain(server)
 }
 
@@ -471,6 +534,14 @@ export const demoCases = [
   {
     name: 'demo/fixture-generate',
     run: runFixtureGenerate,
+    needsSeed: false,
+    serverEnv,
+    storageRoot: (width) => rootFor(width).storageRoot,
+    browserMode: true,
+  },
+  {
+    name: 'demo/short-fixture',
+    run: runShortFixture,
     needsSeed: false,
     serverEnv,
     storageRoot: (width) => rootFor(width).storageRoot,
