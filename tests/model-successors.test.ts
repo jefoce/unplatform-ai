@@ -81,16 +81,16 @@ describe('resolveReuseModel', () => {
     expect(result.changes).toContain('Complexity removed')
   })
 
-  it('keeps complexity when the target declares it', () => {
+  it('drops complexity when the successor does not declare it', () => {
     const result = resolveReuseModel({
       kind: 'image',
-      modelId: 'gpt-image-2.6-flare',
+      modelId: 'gpt-image-2.5-flare',
       options: imageOptions({ complexity: 'high' }),
     })
 
     expect(result.presetId).toBe('gpt-image-2.6-flare')
-    expect(result.options.complexity).toBe('high')
-    expect(result.changes).toEqual([])
+    expect(result.options.complexity).toBeNull()
+    expect(result.changes).toContain('Complexity removed')
   })
 
   it('falls back to the default image model for an unknown id', () => {

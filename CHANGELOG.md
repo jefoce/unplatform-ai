@@ -6,7 +6,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 
 ### Added
 
-- GPT Image 2.6 Flare and Sunburst, with a Complexity option.
+- GPT Image 2.6 Flare and Sunburst.
 - Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.
 - Remove the background with u2net and ISNet as the Fast and Balanced matting models or BiRefNet Lite as Quality, and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.

@@ -1,5 +1,5 @@
-import { imageComplexityOptions, tokenPricing } from '../../common/options'
-import { IMAGE_COMPLEXITIES, type ImagePreset } from '../types'
+import { tokenPricing } from '../../common/options'
+import type { ImagePreset } from '../types'
 import {
   GPT_IMAGE_25_OUTPUT_TOKEN_RULES,
   OPENAI_BACKGROUNDS_25,
@@ -11,12 +11,9 @@ export const GPT_IMAGE_26_SUNBURST: ImagePreset = {
   ...OPENAI_FAMILY,
   id: 'gpt-image-2.6-sunburst',
   title: 'GPT Image 2.6 Sunburst',
-  description:
-    'OpenAI image model with quality, background, complexity and up to 10 images per call.',
+  description: 'OpenAI image model with quality, background and up to 10 images per call.',
   qualities: OPENAI_QUALITIES_25,
   backgrounds: OPENAI_BACKGROUNDS_25,
-  complexities: imageComplexityOptions(IMAGE_COMPLEXITIES),
-  params: [...OPENAI_FAMILY.params, 'complexity'],
   bindings: [
     {
       provider: 'openrouter',
