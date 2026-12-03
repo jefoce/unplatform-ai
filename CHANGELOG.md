@@ -28,7 +28,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Every tool result joins one version stack on the card. Choose the cover, branch three levels deep, hold `\` to compare with the parent or `Shift+\` with the original, export every version, or save one as a new card.
 - A running tool keeps its panel open with a progress row and Cancel, and adds a placeholder row to Versions that turns into the new version. A second run waits and names the tool that holds the queue.
 - Built-in models install on first use into the app data folder. The dialog shows progress and resumes a failed download from the bytes on disk. Settings > Storage lists each model with its size, state and a Delete button.
-- Every tool offers Fast, Balanced and Anime model tiers where the role has them. Pick a tier in the tool panel, download it inline, and the run sends that model id. Custom ComfyUI engines stay in the same picker.
+- Every tool offers Fast, Balanced, Quality and Anime model tiers where the role has them. Pick a tier in the tool panel, download it inline, and the run sends that model id. Custom ComfyUI engines stay in the same picker.
 - A Glass setting with Full, Light and Off. Full is the default.
 - A tool run that needs a model you do not have opens a dialog with every needed pack, its size and its license, then starts the download so the run begins when it is ready.
 - Settings > Storage lists model folders left by an earlier version, each with its size and a confirmed Remove.
@@ -43,10 +43,19 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Clean Up runs as you select and saves one version when you press Apply.
 - The viewer opens instantly from the grid thumbnail, and a version shows its stage thumb until you zoom past 100%.
 - The app shows Reconnecting while the local server restarts, then resumes without a reload.
+- Demo mode replays recorded fixtures, so a demo run needs no provider key and sends no request.
+- About and the first open link to the Unplatform website, and the first-open toast offers a Flows action.
 
 ### Changed
 
-- Reuse moves a deprecated model to its newer version.
+- Reuse moves a deprecated model to its newer version, names the new model, the price change and the changed options, and Undo restores the old model for this draft.
+- Closing the window quits the app on Windows and Linux. macOS hides the window and Reopen restores it.
+- History filters by origin, so Tools entries sit apart from generations.
+- A reference links through the native file dialog, an OS drop or a connected folder, and copies bytes only when no link is possible.
+- The web context menu is replaced outside text fields.
+- The old downloads folder moves to videos once, and stored paths are repaired.
+- A release sidecar inherits only allowlisted environment names, so secrets and mock switches stay out.
+- A run shows a ring and a percent only for real progress. Waiting, saving and unknown progress show one spinner.
 - The mask editor uses numbered areas instead of colored chips. Each area keeps its own reference picture, outline and number.
 - A tool runs on the version you selected, not on the card cover. The clean up and mask editors open on that version too.
 - Every tool stays in the list. A tool the version cannot run shows why instead of disappearing, and an earlier clean up, restore, blur or smooth motion run disables the next one.
@@ -59,7 +68,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Every border is solid. Dashed and dotted empty states are gone.
 - The preview keeps its zoom and pan when you switch versions, and each compare pane shows its own backdrop.
 - Full glass drops to Light when frames run slow, and Linux offers Light and Off only.
-- The app is smaller: one copy of the ONNX runtime instead of three. The model packs stay out of the installer and take 1,711.4 MiB (1,794,581,943 bytes) across 16 built-in models. Each model downloads on first use.
+- The installer carries one copy of the ONNX runtime. Model packs stay out of the installer, and each model downloads on first use.
 - Every tool runs through one queue, so restore, blur, smooth motion and clean up take turns.
 - Tool models share one pool that keeps at most 3 loaded and frees a model after 5 idle minutes.
 - Tools keep their work in memory and write only the result, so they wear the disk less.
