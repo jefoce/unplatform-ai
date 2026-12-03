@@ -6,10 +6,12 @@ const TONE_CLASSES = {
   onAccent: 'border-on-accent/20 border-t-on-accent',
 } as const
 
+export type SpinnerTone = keyof typeof TONE_CLASSES
+
 interface SpinnerProps {
   size?: number
   className?: string
-  tone?: keyof typeof TONE_CLASSES
+  tone?: SpinnerTone
 }
 
 /** Small rotating loading indicator. */

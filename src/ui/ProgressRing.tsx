@@ -2,7 +2,7 @@ import { clamp, isNil } from 'lodash-es'
 
 import { cn } from '@/lib/cn'
 
-type ProgressTone = 'accent' | 'gray' | 'danger'
+export type ProgressTone = 'accent' | 'gray' | 'danger'
 
 export interface ProgressRingProps {
   value: number | null
