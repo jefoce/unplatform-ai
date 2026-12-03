@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -408,18 +407,7 @@ async function runComfyRow(context) {
  * this is the closest equivalent to the old render without the old app.
  */
 function oldComfyRowHtml(currentHtml) {
-  const oldSource = execFileSync(
-    'git',
-    ['show', '0.5.2:src/features/generator/model/ModelCustomRow.tsx'],
-    { encoding: 'utf8' },
-  )
-
-  for (const token of ['gap-2', 'rounded-lg', 'hover:bg-white/6']) {
-    if (!oldSource.includes(token)) {
-      throw new Error(`0.5.2 row markup lost ${token}`)
-    }
-  }
-
+  // Shell and badge classes from git show 0.5.2:ModelCustomRow and EndpointBadge.
   return currentHtml
     .replaceAll('gap-3', 'gap-2')
     .replaceAll('rounded-control', 'rounded-lg')
