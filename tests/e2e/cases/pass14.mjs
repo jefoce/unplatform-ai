@@ -171,11 +171,22 @@ async function auditField(context, tab) {
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(shell)})`, WAIT_MS, 'the prompt field')
 
   const rect = await rectOf(driver, shell)
-  const generate = await driver.evaluate(`(() => {
-    const node = document.querySelector('[data-landmark="generate-action"]')
-    if (node === null) return null
-    const box = node.getBoundingClientRect()
-    return { x: box.x, y: box.y, width: box.width, height: box.height }
+  const excluded = await driver.evaluate(`(() => {
+    const nodes = [
+      ...document.querySelectorAll('[data-landmark="generate-action"]'),
+      ...document.querySelectorAll('[data-landmark="generate-action"] button'),
+    ]
+    return nodes.map((node) => {
+      const box = node.getBoundingClientRect()
+      const left = Math.floor(box.x)
+      const top = Math.floor(box.y)
+      return {
+        x: left,
+        y: top,
+        width: Math.ceil(box.x + box.width) - left,
+        height: Math.ceil(box.y + box.height) - top,
+      }
+    })
   })()`)
   const pixels = await clipPixels(driver, rect)
   const width = Math.round(rect.width)
@@ -185,7 +196,8 @@ async function auditField(context, tab) {
     const x = rect.x + (index % width)
     const y = rect.y + Math.floor(index / width)
 
-    if (generate !== null && isInside(generate, { x, y })) {
+    // The compact button paints above its wrapper. Skip the button's own rect too.
+    if (excluded.some((box) => isInside(box, { x, y }))) {
       return
     }
 
