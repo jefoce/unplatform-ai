@@ -124,7 +124,7 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
 
 /**
  * Runs one video tool frame by frame.
- * Temp frames are removed on every exit path.
+ * Frames stream raw to the output, so no temp frame files are written.
  */
 export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutput[]> {
   const { id, signal } = params
