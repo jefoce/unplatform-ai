@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   restoreKind: 'unplatform-ai:restore-kind',
   toolEngines: 'unplatform-ai:tool-engines',
   glassLevel: 'unplatform-ai:glass-level',
+  websiteIntroShown: 'unplatform-ai:website-intro',
 } as const
 
 /**

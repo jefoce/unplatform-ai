@@ -7,6 +7,7 @@ import { HEALTH_KEY } from './swr-keys'
 
 const HealthSchema = z.looseObject({
   ready: z.boolean(),
+  demo: z.boolean(),
 })
 
 export type ServerHealth = z.infer<typeof HealthSchema>
