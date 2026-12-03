@@ -6,7 +6,6 @@ import { isNil } from 'lodash-es'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
 
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { engineModuleEntry } from './engine-process'
 
 export interface SourceMeta {
@@ -18,23 +17,16 @@ export interface SourceMeta {
 export type SourceProbe = (file: string) => Promise<SourceMeta>
 
 /**
- * Main fallback for callers that do not pass a child probe, such as the
- * mask editor. Tool runs pass `probeSourceMeta` so they never build sharp here.
+ * Reads metadata, preferring the caller's probe and forking one otherwise.
+ * Keeps every sharp pipeline out of the main process.
  */
 export async function probeFile(file: string, probe?: SourceProbe): Promise<SourceMeta> {
   if (!isNil(probe)) {
     return probe(file)
   }
 
-  return sharpQueue.run(async () => {
-    const metadata = await sharp(file, SHARP_INPUT_OPTIONS).metadata()
-
-    return {
-      width: metadata.width ?? 0,
-      height: metadata.height ?? 0,
-      hasAlpha: metadata.hasAlpha ?? false,
-    }
-  })
+  // The child probe keeps libvips out of the main process on a tool-only boot.
+  return probeSourceMeta(file)
 }
 
 interface SourceMetaReply {

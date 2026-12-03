@@ -283,6 +283,8 @@ const poolModule = await load('src/server/tools/onnx/model-pool.ts')
 const toolTypes = await load('src/core/tools/tool-types.ts')
 
 const MB = 1024 * 1024
+// Fixed ceiling from the 20ee806d base (132 MB) plus 300 MB. Dated 2026-12-03.
+const MAIN_RSS_LIMIT_MB = 432
 
 function memoryNow() {
   const usage = process.memoryUsage()
@@ -2002,7 +2004,7 @@ async function main() {
   }, 0)
   // Every ONNX session lives in a forked worker, so the live check is the pool and child RSS.
   // Main RSS keeps freed V8 and libvips pages on macOS, which is not a leaked session.
-  const isMainClose = afterUnload - baseRss <= 300
+  const isMainClose = afterUnload <= MAIN_RSS_LIMIT_MB
   const isDrained = afterStats.loaded === 0 && afterChildren === 0
 
   if (!isDrained) {
@@ -2022,7 +2024,7 @@ async function main() {
   )
   console.log(
     `after unload is ${isDrained ? 'drained' : 'LEAVING SESSIONS'}, ` +
-      `main RSS is ${isMainClose ? 'within' : 'over'} 300 MB of base\n`,
+      `main RSS is ${isMainClose ? 'within' : 'over'} the ${MAIN_RSS_LIMIT_MB} MB limit\n`,
   )
 
   return failed
