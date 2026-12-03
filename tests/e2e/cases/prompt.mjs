@@ -123,11 +123,11 @@ async function placeholders(context) {
 
   console.log(`# placeholders ${JSON.stringify({ video, image })}`)
 
-  if (video !== 'Describe your video') {
+  if (video !== 'Describe your video. Mention Image 1, Video 1 or Audio 1') {
     throw new Error(`The video placeholder is ${JSON.stringify(video)}`)
   }
 
-  if (image !== 'Describe your image') {
+  if (image !== 'Describe your image. Mention Image 1, Video 1 or Audio 1') {
     throw new Error(`The image placeholder is ${JSON.stringify(image)}`)
   }
 }
