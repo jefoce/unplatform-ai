@@ -69,7 +69,7 @@ export function MoreMenuContent(props: MoreMenuContentProps) {
                   <ChevronRight size={14} aria-hidden className="ml-auto text-fg-3" />
                 </DropdownMenuPrimitive.SubTrigger>
                 <DropdownMenuPrimitive.Portal>
-                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-popover glass p-2 shadow-menu glass-menu linux:bg-page-2">
+                  <DropdownMenuPrimitive.SubContent className="z-50 min-w-44 rounded-popover glass p-2 shadow-menu glass-menu">
                     {entry.entries.map((row) => {
                       return (
                         <MoreMenuRow

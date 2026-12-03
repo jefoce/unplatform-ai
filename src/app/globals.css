@@ -334,8 +334,11 @@
 
 /* WebKitGTK renders backdrop-filter wrong or not at all. Solid surfaces instead. */
 :root[data-os='linux'] {
-  --color-glass: #23262a;
-  --color-glass-menu: #23262a;
+  /* Panel, popover and icon tile use three consecutive 0.6.0 scale steps. */
+  --color-glass: #141719;
+  --color-glass-menu: #1b1e21;
+  --color-solid-overlay: #141719;
+  --color-solid-pill: #141719;
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
   --glass-control-tint: var(--color-surface-2);
