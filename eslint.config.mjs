@@ -537,6 +537,7 @@ export default defineConfig([
     'build/**',
     'next-env.d.ts',
     'docs/**',
+    'pack-repo/**',
     'src-tauri/**',
     'node_modules/**',
   ]),
