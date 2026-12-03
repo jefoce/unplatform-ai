@@ -161,6 +161,11 @@ describe('neutral contrast', () => {
     expect(on('accent', 'page')).toBeGreaterThanOrEqual(4.5)
     expect(on('accent', 'surface')).toBeGreaterThanOrEqual(4.5)
   })
+
+  it('keeps the disabled accent label readable on both gradient ends', () => {
+    expect(on('accent-disabled-fg', 'accent-disabled-from')).toBeGreaterThanOrEqual(3)
+    expect(on('accent-disabled-fg', 'accent-disabled-to')).toBeGreaterThanOrEqual(3)
+  })
 })
 
 describe('0.6.0 palette', () => {

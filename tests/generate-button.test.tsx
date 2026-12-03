@@ -50,8 +50,9 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
   })
 
   it('keeps an opaque disabled fill without opacity or transitions', () => {
-    expect(ACCENT_DISABLED_CLASSES).toContain('bg-disabled-surface')
-    expect(ACCENT_DISABLED_CLASSES).toContain('text-disabled')
+    expect(ACCENT_DISABLED_CLASSES).toContain('from-accent-disabled-from')
+    expect(ACCENT_DISABLED_CLASSES).toContain('to-accent-disabled-to')
+    expect(ACCENT_DISABLED_CLASSES).toContain('text-accent-disabled-fg')
     expect(ACCENT_DISABLED_CLASSES).not.toContain('opacity-')
     expect(ACCENT_DISABLED_CLASSES).toContain('transition-none')
   })

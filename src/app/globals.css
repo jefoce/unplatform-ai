@@ -39,6 +39,9 @@
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
+  --color-accent-disabled-from: #3e512e; /* 20% accent into surface-2, gradient top */
+  --color-accent-disabled-to: #445c2f; /* 25% accent into surface-2, gradient bottom */
+  --color-accent-disabled-fg: #a6b09c; /* 3.3:1 on the fill, a dark token stays below 3:1 */
   --color-glass: #23262acc; /* Full tint, 80% plus blur */
   --color-glass-light: #23262ae0; /* Light tint, 88%, no blur */
   --color-glass-menu: #23262ae6; /* menus, one step above the surface */
