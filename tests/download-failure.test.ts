@@ -215,11 +215,17 @@ describe('download state pruning', () => {
     await saveGeneration(record)
     await queueDownload(record, JOB)
 
-    await vi.waitFor(async () => {
+    // The disk-full save lands before the drain leaves the active set, so a
+    // re-queue here would be dropped as still queued. Wait for both events.
+    await waitFor(async () => {
       const current = await getGeneration(id)
+      const isDiskFull = current?.error?.includes('Disk is full') === true
 
-      expect(current?.download).toBeUndefined()
-      expect(current?.error).toContain('Disk is full')
+      if (current && !current.download && isDiskFull && !isDownloadQueued(id)) {
+        return current
+      }
+
+      return null
     })
 
     forgetDownload(id)
