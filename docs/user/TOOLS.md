@@ -4,6 +4,10 @@ Open the tools from the **Tools** pill on the stage or from a card menu. Every r
 
 A tool that the current version cannot run stays in the list and shows the reason, for example that an earlier version already ran it.
 
+## Upscale
+
+Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap, so memory stays bounded. A video upscales one frame at a time and keeps the frame rate and the audio.
+
 ## Clean up
 
 Paint over something you want to remove and press **Run**. Clean up crops around the painted area, fills it in, and pastes the result back, so the rest of the picture keeps its pixels. The **Fast** engine is quick and light. The **Quality** engine fills large or busy areas better. Fast downloads about 28 MB and Quality about 200 MB.
@@ -37,6 +41,12 @@ The 2x and 4x modes keep the original audio and the duration. A row stays disabl
 ## Remove background: Quality tier
 
 Remove background offers **Fast**, **Balanced** and **Quality**. Quality uses BiRefNet Lite for finer edges and downloads on first use at 157 MiB. Fast and Balanced stay available for a quicker run.
+
+## Mask edit
+
+Press **Mask** in the image prompt bar to open the mask editor on the image you select. Paint or erase the area, keep several numbered areas, and give each area its own reference picture. **Apply** hands the mask set to the prompt box, and **Export mask** saves the mask as a PNG.
+
+Type a prompt with the mask active to generate from the mask. The prompt fills in one line per area and its reference, and the run sends every area with the job, so one run can edit several regions at once. A custom ComfyUI workflow that includes **UPAI Mask** appears in the mask model picker. Pick it, type an optional prompt, and the mask uploads with the job.
 
 ## Custom ComfyUI engines
 
