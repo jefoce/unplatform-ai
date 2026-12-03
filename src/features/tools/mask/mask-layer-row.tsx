@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent, useRef } from 'react'
+import { type KeyboardEvent, type MouseEvent, useRef } from 'react'
 import { isNil } from 'lodash-es'
 import { Trash2 } from 'lucide-react'
 
@@ -74,6 +74,19 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
     props.onDelete(area.id)
   }
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.target !== event.currentTarget) {
+      return
+    }
+
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return
+    }
+
+    event.preventDefault()
+    props.onSelect(area.id)
+  }
+
   const handleReplace = (item: UploadItem): void => {
     if (!isNil(maskReference)) {
       props.onReplaceVersion(maskReference.id, item)
@@ -89,6 +102,7 @@ export function MaskLayerRow(props: MaskLayerRowProps) {
       role="button"
       tabIndex={0}
       onClick={handleSelect}
+      onKeyDown={handleKeyDown}
       className={cn(ROW_CLASSES, isSelected && 'bg-surface-2')}
     >
       <MaskLayerSwatch area={area} width={width} height={height} />
