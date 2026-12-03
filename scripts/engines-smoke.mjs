@@ -643,13 +643,13 @@ async function runSegmentModel(model) {
   const decoded = await sharp(SEGMENT_IMAGE).metadata()
   const width = decoded.width ?? 0
   const height = decoded.height ?? 0
-  const reference = await maskBytes(SEGMENT_MASK, width, height)
+  let reference = await maskBytes(SEGMENT_MASK, width, height)
 
-  return measure(async () => {
-    const tensor = await segmentTensor(SEGMENT_IMAGE)
-    const embeddings = await client.encode(tensor)
+  const result = await measure(async () => {
+    let tensor = await segmentTensor(SEGMENT_IMAGE)
+    let embeddings = await client.encode(tensor)
     const point = { x: 560 * (1024 / width), y: 384 * (1024 / height), label: 1 }
-    const mask = await client.decode({ embeddings, points: [point] })
+    let mask = await client.decode({ embeddings, points: [point] })
     const bytes = new Uint8Array(width * height)
     const stride = Math.ceil(mask.width)
     const scaleX = mask.width / width
@@ -671,6 +671,14 @@ async function runSegmentModel(model) {
     )
     const score = iou(bytes, reference)
 
+    // The smoke retained its own fixtures across the drain check. Release them
+    // before the next row so the RSS figure describes the app, not the harness.
+    tensor = undefined
+    embeddings = undefined
+    mask = undefined
+
+    await settle()
+
     return {
       file,
       output: `${width}x${height}`,
@@ -681,8 +689,13 @@ async function runSegmentModel(model) {
           : { pass: false, detail: `IoU ${score.toFixed(3)} is below 0.8` },
     }
   })
-}
 
+  reference = undefined
+
+  await settle()
+
+  return result
+}
 async function runCleanUpModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const kind = model.id.startsWith('migan') ? 'migan' : 'lama'
