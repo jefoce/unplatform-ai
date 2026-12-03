@@ -217,6 +217,21 @@ describe('append edit version', () => {
     expect(stored?.coverId).toBe(next.id)
     expect(stored?.versions[1]?.parentId).toBe(rootVersion.id)
   })
+
+  it('seeds the stack of a freshly saved image record', async () => {
+    const recordId = randomUUID()
+    const rootVersion = version({ id: randomUUID(), parentId: null, label: 'Original' })
+    const next = version({ id: randomUUID(), parentId: null, label: 'Upscale 2x' })
+
+    await images.saveImage(imageRecord(recordId))
+
+    await append.appendEditVersion({ recordId, root: rootVersion, version: next })
+
+    const stored = await edits.readEditStack(recordId)
+
+    expect(stored?.versions).toHaveLength(2)
+    expect(stored?.versions[1]?.parentId).toBe(rootVersion.id)
+  })
 })
 
 describe('append edit version on a deleted record', () => {

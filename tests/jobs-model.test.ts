@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { isOneOf } from '@/core/guards'
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, TOOL_STATUSES, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import type { JobEntry, JobSources, ToolJobSource } from '../src/features/history/list/job-types'
@@ -227,5 +228,21 @@ describe('buildJobEntries app closed', () => {
     expect(entry?.statusText).toBe(TOOL_STOPPED_MESSAGE)
     expect(entry?.retry).toEqual({ kind: 'tool', runId: 'run-one' })
     expect(entry?.cancel).toEqual({ kind: 'tool-dismiss', runId: 'run-one' })
+  })
+})
+
+describe('buildJobEntries tool status coverage', () => {
+  it('lists every active tool status and drops every terminal one', () => {
+    for (const status of TOOL_STATUSES) {
+      const isActive = isOneOf(TOOL_ACTIVE_STATUSES, status)
+      const entries = build({ toolRuns: [toolSource({ status, isDone: !isActive })] })
+
+      if (isActive) {
+        expect(entries, `active ${status}`).toHaveLength(1)
+        expect(entries[0]?.category).toBe('tools')
+      } else {
+        expect(entries, `terminal ${status}`).toHaveLength(0)
+      }
+    }
   })
 })
