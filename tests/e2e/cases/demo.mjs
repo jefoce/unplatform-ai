@@ -401,6 +401,58 @@ async function runComfyRow(context) {
   }
 }
 
+/**
+ * Rebuilds the 0.5.2 ComfyUI row from the current DOM by putting back the shell
+ * and badge classes that lived in that commit. The container CSS is current, so
+ * this is the closest equivalent to the old render without the old app.
+ */
+function oldComfyRowHtml(currentHtml) {
+  // Shell and badge classes from git show 0.5.2:ModelCustomRow and EndpointBadge.
+  return currentHtml
+    .replaceAll('gap-3', 'gap-2')
+    .replaceAll('rounded-control', 'rounded-lg')
+    .replaceAll('hover:bg-hover-strong', 'hover:bg-white/6')
+    .replaceAll('bg-hover', 'bg-white/5')
+    .replaceAll('rounded-chip', 'rounded-md')
+    .replace(/\sdata-demo-model="[^"]*"/, '')
+}
+
+async function runComfyCompare(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+
+  await driver.evaluate(
+    `window.__e2e.all('main[data-landmark="studio-main"]:not([hidden]) [data-demo-model-trigger="image"]')[0]?.click()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-demo-model="${COMFY_PRESET}"]')`,
+    15_000,
+    'the ComfyUI picker row',
+  )
+
+  const selector = `[data-demo-model="${COMFY_PRESET}"]`
+
+  await driver.evaluate(`window.__e2e.all('${selector}')[0]?.scrollIntoView({ block: 'center' })`)
+  await sleep(200)
+  await driver.captureScreenshot('comfy-current-row')
+
+  const currentHtml = await driver.evaluate(`window.__e2e.all('${selector}')[0]?.outerHTML ?? ''`)
+  const bodyBefore = await driver.evaluate(`document.body.innerHTML`)
+  const oldHtml = oldComfyRowHtml(currentHtml)
+  const frame = (label, html) => {
+    return `<section style="width:420px"><p style="margin:0 0 8px;font-size:12px;color:var(--color-fg-2)">${label}</p><div style="padding:8px;border:1px solid var(--color-hover-strong);border-radius:12px;background:var(--color-surface)">${html}</div></section>`
+  }
+  const page = `<div style="min-height:100vh;padding:32px;background:var(--color-surface-2);color:var(--color-fg)"><div style="display:flex;gap:32px;align-items:flex-start">${frame('0.5.2', oldHtml)}${frame('0.6.0', currentHtml)}</div></div>`
+
+  await driver.evaluate(`document.body.innerHTML = ${JSON.stringify(page)}`)
+  await sleep(200)
+  await driver.captureScreenshot('comfy-0.5.2-vs-0.6.0')
+
+  await driver.evaluate(`document.body.innerHTML = ${JSON.stringify(bodyBefore)}`)
+}
+
 function serverEnv(width) {
   const root = rootFor(width)
 
@@ -435,6 +487,14 @@ export const demoCases = [
   {
     name: 'demo/comfyui-row',
     run: runComfyRow,
+    needsSeed: false,
+    serverEnv,
+    storageRoot: (width) => rootFor(width).storageRoot,
+    browserMode: true,
+  },
+  {
+    name: 'demo/comfyui-compare',
+    run: runComfyCompare,
     needsSeed: false,
     serverEnv,
     storageRoot: (width) => rootFor(width).storageRoot,

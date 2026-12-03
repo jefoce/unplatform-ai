@@ -416,7 +416,7 @@ On Linux the AppImage needs FUSE 2. Ubuntu 22.04 or Debian 12: `sudo apt install
 
 `pnpm desktop:build` holds `.desktop-build.lock` (pid and start time) for the whole build. Never run `pnpm build`, `next build`, `next dev` or `tauri build` while that pid is alive, because two builds corrupt `.next`. Do not delete a live lock. `next.config.ts` refuses to build while the pid is alive, and the desktop build removes a lock whose pid is gone, so a dead pid is stale and safe to drop.
 
-Next 16.4.2 leaves `.next/server/chunks/**` out of route traces (Next issue #95816). `next.config.ts` lists them again with `outputFileTracingIncludes` `'/*': ['.next/server/chunks/**']`, and `prepare-desktop.mjs` fails when a route references a chunk the standalone output lacks. Remove both when Next copies the chunks itself.
+Next 16.4.6 leaves `.next/server/chunks/**` out of route traces (Next issue #95816). `next.config.ts` lists them again with `outputFileTracingIncludes` `'/*': ['.next/server/chunks/**']`, and `prepare-desktop.mjs` fails when a route references a chunk the standalone output lacks. Remove both when Next copies the chunks itself.
 
 `pnpm desktop:prepare` runs a Next build, then `scripts/prepare-desktop.mjs`:
 
