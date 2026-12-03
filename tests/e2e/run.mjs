@@ -15,6 +15,7 @@ import {
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
+import { retryLogLine } from './lib/retry-log.mjs'
 import {
   buildApp,
   seedFailedImage,
@@ -501,7 +502,7 @@ async function runCase(params) {
         break
       }
 
-      console.log(`# retry ${entry.name} after a transient failure`)
+      console.log(retryLogLine(entry.name, caught))
       await new Promise((resolve) => {
         setTimeout(resolve, CASE_RETRY_MS)
       })
