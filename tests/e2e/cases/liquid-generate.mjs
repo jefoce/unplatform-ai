@@ -384,8 +384,8 @@ async function liquidDisabled(context) {
   assert(disabled !== null, 'the disabled generate button is missing')
   assert(!disabled.buttonClassName.includes('accent-surface'), 'disabled generate still glows')
   assert(
-    disabled.buttonClassName.includes('bg-disabled-surface'),
-    'disabled generate is not neutral',
+    disabled.buttonClassName.includes('bg-accent-disabled'),
+    'disabled generate has no solid fill',
   )
   assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
   assert(disabled.disabled, 'generate is not disabled without a provider')

@@ -49,10 +49,11 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     expect(tooltip.textContent).toBe('Prompt is required')
   })
 
-  it('keeps an opaque disabled fill without opacity or transitions', () => {
-    expect(ACCENT_DISABLED_CLASSES).toContain('from-accent-disabled-from')
-    expect(ACCENT_DISABLED_CLASSES).toContain('to-accent-disabled-to')
+  it('uses one opaque disabled fill without a gradient or opacity', () => {
+    expect(ACCENT_DISABLED_CLASSES).toContain('bg-accent-disabled')
     expect(ACCENT_DISABLED_CLASSES).toContain('text-accent-disabled-fg')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('bg-linear')
+    expect(ACCENT_DISABLED_CLASSES).not.toContain('from-')
     expect(ACCENT_DISABLED_CLASSES).not.toContain('opacity-')
     expect(ACCENT_DISABLED_CLASSES).toContain('transition-none')
   })

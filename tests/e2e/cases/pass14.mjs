@@ -114,18 +114,13 @@ async function disabledSurfaceCase(context) {
     throw new Error(`The disabled Generate button still animates: ${state.animation}`)
   }
 
-  const from = await tokenRgb(driver, 'accent-disabled-from')
-  const to = await tokenRgb(driver, 'accent-disabled-to')
-  const low = from.map((channel, index) => {
-    return Math.min(channel, to[index])
-  })
-  const high = from.map((channel, index) => {
-    return Math.max(channel, to[index])
-  })
+  const fill = await tokenRgb(driver, 'accent-disabled')
+  const low = fill
+  const high = fill
   const rect = await rectOf(driver, '[data-tool-bar-primary]')
   const pixels = await clipPixels(driver, rect, 2)
   // The label and its antialiasing are a minority. Every other pixel must sit
-  // between the two gradient ends, so a stale neutral fill fails.
+  // on the solid fill, so a stale neutral fill fails.
   let off = 0
 
   for (const pixel of pixels) {
