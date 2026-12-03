@@ -1,9 +1,10 @@
 import 'server-only'
 
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
 
 import { isNil } from 'lodash-es'
+
+import { VIDEO_FRAME_WINDOW } from '@/core/constants'
 
 import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 
@@ -14,34 +15,18 @@ export interface RawFramesParams {
   signal: AbortSignal
 }
 
-interface TakeFrameParams {
+interface FillFrameParams {
   chunks: Buffer[]
+  target: Buffer
   frameBytes: number
 }
 
 /**
- * Removes one whole frame from the chunk queue without copying when a chunk
- * already holds it. Keeps the decoder linear instead of concatenating every read.
+ * Copies one whole frame from the chunk queue into a reusable buffer.
+ * The queue drops consumed chunks, so the decoder stays linear.
  */
-function takeFrame(params: TakeFrameParams): Buffer {
-  const { chunks, frameBytes } = params
-  const first = chunks[0]
-
-  if (isNil(first)) {
-    throw new Error('The video pipe ended inside a frame')
-  }
-
-  if (first.length >= frameBytes) {
-    if (first.length === frameBytes) {
-      chunks.shift()
-    } else {
-      chunks[0] = first.subarray(frameBytes)
-    }
-
-    return first.subarray(0, frameBytes)
-  }
-
-  const frame = Buffer.allocUnsafe(frameBytes)
+function fillFrame(params: FillFrameParams): void {
+  const { chunks, target, frameBytes } = params
   let offset = 0
 
   while (offset < frameBytes) {
@@ -53,7 +38,7 @@ function takeFrame(params: TakeFrameParams): Buffer {
 
     const take = Math.min(frameBytes - offset, chunk.length)
 
-    chunk.copy(frame, offset, 0, take)
+    chunk.copy(target, offset, 0, take)
     offset += take
 
     if (take === chunk.length) {
@@ -61,6 +46,24 @@ function takeFrame(params: TakeFrameParams): Buffer {
     } else {
       chunks[0] = chunk.subarray(take)
     }
+  }
+}
+
+interface WindowFrameParams {
+  window: Buffer[]
+  slot: number
+}
+
+/**
+ * Reads one slot from the reuse window.
+ * The slot is always in range, so an empty window means a bug.
+ */
+function windowFrame(params: WindowFrameParams): Buffer {
+  const { window, slot } = params
+  const frame = window[slot]
+
+  if (isNil(frame)) {
+    throw new Error('The video frame window is empty')
   }
 
   return frame
@@ -96,6 +99,12 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
   })
 
   const chunks: Buffer[] = []
+
+  const window = Array.from({ length: VIDEO_FRAME_WINDOW }, () => {
+    return Buffer.allocUnsafe(frameBytes)
+  })
+
+  let slot = 0
   let buffered = 0
   let isClosed = false
 
@@ -112,8 +121,13 @@ export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Bu
       buffered += (chunk as Buffer).length
 
       while (buffered >= frameBytes) {
-        yield takeFrame({ chunks, frameBytes })
+        const target = windowFrame({ window, slot })
+
+        slot = (slot + 1) % window.length
+        fillFrame({ chunks, target, frameBytes })
         buffered -= frameBytes
+
+        yield target
       }
     }
   } finally {
@@ -268,9 +282,17 @@ export function openRawEncoder(params: RawEncoderParams): RawFramesEncoder {
       }
 
       try {
-        if (!stdin.write(frame)) {
-          await once(stdin, 'drain')
-        }
+        await new Promise<void>((resolve, reject) => {
+          stdin.write(frame, (error) => {
+            if (isNil(error)) {
+              resolve()
+
+              return
+            }
+
+            reject(error)
+          })
+        })
       } catch (error) {
         throw new FfmpegError(`ffmpeg encode failed: ${stderr}`, { cause: error })
       }

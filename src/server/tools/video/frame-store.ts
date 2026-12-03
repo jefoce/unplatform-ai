@@ -5,6 +5,8 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { VIDEO_FRAME_WINDOW } from '@/core/constants'
+
 export interface StoredFrame {
   buffer: Buffer | null
   file: string | null
@@ -26,19 +28,21 @@ interface FrameStoreState {
   dir: string
   budgetBytes: number
   heldBytes: number
+  heldFrames: number
   nextIndex: number
   hasLoggedSpill: boolean
 }
 
 /**
- * Keeps frames in memory until the shared budget is passed, then spills them
- * to the per-run temp dir. A crashed run loses the dir and starts over.
+ * Holds at most the frame window in memory and spills the rest.
+ * The budget is only the byte limit, never a reason to hold more frames.
  */
 export function createFrameStore(params: FrameStoreParams): FrameStore {
   const state: FrameStoreState = {
     dir: params.dir,
     budgetBytes: params.budgetBytes,
     heldBytes: 0,
+    heldFrames: 0,
     nextIndex: 0,
     hasLoggedSpill: false,
   }
@@ -61,8 +65,12 @@ export function createFrameStore(params: FrameStoreParams): FrameStore {
 
   return {
     async put(frame: Buffer): Promise<StoredFrame> {
-      if (state.heldBytes + frame.length <= state.budgetBytes) {
+      const hasWindowRoom = state.heldFrames < VIDEO_FRAME_WINDOW
+      const hasBudget = state.heldBytes + frame.length <= state.budgetBytes
+
+      if (hasWindowRoom && hasBudget) {
         state.heldBytes += frame.length
+        state.heldFrames += 1
 
         return { buffer: frame, file: null, bytes: frame.length }
       }
@@ -83,6 +91,7 @@ export function createFrameStore(params: FrameStoreParams): FrameStore {
     async drop(stored: StoredFrame): Promise<void> {
       if (!isNil(stored.buffer)) {
         state.heldBytes -= stored.bytes
+        state.heldFrames -= 1
         stored.buffer = null
 
         return
