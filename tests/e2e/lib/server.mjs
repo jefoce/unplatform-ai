@@ -233,7 +233,18 @@ export async function startServer(options = {}) {
       throw new Error(`${init.method ?? 'GET'} ${route}: ${String(response.status)} ${text}`)
     }
 
-    return response.json()
+    // A delete answers 204, and parsing an empty body throws inside a finally.
+    if (response.status === 204) {
+      return null
+    }
+
+    const text = await response.text()
+
+    if (text.trim() === '') {
+      return null
+    }
+
+    return JSON.parse(text)
   }
 
   const waitForReady = async () => {
