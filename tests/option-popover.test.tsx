@@ -34,7 +34,91 @@ describe('CheckItem', () => {
 
     expect(handleSelect).toHaveBeenCalledWith('high')
   })
+
+  it('skips a disabled middle option and wraps in both directions', async () => {
+    const handleValueChange = vi.fn()
+
+    render(
+      <OptionPopover
+        label="Mode"
+        options={['a', 'b', 'c']}
+        labels={{ a: 'A', b: 'B', c: 'C' }}
+        value="a"
+        onValueChange={handleValueChange}
+        optionDisabled={isMiddleOption}
+        optionReason={reasonOfMiddleOption}
+        closeOnPick={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mode: A' }))
+
+    const first = await screen.findByRole('radio', { name: 'A' })
+    const middle = screen.getByRole('radio', { name: /B/ })
+    const last = screen.getByRole('radio', { name: 'C' })
+
+    expect(middle.getAttribute('aria-disabled')).toBe('true')
+
+    fireEvent.keyDown(first, { key: 'ArrowDown' })
+
+    expect(document.activeElement).toBe(last)
+    expect(handleValueChange).toHaveBeenLastCalledWith('c')
+
+    fireEvent.keyDown(last, { key: 'ArrowDown' })
+
+    expect(document.activeElement).toBe(first)
+    expect(handleValueChange).toHaveBeenLastCalledWith('a')
+
+    fireEvent.keyDown(first, { key: 'ArrowUp' })
+
+    expect(document.activeElement).toBe(last)
+  })
+
+  it('keeps a disabled checked row focusable and describes its reason', async () => {
+    render(
+      <OptionPopover
+        label="Mode"
+        options={['a', 'b', 'c']}
+        labels={{ a: 'A', b: 'B', c: 'C' }}
+        value="b"
+        onValueChange={vi.fn()}
+        optionDisabled={isMiddleOption}
+        optionReason={reasonOfMiddleOption}
+        closeOnPick={false}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mode: B' }))
+
+    const checked = await screen.findByRole<HTMLButtonElement>('radio', { name: /B/ })
+
+    expect(checked.getAttribute('aria-checked')).toBe('true')
+    expect(checked.getAttribute('aria-disabled')).toBe('true')
+    expect(checked.getAttribute('tabindex')).toBe('0')
+    expect(checked.disabled).toBe(false)
+
+    checked.focus()
+
+    expect(document.activeElement).toBe(checked)
+
+    const describedBy = checked.getAttribute('aria-describedby')
+    const reason = document.getElementById(describedBy ?? '')
+
+    expect(reason?.textContent).toBe('Result would be too large')
+  })
 })
+
+function isMiddleOption(option: string): boolean {
+  return option === 'b'
+}
+
+function reasonOfMiddleOption(option: string): string | null {
+  if (option === 'b') {
+    return 'Result would be too large'
+  }
+
+  return null
+}
 
 describe('OptionPopover', () => {
   it('shows the header, marks the current value and picks another', async () => {
@@ -133,7 +217,8 @@ describe('OptionPopover', () => {
     const blocked = await screen.findByRole('radio', { name: /4x/ })
 
     expect((blocked as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getByText('Result would be too large')).toBeTruthy()
+    // One visible detail line and one sr-only copy for aria-describedby.
+    expect(screen.getAllByText('Result would be too large')).toHaveLength(2)
 
     fireEvent.click(blocked)
 

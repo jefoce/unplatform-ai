@@ -1,8 +1,8 @@
 'use client'
 
+import { type KeyboardEvent, type ReactNode, useId } from 'react'
 import { isNil } from 'lodash-es'
 import { Check } from 'lucide-react'
-import type { KeyboardEvent, ReactNode } from 'react'
 
 import { isOneOf } from '@/core/guards'
 import { cn } from '@/lib/cn'
@@ -41,12 +41,37 @@ function checkItemClasses(params: CheckItemClassParams): string {
   )
 }
 
-function radioTabIndex(isChecked: boolean, isDisabled: boolean): number {
-  if (isChecked && !isDisabled) {
+function radioTabIndex(isChecked: boolean): number {
+  if (isChecked) {
     return 0
   }
 
   return -1
+}
+
+function isDisabledRadio(radio: HTMLButtonElement): boolean {
+  return radio.getAttribute('aria-disabled') === 'true'
+}
+
+interface NextEnabledRadioParams {
+  radios: HTMLButtonElement[]
+  index: number
+  step: number
+}
+
+function nextEnabledRadio(params: NextEnabledRadioParams): HTMLButtonElement | null {
+  const { radios, index, step } = params
+
+  for (let offset = 1; offset <= radios.length; offset += 1) {
+    const candidate =
+      radios[(((index + step * offset) % radios.length) + radios.length) % radios.length]
+
+    if (!isNil(candidate) && !isDisabledRadio(candidate)) {
+      return candidate
+    }
+  }
+
+  return null
 }
 
 function disabledTitle(isDisabled: boolean, reason: string | null | undefined): string | undefined {
@@ -72,8 +97,17 @@ export function CheckItem(props: CheckItemProps) {
   const { label, value, isChecked, icon, detail } = props
   const isDisabled = props.isDisabled ?? false
   const checkClass = cn('shrink-0 text-accent', !isChecked && 'invisible')
+  const reasonId = useId()
+  const reason = props.disabledReason ?? ''
+  const hasReason = isDisabled && reason.length > 0
+  const describedBy = hasReason ? reasonId : undefined
+  const isNativeDisabled = isDisabled && !isChecked
 
   const handleClick = () => {
+    if (isDisabled) {
+      return
+    }
+
     props.onSelect(value)
   }
 
@@ -98,7 +132,7 @@ export function CheckItem(props: CheckItemProps) {
 
     const isPrevious = event.key === 'ArrowUp' || event.key === 'ArrowLeft'
     const step = isPrevious ? -1 : 1
-    const next = radios[(index + step + radios.length) % radios.length]
+    const next = nextEnabledRadio({ radios, index, step })
 
     if (isNil(next)) {
       return
@@ -114,10 +148,11 @@ export function CheckItem(props: CheckItemProps) {
       role="radio"
       aria-checked={isChecked}
       aria-disabled={isDisabled}
+      aria-describedby={describedBy}
       title={disabledTitle(isDisabled, props.disabledReason)}
-      tabIndex={radioTabIndex(isChecked, isDisabled)}
+      tabIndex={radioTabIndex(isChecked)}
       data-selected={selectedAttr(isChecked)}
-      disabled={isDisabled}
+      disabled={isNativeDisabled}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={checkItemClasses({ isChecked, isDisabled, className: props.className })}
@@ -130,6 +165,11 @@ export function CheckItem(props: CheckItemProps) {
         {!isNil(detail) && <span className="text-xxs text-fg-2">{detail}</span>}
       </span>
       <Check size={14} aria-hidden className={checkClass} />
+      {hasReason && (
+        <span id={reasonId} className="sr-only">
+          {reason}
+        </span>
+      )}
     </button>
   )
 }
