@@ -6,7 +6,10 @@ import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
-import { PromptField } from '@/features/generator/prompt/PromptField'
+import {
+  IMAGE_PROMPT_PLACEHOLDER,
+  PromptField,
+} from '@/features/generator/prompt/PromptField'
 import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
 
 import { imagePickerModels } from './image-picker-models'
@@ -90,7 +93,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
           value={prompt}
           onChange={setPrompt}
           onSubmit={props.onSubmit}
-          placeholder="Describe your image"
+          placeholder={IMAGE_PROMPT_PLACEHOLDER}
           editorClassName="block max-h-[20dvh] min-h-12 w-full overflow-y-auto py-2 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none"
           isInline
           isReferences

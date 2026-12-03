@@ -29,7 +29,9 @@ import { PromptEditorBridge } from './PromptEditorBridge'
 import { PromptMentionsProvider } from './PromptMentionsProvider'
 import { PromptWarnings } from './PromptWarnings'
 
-const PLACEHOLDER = 'Describe your video'
+export const VIDEO_PROMPT_PLACEHOLDER = 'Describe your video. Mention Image 1, Video 1 or Audio 1'
+
+export const IMAGE_PROMPT_PLACEHOLDER = 'Describe your image. Mention Image 1, Video 1 or Audio 1'
 
 const DEFAULT_EDITOR_CLASS =
   'block min-h-33 w-full p-3 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none'
@@ -97,7 +99,7 @@ export function PromptField(props: PromptFieldProps) {
     value: prompt,
     onChange,
     warnings = [],
-    placeholder = PLACEHOLDER,
+    placeholder = VIDEO_PROMPT_PLACEHOLDER,
     isInline = false,
     isReferences = true,
     mentions = null,
