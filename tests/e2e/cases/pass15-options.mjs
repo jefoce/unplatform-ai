@@ -32,12 +32,6 @@ function measureRow(selector) {
     if (row === null) return null
     const rect = row.getBoundingClientRect()
     const style = getComputedStyle(row)
-    const innerCenter = (node) => {
-      const range = document.createRange()
-      range.selectNodeContents(node)
-      const box = range.getBoundingClientRect()
-      return box.left + box.width / 2
-    }
     return {
       left: rect.left,
       right: rect.right,
@@ -46,7 +40,32 @@ function measureRow(selector) {
       gap: Number.parseFloat(style.columnGap),
       buttons: [...row.querySelectorAll('button')].map((button) => {
         const box = button.getBoundingClientRect()
-        return { left: box.left, width: box.width, center: box.left + box.width / 2, innerCenter: innerCenter(button) }
+        const buttonStyle = getComputedStyle(button)
+        const first = button.firstElementChild
+        const last = button.lastElementChild
+        const hasTextLeading =
+          button.firstChild !== null &&
+          button.firstChild.nodeType === 3 &&
+          button.firstChild.textContent.trim() !== ''
+        let leadingLeft = null
+        if (hasTextLeading) {
+          const range = document.createRange()
+          range.selectNodeContents(button.firstChild)
+          leadingLeft = range.getBoundingClientRect().left
+        } else if (first !== null) {
+          leadingLeft = first.getBoundingClientRect().left
+        }
+        const isSvg = last !== null && last.tagName.toLowerCase() === 'svg'
+        const hasTrailingIcon = isSvg && (hasTextLeading || last !== first)
+        return {
+          left: box.left,
+          right: box.right,
+          width: box.width,
+          padLeft: Number.parseFloat(buttonStyle.paddingLeft),
+          padRight: Number.parseFloat(buttonStyle.paddingRight),
+          leadingLeft,
+          trailingRight: hasTrailingIcon ? last.getBoundingClientRect().right : null,
+        }
       }),
     }
   })()`
@@ -84,7 +103,6 @@ async function checkRow(driver, selector, expectedCount, panelSelector) {
   }
 
   const first = report.buttons[0]
-  let maxCenter = 0
 
   for (const button of report.buttons) {
     if (Math.abs(button.width - first.width) > TOLERANCE_PX) {
@@ -93,12 +111,26 @@ async function checkRow(driver, selector, expectedCount, panelSelector) {
       )
     }
 
-    maxCenter = Math.max(maxCenter, Math.abs(button.innerCenter - button.center))
+    if (button.leadingLeft === null) {
+      throw new Error(`${selector} has a button with no leading content`)
+    }
 
-    if (Math.abs(button.innerCenter - button.center) > TOLERANCE_PX) {
+    const expectedLeft = button.left + button.padLeft
+
+    if (Math.abs(button.leadingLeft - expectedLeft) > TOLERANCE_PX) {
       throw new Error(
-        `${selector} label sits ${String(button.innerCenter - button.center)}px off center`,
+        `${selector} content sits ${String(button.leadingLeft - expectedLeft)}px off the button padding`,
       )
+    }
+
+    if (button.trailingRight !== null) {
+      const expectedRight = button.right - button.padRight
+
+      if (Math.abs(button.trailingRight - expectedRight) > TOLERANCE_PX) {
+        throw new Error(
+          `${selector} chevron sits ${String(button.trailingRight - expectedRight)}px off the right padding`,
+        )
+      }
     }
   }
 
@@ -123,7 +155,7 @@ async function checkRow(driver, selector, expectedCount, panelSelector) {
   }
 
   console.log(
-    `# ${selector} widths ${report.buttons.map((button) => button.width.toFixed(1)).join('/')} row ${report.width.toFixed(1)} panel ${panel.width.toFixed(1)} center ${maxCenter.toFixed(2)}`,
+    `# ${selector} widths ${report.buttons.map((button) => button.width.toFixed(1)).join('/')} row ${report.width.toFixed(1)} panel ${panel.width.toFixed(1)}`,
   )
 }
 

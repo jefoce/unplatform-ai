@@ -1,6 +1,7 @@
 import { gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
 
 const TOLERANCE = 0.5
+const EDGE_TOLERANCE = 1
 
 /**
  * Centers of the visible icon and text boxes of every matched control.
@@ -93,6 +94,89 @@ async function checkGroups(driver, label, groups) {
   console.log(`# ${label} centered`)
 }
 
+/**
+ * Padding, leading content and trailing chevron of each visible control in a row.
+ * Used where option content sits at the left, not centered.
+ */
+const LEFT_EDGE_JS = (selector) => `(() => {
+  const buttons = [...document.querySelectorAll(${JSON.stringify(selector)})]
+  return buttons.map((button) => {
+    const rect = button.getBoundingClientRect()
+    const style = getComputedStyle(button)
+    const padLeft = Number.parseFloat(style.paddingLeft)
+    const padRight = Number.parseFloat(style.paddingRight)
+    const first = button.firstElementChild
+    const last = button.lastElementChild
+    const isSvg = (node) => node !== null && node.tagName.toLowerCase() === 'svg'
+    let leadingLeft = null
+    const hasTextLeading =
+      button.firstChild !== null &&
+      button.firstChild.nodeType === 3 &&
+      button.firstChild.textContent.trim() !== ''
+    if (hasTextLeading) {
+      const range = document.createRange()
+      range.selectNodeContents(button.firstChild)
+      leadingLeft = range.getBoundingClientRect().left
+    } else if (first !== null) {
+      leadingLeft = first.getBoundingClientRect().left
+    }
+    const hasTrailingIcon = isSvg(last) && (hasTextLeading || last !== first)
+    return {
+      width: rect.width,
+      left: rect.left,
+      right: rect.right,
+      padLeft,
+      padRight,
+      leadingLeft,
+      trailingRight: hasTrailingIcon ? last.getBoundingClientRect().right : null,
+      label: (button.getAttribute('aria-label') ?? button.textContent ?? '').trim().slice(0, 40),
+    }
+  })
+})()`
+
+async function checkLeftEdge(driver, label, selector) {
+  const rows = await driver.evaluate(LEFT_EDGE_JS(selector))
+
+  if (rows === null || rows.length === 0) {
+    throw new Error(`${label}: no visible controls`)
+  }
+
+  const widths = rows.map((row) => {
+    return row.width
+  })
+  const spread = Math.max(...widths) - Math.min(...widths)
+
+  if (spread > EDGE_TOLERANCE) {
+    throw new Error(`${label} widths differ by ${spread.toFixed(2)}`)
+  }
+
+  for (const row of rows) {
+    if (row.leadingLeft === null) {
+      throw new Error(`${label} "${row.label}": no leading content`)
+    }
+
+    const expectedLeft = row.left + row.padLeft
+
+    if (Math.abs(row.leadingLeft - expectedLeft) > EDGE_TOLERANCE) {
+      throw new Error(
+        `${label} "${row.label}": leading at ${row.leadingLeft.toFixed(2)}, expected ${expectedLeft.toFixed(2)}`,
+      )
+    }
+
+    if (row.trailingRight !== null) {
+      const expectedRight = row.right - row.padRight
+
+      if (Math.abs(row.trailingRight - expectedRight) > EDGE_TOLERANCE) {
+        throw new Error(
+          `${label} "${row.label}": chevron at ${row.trailingRight.toFixed(2)}, expected ${expectedRight.toFixed(2)}`,
+        )
+      }
+    }
+  }
+
+  console.log(`# ${label} left aligned`)
+}
+
 const ISLAND_VIEW = '[data-history-controls]'
 
 function videoGroups() {
@@ -106,7 +190,6 @@ function videoGroups() {
     { key: 'jobs button', selector: '[data-jobs-trigger]' },
     { key: 'filter', selector: '[data-landmark="filter-trigger"]' },
     { key: 'toolbar buttons', selector: `${ISLAND_VIEW} button` },
-    { key: 'chips', selector: '[data-settings-row] button' },
     { key: 'generate', selector: '[data-landmark="generate-action"] button' },
     {
       key: 'frame tiles',
@@ -136,6 +219,7 @@ async function video(context) {
   await openApp(context)
   await gotoTab(driver, 'Video')
   await checkGroups(driver, 'video', videoGroups())
+  await checkLeftEdge(driver, 'video chips', '[data-settings-row] button')
   await driver.evaluate(`(() => {
     const tab = [...document.querySelectorAll('[role="tab"]')].find((node) => {
       return node.textContent.trim() === 'References'
