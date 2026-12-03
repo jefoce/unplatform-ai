@@ -1,17 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
-import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { EditStack } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolOutput, ToolRecord } from '../src/core/schemas/tool-record'
 import type { ToolRole } from '../src/core/tools/tool-types'
-import { removeTempDir } from '../src/server/fs/temp-dir'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
 import { runScratchDirPath } from '../src/server/jobs/tool-run-outputs'
 import { captureStderr } from '../src/server/media/ffmpeg'
@@ -19,7 +16,8 @@ import { downloadPaths } from '../src/server/paths'
 import { readEditStack } from '../src/server/repos/edit-stacks'
 import { loadGeneration, saveGeneration } from '../src/server/repos/generations'
 import { loadTool, saveTool } from '../src/server/repos/tools'
-import { extractFrames, probeVideo, type VideoInfo } from '../src/server/tools/video/frames'
+import { probeVideo, type VideoInfo } from '../src/server/tools/video/frames'
+import { readRawFrames } from '../src/server/tools/video/raw-frames'
 import { record } from './helpers/history-records'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
@@ -117,30 +115,21 @@ async function outputCodec(tool: ToolRecord): Promise<string | null> {
 }
 
 async function backgroundPixel(tool: ToolRecord): Promise<[number, number, number]> {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'video-green-'))
+  const sourcePath = primaryOutput(tool).file
+  const info = await probeVideo(sourcePath)
   const controller = new AbortController()
+  const index = (4 * info.width + 4) * 3
 
-  try {
-    const frames = await extractFrames({
-      sourcePath: primaryOutput(tool).file,
-      outDir: path.join(root, 'frames'),
-      signal: controller.signal,
-      expectedFrames: 24,
-    })
-
-    const frame = frames[0]
-
-    if (isNil(frame)) {
-      throw new Error('Output has no frame')
-    }
-
-    const { data, info } = await sharp(frame).raw().toBuffer({ resolveWithObject: true })
-    const index = (4 * info.width + 4) * info.channels
-
-    return [data[index] ?? -1, data[index + 1] ?? -1, data[index + 2] ?? -1]
-  } finally {
-    await removeTempDir(root)
+  for await (const frame of readRawFrames({
+    sourcePath,
+    width: info.width,
+    height: info.height,
+    signal: controller.signal,
+  })) {
+    return [frame[index] ?? -1, frame[index + 1] ?? -1, frame[index + 2] ?? -1]
   }
+
+  throw new Error('Output has no frame')
 }
 
 async function stackOf(recordId: string): Promise<EditStack> {

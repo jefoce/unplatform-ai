@@ -8,8 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { extractBoundaryFrame } from '@/server/media/boundary-frame'
 import { getCompatMedia } from '@/server/media/compat'
 import { extractFrame, makeTestVideo } from '@/server/media/ffmpeg'
-import { encodeFrames } from '@/server/tools/video/encode'
-import { extractFrames, probeVideo } from '@/server/tools/video/frames'
+import { probeVideo } from '@/server/tools/video/frames'
 import { openRawEncoder, readRawFrames } from '@/server/tools/video/raw-frames'
 
 const ROOT = process.cwd()
@@ -70,13 +69,6 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg decode arguments', () => {
     expect(info.audioCodec).toBe('aac')
   })
 
-  it('extracts every frame as a numbered png', async () => {
-    const outDir = path.join(root, 'frames')
-    const files = await extractFrames({ sourcePath: FIXTURE, outDir, signal, expectedFrames: 24 })
-
-    expect(files).toHaveLength(24)
-  })
-
   it('decodes raw rgb24 frames', async () => {
     let count = 0
     let bytes = 0
@@ -113,27 +105,6 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg decode arguments', () => {
 })
 
 describe.skipIf(!hasAppFfmpeg)('ffmpeg encode arguments', () => {
-  it('rebuilds the video from frames and copies the audio', async () => {
-    const framesDir = path.join(root, 'encode-frames')
-    const outPath = path.join(root, 'encoded.mp4')
-
-    await extractFrames({ sourcePath: FIXTURE, outDir: framesDir, signal, expectedFrames: 24 })
-
-    await encodeFrames({
-      framesDir,
-      fps: 24,
-      sourcePath: FIXTURE,
-      outPath,
-      audioCodec: 'aac',
-      signal,
-    })
-
-    const info = await probeVideo(outPath)
-
-    expect(info.width).toBe(320)
-    expect(info.hasAudio).toBe(true)
-  })
-
   it('encodes raw rgb24 frames into a playable mp4', async () => {
     const outPath = path.join(root, 'raw-out.mp4')
 
@@ -168,6 +139,42 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg encode arguments', () => {
 
     expect(info.width).toBe(320)
     expect(info.hasAudio).toBe(true)
+  })
+
+  it('drops the audio when the mode does not keep it', async () => {
+    const outPath = path.join(root, 'raw-mute.mp4')
+
+    const encoder = openRawEncoder({
+      outPath,
+      sourcePath: FIXTURE,
+      width: 320,
+      height: 240,
+      fps: 24,
+      audioCodec: 'aac',
+      shouldKeepAudio: false,
+      signal,
+    })
+
+    try {
+      for await (const frame of readRawFrames({
+        sourcePath: FIXTURE,
+        width: 320,
+        height: 240,
+        signal,
+      })) {
+        await encoder.write(frame)
+      }
+
+      await encoder.close()
+    } catch (error) {
+      encoder.abort()
+
+      throw error
+    }
+
+    const info = await probeVideo(outPath)
+
+    expect(info.hasAudio).toBe(false)
   })
 
   it('converts a video and an audio source for the webview', async () => {

@@ -22,7 +22,7 @@ interface SmoothProgress {
   total: number
 }
 
-export interface SmoothFramesParams {
+interface SmoothFramesParams {
   frames: string[]
   outDir: string
   mode: SmoothMotionMode
@@ -39,7 +39,7 @@ interface PairParams {
   signal: AbortSignal
 }
 
-function throwIfAborted(signal: AbortSignal, engine: RifeEngine): void {
+export function throwIfAborted(signal: AbortSignal, engine: RifeEngine): void {
   if (signal.aborted) {
     engine.abort()
 
@@ -98,7 +98,7 @@ async function resizeImage(params: ResizeImageParams): Promise<SmoothImage> {
   }
 }
 
-async function interpolatePair(params: PairParams): Promise<SmoothImage> {
+export async function interpolatePair(params: PairParams): Promise<SmoothImage> {
   const { first, second, timestep, engine, signal } = params
   const longSide = Math.max(first.width, first.height)
 

@@ -1,14 +1,13 @@
 import 'server-only'
 
-import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
-import { FFMPEG_TIMEOUTS, VIDEO_TOOL_MAX_FRAMES } from '@/core/constants'
+import { VIDEO_TOOL_MAX_FRAMES } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 
-import { captureStderr, type MediaProbe, probeMedia, runFfmpeg } from '../../media/ffmpeg'
+import { captureStderr, type MediaProbe, probeMedia } from '../../media/ffmpeg'
 
 const FRAME_PREFIX = 'frame-'
 
@@ -33,25 +32,11 @@ export interface VideoInfo {
   hasAlpha: boolean
 }
 
-export interface ExtractFramesParams {
-  sourcePath: string
-  outDir: string
-  signal: AbortSignal
-  expectedFrames: number
-}
-
+/**
+ * Numbered PNG name the engine smoke and the file frame loop use.
+ */
 export function frameFileName(index: number): string {
   return `${FRAME_PREFIX}${String(index).padStart(MAX_FRAME_LENGTH, '0')}${FRAME_SUFFIX}`
-}
-
-export function framePattern(framesDir: string): string {
-  return path.join(framesDir, `${FRAME_PREFIX}%06d${FRAME_SUFFIX}`)
-}
-
-export function throwIfAborted(signal: AbortSignal): void {
-  if (signal.aborted) {
-    throw new Error('Tool cancelled')
-  }
 }
 
 function streamFacts(stderr: string): StreamFacts {
@@ -130,69 +115,14 @@ export function expectedFrameCount(info: VideoInfo): number {
 }
 
 /**
- * Decodes every video frame to a numbered PNG.
+ * Rejects a source with more frames than a raw run may decode.
  */
-export async function extractFrames(params: ExtractFramesParams): Promise<string[]> {
-  const { sourcePath, outDir, signal, expectedFrames } = params
-
-  throwIfAborted(signal)
-
+export function assertFrameLimit(expectedFrames: number): void {
   if (expectedFrames > VIDEO_TOOL_MAX_FRAMES) {
     throw new Error(
       `The video has ${String(expectedFrames)} frames, the limit is ${String(VIDEO_TOOL_MAX_FRAMES)}`,
     )
   }
-
-  await fs.mkdir(outDir, { recursive: true })
-
-  await runFfmpeg({
-    args: [
-      '-i',
-      sourcePath,
-      '-map',
-      '0:v:0',
-      '-an',
-      '-fps_mode',
-      'passthrough',
-      '-start_number',
-      '0',
-      '-frames:v',
-      String(VIDEO_TOOL_MAX_FRAMES + 1),
-      '-y',
-      framePattern(outDir),
-    ],
-    timeoutMs: FFMPEG_TIMEOUTS.videoExtract,
-    signal,
-  })
-
-  const frames = await listFrames(outDir)
-
-  if (isEmpty(frames)) {
-    throw new Error('No frames were extracted')
-  }
-
-  if (frames.length > VIDEO_TOOL_MAX_FRAMES) {
-    throw new Error(
-      `The video has ${String(frames.length)} frames, the limit is ${String(VIDEO_TOOL_MAX_FRAMES)}`,
-    )
-  }
-
-  return frames
-}
-
-async function listFrames(framesDir: string): Promise<string[]> {
-  const names = await fs.readdir(framesDir)
-
-  return names
-    .filter((name) => {
-      return /^frame-\d{6}\.png$/.test(name)
-    })
-    .sort((left, right) => {
-      return left.localeCompare(right)
-    })
-    .map((name) => {
-      return path.join(framesDir, name)
-    })
 }
 
 /**

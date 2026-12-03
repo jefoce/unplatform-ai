@@ -2,11 +2,12 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import sharp from 'sharp'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { createRifeEngine, type RifeEngine } from '@/server/tools/smooth-motion/session'
-import { smoothFrames, type SmoothImage } from '@/server/tools/smooth-motion/smooth-frames'
+import { type SmoothImage } from '@/server/tools/smooth-motion/smooth-frames'
+import { smoothRawFrames } from '@/server/tools/smooth-motion/smooth-raw'
+import type { RawFramesEncoder } from '@/server/tools/video/raw-frames'
 
 import { createSilentWorker } from './helpers/silent-worker'
 
@@ -16,8 +17,33 @@ afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
 })
 
+const WIDTH = 4
+const HEIGHT = 4
+
 function solidImage(): SmoothImage {
   return { width: 2, height: 2, data: new Uint8ClampedArray(2 * 2 * 4).fill(128) }
+}
+
+function rawFrames(count: number): AsyncIterable<Buffer> {
+  return {
+    async *[Symbol.asyncIterator]() {
+      for (let index = 0; index < count; index += 1) {
+        yield Buffer.alloc(WIDTH * HEIGHT * 3, 128)
+      }
+    },
+  }
+}
+
+const encoder: RawFramesEncoder = {
+  async write() {
+    // The abort tests only care about the frame loop.
+  },
+  async close() {
+    // Nothing to close.
+  },
+  abort() {
+    // No child process in these tests.
+  },
 }
 
 describe('smooth motion session abort', () => {
@@ -55,14 +81,6 @@ describe('smooth motion session abort', () => {
 describe('smooth frames abort', () => {
   it('rejects a frame abort in under 100 ms and kills the child', async () => {
     const fake = createSilentWorker()
-    const framePath = path.join(root, 'frame.png')
-    const outDir = path.join(root, 'out')
-
-    await sharp({
-      create: { width: 4, height: 4, channels: 3, background: '#808080' },
-    })
-      .png()
-      .toFile(framePath)
 
     const engine = createRifeEngine({
       modelPath: path.join(root, 'frames', 'model.onnx'),
@@ -73,11 +91,16 @@ describe('smooth frames abort', () => {
 
     const controller = new AbortController()
 
-    const run = smoothFrames({
-      frames: [framePath, framePath],
-      outDir,
+    const run = smoothRawFrames({
+      frames: rawFrames(2),
+      encoder,
+      width: WIDTH,
+      height: HEIGHT,
       mode: '2x',
       engine,
+      totalFrames: 2,
+      budgetBytes: 1024 ** 3,
+      spillDir: path.join(root, 'spill'),
       signal: controller.signal,
     })
 
@@ -108,22 +131,18 @@ describe('smooth frames abort between frames', () => {
       },
     }
 
-    const framePath = path.join(root, 'between.png')
-    const outDir = path.join(root, 'between-out')
-
-    await sharp({
-      create: { width: 4, height: 4, channels: 3, background: '#808080' },
-    })
-      .png()
-      .toFile(framePath)
-
     const controller = new AbortController()
 
-    const run = smoothFrames({
-      frames: [framePath, framePath],
-      outDir,
+    const run = smoothRawFrames({
+      frames: rawFrames(2),
+      encoder,
+      width: WIDTH,
+      height: HEIGHT,
       mode: '2x',
       engine,
+      totalFrames: 2,
+      budgetBytes: 1024 ** 3,
+      spillDir: path.join(root, 'between-spill'),
       signal: controller.signal,
       onProgress: ({ done }) => {
         if (done === 1) {

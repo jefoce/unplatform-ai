@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import sharp from 'sharp'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { FFMPEG_TIMEOUTS } from '../src/core/constants'
@@ -12,10 +13,10 @@ const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-smooth-run-'))
 process.env.STORAGE_ROOT = root
 
 const ffmpeg = await import('../src/server/media/ffmpeg')
-const encode = await import('../src/server/tools/video/encode')
 const frames = await import('../src/server/tools/video/frames')
-const smooth = await import('../src/server/tools/smooth-motion/smooth-frames')
 const mock = await import('../src/server/tools/smooth-motion/mock')
+const smoothFiles = await import('../src/server/tools/smooth-motion/smooth-frames')
+const stream = await import('../src/server/tools/smooth-motion/stream')
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
@@ -60,46 +61,64 @@ describe('smooth motion frames', () => {
 
     expect(info.fps).toBe(24)
 
-    const extracted = await frames.extractFrames({
-      sourcePath: source,
-      outDir: path.join(root, 'frames'),
-      signal,
-      expectedFrames: 10,
-    })
-
-    expect(extracted).toHaveLength(10)
-
     for (const mode of ['2x', '4x', 'slow'] as const) {
       const rules = smoothModeRules(mode)
-      const outDir = path.join(root, `out-${mode}`)
       const outPath = path.join(root, `${mode}.mp4`)
+      const fps = smoothOutputFps(info.fps, mode)
 
-      await smooth.smoothFrames({
-        frames: extracted,
-        outDir,
-        engine: mock.mockRifeEngine,
-        mode,
-        signal,
-      })
-
-      const produced = await fs.readdir(outDir)
-
-      expect(produced, mode).toHaveLength(10 * rules.factor)
-
-      await encode.encodeFrames({
-        framesDir: outDir,
-        fps: smoothOutputFps(info.fps, mode),
+      await stream.runRawSmoothMotion({
         sourcePath: source,
         outPath,
+        width: info.width,
+        height: info.height,
+        fps,
         audioCodec: info.audioCodec,
-        signal,
         shouldKeepAudio: rules.isAudioKept,
+        mode,
+        engine: mock.mockRifeEngine,
+        totalFrames: 10,
+        budgetBytes: 1024 ** 3,
+        spillDir: path.join(root, `spill-${mode}`),
+        signal,
       })
 
       const outInfo = await frames.probeVideo(outPath)
 
-      expect(outInfo.fps, mode).toBeCloseTo(smoothOutputFps(info.fps, mode), 0)
+      expect(outInfo.fps, mode).toBeCloseTo(fps, 0)
       expect(outInfo.hasAudio, mode).toBe(rules.isAudioKept)
+      expect(outInfo.durationSec, mode).toBeCloseTo((10 * rules.factor) / fps, 1)
     }
+  })
+
+  it('keeps the png frame loop the engine smoke calls', async () => {
+    const inDir = path.join(root, 'legacy-in')
+    const outDir = path.join(root, 'legacy-out')
+    const first = path.join(inDir, 'frame-000000.png')
+    const second = path.join(inDir, 'frame-000001.png')
+
+    await fs.mkdir(inDir, { recursive: true })
+
+    await sharp({ create: { width: 4, height: 4, channels: 3, background: '#102030' } })
+      .png()
+      .toFile(first)
+
+    await sharp({ create: { width: 4, height: 4, channels: 3, background: '#d0e0f0' } })
+      .png()
+      .toFile(second)
+
+    const count = await smoothFiles.smoothFrames({
+      frames: [first, second],
+      outDir,
+      mode: '2x',
+      engine: mock.mockRifeEngine,
+      signal: new AbortController().signal,
+    })
+
+    const written = (await fs.readdir(outDir)).filter((name) => {
+      return name.endsWith('.png')
+    })
+
+    expect(count).toBe(4)
+    expect(written).toHaveLength(4)
   })
 })

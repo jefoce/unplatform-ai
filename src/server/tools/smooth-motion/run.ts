@@ -19,13 +19,19 @@ import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
 import { toolRunId } from '../common'
-import { encodeFrames } from '../video/encode'
-import { expectedFrameCount, extractFrames, probeVideo, videoContainerFor } from '../video/frames'
+import { readFreeMemory } from '../onnx/memory-probe'
+import {
+  assertFrameLimit,
+  expectedFrameCount,
+  probeVideo,
+  videoContainerFor,
+} from '../video/frames'
+import { toolMemoryBudgetBytes } from '../video/memory-budget'
 import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'
 import { createRifeEngine, type RifeEngine } from './session'
-import { smoothFrames } from './smooth-frames'
+import { runRawSmoothMotion } from './stream'
 
 interface RunSmoothMotionParams {
   request: SmoothMotionRequest
@@ -65,41 +71,34 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
   const rules = smoothModeRules(request.mode)
   const engine = await engineFor()
   const outputDuration = rules.isSlow ? info.durationSec * 2 : info.durationSec
+  const totalFrames = expectedFrameCount(info)
+
+  assertFrameLimit(totalFrames)
 
   const id = `smooth-motion-${randomUUID()}`
   const tempDir = path.join(STORAGE_TMP_DIR, id)
-  const inputDir = path.join(tempDir, 'in')
-  const outputDir = path.join(tempDir, 'out')
+  const spillDir = path.join(tempDir, 'spill')
+  const budgetBytes = toolMemoryBudgetBytes(await readFreeMemory())
+  const container = videoContainerFor(source.file)
+  const tempOut = path.join(tempDir, `output.${container}`)
 
-  await fs.mkdir(outputDir, { recursive: true })
+  await fs.mkdir(tempDir, { recursive: true })
 
   try {
-    const frames = await extractFrames({
-      sourcePath: source.file,
-      outDir: inputDir,
-      signal,
-      expectedFrames: expectedFrameCount(info),
-    })
-
-    await smoothFrames({
-      frames,
-      outDir: outputDir,
-      mode: request.mode,
-      engine,
-      signal,
-    })
-
-    const container = videoContainerFor(source.file)
-    const tempOut = path.join(tempDir, `output.${container}`)
-
-    await encodeFrames({
-      framesDir: outputDir,
-      fps: option.outputFps,
+    await runRawSmoothMotion({
       sourcePath: source.file,
       outPath: tempOut,
+      width: info.width,
+      height: info.height,
+      fps: option.outputFps,
       audioCodec: info.audioCodec,
-      signal,
       shouldKeepAudio: rules.isAudioKept,
+      mode: request.mode,
+      engine,
+      totalFrames,
+      budgetBytes,
+      spillDir,
+      signal,
     })
 
     const file = await copyRunTempFile({ recordId: tempId, source: tempOut })
