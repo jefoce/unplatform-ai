@@ -370,6 +370,13 @@ async function clearResetKeys(driver) {
 }
 
 /**
+ * Parks the pointer so a stale hover cannot tint the next case.
+ */
+async function resetPointer(driver) {
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+}
+
+/**
  * Loads the history image feed with the view and draft keys cleared.
  * Throws when a needed seed record is gone, which means a previous case leaked state.
  */
@@ -401,6 +408,7 @@ async function resetPage(params) {
 
   // A shot case may leave a DPR 2 device-metrics override behind.
   await driver.setViewport(width, height)
+  await resetPointer(driver)
 
   if (!needsSeed) {
     return
