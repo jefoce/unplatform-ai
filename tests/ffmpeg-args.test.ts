@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -8,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { extractBoundaryFrame } from '@/server/media/boundary-frame'
 import { getCompatMedia } from '@/server/media/compat'
 import { extractFrame, makeTestVideo } from '@/server/media/ffmpeg'
+import { ffmpegBinaryName, isRunnableFile } from '@/server/media/ffmpeg-binary'
 import { probeVideo } from '@/server/tools/video/frames'
 import { openRawEncoder, readRawFrames } from '@/server/tools/video/raw-frames'
 
@@ -44,7 +44,7 @@ const APP_FFMPEG = appFfmpegPath()
 // The media modules read this lazily, so it must be set before the first call.
 process.env.FFMPEG_PATH = APP_FFMPEG
 
-const hasAppFfmpeg = APP_FFMPEG !== '' && existsSync(APP_FFMPEG)
+const hasAppFfmpeg = isRunnableFile(APP_FFMPEG)
 
 const signal = new AbortController().signal
 
@@ -56,6 +56,23 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
+})
+
+describe('ffmpeg binary resolution', () => {
+  it('names the binary per platform', () => {
+    expect(ffmpegBinaryName('win32')).toBe('ffmpeg.exe')
+    expect(ffmpegBinaryName('darwin')).toBe('ffmpeg')
+    expect(ffmpegBinaryName('linux')).toBe('ffmpeg')
+  })
+
+  it('rejects an empty sidecar before it spawns', async () => {
+    const empty = path.join(root, 'empty-ffmpeg')
+
+    await fs.writeFile(empty, '')
+
+    expect(isRunnableFile(empty)).toBe(false)
+    expect(isRunnableFile(FIXTURE)).toBe(true)
+  })
 })
 
 describe.skipIf(!hasAppFfmpeg)('ffmpeg decode arguments', () => {
