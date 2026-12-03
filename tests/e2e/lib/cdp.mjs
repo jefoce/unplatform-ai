@@ -396,7 +396,16 @@ export class PageDriver {
     const deadline = Date.now() + timeoutMs
 
     while (Date.now() < deadline) {
-      const value = await this.evaluate(source)
+      let value
+
+      try {
+        value = await this.evaluate(source)
+      } catch (error) {
+        // A reload swaps the execution context, so the first evaluate can lose its target.
+        if (!String(error).includes('Inspected target navigated or closed')) {
+          throw error
+        }
+      }
 
       if (value) {
         return value
