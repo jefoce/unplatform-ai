@@ -41,7 +41,7 @@ describe('settings trigger', () => {
     const className = screen.getByRole('button', { name: 'Duration' }).className
 
     expect(className).toContain('flex-1')
-    expect(className).toContain('justify-center')
+    expect(className).not.toContain('justify-center')
     expect(className).not.toContain('shrink-0')
   })
 })
