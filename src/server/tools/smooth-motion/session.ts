@@ -1,10 +1,10 @@
 import 'server-only'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
+import { rgbBytes } from '../onnx/image-bytes.mjs'
 import { createInferClient, type InferClient } from '../onnx/infer-client'
 import type { InferOutput } from '../onnx/infer-protocol'
 import { modelPool, withModel } from '../onnx/model-pool'
-import { rgbBytes } from '../onnx/tensors.mjs'
 import type { SmoothImage } from './smooth-frames'
 
 // Practical-RIFE pads to a multiple of 32 and feeds unit scale.
