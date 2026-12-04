@@ -4,7 +4,11 @@ import { isString } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
-import { WEBSITE_URL } from '@/features/updates/links'
+import { BUILTIN_MODELS } from '@/core/models/builtin-models'
+import { modelLicense } from '@/core/models/model-schema'
+import { CUSTOM_DESCRIPTOR } from '@/core/providers/custom'
+import { PROVIDERS, STORAGE_PROVIDERS } from '@/core/providers/registry'
+import { SOURCE_URL, WEBSITE_URL } from '@/features/updates/links'
 
 const CAPABILITIES = ['src-tauri/capabilities/default.json', 'src-tauri/capability-remote.json']
 
@@ -75,10 +79,50 @@ function assertAllowed(url: string): void {
   }
 }
 
+function appLinks(): string[] {
+  const providers = [...PROVIDERS, ...STORAGE_PROVIDERS, CUSTOM_DESCRIPTOR]
+
+  const providerLinks = providers.flatMap((provider) => {
+    return provider.links.map((link) => {
+      return link.url
+    })
+  })
+
+  return [
+    SOURCE_URL,
+    ...providerLinks,
+    'https://github.com/jefoce/unplatform-ai/releases/tag/0.6.0',
+  ]
+}
+
 describe('opener allowlist', () => {
   it('keeps the website link under the capability glob', () => {
     assertAllowed(WEBSITE_URL)
     expect(WEBSITE_URL).toBe('https://unplatform.app/#flows-title')
+  })
+
+  it('allows every built-in model license url', () => {
+    for (const model of BUILTIN_MODELS) {
+      assertAllowed(modelLicense(model.license).url)
+    }
+  })
+
+  it('allows every external app link', () => {
+    for (const url of appLinks()) {
+      assertAllowed(url)
+    }
+  })
+
+  it('rejects a sibling unplatform-ai repository', () => {
+    const sibling = 'https://github.com/jefoce/unplatform-ai-node-plans'
+
+    for (const file of CAPABILITIES) {
+      const isAllowed = openerAllowUrls(file).some((pattern) => {
+        return globMatches(pattern, sibling)
+      })
+
+      expect(isAllowed, `${file} still allows ${sibling}`).toBe(false)
+    }
   })
 
   it('matches slashes with the glob crate default', () => {
