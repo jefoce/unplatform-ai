@@ -107,10 +107,12 @@ export function SelectionBar(props: SelectionBarProps) {
         byId={byId}
         completedCount={completedCount}
         isBusy={!isNil(busy) || tools.isRunning}
+        canReference={tools.canReference}
         canUpscale={tools.canUpscale}
         isUpscaling={tools.isUpscaling}
         canRemoveBackground={tools.canRemoveBackground}
         isRemovingBackground={tools.isRemovingBackground}
+        onReference={tools.onReference}
         onUpscale={tools.onUpscale}
         onRemoveBackground={tools.onRemoveBackground}
         onDownload={handleDownload}

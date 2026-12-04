@@ -4,7 +4,16 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { clickGenerate, gotoTab, openApp, resetLocal, setPrompt, setView } from '../lib/dom.mjs'
+import {
+  clickGenerate,
+  gotoTab,
+  openApp,
+  openImagePicker,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+  setView,
+} from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -268,6 +277,32 @@ async function findLinkedUpload(server, kind, recordId, versionId) {
   )
 }
 
+/**
+ * Counts the uploads linked from one record at one version.
+ */
+async function countLinkedUploads(server, kind, recordId, versionId) {
+  const items = await server.api(`/api/uploads?kind=${kind}`)
+
+  return items.filter((item) => {
+    return item.sourceRecordId === recordId && item.refVersionId === versionId
+  }).length
+}
+
+/**
+ * Asserts the linked upload carries the selected V3 file.
+ */
+function assertV3Upload(upload, stack) {
+  assert(upload !== null, 'No upload links the V3 file')
+  assert(
+    upload.refVersionId === stack.selectedId,
+    `Expected refVersionId ${stack.selectedId}, got ${String(upload.refVersionId)}`,
+  )
+  assert(
+    String(upload.target).endsWith(stack.selectedFile),
+    `Expected the V3 file ${stack.selectedFile}, got ${String(upload.target)}`,
+  )
+}
+
 async function waitNewImage(server, before) {
   const deadline = Date.now() + WAIT_MS
 
@@ -443,7 +478,20 @@ async function videoViewerReference(context, stack) {
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the video viewer')
   await waitVersionStrip(driver, 'video')
   await selectVersion(driver, 'V3 · Mask edit')
-  await clickDialogButton(driver, 'Reference')
+
+  await driver.waitFor(
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => {
+      return node.innerText.trim() === 'Reference' && !node.disabled
+    }).length === 1`,
+    WAIT_MS,
+    'the enabled viewer reference button',
+  )
+  await driver.evaluate(
+    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => {
+      return node.innerText.trim() === 'Reference' && !node.disabled
+    }).click()`,
+  )
+
   await waitRefChip(driver, '[data-references-box]', 3)
 
   const upload = await findLinkedUpload(server, 'video', stack.record.id, stack.selectedId)
@@ -522,15 +570,214 @@ async function videoRowMoreMenu(context, stack) {
   )
 }
 
+async function openImageStackGrid(context, stack) {
+  const { driver } = context
+
+  await openApp(context)
+  await resetLocal(driver, [
+    STORAGE_KEYS.imageDraft,
+    STORAGE_KEYS.imageView,
+    STORAGE_KEYS.workspaceTab,
+  ])
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${stack.outputId}')`,
+    WAIT_MS,
+    'the image card',
+  )
+}
+
+async function openImageViewerOnV3(context, stack) {
+  const { driver } = context
+
+  await openImageStackGrid(context, stack)
+  await driver.evaluate(`document.querySelector('${imageItemSelector(stack.outputId)}').click()`)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await waitVersionStrip(driver, 'image')
+  await selectVersion(driver, 'V3 · Mask edit')
+}
+
+async function closeViewer(driver) {
+  await driver.evaluate(`document.querySelector('[role="dialog"] [aria-label="Close"]').click()`)
+  await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
+}
+
+async function imageCardReference(context, stack) {
+  const { driver, server } = context
+
+  await openImageViewerOnV3(context, stack)
+
+  const clicked = await driver.evaluate(`(() => {
+    const node = document.querySelector('#history-item-${stack.outputId} [aria-label="Reference"]')
+    if (node === null) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(clicked, 'No Reference action on the image card')
+  await waitRefChip(driver, '[data-image-references]', 3)
+  assertV3Upload(await findLinkedUpload(server, 'image', stack.record.id, stack.selectedId), stack)
+  await closeViewer(driver)
+}
+
+async function imageDetailsReference(context, stack) {
+  const { driver, server } = context
+
+  await openImageViewerOnV3(context, stack)
+
+  const clicked = await driver.evaluate(`(() => {
+    const node = document.querySelector('[role="dialog"] [data-details-footer] [aria-label="Reference"]')
+    if (node === null) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(clicked, 'No Reference action in the details footer')
+  await waitRefChip(driver, '[data-image-references]', 3)
+  assertV3Upload(await findLinkedUpload(server, 'image', stack.record.id, stack.selectedId), stack)
+  await closeViewer(driver)
+}
+
+async function imageSelectionToolbarReference(context, stack) {
+  const { driver, server } = context
+
+  await openImageViewerOnV3(context, stack)
+
+  const selected = await driver.evaluate(`(() => {
+    const node = document.querySelector('#history-item-${stack.outputId} [role="checkbox"]')
+    if (node === null) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(selected, 'No selection checkbox on the image card')
+  await driver.waitFor(
+    `!document.querySelector('[role="toolbar"]')?.hasAttribute('inert')`,
+    WAIT_MS,
+    'the active selection toolbar',
+  )
+
+  const clicked = await driver.evaluate(`(() => {
+    const node = document.querySelector('[role="toolbar"] [aria-label="Reference"]')
+    if (node === null) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(clicked, 'No Reference action in the selection toolbar')
+  await waitRefChip(driver, '[data-image-references]', 3)
+
+  const upload = await findLinkedUpload(server, 'image', stack.record.id, stack.selectedId)
+
+  assertV3Upload(upload, stack)
+
+  await closeViewer(driver)
+
+  const before = await recordIds(server)
+  const prompt = `e2e ref selection submit ${String(Date.now())}`
+
+  await setPrompt(driver, prompt)
+  await clickGenerate(driver)
+
+  const record = await waitNewImage(server, before)
+
+  assert(
+    record.input.references.length === 1 && record.input.references[0] === upload.id,
+    'The submitted image request did not carry only the V3 reference',
+  )
+}
+
+async function imagePickerHistoryV3(context, stack) {
+  const { driver, server } = context
+
+  await openImageStackGrid(context, stack)
+  await openImagePicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-picker-tile]')`,
+    WAIT_MS,
+    'the image generation tile',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-picker-tile] [aria-label^="Version "]')`,
+    15_000,
+    'the picker version chip',
+  )
+
+  const opened = await driver.evaluate(`(() => {
+    const tile = [...document.querySelectorAll('[data-picker-tile]')].find((node) => {
+      return node.querySelector('[aria-label^="Version "]') !== null
+    })
+    const chip = tile?.querySelector('[aria-label^="Version "]')
+    if (chip === null || chip === undefined) return false
+    chip.click()
+    return true
+  })()`)
+
+  assert(opened, 'No version chip on the picker tile')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-version-popover]')`,
+    WAIT_MS,
+    'the version popover',
+  )
+
+  const picked = await driver.evaluate(`(() => {
+    const rows = [...document.querySelectorAll('[data-version-popover] button')]
+    const row = rows.find((node) => node.innerText.includes('V3'))
+    if (row === undefined) return false
+    row.click()
+    return true
+  })()`)
+
+  assert(picked, 'No V3 row in the picker version popover')
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-version-popover]')`,
+    WAIT_MS,
+    'the version popover to close',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[data-picker-tile] [aria-label^="Version "]').some((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith('Version 3')
+    })`,
+    5_000,
+    'the picker chip to show V3',
+  )
+
+  const used = await driver.evaluate(`(() => {
+    const tile = [...document.querySelectorAll('[data-picker-tile]')].find((node) => {
+      return node.querySelector('[aria-label^="Version "]') !== null
+    })
+    const node = tile?.querySelector('button[aria-label^="Use "]')
+    if (node === null || node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(used, 'No pick button on the picker tile')
+  await waitRefChip(driver, '[data-image-references]', 3)
+  assertV3Upload(await findLinkedUpload(server, 'image', stack.record.id, stack.selectedId), stack)
+  await driver.clickLabel('Close picker')
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Close picker"]')`,
+    WAIT_MS,
+    'the picker to close',
+  )
+}
+
 async function selectedVersionCase(context) {
   const { server } = context
   const imageStack = await seedImageStack(server)
   const videoStack = await seedVideoStack(server)
 
   try {
-    await imageViewerReference(context, imageStack)
     await videoViewerReference(context, videoStack)
     await videoRowMoreMenu(context, videoStack)
+    await imageViewerReference(context, imageStack)
+    await imageCardReference(context, imageStack)
+    await imageDetailsReference(context, imageStack)
+    await imageSelectionToolbarReference(context, imageStack)
+    await imagePickerHistoryV3(context, imageStack)
   } finally {
     await deleteRecords(server)
   }
@@ -546,6 +793,7 @@ export const globs = [
   'src/features/generator/references/ReferencesGrid.tsx',
   'src/features/history/actions/image-actions.ts',
   'src/features/history/actions/record-menu-actions.ts',
+  'src/features/history/selection/**',
   'src/features/history/list/HistoryRowMedia.tsx',
   'src/features/history/list/HistoryTile.tsx',
   'src/features/media-picker/picker/GenerationTile.tsx',

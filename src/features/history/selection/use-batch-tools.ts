@@ -18,9 +18,12 @@ import { useToolSources } from '@/features/tools/use-tool-sources'
 import { useUpscaleRun } from '@/features/tools/use-upscale-run'
 import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
 
+import { referenceImageItem } from '../actions/image-actions'
+import { addReference } from '../actions/record-menu-actions'
 import { useSelectionStore } from './selection-store'
 
 export interface BatchToolsState {
+  canReference: boolean
   canUpscale: boolean
   isUpscaling: boolean
   canRemoveBackground: boolean
@@ -28,6 +31,7 @@ export interface BatchToolsState {
   isRunning: boolean
   upscaleDownload: ToolModelDownload
   mattingDownload: ToolModelDownload
+  onReference: () => void
   onUpscale: () => void
   onRemoveBackground: () => void
 }
@@ -90,6 +94,24 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const canUpscale = targets.length > 0 && !isNil(upscaleSource)
   const canRemoveBackground = canUpscale && !isNil(mattingSource)
 
+  // A reference is one version, so the action stays a single pick.
+  const single = items.length === 1 ? items[0] : null
+  const canReference = !isNil(single)
+
+  const handleReference = () => {
+    if (isNil(single)) {
+      return
+    }
+
+    if (isImageItem(single)) {
+      void referenceImageItem(single)
+    } else {
+      void addReference(single.source)
+    }
+
+    clearSelection()
+  }
+
   const handleUpscale = () => {
     if (targets.length === 0 || isNil(upscaleSource)) {
       return
@@ -119,6 +141,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   }
 
   return {
+    canReference,
     canUpscale,
     isUpscaling: upscale.isRunning,
     canRemoveBackground,
@@ -126,6 +149,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     isRunning: upscale.isRunning || matting.isRunning,
     upscaleDownload,
     mattingDownload,
+    onReference: handleReference,
     onUpscale: handleUpscale,
     onRemoveBackground: handleRemoveBackground,
   }
