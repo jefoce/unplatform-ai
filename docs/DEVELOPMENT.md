@@ -562,6 +562,8 @@ Then open `http://127.0.0.1:47821/session#t=test`.
 
 ## 18. Release checklist
 
+Before tagging a release, run `pnpm e2e:real-upscale` on a host with the upscale models installed. It runs the real engine instead of the mock and fails when the 2x run takes longer than the recorded budget.
+
 `.github/workflows/release.yml` runs on pushes to `releases`, on `v*-rc.*` tags and on manual `workflow_dispatch` with a `tag` input. A `draft` job creates one draft release before any build. The `ffmpeg` and `node` jobs pull their sidecar from GHCR or build and push it. A `checks` job calls `checks.yml` once in parallel with the sidecar jobs. Build jobs install the dependencies, fetch the cargo sources, generate the notices, download artifacts (or a reused run), verify sidecars, run `cargo test`, stage the server, build installers, smoke the built app on macOS and the staged tree on Windows and Linux, rename them `unplatform-ai-<version>-<platform>-<arch><suffix>` and upload them by release id. The checksums job reads ffmpeg sources from GHCR first and from the run artifact second, then uploads `SHA256SUMS.txt` and the archives by release id. On a push to `releases`, the `tag` job creates and pushes `vX.Y.Z` only after every job passed. Every oras push carries `org.opencontainers.image.source` linking the package to this repo.
 
 ### Job graph
