@@ -317,6 +317,7 @@ Rejected candidates:
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
 | `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                     |
 | `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                          |
+| `E2E_REAL_UPSCALE`          | `1` runs the real-engine upscale e2e case instead of the mock, used by `pnpm e2e:real-upscale`                                         |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                     |
 | `E2E_SHOT_PREFIX`           | File name prefix for the pass screenshots, default `pass5-after`                                                                       |
 | `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
