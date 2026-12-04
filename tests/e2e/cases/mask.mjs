@@ -5,6 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 import { clickGenerate, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
+import { withScreenLock } from '../lib/screen-lock.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -95,11 +96,16 @@ async function imageColor(server, output) {
 }
 
 async function captureViewport(driver) {
-  // A shared browser can leave this target in the background, so force a frame.
-  await driver.send('Page.bringToFront')
-  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+  const data = await withScreenLock(async () => {
+    // A shared browser has one front page, so hold the foreground for the capture.
+    await driver.send('Page.bringToFront')
 
-  return sharp(Buffer.from(shot.data, 'base64')).raw().toBuffer({ resolveWithObject: true })
+    const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+
+    return shot.data
+  })
+
+  return sharp(Buffer.from(data, 'base64')).raw().toBuffer({ resolveWithObject: true })
 }
 
 const UNDO_MODIFIERS = process.platform === 'darwin' ? 4 : 2
