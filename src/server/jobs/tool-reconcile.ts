@@ -265,7 +265,7 @@ async function resumeRecord(record: ToolRecord): Promise<void> {
       }
     })
 
-    await removeTempDir(runTempDirPath(toolRunId(record)))
+    await removeRunArtifacts(record)
     await removeTempDir(runScratchDirPath(record.id))
 
     return
