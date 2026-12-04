@@ -13,7 +13,7 @@ import { decodeRgb, encodePng } from '../onnx/image-decode.mjs'
  * @param {{ width: number, height: number, model: MattingModel }} params
  * @returns {ContentRect}
  */
-export function contentRect(params) {
+function contentRect(params) {
   const { width, height, model } = params
   const scale = Math.min(model.width / width, model.height / height)
   const contentWidth = Math.max(1, Math.round(width * scale))
@@ -32,7 +32,7 @@ export function contentRect(params) {
  * @param {{ buffer: DecodedImage, model: MattingModel }} params
  * @returns {Promise<{ buffer: DecodedImage, content: ContentRect | null }>}
  */
-export async function prepareMattingInput(params) {
+async function prepareMattingInput(params) {
   const { buffer, model } = params
   const content =
     model.fit === 'letterbox'
@@ -103,7 +103,7 @@ async function resizeMask(params) {
  * @param {{ mask: Float32Array, width: number, height: number, original: DecodedImage, content: ContentRect | null, kernel: string }} params
  * @returns {Promise<Float32Array>}
  */
-export async function maskAlpha(params) {
+async function maskAlpha(params) {
   const { mask, width, height, original, content, kernel } = params
   let cropped = mask
   let cropWidth = width
@@ -137,7 +137,7 @@ export async function maskAlpha(params) {
  * @param {{ rgb: DecodedImage, alpha: Uint8ClampedArray }} params
  * @returns {DecodedImage}
  */
-export function composeRgba(params) {
+function composeRgba(params) {
   const { rgb, alpha } = params
 
   if (alpha.length !== rgb.width * rgb.height) {
@@ -165,7 +165,7 @@ export function composeRgba(params) {
  * @param {number} threshold
  * @returns {Uint8ClampedArray}
  */
-export function edgeAlpha(mask, edge, threshold) {
+function edgeAlpha(mask, edge, threshold) {
   return Uint8ClampedArray.from(mask, (value) => {
     if (edge === 'hard') {
       return value >= threshold ? 255 : 0

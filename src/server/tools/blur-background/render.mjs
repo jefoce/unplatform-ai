@@ -13,15 +13,12 @@ const BLUR_RADIUS_FRACTION = 0.02
 const DEPTH_FOCUS_PERCENTILE = 0.9
 const DEPTH_FALLOFF = 0.35
 const SUBJECT_FEATHER_PX = 2
-const MAX_ALPHA = 160
-const GLOW_RADIUS = 2
-const GLOW_SPAN = GLOW_RADIUS * 2 + 1
 
 /**
  * @param {number} value
  * @returns {number}
  */
-export function clampByte(value) {
+function clampByte(value) {
   return Math.max(0, Math.min(255, Math.round(value)))
 }
 
@@ -33,7 +30,7 @@ export function clampByte(value) {
  * @param {number} sigma
  * @returns {Promise<Buffer>}
  */
-export async function blurBuffer(data, width, height, channels, sigma) {
+async function blurBuffer(data, width, height, channels, sigma) {
   if (sigma < 0.3) {
     return Buffer.from(data)
   }
@@ -54,7 +51,7 @@ export async function blurBuffer(data, width, height, channels, sigma) {
  * @param {number} position
  * @returns {[number, number, number]}
  */
-export function mixCopyAt(copies, fallback, index, position) {
+function mixCopyAt(copies, fallback, index, position) {
   const last = Math.max(0, copies.length - 1)
   const lower = Math.min(last, Math.floor(position))
   const upper = Math.min(last, lower + 1)
@@ -79,7 +76,7 @@ export function mixCopyAt(copies, fallback, index, position) {
  * @param {number} frac
  * @returns {number}
  */
-export function mixComponent(lower, upper, frac) {
+function mixComponent(lower, upper, frac) {
   return clampByte(lower * (1 - frac) + upper * frac)
 }
 
@@ -217,7 +214,7 @@ function smoothstep(edge0, edge1, value) {
  * @param {Float32Array} [subject]
  * @returns {Float32Array}
  */
-export function blurRadii(depth, focus, maxRadius, subject) {
+function blurRadii(depth, focus, maxRadius, subject) {
   const focusAt = Math.fround(focus)
   const out = new Float32Array(depth.length)
 
@@ -237,7 +234,7 @@ export function blurRadii(depth, focus, maxRadius, subject) {
  * @param {number} height
  * @returns {Float32Array}
  */
-export function featherMask(mask, width, height) {
+function featherMask(mask, width, height) {
   const horizontal = boxPass(mask, width, height, false)
 
   return boxPass(horizontal, width, height, true)
@@ -472,149 +469,6 @@ export async function blurPixels(image, depth, strength, subject, focus) {
     out[index * 4 + 1] = pixel[1]
     out[index * 4 + 2] = pixel[2]
     out[index * 4 + 3] = image.data[index * 4 + 3] ?? 255
-  }
-
-  return out
-}
-
-/**
- * @param {Uint8Array} band
- * @param {number} width
- * @param {number} height
- * @returns {Uint8Array}
- */
-export function bandGlowAlpha(band, width, height) {
-  const edge = new Float32Array(width * height)
-
-  for (let index = 0; index < edge.length; index += 1) {
-    if (band[index] === 0) {
-      continue
-    }
-
-    const x = index % width
-    const y = (index - x) / width
-    const isBorder = x === 0 || y === 0 || x === width - 1 || y === height - 1
-    const isEdge =
-      isBorder ||
-      band[index - 1] === 0 ||
-      band[index + 1] === 0 ||
-      band[index - width] === 0 ||
-      band[index + width] === 0
-
-    if (isEdge) {
-      edge[index] = 1
-    }
-  }
-
-  const horizontal = new Float32Array(edge.length)
-
-  for (let row = 0; row < height; row += 1) {
-    const base = row * width
-    let sum = 0
-
-    for (let offset = 0; offset < GLOW_SPAN; offset += 1) {
-      const x = offset - GLOW_RADIUS
-
-      if (x >= 0 && x < width) {
-        sum += edge[base + x] ?? 0
-      }
-    }
-
-    for (let x = 0; x < width; x += 1) {
-      horizontal[base + x] = sum / GLOW_SPAN
-
-      const addX = x + GLOW_RADIUS + 1
-      const removeX = x - GLOW_RADIUS
-
-      if (addX < width) {
-        sum += edge[base + addX] ?? 0
-      }
-
-      if (removeX >= 0) {
-        sum -= edge[base + removeX] ?? 0
-      }
-    }
-  }
-
-  const glow = new Float32Array(edge.length)
-
-  for (let column = 0; column < width; column += 1) {
-    let sum = 0
-
-    for (let offset = 0; offset < GLOW_SPAN; offset += 1) {
-      const y = offset - GLOW_RADIUS
-
-      if (y >= 0 && y < height) {
-        sum += horizontal[y * width + column] ?? 0
-      }
-    }
-
-    for (let y = 0; y < height; y += 1) {
-      glow[y * width + column] = sum / GLOW_SPAN
-
-      const addY = y + GLOW_RADIUS + 1
-      const removeY = y - GLOW_RADIUS
-
-      if (addY < height) {
-        sum += horizontal[addY * width + column] ?? 0
-      }
-
-      if (removeY >= 0) {
-        sum -= horizontal[removeY * width + column] ?? 0
-      }
-    }
-  }
-
-  let peak = 0
-
-  for (const value of glow) {
-    peak = Math.max(peak, value)
-  }
-
-  const alpha = new Uint8Array(glow.length)
-
-  if (peak <= 0) {
-    return alpha
-  }
-
-  for (let index = 0; index < alpha.length; index += 1) {
-    alpha[index] = Math.round(((glow[index] ?? 0) / peak) * MAX_ALPHA)
-  }
-
-  return alpha
-}
-
-/**
- * @param {DepthMap} depth
- * @param {number} width
- * @param {number} height
- * @param {number} focus
- * @returns {Buffer}
- */
-export function focusBandPixels(depth, width, height, focus) {
-  const fullDepth = resampleDepth(depth, width, height)
-  const band = new Uint8Array(width * height)
-
-  for (let index = 0; index < width * height; index += 1) {
-    if (Math.abs((fullDepth[index] ?? 0) - focus) <= DEPTH_FALLOFF) {
-      band[index] = 1
-    }
-  }
-
-  const glow = bandGlowAlpha(band, width, height)
-  const out = Buffer.alloc(width * height * 4)
-
-  for (let index = 0; index < width * height; index += 1) {
-    const alpha = glow[index] ?? 0
-
-    if (alpha === 0) {
-      continue
-    }
-
-    out[index * 4] = 96
-    out[index * 4 + 1] = 165
-    out[index * 4 + 2] = 250
-    out[index * 4 + 3] = alpha
   }
 
   return out

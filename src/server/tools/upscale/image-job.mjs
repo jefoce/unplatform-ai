@@ -15,7 +15,7 @@ import { premultiplyAlpha, unpremultiplyAlpha, upscalePixels } from '../onnx/ups
  * @param {number} scale
  * @returns {Promise<PixelBuffer>}
  */
-export async function mockTile(input, scale) {
+async function mockTile(input, scale) {
   const width = input.width * scale
   const height = input.height * scale
   const decoded = await sharp(Buffer.from(input.data), {

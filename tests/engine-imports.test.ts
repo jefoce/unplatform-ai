@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { engineImportFailures } from '../scripts/check-engine-imports.mjs'
+import { engineCycleFailures, engineImportFailures } from '../scripts/check-engine-imports.mjs'
 
 const ROOTS: string[] = []
 
@@ -42,6 +42,28 @@ describe('engine imports', () => {
     writeModule(root, 'peer.mjs', 'export const peer = 1\n')
 
     expect(engineImportFailures(root)).toEqual([])
+  })
+
+  it('reports a relative import cycle', () => {
+    const root = toolsRoot()
+
+    writeModule(root, 'a.mjs', "import './b.mjs'\n")
+    writeModule(root, 'b.mjs', "import './a.mjs'\n")
+
+    const failures = engineCycleFailures(root).join('\n')
+
+    expect(failures).toContain('a.mjs')
+    expect(failures).toContain('b.mjs')
+  })
+
+  it('accepts an acyclic module graph', () => {
+    const root = toolsRoot()
+
+    writeModule(root, 'a.mjs', "import './b.mjs'\n")
+    writeModule(root, 'b.mjs', "import './c.mjs'\n")
+    writeModule(root, 'c.mjs', 'export const c = 1\n')
+
+    expect(engineCycleFailures(root)).toEqual([])
   })
 
   it('rejects a source import, a missing module and an unknown package', () => {

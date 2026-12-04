@@ -16,7 +16,7 @@ import path from 'node:path'
  * @param {SessionOptions} options
  * @returns {string}
  */
-export function providerName(options) {
+function providerName(options) {
   const [first] = options.executionProviders ?? []
 
   if (typeof first === 'string') return first

@@ -213,6 +213,14 @@ module.exports = {
       to: { path: '^src/server/providers/' },
     },
     {
+      name: 'engine-modules-standalone',
+      severity: 'error',
+      comment:
+        'Engine .mjs modules ship alone in engines/, so they import only packages, builtins or peers.',
+      from: { path: '^src/server/tools/.*\\.mjs$' },
+      to: { path: '^src/', pathNot: '^src/server/tools/' },
+    },
+    {
       name: 'sync-is-a-primitive',
       severity: 'error',
       from: { path: '^src/server/(sync|fs)/' },

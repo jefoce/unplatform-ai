@@ -179,35 +179,6 @@ export function cropBuffer(source, rect) {
 
   return { width: rect.width, height: rect.height, channels, data }
 }
-
-/**
- * @param {PixelBuffer} input
- * @param {number} width
- * @param {number} height
- * @returns {PixelBuffer}
- */
-export function padBuffer(input, width, height) {
-  if (input.width === width && input.height === height) {
-    return input
-  }
-
-  const { channels } = input
-  const data = new Uint8ClampedArray(width * height * channels)
-
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const sx = Math.min(x, input.width - 1)
-      const sy = Math.min(y, input.height - 1)
-      const from = (sy * input.width + sx) * channels
-      const to = (y * width + x) * channels
-
-      data.set(input.data.subarray(from, from + channels), to)
-    }
-  }
-
-  return { width, height, channels, data }
-}
-
 /**
  * @param {{ width: number, height: number, channels: 3 | 4, tiles: WeightedTile[] }} params
  * @returns {PixelBuffer}

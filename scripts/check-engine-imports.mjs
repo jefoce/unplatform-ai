@@ -25,10 +25,14 @@ function engineModules(root) {
 }
 
 /**
- * Every import specifier a module names.
+ * Every import specifier a module names at runtime.
+ * JSDoc `@typedef {import(...)}` comments are type-only, not a module edge.
  */
 function specifiers(file) {
-  const text = fs.readFileSync(file, 'utf8')
+  const text = fs
+    .readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//gu, '')
+    .replace(/\/\/[^\n]*/gu, '')
 
   return [...text.matchAll(SPECIFIER)].map((match) => {
     return match[1]
@@ -89,12 +93,80 @@ export function engineImportFailures(root) {
   })
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const failures = engineImportFailures(ROOT)
+/**
+ * Cycles between copied engine modules, as `a.mjs -> b.mjs -> a.mjs`.
+ * A cycle breaks module init order in the child, where the copy has no bundler.
+ */
+export function engineCycleFailures(root) {
+  const modules = new Set(engineModules(root))
+  const edges = new Map()
 
-  if (failures.length > 0) {
-    for (const failure of failures) {
+  for (const file of modules) {
+    const targets = specifiers(file)
+      .filter((spec) => {
+        return spec.startsWith('.')
+      })
+      .map((spec) => {
+        return path.resolve(path.dirname(file), spec)
+      })
+      .filter((target) => {
+        return modules.has(target)
+      })
+
+    edges.set(file, targets)
+  }
+
+  const failures = []
+  const done = new Set()
+  const visiting = new Set()
+  const stack = []
+
+  function visit(file) {
+    if (done.has(file)) {
+      return
+    }
+
+    if (visiting.has(file)) {
+      const start = stack.indexOf(file)
+      const cycle = [...stack.slice(start), file].map((entry) => {
+        return path.relative(root, entry)
+      })
+
+      failures.push(cycle.join(' -> '))
+
+      return
+    }
+
+    visiting.add(file)
+    stack.push(file)
+
+    for (const next of edges.get(file) ?? []) {
+      visit(next)
+    }
+
+    stack.pop()
+    visiting.delete(file)
+    done.add(file)
+  }
+
+  for (const file of modules) {
+    visit(file)
+  }
+
+  return failures
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const importFailures = engineImportFailures(ROOT)
+  const cycleFailures = engineCycleFailures(ROOT)
+
+  if (importFailures.length > 0 || cycleFailures.length > 0) {
+    for (const failure of importFailures) {
       console.error(`BAD IMPORT ${failure}`)
+    }
+
+    for (const failure of cycleFailures) {
+      console.error(`IMPORT CYCLE ${failure}`)
     }
 
     process.exit(1)
