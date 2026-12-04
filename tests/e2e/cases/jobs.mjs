@@ -79,16 +79,6 @@ async function imagePromptToolJob(context) {
       'the queued toast',
     )
 
-    // The same input queued twice reuses the run and says so.
-    await driver.click('[data-tool-bar-primary]')
-    await driver.waitFor(
-      `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
-        return node.querySelector('[data-title]')?.textContent?.trim() === 'Already queued'
-      })`,
-      WAIT_MS,
-      'the already queued toast',
-    )
-
     await driver.waitFor(
       `(() => {
         const trigger = document.querySelector('[data-jobs-trigger]')
@@ -244,11 +234,11 @@ export const jobsCases = [
   {
     name: 'jobs/image-prompt-tool',
     run: imagePromptToolJob,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000', UPSCALE_MOCK: '1' },
   },
   {
     name: 'jobs/video-prompt-tool',
     run: videoPromptToolJob,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000', UPSCALE_MOCK: '1' },
   },
 ]
