@@ -16,6 +16,7 @@ afterEach(() => {
 describe('useHoverPreview', () => {
   it('keeps the preview across the gap between two rows', () => {
     const onClear = vi.fn()
+
     const { result } = renderHook(() => {
       return useHoverPreview(onClear)
     })
@@ -49,6 +50,7 @@ describe('useHoverPreview', () => {
 
   it('clears after the grace period with no row hovered', () => {
     const onClear = vi.fn()
+
     const { result } = renderHook(() => {
       return useHoverPreview(onClear)
     })
