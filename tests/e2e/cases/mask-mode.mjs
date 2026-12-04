@@ -859,6 +859,27 @@ async function maskLayerMoveCase(context) {
 
     console.log(`mask layers ${String(context.width)}: dragging the badge kept the mask`)
 
+    // Only the number circle starts a layer move. A body drag leaves the rect in place.
+    const beforeBodyDrag = await areaRect(driver)
+
+    await realDragTo(driver, '[data-mask-area-rect]', '[data-mask-image-box]', 0.85, 0.85)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300)
+    })
+
+    const afterBodyDrag = await areaRect(driver)
+
+    if (
+      beforeBodyDrag === null ||
+      afterBodyDrag === null ||
+      Math.abs(afterBodyDrag.centerX - beforeBodyDrag.centerX) > 0.5 ||
+      Math.abs(afterBodyDrag.centerY - beforeBodyDrag.centerY) > 0.5
+    ) {
+      throw new Error(
+        `A body drag moved the layer from ${JSON.stringify(beforeBodyDrag)} to ${JSON.stringify(afterBodyDrag)}`,
+      )
+    }
+
     await closeMaskEditor(driver)
   } finally {
     await deleteRecord(server, record.id)
