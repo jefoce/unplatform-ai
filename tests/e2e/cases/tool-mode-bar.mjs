@@ -486,7 +486,7 @@ async function imageBarCase(context) {
       beforeQueue.set(entry.record.id, await versionCount(server, entry.record.id))
     }
 
-    for (const entry of queue) {
+    for (const [index, entry] of queue.entries()) {
       await driver.clickText('Replace')
       await waitPicker(driver)
       await pickerTab(driver, 'Generations')
@@ -516,6 +516,17 @@ async function imageBarCase(context) {
         })`,
         10_000,
         'the queued toast',
+      )
+
+      // A stale toast can pass the check above. The counter only moves after
+      // this run reached the client store.
+      await driver.waitFor(
+        `(() => {
+          const trigger = document.querySelector('[data-jobs-trigger]')
+          return trigger !== null && Number(trigger.innerText.trim().split('\\n')[0]) >= ${String(index + 1)}
+        })()`,
+        WAIT_MS,
+        `the jobs counter at ${String(index + 1)}`,
       )
     }
 
