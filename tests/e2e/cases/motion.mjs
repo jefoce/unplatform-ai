@@ -140,7 +140,6 @@ async function reducedMotionStillsGlow(context) {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   })
   await createImageRecord(server, `e2e reduced motion ${String(startedAt)}`)
-
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
@@ -163,7 +162,7 @@ async function reducedMotionStillsGlow(context) {
       if (pill === null) return false
       return Number(getComputedStyle(pill).opacity) < 0.9
     })()`,
-    8_000 - (Date.now() - startedAt),
+    10_000,
     'the grace pill to fade below 0.9',
   )
 
@@ -186,6 +185,8 @@ export const motionCases = [
   {
     name: 'motion/reduced-motion-stills-glow',
     run: reducedMotionStillsGlow,
+    // A hidden harness tab polls slowly, so keep the grace stage open until the first fetch.
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '20000' },
   },
   {
     name: 'motion/generate-accent-frames',

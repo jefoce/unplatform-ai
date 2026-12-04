@@ -16,6 +16,7 @@ import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
+const SERVER_WAIT_MS = 60_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 const AREA_TWO_LINE = /Area 2 \([^)]+, x \d+–\d+%, y \d+–\d+%\): .*image/i
@@ -100,7 +101,7 @@ async function paintStroke(driver, yFraction) {
 }
 
 async function waitForMaskEdit(server, recordId) {
-  const deadline = Date.now() + WAIT_MS
+  const deadline = Date.now() + SERVER_WAIT_MS
 
   while (Date.now() < deadline) {
     const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
@@ -190,7 +191,7 @@ async function selectApiModel(driver) {
 }
 
 async function waitForGuideRecord(server) {
-  const deadline = Date.now() + WAIT_MS
+  const deadline = Date.now() + SERVER_WAIT_MS
 
   while (Date.now() < deadline) {
     try {
@@ -233,6 +234,11 @@ async function maskGuideCase(context) {
   await driver.clickLabel('Mask')
   await waitMediaPicker(driver)
   await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    WAIT_MS,
+    'a generation tile for the mask primary',
+  )
   await clickFirstUse(driver)
   await driver.waitFor(`window.__e2e.exists('[data-mask-reference-card]')`, 15_000, 'the mask card')
 
@@ -288,6 +294,18 @@ async function maskGuideCase(context) {
     `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
     WAIT_MS,
     'the editor to close',
+  )
+  // The apply persists mask files before the draft gets its areas. Wait for that write.
+  await driver.waitFor(
+    `(() => {
+      const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
+      if (raw === null) return false
+      const state = JSON.parse(raw).state
+      const areas = state?.maskDoc?.areas ?? []
+      return state?.maskMode !== null && areas.some((area) => area.maskFile !== null)
+    })()`,
+    WAIT_MS,
+    'the applied mask in the draft',
   )
 
   const draft = await driver.evaluate(`(() => {

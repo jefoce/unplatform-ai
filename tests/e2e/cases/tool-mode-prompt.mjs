@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 
-import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, waitForLabel, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -128,6 +128,7 @@ async function imageToolCase(context) {
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await driver.waitFor(
       `(() => {
@@ -187,6 +188,7 @@ async function videoToolCase(context) {
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Video generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await driver.waitFor(
       `(() => {
@@ -263,6 +265,7 @@ async function videoSettingsCase(context) {
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Video generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await driver.waitFor(
       `(() => {
@@ -346,6 +349,7 @@ async function videoPickerCase(context) {
     }
 
     await pickerTab(driver, 'Video generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await driver.waitFor(
       `(() => {
@@ -378,6 +382,14 @@ async function cleanUpChipCase(context) {
       `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="clean_up"]')`,
       WAIT_MS,
       'the clean up tool mode',
+    )
+    await driver.waitFor(
+      `(() => {
+        const node = document.querySelector('[data-image-prompt-bar] [aria-label="Tool model"]')
+        return node !== null && node.innerText.trim() !== ''
+      })()`,
+      WAIT_MS,
+      'the clean up model chip',
     )
 
     const chip = await driver.evaluate(

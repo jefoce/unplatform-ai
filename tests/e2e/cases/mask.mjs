@@ -166,6 +166,12 @@ async function openMaskMenu(driver) {
     WAIT_MS,
     'the mask editor',
   )
+  // The menu layer lingers through its exit. Escape would dismiss it, not the editor.
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="menu"]') && !window.__e2e.exists('[role="menuitem"]')`,
+    WAIT_MS,
+    'the more menu to close',
+  )
 }
 
 async function openMaskEditor(context) {
@@ -371,6 +377,32 @@ async function waitForMaskedRun(server) {
   }
 
   throw new Error('No masked run record')
+}
+
+async function stableVersionCount(server, recordId) {
+  const deadline = Date.now() + WAIT_MS
+  let previous = -1
+  let stable = 0
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`)
+    const count = stack.versions.length
+
+    if (count === previous) {
+      stable += 1
+
+      if (stable >= 3) {
+        return count
+      }
+    } else {
+      stable = 0
+    }
+
+    previous = count
+    await sleep(200)
+  }
+
+  throw new Error(`The version count never settled: ${String(previous)}`)
 }
 
 async function maskViewerEntry(context) {
@@ -690,8 +722,8 @@ async function maskCase(context) {
       throw new Error('The masked run lost its regions')
     }
 
-    const runStack = await server.api(`/api/edits/${record.id}`)
-    const versionsBefore = runStack.versions.length
+    // The masked run can append a version after the record appears. Let the stack settle.
+    const versionsBefore = await stableVersionCount(server, record.id)
 
     // Wait for the masked run tile so the grid stops shifting under the click.
     await driver.waitFor(
@@ -699,9 +731,43 @@ async function maskCase(context) {
       WAIT_MS,
       'the masked run tile',
     )
+    // The run toast sits over the top-right tile menu until it clears.
+    await driver.waitFor(
+      `window.__e2e.all('[data-sonner-toast]').length === 0`,
+      WAIT_MS,
+      'the run toast to clear',
+    )
 
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
     await openMaskMenu(driver)
+
+    // The reopen asks before replacing the mask primary from the earlier apply.
+    await driver.waitFor(
+      `document.body.innerText.includes('Replace the current mask?')`,
+      WAIT_MS,
+      'the replace mask confirm',
+    )
+    const cancelled = await driver.evaluate(`(() => {
+      const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+        return node.innerText.includes('Replace the current mask?')
+      })
+      const button = [...(dialog?.querySelectorAll('button') ?? [])].find((node) => {
+        return node.innerText.trim() === 'Cancel'
+      })
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!cancelled) {
+      throw new Error('The replace mask confirm has no Cancel button')
+    }
+
+    await driver.waitFor(
+      `!document.body.innerText.includes('Replace the current mask?')`,
+      WAIT_MS,
+      'the replace mask confirm to close',
+    )
 
     await driver.pressKey('Escape')
     await driver.waitFor(

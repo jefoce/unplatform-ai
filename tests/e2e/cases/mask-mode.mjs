@@ -11,6 +11,7 @@ import {
 } from '../lib/dom.mjs'
 import {
   clickFirstGeneration,
+  openMaskPicker,
   selectLocalImageModel,
   selectMaskToolsImageModel,
 } from '../lib/mask.mjs'
@@ -20,6 +21,10 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
+
+const sleep = (ms) => {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 
 async function deleteRecord(server, id) {
   const response = await fetch(`${server.baseUrl}/api/images/${id}`, {
@@ -521,6 +526,33 @@ async function layerMaskKeptCase(context) {
   }
 }
 
+async function stableMaskSignature(driver) {
+  const deadline = Date.now() + WAIT_MS
+  let previous = ''
+  let stable = 0
+
+  while (Date.now() < deadline) {
+    const current = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
+    )
+
+    if (current !== '' && current !== 'empty' && current === previous) {
+      stable += 1
+
+      if (stable >= 3) {
+        return current
+      }
+    } else {
+      stable = 0
+    }
+
+    previous = current
+    await sleep(150)
+  }
+
+  throw new Error(`The mask signature never settled: ${JSON.stringify(previous)}`)
+}
+
 async function areaRect(driver) {
   return driver.evaluate(`(() => {
     const node = document.querySelector('[data-mask-area-rect]')
@@ -751,11 +783,12 @@ async function dragLayerBadgeOutAndBack(driver) {
     if (badge === null || box === null) return null
     const badgeRect = badge.getBoundingClientRect()
     const boxRect = box.getBoundingClientRect()
+    // Whole pixels so the down event and the final move report the same client point.
     return {
-      fromX: badgeRect.left + badgeRect.width / 2,
-      fromY: badgeRect.top + badgeRect.height / 2,
-      outX: boxRect.left - 48,
-      outY: badgeRect.top + badgeRect.height / 2,
+      fromX: Math.round(badgeRect.left + badgeRect.width / 2),
+      fromY: Math.round(badgeRect.top + badgeRect.height / 2),
+      outX: Math.round(boxRect.left - 48),
+      outY: Math.round(badgeRect.top + badgeRect.height / 2),
     }
   })()`)
 
@@ -776,6 +809,11 @@ async function dragLayerBadgeOutAndBack(driver) {
     buttons: 1,
     clickCount: 1,
   })
+  // The press selects the layer and loads its committed mask, which can differ from the live paint.
+  await sleep(100)
+  const pressed = await stableMaskSignature(driver)
+  // The layer move applies on a frame. Give each move a frame before the release.
+  await sleep(32)
 
   const path = [
     [points.outX, points.outY],
@@ -784,8 +822,8 @@ async function dragLayerBadgeOutAndBack(driver) {
 
   for (const [targetX, targetY] of path) {
     for (let step = 1; step <= 8; step += 1) {
-      const x = points.fromX + ((targetX - points.fromX) * step) / 8
-      const y = points.fromY + ((targetY - points.fromY) * step) / 8
+      const x = Math.round(points.fromX + ((targetX - points.fromX) * step) / 8)
+      const y = Math.round(points.fromY + ((targetY - points.fromY) * step) / 8)
 
       await driver.send('Input.dispatchMouseEvent', {
         type: 'mouseMoved',
@@ -794,9 +832,11 @@ async function dragLayerBadgeOutAndBack(driver) {
         button: 'left',
         buttons: 1,
       })
+      await sleep(16)
     }
   }
 
+  await sleep(32)
   await driver.send('Input.dispatchMouseEvent', {
     type: 'mouseReleased',
     x: points.fromX,
@@ -805,6 +845,8 @@ async function dragLayerBadgeOutAndBack(driver) {
     buttons: 0,
     clickCount: 1,
   })
+
+  return pressed
 }
 
 async function assertMaskHintBelowLayers(driver) {
@@ -839,18 +881,16 @@ async function maskLayerMoveCase(context) {
       15_000,
       'the mask layer',
     )
+    // Select the layer so the paint lands in it before the badge drag starts.
+    await driver.mouseClick('[data-mask-layers] [data-mask-layer-row]')
 
     await paintStroke(driver)
-
-    const signature = await driver.evaluate(
-      `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
-    )
+    const signature = await dragLayerBadgeOutAndBack(driver)
 
     if (signature === '' || signature === 'empty') {
       throw new Error(`The layer has no stroke: ${JSON.stringify(signature)}`)
     }
 
-    await dragLayerBadgeOutAndBack(driver)
     await driver.waitFor(
       `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') === ${JSON.stringify(signature)}`,
       15_000,
@@ -895,7 +935,7 @@ async function openMaskOnGeneration(context, prompt) {
   await selectLocalImageModel(driver)
   await setPrompt(driver, prompt)
 
-  await driver.clickLabel('Mask')
+  await openMaskPicker(driver)
   await waitPicker(driver)
   await pickerTab(driver, 'Generations')
   await driver.waitFor(

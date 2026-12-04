@@ -69,6 +69,22 @@ export async function selectMaskToolsImageModel(driver) {
 }
 
 /**
+ * Opens the mask media picker once the Mask control can take the click.
+ */
+export async function openMaskPicker(driver) {
+  await driver.waitFor(
+    `(() => {
+      const nodes = [...document.querySelectorAll('[aria-label="Mask"]')]
+      const button = nodes.find((node) => node.getClientRects().length > 0)
+      return button !== undefined && !button.disabled
+    })()`,
+    MODEL_WAIT_MS,
+    'the enabled Mask control',
+  )
+  await driver.clickLabel('Mask')
+}
+
+/**
  * Picks the first generation tile as the mask primary.
  */
 export async function clickFirstGeneration(driver) {

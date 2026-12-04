@@ -110,5 +110,7 @@ export const statusCases = [
   {
     name: 'status/cancel-beside-pill',
     run: cancelBesidePill,
+    // A hidden harness tab polls slowly, so keep the grace stage open until the first fetch.
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '20000' },
   },
 ]

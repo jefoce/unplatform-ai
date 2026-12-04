@@ -54,10 +54,19 @@ async function modelTitleWhileLoading(context) {
 
   try {
     await setCatalogDelay(server, 2000)
-    await driver.evaluate(
-      `localStorage.setItem(${JSON.stringify(DRAFT_KEY)}, ${JSON.stringify(JSON.stringify(SLOW_DRAFT))})`,
-    )
-    await driver.reload()
+
+    // Seed the draft before the next document boots, so a live store cannot flush over it.
+    const source = `localStorage.setItem(${JSON.stringify(DRAFT_KEY)}, ${JSON.stringify(JSON.stringify(SLOW_DRAFT))})`
+    const script = await driver.send('Page.addScriptToEvaluateOnNewDocument', { source })
+
+    try {
+      await driver.reload()
+    } finally {
+      await driver
+        .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier })
+        .catch(() => null)
+    }
+
     await driver.waitFor(
       `(() => {
         const trigger = window.__e2e.all('button').find((node) => /^Model\\b/.test(node.innerText.trim()))

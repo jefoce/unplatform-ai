@@ -37,6 +37,17 @@ export interface AreaRectDragHandlers {
   onPointerUp: (event: PointerEvent<HTMLDivElement>) => void
 }
 
+function sameRect(left: MaskAreaRect, right: MaskAreaRect): boolean {
+  const epsilon = 1e-6
+
+  return (
+    Math.abs(left.x - right.x) < epsilon &&
+    Math.abs(left.y - right.y) < epsilon &&
+    Math.abs(left.w - right.w) < epsilon &&
+    Math.abs(left.h - right.h) < epsilon
+  )
+}
+
 function clampRect(rect: MaskAreaRect): MaskAreaRect {
   const x = Math.max(0, Math.min(1 - MIN_SIZE, rect.x))
   const y = Math.max(0, Math.min(1 - MIN_SIZE, rect.y))
@@ -135,7 +146,8 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
 
-    if (!isNil(drag?.nextRect)) {
+    // A drag that returns to the start needs no raster, so the mask stays byte for byte.
+    if (!isNil(drag?.nextRect) && !isNil(params.rect) && !sameRect(drag.nextRect, params.rect)) {
       params.onUpdateRect(areaId, drag.nextRect)
     }
   }

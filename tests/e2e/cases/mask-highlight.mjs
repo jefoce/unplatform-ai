@@ -1,5 +1,5 @@
 import { gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
-import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
+import { clickFirstGeneration, openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 20_000
@@ -13,7 +13,7 @@ async function openMaskEditor(context) {
   await gotoTab(driver, 'Image')
   await selectLocalImageModel(driver)
 
-  await driver.clickLabel('Mask')
+  await openMaskPicker(driver)
   await waitPicker(driver)
   await pickerTab(driver, 'Generations')
 

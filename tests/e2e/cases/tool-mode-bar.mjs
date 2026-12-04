@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, pickerTab, setView, waitPicker } from '../lib/dom.mjs'
+import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -104,6 +104,20 @@ async function chooseOption(driver, title) {
 }
 
 async function assertModelChipFirst(driver, panel, optionLabel) {
+  await driver.waitFor(
+    `(() => {
+      const panel = document.querySelector(${JSON.stringify(panel)})
+      if (panel === null) return false
+      const model = panel.querySelector('[aria-label="Tool model"]')
+      if (model === null || model.innerText.trim() === '') return false
+      return [...panel.querySelectorAll('button')].some((node) => {
+        return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(`${optionLabel}:`)})
+      })
+    })()`,
+    WAIT_MS,
+    `the model chip and the ${optionLabel} chip`,
+  )
+
   const order = await driver.evaluate(`(() => {
     const panel = document.querySelector(${JSON.stringify(panel)})
     if (panel === null) return null
@@ -164,14 +178,6 @@ async function appendVersion(params) {
   }
 
   throw new Error(`The warm up ${role} run timed out`)
-}
-
-async function waitForLabel(driver, label) {
-  await driver.waitFor(
-    `document.querySelector('[aria-label=' + ${JSON.stringify(JSON.stringify(label))} + ']') !== null`,
-    WAIT_MS,
-    `the ${label} control`,
-  )
 }
 
 async function assertVersionChip(driver, panel, number) {
@@ -402,7 +408,7 @@ async function imageBarCase(context) {
     await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
-    await waitForLabel(driver, upload.originalName)
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
     await assertInputTitle(driver, 'Saved image')
     await assertInputTitleExcludes(driver, upload.originalName)
@@ -417,7 +423,7 @@ async function imageBarCase(context) {
     await driver.clickText('Replace')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
-    await waitForLabel(driver, `Use ${record.preset.title} generation`)
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await assertInputTitle(driver, record.preset.title)
     await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
@@ -490,7 +496,7 @@ async function imageBarCase(context) {
       await driver.clickText('Replace')
       await waitPicker(driver)
       await pickerTab(driver, 'Generations')
-      await waitForLabel(driver, `Use ${entry.title} generation`)
+      await waitForLabel(driver, `Use ${entry.title} generation`, WAIT_MS)
       await driver.clickLabel(`Use ${entry.title} generation`)
       await sleep(500)
 
@@ -623,7 +629,7 @@ async function videoBarCase(context) {
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
-    await waitForLabel(driver, upload.originalName)
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
     await assertInputTitle(driver, 'Saved video')
     await assertInputTitleExcludes(driver, upload.originalName)
@@ -638,7 +644,7 @@ async function videoBarCase(context) {
     await driver.clickText('Replace')
     await waitPicker(driver)
     await pickerTab(driver, 'Video generations')
-    await waitForLabel(driver, `Use ${record.preset.title} generation`)
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
     await assertInputTitle(driver, record.preset.title)
     await assertVersionChip(driver, '[data-video-tool-mode]', 2)

@@ -84,6 +84,11 @@ async function viewerBadges(context) {
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Open image details"]')`,
+    WAIT_MS,
+    'the image details tile',
+  )
   await tileClick(driver, 'Open image details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
   await shoot(driver, 'pass4-after-viewer')
