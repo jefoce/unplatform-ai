@@ -132,6 +132,7 @@ async function runJob(params: ToolJobParams): Promise<void> {
   }
 
   const writeProgress = createToolProgressWriter(record.id)
+
   const job = await waitForToolJob({
     endpoint,
     jobId,
