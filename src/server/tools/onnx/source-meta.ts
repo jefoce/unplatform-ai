@@ -3,6 +3,7 @@ import 'server-only'
 import { fork } from 'node:child_process'
 
 import { isNil } from 'lodash-es'
+import { z } from 'zod'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
 
@@ -29,13 +30,13 @@ export async function probeFile(file: string, probe?: SourceProbe): Promise<Sour
   return probeSourceMeta(file)
 }
 
-interface SourceMetaReply {
-  type?: string
-  width?: number
-  height?: number
-  hasAlpha?: boolean
-  message?: string
-}
+const SourceMetaReplySchema = z.object({
+  type: z.string(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+  hasAlpha: z.boolean().optional(),
+  message: z.string().optional(),
+})
 
 /**
  * Reads one image file's size and alpha in a short-lived child process,
@@ -69,21 +70,31 @@ export function probeSourceMeta(file: string): Promise<SourceMeta> {
     }
 
     child.on('message', (message) => {
-      const reply = message as SourceMetaReply
+      const parsed = SourceMetaReplySchema.safeParse(message)
+
+      if (!parsed.success) {
+        settle(() => {
+          reject(new Error('The source probe sent a malformed reply'))
+        })
+
+        return
+      }
+
+      const reply = parsed.data
 
       if (reply.type === 'source-meta') {
         settle(() => {
           resolve({
-            width: Number(reply.width ?? 0),
-            height: Number(reply.height ?? 0),
-            hasAlpha: Boolean(reply.hasAlpha),
+            width: reply.width ?? 0,
+            height: reply.height ?? 0,
+            hasAlpha: reply.hasAlpha ?? false,
           })
         })
       }
 
       if (reply.type === 'error') {
         settle(() => {
-          reject(new Error(String(reply.message ?? 'The source probe failed')))
+          reject(new Error(reply.message ?? 'The source probe failed'))
         })
       }
     })

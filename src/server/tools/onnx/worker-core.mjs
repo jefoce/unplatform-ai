@@ -6,8 +6,6 @@ import * as ort from 'onnxruntime-node'
 import { messageOf, runWithFallback } from './session.mjs'
 import { createOnnxSessionServer } from './session-server.mjs'
 
-const DEFAULT_IDLE_MS = 300_000
-
 /**
  * A worker thread talks over parentPort. A forked engine process talks over
  * the IPC channel. The role code stays the same for both.
@@ -141,11 +139,14 @@ export function startWorker(params) {
   function armIdle(idleMs) {
     clearIdle()
 
-    const hasDelay = typeof idleMs === 'number' && Number.isFinite(idleMs) && idleMs > 0
-    const delay = hasDelay ? idleMs : DEFAULT_IDLE_MS
+    // The parent pool evicts the child anyway, so a missing delay just skips the backup timer.
+    if (typeof idleMs !== 'number' || !Number.isFinite(idleMs) || idleMs <= 0) {
+      return
+    }
+
     const timer = setTimeout(() => {
       void dispose()
-    }, delay)
+    }, idleMs)
 
     timer.unref()
     idleTimer = timer

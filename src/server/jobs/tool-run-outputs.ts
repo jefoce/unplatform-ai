@@ -7,7 +7,7 @@ import path from 'node:path'
 import { isOneOf } from '@/core/guards'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { UpaiJob } from '@/core/protocol/upai'
-import type { ToolOutput } from '@/core/schemas/tool-record'
+import type { ToolRecordOutput } from '@/core/schemas/tool-record'
 import type { ToolRole } from '@/core/tools/tool-types'
 
 import { copyAtomic } from '../fs/export-files'
@@ -24,7 +24,7 @@ function kindOf(job: UpaiJob): MediaKind {
 /**
  * Tool outputs from one finished remote job.
  */
-export function outputsOf(job: UpaiJob, role: ToolRole): ToolOutput[] {
+export function outputsOf(job: UpaiJob, role: ToolRole): ToolRecordOutput[] {
   const kind = kindOf(job)
 
   return (job.urls ?? []).map((file, index) => {

@@ -34,7 +34,7 @@ import { toTensor } from '../onnx/tensors.mjs'
  * @property {Uint8ClampedArray} data
  */
 
-export const MODEL_SCALE = 4
+const MODEL_SCALE = 4
 
 /**
  * @returns {string[]}

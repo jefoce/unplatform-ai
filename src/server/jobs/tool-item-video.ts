@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -76,7 +75,8 @@ export async function buildGeneration(params: BuildItemParams): Promise<NewItem>
 
   const absolutePath = await resultAbsolutePath(versions)
   const ext = path.extname(absolutePath)
-  const recordId = randomUUID()
+  // The tool record id makes a recheck after a crash overwrite the same card.
+  const recordId = record.id
   const now = new Date().toISOString()
   const video = `${recordId}${ext}`
   const target = path.join(VIDEOS_DIR, video)

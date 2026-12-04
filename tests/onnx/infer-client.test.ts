@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { INFER_DEADLINE_MS } from '@/core/constants'
+import { INFER_DEADLINE_MS, MODEL_POOL_IDLE_MS } from '@/core/constants'
 import type { EngineWorker } from '@/server/tools/onnx/engine-process'
 import { createInferClient } from '@/server/tools/onnx/infer-client'
 
@@ -183,7 +183,13 @@ describe('infer client abort', () => {
 
     const request = client.request({ message: { type: 'describe', width: 5, height: 7 } })
 
-    expect(worker.posted[0]).toMatchObject({ type: 'describe', width: 5, height: 7, id: 0 })
+    expect(worker.posted[0]).toMatchObject({
+      type: 'describe',
+      width: 5,
+      height: 7,
+      id: 0,
+      idleMs: MODEL_POOL_IDLE_MS,
+    })
 
     worker.emit({ type: 'meta', id: 0, width: 5, height: 7 })
 

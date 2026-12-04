@@ -284,19 +284,3 @@ export function dilateMask(params) {
 
   return slidingMax(horizontal, width, height, radius, false)
 }
-
-/**
- * @param {{ mask: Float32Array, edge: 'soft' | 'hard', threshold: number }} params
- * @returns {Uint8ClampedArray}
- */
-export function edgeAlpha(params) {
-  const { mask, edge, threshold } = params
-
-  return Uint8ClampedArray.from(mask, (value) => {
-    if (edge === 'hard') {
-      return value >= threshold ? 255 : 0
-    }
-
-    return Math.round(clamp(value, 0, 1) * 255)
-  })
-}

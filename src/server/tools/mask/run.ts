@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
@@ -132,7 +132,7 @@ export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[]
   return uploadMaskRefs({ endpoint, masks, signal })
 }
 
-export async function mockMaskRunOutputs(record: ToolRecord): Promise<ToolOutput[]> {
+export async function mockMaskRunOutputs(record: ToolRecord): Promise<ToolRecordOutput[]> {
   const source = await resolveSource(record.source, 'Run with')
 
   const png = await sharpQueue.run(async () => {

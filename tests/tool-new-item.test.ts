@@ -154,18 +154,14 @@ describe('tool run destinations', () => {
     const tempDir = path.join(ROOT, 'tmp', record.id)
     const tempFile = path.join(tempDir, 'result.png')
 
-    await fs.mkdir(tempDir, { recursive: true })
+    downloadToolOutput.mockImplementation(async () => {
+      await fs.mkdir(tempDir, { recursive: true })
 
-    await sharp({ create: { width: 60, height: 40, channels: 4, background: '#ff0000' } })
-      .png()
-      .toFile(tempFile)
+      await sharp({ create: { width: 60, height: 40, channels: 4, background: '#ff0000' } })
+        .png()
+        .toFile(tempFile)
 
-    downloadToolOutput.mockResolvedValue({
-      file: tempFile,
-      ext: '.png',
-      width: 60,
-      height: 40,
-      hasAlpha: true,
+      return { file: tempFile, ext: '.png', width: 60, height: 40, hasAlpha: true }
     })
 
     const { createToolItem } = await import('@/server/jobs/tool-new-item')
@@ -182,10 +178,23 @@ describe('tool run destinations', () => {
 
     const stack = await stacks.readEditStack(item.recordId)
 
-    expect(stack?.versions).toHaveLength(2)
-    expect(stack?.versions[1]?.parentId).toBe(stack?.versions[0]?.id)
+    if (isNil(stack)) {
+      throw new Error('Expected the new stack')
+    }
+
+    expect(stack.versions).toHaveLength(2)
+    expect(stack.versions[1]?.parentId).toBe(stack.versions[0]?.id)
 
     expect(await exists(tempFile)).toBe(false)
+
+    const second = await createToolItem(record)
+
+    if (isNil(second)) {
+      throw new Error('Expected the recheck to reuse the saved item')
+    }
+
+    expect(second.recordId).toBe(item.recordId)
+    expect(second.recordId).toBe(record.id)
   })
 
   it('keeps the version destination on the source record', async () => {

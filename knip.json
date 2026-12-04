@@ -1,7 +1,19 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/app/**/*.{ts,tsx}", "scripts/*.mjs", "tests/**/*.test.ts"],
-  "project": ["src/**/*.{ts,tsx}", "src/**/*.css", "scripts/*.mjs", "tests/**/*.ts"],
+  "entry": [
+    "src/app/**/*.{ts,tsx}",
+    "scripts/*.mjs",
+    "tests/**/*.test.ts",
+    "src/server/tools/**/session-worker.mjs",
+    "src/server/tools/onnx/source-meta-worker.mjs"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "src/**/*.css",
+    "src/server/tools/**/*.mjs",
+    "scripts/*.mjs",
+    "tests/**/*.ts"
+  ],
   "ignoreBinaries": ["hdiutil", "rustc"],
   "ignoreDependencies": ["ffmpeg-static"]
 }

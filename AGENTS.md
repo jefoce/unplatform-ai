@@ -138,7 +138,7 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 | `features/studio`          | every feature                                                                     |
 | `features/history`         | `generator`, `image-generator`, `viewers`, `preview`, `player`, `shared`, `tools` |
 | `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                     |
-| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`                |
+| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`, `tools`       |
 | `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                                  |
 | `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                             |
 | `features/viewers`         | `generator`, `preview`, `shared`                                                  |
@@ -318,7 +318,7 @@ const deletion = useAsyncAction(async () => {
 ## Quick map
 
 - Routes: `src/app/api`
-- Jobs: `src/server/jobs` (`submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `generation-actions`)
+- Jobs: `src/server/jobs` (`submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs`, `image-record`, `tool-queue`, `tool-run-local`, `tool-run-remote`, `tool-reconcile`, `tool-new-item`)
 - Repos: `src/server/repos`
 - Media: `src/server/media` (`ffmpeg`, `image-data-url`, `image-encode`, `to-data-url`, `preview`, `thumbs`, `compat`), `src/server/services` (`remote-cap`)
 - Presets: `src/core/presets` (one file per model, `index.ts` holds the list)

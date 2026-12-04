@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil, isString } from 'lodash-es'
 
-import { INFER_DEADLINE_MS } from '@/core/constants'
+import { INFER_DEADLINE_MS, MODEL_POOL_IDLE_MS } from '@/core/constants'
 
 import { type EngineWorker, exitError } from './engine-process'
 import {
@@ -227,7 +227,7 @@ function sendRequest(params: SendParams): Promise<InferReply> {
     }
 
     try {
-      worker.postMessage({ ...message, id }, transfer)
+      worker.postMessage({ idleMs: MODEL_POOL_IDLE_MS, ...message, id }, transfer)
     } catch (error) {
       state.pending.delete(id)
       rejectPending(entry, toError(error))
