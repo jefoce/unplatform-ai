@@ -245,7 +245,9 @@ describe('portrait blur', () => {
 
     expect(gradientEnergy(farImage)).toBeGreaterThan(gradientEnergy(nearImage))
   })
+})
 
+describe('blur focus range', () => {
   it('clamps a focus outside the slider range', async () => {
     const scene = portraitScene()
 
