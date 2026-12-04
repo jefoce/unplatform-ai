@@ -9,10 +9,15 @@ describe('real upscale e2e case', () => {
 
   it('adds one real-engine case when enabled', () => {
     const cases = realUpscaleCasesFor(true)
+    const [entry] = cases
+
+    if (entry === undefined) {
+      throw new Error('Expected one real upscale case')
+    }
 
     expect(cases).toHaveLength(1)
-    expect(cases[0].name).toBe('real-upscale')
-    expect(cases[0].serverEnv.UPSCALE_MOCK).toBeNull()
+    expect(entry.name).toBe('real-upscale')
+    expect(entry.serverEnv.UPSCALE_MOCK).toBeNull()
   })
 
   it('records a positive time budget', () => {
