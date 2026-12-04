@@ -2,6 +2,7 @@ import sharp from 'sharp'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
@@ -16,11 +17,11 @@ function areaCount() {
   return `window.__e2e.all(${JSON.stringify(AREAS)}).length`
 }
 
-async function waitForAreaCount(driver, count) {
+async function waitForAreaCount(driver, count, label) {
   await driver.waitFor(
     `${areaCount()} === ${String(count)}`,
     WAIT_MS,
-    `${String(count)} mask areas`,
+    `${String(count)} mask areas ${label}`,
   )
 }
 
@@ -305,7 +306,7 @@ async function maskDeleteCase(context) {
     const healthBefore = await server.api('/api/health')
 
     // Two stored masks load as two areas.
-    await waitForAreaCount(driver, 2)
+    await waitForAreaCount(driver, 2, 'after the stored masks load')
 
     // Keyboard Delete removes the selected area.
     await driver.evaluate(`(() => {
@@ -314,11 +315,11 @@ async function maskDeleteCase(context) {
       return true
     })()`)
     await driver.pressKey('Delete', 'Delete')
-    await waitForAreaCount(driver, 1)
+    await waitForAreaCount(driver, 1, 'after the keyboard delete')
 
     // The area options button removes the last area.
     await removeAreaWithButton(driver, 0)
-    await waitForAreaCount(driver, 0)
+    await waitForAreaCount(driver, 0, 'after the options delete')
 
     const applyDisabled = await driver.evaluate(`(() => {
       const apply = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Apply')
@@ -331,11 +332,11 @@ async function maskDeleteCase(context) {
 
     // Undo after deleting the last area must not restore a ghost area.
     await pressUndo(driver)
-    await waitForAreaCount(driver, 0)
+    await waitForAreaCount(driver, 0, 'after the undo')
 
     // Delete a painted area while a segment run is in flight.
     await paintStroke(driver)
-    await waitForAreaCount(driver, 1)
+    await waitForAreaCount(driver, 1, 'after the first stroke')
     await driver.clickLabel('Segment')
 
     let pausedRequest = null
@@ -352,12 +353,12 @@ async function maskDeleteCase(context) {
       await segmentClick(driver)
       await waitForTruth(() => pausedRequest !== null, WAIT_MS, 'the segment request')
       await driver.pressKey('Delete', 'Delete')
-      await waitForAreaCount(driver, 0)
+      await waitForAreaCount(driver, 0, 'after the delete during the segment run')
       await driver.send('Fetch.continueRequest', { requestId: pausedRequest })
       await new Promise((resolve) => {
         setTimeout(resolve, 1500)
       })
-      await waitForAreaCount(driver, 0)
+      await waitForAreaCount(driver, 0, 'after the segment run settles')
     } finally {
       offPaused()
       await driver.send('Fetch.disable').catch(() => null)
@@ -365,12 +366,24 @@ async function maskDeleteCase(context) {
 
     // Delete after Apply.
     await paintStroke(driver)
-    await waitForAreaCount(driver, 1)
+    await waitForAreaCount(driver, 1, 'after the second stroke')
     await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
       'the mask editor to close',
+    )
+    // The apply lands in the prompt store after the editor closes. Reopen after it does.
+    await driver.waitFor(
+      `(() => {
+        const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
+        if (raw === null) return false
+        const state = JSON.parse(raw).state
+        const areas = state?.maskDoc?.areas ?? []
+        return areas.length === 1 && state?.maskMode !== null
+      })()`,
+      WAIT_MS,
+      'the applied mask in the draft',
     )
 
     await driver.clickLabel('Open mask')
@@ -379,9 +392,9 @@ async function maskDeleteCase(context) {
       WAIT_MS,
       'the editor',
     )
-    await waitForAreaCount(driver, 1)
+    await waitForAreaCount(driver, 1, 'after reopening the applied mask')
     await driver.pressKey('Delete', 'Delete')
-    await waitForAreaCount(driver, 0)
+    await waitForAreaCount(driver, 0, 'after deleting the applied mask')
 
     const applyAfterApply = await driver.evaluate(`(() => {
       const apply = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Apply')
