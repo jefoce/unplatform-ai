@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { HttpError } from '@/server/errors'
+import { errorResponse } from '@/server/http'
 import { spawnEngine } from '@/server/tools/onnx/engine-process'
 import { createInferClient } from '@/server/tools/onnx/infer-client'
 
@@ -45,5 +47,37 @@ describe('engine start failure', () => {
 
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('record-1'))
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('upscale engine failed to start'))
+  })
+
+  it('turns a ready worker crash into a handled error', async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'engine-exit-'))
+    const entry = path.join(root, 'upscale', 'session-worker.mjs')
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    roots.push(root)
+    await mkdir(path.dirname(entry), { recursive: true })
+
+    await writeFile(
+      entry,
+      "process.send({ type: 'ready' })\nsetTimeout(() => {\n  process.exit(3)\n}, 50)\n",
+    )
+
+    const client = createInferClient({
+      spawn: () => {
+        return spawnEngine(entry, 'record-2')
+      },
+      tool: 'upscale',
+      modelPath: '/models/missing.onnx',
+    })
+
+    const error = await client
+      .run({ kind: 'rgb', width: 1, height: 1, data: new Uint8Array(3) })
+      .catch((caught: unknown) => {
+        return caught
+      })
+
+    expect(error).toBeInstanceOf(HttpError)
+    expect(errorResponse(error).status).toBe(500)
+    expect(logged).not.toHaveBeenCalledWith('[unplatform-ai] unhandled route error', error)
   })
 })
