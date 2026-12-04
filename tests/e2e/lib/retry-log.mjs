@@ -28,3 +28,15 @@ export function retryLogLine(name, error) {
 
   return `# retry ${name} after a transient failure: ${message} (${frame})`
 }
+
+/**
+ * Per-shard retry total for the end of a shard.
+ * A retried case never leaves the run silent about its second attempt.
+ */
+export function retrySummaryLine(label, cases) {
+  if (cases.length === 0) {
+    return `# retries ${label} 0`
+  }
+
+  return `# retries ${label} ${String(cases.length)} (${cases.join(', ')})`
+}

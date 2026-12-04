@@ -84,6 +84,13 @@ describe('timings', () => {
     ])
   })
 
+  it('keeps the retry count on a timing row', () => {
+    const rows = [{ file: 'a.mjs', case: 'a/one', width: 1440, ms: 20, retries: 1 }]
+
+    expect(parseTimings(rows)[0]).toEqual(rows[0])
+    expect(mergeTimings([], rows)).toEqual(rows)
+  })
+
   it('drops rows with the wrong shape', () => {
     const rows = [{ file: 'a.mjs', case: 'a/one', width: 1440, ms: 10 }, { ms: 'x' }]
 

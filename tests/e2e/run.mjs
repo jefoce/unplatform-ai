@@ -15,7 +15,7 @@ import {
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
-import { retryLogLine } from './lib/retry-log.mjs'
+import { retryLogLine, retrySummaryLine } from './lib/retry-log.mjs'
 import {
   buildApp,
   seedFailedImage,
@@ -485,15 +485,20 @@ function isSameEnv(left, right) {
  */
 async function runCase(params) {
   const { entry, context, reset } = params
-  const started = Date.now()
+  let ms = 0
+  let retries = 0
   let error
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const attemptStarted = Date.now()
+
     try {
       await entry.run(context)
+      ms = Date.now() - attemptStarted
       error = undefined
       break
     } catch (caught) {
+      ms = Date.now() - attemptStarted
       error = caught instanceof Error ? caught.message : String(caught)
 
       const isTimeout = error.includes('CDP timeout') || error.includes('Timed out waiting')
@@ -503,6 +508,7 @@ async function runCase(params) {
         break
       }
 
+      retries = attempt + 1
       console.log(retryLogLine(entry.name, caught))
       await new Promise((resolve) => {
         setTimeout(resolve, CASE_RETRY_MS)
@@ -523,7 +529,8 @@ async function runCase(params) {
     }
   }
 
-  return { ms: Date.now() - started, error }
+  // The timing budget measures the passing attempt, not both attempts.
+  return { ms, error, retries }
 }
 
 async function runShard(params) {
@@ -543,6 +550,7 @@ async function runShard(params) {
   let logIndex = 0
   let seed = null
   let previousName
+  const retried = []
 
   try {
     server = await startServer({ serverEnv })
@@ -650,6 +658,12 @@ async function runShard(params) {
         error = error === undefined ? violation : `${error}\n${violation}`
       }
 
+      const retries = outcome.retries ?? 0
+
+      if (retries > 0) {
+        retried.push(entry.name)
+      }
+
       rows.push({
         width,
         shard: shardIndex + 1,
@@ -657,11 +671,14 @@ async function runShard(params) {
         name: entry.name,
         isPass: error === undefined,
         ms: outcome.ms,
+        retries,
         error,
       })
       printRow(rows.at(-1))
       previousName = entry.name
     }
+
+    console.log(retrySummaryLine(label, retried))
   } finally {
     if (browser !== null) {
       await stopBrowser(browser)
@@ -709,7 +726,7 @@ async function readTimings() {
 async function writeTimings(rows) {
   const previous = await readTimings()
   const current = rows.map((row) => {
-    return { file: row.file, case: row.name, width: row.width, ms: row.ms }
+    return { file: row.file, case: row.name, width: row.width, ms: row.ms, retries: row.retries }
   })
   const merged = mergeTimings(previous, current)
 
