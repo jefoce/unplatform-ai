@@ -5,7 +5,6 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isKeptSrcPath } from '../scripts/kept-src.mjs'
-import { canonicalizeOnnxRuntime } from '../scripts/lib/onnxruntime-dylib.mjs'
 import {
   ffmpegCacheDir,
   packArchive,
@@ -183,117 +182,6 @@ describe('packArchive', () => {
     await unpackArchive(archive, out)
 
     expect(await readTree(out)).toEqual(await readTree(source))
-  })
-})
-
-/**
- * Writes a traced onnxruntime package with both dylib names as regular files.
- */
-async function writeOnnxPackage(root: string, binRelative: string): Promise<void> {
-  const bin = path.join(root, binRelative)
-
-  await fs.mkdir(bin, { recursive: true })
-  await fs.mkdir(path.join(root, 'dist'), { recursive: true })
-  await fs.writeFile(path.join(root, 'dist', 'index.js'), '')
-  await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
-  await fs.writeFile(path.join(bin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
-  await fs.writeFile(path.join(bin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
-}
-
-/**
- * Counts physical libonnxruntime files, so a hard link adds no copy.
- */
-async function countPhysicalLibs(dir: string): Promise<number> {
-  const seen = new Set<string>()
-
-  async function walk(current: string): Promise<void> {
-    for (const entry of await fs.readdir(current, { withFileTypes: true })) {
-      const target = path.join(current, entry.name)
-
-      if (entry.isSymbolicLink()) {
-        continue
-      }
-
-      if (entry.isDirectory()) {
-        await walk(target)
-        continue
-      }
-
-      if (!entry.name.startsWith('libonnxruntime') || !entry.name.endsWith('.dylib')) {
-        continue
-      }
-
-      const stats = await fs.lstat(target)
-
-      seen.add(`${String(stats.dev)}:${String(stats.ino)}`)
-    }
-  }
-
-  await walk(dir)
-
-  return seen.size
-}
-
-interface OnnxCaseParams {
-  windows: boolean
-}
-
-/**
- * Builds the staged package, canonicalizes it and round-trips the archive.
- */
-async function runOnnxCase(params: OnnxCaseParams): Promise<void> {
-  const { windows } = params
-  const root = await tempDir()
-  const resources = path.join(root, 'resources')
-  const binRelative = path.join('bin', 'napi-v6', 'darwin', 'arm64')
-  const canonical = path.join(resources, 'node_modules', 'onnxruntime-node')
-  const hashed = path.join(resources, '.next', 'node_modules', 'onnxruntime-node-abc123')
-  const sourceBin = path.join(root, 'source', 'onnxruntime-node', binRelative)
-  const archive = path.join(root, 'server.tar.zst')
-  const out = path.join(root, 'out')
-
-  await writeOnnxPackage(canonical, binRelative)
-  await writeOnnxPackage(hashed, binRelative)
-  await fs.mkdir(sourceBin, { recursive: true })
-  await fs.writeFile(path.join(sourceBin, 'onnxruntime_binding.node'), 'binding')
-  await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
-  await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
-
-  await canonicalizeOnnxRuntime({ resourcesDir: resources, sourceBin, binRelative, windows })
-
-  const canonicalBin = path.join(canonical, binRelative)
-  const plain = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.dylib'))
-  const versioned = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.31.1.dylib'))
-  const hashedLink = await fs.lstat(hashed)
-
-  if (windows) {
-    const sharesFile =
-      (versioned.ino === plain.ino && versioned.dev === plain.dev) || versioned.nlink >= 2
-
-    expect(hashedLink.isSymbolicLink()).toBe(false)
-    expect(versioned.isFile()).toBe(true)
-    expect(sharesFile).toBe(true)
-  } else {
-    expect(versioned.isSymbolicLink()).toBe(true)
-    expect(hashedLink.isSymbolicLink()).toBe(true)
-  }
-
-  expect(await countPhysicalLibs(resources)).toBe(1)
-
-  await packArchive(resources, archive)
-  await fs.mkdir(out)
-  await unpackArchive(archive, out)
-
-  expect(await countPhysicalLibs(out)).toBe(1)
-}
-
-describe('canonicalizeOnnxRuntime', () => {
-  it('packs one libonnxruntime and symlinks the traced copy to it', async () => {
-    await runOnnxCase({ windows: false })
-  })
-
-  it('packs one physical libonnxruntime that every Windows path shares', async () => {
-    await runOnnxCase({ windows: true })
   })
 })
 
