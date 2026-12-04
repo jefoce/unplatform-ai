@@ -11,6 +11,7 @@ import {
 } from '../lib/dom.mjs'
 import {
   clickFirstGeneration,
+  openMaskPicker,
   selectLocalImageModel,
   selectMaskToolsImageModel,
 } from '../lib/mask.mjs'
@@ -895,7 +896,7 @@ async function openMaskOnGeneration(context, prompt) {
   await selectLocalImageModel(driver)
   await setPrompt(driver, prompt)
 
-  await driver.clickLabel('Mask')
+  await openMaskPicker(driver)
   await waitPicker(driver)
   await pickerTab(driver, 'Generations')
   await driver.waitFor(
