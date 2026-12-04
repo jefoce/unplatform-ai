@@ -13,7 +13,7 @@ const EDITOR = '[data-mask-actions]'
 const CANVAS = '[data-mask-canvas]'
 const SUBMIT = '[data-clean-up-submit]'
 
-function tileOf(outputId) {
+export function tileOf(outputId) {
   return `#history-item-${outputId}`
 }
 
@@ -34,7 +34,7 @@ function version(params) {
   }
 }
 
-async function seedStack(server) {
+export async function seedStack(server) {
   const record = await seedImage(server, `e2e clean up ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -95,7 +95,7 @@ async function seedStack(server) {
   return { record, output, editedId, rootId }
 }
 
-async function openCleanUp(context) {
+export async function openCleanUp(context) {
   const { driver } = context
 
   await tileClick(driver, 'Open image details')
@@ -132,7 +132,7 @@ async function openCleanUp(context) {
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(EDITOR)})`, WAIT_MS, 'the editor')
 }
 
-async function paint(driver) {
+export async function paint(driver) {
   const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
 
   if (rect === null) {
@@ -173,7 +173,7 @@ async function paint(driver) {
   })
 }
 
-async function waitForVersion(server, recordId, expectedCount) {
+export async function waitForVersion(server, recordId, expectedCount) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {

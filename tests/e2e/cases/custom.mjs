@@ -8,10 +8,12 @@ import {
   PNG_1PX,
   resetLocal,
   setPrompt,
+  setView,
   waitBodyText,
 } from '../lib/dom.mjs'
 import { waitRecord } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+import { openCleanUp, paint, seedStack, tileOf, waitForVersion } from './clean-up.mjs'
 
 const AAC_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.aac', import.meta.url))
@@ -569,6 +571,85 @@ async function customPickerRows(context) {
   await shoot(driver, `custom-picker-invalid-${suffix}`)
 }
 
+async function customMaskRunCase(context) {
+  const { driver, server } = context
+  const seeded = await seedStack(server)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists('${tileOf(seeded.output.id)}')`,
+      WAIT_MS,
+      'the seeded image tile',
+    )
+
+    await openCleanUp(context)
+    await driver.click('[data-clean-up-engine-chip]')
+    await driver.waitFor(
+      `window.__e2e
+        .all('[role="radiogroup"] button')
+        .some((node) => node.innerText.includes('Demo Clean Up'))`,
+      WAIT_MS,
+      'the custom clean up engine',
+    )
+
+    const picked = await driver.evaluate(`(() => {
+      const option = window.__e2e
+        .all('[role="radiogroup"] button')
+        .find((node) => node.innerText.includes('Demo Clean Up'))
+      if (option === undefined) return false
+      option.click()
+      return true
+    })()`)
+
+    if (!picked) {
+      throw new Error('The engine picker has no custom clean up row')
+    }
+
+    await paint(driver)
+    await driver.waitFor(
+      `document.querySelector('[data-clean-up-submit]')?.disabled === false`,
+      WAIT_MS,
+      'the custom clean up apply button',
+    )
+    await driver.click('[data-clean-up-submit]')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-mask-actions]')`,
+      WAIT_MS,
+      'the editor to close',
+    )
+
+    const stack = await waitForVersion(server, seeded.record.id, 3)
+    const created = stack.versions[stack.versions.length - 1]
+
+    if (created.parentId !== seeded.editedId) {
+      throw new Error(`The mask run version parent is ${String(created.parentId)}`)
+    }
+
+    const tools = await server.api('/api/tools')
+    const run = tools.find((entry) => {
+      return entry.engine === 'custom' && entry.role === 'inpaint'
+    })
+
+    if (run === undefined) {
+      throw new Error('No custom mask run record')
+    }
+
+    if (run.status !== 'completed') {
+      throw new Error(`The custom mask run is ${run.status}`)
+    }
+
+    if ((run.outputs ?? []).length === 0) {
+      throw new Error('The custom mask run has no output')
+    }
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/generator/**', 'src/features/settings/**']
@@ -577,6 +658,10 @@ export const customCases = [
   {
     name: 'custom-endpoint/generate',
     run: customEndpointGenerate,
+  },
+  {
+    name: 'custom-endpoint/mask-run',
+    run: customMaskRunCase,
   },
   {
     name: 'custom-endpoint/picker-rows',
