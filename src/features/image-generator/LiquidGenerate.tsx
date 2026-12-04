@@ -22,7 +22,6 @@ interface LiquidGeometry {
 }
 
 interface LiquidPaint {
-  frame: HTMLDivElement
   shape: SVGSVGElement
   fill: SVGPathElement
   rim: SVGPathElement
@@ -42,6 +41,7 @@ interface LiquidRefs {
 }
 
 interface LiquidReady extends LiquidPaint {
+  frame: HTMLDivElement
   panel: Element
   button: Element
 }
@@ -93,13 +93,10 @@ function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
 
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   const paths = shapePaths({ ...geometry, inset: RIM_INSET })
-  const { frame, shape } = paint
+  const { shape } = paint
   const bounds = paths.bounds
   const left = half(geometry.panelLeft + bounds.left)
   const top = half(geometry.panelTop + bounds.top)
-
-  frame.style.setProperty('--liquid-tone', 'var(--color-fg-3)')
-  frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
 
   shape.style.left = `${String(left)}px`
   shape.style.top = `${String(top)}px`
@@ -154,31 +151,50 @@ function useLiquidDraw() {
 
     const { frame, shape, fill, rim, surfaceEnd, blend, panel, button } = refs
 
-    const paint: LiquidPaint = {
-      frame,
-      shape,
-      fill,
-      rim,
-      surfaceEnd,
-      blend,
-    }
+    frame.style.setProperty('--liquid-tone', 'var(--color-fg-3)')
+    frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
+
+    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd, blend }
+    let lastKey = ''
+    let frameId = 0
 
     const draw = (): void => {
       const geometry = measureLiquid({ frame, panel, button })
 
-      if (!isNil(geometry)) {
-        paintLiquid(paint, geometry)
+      if (isNil(geometry)) {
+        return
       }
+
+      const key = JSON.stringify(geometry)
+
+      if (key === lastKey) {
+        return
+      }
+
+      lastKey = key
+      paintLiquid(paint, geometry)
+    }
+
+    const schedule = (): void => {
+      if (frameId !== 0) {
+        return
+      }
+
+      frameId = requestAnimationFrame(() => {
+        frameId = 0
+        draw()
+      })
     }
 
     draw()
 
-    const observer = new ResizeObserver(draw)
+    const observer = new ResizeObserver(schedule)
 
     observer.observe(panel)
     observer.observe(button)
 
     return () => {
+      cancelAnimationFrame(frameId)
       observer.disconnect()
     }
   }, [])
