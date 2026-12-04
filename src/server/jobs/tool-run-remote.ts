@@ -24,6 +24,7 @@ import { sourceReferenceFor } from '../tools/source-ref'
 import { toolBody, type ToolJobPaths, toolJobPaths } from './tool-job-payload'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
+import { createToolProgressWriter } from './tool-remote-progress'
 import { outputsOf } from './tool-run-outputs'
 
 const TOOL_POLL_INTERVAL_MS = 2_000
@@ -128,8 +129,9 @@ async function readJob(params: PollParams): Promise<UpaiJob> {
   return parsed.data
 }
 
-async function waitForJob(params: PollParams): Promise<UpaiJob> {
+async function waitForJob(params: PollParams, recordId: string): Promise<UpaiJob> {
   const { endpoint, signal } = params
+  const writeProgress = createToolProgressWriter(recordId)
 
   return pollRemoteJob({
     read: () => {
@@ -141,8 +143,9 @@ async function waitForJob(params: PollParams): Promise<UpaiJob> {
     deadline: Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS,
     intervalMs: TOOL_POLL_INTERVAL_MS,
     signal,
-    onOk: () => {
+    onOk: (job) => {
       recordHealthOk(endpoint.id)
+      writeProgress(job)
     },
     onError: (error) => {
       recordHealthFromError({
@@ -193,7 +196,10 @@ async function runJob(params: ToolJobParams): Promise<void> {
     return
   }
 
-  const job = await waitForJob({ endpoint, jobId, paths: toolJobPaths(record.role), signal })
+  const job = await waitForJob(
+    { endpoint, jobId, paths: toolJobPaths(record.role), signal },
+    record.id,
+  )
 
   if (job.status === 'cancelled') {
     await setStatus({ id: record.id, status: 'cancelled' })
