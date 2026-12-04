@@ -330,20 +330,28 @@ async function previousArrow(context) {
 }
 
 async function previewThumbFirstPaint(context) {
-  const { driver } = context
+  const { driver, server } = context
+  // A fresh record keeps the original out of the browser cache, so the grid thumb paints first.
+  const record = await seedImage(server, `e2e preview thumb ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
 
-  await context.fixture('savedImage')
+  if (output === undefined) {
+    throw new Error('The saved image has no saved output')
+  }
+
   await openApp(context)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
   await driver.waitFor(
-    `window.__e2e.all('[aria-label="Open image details"]').length > 0`,
+    `window.__e2e.exists('#history-item-${output.id} [aria-label="Open image details"]')`,
     30_000,
-    'an image tile',
+    'the saved image tile',
   )
 
   const hasThumb = await driver.evaluate(`new Promise((resolve) => {
-    const tile = window.__e2e.all('[aria-label="Open image details"]')[0]
+    const tile = document.querySelector('#history-item-${output.id} [aria-label="Open image details"]')
     tile.click()
     const check = () => {
       const stage = document.querySelector('[role="dialog"] [style*="aspect-ratio"]')

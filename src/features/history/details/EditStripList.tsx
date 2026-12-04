@@ -84,12 +84,17 @@ export function EditStripList(props: EditStripListProps) {
     }
   }, [rows.length, runs.length])
 
+  const handlePreviewLeave = (): void => {
+    props.onPreview(null)
+  }
+
   return (
     <div className={cn('relative flex flex-col', viewportClass(isCompact))}>
       <ul
         ref={listRef}
         className="flex min-h-0 grow basis-0 flex-col overflow-y-auto"
         style={viewportStyle(isCompact)}
+        onMouseLeave={handlePreviewLeave}
       >
         {rows.map((row) => {
           return (
