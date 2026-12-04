@@ -480,12 +480,6 @@ async function auditRelations(context) {
   if (seed < minimum) {
     throw new Error(`seed chip ${String(seed)} is under ${String(minimum)} over its card`)
   }
-
-  if (await driver.evaluate(`document.documentElement.dataset.os === 'linux'`)) {
-    console.log(
-      `# screenshot ${await driver.captureScreenshot('color-audit-relations-audio-chip-linux')}`,
-    )
-  }
 }
 
 function onlyDownloadButton() {
