@@ -95,7 +95,8 @@ function previewEditVersion(params: PreviewEditVersionParams): void {
 }
 
 /**
- * Row hover preview that clears only after a short gap between rows.
+ * Hover preview that stays on the stage while the pointer moves between rows.
+ * The list starts the clear only when the pointer leaves it.
  */
 function useVersionPreview(
   recordId: string,

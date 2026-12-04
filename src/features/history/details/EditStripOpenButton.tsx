@@ -49,10 +49,6 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
     }
   }
 
-  const handlePreviewEnd = () => {
-    props.onPreview(null)
-  }
-
   return (
     <button
       type="button"
@@ -61,7 +57,6 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       disabled={!isCompleted}
       onClick={handleOpen}
       onMouseEnter={handlePreview}
-      onMouseLeave={handlePreviewEnd}
       onKeyDown={handleOpenKeyDown}
       className="flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-default"
     >
