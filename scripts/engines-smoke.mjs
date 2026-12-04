@@ -11,10 +11,13 @@ import { createJiti } from 'jiti'
 import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
+import { slimModels } from './engines-smoke-select.mjs'
+
 const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
 const CANCEL = process.argv.includes('--cancel')
+const SLIM = process.argv.includes('--slim')
 const BUILT_INDEX = process.argv.indexOf('--built')
 const BUILT_READY_TIMEOUT_MS = 60_000
 
@@ -1820,7 +1823,8 @@ async function main() {
 
   logMemory('base')
   const baseRss = Math.round(process.memoryUsage().rss / MB)
-  const models = manifest.listBuiltinModels()
+  const allModels = manifest.listBuiltinModels()
+  const models = SLIM && isNil(only) ? slimModels(allModels) : allModels
   const rows = []
   let failed = 0
 
@@ -1897,7 +1901,7 @@ async function main() {
     }
   }
 
-  const isPortraitOnly = isNil(only) || only === 'blur_background'
+  const isPortraitOnly = !SLIM && (isNil(only) || only === 'blur_background')
 
   if (isPortraitOnly) {
     try {

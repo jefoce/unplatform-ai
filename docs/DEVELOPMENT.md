@@ -68,7 +68,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `pnpm size:baseline`   | Regenerate `scripts/size-baseline.json` from the current bundle                                        |
 | `pnpm smoke`           | Run the smoke test against the bundled app. `SMOKE_STAGED=1` runs the staged tree instead              |
 | `pnpm engines:smoke`   | Run every installed built-in ONNX model through its engine and a sanity check. Needs models, not in CI |
-| `pnpm perf:idle`       | Record ten seconds of idle style, layout and paint work per tab against the production build          |
+| `pnpm perf:idle`       | Record ten seconds of idle style, layout and paint work per tab against the production build           |
 | `pnpm tauri`           | Pass a command to the Tauri CLI                                                                        |
 
 ## 4. Mock modes
@@ -185,7 +185,7 @@ To record a model file:
 
 ffmpeg comes from `UNPLATFORM_FFMPEG`, then `FFMPEG_PATH`, then the app sidecar at `src-tauri/binaries/unplatform-ai-ffmpeg-<triple>`. It never falls back to the host ffmpeg, and the run stops with the build command when the chosen binary is not executable. Outputs go to `UNPLATFORM_ENGINES_OUT`, default `$TMPDIR/unplatform-engines-smoke/`. The summary prints the base main RSS, the peak main and child RSS, and the main and child RSS after every model unloads. The code fails when the main process stays more than 300 MB above its base after the unloads.
 
-Every built-in model is reported. One that is not installed shows `model_missing` instead of being skipped, and only a missing `--only=<id>` target counts as a failure. `UNPLATFORM_MODELS_DIR` points the run at another models root, so a reduced set (u2net and sam2-tiny only) still lists the rest as `model_missing`. The exit code is 1 when any check fails. It needs the models installed and is not part of CI.
+Every built-in model is reported. One that is not installed shows `model_missing` instead of being skipped, and only a missing `--only=<id>` target counts as a failure. `UNPLATFORM_MODELS_DIR` points the run at another models root, so a reduced set (u2net and sam2-tiny only) still lists the rest as `model_missing`. The exit code is 1 when any check fails. `--slim` runs the smallest model in each role plus the drain and memory checks, and CI runs that mode on ubuntu, where a row without an installed model is `model_missing`.
 
 ### Engine bench run
 
@@ -283,7 +283,7 @@ Rejected candidates:
 | `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only.                                                               |
 | `OPENROUTER_MOCK`           | `1` turns on the mock provider                                                                                                         |
 | `CUSTOM_ENDPOINT_MOCK`      | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network                                          |
-| `DEMO_FIXTURES`             | Path to the demo fixtures JSON. Sets demo mode and seeds records, folders and the ComfyUI row from it.                                  |
+| `DEMO_FIXTURES`             | Path to the demo fixtures JSON. Sets demo mode and seeds records, folders and the ComfyUI row from it.                                 |
 | `STORAGE_ROOT`              | Data folder, default `~/.unplatform-ai`                                                                                                |
 | `R2_ACCOUNT_ID`             | Cloudflare account ID. Dev and browser server only.                                                                                    |
 | `R2_ACCESS_KEY_ID`          | R2 token access key. Dev and browser server only.                                                                                      |
@@ -318,7 +318,7 @@ Rejected candidates:
 | `E2E_CHANGED_BASE`          | Base ref for `--changed`. Overrides the merge base of `HEAD` and `origin/releases`                                                     |
 | `E2E_MEMORY`                | `1` samples `vm_stat` during `pnpm e2e` and prints the peak over the baseline                                                          |
 | `E2E_SHARDS`                | File groups per e2e width, default `3`. Each shard runs its own server and page in parallel, `1` disables sharding                     |
-| `E2E_SHOT_PREFIX`           | File name prefix for the pass screenshots, default `pass5-after`                                                                        |
+| `E2E_SHOT_PREFIX`           | File name prefix for the pass screenshots, default `pass5-after`                                                                       |
 | `E2E_PLAN`                  | `1` prints the shard plan without running the cases (used with `--list`)                                                               |
 | `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
@@ -776,17 +776,17 @@ An unmatched generation or tool keeps the current mock output, so a missing fixt
 
 The UI exposes stable `data-demo-*` attributes. Values are ids, never positions.
 
-| Hook                      | Value                 | Where                              |
-| ------------------------- | --------------------- | ---------------------------------- |
-| `data-demo-model-trigger` | `video` or `image`    | both picker triggers               |
-| `data-demo-model`         | the model id          | every picker row                   |
-| `data-demo-workspace`     | `video` or `image`    | the tab switch buttons             |
-| `data-demo-image-count`   | the current count     | the stepper                        |
-| `data-demo-generate`      | `video` or `image`    | both Generate buttons              |
-| `data-demo-tool`          | the tool id           | mask editor and tools menu entries |
-| `data-demo-apply`         | `mask` or `clean-up`  | the editors' Apply buttons         |
-| `data-demo-record`        | the record id         | every history card                 |
-| `data-demo-jobs`          |                       | the jobs button                    |
+| Hook                      | Value                | Where                              |
+| ------------------------- | -------------------- | ---------------------------------- |
+| `data-demo-model-trigger` | `video` or `image`   | both picker triggers               |
+| `data-demo-model`         | the model id         | every picker row                   |
+| `data-demo-workspace`     | `video` or `image`   | the tab switch buttons             |
+| `data-demo-image-count`   | the current count    | the stepper                        |
+| `data-demo-generate`      | `video` or `image`   | both Generate buttons              |
+| `data-demo-tool`          | the tool id          | mask editor and tools menu entries |
+| `data-demo-apply`         | `mask` or `clean-up` | the editors' Apply buttons         |
+| `data-demo-record`        | the record id        | every history card                 |
+| `data-demo-jobs`          |                      | the jobs button                    |
 
 `tests/demo-hooks.test.tsx` checks that every hook resolves once per rendered instance.
 
@@ -800,36 +800,36 @@ The dev server's content security policy allows `script-src 'unsafe-eval'` becau
 
 Measured on a 10 s 1920x1080 clip at 5 fps (50 frames), main-process RSS in MB, after `gc()` at each sample. The clip lives in `$TMPDIR`. The runs share one process, so the smooth motion pre value includes the matting high-water. A fresh process starts near 125 MB.
 
-| Run                | Pre   | Peak  | +5 s  | +30 s |
-| ------------------ | ----- | ----- | ----- | ----- |
-| Matting            | 125   | 568   | 547   | 547   |
-| Smooth motion, 2x  | 547   | 669   | 669   | 669   |
+| Run               | Pre | Peak | +5 s | +30 s |
+| ----------------- | --- | ---- | ---- | ----- |
+| Matting           | 125 | 568  | 547  | 547   |
+| Smooth motion, 2x | 547 | 669  | 669  | 669   |
 
 Before the release fix the peaks and post-run values were:
 
-| Run                | Pre   | Peak  | +5 s  | +30 s |
-| ------------------ | ----- | ----- | ----- | ----- |
-| Matting            | 122   | 582   | 560   | 560   |
-| Smooth motion, 2x  | 560   | 771   | 771   | 771   |
+| Run               | Pre | Peak | +5 s | +30 s |
+| ----------------- | --- | ---- | ---- | ----- |
+| Matting           | 122 | 582  | 560  | 560   |
+| Smooth motion, 2x | 560 | 771  | 771  | 771   |
 
 ### Repeated runs
 
 One process, the same 5 fps clip, real engines. Matting runs five times, then smooth motion runs five times. Main RSS in MB after `gc()`.
 
-| Run                 | Peak  | After |
-| ------------------- | ----- | ----- |
-| Before any run      |       | 126   |
-| Matting 1           | 574   | 569   |
-| Matting 2           | 722   | 716   |
-| Matting 3           | 783   | 766   |
-| Matting 4           | 809   | 798   |
-| Matting 5           | 895   | 877   |
-| Smooth motion 1     | 902   | 902   |
-| Smooth motion 2     | 977   | 977   |
-| Smooth motion 3     | 1025  | 1025  |
-| Smooth motion 4     | 1060  | 1060  |
-| Smooth motion 5     | 1078  | 1078  |
-| 30 s after the last |       | 1078  |
+| Run                 | Peak | After |
+| ------------------- | ---- | ----- |
+| Before any run      |      | 126   |
+| Matting 1           | 574  | 569   |
+| Matting 2           | 722  | 716   |
+| Matting 3           | 783  | 766   |
+| Matting 4           | 809  | 798   |
+| Matting 5           | 895  | 877   |
+| Smooth motion 1     | 902  | 902   |
+| Smooth motion 2     | 977  | 977   |
+| Smooth motion 3     | 1025 | 1025  |
+| Smooth motion 4     | 1060 | 1060  |
+| Smooth motion 5     | 1078 | 1078  |
+| 30 s after the last |      | 1078  |
 
 The first matting runs add 147, 50, 32 and 80 MB. Smooth motion adds 75, 48, 36 and 18 MB after the first. A longer check of ten matting runs fell from 145 MB per run to 23 MB per run, and ten mock matting runs settled near 781 MB. The rate levels off below 50 MB per run after the warmup, and the 30 s sample is flat at the last value. Live `arrayBuffers` stay at 0.3 MB, so the growth is the native decode pages, not a reachable frame buffer.
 
