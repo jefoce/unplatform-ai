@@ -278,17 +278,6 @@ async function findLinkedUpload(server, kind, recordId, versionId) {
 }
 
 /**
- * Counts the uploads linked from one record at one version.
- */
-async function countLinkedUploads(server, kind, recordId, versionId) {
-  const items = await server.api(`/api/uploads?kind=${kind}`)
-
-  return items.filter((item) => {
-    return item.sourceRecordId === recordId && item.refVersionId === versionId
-  }).length
-}
-
-/**
  * Asserts the linked upload carries the selected V3 file.
  */
 function assertV3Upload(upload, stack) {
