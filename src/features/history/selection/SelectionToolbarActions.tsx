@@ -25,6 +25,13 @@ function removeBackgroundTitle(canRemoveBackground: boolean, count: number): str
   return `Select up to ${HISTORY_BATCH_MAX} images`
 }
 
+interface SelectionToolbarActionHandlers {
+  onReference: () => void
+  onUpscale: () => void
+  onRemoveBackground: () => void
+  onDownload: () => void
+}
+
 interface SelectionToolbarActionsProps {
   count: number
   noun: string
@@ -35,10 +42,7 @@ interface SelectionToolbarActionsProps {
   isUpscaling: boolean
   canRemoveBackground: boolean
   isRemovingBackground: boolean
-  onReference: () => void
-  onUpscale: () => void
-  onRemoveBackground: () => void
-  onDownload: () => void
+  actions: SelectionToolbarActionHandlers
 }
 
 /**
@@ -67,7 +71,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             aria-label="Reference"
             className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
             disabled={!canReference || isBusy}
-            onClick={props.onReference}
+            onClick={props.actions.onReference}
           >
             <ImagePlus size={15} aria-hidden />
             Reference
@@ -81,7 +85,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             type="button"
             className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
             disabled={!canUpscale}
-            onClick={props.onUpscale}
+            onClick={props.actions.onUpscale}
           >
             <Sparkles size={15} aria-hidden />
             Upscale
@@ -95,7 +99,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             type="button"
             className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
             disabled={!canRemoveBackground}
-            onClick={props.onRemoveBackground}
+            onClick={props.actions.onRemoveBackground}
           >
             <Scissors size={15} aria-hidden />
             Remove BG
@@ -109,7 +113,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
             type="button"
             className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
             disabled={!canDownload || isBusy}
-            onClick={props.onDownload}
+            onClick={props.actions.onDownload}
           >
             <Download size={15} aria-hidden />
             Download {completedCount}

@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { performance } from 'node:perf_hooks'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { createJiti } from 'jiti'
@@ -19,6 +20,8 @@ const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
 const CANCEL = process.argv.includes('--cancel')
 const SLIM = process.argv.includes('--slim')
+const WARM_CACHE = process.argv.includes('--warm-cache')
+const SELF = fileURLToPath(import.meta.url)
 const BUILT_INDEX = process.argv.indexOf('--built')
 const BUILT_READY_TIMEOUT_MS = 60_000
 
@@ -254,6 +257,13 @@ const jiti = createJiti(import.meta.url, {
     'server-only': path.join(ROOT, 'tests/stubs/empty.ts'),
   },
 })
+
+// A cold jiti cache transpiles every app module in this process and pins those
+// pages in V8, which pushes the base RSS over the limit. Warm the cache in a
+// throwaway process so the measured run only reads it.
+if (!WARM_CACHE) {
+  await runFile(process.execPath, [SELF, '--warm-cache'])
+}
 
 async function load(relative) {
   return jiti.import(path.join(ROOT, relative))
@@ -1991,6 +2001,10 @@ async function main() {
   )
 
   return failed
+}
+
+if (WARM_CACHE) {
+  process.exit(0)
 }
 
 const failures = await main()

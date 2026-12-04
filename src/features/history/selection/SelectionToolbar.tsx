@@ -42,6 +42,13 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
   const { isActive, count, kind, stack, byId, isBusy } = props
   const noun = NOUN[kind]
 
+  const actions = {
+    onReference: props.onReference,
+    onUpscale: props.onUpscale,
+    onRemoveBackground: props.onRemoveBackground,
+    onDownload: props.onDownload,
+  }
+
   return (
     <div
       role="toolbar"
@@ -74,10 +81,7 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
         isUpscaling={props.isUpscaling}
         canRemoveBackground={props.canRemoveBackground}
         isRemovingBackground={props.isRemovingBackground}
-        onReference={props.onReference}
-        onUpscale={props.onUpscale}
-        onRemoveBackground={props.onRemoveBackground}
-        onDownload={props.onDownload}
+        actions={actions}
       />
 
       <button
