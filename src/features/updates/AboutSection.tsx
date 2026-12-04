@@ -4,9 +4,7 @@ import { appVersion } from '@/core/app-version'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
-import { WEBSITE_URL } from './links'
-
-const SOURCE_URL = 'https://github.com/jefoce/unplatform-ai'
+import { SOURCE_URL, WEBSITE_URL } from './links'
 
 const LINK_CLASSES =
   'text-xxs text-fg-2 hover:text-fg hover:underline focus-visible:text-fg focus-visible:underline'

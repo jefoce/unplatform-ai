@@ -145,6 +145,7 @@ export const BUILTIN_MODELS = [
     role: 'upscale',
     tier: 'anime',
     providers: { win32: { provider: 'dml' } },
+    // RekluzLabs/realesrgan_anime6b.onnx at d5377ec
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/realesr-anime6b-d5377ec.tar.zst',
     archiveBytes: 16_624_110,
@@ -159,6 +160,7 @@ export const BUILTIN_MODELS = [
     tier: 'fast',
     // CoreML is faster on this small model without the MLProgram build.
     providers: { darwin: { provider: 'coreml' }, win32: { provider: 'dml' } },
+    // CoderViking/realesr-general-x4v3-onnx at c6a9717
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/realesr-x4v3-c6a9717.tar.zst',
     archiveBytes: 4_535_029,
@@ -247,13 +249,13 @@ export const BUILTIN_MODELS = [
     id: 'yunet',
     role: 'face_detect',
     providers: { darwin: { provider: 'cpu' } },
-    // pollen-robotics/face_detection_yunet_2023mar at cae5105
+    // OpenCV Zoo face_detection_yunet, re-hosted by pollen-robotics at cae5105
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/yunet-cae5105.tar.zst',
     archiveBytes: 205_654,
     extractedBytes: 242_869,
     archiveSha256: '6db0ddd025b6116ad1cc0566eb383e0ee3bb66a1d26ce431c24fa95b4b6ec7a6',
-    license: 'mit',
+    license: 'MIT',
     minFreeMemoryMb: 512,
   },
 ] satisfies readonly BuiltinModel[]

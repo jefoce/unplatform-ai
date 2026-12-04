@@ -15,8 +15,8 @@
   --color-track: #ffffff3d; /* media slider track behind the played portion */
   --color-model-badge: #ffffff0d; /* capability badge fill, above any row state */
   --color-fg: #ffffff;
-  --color-fg-2: #92969c; /* font-secondary */
-  --color-fg-3: #7a7e84; /* tertiary/inactive */
+  --color-fg-2: #e4e6e9; /* font-secondary, at least 4.5:1 on Full glass over white */
+  --color-fg-3: #d6d9dd; /* tertiary/inactive, at least 4.5:1 on Full glass over white */
   --color-accent: #a8ff3e; /* brand */
   --color-accent-hi: #c6ff7a; /* generate button radial highlight */
   --accent-ring-stops:

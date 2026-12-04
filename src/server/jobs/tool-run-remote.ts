@@ -2,31 +2,28 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { CUSTOM_IMAGE_MAX_WAIT_MS, FETCH_TIMEOUTS } from '@/core/constants'
+import { FETCH_TIMEOUTS } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
-import { UpaiCreatedJobSchema, type UpaiJob, UpaiJobSchema } from '@/core/protocol/upai'
+import { UpaiCreatedJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
-import { TERMINAL_STATUSES } from '@/core/types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
-import { cancelRemoteJobQuietly, pollRemoteJob } from '../providers/custom/job-client'
+import { cancelRemoteJobQuietly } from '../providers/custom/job-client'
 import { loadTool, updateTool } from '../repos/tools'
-import { recordHealthFromError, recordHealthOk } from '../services/endpoint-health'
 import { instanceLimiter } from '../services/instance-limiter'
 import { maskWireFor, mockMaskRunOutputs, saveMaskRunResult } from '../tools/mask/run'
 import { sourceReferenceFor } from '../tools/source-ref'
-import { toolBody, type ToolJobPaths, toolJobPaths } from './tool-job-payload'
+import { toolBody, toolJobPaths } from './tool-job-payload'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
 import { outputsOf } from './tool-run-outputs'
-
-const TOOL_POLL_INTERVAL_MS = 2_000
+import { waitForToolJob } from './tool-run-poll'
 
 function isMockMaskRun(record: ToolRecord): boolean {
   return isCustomEndpointMockMode() && record.role === 'inpaint'
@@ -45,13 +42,6 @@ async function toolEndpoint(record: ToolRecord): Promise<CustomEndpoint | null> 
 interface ToolJobParams {
   record: ToolRecord
   endpoint: CustomEndpoint
-  signal: AbortSignal
-}
-
-interface PollParams {
-  endpoint: CustomEndpoint
-  jobId: string
-  paths: ToolJobPaths
   signal: AbortSignal
 }
 
@@ -109,59 +99,6 @@ async function submitJob(params: ToolJobParams): Promise<string> {
   return parsed.data.id
 }
 
-async function readJob(params: PollParams): Promise<UpaiJob> {
-  const { endpoint, jobId, paths, signal } = params
-
-  const payload = await requestJson({
-    endpoint,
-    path: paths.read(jobId),
-    init: { headers: requestHeaders(false), signal },
-    timeoutMs: FETCH_TIMEOUTS.poll,
-  })
-
-  const parsed = UpaiJobSchema.safeParse(payload)
-
-  if (!parsed.success) {
-    throw protocolError('Invalid tool job response')
-  }
-
-  return parsed.data
-}
-
-async function waitForJob(params: PollParams): Promise<UpaiJob> {
-  const { endpoint, signal } = params
-
-  return pollRemoteJob({
-    read: () => {
-      return readJob(params)
-    },
-    isDone: (job) => {
-      return isOneOf(TERMINAL_STATUSES, job.status)
-    },
-    deadline: Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS,
-    intervalMs: TOOL_POLL_INTERVAL_MS,
-    signal,
-    onOk: () => {
-      recordHealthOk(endpoint.id)
-    },
-    onError: (error) => {
-      recordHealthFromError({
-        endpointId: endpoint.id,
-        error,
-        source: 'job',
-        isJobRunning: true,
-      })
-    },
-    onTimeout: (lastRetryable) => {
-      if (!isNil(lastRetryable)) {
-        throw lastRetryable
-      }
-
-      throw protocolError('Tool job did not finish in time')
-    },
-  })
-}
-
 interface SetStatusParams {
   id: string
   status: ToolStatus
@@ -193,7 +130,13 @@ async function runJob(params: ToolJobParams): Promise<void> {
     return
   }
 
-  const job = await waitForJob({ endpoint, jobId, paths: toolJobPaths(record.role), signal })
+  const job = await waitForToolJob({
+    endpoint,
+    jobId,
+    paths: toolJobPaths(record.role),
+    role: record.role,
+    signal,
+  })
 
   if (job.status === 'cancelled') {
     await setStatus({ id: record.id, status: 'cancelled' })

@@ -6,6 +6,7 @@ const INTRO_TEXT = 'See what you can build with Unplatform'
 const APP_READY =
   "window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')"
 const INTRO_TOAST = `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => node.innerText.includes(${JSON.stringify(INTRO_TEXT)}))`
+const TOAST_ACTION = '[data-sonner-toast] [data-button][data-action]'
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -19,6 +20,56 @@ async function storedIntro(driver) {
 
 async function hasIntroToast(driver) {
   return driver.evaluate(INTRO_TOAST)
+}
+
+function actionBackground() {
+  return `(() => {
+    const action = document.querySelector(${JSON.stringify(TOAST_ACTION)})
+    return action === null ? null : getComputedStyle(action).backgroundColor
+  })()`
+}
+
+function actionFocused() {
+  return `(() => {
+    const action = document.querySelector(${JSON.stringify(TOAST_ACTION)})
+    return document.activeElement === action
+  })()`
+}
+
+async function introFocus(context) {
+  const { driver, server } = context
+
+  await openApp(context)
+  await driver.navigate(`${server.baseUrl}/?website-intro=1`)
+  await driver.waitFor(APP_READY, WAIT_MS, 'the app after the requested boot')
+  await driver.waitFor(INTRO_TOAST, WAIT_MS, 'the first-open toast')
+
+  const before = await driver.evaluate(actionBackground())
+
+  if (before === null) {
+    throw new Error('The first-open toast has no action button')
+  }
+
+  if (before !== 'rgba(0, 0, 0, 0)') {
+    throw new Error(`The toast action is painted before focus: ${String(before)}`)
+  }
+
+  let focused = false
+
+  for (let index = 0; index < 80 && !focused; index += 1) {
+    await driver.pressKey('Tab')
+    focused = await driver.evaluate(actionFocused())
+  }
+
+  if (!focused) {
+    throw new Error('Tab never reached the toast action')
+  }
+
+  const after = await driver.evaluate(actionBackground())
+
+  if (after === null || after === 'rgba(0, 0, 0, 0)') {
+    throw new Error('The toast action shows no focus background')
+  }
 }
 
 async function introOnce(context) {
@@ -59,12 +110,19 @@ export const globs = [
   'src/features/studio/Studio.tsx',
   'src/lib/storage-keys.ts',
   'src/app/api/health/**',
+  'src/app/layout.tsx',
 ]
 
 export const websiteIntroCases = [
   {
     name: 'models/website-intro-once',
     run: introOnce,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'website-intro/action-focus',
+    run: introFocus,
     needsSeed: false,
     fresh: true,
   },

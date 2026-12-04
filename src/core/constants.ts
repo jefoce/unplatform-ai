@@ -529,8 +529,15 @@ export const CUSTOM_CATALOG_MIN_REFRESH_MS = 15_000
 /** Provider model lists are paginated. More pages than this means the list is incomplete. */
 export const MODEL_LIST_MAX_PAGES = 20
 
-/** Longest wait for one custom image job, then the call fails. */
+/**
+ * Longest wait for one custom image job, then the call fails.
+ */
 export const CUSTOM_IMAGE_MAX_WAIT_MS = 15 * 60_000
+
+/**
+ * Longest wait for one custom video job or video tool run, then the call fails.
+ */
+export const CUSTOM_VIDEO_MAX_WAIT_MS = 60 * 60_000
 
 /** Combined reference seconds custom presets advertise. */
 export const CUSTOM_REF_TOTAL_SEC = 30
