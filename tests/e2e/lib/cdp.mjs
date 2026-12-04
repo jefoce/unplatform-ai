@@ -7,6 +7,7 @@ import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
 import { resolveChrome } from './find-chrome.mjs'
+import { stalePageTargetIds } from './stale-targets.mjs'
 
 const POLL_MS = 100
 const IDLE_QUIET_MS = 500
@@ -632,6 +633,57 @@ async function closeIsolatedPage(page) {
     .send('Target.disposeBrowserContext', { browserContextId: page.browserContextId })
     .catch(() => undefined)
   page.browser.close()
+}
+
+/**
+ * Closes page targets and contexts left by earlier attached runs.
+ * The first default-context page stays as the current/app target.
+ */
+export async function clearStaleAttachedPages(port) {
+  const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+  checkChromeMajor(version.Browser)
+  const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+
+  try {
+    const { targetInfos } = await browser.send('Target.getTargets')
+    const { browserContextIds, defaultBrowserContextId } = await browser.send(
+      'Target.getBrowserContexts',
+    )
+    const isDefaultContext = (target) => {
+      return (
+        target.browserContextId === undefined || target.browserContextId === defaultBrowserContextId
+      )
+    }
+    const defaultPage = targetInfos.find((target) => {
+      return target.type === 'page' && isDefaultContext(target)
+    })
+    const current = defaultPage ?? targetInfos.find((target) => target.type === 'page')
+    const stale = stalePageTargetIds(targetInfos, current?.targetId ?? null)
+
+    for (const browserContextId of browserContextIds) {
+      if (browserContextId === current?.browserContextId) {
+        continue
+      }
+
+      await browser
+        .send('Target.disposeBrowserContext', { browserContextId })
+        .catch(() => undefined)
+    }
+
+    for (const targetId of stale) {
+      const target = targetInfos.find((entry) => entry.targetId === targetId)
+
+      if (target === undefined || !isDefaultContext(target)) {
+        continue
+      }
+
+      await browser.send('Target.closeTarget', { targetId }).catch(() => undefined)
+    }
+
+    return stale.length
+  } finally {
+    browser.close()
+  }
 }
 
 /**
