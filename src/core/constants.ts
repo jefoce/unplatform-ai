@@ -30,7 +30,7 @@ function isFastTiming(env: Dict<string | undefined>): boolean {
 }
 
 /**
- * Picks the normal or the e2e fast value for one timing constant.
+ * Picks the normal or the e2e fast value for one timing or bound constant.
  * E2E_FAST=0 forces normal before the mock gate or the build flag.
  * E2E_<NAME>_MS overrides both behind the same gate.
  */
@@ -58,11 +58,14 @@ export function fastTiming(params: FastTimingParams): number {
 
 /**
  * Active video generations. Image uses IMAGE_MAX_ACTIVE.
+ * E2E runs more at once so one shard cannot saturate the cap.
  */
-export const MAX_ACTIVE_JOBS = 4
+export const MAX_ACTIVE_JOBS = fastTiming({ name: 'MAX_ACTIVE_JOBS', normal: 4, fast: 128 })
 
-/** Active image generations, counted apart from video. */
-export const IMAGE_MAX_ACTIVE = 4
+/**
+ * Active image generations, counted apart from video.
+ */
+export const IMAGE_MAX_ACTIVE = fastTiming({ name: 'IMAGE_MAX_ACTIVE', normal: 4, fast: 128 })
 
 /**
  * Records one submit queue runs at once.
