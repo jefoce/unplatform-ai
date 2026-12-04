@@ -233,6 +233,11 @@ async function maskGuideCase(context) {
   await driver.clickLabel('Mask')
   await waitMediaPicker(driver)
   await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    WAIT_MS,
+    'a generation tile for the mask primary',
+  )
   await clickFirstUse(driver)
   await driver.waitFor(`window.__e2e.exists('[data-mask-reference-card]')`, 15_000, 'the mask card')
 
