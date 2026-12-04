@@ -385,7 +385,7 @@ async function imageBarCase(context) {
   try {
     await openApp(context)
     await gotoTab(driver, 'Image')
-    await setView(driver, 'List')
+    await setView(driver, 'Grid')
     await openToolPicker(driver, '[data-image-prompt-bar]')
     await assertToolsGroupFirst(driver)
     await pickTool(driver, 'upscale')
