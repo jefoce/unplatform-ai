@@ -99,6 +99,11 @@ async function captureViewport(driver) {
   const data = await withScreenLock(async () => {
     // A shared browser has one front page, so hold the foreground for the capture.
     await driver.send('Page.bringToFront')
+    await driver.evaluate(`new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve)
+      })
+    })`)
 
     const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
 
