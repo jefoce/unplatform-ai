@@ -15,7 +15,8 @@ const TOAST_RIGHT = 'var(--toast-right, 16px)'
  */
 const TOAST_TOP_PX = IMAGE_ISLAND_TOP_PX + IMAGE_ISLAND_HEIGHT_PX + TOAST_GAP_PX
 
-const TOAST_ACTION_CLASSES = 'shrink-0 whitespace-nowrap'
+const TOAST_ACTION_CLASSES =
+  'shrink-0 whitespace-nowrap rounded-control px-2 py-1 focus-visible:bg-hover-strong'
 
 const OS_SCRIPT = `const ua = navigator.userAgent
 if (/Windows/.test(ua)) {
