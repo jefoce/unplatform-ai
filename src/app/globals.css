@@ -341,7 +341,8 @@
   --color-solid-pill: #141719;
   --glass-tint: var(--color-solid-overlay);
   --glass-filter: none;
-  --glass-control-tint: var(--color-surface-2);
+  /* A control is one step below surface-2, so a chip on it keeps the macOS gap. */
+  --glass-control-tint: var(--color-surface);
   --glass-sheen: none;
   --glass-edge: 0 0 #0000;
   --glass-control-edge: 0 0 #0000;

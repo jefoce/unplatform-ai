@@ -368,9 +368,41 @@ export class PageDriver {
     })
   }
 
+  /**
+   * Marks the current document, then waits for a new one to finish loading.
+   * Page.navigate and Page.reload return before the swap, so a plain
+   * readyState check can pass on the old document.
+   */
+  async waitForFreshDocument(message) {
+    const deadline = Date.now() + 30_000
+
+    while (Date.now() < deadline) {
+      let isReady = false
+
+      try {
+        isReady = await this.evaluate(
+          `window.__e2eNavMarker === undefined && document.readyState === 'complete'`,
+        )
+      } catch {
+        // The execution context disappears while the new document commits.
+      }
+
+      if (isReady) {
+        return
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, POLL_MS)
+      })
+    }
+
+    throw new Error(`Timed out waiting for ${message}`)
+  }
+
   async navigate(url) {
+    await this.evaluate(`window.__e2eNavMarker = true`)
     await this.send('Page.navigate', { url })
-    await this.waitFor(`document.readyState === 'complete'`, 30_000, `load ${url}`)
+    await this.waitForFreshDocument(`load ${url}`)
   }
 
   async evaluate(source, timeoutMs = 30_000) {
@@ -545,8 +577,9 @@ export class PageDriver {
   }
 
   async reload() {
+    await this.evaluate(`window.__e2eNavMarker = true`)
     await this.send('Page.reload', { ignoreCache: true })
-    await this.waitFor(`document.readyState === 'complete'`, 30_000, 'reload')
+    await this.waitForFreshDocument('reload')
   }
 
   /** Saves a viewport screenshot under the e2e temp directory. */
@@ -693,16 +726,31 @@ export async function stopBrowser(browser) {
   }
 }
 
-/** Free loopback port for the app or the browser. */
+/** Ports this process already handed to a shard. */
+const reservedPorts = new Set()
+
+/** Free loopback port for the app or the browser, unique inside this run. */
 export async function freePort() {
   const net = await import('node:net')
-  const server = net.createServer()
-  await new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
-  })
-  const port = server.address().port
-  await new Promise((resolve) => server.close(resolve))
 
-  return port
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const server = net.createServer()
+
+    await new Promise((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(0, '127.0.0.1', resolve)
+    })
+
+    const port = server.address().port
+
+    await new Promise((resolve) => server.close(resolve))
+
+    if (!reservedPorts.has(port)) {
+      reservedPorts.add(port)
+
+      return port
+    }
+  }
+
+  throw new Error('No unused loopback port for the e2e shard')
 }

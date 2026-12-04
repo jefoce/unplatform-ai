@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { retryLogLine } from './e2e/lib/retry-log.mjs'
+import { retryLogLine, retrySummaryLine } from './e2e/lib/retry-log.mjs'
 
 describe('retryLogLine', () => {
   it('names the exact error next to the case', () => {
@@ -22,5 +22,17 @@ describe('retryLogLine', () => {
     const line = retryLogLine('feed/row', 'boom')
 
     expect(line).toContain('boom')
+  })
+})
+
+describe('retrySummaryLine', () => {
+  it('names every retried case for one shard', () => {
+    const line = retrySummaryLine('1440 s2', ['feed/row', 'viewer/zoomed-pan'])
+
+    expect(line).toBe('# retries 1440 s2 2 (feed/row, viewer/zoomed-pan)')
+  })
+
+  it('prints a zero total for a shard without retries', () => {
+    expect(retrySummaryLine('2560 s1', [])).toBe('# retries 2560 s1 0')
   })
 })

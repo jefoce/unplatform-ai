@@ -51,8 +51,8 @@ function matrixWidths(job: string): number[] {
   })
 }
 
-function jobBlock(name: string): string {
-  const lines = fs.readFileSync(WORKFLOW, 'utf8').split('\n')
+function jobBlock(name: string, file = WORKFLOW): string {
+  const lines = fs.readFileSync(file, 'utf8').split('\n')
 
   const start = lines.findIndex((line) => {
     return line === `  ${name}:`
@@ -94,7 +94,7 @@ function stepBlock(job: string, name: string): string {
 describe('linux e2e shards', () => {
   const job = jobBlock('e2e')
   const run = stepBlock(job, 'End-to-end flows')
-  const upload = stepBlock(job, 'Upload failure artifacts')
+  const upload = stepBlock(job, 'Upload e2e artifacts')
   const docs = fs.readFileSync('docs/DEVELOPMENT.md', 'utf8')
 
   it('names the job after the width', () => {
@@ -127,8 +127,8 @@ describe('linux e2e shards', () => {
     expect(run).toContain('E2E_TMPDIR: ${{ runner.temp }}/e2e-${{ matrix.width }}')
   })
 
-  it('uploads the temp dir and log on failure', () => {
-    expect(upload).toContain('if: failure()')
+  it('uploads the temp dir and log on every run', () => {
+    expect(upload).toContain('if: always()')
     expect(upload).toContain('name: e2e-${{ matrix.width }}')
     expect(upload).toContain('${{ runner.temp }}/e2e-${{ matrix.width }}.log')
   })
@@ -154,6 +154,18 @@ describe('e2e-windows image case', () => {
 
   it('runs the e2e script directly', () => {
     expect(step).toContain('run: node tests/e2e/run.mjs --case=image-first')
+  })
+})
+
+describe('windows staged runtime', () => {
+  const step = stepBlock(
+    jobBlock('build', '.github/workflows/release.yml'),
+    'Staged server has one onnxruntime.dll',
+  )
+
+  it('checks the staged archive after desktop:prepare on Windows', () => {
+    expect(step).toContain("if: runner.os == 'Windows'")
+    expect(step).toContain('node scripts/check-staged-onnxruntime.mjs')
   })
 })
 

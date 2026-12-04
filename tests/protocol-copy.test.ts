@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import { isEmpty } from 'lodash-es'
@@ -36,13 +37,15 @@ function filesUnder(dir: string): string[] {
     })
 }
 
-function git(args: string[]): string {
-  return execFileSync('git', ['-C', PACK_ROOT, ...args], { encoding: 'utf8' })
+function gitAt(root: string, args: string[]): string {
+  return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' })
 }
 
-/** Files under `protocol/` at the pinned commit, relative to `protocol/`. */
-function pinnedFiles(): string[] {
-  return git(['ls-tree', '-r', '--name-only', COMMIT, 'protocol/'])
+/**
+ * Files under `protocol/` at the pinned commit, relative to `protocol/`.
+ */
+function pinnedFiles(root: string, commit: string): string[] {
+  return gitAt(root, ['ls-tree', '-r', '--name-only', commit, 'protocol/'])
     .split('\n')
     .filter((line) => {
       return line.length > 0
@@ -52,25 +55,38 @@ function pinnedFiles(): string[] {
     })
 }
 
-/** Bytes of a pinned file, read from git rather than the working tree. */
+/**
+ * Bytes of a pinned file, read from git rather than the working tree.
+ */
 function pinnedBytes(rel: string): Buffer {
   return execFileSync('git', ['-C', PACK_ROOT, 'show', `${COMMIT}:protocol/${rel}`], {
     maxBuffer: 10 * 1024 * 1024,
   })
 }
 
-function readPack(): PackSnapshot {
-  if (!fs.existsSync(PACK_ROOT)) {
-    return { files: [], error: `pack not found at ${PACK_ROOT}` }
+/**
+ * Reads the pack snapshot at a commit.
+ * A commit missing from every branch of the remote explains how to fix it.
+ */
+function readPackAt(root: string, commit: string): PackSnapshot {
+  if (!fs.existsSync(root)) {
+    return { files: [], error: `pack not found at ${root}` }
   }
 
   try {
-    return { files: pinnedFiles(), error: '' }
+    return { files: pinnedFiles(root, commit), error: '' }
   } catch (error) {
     const detail = error instanceof Error ? error.message.split('\n')[0] : String(error)
 
-    return { files: [], error: `git cannot read ${COMMIT}: ${detail}` }
+    return {
+      files: [],
+      error: `commit ${commit} is not on any branch of the pack remote. Push the pack branch that has it. ${detail}`,
+    }
   }
+}
+
+function readPack(): PackSnapshot {
+  return readPackAt(PACK_ROOT, COMMIT)
 }
 
 const PACK = readPack()
@@ -82,6 +98,27 @@ const SUITE = IS_MISSING ? `vendored upai/1 tree (skipped: ${PACK.error})` : 've
 describe.skipIf(!IS_CI || !HAS_PACK_ENV || !IS_MISSING)('vendored upai/1 tree in CI', () => {
   it('has the pinned pack repo checked out', () => {
     expect(PACK.error).toBe('')
+  })
+})
+
+describe('pack snapshot', () => {
+  it('explains a commit missing from the pack remote', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'protocol-pack-'))
+
+    try {
+      execFileSync('git', ['init', '-q', root])
+
+      const commit = 'f08f344000000000000000000000000000000000'
+      const snapshot = readPackAt(root, commit)
+
+      expect(snapshot.files).toEqual([])
+
+      expect(snapshot.error).toContain(
+        `commit ${commit} is not on any branch of the pack remote. Push the pack branch that has it.`,
+      )
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 

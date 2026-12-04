@@ -102,6 +102,42 @@ function build(sources: Partial<JobSources>): JobEntry[] {
   })
 }
 
+describe('buildJobEntries with a queued run', () => {
+  it('keeps three rows when a queued run joins two waiting runs', () => {
+    const entries = build({
+      toolRuns: [
+        toolSource({
+          id: 'run-a',
+          recordId: 'record-a',
+          itemId: 'item-a',
+          status: 'waiting',
+          isWaiting: true,
+        }),
+        toolSource({
+          id: 'run-b',
+          recordId: 'record-b',
+          itemId: 'item-b',
+          status: 'waiting',
+          isWaiting: true,
+        }),
+        toolSource({ id: 'run-c', recordId: 'record-c', itemId: 'item-c', status: 'queued' }),
+      ],
+    })
+
+    expect(
+      entries.map((entry) => {
+        return entry.id
+      }),
+    ).toEqual(['tool:run-a', 'tool:run-b', 'tool:run-c'])
+
+    expect(
+      entries.every((entry) => {
+        return entry.group === 'waiting'
+      }),
+    ).toBe(true)
+  })
+})
+
 describe('buildJobEntries', () => {
   it('counts video, image, tool and download jobs', () => {
     const entries = build({
