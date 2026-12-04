@@ -7,9 +7,11 @@ import {
   type ToolRecordSource,
   ToolRecordSourceSchema,
 } from '@/core/schemas/tool-record'
-import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { getEditStack } from '@/lib/api/edits'
+
+import { activeToolRunsFor } from './tool-run-status'
 
 interface ToolRunFinishParams {
   records: ToolRecord[]
@@ -52,6 +54,22 @@ function isPreviewOpen(source: ToolRecordSource): boolean {
   }
 
   return selectedId === source.outputId
+}
+
+/**
+ * True while the viewed version is a newer active run of the same record.
+ * A late completion must not pull the selection off a run the user just started.
+ */
+function isNewerRunSelected(recordId: string): boolean {
+  const viewedId = viewedVersionIdOf(recordId, useHistoryVersionStore.getState().viewed)
+
+  if (isNil(viewedId)) {
+    return false
+  }
+
+  return activeToolRunsFor(recordId).some((run) => {
+    return run.id === viewedId
+  })
 }
 
 async function versionOfTool(params: VersionOfToolParams): Promise<string | null> {
@@ -118,7 +136,7 @@ export async function finishToolRun(params: ToolRunFinishParams): Promise<ToolRu
 
   const versionId = await versionOfTool({ recordId: source.recordId, toolId: completed.id })
 
-  if (isNil(versionId) || !isPreviewOpen(source)) {
+  if (isNil(versionId) || !isPreviewOpen(source) || isNewerRunSelected(source.recordId)) {
     return { versionId, isSelected: false }
   }
 

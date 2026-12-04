@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { runEntries, runMeta } from '@/features/tools/tool-run'
 import { finishToolRun } from '@/features/tools/tool-run-finish'
 import { getEditStack } from '@/lib/api/edits'
 
@@ -27,9 +28,15 @@ function completedRecord(): ToolRecord {
   }
 }
 
+function runningRecord(): ToolRecord {
+  return { ...completedRecord(), id: 'run-two', status: 'running' }
+}
+
 beforeEach(() => {
   useHistoryVersionStore.getState().clear()
   useHistoryViewerStore.setState({ selectedId: null })
+  runEntries.clear()
+  runMeta.clear()
 
   vi.mocked(getEditStack).mockResolvedValue({
     recordId: 'record-one',
@@ -79,5 +86,40 @@ describe('finish a tool run', () => {
     expect(outcome).toEqual({ versionId: 'version-new', isSelected: false })
     expect(useHistoryVersionStore.getState().viewed).toBeNull()
     expect((await getEditStack('record-one')).coverId).toBe('cover-before')
+  })
+
+  it('keeps a newer run selected after a late completion', async () => {
+    const refreshStack = vi.fn().mockResolvedValue(null)
+
+    useHistoryViewerStore.setState({ selectedId: 'output-one' })
+
+    useHistoryVersionStore.setState({
+      viewed: { recordId: 'record-one', versionId: 'run-two' },
+    })
+
+    runMeta.set('run-two', {
+      recordId: 'record-one',
+      itemId: 'output-one',
+      kind: 'upscale',
+      label: 'Upscale',
+      body: {
+        role: 'upscale',
+        engine: 'builtin',
+        source: { recordKind: 'image', recordId: 'record-one', outputId: 'output-one' },
+        fromVersionId: null,
+        inputs: { scale: 2 },
+      },
+    })
+
+    runEntries.set('run-two', { record: runningRecord(), error: null, isDone: false })
+
+    const outcome = await finishToolRun({ records: [completedRecord()], refreshStack })
+
+    expect(outcome).toEqual({ versionId: 'version-new', isSelected: false })
+
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-one',
+      versionId: 'run-two',
+    })
   })
 })
