@@ -500,6 +500,10 @@ jobs:
         run: pnpm desktop:prepare
         env:
           TAURI_ENV_TARGET_TRIPLE: ${{ matrix.target }}
+      - name: Staged server has one onnxruntime.dll
+        if: runner.os == 'Windows'
+        shell: bash
+        run: node scripts/check-staged-onnxruntime.mjs
       - name: Check macOS sidecar linkage
         if: runner.os == 'macOS'
         shell: bash

@@ -51,8 +51,8 @@ function matrixWidths(job: string): number[] {
   })
 }
 
-function jobBlock(name: string): string {
-  const lines = fs.readFileSync(WORKFLOW, 'utf8').split('\n')
+function jobBlock(name: string, file = WORKFLOW): string {
+  const lines = fs.readFileSync(file, 'utf8').split('\n')
 
   const start = lines.findIndex((line) => {
     return line === `  ${name}:`
@@ -158,10 +158,13 @@ describe('e2e-windows image case', () => {
 })
 
 describe('windows staged runtime', () => {
-  const step = stepBlock(jobBlock('windows'), 'Staged server has one onnxruntime.dll')
+  const step = stepBlock(
+    jobBlock('build', '.github/workflows/release.yml'),
+    'Staged server has one onnxruntime.dll',
+  )
 
-  it('runs desktop:prepare and checks the staged archive', () => {
-    expect(step).toContain('pnpm desktop:prepare')
+  it('checks the staged archive after desktop:prepare on Windows', () => {
+    expect(step).toContain("if: runner.os == 'Windows'")
     expect(step).toContain('node scripts/check-staged-onnxruntime.mjs')
   })
 })
