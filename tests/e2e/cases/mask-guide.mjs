@@ -289,6 +289,18 @@ async function maskGuideCase(context) {
     WAIT_MS,
     'the editor to close',
   )
+  // The apply persists mask files before the draft gets its areas. Wait for that write.
+  await driver.waitFor(
+    `(() => {
+      const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
+      if (raw === null) return false
+      const state = JSON.parse(raw).state
+      const areas = state?.maskDoc?.areas ?? []
+      return state?.maskMode !== null && areas.some((area) => area.maskFile !== null)
+    })()`,
+    WAIT_MS,
+    'the applied mask in the draft',
+  )
 
   const draft = await driver.evaluate(`(() => {
     const raw = window.localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
