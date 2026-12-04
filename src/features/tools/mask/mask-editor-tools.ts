@@ -17,7 +17,7 @@ const TOOL_CAPABILITY: Record<MaskEditTool, MaskCapabilityTool | null> = {
   hand: null,
 }
 
-const DRAWING_TOOLS: readonly MaskEditTool[] = ['segment', 'brush', 'circle', 'rectangle']
+const DRAWING_TOOLS: readonly MaskEditTool[] = ['brush', 'segment', 'circle', 'rectangle']
 
 export interface MaskEditorToolAccess {
   isToolAllowed: (tool: MaskEditTool) => boolean

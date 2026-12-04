@@ -18,7 +18,7 @@ describe('maskEditorToolsFor', () => {
 
     expect(access.canInvert).toBe(true)
     expect(access.canRefine).toBe(true)
-    expect(access.defaultDrawingTool).toBe('segment')
+    expect(access.defaultDrawingTool).toBe('brush')
   })
 
   it('allows every tool when the preset is null', () => {

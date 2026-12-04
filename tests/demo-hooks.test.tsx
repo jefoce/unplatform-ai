@@ -19,6 +19,7 @@ import { ImageCountStepper } from '@/features/image-generator/ImageCountStepper'
 import { WORKSPACE_TAB_OPTIONS } from '@/features/shared/use-workspace-tab'
 import { MaskEditActions } from '@/features/tools/mask/mask-edit-actions'
 import type { MaskEditorState } from '@/features/tools/mask/mask-editor-state'
+import type { MaskEditTool } from '@/features/tools/mask/mask-editor-types'
 import { MaskToolButtons } from '@/features/tools/mask/mask-tool-buttons'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
@@ -32,6 +33,17 @@ const EQUAL = 1
 const EDITOR = {
   mode: 'mask',
   tool: 'brush',
+  toolAccess: {
+    isToolAllowed: () => {
+      return true
+    },
+    resolveTool: (tool: MaskEditTool) => {
+      return tool
+    },
+    canInvert: true,
+    canRefine: true,
+    defaultDrawingTool: 'brush',
+  },
   segmentSources: [],
   segmentSelectedKey: null,
   onSelectSegmentModel: vi.fn(),

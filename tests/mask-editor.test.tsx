@@ -6,7 +6,7 @@ import { MaskEditMode } from '@/features/tools/mask/edit-mode'
 import { MASK_OPERATIONS } from '@/features/tools/mask/mask-editor-operations'
 import type { MaskEditorState } from '@/features/tools/mask/mask-editor-state'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
-import { MASK_EDIT_TOOLS } from '@/features/tools/mask/mask-editor-types'
+import { MASK_EDIT_TOOLS, type MaskEditTool } from '@/features/tools/mask/mask-editor-types'
 import { createRenderer, releaseRenderer } from '@/features/tools/mask/mask-renderer'
 import { MaskToolbar } from '@/features/tools/mask/mask-toolbar'
 
@@ -33,6 +33,18 @@ vi.mock('@/lib/api/edits', () => {
     },
   }
 })
+
+const TOOL_ACCESS = {
+  isToolAllowed: () => {
+    return true
+  },
+  resolveTool: (tool: MaskEditTool) => {
+    return tool
+  },
+  canInvert: true,
+  canRefine: true,
+  defaultDrawingTool: 'brush',
+} as const
 
 function openEditor(versionId: string | null): void {
   useMaskEditorStore.getState().open({
@@ -131,6 +143,7 @@ describe('mask editor', () => {
     const editor: Partial<MaskEditorState> = {
       mode: 'mask',
       tool: 'brush',
+      toolAccess: TOOL_ACCESS,
       radius: 16,
       hardness: 0.8,
       growStep: 2,
