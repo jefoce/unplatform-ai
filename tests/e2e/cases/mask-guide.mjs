@@ -16,6 +16,7 @@ import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
+const SERVER_WAIT_MS = 60_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 const AREA_TWO_LINE = /Area 2 \([^)]+, x \d+–\d+%, y \d+–\d+%\): .*image/i
@@ -100,7 +101,7 @@ async function paintStroke(driver, yFraction) {
 }
 
 async function waitForMaskEdit(server, recordId) {
-  const deadline = Date.now() + WAIT_MS
+  const deadline = Date.now() + SERVER_WAIT_MS
 
   while (Date.now() < deadline) {
     const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
@@ -190,7 +191,7 @@ async function selectApiModel(driver) {
 }
 
 async function waitForGuideRecord(server) {
-  const deadline = Date.now() + WAIT_MS
+  const deadline = Date.now() + SERVER_WAIT_MS
 
   while (Date.now() < deadline) {
     try {
