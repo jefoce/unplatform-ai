@@ -266,7 +266,7 @@
         }
       ],
       "license": {
-        "id": "mit",
+        "id": "MIT",
         "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
       }
     },
