@@ -23,7 +23,6 @@ interface ImagePromptControlsProps {
   onSubmit: () => void
   warnings: ValidationIssue[]
   generate: ReactNode
-  liquidEnabled?: boolean
 }
 
 const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
@@ -80,7 +79,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
 
   return (
     <div className="relative isolate flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
-      <LiquidGenerate isEnabled={props.liquidEnabled === true} />
+      <LiquidGenerate />
       <div
         data-image-prompt-input
         className="relative concentric glass-control px-3 py-1 [--concentric-min:0px] [--glass-control-rim:0_0_transparent] [--inset:1rem]"

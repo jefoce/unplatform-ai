@@ -154,17 +154,19 @@ interface ContentParams {
   buttonProps: GenerateButtonProps
   variant: GenerateButtonVariant
   isWorking: boolean
+  isBlocked: boolean
   isDisabled: boolean
   isPriceVisible: boolean
   tool: ToolGenerateState | undefined
 }
 
 function contentOf(params: ContentParams) {
-  const { buttonProps, variant, isWorking, isDisabled, isPriceVisible, tool } = params
+  const { buttonProps, variant, isWorking, isBlocked, isDisabled, isPriceVisible, tool } = params
 
   return buttonContent({
     isCompact: variant === 'compact',
     isBusy: isWorking,
+    isBlocked,
     isDisabled,
     price: buttonProps.price,
     isPriceVisible,
@@ -212,7 +214,7 @@ export function GenerateButton(props: GenerateButtonProps) {
 
   const hint = hintForTool(isTool, { isPriceLoading, price })
   const isWorking = isGenerating || isPriceLoading
-  const isBlocked = isDisabled || !isNil(hint)
+  const isBlocked = isDisabled || (!isTool && isGenerating) || !isNil(hint)
   const errorId = useId()
   const hintId = useId()
   const surfaceClass = accentSurfaceClass(isBlocked)
@@ -245,7 +247,15 @@ export function GenerateButton(props: GenerateButtonProps) {
             surfaceClass,
           )}
         >
-          {contentOf({ buttonProps: props, variant, isWorking, isDisabled, isPriceVisible, tool })}
+          {contentOf({
+            buttonProps: props,
+            variant,
+            isWorking,
+            isBlocked,
+            isDisabled,
+            isPriceVisible,
+            tool,
+          })}
         </button>
         {hintElement(error, errorId)}
         {hintElement(hint, hintId)}

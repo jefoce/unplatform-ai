@@ -53,7 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     ...rest
   } = props
 
-  const spinnerTone = variant === 'primary' ? 'accent' : 'muted'
+  const spinnerTone = variant === 'primary' ? 'disabled' : 'muted'
 
   return (
     <button

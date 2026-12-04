@@ -3,6 +3,7 @@ import { cn } from '@/lib/cn'
 const TONE_CLASSES = {
   accent: 'border-t-accent',
   muted: 'border-t-fg-2',
+  disabled: 'border-t-accent-disabled-fg',
   onAccent: 'border-on-accent/20 border-t-on-accent',
 } as const
 

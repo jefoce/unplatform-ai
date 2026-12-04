@@ -166,7 +166,8 @@ describe('panel GenerateButton', () => {
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(button.getAttribute('aria-busy')).toBe('true')
-    expect(screen.getByRole('status').className).toContain('border-t-on-accent')
+    expect(button.className).toContain('bg-accent-disabled')
+    expect(screen.getByRole('status').className).toContain('border-t-accent-disabled-fg')
     expect(screen.queryByText('$1.50')).toBeNull()
     expect(screen.getByText('Getting price')).toBeTruthy()
   })
@@ -270,7 +271,9 @@ describe('compact GenerateButton', () => {
     const button = screen.getByRole('button')
 
     expect(button.getAttribute('aria-busy')).toBe('true')
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(button.className).toContain('bg-accent-disabled')
+    expect(button.className).not.toContain('accent-surface')
+    expect(screen.getByRole('status').className).toContain('border-t-accent-disabled-fg')
   })
 })
 

@@ -177,7 +177,6 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
               preset={preset}
               onSubmit={handleGenerate}
               warnings={warnings}
-              liquidEnabled={!isDisabled && !estimate.isLoading && !isNil(estimate.usd)}
               generate={
                 <GenerateButton
                   variant="compact"
