@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { clamp, isNil } from 'lodash-es'
 
 import type { DepthMode } from '@/core/models/model-types'
 
@@ -240,7 +240,7 @@ function focusValue(focus: number | undefined, fallback: number): number {
   }
 
   // The panel slider runs 0 nearest to 100 farthest, depth runs 1 nearest.
-  return 1 - focus / 100
+  return 1 - clamp(focus, 0, 100) / 100
 }
 
 function rgbOf(image: RgbaImage): Buffer {
