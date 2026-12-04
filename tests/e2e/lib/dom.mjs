@@ -25,6 +25,23 @@ export async function gotoTab(driver, label) {
 }
 
 export async function setView(driver, label) {
+  const isReady = await driver
+    .waitFor(
+      `window.__e2e.all('[data-history-controls] [role="tab"]').some((node) => {
+        return node.getClientRects().length > 0 && node.innerText.trim() === ${JSON.stringify(label)}
+      })`,
+      15_000,
+      `the ${label} view control`,
+    )
+    .then(() => true)
+    .catch(() => false)
+
+  if (!isReady) {
+    throw new Error(
+      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab.`,
+    )
+  }
+
   const clicked = await driver.evaluate(`window.__e2e.clickText(${JSON.stringify(label)})`)
 
   if (!clicked) {
