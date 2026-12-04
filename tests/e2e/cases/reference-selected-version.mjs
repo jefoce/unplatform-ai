@@ -346,16 +346,24 @@ async function videoIds(server) {
   })
 }
 
-async function deleteRecords(server) {
+async function deleteRecords(server, keep) {
   const images = await server.api('/api/images')
 
   for (const item of images.items) {
+    if (keep.has(item.id)) {
+      continue
+    }
+
     await server.api(`/api/images/${item.id}`, { method: 'DELETE' }).catch(() => null)
   }
 
   const videos = await server.api('/api/generations')
 
   for (const item of videos.items) {
+    if (keep.has(item.id)) {
+      continue
+    }
+
     await server.api(`/api/generations/${item.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
@@ -756,6 +764,8 @@ async function imagePickerHistoryV3(context, stack) {
 
 async function selectedVersionCase(context) {
   const { server } = context
+  // Keep the runner seed and any earlier records so the next case still finds them.
+  const keep = new Set([...(await recordIds(server)), ...(await videoIds(server))])
   const imageStack = await seedImageStack(server)
   const videoStack = await seedVideoStack(server)
 
@@ -768,7 +778,7 @@ async function selectedVersionCase(context) {
     await imageSelectionToolbarReference(context, imageStack)
     await imagePickerHistoryV3(context, imageStack)
   } finally {
-    await deleteRecords(server)
+    await deleteRecords(server, keep)
   }
 
   console.log('reference selected version passed')
