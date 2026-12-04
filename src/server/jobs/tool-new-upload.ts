@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { isNil } from 'lodash-es'
 
-import { isRecordSource, type ToolRecord,type ToolRecordOutput } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 

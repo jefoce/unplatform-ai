@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { EditStack } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
-import type { ToolRecord,ToolRecordOutput } from '../src/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordOutput } from '../src/core/schemas/tool-record'
 import type { ToolRole } from '../src/core/tools/tool-types'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
 import { runScratchDirPath } from '../src/server/jobs/tool-run-outputs'

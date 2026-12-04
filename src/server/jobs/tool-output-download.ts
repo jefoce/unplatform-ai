@@ -7,7 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES } from '@/core/constants'
-import type { ToolRecord,ToolRecordOutput } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
 import sharp, { sharpQueue } from '../media/sharp'
 import { STORAGE_TMP_DIR } from '../paths'

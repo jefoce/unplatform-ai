@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ToolRecord,ToolRecordOutput } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
