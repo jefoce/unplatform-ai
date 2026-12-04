@@ -379,6 +379,32 @@ async function waitForMaskedRun(server) {
   throw new Error('No masked run record')
 }
 
+async function stableVersionCount(server, recordId) {
+  const deadline = Date.now() + WAIT_MS
+  let previous = -1
+  let stable = 0
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`)
+    const count = stack.versions.length
+
+    if (count === previous) {
+      stable += 1
+
+      if (stable >= 3) {
+        return count
+      }
+    } else {
+      stable = 0
+    }
+
+    previous = count
+    await sleep(200)
+  }
+
+  throw new Error(`The version count never settled: ${String(previous)}`)
+}
+
 async function maskViewerEntry(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e mask viewer ${String(Date.now())}`)
@@ -696,8 +722,8 @@ async function maskCase(context) {
       throw new Error('The masked run lost its regions')
     }
 
-    const runStack = await server.api(`/api/edits/${record.id}`)
-    const versionsBefore = runStack.versions.length
+    // The masked run can append a version after the record appears. Let the stack settle.
+    const versionsBefore = await stableVersionCount(server, record.id)
 
     // Wait for the masked run tile so the grid stops shifting under the click.
     await driver.waitFor(
