@@ -7,7 +7,9 @@ import { focusGenerator } from '@/features/generator/focus-generator'
 import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
+import { videoItem } from '@/lib/feed/output-items'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -17,7 +19,22 @@ interface ViewerUseButtonProps {
   target: MediaTarget
 }
 
-/** Adds the current media as a reference or start frame for the active generator mode. */
+/**
+ * Pins a record target to the version selected in the viewer.
+ */
+function targetWithVersion(target: MediaTarget): MediaTarget {
+  if (target.kind !== 'record') {
+    return target
+  }
+
+  const source = referenceSourceFor(videoItem(target.record))
+
+  return { ...target, versionId: source.versionId }
+}
+
+/**
+ * Adds the current media as a reference or start frame for the active generator mode.
+ */
 export function ViewerUseButton(props: ViewerUseButtonProps) {
   const { target } = props
 
@@ -36,7 +53,7 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
   const media = mediaUse(target, state)
 
   const apply = useAsyncAction(async () => {
-    const isApplied = await applyMedia(target)
+    const isApplied = await applyMedia(targetWithVersion(target))
 
     if (!isApplied) {
       return

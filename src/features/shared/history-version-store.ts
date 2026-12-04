@@ -97,6 +97,25 @@ export function stageVersionIdOf(params: StageVersionParams): string | null {
   return rootVersion(versions)?.id ?? null
 }
 
+export interface ReferenceSource {
+  recordId: string
+  versionId?: string
+}
+
+/**
+ * Record and version a reference should use.
+ * The viewed version wins, else the cover, else the saved output.
+ */
+export function referenceSourceFor(item: HistoryItem): ReferenceSource {
+  const versionId = stageVersionIdOf({ item })
+
+  if (isNil(versionId)) {
+    return { recordId: item.recordId }
+  }
+
+  return { recordId: item.recordId, versionId }
+}
+
 /**
  * The viewed version when it belongs to the stack and is complete.
  * A selected run id resolves to the version the run wrote, so it stays selected.

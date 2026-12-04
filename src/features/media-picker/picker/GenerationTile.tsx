@@ -80,12 +80,17 @@ function thumbSrcOf(item: GridItem, versionId: string | null): string {
   return thumbUrl({ ref: editCoverRef({ recordId: item.recordId, versionId }) })
 }
 
-function dragPayloadOf(item: GridItem): MediaDragPayload | null {
+function dragPayloadOf(item: GridItem, versionId: string | null): MediaDragPayload | null {
   if (item.recordKind !== 'image' || isNil(item.id)) {
     return null
   }
 
-  return { kind: 'output', recordId: item.recordId, outputId: item.id }
+  return {
+    kind: 'output',
+    recordId: item.recordId,
+    outputId: item.id,
+    versionId: versionId ?? undefined,
+  }
 }
 
 function previewItemOf(item: GridItem): PreviewItem {
@@ -142,7 +147,7 @@ export function GenerationTile(props: GenerationTileProps) {
   const describedById = isDisabled ? reasonId : undefined
 
   const candidate = candidateOf(item, version.versionId)
-  const dragPayload = dragPayloadOf(item)
+  const dragPayload = dragPayloadOf(item, version.versionId)
 
   const drag = usePointerDrag({
     payload: dragPayload,

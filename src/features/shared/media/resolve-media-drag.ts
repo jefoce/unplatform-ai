@@ -12,7 +12,11 @@ import { linkFolderFile } from '@/lib/api/uploads'
  */
 export async function resolveMediaDrag(payload: MediaDragPayload): Promise<UploadItem | null> {
   if (payload.kind === 'output') {
-    return createImageOutputUpload({ recordId: payload.recordId, outputId: payload.outputId })
+    return createImageOutputUpload({
+      recordId: payload.recordId,
+      outputId: payload.outputId,
+      versionId: payload.versionId,
+    })
   }
 
   if (payload.kind === 'folder') {
