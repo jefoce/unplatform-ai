@@ -1,6 +1,8 @@
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { UpaiCapabilities } from '../../protocol/upai'
+import { MASK_TOOLS_FEATURE, type MaskCapabilityTool } from '../../protocol/upai-masks'
+import type { CustomEndpoint } from '../../schemas/custom-endpoint'
 import type { PresetIcon } from '../common/icon'
 import { imageResolutionOptions } from '../common/options'
 import type { PresetReferenceLimits } from '../common/reference-limits'
@@ -138,6 +140,7 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
     referenceMax: caps.references.image.max,
     maskMax: caps.masks?.max ?? 0,
     maskPrompts: caps.masks?.prompts ?? false,
+    maskTools: maskToolsFor(endpoint, caps),
     referenceLimits: imageReferenceLimits(caps),
     referencesRequired: { image: caps.references.image.required, video: 0, audio: 0 },
     seed: caps.seed,
@@ -177,6 +180,23 @@ function imageParams(ctx: ImageParamContext): ImageParam[] {
   }
 
   return params
+}
+
+/**
+ * The mask tool list is honored only when the pack advertises the feature.
+ * Absent tools mean every tool, which is also the untouched behavior.
+ */
+function maskToolsFor(
+  endpoint: CustomEndpoint,
+  caps: UpaiCapabilities,
+): readonly MaskCapabilityTool[] | undefined {
+  const features = endpoint.lastHealth?.features ?? []
+
+  if (!features.includes(MASK_TOOLS_FEATURE)) {
+    return undefined
+  }
+
+  return caps.masks?.tools
 }
 
 function imageReferenceLimits(caps: UpaiCapabilities): PresetReferenceLimits {

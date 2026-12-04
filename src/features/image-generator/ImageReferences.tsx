@@ -92,6 +92,7 @@ function openMaskTarget(params: OpenMaskTargetParams): void {
     maskRefs: maskFiles.map(maskFileUrl),
     refs,
     maskRefsBridge: maskRefsBridge(),
+    presetId: useImageGeneratorStore.getState().presetId,
   }
 
   requestMaskEditor(request)

@@ -24,6 +24,7 @@ export interface MaskEditorRequest {
   maskRefs?: string[]
   refs?: MaskEditorRef[]
   maskRefsBridge?: MaskRefsBridge
+  presetId?: string
   mode?: MaskEditorMode
   destination?: ToolDestination
   source?: ToolAvailabilityEntry
@@ -118,6 +119,7 @@ export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
     maskRefs: request.maskRefs ?? [],
     refs: request.refs ?? [],
     maskRefsBridge: request.maskRefsBridge,
+    presetId: request.presetId,
   })
 }
 

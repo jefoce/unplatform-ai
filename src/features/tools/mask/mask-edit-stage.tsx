@@ -68,6 +68,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
             radius={editor.radius}
             hardness={editor.hardness}
             tool={editor.tool}
+            isSegmentAllowed={editor.toolAccess.isToolAllowed('segment')}
             tint={tint}
             isPanMode={editor.isPanMode}
             redrawKey={editor.redrawKey}

@@ -20,6 +20,7 @@ import { useMaskKeys } from './use-mask-keys'
 import { useMaskOperations } from './use-mask-operations'
 import { useMaskSegment } from './use-mask-segment'
 import { useMaskTarget } from './use-mask-target'
+import { useMaskToolAccess } from './use-mask-tool-access'
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -123,16 +124,14 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
 
   const [magic, setMagic] = useState<MaskMagicOutlineState | null>(null)
   const [boxPreview, setBoxPreview] = useState<ToolBox | null>(null)
-  const [tool, setTool] = useState<MaskEditTool>('brush')
-
-  const handleSegmentMask = magicCommitter({ commit: history.commit, setMagic })
+  const { tool, setTool, toolAccess } = useMaskToolAccess(request)
 
   const segment = useMaskSegment({
     target,
     width: target?.width ?? 0,
     height: target?.height ?? 0,
     activeKey: areas.activeId,
-    onMask: handleSegmentMask,
+    onMask: magicCommitter({ commit: history.commit, setMagic }),
   })
 
   const maskExport = useMaskExport({
@@ -143,8 +142,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
 
   const operations = useMaskOperations({ history, target, activeAreaId: areas.activeId })
   const isSpaceDown = useSpacePan(!isNil(request))
-  const view = maskViewOf(target)
-  const activeTool = allowedTool(view.mode, tool)
+  const activeTool = allowedTool(maskViewOf(target).mode, tool)
 
   const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
     useMaskEditorSettings(request)
@@ -165,6 +163,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     isOpen: !isNil(request),
     radius,
     activeAreaId: areas.activeId,
+    toolAccess,
     onToolChange: setTool,
     onOperation: operations.onOperation,
     onRadiusChange,
@@ -180,7 +179,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   })
 
   return editorStateOf({
-    view,
+    view: maskViewOf(target),
     target,
     history,
     areas,
@@ -194,6 +193,7 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
     maskExport,
     operations,
     tool: activeTool,
+    toolAccess,
     radius,
     hardness,
     isLoading,

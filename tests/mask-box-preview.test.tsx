@@ -16,6 +16,8 @@ vi.mock('@/features/tools/mask/use-mask-renderer', () => {
 
 const NOOP = () => {}
 
+const SEGMENT_TOOL = { tool: 'segment', isSegmentAllowed: true } as const
+
 interface HarnessProps {
   boxPreview: ToolBox | null
 }
@@ -31,6 +33,7 @@ function Harness(props: HarnessProps) {
       radius={16}
       hardness={0.85}
       tool="segment"
+      isSegmentAllowed
       isPanMode={false}
       redrawKey={0}
       onStrokeMask={NOOP}
@@ -85,7 +88,7 @@ describe('mask segment box feedback', () => {
         mask={null}
         radius={16}
         hardness={0.85}
-        tool="segment"
+        {...SEGMENT_TOOL}
         isPanMode={false}
         redrawKey={0}
         onStrokeMask={NOOP}
@@ -105,7 +108,7 @@ describe('mask segment box feedback', () => {
         mask={null}
         radius={16}
         hardness={0.85}
-        tool="segment"
+        {...SEGMENT_TOOL}
         isPanMode={false}
         redrawKey={0}
         onStrokeMask={NOOP}
@@ -132,7 +135,7 @@ describe('mask segment box feedback', () => {
         mask={null}
         radius={16}
         hardness={0.85}
-        tool="segment"
+        {...SEGMENT_TOOL}
         isPanMode={false}
         redrawKey={0}
         onStrokeMask={NOOP}

@@ -35,24 +35,28 @@ export function MaskToolbar(props: MaskToolbarProps) {
         </div>
         {isMaskMode && (
           <div data-mask-group className={cn(MASK_GROUP_CLASSES, 'gap-1')}>
-            <MaskRefinePopover
-              growStep={editor.growStep}
-              featherStep={editor.featherStep}
-              onGrow={editor.onGrow}
-              onShrink={editor.onShrink}
-              onFeather={editor.onFeather}
-            />
-            <Tooltip content="Invert mask">
-              <Button
-                size="sm"
-                variant="ghost"
-                className={MASK_CONTROL_CLASSES}
-                aria-label="Invert mask"
-                onClick={editor.onInvert}
-              >
-                <Contrast size={14} aria-hidden />
-              </Button>
-            </Tooltip>
+            {editor.toolAccess.canRefine && (
+              <MaskRefinePopover
+                growStep={editor.growStep}
+                featherStep={editor.featherStep}
+                onGrow={editor.onGrow}
+                onShrink={editor.onShrink}
+                onFeather={editor.onFeather}
+              />
+            )}
+            {editor.toolAccess.canInvert && (
+              <Tooltip content="Invert mask">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className={MASK_CONTROL_CLASSES}
+                  aria-label="Invert mask"
+                  onClick={editor.onInvert}
+                >
+                  <Contrast size={14} aria-hidden />
+                </Button>
+              </Tooltip>
+            )}
             <Tooltip content="Clear mask">
               <Button
                 size="sm"

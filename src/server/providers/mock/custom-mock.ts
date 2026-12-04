@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { MASK_TOOLS_FEATURE } from '@/core/protocol/upai-masks'
 import type { ProviderInstance } from '@/core/providers/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
@@ -77,6 +78,7 @@ export function customMockEndpoint(instance: ProviderInstance): CustomEndpoint {
       authRequired: health.auth_required,
       maxUploadBytes: health.max_upload_bytes,
       resultDelete: health.result_delete === true,
+      features: [MASK_TOOLS_FEATURE],
       checkedAt: new Date().toISOString(),
     },
   }

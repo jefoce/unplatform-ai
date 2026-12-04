@@ -22,6 +22,7 @@ export function lastHealthOf(health: UpaiHealth, checkedAt: string): CustomEndpo
     authRequired: health.auth_required,
     maxUploadBytes: health.max_upload_bytes,
     resultDelete: health.result_delete === true,
+    features: health.features ?? [],
     checkedAt,
   })
 }

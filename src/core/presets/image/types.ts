@@ -1,5 +1,6 @@
 import type { MaskTransport } from '../../mask/transport'
 import type { MediaKind, MediaKindCounts } from '../../media/media-types'
+import type { MaskCapabilityTool } from '../../protocol/upai-masks'
 import type { Rule } from '../../provider-errors/types'
 import type { BindingBase } from '../common/binding'
 import type { PresetIcon } from '../common/icon'
@@ -132,6 +133,11 @@ export interface ImagePreset {
    * Custom mask models that accept one prompt per mask area.
    */
   maskPrompts?: boolean
+
+  /**
+   * Mask editor tools the model accepts. Absent means every tool.
+   */
+  maskTools?: readonly MaskCapabilityTool[]
 
   /**
    * API presets that carry masks natively. Absent means the guide transport.

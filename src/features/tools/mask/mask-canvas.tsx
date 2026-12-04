@@ -48,6 +48,7 @@ interface MaskCanvasProps {
   radius: number
   hardness: number
   tool: MaskEditTool
+  isSegmentAllowed: boolean
   tint?: readonly [number, number, number, number]
   isPanMode: boolean
   redrawKey: number
@@ -90,6 +91,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
     hardness: props.hardness,
     zoomScale: viewScale,
     tool: props.tool,
+    isSegmentAllowed: props.isSegmentAllowed,
     isPanMode: props.isPanMode,
     onStrokeMask: props.onStrokeMask,
     onShapePreview: setShapePreview,

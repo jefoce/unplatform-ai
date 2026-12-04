@@ -2,16 +2,32 @@ import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
-import { type MaskKeyTarget, resolveMaskKey } from '@/core/tools/mask/mask-keys'
+import { type MaskKeyAction, type MaskKeyTarget, resolveMaskKey } from '@/core/tools/mask/mask-keys'
 
 import { type MaskOperation } from './mask-editor-operations'
+import type { MaskEditorToolAccess } from './mask-editor-tools'
 import { MASK_SIZE_STEP_PX, type MaskEditTool } from './mask-editor-types'
+
+const MASK_KEY_TOOLS = ['segment', 'brush', 'circle', 'rectangle', 'erase', 'hand'] as const
 
 interface UseMaskKeysParams {
   isOpen: boolean
   radius: number
   activeAreaId: string | null
+  toolAccess: MaskEditorToolAccess
   onToolChange: (tool: MaskEditTool) => void
+  onOperation: (operation: MaskOperation) => void
+  onRadiusChange: (radius: number) => void
+  onUndo: () => void
+  onRedo: () => void
+  onDeleteArea: (id: string) => void
+}
+
+interface MaskCommandParams {
+  action: MaskKeyAction
+  canInvert: boolean
+  radius: number
+  activeAreaId: string | null
   onOperation: (operation: MaskOperation) => void
   onRadiusChange: (radius: number) => void
   onUndo: () => void
@@ -27,11 +43,53 @@ function targetOfEvent(target: EventTarget | null): MaskKeyTarget {
   return { tagName: '', isContentEditable: false }
 }
 
+function runMaskCommand(params: MaskCommandParams): void {
+  const { action, canInvert, radius, activeAreaId } = params
+  const { onOperation, onRadiusChange, onUndo, onRedo, onDeleteArea } = params
+
+  if (action === 'size-down') {
+    onRadiusChange(radius - MASK_SIZE_STEP_PX)
+
+    return
+  }
+
+  if (action === 'size-up') {
+    onRadiusChange(radius + MASK_SIZE_STEP_PX)
+
+    return
+  }
+
+  if (action === 'undo') {
+    onUndo()
+
+    return
+  }
+
+  if (action === 'redo') {
+    onRedo()
+
+    return
+  }
+
+  if (action === 'delete') {
+    if (!isNil(activeAreaId)) {
+      onDeleteArea(activeAreaId)
+    }
+
+    return
+  }
+
+  if (canInvert) {
+    onOperation('invert')
+  }
+}
+
 export function useMaskKeys(params: UseMaskKeysParams): void {
   const {
     isOpen,
     radius,
     activeAreaId,
+    toolAccess,
     onToolChange,
     onOperation,
     onRadiusChange,
@@ -58,47 +116,30 @@ export function useMaskKeys(params: UseMaskKeysParams): void {
         return
       }
 
-      event.preventDefault()
+      if (isOneOf(MASK_KEY_TOOLS, action)) {
+        if (!toolAccess.isToolAllowed(action)) {
+          return
+        }
 
-      if (isOneOf(['segment', 'brush', 'circle', 'rectangle', 'erase', 'hand'] as const, action)) {
+        event.preventDefault()
         onToolChange(action)
 
         return
       }
 
-      if (action === 'size-down') {
-        onRadiusChange(radius - MASK_SIZE_STEP_PX)
+      event.preventDefault()
 
-        return
-      }
-
-      if (action === 'size-up') {
-        onRadiusChange(radius + MASK_SIZE_STEP_PX)
-
-        return
-      }
-
-      if (action === 'undo') {
-        onUndo()
-
-        return
-      }
-
-      if (action === 'redo') {
-        onRedo()
-
-        return
-      }
-
-      if (action === 'delete') {
-        if (!isNil(activeAreaId)) {
-          onDeleteArea(activeAreaId)
-        }
-
-        return
-      }
-
-      onOperation('invert')
+      runMaskCommand({
+        action,
+        canInvert: toolAccess.canInvert,
+        radius,
+        activeAreaId,
+        onOperation,
+        onRadiusChange,
+        onUndo,
+        onRedo,
+        onDeleteArea,
+      })
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -116,5 +157,6 @@ export function useMaskKeys(params: UseMaskKeysParams): void {
     onToolChange,
     onUndo,
     radius,
+    toolAccess,
   ])
 }
