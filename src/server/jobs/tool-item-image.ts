@@ -117,7 +117,8 @@ export async function buildImage(params: BuildItemParams): Promise<NewItem> {
     throw new Error(`Unsupported tool output type ${ext}`)
   }
 
-  const recordId = randomUUID()
+  // The tool record id makes a recheck after a crash overwrite the same card.
+  const recordId = record.id
   const now = new Date().toISOString()
   const file = `${recordId}-0${ext}`
   const target = path.join(IMAGES_DIR, file)
