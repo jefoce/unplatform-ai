@@ -320,7 +320,20 @@ export async function resetLocal(driver, names) {
   )
 }
 
-/** Clicks a button whose visible text starts with the given prefix. */
+/**
+ * Waits for a control whose aria-label is exactly the given text.
+ */
+export async function waitForLabel(driver, label, timeout = 30_000) {
+  await driver.waitFor(
+    `window.__e2e.all('[aria-label]').some((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})`,
+    timeout,
+    `the ${label} control`,
+  )
+}
+
+/**
+ * Clicks a button whose visible text starts with the given prefix.
+ */
 export async function clickButtonStart(driver, prefix) {
   const clicked = await driver.evaluate(`(() => {
     const button = window.__e2e.all('button').find((node) => node.innerText.trim().startsWith(${JSON.stringify(prefix)}))
