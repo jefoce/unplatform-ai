@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { EditStack } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
-import type { ToolOutput, ToolRecord } from '../src/core/schemas/tool-record'
+import type { ToolRecord,ToolRecordOutput } from '../src/core/schemas/tool-record'
 import type { ToolRole } from '../src/core/tools/tool-types'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
 import { runScratchDirPath } from '../src/server/jobs/tool-run-outputs'
@@ -93,7 +93,7 @@ async function runTool(id: string, signal: AbortSignal): Promise<ToolRecord> {
   return tool
 }
 
-function primaryOutput(tool: ToolRecord): ToolOutput {
+function primaryOutput(tool: ToolRecord): ToolRecordOutput {
   const output = tool.outputs[0]
 
   if (isNil(output)) {
@@ -157,7 +157,7 @@ interface UpscaleResultParams {
   tool: ToolRecord
   stack: EditStack
   updated: GenerationRecord
-  output: ToolOutput
+  output: ToolRecordOutput
   info: VideoInfo
 }
 

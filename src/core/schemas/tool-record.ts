@@ -39,7 +39,7 @@ export const ToolSourceSchema = z.union([ToolRecordSourceSchema, ToolUploadSourc
 
 export type ToolSource = z.infer<typeof ToolSourceSchema>
 
-const ToolOutputSchema = z
+const ToolRecordOutputSchema = z
   .object({
     index: z.number().int().min(0),
     kind: z.enum(MEDIA_KINDS),
@@ -54,7 +54,7 @@ const ToolOutputSchema = z
   })
   .loose()
 
-export type ToolOutput = z.infer<typeof ToolOutputSchema>
+export type ToolRecordOutput = z.infer<typeof ToolRecordOutputSchema>
 
 export const ToolBindingSchema = z
   .object({
@@ -101,7 +101,7 @@ export const ToolRecordSchema = z
     progress: z.number().min(0).max(100).optional(),
     error: z.union([z.string(), ToolErrorBodySchema]).optional(),
     cost: ToolCostSchema,
-    outputs: z.array(ToolOutputSchema),
+    outputs: z.array(ToolRecordOutputSchema),
     outcome: z.enum(TOOL_RECORD_OUTCOMES).optional(),
     message: z.string().optional(),
     // Known values: app-closed, user, shutdown. Any other text passes through.

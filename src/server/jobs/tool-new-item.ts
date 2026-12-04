@@ -7,7 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord,type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 
 import { removeEditVersionFiles } from '../edits/edit-files'
@@ -99,7 +99,7 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
   })
 }
 
-function outputUrl(output: ToolOutput): string | null {
+function outputUrl(output: ToolRecordOutput): string | null {
   if (!URL.canParse(output.file)) {
     return null
   }
@@ -115,7 +115,7 @@ function outputUrl(output: ToolOutput): string | null {
 
 interface RemoteVersionParams {
   record: ToolRecord
-  output: ToolOutput
+  output: ToolRecordOutput
 }
 
 /**

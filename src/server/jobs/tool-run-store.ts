@@ -8,9 +8,9 @@ import { isNil } from 'lodash-es'
 
 import { TOOL_OUTPUT_MIN_BYTES } from '@/core/constants'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import { isRecordSource, type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
-import type { BytesToolOutput, ToolOutput as RunOutput } from '@/core/tools/tool-output'
+import type { BytesToolOutput, ToolOutput } from '@/core/tools/tool-output'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 
 import { appendEditVersion } from '../edits/append-version'
@@ -63,14 +63,17 @@ async function copyMasks(params: CopyMasksParams): Promise<string[] | undefined>
 
 export interface WriteRunOutputsParams {
   record: ToolRecord
-  outputs: RunOutput[]
+  outputs: ToolOutput[]
 }
 
 /**
  * Upload sources have no stack to append to. Keep the temp file so the
  * new item builder can copy it as the result version.
  */
-async function storeUploadOutput(record: ToolRecord, output: RunOutput): Promise<ToolOutput> {
+async function storeUploadOutput(
+  record: ToolRecord,
+  output: ToolOutput,
+): Promise<ToolRecordOutput> {
   let file: string
 
   if (isBytesOutput(output)) {
@@ -111,7 +114,7 @@ async function runSource(params: RunSourceParams): Promise<SourceImage | SourceV
   return resolveToolSource({ record, fromVersionId, kind: 'image' })
 }
 
-async function checkBytesOutput(output: BytesToolOutput): Promise<RunOutput> {
+async function checkBytesOutput(output: BytesToolOutput): Promise<ToolOutput> {
   if (output.data.byteLength < TOOL_OUTPUT_MIN_BYTES[output.kind]) {
     throw new Error('The tool produced an empty file')
   }
@@ -125,7 +128,7 @@ async function checkBytesOutput(output: BytesToolOutput): Promise<RunOutput> {
  * Rejects an empty or broken tool result before it becomes a version.
  * Video size comes from the encoded file, never the source.
  */
-export async function checkRunOutput(output: RunOutput): Promise<RunOutput> {
+export async function checkRunOutput(output: ToolOutput): Promise<ToolOutput> {
   if (isBytesOutput(output)) {
     return checkBytesOutput(output)
   }
@@ -170,7 +173,7 @@ interface SaveRecordOutputParams {
   recordId: string
   versionId: string
   dir: string
-  output: RunOutput
+  output: ToolOutput
 }
 
 interface SavedRecordOutput {
@@ -210,7 +213,7 @@ async function saveRecordOutput(params: SaveRecordOutputParams): Promise<SavedRe
 /**
  * Stores the result of one local run as one edit version under its lock.
  */
-export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolOutput[]> {
+export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
   const { record, outputs } = params
   const raw = outputs[0]
 

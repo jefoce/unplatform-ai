@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutputMediaType } from '@/core/schemas/image-record'
-import type { ToolOutput, ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolRecord,ToolRecordOutput } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { appendEditVersion } from '../edits/append-version'
@@ -63,7 +63,7 @@ export interface SourceVersionResult {
 
 export interface NewItem {
   recordId: string
-  output: ToolOutput
+  output: ToolRecordOutput
 }
 
 export interface BuildItemParams {

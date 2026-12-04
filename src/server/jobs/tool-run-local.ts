@@ -4,10 +4,10 @@ import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
-import { type ToolOutput, type ToolRecord } from '@/core/schemas/tool-record'
+import { type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 import { toolErrorBody } from '@/core/tools/tool-errors'
-import type { ToolOutput as RunOutput } from '@/core/tools/tool-output'
+import type { ToolOutput } from '@/core/tools/tool-output'
 import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/tool-types'
 
 import { isDemoMode } from '../config/mock-mode'
@@ -62,7 +62,7 @@ async function markCancelled(id: string): Promise<void> {
 interface SaveRunParams {
   id: string
   record: ToolRecord
-  outputs: ToolOutput[]
+  outputs: ToolRecordOutput[]
   signal: AbortSignal
 }
 
@@ -154,7 +154,7 @@ export async function runLocalTool(id: string, signal: AbortSignal): Promise<Too
   }
 }
 
-async function runToolOutputs(record: ToolRecord, signal: AbortSignal): Promise<RunOutput[]> {
+async function runToolOutputs(record: ToolRecord, signal: AbortSignal): Promise<ToolOutput[]> {
   if (isDemoMode()) {
     const demo = await runDemoTool({ record, signal })
 
