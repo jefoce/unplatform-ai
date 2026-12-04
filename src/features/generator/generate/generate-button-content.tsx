@@ -54,6 +54,7 @@ function actionText(label: string | undefined): string {
 
 interface PanelContentParams {
   isBusy: boolean
+  isBlocked: boolean
   isDisabled: boolean
   price: number | null
   isPriceVisible: boolean
@@ -68,6 +69,7 @@ interface PanelContentParams {
 function panelContent(params: PanelContentParams) {
   const {
     isBusy: isWorking,
+    isBlocked,
     isDisabled,
     price,
     isPriceVisible,
@@ -76,7 +78,7 @@ function panelContent(params: PanelContentParams) {
     label,
   } = params
 
-  const tone = isDisabled ? 'muted' : 'onAccent'
+  const tone = isBlocked ? 'disabled' : 'onAccent'
   const isTool = !isNil(label)
   const isPriceShown = !isTool && isPriceVisible && !isNil(price) && !isWorking
   const format = isDisabled ? formatEstimate : formatUsd
@@ -106,7 +108,7 @@ function panelContent(params: PanelContentParams) {
 
 interface CompactContentParams {
   isBusy: boolean
-  isDisabled: boolean
+  isBlocked: boolean
   price: number | null
   isPriceVisible: boolean
   isApproximate: boolean
@@ -117,9 +119,9 @@ interface CompactContentParams {
  * Column action for the floating image prompt bar.
  */
 function compactContent(params: CompactContentParams) {
-  const { isBusy: isWorking, isDisabled, price, isPriceVisible, isApproximate, label } = params
+  const { isBusy: isWorking, isBlocked, price, isPriceVisible, isApproximate, label } = params
 
-  const tone = isDisabled ? 'muted' : 'onAccent'
+  const tone = isBlocked ? 'disabled' : 'onAccent'
   const priceLabel = priceText({ usd: price, isApproximate })
   const isTool = !isNil(label)
   const isPriceShown = !isTool && isPriceVisible && !isNil(priceLabel) && !isWorking
@@ -146,6 +148,7 @@ function compactContent(params: CompactContentParams) {
 interface ButtonContentParams {
   isCompact: boolean
   isBusy: boolean
+  isBlocked: boolean
   isDisabled: boolean
   price: number | null
   isPriceVisible: boolean
@@ -159,6 +162,7 @@ export function buttonContent(params: ButtonContentParams) {
   const {
     isCompact,
     isBusy,
+    isBlocked,
     isDisabled,
     price,
     isPriceVisible,
@@ -171,7 +175,7 @@ export function buttonContent(params: ButtonContentParams) {
   if (isCompact) {
     return compactContent({
       isBusy,
-      isDisabled,
+      isBlocked,
       price,
       isPriceVisible,
       isApproximate,
@@ -181,6 +185,7 @@ export function buttonContent(params: ButtonContentParams) {
 
   return panelContent({
     isBusy,
+    isBlocked,
     isDisabled,
     price,
     isPriceVisible,

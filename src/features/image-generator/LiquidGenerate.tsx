@@ -3,25 +3,22 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { half, radiusOf, shapePaths } from './liquid-shape'
-
-interface LiquidGenerateProps {
-  isEnabled: boolean
-}
+import { half, radiusOf, RIM_INSET, shapePaths } from './liquid-shape'
 
 const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
 const BUTTON_SELECTOR = '[data-landmark="generate-action"] button'
 const LIQUID_GRADIENT_ID = 'liquid-fill-gradient'
 
 interface LiquidGeometry {
-  left: number
-  top: number
-  width: number
+  panelLeft: number
+  panelTop: number
+  panelWidth: number
   panelHeight: number
   buttonLeft: number
+  buttonRight: number
   buttonBottom: number
-  radius: number
-  fillet: number
+  panelRadius: number
+  buttonRadius: number
 }
 
 interface LiquidPaint {
@@ -33,75 +30,95 @@ interface LiquidPaint {
   blend: HTMLDivElement
 }
 
-function measureLiquid(frame: HTMLElement, container: HTMLElement): LiquidGeometry | null {
-  const panel = container.querySelector(PANEL_SELECTOR)
-  const button = container.querySelector(BUTTON_SELECTOR)
+interface LiquidRefs {
+  frame: HTMLDivElement | null
+  shape: SVGSVGElement | null
+  fill: SVGPathElement | null
+  rim: SVGPathElement | null
+  surfaceEnd: SVGStopElement | null
+  blend: HTMLDivElement | null
+  panel: Element | null | undefined
+  button: Element | null | undefined
+}
 
-  if (isNil(panel) || isNil(button)) {
-    return null
-  }
+interface LiquidReady extends LiquidPaint {
+  panel: Element
+  button: Element
+}
 
+function hasLiquidRefs(refs: LiquidRefs): refs is LiquidReady {
+  return (
+    !isNil(refs.frame) &&
+    !isNil(refs.shape) &&
+    !isNil(refs.fill) &&
+    !isNil(refs.rim) &&
+    !isNil(refs.surfaceEnd) &&
+    !isNil(refs.blend) &&
+    !isNil(refs.panel) &&
+    !isNil(refs.button)
+  )
+}
+
+interface MeasureLiquidParams {
+  frame: HTMLElement
+  panel: Element
+  button: Element
+}
+
+function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
+  const { frame, panel, button } = params
   const frameBox = frame.getBoundingClientRect()
   const panelBox = panel.getBoundingClientRect()
   const buttonBox = button.getBoundingClientRect()
-  const width = half(panelBox.width)
+  const panelWidth = half(panelBox.width)
+  const panelHeight = half(panelBox.height)
   const buttonBottom = half(buttonBox.bottom - panelBox.top)
 
-  if (width <= 0 || buttonBottom <= 0) {
+  if (panelWidth <= 0 || panelHeight <= 0 || buttonBottom <= 0) {
     return null
   }
 
-  const panelHeight = half(panelBox.height)
-  const buttonLeft = half(buttonBox.left - panelBox.left)
-  const buttonWidth = Math.max(0, half(buttonBox.width))
-  const buttonHeight = Math.max(0, half(buttonBox.height))
-  const neck = Math.max(0, buttonBottom - panelHeight)
-
-  const radius = Math.min(
-    Math.min(
-      radiusOf(getComputedStyle(panel).borderTopLeftRadius),
-      radiusOf(getComputedStyle(button).borderTopLeftRadius),
-    ),
-    width / 2,
-    panelHeight / 2,
-    buttonWidth / 2,
-    buttonHeight / 2,
-  )
-
   return {
-    left: half(panelBox.left - frameBox.left),
-    top: half(panelBox.top - frameBox.top),
-    width,
+    panelLeft: half(panelBox.left - frameBox.left),
+    panelTop: half(panelBox.top - frameBox.top),
+    panelWidth,
     panelHeight,
-    buttonLeft,
+    buttonLeft: half(buttonBox.left - panelBox.left),
+    buttonRight: half(buttonBox.right - panelBox.left),
     buttonBottom,
-    radius: half(radius),
-    fillet: half(Math.min(buttonLeft / 2, neck / 2)),
+    panelRadius: half(radiusOf(getComputedStyle(panel).borderTopLeftRadius)),
+    buttonRadius: half(radiusOf(getComputedStyle(button).borderTopLeftRadius)),
   }
 }
 
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
-  const paths = shapePaths(geometry)
+  const paths = shapePaths({ ...geometry, inset: RIM_INSET })
   const { frame, shape } = paint
+  const bounds = paths.bounds
+  const left = half(geometry.panelLeft + bounds.left)
+  const top = half(geometry.panelTop + bounds.top)
 
   frame.style.setProperty('--liquid-tone', 'var(--color-fg-3)')
   frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
 
-  shape.style.left = `${String(geometry.left)}px`
-  shape.style.top = `${String(geometry.top)}px`
-  shape.style.width = `${String(geometry.width)}px`
-  shape.style.height = `${String(geometry.buttonBottom)}px`
-  shape.setAttribute('viewBox', `0 0 ${String(geometry.width)} ${String(geometry.buttonBottom)}`)
-  shape.dataset.liquidRadius = String(paths.radii.bottomLeft)
+  shape.style.left = `${String(left)}px`
+  shape.style.top = `${String(top)}px`
+  shape.style.width = `${String(bounds.width)}px`
+  shape.style.height = `${String(bounds.height)}px`
+  shape.setAttribute('viewBox', `0 0 ${String(bounds.width)} ${String(bounds.height)}`)
+  shape.dataset.liquidRadius = String(paths.radii.panelTopLeft)
+  shape.dataset.liquidPanelRadius = String(paths.radii.panelTopLeft)
+  shape.dataset.liquidButtonRadius = String(paths.radii.buttonBottomRight)
+  shape.dataset.liquidInset = String(RIM_INSET)
 
   paint.fill.setAttribute('d', paths.fill)
   paint.rim.setAttribute('d', paths.fill)
   paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
 
-  paint.blend.style.left = `${String(geometry.left)}px`
-  paint.blend.style.top = `${String(geometry.top)}px`
-  paint.blend.style.width = `${String(geometry.width)}px`
-  paint.blend.style.height = `${String(geometry.buttonBottom)}px`
+  paint.blend.style.left = `${String(left)}px`
+  paint.blend.style.top = `${String(top)}px`
+  paint.blend.style.width = `${String(bounds.width)}px`
+  paint.blend.style.height = `${String(bounds.height)}px`
   paint.blend.style.clipPath = `path("${paths.fill}")`
 }
 
@@ -109,7 +126,7 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
  * Draws one fill and one rim behind the prompt field and the generate button,
  * with the neutral blend laid along the panel bottom edge.
  */
-function useLiquidDraw(isEnabled: boolean) {
+function useLiquidDraw() {
   const frameRef = useRef<HTMLDivElement>(null)
   const shapeRef = useRef<SVGSVGElement>(null)
   const fillRef = useRef<SVGPathElement>(null)
@@ -118,25 +135,24 @@ function useLiquidDraw(isEnabled: boolean) {
   const blendRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const frame = frameRef.current
-    const shape = shapeRef.current
-    const fill = fillRef.current
-    const rim = rimRef.current
-    const surfaceEnd = surfaceEndRef.current
-    const blend = blendRef.current
-    const container = frame?.parentElement
+    const container = frameRef.current?.parentElement
 
-    if (
-      isNil(frame) ||
-      isNil(container) ||
-      isNil(shape) ||
-      isNil(fill) ||
-      isNil(rim) ||
-      isNil(surfaceEnd) ||
-      isNil(blend)
-    ) {
+    const refs: LiquidRefs = {
+      frame: frameRef.current,
+      shape: shapeRef.current,
+      fill: fillRef.current,
+      rim: rimRef.current,
+      surfaceEnd: surfaceEndRef.current,
+      blend: blendRef.current,
+      panel: container?.querySelector(PANEL_SELECTOR),
+      button: container?.querySelector(BUTTON_SELECTOR),
+    }
+
+    if (!hasLiquidRefs(refs)) {
       return
     }
+
+    const { frame, shape, fill, rim, surfaceEnd, blend, panel, button } = refs
 
     const paint: LiquidPaint = {
       frame,
@@ -148,7 +164,7 @@ function useLiquidDraw(isEnabled: boolean) {
     }
 
     const draw = (): void => {
-      const geometry = measureLiquid(frame, container)
+      const geometry = measureLiquid({ frame, panel, button })
 
       if (!isNil(geometry)) {
         paintLiquid(paint, geometry)
@@ -159,12 +175,13 @@ function useLiquidDraw(isEnabled: boolean) {
 
     const observer = new ResizeObserver(draw)
 
-    observer.observe(container)
+    observer.observe(panel)
+    observer.observe(button)
 
     return () => {
       observer.disconnect()
     }
-  }, [isEnabled])
+  }, [])
 
   return {
     frameRef,
@@ -176,10 +193,8 @@ function useLiquidDraw(isEnabled: boolean) {
   }
 }
 
-export function LiquidGenerate(props: LiquidGenerateProps) {
-  const { isEnabled } = props
-
-  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef, blendRef } = useLiquidDraw(isEnabled)
+export function LiquidGenerate() {
+  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef, blendRef } = useLiquidDraw()
 
   return (
     <div

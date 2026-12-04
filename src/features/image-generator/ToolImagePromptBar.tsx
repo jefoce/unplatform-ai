@@ -112,7 +112,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             className="relative isolate flex flex-col gap-3 concentric glass-control p-3"
             data-landmark="prompt-bar-body"
           >
-            <LiquidGenerate isEnabled={isCleanUpReady || !tool.isDisabled} />
+            <LiquidGenerate />
 
             <ToolBarInput
               toolKind={toolKind}

@@ -1,5 +1,10 @@
 const HALF = 2
 
+/**
+ * Distance between the liquid rim and the edge it follows.
+ */
+export const RIM_INSET = 1
+
 export function half(value: number): number {
   return Math.round(value * HALF) / HALF
 }
@@ -19,62 +24,95 @@ function clamp01(value: number): number {
 }
 
 export interface ShapeParams {
-  width: number
+  panelWidth: number
   panelHeight: number
   buttonLeft: number
+  buttonRight: number
   buttonBottom: number
-  radius: number
-  fillet: number
+  panelRadius: number
+  buttonRadius: number
+  inset: number
 }
 
 interface ShapeRadii {
-  topLeft: number
-  topRight: number
-  bottomRight: number
-  bottomLeft: number
+  panelTopLeft: number
+  panelTopRight: number
+  panelBottomLeft: number
+  buttonBottomLeft: number
+  buttonBottomRight: number
+}
+
+interface ShapeBounds {
+  left: number
+  top: number
+  width: number
+  height: number
 }
 
 export interface ShapePaths {
   fill: string
   surfaceEnd: number
+  fillet: number
   radii: ShapeRadii
+  bounds: ShapeBounds
 }
 
 /**
  * One silhouette: the prompt panel, a neck above the button and the button body.
- * Every outer corner shares one radius, and the only other curve is the inner fillet.
+ * Every outer edge clears the field or button it follows by the rim inset, so a
+ * single stroke sits outside both in every state.
  */
 export function shapePaths(params: ShapeParams): ShapePaths {
-  const { width, panelHeight, buttonLeft, buttonBottom, fillet } = params
-  const radius = half(Math.max(0, params.radius))
+  const { panelWidth, panelHeight, buttonLeft, buttonRight, buttonBottom, inset } = params
 
-  const outer = Math.min(radius, width / HALF, panelHeight / HALF, buttonBottom / HALF)
+  const panelOuter = half(Math.max(0, params.panelRadius + inset))
+  const buttonOuter = half(Math.max(0, params.buttonRadius + inset))
+  const width = half(Math.max(panelWidth, buttonRight) + inset * HALF)
+  const height = half(buttonBottom + inset * HALF)
+  const panelEdge = half(panelHeight + inset * HALF)
+  const buttonEdge = height
+  const neck = half(buttonEdge - panelEdge)
+  const room = half(buttonEdge - buttonOuter - panelEdge)
+
+  const fillet = half(Math.max(0, Math.min(buttonLeft / HALF, neck / HALF, room)))
 
   const radii: ShapeRadii = {
-    topLeft: outer,
-    topRight: outer,
-    bottomRight: outer,
-    bottomLeft: outer,
+    panelTopLeft: panelOuter,
+    panelTopRight: panelOuter,
+    panelBottomLeft: panelOuter,
+    buttonBottomLeft: buttonOuter,
+    buttonBottomRight: buttonOuter,
   }
 
   const fill = [
-    `M ${String(outer)} 0`,
-    `L ${String(width - outer)} 0`,
-    `Q ${String(width)} 0 ${String(width)} ${String(outer)}`,
-    `L ${String(width)} ${String(buttonBottom - outer)}`,
-    `Q ${String(width)} ${String(buttonBottom)} ${String(width - outer)} ${String(buttonBottom)}`,
-    `L ${String(buttonLeft + outer)} ${String(buttonBottom)}`,
-    `Q ${String(buttonLeft)} ${String(buttonBottom)} ${String(buttonLeft)} ${String(buttonBottom - outer)}`,
-    `L ${String(buttonLeft)} ${String(panelHeight + fillet)}`,
-    `Q ${String(buttonLeft)} ${String(panelHeight)} ${String(buttonLeft - fillet)} ${String(panelHeight)}`,
-    `L ${String(outer)} ${String(panelHeight)}`,
-    `Q 0 ${String(panelHeight)} 0 ${String(panelHeight - outer)}`,
-    `L 0 ${String(outer)}`,
-    `Q 0 0 ${String(outer)} 0`,
+    `M ${String(panelOuter)} 0`,
+    `L ${String(width - panelOuter)} 0`,
+    `Q ${String(width)} 0 ${String(width)} ${String(panelOuter)}`,
+    `L ${String(width)} ${String(buttonEdge - buttonOuter)}`,
+    `Q ${String(width)} ${String(buttonEdge)} ${String(width - buttonOuter)} ${String(buttonEdge)}`,
+    `L ${String(buttonLeft + buttonOuter)} ${String(buttonEdge)}`,
+    `Q ${String(buttonLeft)} ${String(buttonEdge)} ${String(buttonLeft)} ${String(buttonEdge - buttonOuter)}`,
+    `L ${String(buttonLeft)} ${String(panelEdge + fillet)}`,
+    `Q ${String(buttonLeft)} ${String(panelEdge)} ${String(buttonLeft - fillet)} ${String(panelEdge)}`,
+    `L ${String(panelOuter)} ${String(panelEdge)}`,
+    `Q 0 ${String(panelEdge)} 0 ${String(panelEdge - panelOuter)}`,
+    `L 0 ${String(panelOuter)}`,
+    `Q 0 0 ${String(panelOuter)} 0`,
     'Z',
   ].join(' ')
 
-  const surfaceEnd = clamp01(panelHeight / buttonBottom)
+  const surfaceEnd = clamp01(panelEdge / height)
 
-  return { fill, surfaceEnd, radii }
+  return {
+    fill,
+    surfaceEnd,
+    fillet,
+    radii,
+    bounds: {
+      left: -inset,
+      top: -inset,
+      width,
+      height,
+    },
+  }
 }
