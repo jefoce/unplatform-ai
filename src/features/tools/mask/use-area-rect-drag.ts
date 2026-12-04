@@ -38,7 +38,14 @@ export interface AreaRectDragHandlers {
 }
 
 function sameRect(left: MaskAreaRect, right: MaskAreaRect): boolean {
-  return left.x === right.x && left.y === right.y && left.w === right.w && left.h === right.h
+  const epsilon = 1e-6
+
+  return (
+    Math.abs(left.x - right.x) < epsilon &&
+    Math.abs(left.y - right.y) < epsilon &&
+    Math.abs(left.w - right.w) < epsilon &&
+    Math.abs(left.h - right.h) < epsilon
+  )
 }
 
 function clampRect(rect: MaskAreaRect): MaskAreaRect {
