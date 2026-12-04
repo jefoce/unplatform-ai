@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 
 import {
   assertHoverMedia,
+  clearStaleAttachedPages,
   clearStaleChromeProfiles,
   findChrome,
   removeTempDir,
@@ -805,6 +806,10 @@ async function main() {
 
   if (attachedPort === undefined || attachedPort === '') {
     await findChrome()
+  } else {
+    const closedTargets = await clearStaleAttachedPages(attachedPort)
+
+    console.log(`# closed ${String(closedTargets)} stale page targets`)
   }
 
   await clearStaleChromeProfiles()
