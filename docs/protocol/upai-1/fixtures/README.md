@@ -8,9 +8,13 @@ Example documents for `upai/1`. Every fixture outside the schema-invalid, runtim
 | `health-features.json` | `../schema/health.schema.json` |
 | `health-features-masks-v2.json` | `../schema/health.schema.json` |
 | `health-features-tools-v2.json` | `../schema/health.schema.json` |
+| `health-features-mask-tools.json` | `../schema/health.schema.json` |
 | `models-video.json` | `../schema/models.schema.json` |
 | `models-image.json` | `../schema/models.schema.json` |
 | `models-mask-areas.json` | `../schema/models.schema.json` |
+| `models-mask-tools-all.json` | `../schema/models.schema.json` |
+| `models-mask-tools-brush-eraser.json` | `../schema/models.schema.json` |
+| `models-mask-tools-segment-off.json` | `../schema/models.schema.json` |
 | `models-tool-options.json` | `../schema/models.schema.json` |
 | `models-invalid.json` | `../schema/models.schema.json` |
 | `tools-models.json` | `../schema/models.schema.json` |

@@ -29,6 +29,7 @@ export interface MaskEditorOpenRequest {
   maskRefs?: string[]
   refs?: MaskEditorRef[]
   maskRefsBridge?: MaskRefsBridge
+  presetId?: string
 }
 
 interface MaskEditorRequestStore {

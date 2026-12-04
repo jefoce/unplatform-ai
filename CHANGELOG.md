@@ -19,6 +19,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
 - Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 areas and 50 undo steps, or export the mask as PNG.
+- A custom mask model reports which editor tools it offers, and the editor hides the rest. A model with no list keeps every tool.
 - Generate from a mask. Paint one or more numbered regions on an image, link reference pictures to each region, and the result blends back into the source. The raw model output stays one toggle away.
 - Drag a picture from the picker or the library onto an area to link it, or onto empty canvas to add an area at that spot.
 - Each model receives the mask in the best form it supports, one mask per area, one merged mask, or a guide image. The result blends back into the source in every case.

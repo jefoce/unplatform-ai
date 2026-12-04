@@ -22,6 +22,7 @@ interface UseMaskPointerParams {
   hardness: number
   zoomScale: number
   tool: MaskEditTool
+  isSegmentAllowed: boolean
   isPanMode: boolean
   onStrokeMask: (mask: Uint8Array) => void
   onShapePreview: (preview: MaskShapePreview | null) => void
@@ -46,7 +47,7 @@ function shapeToolOf(tool: MaskEditTool): MaskShapeKind | null {
 
 export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandlers {
   const { canvasRef, liveRef, rendererRef, mask, width, height } = params
-  const { radius, hardness, zoomScale, tool, isPanMode } = params
+  const { radius, hardness, zoomScale, tool, isSegmentAllowed, isPanMode } = params
   const { onStrokeMask, onShapePreview, onSegmentPoint, onSegmentBox, onBoxPreview } = params
   const liveRefState = useRef<LiveStrokeSession | null>(null)
   const isDrawingRef = useRef(false)
@@ -67,7 +68,7 @@ export function useMaskPointer(params: UseMaskPointerParams): MaskPointerHandler
     hardness,
     zoomScale,
     isErase: tool === 'erase',
-    isSegment: tool === 'segment',
+    isSegment: tool === 'segment' && isSegmentAllowed,
     shape,
     isPanMode,
     liveRefState,

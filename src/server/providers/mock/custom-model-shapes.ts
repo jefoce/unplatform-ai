@@ -82,7 +82,35 @@ export function describeImageModels(models: readonly UpaiModel[]): readonly Upai
     },
   }
 
-  return [labeled, ...rest]
+  const maskTools = maskToolsModel(labeled)
+
+  if (isNil(maskTools)) {
+    return [labeled, ...rest]
+  }
+
+  return [labeled, maskTools, ...rest]
+}
+
+/**
+ * A second ready image model that offers only the brush and eraser tools.
+ */
+function maskToolsModel(model: UpaiModel): UpaiModel | null {
+  const masks = model.capabilities.masks
+
+  if (isNil(masks)) {
+    return null
+  }
+
+  return {
+    ...model,
+    id: 'mask-tools-image',
+    name: 'Mask Tools Image (local)',
+    description: '',
+    capabilities: {
+      ...model.capabilities,
+      masks: { ...masks, tools: ['brush', 'eraser'] },
+    },
+  }
 }
 
 /**

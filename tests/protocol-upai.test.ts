@@ -157,6 +157,7 @@ const EXPECTED_FIXTURES = [
   'forward-job-unknown-kind.json',
   'forward-job-unknown-waiting-on.json',
   'forward-model-unknown-status.json',
+  'health-features-mask-tools.json',
   'health-features-masks-v2.json',
   'health-features-tools-v2.json',
   'health-features.json',
@@ -172,6 +173,9 @@ const EXPECTED_FIXTURES = [
   'models-image.json',
   'models-invalid.json',
   'models-mask-areas.json',
+  'models-mask-tools-all.json',
+  'models-mask-tools-brush-eraser.json',
+  'models-mask-tools-segment-off.json',
   'models-tool-options-on-generate.json',
   'models-tool-options.json',
   'models-video.json',
@@ -217,6 +221,7 @@ const FIXTURE_SCHEMAS: Record<string, ZodType> = {
   'forward-job-unknown-kind.json': UpaiJobSchema,
   'forward-job-unknown-waiting-on.json': UpaiJobSchema,
   'forward-model-unknown-status.json': UpaiModelListSchema,
+  'health-features-mask-tools.json': UpaiHealthSchema,
   'health-features-masks-v2.json': UpaiHealthSchema,
   'health-features-tools-v2.json': UpaiHealthSchema,
   'health-features.json': UpaiHealthSchema,
@@ -232,6 +237,9 @@ const FIXTURE_SCHEMAS: Record<string, ZodType> = {
   'models-image.json': UpaiModelListSchema,
   'models-invalid.json': UpaiModelListSchema,
   'models-mask-areas.json': UpaiModelListSchema,
+  'models-mask-tools-all.json': UpaiModelListSchema,
+  'models-mask-tools-brush-eraser.json': UpaiModelListSchema,
+  'models-mask-tools-segment-off.json': UpaiModelListSchema,
   'models-tool-options-on-generate.json': UpaiModelListSchema,
   'models-tool-options.json': UpaiModelListSchema,
   'models-video.json': UpaiModelListSchema,
@@ -340,7 +348,7 @@ describe('upai/1 schemas', () => {
     const source = fs.readFileSync(path.join(ROOT, 'SOURCE'), 'utf8')
 
     expect(source).toContain('repo: unplatform-ai-provider-node')
-    expect(source).toContain('commit: f08f344')
+    expect(source).toContain('commit: 0440685')
   })
 })
 

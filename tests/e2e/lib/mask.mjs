@@ -35,6 +35,40 @@ export async function selectLocalImageModel(driver) {
 }
 
 /**
+ * Picks the local image model that offers only brush and eraser.
+ */
+export async function selectMaskToolsImageModel(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    MODEL_WAIT_MS,
+    'the image model picker',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.includes('CU1') && node.innerText.includes('Mask Tools Image (local)'))`,
+    MODEL_WAIT_MS,
+    'the restricted custom image model row',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('CU1') && node.innerText.includes('Mask Tools Image (local)'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No restricted custom image model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    MODEL_WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+/**
  * Picks the first generation tile as the mask primary.
  */
 export async function clickFirstGeneration(driver) {

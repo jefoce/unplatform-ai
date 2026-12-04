@@ -22,6 +22,7 @@ import { sourceReferenceFor } from '../tools/source-ref'
 import { toolBody, toolJobPaths } from './tool-job-payload'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
+import { createToolProgressWriter } from './tool-remote-progress'
 import { outputsOf } from './tool-run-outputs'
 import { waitForToolJob } from './tool-run-poll'
 
@@ -130,12 +131,14 @@ async function runJob(params: ToolJobParams): Promise<void> {
     return
   }
 
+  const writeProgress = createToolProgressWriter(record.id)
   const job = await waitForToolJob({
     endpoint,
     jobId,
     paths: toolJobPaths(record.role),
     role: record.role,
     signal,
+    onPoll: writeProgress,
   })
 
   if (job.status === 'cancelled') {

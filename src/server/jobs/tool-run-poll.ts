@@ -57,13 +57,14 @@ async function readJob(params: PollParams): Promise<UpaiJob> {
 
 interface WaitForToolJobParams extends PollParams {
   role: ToolRole
+  onPoll?: (job: UpaiJob) => void
 }
 
 /**
  * Reads one remote tool job until it finishes or reaches its role deadline.
  */
 export async function waitForToolJob(params: WaitForToolJobParams): Promise<UpaiJob> {
-  const { endpoint, jobId, paths, role, signal } = params
+  const { endpoint, jobId, paths, role, signal, onPoll } = params
 
   return pollRemoteJob({
     read: () => {
@@ -75,8 +76,9 @@ export async function waitForToolJob(params: WaitForToolJobParams): Promise<Upai
     deadline: Date.now() + toolMaxWaitMs(role),
     intervalMs: TOOL_POLL_INTERVAL_MS,
     signal,
-    onOk: () => {
+    onOk: (job) => {
       recordHealthOk(endpoint.id)
+      onPoll?.(job)
     },
     onError: (error) => {
       recordHealthFromError({

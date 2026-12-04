@@ -34,6 +34,10 @@ export function MaskToolButtons(props: MaskToolButtonsProps) {
   const isMaskMode = editor.mode === 'mask'
 
   const entries = TOOL_BUTTONS.filter((entry) => {
+    if (!editor.toolAccess.isToolAllowed(entry.tool)) {
+      return false
+    }
+
     return isMaskMode || entry.tool !== 'segment'
   })
 

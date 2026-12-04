@@ -14,6 +14,7 @@ import {
   MASK_GROW_STEP_PX,
   type MaskOperation,
 } from './mask-editor-operations'
+import type { MaskEditorToolAccess } from './mask-editor-tools'
 import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
 import type { MaskApplyState } from './use-mask-apply'
 import type { MaskAreasState } from './use-mask-areas'
@@ -34,6 +35,7 @@ export interface MaskEditorState {
   mask: Uint8Array | null
   masks: Uint8Array[]
   tool: MaskEditTool
+  toolAccess: MaskEditorToolAccess
   radius: number
   hardness: number
   growStep: number
@@ -153,6 +155,7 @@ interface EditorStateParams {
   maskExport: MaskExportState
   operations: MaskOperationsState
   tool: MaskEditTool
+  toolAccess: MaskEditorToolAccess
   radius: number
   hardness: number
   isLoading: boolean
@@ -168,7 +171,9 @@ interface EditorStateParams {
 
 export function editorStateOf(params: EditorStateParams): MaskEditorState {
   const { view, history, areas, magic, segment, maskExport, operations } = params
-  const { tool, radius, hardness, isLoading, versions, isPanMode, apply, cancelGuard } = params
+
+  const { tool, toolAccess, radius, hardness, isLoading, versions, isPanMode, apply, cancelGuard } =
+    params
 
   return {
     ...view,
@@ -176,6 +181,7 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     mask: history.mask,
     masks: areas.masks,
     tool,
+    toolAccess,
     radius,
     hardness,
     growStep: MASK_GROW_STEP_PX,

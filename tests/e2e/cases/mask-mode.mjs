@@ -9,7 +9,11 @@ import {
   waitPicker,
   clickGenerate,
 } from '../lib/dom.mjs'
-import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
+import {
+  clickFirstGeneration,
+  selectLocalImageModel,
+  selectMaskToolsImageModel,
+} from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -252,6 +256,81 @@ async function maskModeCase(context) {
     if (isInactive !== null) {
       throw new Error(`The mask button still reads active as ${JSON.stringify(isInactive)}`)
     }
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
+async function maskToolAccessCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask tools')
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await gotoTab(driver, 'Image')
+    await selectMaskToolsImageModel(driver)
+    await setPrompt(driver, 'paint the subject')
+
+    await driver.clickLabel('Mask')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+      15_000,
+      'a generation tile for the mask primary',
+    )
+    await clickFirstGeneration(driver)
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      10_000,
+      'the mask reference card',
+    )
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor',
+    )
+
+    const order = await toolOrder(driver)
+
+    if (order.join(',') !== 'Brush,Erase') {
+      throw new Error(`The restricted mask toolbar order is ${JSON.stringify(order)}`)
+    }
+
+    const hasClear = await driver.evaluate(
+      `document.querySelector('[data-mask-bar] [aria-label="Clear mask"]') !== null`,
+    )
+
+    if (!hasClear) {
+      throw new Error('The clear mask button is missing')
+    }
+
+    if (
+      await driver.evaluate(
+        `document.querySelector('[data-mask-bar] [aria-label="Segment"]') !== null`,
+      )
+    ) {
+      throw new Error('The segment tool is visible on a model that does not offer it')
+    }
+
+    await driver.pressKey('s')
+    await driver.waitFor(
+      `document.querySelector('[data-mask-bar] [aria-label="Brush"]')?.getAttribute('aria-pressed') === 'true'`,
+      WAIT_MS,
+      'the brush tool kept after the segment shortcut',
+    )
+
+    if (
+      await driver.evaluate(
+        `document.querySelector('[data-mask-bar] [aria-label="Segment"]') !== null`,
+      )
+    ) {
+      throw new Error('The segment shortcut added the segment tool')
+    }
+
+    await closeMaskEditor(driver)
   } finally {
     await deleteRecord(server, record.id)
   }
@@ -1096,5 +1175,9 @@ export const maskModeCases = [
   {
     name: 'mask-mode/session-state',
     run: maskSessionCase,
+  },
+  {
+    name: 'mask-mode/tool-access',
+    run: maskToolAccessCase,
   },
 ]

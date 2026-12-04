@@ -24,6 +24,7 @@ export const CustomEndpointLastHealthSchema = z
     authRequired: z.boolean(),
     maxUploadBytes: z.number().int().min(0).default(0),
     resultDelete: z.boolean().default(false),
+    features: z.array(z.string()).optional(),
     checkedAt: z.string(),
   })
   .loose()
