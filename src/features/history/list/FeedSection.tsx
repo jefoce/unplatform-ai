@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode, useMemo } from 'react'
-import { find, isNil, map } from 'lodash-es'
+import { forEach, isNil, map } from 'lodash-es'
 
 import { IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
@@ -135,6 +135,39 @@ function ownsViewer(selectedKind: RecordKind | null, feedKind: RecordKind): bool
 }
 
 /**
+ * Indexes each tile by its own id and by its record id.
+ */
+function indexFeedItems(items: HistoryItem[]): Map<string, HistoryItem> {
+  const index = new Map<string, HistoryItem>()
+
+  forEach(items, (item) => {
+    if (!index.has(item.id)) {
+      index.set(item.id, item)
+    }
+
+    if (!index.has(item.recordId)) {
+      index.set(item.recordId, item)
+    }
+  })
+
+  return index
+}
+
+/**
+ * Resolves a viewer selection to its tile, when the feed owns it.
+ */
+function selectedFeedItem(
+  itemsById: Map<string, HistoryItem>,
+  selectedId: string | null,
+): HistoryItem | undefined {
+  if (isNil(selectedId)) {
+    return undefined
+  }
+
+  return itemsById.get(selectedId)
+}
+
+/**
  * One history feed shell for the video and image workspaces.
  */
 export function FeedSection(props: FeedSectionProps) {
@@ -165,9 +198,11 @@ export function FeedSection(props: FeedSectionProps) {
   }, [items, isSavedOnly])
 
   // A tool request carries only the record id, so it resolves to that record's first tile.
-  const selected = find(viewItems, (item) => {
-    return item.id === selectedId || item.recordId === selectedId
-  })
+  const itemsById = useMemo(() => {
+    return indexFeedItems(viewItems)
+  }, [viewItems])
+
+  const selected = selectedFeedItem(itemsById, selectedId)
 
   const viewOrder = useMemo(() => {
     return map(viewItems, 'id')
