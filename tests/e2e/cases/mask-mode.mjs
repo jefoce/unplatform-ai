@@ -22,6 +22,10 @@ const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const CANVAS = '[data-mask-canvas]'
 
+const sleep = (ms) => {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 async function deleteRecord(server, id) {
   const response = await fetch(`${server.baseUrl}/api/images/${id}`, {
     method: 'DELETE',
@@ -777,6 +781,8 @@ async function dragLayerBadgeOutAndBack(driver) {
     buttons: 1,
     clickCount: 1,
   })
+  // The layer move applies on a frame. Give each move a frame before the release.
+  await sleep(32)
 
   const path = [
     [points.outX, points.outY],
@@ -795,9 +801,11 @@ async function dragLayerBadgeOutAndBack(driver) {
         button: 'left',
         buttons: 1,
       })
+      await sleep(16)
     }
   }
 
+  await sleep(32)
   await driver.send('Input.dispatchMouseEvent', {
     type: 'mouseReleased',
     x: points.fromX,
