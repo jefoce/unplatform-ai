@@ -167,6 +167,13 @@ jobs:
         env:
           UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
         run: pnpm test
+      - name: Staged server has one onnxruntime.dll
+        env:
+          ALLOW_OFFICIAL_NODE: '1'
+          ALLOW_NONFREE_FFMPEG: '1'
+        run: |
+          pnpm desktop:prepare
+          node scripts/check-staged-onnxruntime.mjs
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
   e2e:

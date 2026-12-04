@@ -157,6 +157,15 @@ describe('e2e-windows image case', () => {
   })
 })
 
+describe('windows staged runtime', () => {
+  const step = stepBlock(jobBlock('windows'), 'Staged server has one onnxruntime.dll')
+
+  it('runs desktop:prepare and checks the staged archive', () => {
+    expect(step).toContain('pnpm desktop:prepare')
+    expect(step).toContain('node scripts/check-staged-onnxruntime.mjs')
+  })
+})
+
 describe('protocol pack checkout', () => {
   it('checks out full history so the SOURCE commit is present', () => {
     for (const name of ['checks', 'windows']) {
