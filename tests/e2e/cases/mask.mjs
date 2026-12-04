@@ -166,6 +166,12 @@ async function openMaskMenu(driver) {
     WAIT_MS,
     'the mask editor',
   )
+  // The menu layer lingers through its exit. Escape would dismiss it, not the editor.
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="menu"]') && !window.__e2e.exists('[role="menuitem"]')`,
+    WAIT_MS,
+    'the more menu to close',
+  )
 }
 
 async function openMaskEditor(context) {
@@ -698,6 +704,12 @@ async function maskCase(context) {
       `window.__e2e.exists('#history-item-${runRecord.outputs[0].id}')`,
       WAIT_MS,
       'the masked run tile',
+    )
+    // The run toast sits over the top-right tile menu until it clears.
+    await driver.waitFor(
+      `window.__e2e.all('[data-sonner-toast]').length === 0`,
+      WAIT_MS,
+      'the run toast to clear',
     )
 
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
