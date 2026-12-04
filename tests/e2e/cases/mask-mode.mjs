@@ -807,12 +807,26 @@ async function dragLayerBadgeOutAndBack(driver) {
   })
 }
 
+async function assertMaskHintBelowLayers(driver) {
+  const isBelow = await driver.evaluate(`(() => {
+    const hint = document.querySelector('[data-mask-hint]')
+    const layers = document.querySelector('[data-mask-layers]')
+    if (hint === null || layers === null) return false
+    return hint.getBoundingClientRect().top >= layers.getBoundingClientRect().bottom - 1
+  })()`)
+
+  if (!isBelow) {
+    throw new Error('The "Need at least one mask" hint is not below the layers')
+  }
+}
+
 async function maskLayerMoveCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, 'e2e mask layer moves by its badge')
 
   try {
     await openMaskOnGeneration(context, 'move a mask layer by its number')
+    await assertMaskHintBelowLayers(driver)
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
