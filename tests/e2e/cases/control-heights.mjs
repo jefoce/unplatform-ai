@@ -133,6 +133,8 @@ const READ_HISTORY_CONTROLS = `(() => {
     return {
       height: Math.round(rect.height * 100) / 100,
       top: Math.round(rect.top * 100) / 100,
+      left: Math.round(rect.left * 100) / 100,
+      right: Math.round(rect.right * 100) / 100,
       radius: style.borderTopLeftRadius,
       background: style.backgroundColor,
     }
@@ -196,6 +198,15 @@ function assertHistoryControls(name, reading, expectedKeys) {
 
   if (history !== undefined && history.background !== 'rgba(0, 0, 0, 0)') {
     throw new Error(`${name} history pill has a fill: ${history.background}`)
+  }
+
+  const jobs = found.get('jobs')
+  const filter = found.get('filter')
+
+  if (jobs !== undefined && filter !== undefined && jobs.left < filter.right - TOLERANCE) {
+    throw new Error(
+      `${name} jobs counter at ${String(jobs.left)}px overlaps Filter ending at ${String(filter.right)}px`,
+    )
   }
 
   return { name, tokenHeight: reading.tokenHeight, heights, tops, items }

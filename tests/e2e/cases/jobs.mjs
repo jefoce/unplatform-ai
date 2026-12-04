@@ -82,6 +82,80 @@ async function imagePromptToolJob(context) {
     await driver.waitFor(
       `(() => {
         const trigger = document.querySelector('[data-jobs-trigger]')
+        const label = trigger?.getAttribute('aria-label') ?? ''
+        return Number(label.split(' ')[0]) >= 1
+      })()`,
+      WAIT_MS,
+      'the jobs counter',
+    )
+
+    await driver.click('[data-jobs-trigger]')
+    await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+
+    const rows = await driver.evaluate(
+      `[...document.querySelectorAll('[data-job-row] .text-xs.truncate')].map((title) => title.innerText.trim())`,
+    )
+
+    if (!rows.includes('Upscale')) {
+      throw new Error(`The jobs popover lists ${rows.join(', ') || 'nothing'}`)
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('jobs-image-prompt-tool')}`)
+  } finally {
+    await driver.pressKey('Escape').catch(() => null)
+  }
+}
+
+async function videoPromptToolJob(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e jobs video ${String(Date.now())}`, {
+    resolution: '480p',
+  })
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+
+    await driver.click('[data-generator-panel] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-picker-row]')`,
+      WAIT_MS,
+      'the Tools group',
+    )
+    await driver.click('[data-tool-picker-row="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode]')`,
+      WAIT_MS,
+      'the video tool mode',
+    )
+
+    await driver.click('[data-video-tool-mode] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Video generations')
+    await driver.waitFor(
+      `window.__e2e.all('[aria-label^="Use "]').length > 0`,
+      WAIT_MS,
+      'a video generation tile',
+    )
+    await driver.evaluate(`document.querySelector('[aria-label^="Use "]').click()`)
+    await driver.waitFor(
+      `document.querySelector('[data-video-tool-mode] [data-tool-bar-primary]')?.disabled === false`,
+      WAIT_MS,
+      'the tool button ready',
+    )
+
+    await driver.click('[data-video-tool-mode] [data-tool-bar-primary]')
+    await driver.waitFor(
+      `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+        return node.innerText.includes('Upscale queued')
+      })`,
+      WAIT_MS,
+      'the queued toast',
+    )
+
+    await driver.waitFor(
+      `(() => {
+        const trigger = document.querySelector('[data-jobs-trigger]')
         return trigger !== null && Number(trigger.innerText.trim().split('\\n')[0]) >= 1
       })()`,
       WAIT_MS,
@@ -98,10 +172,9 @@ async function imagePromptToolJob(context) {
     if (!rows.includes('Upscale')) {
       throw new Error(`The jobs popover lists ${rows.join(', ') || 'nothing'}`)
     }
-
-    console.log(`# screenshot ${await driver.captureScreenshot('jobs-image-prompt-tool')}`)
   } finally {
     await driver.pressKey('Escape').catch(() => null)
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
@@ -161,6 +234,11 @@ export const jobsCases = [
   {
     name: 'jobs/image-prompt-tool',
     run: imagePromptToolJob,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000', UPSCALE_MOCK: '1' },
+  },
+  {
+    name: 'jobs/video-prompt-tool',
+    run: videoPromptToolJob,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '8000', UPSCALE_MOCK: '1' },
   },
 ]

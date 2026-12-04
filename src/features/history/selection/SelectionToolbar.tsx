@@ -22,10 +22,12 @@ interface SelectionToolbarProps {
   byId: Map<string, HistoryItem>
   completedCount: number
   isBusy: boolean
+  canReference: boolean
   canUpscale: boolean
   isUpscaling: boolean
   canRemoveBackground: boolean
   isRemovingBackground: boolean
+  onReference: () => void
   onUpscale: () => void
   onRemoveBackground: () => void
   onDownload: () => void
@@ -67,10 +69,12 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
         noun={noun}
         completedCount={props.completedCount}
         isBusy={isBusy}
+        canReference={props.canReference}
         canUpscale={props.canUpscale}
         isUpscaling={props.isUpscaling}
         canRemoveBackground={props.canRemoveBackground}
         isRemovingBackground={props.isRemovingBackground}
+        onReference={props.onReference}
         onUpscale={props.onUpscale}
         onRemoveBackground={props.onRemoveBackground}
         onDownload={props.onDownload}

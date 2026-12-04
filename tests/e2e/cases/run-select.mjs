@@ -71,6 +71,74 @@ function viewerExists(selector) {
   return `window.__e2e.exists(${JSON.stringify(`[role="dialog"] ${selector}`)})`
 }
 
+/**
+ * The card behind the viewer must hide the old media and drop the small badge.
+ */
+async function assertCardRunOverlay(context, itemId, kind) {
+  const { driver } = context
+  const card = tileOf(itemId)
+  const views = kind === 'video' ? ['List', 'Grid', 'Masonry'] : ['Grid', 'Masonry']
+
+  for (const view of views) {
+    await setView(driver, view)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`${card} [data-pending-effect]`)})`,
+      WAIT_MS,
+      `the ${view} card pending effect`,
+    )
+
+    const reading = await driver.evaluate(`(() => {
+      const card = document.querySelector(${JSON.stringify(card)})
+      if (card === null) return null
+      const pending = card.querySelector('[data-pending-effect]')
+      const overlay = pending === null ? null : pending.parentElement
+      const frame = overlay === null ? null : overlay.parentElement
+      const media = frame === null ? null : frame.querySelector('img, video')
+      if (overlay === null || frame === null || media === null) return null
+      const overlayRect = overlay.getBoundingClientRect()
+      const mediaRect = media.getBoundingClientRect()
+      const bg = getComputedStyle(overlay).backgroundColor
+      const alpha = bg.startsWith('rgba') ? Number(bg.slice(bg.lastIndexOf(',') + 1, -1)) : 1
+      const badges = [...card.querySelectorAll('[data-run-badge]')].map((node) => {
+        return node.getBoundingClientRect()
+      })
+      const overlaps = badges.some((badge) => {
+        return badge.left < overlayRect.right && badge.right > overlayRect.left &&
+          badge.top < overlayRect.bottom && badge.bottom > overlayRect.top
+      })
+      return {
+        alpha,
+        covers:
+          overlayRect.left <= mediaRect.left + 1 && overlayRect.top <= mediaRect.top + 1 &&
+          overlayRect.right >= mediaRect.right - 1 &&
+          overlayRect.bottom >= mediaRect.bottom - 1,
+        badgeCount: badges.length,
+        overlaps,
+      }
+    })()`)
+
+    if (reading === null) {
+      throw new Error(`The ${view} card has no run overlay`)
+    }
+
+    if (reading.alpha !== 1) {
+      throw new Error(`The ${view} run overlay is not opaque: ${String(reading.alpha)}`)
+    }
+
+    if (!reading.covers) {
+      throw new Error(`The ${view} run overlay misses the media pixels`)
+    }
+
+    if (reading.badgeCount !== 0 || reading.overlaps) {
+      throw new Error(
+        `The ${view} card keeps a run badge over the overlay: ${JSON.stringify(reading)}`,
+      )
+    }
+  }
+
+  await setView(driver, 'Grid')
+}
+
 async function closeUpscalePanel(driver) {
   await driver.pressKey('Escape')
   await driver.waitFor(
@@ -159,6 +227,8 @@ async function runSelectCase(context, kind) {
   if (await driver.evaluate(viewerExists('[data-run-badge]'))) {
     throw new Error('The selected run still shows the small run badge')
   }
+
+  await assertCardRunOverlay(context, itemId, kind)
 
   console.log(`# screenshot ${await driver.captureScreenshot(`run-select-${kind}-running`)}`)
 

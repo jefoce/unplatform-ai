@@ -24,10 +24,12 @@ function renderToolbar(params: ToolbarParams): HTMLElement {
       byId={new Map()}
       completedCount={1}
       isBusy={false}
+      canReference={false}
       canUpscale={false}
       isUpscaling={false}
       canRemoveBackground={false}
       isRemovingBackground={false}
+      onReference={vi.fn()}
       onUpscale={vi.fn()}
       onRemoveBackground={vi.fn()}
       onDownload={vi.fn()}

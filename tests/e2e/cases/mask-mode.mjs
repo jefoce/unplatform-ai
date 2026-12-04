@@ -807,12 +807,26 @@ async function dragLayerBadgeOutAndBack(driver) {
   })
 }
 
+async function assertMaskHintBelowLayers(driver) {
+  const isBelow = await driver.evaluate(`(() => {
+    const hint = document.querySelector('[data-mask-hint]')
+    const layers = document.querySelector('[data-mask-layers]')
+    if (hint === null || layers === null) return false
+    return hint.getBoundingClientRect().top >= layers.getBoundingClientRect().bottom - 1
+  })()`)
+
+  if (!isBelow) {
+    throw new Error('The "Need at least one mask" hint is not below the layers')
+  }
+}
+
 async function maskLayerMoveCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, 'e2e mask layer moves by its badge')
 
   try {
     await openMaskOnGeneration(context, 'move a mask layer by its number')
+    await assertMaskHintBelowLayers(driver)
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
@@ -844,6 +858,27 @@ async function maskLayerMoveCase(context) {
     )
 
     console.log(`mask layers ${String(context.width)}: dragging the badge kept the mask`)
+
+    // Only the number circle starts a layer move. A body drag leaves the rect in place.
+    const beforeBodyDrag = await areaRect(driver)
+
+    await realDragTo(driver, '[data-mask-area-rect]', '[data-mask-image-box]', 0.85, 0.85)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300)
+    })
+
+    const afterBodyDrag = await areaRect(driver)
+
+    if (
+      beforeBodyDrag === null ||
+      afterBodyDrag === null ||
+      Math.abs(afterBodyDrag.centerX - beforeBodyDrag.centerX) > 0.5 ||
+      Math.abs(afterBodyDrag.centerY - beforeBodyDrag.centerY) > 0.5
+    ) {
+      throw new Error(
+        `A body drag moved the layer from ${JSON.stringify(beforeBodyDrag)} to ${JSON.stringify(afterBodyDrag)}`,
+      )
+    }
 
     await closeMaskEditor(driver)
   } finally {

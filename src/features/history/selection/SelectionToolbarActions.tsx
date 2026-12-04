@@ -1,6 +1,6 @@
 'use client'
 
-import { Download, Scissors, Sparkles } from 'lucide-react'
+import { Download, ImagePlus, Scissors, Sparkles } from 'lucide-react'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
 import { cn } from '@/lib/cn'
@@ -30,10 +30,12 @@ interface SelectionToolbarActionsProps {
   noun: string
   completedCount: number
   isBusy: boolean
+  canReference: boolean
   canUpscale: boolean
   isUpscaling: boolean
   canRemoveBackground: boolean
   isRemovingBackground: boolean
+  onReference: () => void
   onUpscale: () => void
   onRemoveBackground: () => void
   onDownload: () => void
@@ -43,9 +45,14 @@ interface SelectionToolbarActionsProps {
  * Image tools and download for the current selection.
  */
 export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
-  const { count, noun, completedCount, isBusy, canUpscale, canRemoveBackground } = props
+  const { count, noun, completedCount, isBusy, canReference, canUpscale, canRemoveBackground } =
+    props
 
   const canDownload = completedCount > 0
+
+  const referenceTitle = canReference
+    ? 'Use the selected item as a reference'
+    : 'Select one item to use as a reference'
 
   const downloadTitle = canDownload
     ? `Download ${completedCount} selected ${noun}`
@@ -53,6 +60,21 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
 
   return (
     <>
+      <Tooltip content={referenceTitle}>
+        <span className="inline-flex">
+          <button
+            type="button"
+            aria-label="Reference"
+            className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
+            disabled={!canReference || isBusy}
+            onClick={props.onReference}
+          >
+            <ImagePlus size={15} aria-hidden />
+            Reference
+          </button>
+        </span>
+      </Tooltip>
+
       <Tooltip content={upscaleTitle(canUpscale, count)}>
         <span className="inline-flex">
           <button
