@@ -4,7 +4,7 @@ import { type CSSProperties, useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
 import { CARD_COMPACT_HEIGHT, GRID_TILE_ASPECT } from '@/core/constants'
-import type { PointerDragPayload } from '@/features/shared/pointer-drag-payload'
+import { historyDragPayload, type PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -137,14 +137,6 @@ function useTileWidth(params: TileWidthParams): number {
   }, [mediaWidth, widthKey])
 
   return renderedWidth({ mediaWidth, zoom, storedWidth: storedTileWidth(widthKey) })
-}
-
-function historyDragPayload(item: HistoryItem): PointerDragPayload {
-  if (isVideoItem(item)) {
-    return { kind: 'record', record: item.source }
-  }
-
-  return { kind: 'output', recordId: item.recordId, outputId: item.id }
 }
 
 interface HistoryDragParams {

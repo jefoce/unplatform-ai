@@ -15,6 +15,7 @@ const OutputDragSchema = z.object({
   kind: z.literal('output'),
   recordId: z.string().min(1),
   outputId: z.string().min(1),
+  versionId: z.string().min(1).optional(),
 })
 
 /**

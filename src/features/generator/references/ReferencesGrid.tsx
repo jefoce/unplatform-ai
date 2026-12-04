@@ -45,7 +45,7 @@ function dropReference(payload: unknown): void {
   const run = async () => {
     try {
       if (isHistoryRecordDrag(payload)) {
-        await linkRecordReference(payload.record)
+        await linkRecordReference(payload.record, payload.versionId)
 
         return
       }

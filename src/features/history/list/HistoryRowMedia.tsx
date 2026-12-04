@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import { historyDragPayload, type PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import {
   activeToolRunsFor,
   selectedToolRunFor,
@@ -14,6 +15,7 @@ import {
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
@@ -72,11 +74,20 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
   })
 
   const shouldShowCard = isCompleted && !isSelecting
+  let dragPayload: PointerDragPayload | null = null
+
+  if (isCompleted) {
+    dragPayload = historyDragPayload(item)
+  }
+
+  const drag = usePointerDrag({ payload: dragPayload, ghostSrc: media.poster })
 
   return (
     <div
       ref={mediaRef}
+      data-row-media=""
       onClick={props.onSelect}
+      onPointerDown={drag.onPointerDown}
       className={cn(
         'group/media @container relative shrink-0 cursor-default self-start overflow-hidden bg-surface select-none',
         TILE_RADIUS.list.video,
