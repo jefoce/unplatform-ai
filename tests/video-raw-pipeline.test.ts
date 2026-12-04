@@ -9,7 +9,7 @@ import { runRawSmoothMotion } from '../src/server/tools/smooth-motion/stream'
 import { probeVideo } from '../src/server/tools/video/frames'
 import type { FrameMode } from '../src/server/tools/video/pipeline'
 import { readRawFrames } from '../src/server/tools/video/raw-frames'
-import { runRawUpscaleVideo } from '../src/server/tools/video/raw-video'
+import { runRawMattingVideo, runRawUpscaleVideo } from '../src/server/tools/video/raw-video'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-raw-pipeline-'))
 
@@ -22,6 +22,19 @@ const MOCK_UPSCALE: FrameMode = {
   mattingMock: false,
   isUpscale: true,
   isMatting: false,
+  scale: 2,
+  edge: 'soft',
+  tilePlan: null,
+  tileSize: 0,
+  upscaleExecutor: null,
+  mattingExecutor: null,
+}
+
+const MOCK_MATTING: FrameMode = {
+  isMock: false,
+  mattingMock: true,
+  isUpscale: false,
+  isMatting: true,
   scale: 2,
   edge: 'soft',
   tilePlan: null,
@@ -109,6 +122,33 @@ describe('raw video pipeline frame files', () => {
     expect(await countFrames({ file: outPath, width: 320, height: 240 })).toBe(24)
     expect(files.filter(isFrameFile)).toEqual([])
     await expect(fs.access(spillDir)).rejects.toThrow()
+  })
+
+  it('writes no frame file for a remove background run', async () => {
+    const outPath = path.join(root, 'matting.mp4')
+
+    const provider = await runRawMattingVideo({
+      sourcePath: FIXTURE,
+      outPath,
+      width: 320,
+      height: 240,
+      fps: 24,
+      audioCodec: 'aac',
+      mode: MOCK_MATTING,
+      totalFrames: 24,
+      signal: AbortSignal.timeout(60_000),
+      onProgress: async () => {
+        // Progress is covered by the frame progress test.
+      },
+    })
+
+    const info = await probeVideo(outPath)
+    const files = await listFiles(root)
+
+    expect(provider).toBe('mock')
+    expect(info.width).toBe(320)
+    expect(await countFrames({ file: outPath, width: 320, height: 240 })).toBe(24)
+    expect(files.filter(isFrameFile)).toEqual([])
   })
 
   it('writes no frame file for a smooth motion run', async () => {

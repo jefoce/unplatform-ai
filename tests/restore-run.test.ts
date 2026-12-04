@@ -4,11 +4,12 @@ import os from 'node:os'
 import path from 'node:path'
 
 import sharp from 'sharp'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
+import { RESTORE_NO_FACES_MESSAGE } from '../src/core/tools/restore-gate'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-restore-run-'))
 
@@ -18,11 +19,17 @@ process.env.RESTORE_MOCK = '1'
 const edits = await import('../src/server/repos/edit-stacks')
 const images = await import('../src/server/repos/images')
 const tools = await import('../src/server/repos/tools')
+const local = await import('../src/server/jobs/tool-run-local')
 const outputs = await import('../src/server/jobs/tool-run-store')
+const mock = await import('../src/server/tools/restore/mock')
 const run = await import('../src/server/tools/restore/run')
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
 })
 
 function imageRecord(id: string): ImageRecord {
@@ -158,5 +165,32 @@ describe('restore run', () => {
     expect(created?.width).toBe(96)
     expect(created?.height).toBe(96)
     expect(created?.label).toBe('Restore faces')
+  })
+
+  it('completes a faces run that finds no faces', async () => {
+    const stack = await seed()
+    const viewed = stack.versions[1]
+
+    if (viewed === undefined) {
+      throw new Error('seed stack has no viewed version')
+    }
+
+    const tool = toolRecord({ recordId: stack.recordId, fromVersionId: viewed.id })
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    vi.spyOn(mock.mockRestoreDetector, 'detect').mockResolvedValue([])
+
+    await tools.saveTool(tool)
+
+    await local.runLocalTool(tool.id, AbortSignal.timeout(60_000))
+
+    const stored = await tools.loadTool(tool.id)
+
+    expect(stored?.status).toBe('completed')
+    expect(stored?.outcome).toBe('no-faces')
+    expect(stored?.message).toBe(RESTORE_NO_FACES_MESSAGE)
+    expect(stored?.error).toBeUndefined()
+    expect(stored?.outputs).toEqual([])
+    expect(logged).not.toHaveBeenCalled()
   })
 })

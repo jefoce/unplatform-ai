@@ -126,7 +126,7 @@ function failAll(params: FailAllParams): void {
   state.worker = null
 
   for (const entry of pending) {
-    rejectPending(entry, new Error(error.message))
+    rejectPending(entry, error)
   }
 }
 

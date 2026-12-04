@@ -247,6 +247,43 @@ describe('portrait blur', () => {
   })
 })
 
+describe('blur focus range', () => {
+  it('clamps a focus outside the slider range', async () => {
+    const scene = portraitScene()
+
+    const near = await blurPixels({
+      image: scene.image,
+      depth: scene.depth,
+      strength: 100,
+      focus: 0,
+    })
+
+    const belowNear = await blurPixels({
+      image: scene.image,
+      depth: scene.depth,
+      strength: 100,
+      focus: -25,
+    })
+
+    const far = await blurPixels({
+      image: scene.image,
+      depth: scene.depth,
+      strength: 100,
+      focus: 100,
+    })
+
+    const aboveFar = await blurPixels({
+      image: scene.image,
+      depth: scene.depth,
+      strength: 100,
+      focus: 125,
+    })
+
+    expect(belowNear.equals(near)).toBe(true)
+    expect(aboveFar.equals(far)).toBe(true)
+  })
+})
+
 describe('blur focus band', () => {
   it('draws a soft contour along the focus band edge', () => {
     const scene = portraitScene()

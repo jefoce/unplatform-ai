@@ -11,6 +11,7 @@ import { createJiti } from 'jiti'
 import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
+import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
 
 const runFile = promisify(execFile)
@@ -286,8 +287,6 @@ const poolModule = await load('src/server/tools/onnx/model-pool.ts')
 const toolTypes = await load('src/core/tools/tool-types.ts')
 
 const MB = 1024 * 1024
-// Fixed ceiling from the 20ee806d base (132 MB) plus 300 MB. Dated 2026-12-03.
-const MAIN_RSS_LIMIT_MB = 432
 
 function memoryNow() {
   const usage = process.memoryUsage()
@@ -1968,7 +1967,7 @@ async function main() {
   }, 0)
   // Every ONNX session lives in a forked worker, so the live check is the pool and child RSS.
   // Main RSS keeps freed V8 and libvips pages on macOS, which is not a leaked session.
-  const isMainClose = afterUnload <= MAIN_RSS_LIMIT_MB
+  const isMainClose = isMainRssWithinLimit(afterUnload)
   const isDrained = afterStats.loaded === 0 && afterChildren === 0
 
   if (!isDrained) {
