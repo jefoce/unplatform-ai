@@ -133,7 +133,24 @@ async function runAndAssert(params) {
   )
   await clickVisible(driver, `${panel} [data-tool-bar-primary]`)
 
-  const stack = await waitStack(server, route, recordId, 5)
+  let stack
+
+  try {
+    stack = await waitStack(server, route, recordId, 5)
+  } catch (error) {
+    const tools = await server.api('/api/tools').catch(() => [])
+    const runs = tools
+      .filter((tool) => {
+        return tool.source?.recordId === recordId
+      })
+      .map((tool) => {
+        return `${tool.role} ${tool.status}`
+      })
+    const message = error instanceof Error ? error.message : String(error)
+
+    throw new Error(`${message}. Runs: ${runs.join(', ') || 'none'}`)
+  }
+
   const created = stack.versions[4]
 
   assert(created.parentId === v4, `the new version descends from ${String(created.parentId)}`)
