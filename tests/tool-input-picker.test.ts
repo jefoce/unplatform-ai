@@ -62,6 +62,14 @@ describe('generationsFor', () => {
 })
 
 describe('tool input picker', () => {
+  it('asks the picker for the tool media kind only', () => {
+    const onPick = vi.fn()
+
+    openToolInputPicker({ mediaKind: 'video', anchorKey: 'references', onPick })
+
+    expect(lastOptions()?.kinds).toEqual(['video'])
+  })
+
   it('freezes the cover version when the picked output has none', async () => {
     vi.mocked(getEditStack).mockResolvedValue(STACK)
     const onPick = vi.fn()
