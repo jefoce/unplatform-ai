@@ -302,6 +302,7 @@ async function maskDeleteCase(context) {
   try {
     const stored = await openStoredMask(context)
     recordId = stored.record.id
+    const healthBefore = await server.api('/api/health')
 
     // Two stored masks load as two areas.
     await waitForAreaCount(driver, 2)
@@ -390,6 +391,15 @@ async function maskDeleteCase(context) {
     if (applyAfterApply !== true) {
       throw new Error(
         `Apply stays enabled after deleting an applied mask: ${String(applyAfterApply)}`,
+      )
+    }
+
+    // Deleting a mask never restarts the local server.
+    const healthAfter = await server.api('/api/health')
+
+    if (healthAfter.pid !== healthBefore.pid) {
+      throw new Error(
+        `The server restarted after Delete: pid ${String(healthBefore.pid)} to ${String(healthAfter.pid)}`,
       )
     }
 
