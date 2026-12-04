@@ -95,6 +95,8 @@ async function imageColor(server, output) {
 }
 
 async function captureViewport(driver) {
+  // A shared browser can leave this target in the background, so force a frame.
+  await driver.send('Page.bringToFront')
   const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
 
   return sharp(Buffer.from(shot.data, 'base64')).raw().toBuffer({ resolveWithObject: true })
