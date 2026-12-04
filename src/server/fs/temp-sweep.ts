@@ -1,9 +1,14 @@
 import 'server-only'
 
+import type { Dirent } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { isNil } from 'lodash-es'
+
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
+import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
+import { EditStackSchema } from '@/core/schemas/edit-stack'
 
 import {
   COMPAT_DIR,
@@ -18,6 +23,8 @@ import {
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
+import { isOwnedName, readJson, removeOwnedFile } from './json-file'
+import { isUuid } from './media-ref'
 import { removeStaleTempDir } from './temp-dir'
 
 /**
@@ -67,9 +74,85 @@ async function sweepEditStacks(): Promise<number> {
     }
 
     removed += await removeTemps(path.join(EDITS_DIR, entry.name))
+    removed += await removeUnreferencedEditFiles(entry.name, path.join(EDITS_DIR, entry.name))
   }
 
   return removed
+}
+
+/**
+ * Removes an edit file written just before the stack entry that never landed.
+ * A stack file that exists but does not parse is left alone, so a bad read never deletes media.
+ */
+async function removeUnreferencedEditFiles(recordId: string, dir: string): Promise<number> {
+  if (!isUuid(recordId)) {
+    return 0
+  }
+
+  const kept = await editFilesInUse(recordId, dir)
+
+  if (isNil(kept)) {
+    return 0
+  }
+
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
+    return []
+  })
+
+  let removed = 0
+
+  for (const entry of entries) {
+    if (!isOrphanEditEntry(entry, kept)) {
+      continue
+    }
+
+    await removeOwnedFile(path.join(dir, entry.name))
+    removed += 1
+  }
+
+  return removed
+}
+
+/**
+ * Names the stack references, or null when a present stack file did not parse.
+ */
+async function editFilesInUse(recordId: string, dir: string): Promise<Set<string> | null> {
+  const stackFile = path.join(dir, EDIT_STACK_FILE_NAME)
+
+  const hasStackFile = await fs.access(stackFile).then(
+    () => {
+      return true
+    },
+    () => {
+      return false
+    },
+  )
+
+  const stack = await readJson(stackFile, EditStackSchema)
+
+  if (hasStackFile && isNil(stack)) {
+    return null
+  }
+
+  const kept = new Set<string>()
+
+  for (const version of stack?.versions ?? []) {
+    kept.add(path.basename(version.file))
+
+    for (const mask of version.masks ?? []) {
+      kept.add(path.basename(mask))
+    }
+  }
+
+  return kept
+}
+
+function isOrphanEditEntry(entry: Dirent, kept: Set<string>): boolean {
+  if (!entry.isFile() || entry.name === EDIT_STACK_FILE_NAME) {
+    return false
+  }
+
+  return !kept.has(entry.name) && isOwnedName(entry.name)
 }
 
 async function removeTemps(dir: string, shouldReapDirs = false): Promise<number> {

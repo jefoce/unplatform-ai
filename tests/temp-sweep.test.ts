@@ -27,6 +27,7 @@ delete process.env.APP_TOKEN
 
 const { MASKS_DIR, SWEEP_DIRS, sweepInterruptedTemps } = await import('@/server/fs/temp-sweep')
 const { sweepModels } = await import('@/server/models/sweep')
+const { saveEditStack } = await import('@/server/repos/edit-stacks')
 
 const {
   COMPAT_DIR,
@@ -186,6 +187,45 @@ describe('sweepInterruptedTemps', () => {
     expect(await exists(oldDir)).toBe(false)
     expect(await exists(partFile)).toBe(false)
     expect(await exists(orphanBackup)).toBe(true)
+  })
+})
+
+describe('sweepInterruptedTemps edit files', () => {
+  it('removes owned edit files no stack references', async () => {
+    const recordId = randomUUID()
+    const dir = path.join(EDITS_DIR, recordId)
+    const keptId = randomUUID()
+    const kept = path.join(dir, `${keptId}.png`)
+    const orphan = path.join(dir, `${randomUUID()}.png`)
+
+    await mkdir(dir, { recursive: true })
+    await writeFile(kept, 'bytes')
+    await writeFile(orphan, 'bytes')
+
+    await saveEditStack({
+      recordId,
+      coverId: keptId,
+      versions: [
+        {
+          id: keptId,
+          parentId: null,
+          toolId: randomUUID(),
+          file: `edits/${recordId}/${keptId}.png`,
+          width: 1,
+          height: 1,
+          hasAlpha: false,
+          label: 'Upscale 2x',
+          createdAt: new Date().toISOString(),
+          status: 'completed',
+        },
+      ],
+    })
+
+    const removed = await sweepInterruptedTemps()
+
+    expect(removed).toBeGreaterThanOrEqual(1)
+    expect(await exists(orphan)).toBe(false)
+    expect(await exists(kept)).toBe(true)
   })
 })
 
