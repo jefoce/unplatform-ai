@@ -107,10 +107,12 @@ describe('pack snapshot', () => {
 
     try {
       execFileSync('git', ['init', '-q', root])
+
       const commit = 'f08f344000000000000000000000000000000000'
       const snapshot = readPackAt(root, commit)
 
       expect(snapshot.files).toEqual([])
+
       expect(snapshot.error).toContain(
         `commit ${commit} is not on any branch of the pack remote. Push the pack branch that has it.`,
       )
