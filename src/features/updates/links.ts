@@ -1,1 +1,1 @@
-export const WEBSITE_URL = 'https://unplatform.app#flows-title'
+export const WEBSITE_URL = 'https://unplatform.app/#flows-title'
