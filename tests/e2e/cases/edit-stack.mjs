@@ -367,7 +367,7 @@ async function editStack(context) {
       throw new Error('The more menu has no export all versions item')
     }
 
-    await driver.mouseClick('[data-e2e-target="export-versions"]')
+    await driver.click('[data-e2e-target="export-versions"]')
     await driver.waitFor(
       `document.body.innerText.includes('Exporting 3 versions')`,
       WAIT_MS,
