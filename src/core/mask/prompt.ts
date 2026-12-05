@@ -22,6 +22,7 @@ export interface AreaPromptLineParams {
   transport: MaskTransport
   refs: MaskPromptRef[]
   labelTemplate: string
+  body?: string | null
 }
 
 export interface MaskPromptParams {
@@ -30,6 +31,10 @@ export interface MaskPromptParams {
   refs: MaskPromptRef[]
   labelTemplate: string
   userText: string
+  /**
+   * Keep the placeholder line while the user still writes the area.
+   */
+  keepPlaceholder?: boolean
 }
 
 export interface MaskPromptResult {
@@ -46,7 +51,9 @@ const FOOTER = 'Do not draw the outlines or numbers.'
 const LEGACY_HEADER =
   'Edit only the numbered areas marked in the guide image. Keep everything else unchanged.'
 
-const NO_REF_TEXT = '<describe the change>'
+export const MASK_AREA_PLACEHOLDER = '<describe the change>'
+
+const NO_REF_TEXT = MASK_AREA_PLACEHOLDER
 const NO_REF_BLEND_TEXT = 'blend in the reference naturally, match light and perspective'
 const AREA_LINE_PATTERN = /^Area \d+ \(.+\): .*$/
 const LEGACY_AREA_LINE_PATTERN = /^Area \d+: .*$/
@@ -157,13 +164,39 @@ export function areaPromptLine(params: AreaPromptLineParams): string {
     base = GUIDE_REF_BASE
   }
 
-  const body = areaBody({ transport, ref, slot: base + refIndex, labelTemplate })
+  const fallback = areaBody({ transport, ref, slot: base + refIndex, labelTemplate })
+  const typed = params.body?.trim()
+  const body = isNonEmptyString(typed) && typed !== NO_REF_TEXT ? typed : fallback
 
   if (transport === 'native-areas') {
     return body
   }
 
   return `Area ${area.number} (${areaPosition(area.rect)}, ${areaRange(area.rect)}): ${body}`
+}
+
+function isPlaceholderLine(line: string): boolean {
+  return line === NO_REF_TEXT || line.endsWith(`: ${NO_REF_TEXT}`)
+}
+
+function areaBodiesOf(userText: string): Map<number, string> {
+  const bodies = new Map<number, string>()
+  const pattern = /^Area (\d+) \(.+\): (.*)$/
+
+  for (const line of userText.split('\n')) {
+    const match = pattern.exec(line.trim())
+
+    if (isNil(match)) {
+      continue
+    }
+
+    const number = Number(match[1])
+    const body = match[2] ?? ''
+
+    bodies.set(number, body)
+  }
+
+  return bodies
 }
 
 interface RewritePromptParams {
@@ -204,14 +237,26 @@ function rewritePrompt(params: RewritePromptParams): string {
 }
 
 export function buildMaskPrompt(params: MaskPromptParams): MaskPromptResult {
-  const { transport, areas, refs, labelTemplate, userText } = params
+  const { transport, areas, refs, labelTemplate, userText, keepPlaceholder } = params
 
   const ordered = [...areas].sort((left, right) => {
     return left.number - right.number
   })
+  const bodies = areaBodiesOf(userText)
 
-  const areaLines = ordered.map((area) => {
-    return areaPromptLine({ area, transport, refs, labelTemplate })
+  const lines = ordered.map((area) => {
+    return areaPromptLine({
+      area,
+      transport,
+      refs,
+      labelTemplate,
+      body: bodies.get(area.number) ?? null,
+    })
+  })
+
+  // A request never carries the placeholder. The display keeps it to edit.
+  const areaLines = lines.filter((line) => {
+    return keepPlaceholder === true || !isPlaceholderLine(line)
   })
 
   if (transport === 'native-areas') {

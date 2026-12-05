@@ -1,6 +1,8 @@
 import { isNil } from 'lodash-es'
 
 import type { MaskDoc } from '@/core/mask/areas'
+import { MASK_AREA_PLACEHOLDER } from '@/core/mask/prompt'
+import type { MaskTransport } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { issueText, type ValidationIssue } from '@/core/validation/common'
 
@@ -35,6 +37,36 @@ export function maskCountBlock(params: MaskCountBlockParams): string | null {
   }
 
   return imageCountBlockReason({ preset, refCount, areaCount })
+}
+
+interface MaskAreaBlockParams {
+  prompt: string
+  transport: MaskTransport
+}
+
+/**
+ * First area still holding the placeholder, as a short hint.
+ * Native areas ship their line inside the mask, so an empty one is left out.
+ */
+export function maskAreaBlock(params: MaskAreaBlockParams): string | null {
+  const { prompt, transport } = params
+
+  if (transport === 'native-areas') {
+    return null
+  }
+
+  for (const [index, line] of prompt.split('\n').entries()) {
+    if (!line.includes(MASK_AREA_PLACEHOLDER)) {
+      continue
+    }
+
+    const match = /^Area (\d+) \(/.exec(line.trim())
+    const number = isNil(match) ? index + 1 : Number(match[1])
+
+    return `Describe area ${number}`
+  }
+
+  return null
 }
 
 interface MaskBlockedParams {

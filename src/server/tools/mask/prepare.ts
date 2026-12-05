@@ -9,7 +9,6 @@ import {
   type MaskPromptResult,
 } from '@/core/mask/prompt'
 import { maskReferenceIdsOf, maskTransportOf } from '@/core/mask/input-images'
-import type { MaskRegion } from '@/core/mask/regions'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -28,13 +27,10 @@ function labelTemplateOf(preset: ImagePreset): string {
   return preset.refLabels?.image ?? preset.refLabel
 }
 
-function promptAreasOf(
-  sources: readonly MaskAreaSource[],
-  regions: readonly MaskRegion[],
-): MaskPromptArea[] {
+export function promptAreasOf(sources: readonly MaskAreaSource[]): MaskPromptArea[] {
   return sources.map((source, offset) => {
     return {
-      number: regions[offset]?.index ?? offset + 1,
+      number: offset + 1,
       rect: source.rect,
       refId: source.refId,
     }
@@ -70,7 +66,7 @@ function maskPromptFor(params: MaskPromptForParams): MaskPromptResult {
 
   return buildMaskPrompt({
     transport,
-    areas: promptAreasOf(sources, input.maskMode?.regions ?? []),
+    areas: promptAreasOf(sources),
     refs,
     labelTemplate,
     userText: input.prompt,

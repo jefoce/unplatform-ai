@@ -150,6 +150,28 @@ describe('buildMaskPrompt', () => {
     )
   })
 
+  it('never sends the placeholder to the model', () => {
+    const request = buildMaskPrompt(promptParams({ refs: [] }))
+    const display = buildMaskPrompt(promptParams({ refs: [], keepPlaceholder: true }))
+
+    expect(request.prompt).not.toContain('<describe the change>')
+    expect(request.areaLines).toEqual([])
+    expect(display.prompt).toContain(
+      'Area 1 (upper left, x 10–30%, y 10–30%): <describe the change>',
+    )
+  })
+
+  it('keeps the area text the user typed', () => {
+    const result = buildMaskPrompt(
+      promptParams({
+        refs: [],
+        userText: 'Area 1 (upper left, x 10–30%, y 10–30%): add a hat',
+      }),
+    )
+
+    expect(result.prompt).toContain('Area 1 (upper left, x 10–30%, y 10–30%): add a hat')
+  })
+
   it('rounds ranges to whole percents', () => {
     const rounded = buildMaskPrompt(
       promptParams({ areas: [{ ...area, rect: { x: 0.125, y: 0.124, w: 0.211, h: 0.2 } }] }),

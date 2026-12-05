@@ -53,11 +53,15 @@ interface SourceForParams {
   files: Map<string, string>
 }
 
-async function sourceFor(params: SourceForParams): Promise<MaskAreaSource> {
+async function sourceFor(params: SourceForParams): Promise<MaskAreaSource | null> {
   const { region, dataUrl, offset, referenceIds, files } = params
   const refId = region.refIds[0]
   const png = pngDataUrlToBuffer(dataUrl)
   const rect = await maskAreaRect(png)
+
+  if (isNil(rect)) {
+    return null
+  }
 
   let refFile: string | null = null
   let refIndex: number | null = null
@@ -115,7 +119,11 @@ export async function maskAreaSources(params: MaskAreaSourcesParams): Promise<Ma
       continue
     }
 
-    sources.push(await sourceFor({ region, dataUrl, offset, referenceIds, files }))
+    const source = await sourceFor({ region, dataUrl, offset, referenceIds, files })
+
+    if (!isNil(source)) {
+      sources.push(source)
+    }
   }
 
   return sources

@@ -326,6 +326,9 @@ async function maskGuideCase(context) {
     )
   }
 
+  // The empty first area needs a description before Generate enables.
+  await setPrompt(driver, draft.prompt.replaceAll('<describe the change>', 'replace the robot'))
+
   await clickGenerate(driver)
 
   const generated = await waitForGuideRecord(server)

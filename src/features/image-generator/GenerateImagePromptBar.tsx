@@ -15,6 +15,7 @@ import { useModelEntry } from '@/lib/api/catalog'
 
 import {
   isMaskBlocked,
+  maskAreaBlock,
   maskCountBlock,
   maskReferenceIds,
   promptError,
@@ -22,7 +23,7 @@ import {
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
 import { maskRefIdsOf } from './mask-doc'
-import { currentImagePreset } from './preset'
+import { currentImagePreset, maskTransportForPreset } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageEstimate } from './use-image-estimate'
 import { useImageSubmit } from './use-image-submit'
@@ -108,12 +109,15 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     doc: draft.maskDoc,
     refCount: maskRefIds.length,
   })
+  const transport = maskTransportForPreset(preset, draft.maskDoc?.areas.length ?? 0)
+  const areaBlock = maskAreaBlock({ prompt: draft.prompt, transport })
+  const maskBlock = countBlock ?? areaBlock
 
   const isBlocked = isMaskBlocked({
     issueCount: issues.length,
     isProviderReady: provider.isReady,
     isAtLimit,
-    countBlock,
+    countBlock: maskBlock,
   })
 
   const isDisabled = isBlocked
@@ -126,7 +130,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     issue: first,
     isAtLimit,
     limitMessage,
-    countBlock,
+    countBlock: maskBlock,
   })
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)
