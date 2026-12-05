@@ -198,24 +198,25 @@ async function refVersionCase(context) {
     await driver.waitFor(
       `(() => {
         const tile = ${tileExpr}
-        return tile !== undefined && tile.querySelector('[aria-label^="Version "]') !== null
+        if (tile === undefined) return false
+        const chip = tile.querySelector('[aria-label^="Version "]')
+        if (chip === null) return false
+        chip.click()
+        return true
       })()`,
       WAIT_MS,
       'the stack version chip',
     )
-    await driver.evaluate(`(() => {
-      const tile = ${tileExpr}
-      tile.querySelector('[aria-label^="Version "]').click()
-    })()`)
     await driver.waitFor(
-      `window.__e2e.all('[data-version-popover] button').some((node) => node.innerText.includes('Upscale 4x'))`,
+      `(() => {
+        const row = window.__e2e.all('[data-version-popover] button').find((node) => node.innerText.includes('Upscale 4x'))
+        if (row === undefined) return false
+        row.click()
+        return true
+      })()`,
       WAIT_MS,
       'the V2 row',
     )
-    await driver.evaluate(`(() => {
-      const row = window.__e2e.all('[data-version-popover] button').find((node) => node.innerText.includes('Upscale 4x'))
-      row.click()
-    })()`)
     await driver.waitFor(
       `(() => {
         const tile = ${tileExpr}

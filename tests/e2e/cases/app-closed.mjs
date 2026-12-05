@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { clickWhenReady, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 20_000
@@ -74,7 +74,7 @@ async function appClosedRun(context) {
       'the seeded image tile',
     )
 
-    await driver.evaluate(`document.querySelector('[data-jobs-trigger]').click()`)
+    await clickWhenReady(driver, '[data-jobs-trigger]')
     await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
     await driver.waitFor(
       `window.__e2e.exists('[data-job-row="tool:${seeded.toolId}"]')`,
@@ -93,7 +93,7 @@ async function appClosedRun(context) {
 
     assertStopped(jobRow)
 
-    await driver.evaluate(`document.querySelector('[data-jobs-trigger]').click()`)
+    await clickWhenReady(driver, '[data-jobs-trigger]')
     await driver.waitFor(
       `!window.__e2e.exists('[data-jobs-popover]')`,
       WAIT_MS,

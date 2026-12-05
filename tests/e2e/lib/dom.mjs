@@ -224,11 +224,34 @@ export async function fillMaskAreaText(driver, text) {
 export async function clickGenerate(driver) {
   const visible = `window.__e2e.all('button').filter((button) => button.getClientRects().length > 0 && /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`
 
-  await driver.waitFor(`${visible}.length > 0`, 60_000, 'an enabled Generate button')
-  await driver.evaluate(`(() => {
-    const button = ${visible}[0]
-    button.click()
-  })()`)
+  // Click inside the wait so a re-render cannot leave an undefined button.
+  await driver.waitFor(
+    `(() => {
+      const button = ${visible}[0]
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`,
+    60_000,
+    'an enabled Generate button',
+  )
+}
+
+/**
+ * Waits for the selector and clicks it in the same page turn.
+ * A missing element throws a named timeout instead of a TypeError.
+ */
+export async function clickWhenReady(driver, selector, timeoutMs = 30_000) {
+  await driver.waitFor(
+    `(() => {
+      const element = document.querySelector(${JSON.stringify(selector)})
+      if (element === null) return false
+      element.click()
+      return true
+    })()`,
+    timeoutMs,
+    `the clickable element ${selector}`,
+  )
 }
 
 export async function waitTitle(driver, expected, timeoutMs = 60_000) {

@@ -309,11 +309,18 @@ async function maskDeleteCase(context) {
     await waitForAreaCount(driver, 2, 'after the stored masks load')
 
     // Keyboard Delete removes the selected area.
-    await driver.evaluate(`(() => {
-      const area = window.__e2e.all(${JSON.stringify(AREAS)})[0]
-      area.querySelector('button').click()
-      return true
-    })()`)
+    await driver.waitFor(
+      `(() => {
+        const area = window.__e2e.all(${JSON.stringify(AREAS)})[0]
+        if (area === undefined) return false
+        const button = area.querySelector('button')
+        if (button === null) return false
+        button.click()
+        return true
+      })()`,
+      30_000,
+      'the first mask area option button',
+    )
     await driver.pressKey('Delete', 'Delete')
     await waitForAreaCount(driver, 1, 'after the keyboard delete')
 

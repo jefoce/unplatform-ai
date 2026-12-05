@@ -1,6 +1,7 @@
 import { formatColorFlags } from '../lib/color-flags.mjs'
 import {
   clickLabelPrefix,
+  clickWhenReady,
   gotoTab,
   openApp,
   pickerTab,
@@ -191,7 +192,7 @@ async function auditTabs(context) {
   await gotoTab(driver, 'Image')
   assertClean('image', await collect(driver, 'image'))
 
-  await driver.evaluate(`document.querySelector('[data-jobs-trigger]').click()`)
+  await clickWhenReady(driver, '[data-jobs-trigger]')
   await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
   assertClean('jobs', await collect(driver, 'jobs'))
 

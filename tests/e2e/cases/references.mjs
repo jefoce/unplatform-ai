@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import {
+  clickWhenReady,
   dropFile,
   gotoTab,
   openApp,
@@ -135,7 +136,7 @@ async function openPickerPreview(driver) {
 }
 
 async function closePreview(driver) {
-  await driver.evaluate(`document.querySelector('${PREVIEW_CLOSE}').click()`)
+  await clickWhenReady(driver, PREVIEW_CLOSE)
   await driver.waitFor(`!window.__e2e.exists('${PREVIEW_CLOSE}')`, 15_000, 'the preview to close')
 }
 
@@ -197,9 +198,7 @@ async function imagePickerPreviewCase(context) {
 
   await dropFile(driver, 'picker-remove.png', 'image/png', PNG_BASE64)
   await waitImageRefs(driver, 1)
-  await driver.evaluate(
-    `document.querySelector('[data-image-references] [aria-label^="Remove "]').click()`,
-  )
+  await clickWhenReady(driver, '[data-image-references] [aria-label^="Remove "]')
   await waitImageRefs(driver, 0)
   await waitPicker(driver)
 }
@@ -225,9 +224,7 @@ async function videoPickerPreviewCase(context) {
   await waitPicker(driver)
   await pickerPreviewChecks(driver)
 
-  await driver.evaluate(
-    `document.querySelector('[data-references-box] [aria-label^="Remove "]').click()`,
-  )
+  await clickWhenReady(driver, '[data-references-box] [aria-label^="Remove "]')
   await waitVideoRefs(driver, 0)
   await waitPicker(driver)
 }
@@ -256,7 +253,7 @@ async function referencesRouting(context) {
     20_000,
     'a generation tile',
   )
-  await driver.evaluate(`document.querySelector('[aria-label^="Use "]').click()`)
+  await clickWhenReady(driver, '[aria-label^="Use "]')
   await waitImageRefs(driver, 1)
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Close picker"]')`,
@@ -264,9 +261,7 @@ async function referencesRouting(context) {
     'the picker after picking',
   )
 
-  await driver.evaluate(
-    `document.querySelector('[data-image-references] [aria-label^="Remove "]').click()`,
-  )
+  await clickWhenReady(driver, '[data-image-references] [aria-label^="Remove "]')
   await waitImageRefs(driver, 0)
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Close picker"]')`,
@@ -280,22 +275,20 @@ async function referencesRouting(context) {
     15_000,
     'the card reference tile',
   )
-  await driver.evaluate(
-    `document.querySelector('#history-item-${cardImage.outputs[0].id} [aria-label="Reference"]').click()`,
-  )
+  await clickWhenReady(driver, `#history-item-${cardImage.outputs[0].id} [aria-label="Reference"]`)
   await waitImageRefs(driver, 1)
 
-  await driver.evaluate(
-    `document.querySelector('#history-item-${viewerImage.outputs[0].id} [role="button"]').click()`,
-  )
+  await clickWhenReady(driver, `#history-item-${viewerImage.outputs[0].id} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the image viewer')
   await driver.waitFor(
-    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
+    `(() => {
+      const button = window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference')
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`,
     10_000,
     'the viewer reference button',
-  )
-  await driver.evaluate(
-    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference').click()`,
   )
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer to close')
   await waitImageRefs(driver, 2)
@@ -356,7 +349,7 @@ async function videoPasteAndGenerationPicker(context) {
     20_000,
     'a video generation tile',
   )
-  await driver.evaluate(`document.querySelector('[aria-label^="Use "]').click()`)
+  await clickWhenReady(driver, '[aria-label^="Use "]')
   await waitVideoRefs(driver, 2)
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Close picker"]')`,
@@ -423,17 +416,17 @@ async function videoCardAndViewerReference(context) {
   await driver.clickText('Add video as reference')
   await waitVideoRefs(driver, 1)
 
-  await driver.evaluate(
-    `document.querySelector('#history-item-${viewer.id} [role="button"]').click()`,
-  )
+  await clickWhenReady(driver, `#history-item-${viewer.id} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the video viewer')
   await driver.waitFor(
-    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
+    `(() => {
+      const button = window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference')
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`,
     10_000,
     'the viewer reference button',
-  )
-  await driver.evaluate(
-    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference').click()`,
   )
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer to close')
   await waitVideoRefs(driver, 2)

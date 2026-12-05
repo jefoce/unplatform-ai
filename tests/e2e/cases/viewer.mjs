@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
+import { clickWhenReady, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 async function openFirstTile(driver, label) {
@@ -299,7 +299,7 @@ async function previousArrow(context) {
   const before = await dialogText(driver)
   const wanted = before.includes(first.input.prompt) ? second.input.prompt : first.input.prompt
 
-  await driver.evaluate(`document.querySelector('[aria-label="Previous"]').click()`)
+  await clickWhenReady(driver, '[aria-label="Previous"]')
   await driver.waitFor(
     `document.querySelector('[role="dialog"]').innerText !== ${JSON.stringify(before)}`,
     10_000,

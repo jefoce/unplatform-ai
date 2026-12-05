@@ -1,6 +1,13 @@
 import sharp from 'sharp'
 
-import { clickLabelPrefix, gotoTab, openApp, pickerTab, waitPicker } from '../lib/dom.mjs'
+import {
+  clickLabelPrefix,
+  clickWhenReady,
+  gotoTab,
+  openApp,
+  pickerTab,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -137,7 +144,7 @@ async function videoPromptToolJob(context) {
       WAIT_MS,
       'a video generation tile',
     )
-    await driver.evaluate(`document.querySelector('[aria-label^="Use "]').click()`)
+    await clickWhenReady(driver, '[aria-label^="Use "]')
     await driver.waitFor(
       `document.querySelector('[data-video-tool-mode] [data-tool-bar-primary]')?.disabled === false`,
       WAIT_MS,
@@ -202,7 +209,7 @@ async function jobsButtonAndPopover(context) {
     throw new Error('The jobs button has no ring')
   }
 
-  await driver.evaluate(`document.querySelector('[data-jobs-trigger]').click()`)
+  await clickWhenReady(driver, '[data-jobs-trigger]')
   await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, 10_000, 'the jobs popover')
 
   const groups = await driver.evaluate(`(() => {

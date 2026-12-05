@@ -6,6 +6,7 @@ import sharp from 'sharp'
 
 import {
   clickGenerate,
+  clickWhenReady,
   gotoTab,
   openApp,
   openImagePicker,
@@ -374,9 +375,7 @@ async function assertChipOpensVersion(driver) {
     WAIT_MS,
     'the image reference tile',
   )
-  await driver.evaluate(
-    `document.querySelector('[data-image-references] button[aria-label^="Preview "]').click()`,
-  )
+  await clickWhenReady(driver, '[data-image-references] button[aria-label^="Preview "]')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer opened')
   await waitVersionStrip(driver, 'image')
 
@@ -390,7 +389,7 @@ async function assertChipOpensVersion(driver) {
     `Expected the viewer on V3, got ${String(current)}`,
   )
 
-  await driver.evaluate(`document.querySelector('[role="dialog"] [aria-label="Close"]').click()`)
+  await clickWhenReady(driver, '[role="dialog"] [aria-label="Close"]')
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
 }
 
@@ -411,7 +410,7 @@ async function imageViewerReference(context, stack) {
     'the image card',
   )
 
-  await driver.evaluate(`document.querySelector('${imageItemSelector(stack.outputId)}').click()`)
+  await clickWhenReady(driver, imageItemSelector(stack.outputId))
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
   await waitVersionStrip(driver, 'image')
   await selectVersion(driver, 'V3 · Mask edit')
@@ -469,9 +468,7 @@ async function videoViewerReference(context, stack) {
     'the video card',
   )
 
-  await driver.evaluate(
-    `document.querySelector('#history-item-${stack.record.id} [role="button"]').click()`,
-  )
+  await clickWhenReady(driver, `#history-item-${stack.record.id} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the video viewer')
   await waitVersionStrip(driver, 'video')
   await selectVersion(driver, 'V3 · Mask edit')
@@ -541,9 +538,7 @@ async function videoRowMoreMenu(context, stack) {
     WAIT_MS,
     'the row version strip',
   )
-  await driver.evaluate(
-    `document.querySelector('${row} [aria-label="View V3 · Mask edit"]').click()`,
-  )
+  await clickWhenReady(driver, `${row} [aria-label="View V3 · Mask edit"]`)
   await driver.mouseClick(`${row} [aria-label="More actions"]`)
   await driver.waitFor(
     `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.includes('Add video as reference'))`,
@@ -678,9 +673,7 @@ async function videoRowDragReference(context, stack) {
     WAIT_MS,
     'the row version strip',
   )
-  await driver.evaluate(
-    `document.querySelector('${row} [aria-label="View V3 · Mask edit"]').click()`,
-  )
+  await clickWhenReady(driver, `${row} [aria-label="View V3 · Mask edit"]`)
   await dragRowHandleToRefs(driver, row)
   await waitRefChip(driver, '[data-references-box]', 3)
 
@@ -719,14 +712,14 @@ async function openImageViewerOnV3(context, stack) {
   const { driver } = context
 
   await openImageStackGrid(context, stack)
-  await driver.evaluate(`document.querySelector('${imageItemSelector(stack.outputId)}').click()`)
+  await clickWhenReady(driver, imageItemSelector(stack.outputId))
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
   await waitVersionStrip(driver, 'image')
   await selectVersion(driver, 'V3 · Mask edit')
 }
 
 async function closeViewer(driver) {
-  await driver.evaluate(`document.querySelector('[role="dialog"] [aria-label="Close"]').click()`)
+  await clickWhenReady(driver, '[role="dialog"] [aria-label="Close"]')
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer to close')
 }
 

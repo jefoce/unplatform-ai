@@ -1,5 +1,6 @@
 import {
   clickButtonStart,
+  clickWhenReady,
   dropFile,
   gotoTab,
   openApp,
@@ -204,7 +205,7 @@ async function videoFilterSurvivesReload(context) {
     10_000,
     'the failed status filter',
   )
-  await driver.evaluate(`document.querySelector('button[value="failed"]').click()`)
+  await clickWhenReady(driver, 'button[value="failed"]')
   await driver.waitFor(
     `!document.body.innerText.includes(${JSON.stringify(saved.input.prompt)})`,
     30_000,
