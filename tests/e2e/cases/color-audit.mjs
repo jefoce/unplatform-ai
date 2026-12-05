@@ -1,3 +1,4 @@
+import { formatColorFlags } from '../lib/color-flags.mjs'
 import {
   clickLabelPrefix,
   gotoTab,
@@ -176,12 +177,7 @@ async function collect(driver, surface) {
 function assertClean(surface, flags) {
   if (flags.length === 0) return
 
-  const lines = flags.map((flag) => {
-    const element = flag.element
-    return `${flag.kind} ${flag.property} rgb(${flag.color}) on ${element.name} ${element.label} ${element.className}`
-  })
-
-  throw new Error(`${surface} color flags:\n${lines.join('\n')}`)
+  throw new Error(formatColorFlags(surface, flags))
 }
 
 async function auditTabs(context) {
