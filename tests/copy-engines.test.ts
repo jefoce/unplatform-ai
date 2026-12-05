@@ -51,6 +51,93 @@ describe('copyEngines', () => {
     await expect(fs.access(path.join(standalone, 'engines/upscale/session.ts'))).rejects.toThrow()
   })
 
+  it('copies every bare engine package and its runtime dependencies', async () => {
+    const root = await tempRoot()
+    const standalone = path.join(root, '.next/standalone')
+    const tools = path.join(root, 'src/server/tools')
+
+    await fs.mkdir(standalone, { recursive: true })
+    await fs.writeFile(path.join(standalone, 'server.js'), '')
+    await fs.mkdir(path.join(tools, 'upscale'), { recursive: true })
+    await fs.writeFile(path.join(tools, 'upscale/session-worker.mjs'), "import 'fake-pkg'\n")
+
+    const pkg = path.join(root, 'node_modules/fake-pkg')
+    await fs.mkdir(path.join(pkg, 'dist'), { recursive: true })
+    await fs.writeFile(path.join(pkg, 'dist/index.js'), 'package')
+    await fs.writeFile(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({
+        name: 'fake-pkg',
+        dependencies: { 'fake-dep': '1.0.0' },
+        optionalDependencies: {
+          [`fake-pkg-${process.platform}-${process.arch}`]: '1.0.0',
+          'fake-pkg-aix-ppc64': '1.0.0',
+        },
+      }),
+    )
+
+    const targetBin = path.join(pkg, 'bin', 'napi-v9', process.platform, process.arch, 'libfake')
+    const otherBin = path.join(pkg, 'bin', 'napi-v9', 'aix', 'ppc64', 'libfake')
+    await fs.mkdir(path.dirname(targetBin), { recursive: true })
+    await fs.mkdir(path.dirname(otherBin), { recursive: true })
+    await fs.writeFile(targetBin, 'target')
+    await fs.writeFile(otherBin, 'other')
+
+    const dep = path.join(root, 'node_modules/fake-dep')
+    await fs.mkdir(dep, { recursive: true })
+    await fs.writeFile(path.join(dep, 'index.js'), 'dependency')
+
+    const native = path.join(root, 'node_modules', `fake-pkg-${process.platform}-${process.arch}`)
+    const otherNative = path.join(root, 'node_modules/fake-pkg-aix-ppc64')
+    await fs.mkdir(native, { recursive: true })
+    await fs.mkdir(otherNative, { recursive: true })
+    await fs.writeFile(path.join(native, 'index.js'), 'native')
+    await fs.writeFile(path.join(otherNative, 'index.js'), 'other native')
+
+    await copyEngines(root)
+
+    await expect(
+      fs.readFile(path.join(standalone, 'node_modules/fake-pkg/dist/index.js'), 'utf8'),
+    ).resolves.toBe('package')
+
+    await expect(
+      fs.readFile(path.join(standalone, 'node_modules/fake-dep/index.js'), 'utf8'),
+    ).resolves.toBe('dependency')
+
+    await expect(
+      fs.readFile(
+        path.join(
+          standalone,
+          'node_modules/fake-pkg/bin/napi-v9',
+          process.platform,
+          process.arch,
+          'libfake',
+        ),
+        'utf8',
+      ),
+    ).resolves.toBe('target')
+
+    await expect(
+      fs.access(path.join(standalone, 'node_modules/fake-pkg/bin/napi-v9/aix')),
+    ).rejects.toThrow()
+
+    await expect(
+      fs.readFile(
+        path.join(
+          standalone,
+          'node_modules',
+          `fake-pkg-${process.platform}-${process.arch}`,
+          'index.js',
+        ),
+        'utf8',
+      ),
+    ).resolves.toBe('native')
+
+    await expect(
+      fs.access(path.join(standalone, 'node_modules/fake-pkg-aix-ppc64')),
+    ).rejects.toThrow()
+  })
+
   it('fails without a standalone build', async () => {
     const root = await tempRoot()
 
