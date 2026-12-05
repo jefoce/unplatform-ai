@@ -9,11 +9,13 @@ import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
 import { collectCspViolation, isIgnoredCspViolation } from './csp-violations.mjs'
 import { resolveChrome } from './find-chrome.mjs'
-import { sessionCookieParams } from './origin.mjs'
+import { isAppOrigin, sessionCookieParams } from './origin.mjs'
 import { stalePageTargetIds } from './stale-targets.mjs'
 
 const POLL_MS = 100
 const IDLE_QUIET_MS = 500
+const NAVIGATION_RETRY_LIMIT = 2
+const ERR_ABORTED = 'net::ERR_ABORTED'
 
 /** Forces a mouse and hover in headless Chrome, which reports none on Linux CI. */
 export const HOVER_MEDIA_FLAGS =
@@ -319,6 +321,17 @@ function startedAtOf(wallTime) {
 }
 
 /**
+ * True when a target URL is an absolute URL on the origin.
+ */
+function isSameOriginUrl(url, origin) {
+  try {
+    return isAppOrigin(new URL(url).origin, origin)
+  } catch {
+    return false
+  }
+}
+
+/**
  * True when a committed main frame matches the app origin.
  * Subframe commits arrive on the same listener.
  */
@@ -377,6 +390,8 @@ export class PageDriver {
     this.inflight = new Map()
     this.stalledLoad = null
     this.navigateResult = null
+    /** @type {Array<{ url: string, errorText: string | null, targetUrl: string | null }>} */
+    this.navigations = []
     this.navigationPath = 'navigate'
     this.isTrackingNetwork = false
     this.loadDiagnosticToken = 0
@@ -479,54 +494,34 @@ export class PageDriver {
   }
 
   /**
-   * Navigates a fresh target to the app origin and waits for a committed document.
-   * about:blank is an opaque origin that rejects the cookie and localStorage.
-   * The load event is not required because Windows can miss it.
+   * Commits the app origin, then loads `url`.
+   * /api/health never redirects and runs no client JS, so the origin is safe
+   * before the app page redirects. An aborted navigation is retried once.
    */
   async navigateForOrigin(url, options = {}) {
     const { loadCheckMs = 10_000, fallbackMs = 5_000, fallback } = options
     const origin = new URL(url).origin
+    const healthUrl = `${origin}/api/health`
 
+    this.navigations = []
     await this.waitForHealth(url)
     await this.send('Page.enable')
     await this.send('Network.enable')
     this.startNetworkTracking()
 
-    let isAbandoned = false
-    let off = () => {}
-    const committed = new Promise((resolve) => {
-      off = this.on('Page.frameNavigated', (event) => {
-        if (isCommittedFrame(event?.frame, origin)) {
-          resolve(true)
-        }
-      })
+    // The health document is a plain JSON reply, so it commits without redirecting.
+    await this.commitNavigation(healthUrl, origin, { fallbackMs, includeFallback: true })
+
+    if (url === healthUrl) {
+      this.navigationPath = 'navigate'
+
+      return
+    }
+
+    const outcome = await this.commitNavigation(url, origin, {
+      fallbackMs,
+      includeFallback: typeof fallback === 'function',
     })
-
-    const navigateResult = await this.send('Page.navigate', { url })
-
-    this.navigateResult = readNavigateResult(navigateResult)
-
-    if (this.navigateResult.errorText !== null) {
-      off()
-      throw new Error(`Page.navigate ${url}: ${this.navigateResult.errorText}`)
-    }
-
-    const attempts = [
-      committed.then(() => 'committed'),
-      this.waitForDocumentOrigin(origin, () => isAbandoned).then(
-        () => 'committed',
-        () => 'timeout',
-      ),
-    ]
-
-    if (typeof fallback === 'function') {
-      attempts.push(wait(fallbackMs).then(() => 'fallback'))
-    }
-
-    const outcome = await Promise.race(attempts)
-
-    off()
-    isAbandoned = true
 
     if (outcome === 'committed') {
       this.navigationPath = 'navigate'
@@ -535,13 +530,104 @@ export class PageDriver {
       return
     }
 
-    if (outcome === 'fallback' && typeof fallback === 'function') {
+    if (typeof fallback === 'function') {
       await fallback()
 
       return
     }
 
     throw new Error(`CDP timeout: Page.frameNavigated ${url}`)
+  }
+
+  /**
+   * Navigates once and waits for a main-frame commit at the origin.
+   * ERR_ABORTED is retried once when the target left the origin.
+   */
+  async commitNavigation(navigateUrl, origin, options = {}) {
+    const { fallbackMs = 5_000, includeFallback = false } = options
+    let navigateResult = null
+
+    for (let attempt = 0; attempt < NAVIGATION_RETRY_LIMIT; attempt += 1) {
+      let off = () => {}
+      const committed = new Promise((resolve) => {
+        off = this.on('Page.frameNavigated', (event) => {
+          if (isCommittedFrame(event?.frame, origin)) {
+            resolve(true)
+          }
+        })
+      })
+
+      const result = await this.send('Page.navigate', { url: navigateUrl })
+      navigateResult = readNavigateResult(result)
+      this.navigateResult = navigateResult
+
+      if (navigateResult.errorText === null) {
+        const outcome = await this.awaitCommit(committed, origin, { fallbackMs, includeFallback })
+
+        off()
+        this.recordNavigation(navigateUrl, navigateResult, await this.readTargetInfo())
+
+        return outcome
+      }
+
+      off()
+
+      const target = await this.readTargetInfo()
+
+      this.recordNavigation(navigateUrl, navigateResult, target)
+
+      if (navigateResult.errorText !== ERR_ABORTED) {
+        throw new Error(`Page.navigate ${navigateUrl}: ${navigateResult.errorText}`)
+      }
+
+      // A replaced navigation that already landed on the origin is a success.
+      if (target !== null && isSameOriginUrl(target.url, origin)) {
+        return 'committed'
+      }
+    }
+
+    throw new Error(`Page.navigate ${navigateUrl}: ${navigateResult?.errorText ?? 'unknown'}`)
+  }
+
+  /**
+   * Appends one navigation to the failure snapshot and the run log.
+   */
+  recordNavigation(url, navigateResult, target) {
+    const entry = {
+      url,
+      errorText: navigateResult.errorText,
+      targetUrl: target?.url ?? null,
+    }
+
+    this.navigations.push(entry)
+    console.log(
+      `[e2e] navigate ${url} error=${entry.errorText ?? 'none'} target=${entry.targetUrl ?? 'none'}`,
+    )
+  }
+
+  /**
+   * Races the frame event, the origin poll and the fallback timer.
+   * Returns committed, timeout or fallback.
+   */
+  async awaitCommit(committed, origin, options = {}) {
+    const { fallbackMs = 5_000, includeFallback = false } = options
+    let isAbandoned = false
+    const attempts = [
+      committed.then(() => 'committed'),
+      this.waitForDocumentOrigin(origin, () => isAbandoned).then(
+        () => 'committed',
+        () => 'timeout',
+      ),
+    ]
+
+    if (includeFallback) {
+      attempts.push(wait(fallbackMs).then(() => 'fallback'))
+    }
+
+    const outcome = await Promise.race(attempts)
+    isAbandoned = true
+
+    return outcome
   }
 
   /**
@@ -619,6 +705,7 @@ export class PageDriver {
       sessionId: this.sessionId,
       targetId: this.targetId ?? null,
       navigate: this.navigateResult,
+      navigations: this.navigations,
       target: await this.readTargetInfo(),
       targets: await this.readTargets(),
       pending: this.pendingRequests(),
