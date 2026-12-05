@@ -8,7 +8,11 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { CompareOverlay } from '@/features/history/compare/CompareOverlay'
 import { useHistoryCompare } from '@/features/history/compare/use-history-compare'
 import { useEditStack } from '@/features/history/details/use-edit-stack'
-import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
+import {
+  stageVersionIdOf,
+  useHistoryVersionStore,
+  viewedVersionOf,
+} from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import {
   activeToolRunsFor,
@@ -52,6 +56,18 @@ function versionBackdrop(
 }
 
 /**
+ * True when the stage shows the version the preview belongs to.
+ * A null version means the stage shows the cover content.
+ */
+function isStageVersion(version: EditVersion | null, stageId: string | null): boolean {
+  if (isNil(version)) {
+    return !isNil(stageId)
+  }
+
+  return version.id === stageId
+}
+
+/**
  * Viewer stage: media content plus the held compare overlay.
  */
 export function HistoryModalMedia(props: HistoryModalMediaProps) {
@@ -86,9 +102,11 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
   })
 
   const version = hoveredVersion ?? viewedVersionOf(stack, viewed)
+  const stageId = stageVersionIdOf({ item, viewed })
+  const isPreviewStage = isStageVersion(version, stageId)
 
   const blurPreview = useBlurPreviewStore((state) => {
-    if (state.recordId !== item.recordId) {
+    if (state.recordId !== item.recordId || state.versionId !== stageId || !isPreviewStage) {
       return null
     }
 
@@ -117,7 +135,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
           className="pointer-events-none absolute inset-0 size-full object-contain"
         />
       )}
-      <FocusBandOverlay recordId={item.recordId} />
+      <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
       {!isNil(selectedRun) && (
         <StatusOverlay
           view={toolRunStatusView(selectedRun)}

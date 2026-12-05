@@ -8,14 +8,15 @@ import { useBlurBand } from './use-blur-band'
 
 interface FocusBandOverlayProps {
   recordId: string
+  versionId: string | null
 }
 
 /**
  * Glowing focus contour over the viewer stage, faded after the drag ends.
  */
 export function FocusBandOverlay(props: FocusBandOverlayProps) {
-  const { recordId } = props
-  const band = useBlurBand(recordId)
+  const { recordId, versionId } = props
+  const band = useBlurBand(recordId, versionId)
   const opacity = band.isVisible ? 'opacity-100' : 'opacity-0'
 
   if (isNil(band.src)) {
