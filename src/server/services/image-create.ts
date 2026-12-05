@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
+import { maskInputImageCount } from '@/core/mask/input-images'
 import { planImageCalls } from '@/core/plan-image-calls'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
@@ -106,6 +107,7 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
     binding: { ...binding, pricing },
     ctx: imageQuoteContext(preset, {
       ...input,
+      inputImages: maskInputImageCount({ preset, input }),
       promptChars: promptChars ?? input.prompt.length,
     }),
     skus,

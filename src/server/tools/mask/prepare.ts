@@ -8,8 +8,8 @@ import {
   type MaskPromptRef,
   type MaskPromptResult,
 } from '@/core/mask/prompt'
+import { maskReferenceIdsOf, maskTransportOf } from '@/core/mask/input-images'
 import type { MaskRegion } from '@/core/mask/regions'
-import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -22,46 +22,6 @@ import { renderMaskGuide } from './guide'
 export interface EncodedReference {
   id: string
   dataUrl: string
-}
-
-/**
- * The mask transport a record runs with, honoring the stored decision.
- */
-function maskTransportOf(input: ImageGenerationInput, preset: ImagePreset): MaskTransport {
-  const { maskMax, maskPrompts: hasMaskPrompts, maskTransport } = preset
-  const areaCount = input.maskMode?.regions.length ?? 0
-
-  return (
-    input.maskMode?.transport ??
-    maskTransportFor({
-      maskMax,
-      maskPrompts: hasMaskPrompts,
-      apiTransport: maskTransport,
-      // The upai 1 protocol has no per-area flag. Our mask wire carries the
-      // prompt per mask, so a model that declares mask prompts speaks it.
-      hasMasksV2Feature: hasMaskPrompts,
-      areaCount,
-    })
-  )
-}
-
-export function maskReferenceIdsOf(input: ImageGenerationInput, preset: ImagePreset): string[] {
-  const primaryId = input.maskPrimaryImageId
-
-  if (isNil(primaryId)) {
-    return input.references
-  }
-
-  const extras = input.maskRefIds ?? []
-
-  if (maskTransportOf(input, preset) === 'guide') {
-    // The guide takes one reference slot right after the source.
-    const limit = Math.max(0, preset.referenceMax - 2)
-
-    return uniq([primaryId, ...extras.slice(0, limit)])
-  }
-
-  return uniq([primaryId, ...extras])
 }
 
 function labelTemplateOf(preset: ImagePreset): string {
@@ -212,7 +172,7 @@ export async function prepareMaskImages(
     return { prompt: input.prompt, masks: [] }
   }
 
-  const transport = maskTransportOf(input, preset)
+  const transport = maskTransportOf({ preset, input })
 
   const sources = await maskAreaSources({
     input,

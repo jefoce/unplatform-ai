@@ -39,7 +39,16 @@ export interface ImagePriceInput {
   background: string | null
   references: readonly string[]
 
-  /** Prompt length, not text. Tokens are estimated at four characters each. */
+  /**
+   * Images the built request carries, masks included.
+   * Defaults to the references.
+   */
+  inputImages?: number
+
+  /**
+   * Prompt length, not text.
+   * Tokens are estimated at four characters each.
+   */
   promptChars: number
 }
 
@@ -191,7 +200,7 @@ export function imageQuoteContext(preset: ImagePreset, input: ImagePriceInput): 
     resolution: input.resolution,
     quality: input.quality,
     background: input.background,
-    references: input.references.length,
+    references: input.inputImages ?? input.references.length,
     promptChars: input.promptChars,
   }
 }

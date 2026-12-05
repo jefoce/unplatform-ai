@@ -9,11 +9,7 @@ import {
   MASK_LIMIT,
   MAX_PROVIDER_B64_CHARS,
 } from '../constants'
-import {
-  type ImageGenerationInput,
-  ImageInputSchema,
-  type ImageRecord,
-} from '../schemas/image-record'
+import { ImageInputSchema, type ImageRecord } from '../schemas/image-record'
 
 export const MaskPngDataUrlSchema = z
   .string()
@@ -72,10 +68,7 @@ export const ImageEstimateSchema = ImageSubmitSchema.omit({
   prompt: true,
   seed: true,
   complexity: true,
-  maskPrimaryImageId: true,
-  maskRefIds: true,
   masks: true,
-  maskMode: true,
   maskSourceRecordId: true,
 })
   .extend({ promptChars: z.number().int().min(0) })
@@ -86,10 +79,11 @@ export type ImageEstimateBody = z.infer<typeof ImageEstimateSchema>
 
 /**
  * Estimate request body: every billed input field, the prompt as a length.
+ * Mask refs and regions ride along so the estimate counts the images sent.
  */
-export function imageEstimateBody(input: ImageGenerationInput): ImageEstimateBody {
+export function imageEstimateBody(input: ImageSubmitBody): ImageEstimateBody {
   return {
-    ...omit(input, ['prompt', 'seed', 'complexity', 'maskPrimaryImageId', 'maskRefIds', 'masks']),
+    ...omit(input, ['prompt', 'seed', 'complexity', 'masks', 'maskSourceRecordId']),
     promptChars: input.prompt.length,
   }
 }
