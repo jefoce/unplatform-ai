@@ -4,6 +4,7 @@ import path from 'node:path'
 import {
   clickGenerate,
   dragPickerTileToStage,
+  fillMaskAreaText,
   gotoTab,
   openApp,
   pickerTab,
@@ -286,8 +287,8 @@ async function maskGuideCase(context) {
     )
   }
 
-  // The empty first area needs a description before Generate enables.
-  await setPrompt(driver, draft.prompt.replaceAll('<describe the change>', 'replace the robot'))
+  // The painted first area needs a description before Generate enables.
+  await fillMaskAreaText(driver, 'replace the robot')
 
   await clickGenerate(driver)
 

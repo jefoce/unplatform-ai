@@ -4,7 +4,14 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { clickGenerate, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
+import {
+  clickGenerate,
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  setView,
+  tileClick,
+} from '../lib/dom.mjs'
 import { withScreenLock } from '../lib/screen-lock.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -726,6 +733,9 @@ async function maskCase(context) {
     if (imageRecord.edits?.count !== 1) {
       throw new Error(`The mask summary is ${JSON.stringify(imageRecord.edits)}`)
     }
+
+    // The painted area has no reference, so it needs a description first.
+    await fillMaskAreaText(driver, 'make it natural')
 
     await clickGenerate(driver)
 

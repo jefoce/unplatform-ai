@@ -11,6 +11,7 @@ import {
   type MaskAreaRect,
   type MaskDoc,
 } from '@/core/mask/areas'
+import type { MaskRegion } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -36,6 +37,7 @@ interface SetMasksParams {
   masks: string[]
   files: string[]
   rects?: readonly (MaskAreaRect | null)[]
+  regions?: readonly MaskRegion[]
 }
 
 interface RestoreMaskParams {
@@ -154,10 +156,10 @@ function createMaskDraftActions(
       previous.detachMask()
     },
     setMasks: (params) => {
-      const { masks, files, rects } = params
+      const { masks, files, rects, regions: nextRegions } = params
       const state = get()
       const preset = currentImagePreset(state.presetId)
-      const regions = useMaskRegionsStore.getState().regions
+      const regions = nextRegions ?? useMaskRegionsStore.getState().regions
       const base = state.maskDoc ?? emptyMaskDoc(state.maskPrimaryImageId ?? '')
       const doc = docWithFiles({ doc: base, files, regions, rects })
 
