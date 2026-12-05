@@ -146,6 +146,79 @@ export async function setPrompt(driver, text) {
   )
 }
 
+/**
+ * Replaces the whole prompt. Selects all first, because a multi-line mask
+ * prompt would otherwise append twice. The promptText helper flattens the
+ * line breaks, so the check compares the flattened text on both sides.
+ */
+export async function replacePrompt(driver, text) {
+  const flat = text.replace(/\s+/g, ' ').trim()
+  const hasText = `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(flat)})`
+
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
+    10_000,
+    'the prompt editor',
+  )
+
+  for (let attempt = 1; attempt <= PROMPT_ATTEMPTS; attempt += 1) {
+    const isFocused = await focusPrompt(driver)
+
+    if (!isFocused) {
+      continue
+    }
+
+    await driver.type(text)
+
+    const hasAppeared = await driver
+      .waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
+      .then(() => true)
+      .catch(() => false)
+
+    if (!hasAppeared) {
+      continue
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, PROMPT_HOLD_MS))
+
+    if (await driver.evaluate(hasText)) {
+      return
+    }
+  }
+
+  const observed = await driver.evaluate(`({
+    promptText: window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}),
+    innerText: document.querySelector(${JSON.stringify(PROMPT_SELECTOR)})?.innerText ?? '',
+  })`)
+
+  throw new Error(
+    `The prompt replacement never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)}`,
+  )
+}
+
+/**
+ * Fills every area placeholder with text so the mask gate can enable Generate.
+ */
+export async function fillMaskAreaText(driver, text) {
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
+    10_000,
+    'the prompt editor',
+  )
+
+  const current = await driver.evaluate(`(() => {
+    const nodes = [...document.querySelectorAll(${JSON.stringify(PROMPT_SELECTOR)})]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    return element?.innerText ?? ''
+  })()`)
+
+  if (!current.includes('<describe the change>')) {
+    return
+  }
+
+  await replacePrompt(driver, current.replaceAll('<describe the change>', text))
+}
+
 export async function clickGenerate(driver) {
   const visible = `window.__e2e.all('button').filter((button) => button.getClientRects().length > 0 && /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`
 
