@@ -9,6 +9,8 @@ import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 20_000
+// Two 20 s export reads plus the downloads must fit before the toast dump.
+const EXPORT_WAIT_MS = 50_000
 
 function version(params) {
   const { id, parentId, label, file, width, height, hasAlpha = false } = params
@@ -350,7 +352,7 @@ async function editStack(context) {
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
     await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
 
-    const hasExport = await driver.evaluate(`(() => {
+    const clicked = await driver.evaluate(`(() => {
       const item = window.__e2e.all('[role="menuitem"]').find((node) => {
         return node.innerText.includes('Export all versions')
       })
@@ -359,20 +361,18 @@ async function editStack(context) {
         return false
       }
 
-      item.dataset.e2eTarget = 'export-versions'
+      item.click()
       return true
     })()`)
 
-    if (!hasExport) {
+    if (!clicked) {
       throw new Error('The more menu has no export all versions item')
     }
-
-    await driver.click('[data-e2e-target="export-versions"]')
 
     try {
       await driver.waitFor(
         `document.body.innerText.includes('Exporting 3 versions')`,
-        WAIT_MS,
+        EXPORT_WAIT_MS,
         'the export count toast',
       )
     } catch (error) {

@@ -79,13 +79,17 @@ export async function auditField(params) {
       }
     })
   })()`)
-  const pixels = await clipPixels(driver, rect)
-  const pixelWidth = Math.round(rect.width)
+  // The rounded panel corners show the feed behind. Sample the inset surface.
+  const inset = 24
+  const pixels = await clipPixels(driver, rect, inset)
+  const pixelWidth = Math.max(1, Math.round(rect.width - inset * 2))
+  const left = Math.round(rect.x + inset)
+  const top = Math.round(rect.y + inset)
   let worst = { green: Number.NEGATIVE_INFINITY, pixel: null, x: 0, y: 0 }
 
   pixels.forEach((pixel, index) => {
-    const x = rect.x + (index % pixelWidth)
-    const y = rect.y + Math.floor(index / pixelWidth)
+    const x = left + (index % pixelWidth)
+    const y = top + Math.floor(index / pixelWidth)
 
     if (excluded.some((box) => isInside(box, { x, y }))) {
       return
