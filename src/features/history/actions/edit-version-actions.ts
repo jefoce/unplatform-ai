@@ -94,7 +94,7 @@ function pause(ms: number): Promise<void> {
   })
 }
 
-const EXPORT_STACK_TIMEOUT_MS = 5_000
+const EXPORT_STACK_TIMEOUT_MS = 20_000
 
 /**
  * Loads the export stack, retrying once after a timeout or a transient error.
@@ -124,7 +124,7 @@ async function exportEditVersions(recordId: string): Promise<void> {
 
     toast.success(`Exporting ${String(versions.length)} versions`)
   } catch (error) {
-    toastError(error)
+    toastError(error, 'Export failed. Try again.')
   }
 }
 
