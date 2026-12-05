@@ -8,7 +8,7 @@ import {
   setPrompt,
   setView,
 } from '../lib/dom.mjs'
-import { seedFailedVideo } from '../lib/server.mjs'
+import { seedFailedVideo, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const DRAFT_KEY = STORAGE_KEYS.videoDraft
@@ -89,13 +89,15 @@ async function modelTitleWhileLoading(context) {
   }
 }
 
-async function reusePrompt(driver) {
+async function reusePrompt(driver, outputId) {
+  const menu = `#history-item-${outputId} [aria-label="More actions"]`
+
   await driver.waitFor(
-    `window.__e2e.all('[aria-label="More actions"]').length > 0`,
+    `window.__e2e.exists(${JSON.stringify(menu)})`,
     15_000,
-    'a card menu',
+    'the reuse card menu',
   )
-  await driver.mouseClick('[aria-label="More actions"]')
+  await driver.mouseClick(menu)
   await driver.waitFor(
     `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.includes('Reuse prompt'))`,
     10_000,
@@ -105,9 +107,11 @@ async function reusePrompt(driver) {
 }
 
 async function draftsPersistAndReuse(context) {
-  const { driver, fixture } = context
+  const { driver, server } = context
 
-  await fixture('savedImage')
+  const reuseRecord = await seedImage(server, `e2e reuse target ${String(Date.now())}`)
+  const reuseOutputId = reuseRecord.outputs[0].id
+
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.videoDraft])
 
@@ -162,7 +166,12 @@ async function draftsPersistAndReuse(context) {
   )
 
   await setView(driver, 'Grid')
-  await reusePrompt(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${reuseOutputId}')`,
+    30_000,
+    'the reuse target tile',
+  )
+  await reusePrompt(driver, reuseOutputId)
   await driver.waitFor(
     `!window.__e2e.exists('[data-image-references]')`,
     20_000,

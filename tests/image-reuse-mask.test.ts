@@ -63,6 +63,9 @@ beforeEach(() => {
     references: ['stale-reference'],
     uploadsById: {},
     seed: null,
+    maskPrimaryImageId: null,
+    maskDoc: null,
+    maskSavedPrompt: null,
   })
 })
 
@@ -96,5 +99,40 @@ describe('reuseImagePrompt with a mask', () => {
     expect(state.maskDoc?.areas).toHaveLength(1)
     expect(state.references).toEqual([])
     expect(state.uploadsById[ref.id]).toEqual(ref)
+  })
+
+  it('clears a stale mask when the reused record has none', async () => {
+    const oldPrimary = upload('old-mask-primary', 'image')
+    const oldRef = upload('old-mask-ref', 'image')
+
+    useImageGeneratorStore.setState({
+      prompt: 'old mask prompt',
+      maskPrimaryImageId: oldPrimary.id,
+      maskDoc: maskDocOf(oldPrimary.id, oldRef.id),
+      maskSavedPrompt: 'old mask prompt',
+    })
+
+    mocks.fetchUploadsByIds.mockResolvedValue([])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        references: [],
+        maskPrimaryImageId: null,
+        maskDoc: null,
+        maskSourceRecordId: null,
+      },
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.maskPrimaryImageId).toBeNull()
+    expect(state.maskDoc).toBeNull()
+    expect(state.prompt).toBe('a cat')
   })
 })

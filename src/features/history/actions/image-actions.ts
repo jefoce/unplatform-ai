@@ -159,12 +159,18 @@ async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> 
 function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
   const maskDoc = input.maskDoc ?? null
   const primaryImageId = input.maskPrimaryImageId ?? null
+  const store = useImageGeneratorStore.getState()
 
   if (isNil(maskDoc) || isNil(primaryImageId)) {
+    // A stale mask must not keep the bar in mask mode when the record has none.
+    // clearMask can restore the old mask prompt, so the reused prompt wins after it.
+    store.clearMask()
+    store.setPrompt(input.prompt)
+
     return
   }
 
-  useImageGeneratorStore.getState().restoreMask({
+  store.restoreMask({
     doc: maskDoc,
     primaryImageId,
     sourceRecordId: input.maskSourceRecordId ?? null,

@@ -6,6 +6,20 @@ const WAIT_MS = 30_000
 const MODEL_CHIP = '[data-demo-model-trigger="image"]'
 const DEPRECATED_ID = 'gpt-image-2.5-flare'
 const SUCCESSOR_TITLE = 'GPT Image 2.6 Flare'
+const DEPRECATED_DRAFT = {
+  state: {
+    presetId: DEPRECATED_ID,
+    prompt: '',
+    count: 1,
+    aspectRatio: '1:1',
+    resolution: null,
+    quality: 'high',
+    background: 'transparent',
+    references: [],
+    seed: null,
+  },
+  version: 1,
+}
 
 function modelChipText(driver) {
   return driver.evaluate(`(() => {
@@ -35,21 +49,19 @@ async function persistedSelection(context) {
   const { driver } = context
 
   await openApp(context)
-  await driver.evaluate(`localStorage.setItem(${JSON.stringify(STORAGE_KEYS.imageDraft)}, JSON.stringify({
-    state: {
-      presetId: ${JSON.stringify(DEPRECATED_ID)},
-      prompt: '',
-      count: 1,
-      aspectRatio: '1:1',
-      resolution: null,
-      quality: 'high',
-      background: 'transparent',
-      references: [],
-      seed: null,
-    },
-    version: 1,
-  }))`)
-  await driver.reload()
+
+  // Seed the draft before the next document boots, so a live store cannot flush over it.
+  const source = `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.imageDraft)}, ${JSON.stringify(JSON.stringify(DEPRECATED_DRAFT))})`
+  const script = await driver.send('Page.addScriptToEvaluateOnNewDocument', { source })
+
+  try {
+    await driver.reload()
+  } finally {
+    await driver
+      .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier })
+      .catch(() => null)
+  }
+
   await driver.waitFor(
     `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
     WAIT_MS,
