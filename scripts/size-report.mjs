@@ -73,9 +73,25 @@ export function formatMiB(bytes) {
   return `${(bytes / MIB).toFixed(1)} MiB`
 }
 
-/** True when the current size is above the baseline plus the budget ratio. */
+/**
+ * True when the current size is above the baseline plus the budget ratio.
+ */
 export function overBudget(current, baseline) {
   return current > Math.floor(baseline * BUDGET_RATIO)
+}
+
+/**
+ * True when a staged runtime holds no onnxruntime-node package.
+ */
+export function missingOnnxRuntime(parts) {
+  return parts.runtimeTotal > 0 && parts.onnxRuntime === 0
+}
+
+/**
+ * True when the app total fell more than ten percent below the baseline.
+ */
+export function appDropped(current, baseline) {
+  return current < Math.floor(baseline * 0.9)
 }
 
 /** Immediate packages under node_modules, scopes and the pnpm store expanded. */
@@ -150,6 +166,22 @@ async function readBaseline() {
   return JSON.parse(await fs.readFile(BASELINE, 'utf8'))
 }
 
+/**
+ * True when scripts/size-baseline.json differs from the checked-in HEAD copy.
+ */
+function isBaselineUpdated() {
+  try {
+    execFileSync('git', ['diff', '--quiet', 'HEAD', '--', path.relative(ROOT, BASELINE)], {
+      cwd: ROOT,
+      stdio: 'ignore',
+    })
+
+    return false
+  } catch {
+    return true
+  }
+}
+
 async function writeBaseline(report) {
   const baseline = {
     version: report.version,
@@ -195,13 +227,16 @@ export async function collect(params = {}) {
     () => false,
   )
   const source = hasRuntime ? extracted : hasServerDir ? serverDir : null
+  const shipped = hasServerDir ? serverDir : source
 
   const parts = {
     serverBinary: await pathSize(path.join(macos, 'unplatform-ai-server')),
     shell: await pathSize(path.join(macos, 'unplatform-ai')),
     ffmpeg: await pathSize(path.join(macos, 'unplatform-ai-ffmpeg')),
     serverResources: await pathSize(serverPath),
-    onnxRuntime: source ? await diskSize(path.join(source, 'node_modules', 'onnxruntime-node')) : 0,
+    onnxRuntime: shipped
+      ? await diskSize(path.join(shipped, 'node_modules', 'onnxruntime-node'))
+      : 0,
     appTotal,
     runtimeTotal,
     installTotal: appTotal + runtimeTotal,
@@ -283,6 +318,15 @@ export async function main() {
     } else {
       lines.push('within budget')
     }
+
+    if (missingOnnxRuntime(report.parts)) {
+      lines.push('the staged runtime has no onnxruntime-node package')
+    }
+
+    if (appDropped(report.parts.appTotal, baseline.appTotal) && !isBaselineUpdated()) {
+      const drop = formatMiB(baseline.appTotal - report.parts.appTotal)
+      lines.push(`the app total dropped ${drop} under the baseline without a baseline update`)
+    }
   }
 
   const text = `${lines.join('\n')}\n`
@@ -295,7 +339,13 @@ export async function main() {
 
   if (args.includes('--check')) {
     const baseline = await readBaseline()
-    if (overBudget(report.parts.installTotal, baseline.installTotal)) process.exit(1)
+    const over = overBudget(report.parts.installTotal, baseline.installTotal)
+    const missing = missingOnnxRuntime(report.parts)
+    const dropped = appDropped(report.parts.appTotal, baseline.appTotal) && !isBaselineUpdated()
+
+    if (over || missing || dropped) {
+      process.exit(1)
+    }
   }
 }
 

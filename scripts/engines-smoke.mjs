@@ -1,5 +1,5 @@
 // @ts-check
-import { execFile, fork } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { constants as fsConstants } from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -14,6 +14,7 @@ import sharp from 'sharp'
 
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
+import { checkEngineStarts, isolatedEnv, withIsolatedServer } from './lib/engine-start.mjs'
 
 const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
@@ -23,7 +24,7 @@ const SLIM = process.argv.includes('--slim')
 const WARM_CACHE = process.argv.includes('--warm-cache')
 const SELF = fileURLToPath(import.meta.url)
 const BUILT_INDEX = process.argv.indexOf('--built')
-const BUILT_READY_TIMEOUT_MS = 60_000
+const START_ONLY = process.argv.includes('--start-only')
 
 // Keep the fixture decode out of the measured model memory.
 // One libvips thread keeps its per-thread buffers from stacking after every model.
@@ -89,152 +90,62 @@ if (BUILT_INDEX !== -1) {
 }
 
 /**
- * Spawns every engine entry from a built server and waits for its ready handshake.
- * Returns the number of entries that failed.
+ * Starts every engine entry from a copy of the built server outside the repo,
+ * then runs one installed model per engine family through those built entries.
  */
 async function runBuiltSmoke(dir) {
-  const entries = await builtEngineEntries(dir)
+  return withIsolatedServer(dir, async (root) => {
+    const { rows, errors } = await checkEngineStarts(root)
 
-  if (entries.length === 0) {
-    console.error(`[engines-smoke] no engine entries under ${dir}`)
+    if (rows.length === 0) {
+      console.error(`[engines-smoke] no engine entries under ${dir}`)
 
-    return 1
-  }
-
-  const rows = []
-  let failures = 0
-
-  for (const entry of entries) {
-    const result = await probeEngine(entry.file, dir)
-    const status = result.ok ? 'ready' : 'failed'
-
-    rows.push({ entry: entry.tool, status, ms: result.ms })
-
-    if (result.ok) {
-      continue
+      return 1
     }
 
-    failures += 1
-    console.error(`\n[engines-smoke] ${entry.tool} failed`)
-    console.error(result.stderr.trim() || '(no stderr)')
-  }
+    for (const error of errors) {
+      console.error(`\n[engines-smoke] ${error.tool} failed`)
+      console.error(error.stderr.trim() || '(no stderr)')
+    }
 
-  console.table(rows)
-  console.log(
-    `\n[engines-smoke] ${rows.length - failures}/${rows.length} engine entries reached ready`,
-  )
+    console.table(rows)
+    console.log(
+      `\n[engines-smoke] ${rows.length - errors.length}/${rows.length} engine entries reached ready`,
+    )
 
-  return failures
+    if (errors.length > 0) {
+      return 1
+    }
+
+    if (START_ONLY) {
+      return 0
+    }
+
+    return runBuiltInference(root)
+  })
 }
 
 /**
- * Engine entries in a built server. The stable engines dir wins.
- * Older runtimes only have the hashed Next assets.
+ * Runs the slim smoke against the isolated copy, so every engine child is the built one.
  */
-async function builtEngineEntries(dir) {
-  const stable = await engineEntriesUnder(path.join(dir, 'engines'))
-
-  if (stable.length > 0) {
-    return stable
-  }
-
-  const assets = path.join(dir, '.next/server/assets')
-  const names = await fs.readdir(assets).catch(() => {
-    return []
-  })
-
-  return names
-    .filter((name) => {
-      return name.startsWith('session-worker.') && name.endsWith('.mjs')
-    })
-    .sort()
-    .map((name) => {
-      return { tool: name, file: path.join(assets, name) }
-    })
-}
-
-async function engineEntriesUnder(engines) {
-  const tools = await fs.readdir(engines, { withFileTypes: true }).catch(() => {
-    return []
-  })
-  const entries = []
-
-  for (const tool of tools) {
-    if (!tool.isDirectory()) {
-      continue
-    }
-
-    const file = path.join(engines, tool.name, 'session-worker.mjs')
-    const exists = await fs.access(file).then(
-      () => {
-        return true
-      },
-      () => {
-        return false
-      },
-    )
-
-    if (exists) {
-      entries.push({ tool: tool.name, file })
-    }
-  }
-
-  return entries.sort((left, right) => {
-    return left.tool.localeCompare(right.tool)
-  })
-}
-
-function probeEngine(file, cwd) {
+function runBuiltInference(root) {
   return new Promise((resolve) => {
-    const started = performance.now()
-    const child = fork(file, [], { serialization: 'advanced', silent: true, cwd })
-    let stderr = ''
-    let settled = false
-    let timer = null
+    console.log('\n[engines-smoke] running one installed model per engine family')
 
-    function finish(ok) {
-      if (settled) {
-        return
-      }
-
-      settled = true
-
-      if (!isNil(timer)) {
-        clearTimeout(timer)
-      }
-
-      child.kill('SIGKILL')
-      resolve({ ok, ms: Math.round(performance.now() - started), stderr })
-    }
-
-    child.stderr?.setEncoding('utf8')
-
-    child.stderr?.on('data', (chunk) => {
-      if (stderr.length < 80_000) {
-        stderr += chunk
-      }
-    })
-
-    child.stdout?.resume()
-
-    child.on('message', (message) => {
-      if (message && message.type === 'ready') {
-        finish(true)
-      }
+    const child = spawn(process.execPath, [SELF, '--slim'], {
+      cwd: root,
+      env: isolatedEnv(),
+      stdio: 'inherit',
     })
 
     child.on('error', (error) => {
-      stderr += `\n${error.message}`
-      finish(false)
+      console.error(`[engines-smoke] built inference failed: ${error.message}`)
+      resolve(1)
     })
 
-    child.on('exit', () => {
-      finish(false)
+    child.on('exit', (code) => {
+      resolve(code ?? 1)
     })
-
-    timer = setTimeout(() => {
-      finish(false)
-    }, BUILT_READY_TIMEOUT_MS)
   })
 }
 

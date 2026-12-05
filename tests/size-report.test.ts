@@ -5,7 +5,15 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { targetFromArgs } from '../scripts/bundle-paths.mjs'
-import { collect, formatMiB, main, overBudget, topNodeModules } from '../scripts/size-report.mjs'
+import {
+  appDropped,
+  collect,
+  formatMiB,
+  main,
+  missingOnnxRuntime,
+  overBudget,
+  topNodeModules,
+} from '../scripts/size-report.mjs'
 
 const roots: string[] = []
 
@@ -140,6 +148,20 @@ describe('size-report', () => {
         return entry.name
       }),
     ).toEqual(['next', '@img/sharp-libvips', '.pnpm/sharp@1'])
+  })
+})
+
+describe('size guards', () => {
+  it('flags a staged runtime without onnxruntime-node', () => {
+    expect(missingOnnxRuntime({ runtimeTotal: 40, onnxRuntime: 0 })).toBe(true)
+    expect(missingOnnxRuntime({ runtimeTotal: 40, onnxRuntime: 10 })).toBe(false)
+    expect(missingOnnxRuntime({ runtimeTotal: 0, onnxRuntime: 0 })).toBe(false)
+  })
+
+  it('flags an app total more than ten percent below the baseline', () => {
+    expect(appDropped(89, 100)).toBe(true)
+    expect(appDropped(90, 100)).toBe(false)
+    expect(appDropped(110, 100)).toBe(false)
   })
 })
 

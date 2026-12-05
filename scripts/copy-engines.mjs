@@ -3,9 +3,149 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import { enginePackageNames } from './check-engine-imports.mjs'
 import { collapseVersionedDylib } from './lib/onnxruntime-dylib.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+const PLATFORM_TOKENS = new Set([
+  'aix',
+  'android',
+  'darwin',
+  'freebsd',
+  'linux',
+  'linuxmusl',
+  'openbsd',
+  'sunos',
+  'win32',
+])
+
+/**
+ * True when a package name carries an operating system token.
+ */
+function isPlatformNamed(name) {
+  return name.split('-').some((token) => {
+    return PLATFORM_TOKENS.has(token)
+  })
+}
+
+/**
+ * True when a platform package name matches the build target.
+ */
+function isTargetPlatform(name) {
+  if (!isPlatformNamed(name)) {
+    return false
+  }
+
+  const tokens = name.split('-')
+
+  if (!tokens.includes(process.arch)) {
+    return false
+  }
+
+  if (process.platform === 'linux') {
+    return tokens.includes('linux') || tokens.includes('linuxmusl')
+  }
+
+  return tokens.includes(process.platform)
+}
+
+/**
+ * Skips the onnxruntime platform directories that do not match the build target.
+ */
+function targetOnlyFilter(packageDir) {
+  return (source) => {
+    const parts = path.relative(packageDir, source).split(path.sep)
+
+    if (parts[0] !== 'bin' || !parts[1]?.startsWith('napi-')) {
+      return true
+    }
+
+    if (parts[2] && parts[2] !== process.platform) {
+      return false
+    }
+
+    return !parts[3] || parts[3] === process.arch
+  }
+}
+
+async function exists(target) {
+  return fs.access(target).then(
+    () => true,
+    () => false,
+  )
+}
+
+/**
+ * Copies one bare engine package and its runtime dependencies.
+ * Optional dependencies are kept only for the build target.
+ */
+async function copyPackageTree(params) {
+  const { root, standalone, name, seen } = params
+
+  if (seen.has(name)) {
+    return
+  }
+
+  seen.add(name)
+
+  const source = path.join(root, 'node_modules', name)
+  const target = path.join(standalone, 'node_modules', name)
+  const isInstalled = await exists(source)
+
+  if (!isInstalled) {
+    throw new Error(`Engine package ${name} is missing from node_modules. Run pnpm install.`)
+  }
+
+  if (!(await exists(target))) {
+    await fs.mkdir(path.dirname(target), { recursive: true })
+    await fs.cp(source, target, {
+      recursive: true,
+      dereference: true,
+      filter: targetOnlyFilter(source),
+    })
+  }
+
+  const manifest = JSON.parse(await fs.readFile(path.join(source, 'package.json'), 'utf8'))
+
+  for (const dependency of Object.keys(manifest.dependencies ?? {})) {
+    await copyPackageTree({ root, standalone, name: dependency, seen })
+  }
+
+  for (const optional of Object.keys(manifest.optionalDependencies ?? {})) {
+    if (isTargetPlatform(optional)) {
+      await copyPackageTree({ root, standalone, name: optional, seen })
+    }
+  }
+}
+
+/**
+ * Drops @img native packages that belong to another platform.
+ */
+async function pruneImagePackages(standalone) {
+  const img = path.join(standalone, 'node_modules', '@img')
+  const names = await fs.readdir(img).catch(() => [])
+
+  for (const name of names) {
+    if (!isPlatformNamed(name) || isTargetPlatform(name)) {
+      continue
+    }
+
+    await fs.rm(path.join(img, name), { recursive: true, force: true })
+  }
+}
+
+/**
+ * Copies every bare package the engine modules import into the standalone server.
+ */
+async function copyEnginePackages(standalone, root) {
+  const seen = new Set()
+
+  for (const name of enginePackageNames(root)) {
+    await copyPackageTree({ root, standalone, name, seen })
+  }
+
+  await pruneImagePackages(standalone)
+}
 
 async function copyWorkerModules(source, target) {
   const entries = await fs.readdir(source, { withFileTypes: true })
@@ -108,6 +248,7 @@ export async function copyEngines(root = ROOT) {
   await fs.rm(target, { recursive: true, force: true })
   await fs.mkdir(target, { recursive: true })
 
+  await copyEnginePackages(standalone, root)
   await copyOnnxRuntime(standalone)
 
   return copyWorkerModules(source, target)

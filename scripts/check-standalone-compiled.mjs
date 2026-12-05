@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { engineImportFailures } from './check-engine-imports.mjs'
+import { engineImportFailures, enginePackageFailures } from './check-engine-imports.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const ALLOWLIST = path.join(ROOT, 'scripts', 'standalone-allowlist.json')
@@ -95,6 +95,14 @@ const engineFailures = engineImportFailures(ROOT)
 if (engineFailures.length > 0) {
   for (const failure of engineFailures) {
     console.error(`BAD IMPORT ${failure}`)
+  }
+  process.exit(1)
+}
+
+const packageFailures = enginePackageFailures(ROOT, target)
+if (packageFailures.length > 0) {
+  for (const failure of packageFailures) {
+    console.error(`MISSING ENGINE PACKAGE ${failure}`)
   }
   process.exit(1)
 }

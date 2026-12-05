@@ -4,7 +4,12 @@ import path from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { engineCycleFailures, engineImportFailures } from '../scripts/check-engine-imports.mjs'
+import {
+  engineCycleFailures,
+  engineImportFailures,
+  enginePackageFailures,
+  enginePackageNames,
+} from '../scripts/check-engine-imports.mjs'
 
 const ROOTS: string[] = []
 
@@ -80,5 +85,26 @@ describe('engine imports', () => {
     expect(failures).toContain('peer.ts')
     expect(failures).toContain('missing.mjs')
     expect(failures).toContain('not-a-real-package')
+  })
+
+  it('lists the bare packages the engine modules import', () => {
+    const root = toolsRoot()
+
+    writeModule(root, 'a.mjs', "import 'sharp'\nimport '@img/colour'\nimport './peer.mjs'\n")
+
+    expect(enginePackageNames(root)).toEqual(['@img/colour', 'sharp'])
+  })
+
+  it('reports a bare package missing from the standalone node_modules', () => {
+    const root = toolsRoot()
+    const standalone = path.join(root, '.next/standalone')
+
+    writeModule(root, 'a.mjs', "import 'sharp'\nimport 'onnxruntime-node'\n")
+    fs.mkdirSync(path.join(standalone, 'node_modules/sharp'), { recursive: true })
+
+    const failures = enginePackageFailures(root, standalone).join('\n')
+
+    expect(failures).toContain('onnxruntime-node')
+    expect(failures).not.toContain('sharp')
   })
 })

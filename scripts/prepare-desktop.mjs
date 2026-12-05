@@ -10,6 +10,7 @@ import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 import { copyEngines } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
+import { runEngineStartCheck } from './lib/engine-start.mjs'
 import { canonicalizeOnnxRuntime } from './lib/onnxruntime-dylib.mjs'
 
 const MIB = 1024 * 1024
@@ -1226,6 +1227,17 @@ async function main() {
   await pruneRuntimeRoot(RESOURCES_DIR, removed)
   console.log(
     `[prepare-desktop] server resources copied (${removed.count} files removed, ${describeSize(removed.bytes)})`,
+  )
+
+  const engineStart = await runEngineStartCheck(RESOURCES_DIR)
+  if (engineStart.errors.length > 0) {
+    const details = engineStart.errors.map((error) => {
+      return `${error.tool}: ${error.stderr.trim() || 'no stderr'}`
+    })
+    fail(`Engine children failed to start from the staged server:\n${details.join('\n')}`)
+  }
+  console.log(
+    `[prepare-desktop] ${engineStart.rows.length} engine children started from an isolated copy`,
   )
 
   const version = await nodeVersion()
