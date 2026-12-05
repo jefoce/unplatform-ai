@@ -443,6 +443,82 @@ async function flattenBackdrop(driver) {
   })()`)
 }
 
+const BACKDROP_NODES =
+  '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"], [data-image-prompt-input], [data-tool-bar-input]'
+
+async function paintBackdrop(driver, value) {
+  await driver.evaluate(`(() => {
+    for (const node of document.querySelectorAll(${JSON.stringify(BACKDROP_NODES)})) {
+      node.style.background = ${JSON.stringify(value)}
+      node.style.backgroundImage = 'none'
+    }
+  })()`)
+}
+
+async function clearBackdrop(driver) {
+  await driver.evaluate(`(() => {
+    for (const node of document.querySelectorAll(${JSON.stringify(BACKDROP_NODES)})) {
+      node.style.background = ''
+      node.style.backgroundImage = ''
+    }
+  })()`)
+}
+
+async function setDpr2(context) {
+  const { driver, width, height } = context
+
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+  await driver.evaluate(
+    'new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) })',
+  )
+}
+
+function patchBox(centerX, centerY, size) {
+  return { left: centerX - size / 2, top: centerY - size / 2, width: size, height: size }
+}
+
+/**
+ * Nine median samples on a 3 by 3 grid inside the button.
+ */
+async function sampleButtonGrid(file, view) {
+  const meta = await sharp(file).metadata()
+  const samples = []
+
+  for (const fy of [0.2, 0.5, 0.8]) {
+    for (const fx of [0.15, 0.5, 0.85]) {
+      const box = patchBox(view.left + view.width * fx, view.top + view.height * fy, 4)
+      samples.push(await sampleColor(file, meta, box, view.dpr))
+    }
+  }
+
+  return samples
+}
+
+/**
+ * Median colors along the field bottom edge where it passes behind the button.
+ */
+async function sampleFieldUnderButton(file, view) {
+  const meta = await sharp(file).metadata()
+  const samples = []
+
+  for (const fx of [0.3, 0.5, 0.7]) {
+    const box = patchBox(view.left + view.width * fx, view.panelBottom - 0.5, 3)
+    samples.push(await sampleColor(file, meta, box, view.dpr))
+  }
+
+  samples.push(
+    await sampleColor(
+      file,
+      meta,
+      patchBox(view.left + view.width * 0.3, view.bottom - view.height * 0.2, 4),
+      view.dpr,
+    ),
+  )
+
+  return samples
+}
+
 async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
   return driver.evaluate(generateReadExpression(panelSelector))
 }
@@ -690,6 +766,46 @@ async function liquidDisabled(context) {
 
   assert(disabledRims <= 1, `the disabled field bottom edge has ${String(disabledRims)} rims`)
   await assertCornerUnderButton(disabled, 'the disabled button')
+
+  await setDpr2(context)
+  const dpr2 = await readGenerate(driver)
+
+  assert(dpr2 !== null && dpr2.dpr === 2, 'the disabled button is not read at DPR 2')
+
+  await paintBackdrop(driver, '#ffffff')
+  const lightFile = await driver.captureScreenshot('p23-disabled-light')
+  const lightSamples = await sampleButtonGrid(lightFile, dpr2)
+
+  await paintBackdrop(driver, '#000000')
+  const darkFile = await driver.captureScreenshot('p23-disabled-dark')
+  const darkSamples = await sampleButtonGrid(darkFile, dpr2)
+
+  for (let index = 0; index < lightSamples.length; index += 1) {
+    const diff = channelDiff(lightSamples[index], darkSamples[index])
+
+    assert(
+      diff <= 1,
+      `disabled button point ${String(index)} moves ${String(diff)} levels between a light and a dark backdrop`,
+    )
+  }
+
+  await clearBackdrop(driver)
+  const rimFile = await driver.captureScreenshot('p23-disabled-rim')
+  const rimSamples = await sampleFieldUnderButton(rimFile, dpr2)
+  const fill = parseColor(dpr2.buttonBackground)
+
+  assert(fill !== null, 'the disabled button has no fill color')
+
+  for (let index = 0; index < rimSamples.length; index += 1) {
+    const diff = channelDiff(rimSamples[index], fill)
+
+    assert(
+      diff <= 2,
+      `the field shows through the disabled button at point ${String(index)}, ${String(diff)} levels off the fill`,
+    )
+  }
+
+  await driver.setViewport(context.width, context.height, 1)
   await shootDpr2(context, 'disabled-empty')
 }
 

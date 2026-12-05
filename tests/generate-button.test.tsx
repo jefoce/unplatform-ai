@@ -58,6 +58,10 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
     expect(ACCENT_DISABLED_CLASSES).toContain('transition-none')
   })
 
+  it('paints the disabled fill above the prompt field', () => {
+    expect(ACCENT_DISABLED_CLASSES).toContain('relative')
+  })
+
   it('disables while the price is loading and describes the wait', async () => {
     render(
       <GenerateButton
