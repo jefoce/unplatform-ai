@@ -368,11 +368,22 @@ async function editStack(context) {
     }
 
     await driver.click('[data-e2e-target="export-versions"]')
-    await driver.waitFor(
-      `document.body.innerText.includes('Exporting 3 versions')`,
-      WAIT_MS,
-      'the export count toast',
-    )
+
+    try {
+      await driver.waitFor(
+        `document.body.innerText.includes('Exporting 3 versions')`,
+        WAIT_MS,
+        'the export count toast',
+      )
+    } catch (error) {
+      const toasts = await driver.evaluate(`(() => {
+        return window.__e2e.all('[data-sonner-toast]').map((node) => node.innerText)
+      })()`)
+
+      throw new Error(`The export count toast is missing. Toasts: ${JSON.stringify(toasts)}`, {
+        cause: error,
+      })
+    }
 
     await driver.mouseClick(`${tile} [role="button"]`)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
