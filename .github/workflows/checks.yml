@@ -79,6 +79,8 @@ jobs:
       - run: pnpm desktop:prepare
       - name: Prepared runtime requires
         run: pnpm check:standalone -- src-tauri/resources/server
+      - name: Start engine children from an isolated copy
+        run: node scripts/engines-smoke.mjs --built src-tauri/resources/server --start-only
       - name: Smoke the staged server
         run: SMOKE_STAGED=1 pnpm smoke
       - name: Build the desktop shell without a bundle
@@ -123,7 +125,7 @@ jobs:
         run: pnpm test
       - run: pnpm build
       - name: Engine entries
-        run: node scripts/engines-smoke.mjs --built .next/standalone
+        run: node scripts/engines-smoke.mjs --built .next/standalone --start-only
       - name: Engine memory (slim)
         env:
           UNPLATFORM_FFMPEG: ${{ github.workspace }}/node_modules/ffmpeg-static/ffmpeg

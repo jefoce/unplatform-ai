@@ -8,6 +8,8 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { zstdDecompressSync } from 'node:zlib'
 
+import { runEngineStartCheck } from './lib/engine-start.mjs'
+
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const TAURI_DIR = path.join(ROOT, 'src-tauri')
 const BINARIES_DIR = path.join(TAURI_DIR, 'binaries')
@@ -315,6 +317,15 @@ async function main() {
     }
 
     await fs.mkdir(mediaDir, { recursive: true })
+
+    const engineStart = await runEngineStartCheck(serverRoot)
+    if (engineStart.errors.length > 0) {
+      const details = engineStart.errors.map((error) => {
+        return `${error.tool}: ${error.stderr.trim() || 'no stderr'}`
+      })
+      throw new Error(`Engine children failed to start from the server:\n${details.join('\n')}`)
+    }
+    console.log(`[smoke] ${engineStart.rows.length} engine children started from an isolated copy`)
 
     execFileSync(
       ffmpeg,
