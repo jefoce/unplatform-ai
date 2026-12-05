@@ -516,22 +516,30 @@ async function showGlassText(driver) {
 }
 
 /**
- * Luminance spread over a 10 by 3 grid inside one glass box.
+ * Worst horizontal luminance spread of a 10 by 3 grid inside one glass box.
+ * The glass sheen is vertical, so only a stale bloom adds horizontal change.
  */
-async function sampleGridRange(file, meta, box, dpr) {
-  const values = []
+async function sampleGridEvenness(file, meta, box, dpr) {
+  let worst = 0
 
   for (const fy of [0.2, 0.4, 0.6]) {
+    let low = Infinity
+    let high = -Infinity
+
     for (let column = 0; column < 10; column += 1) {
       const fx = 0.1 + (0.8 * column) / 9
       const boxPoint = patchBox(box.left + box.width * fx, box.top + box.height * fy, 3)
       const color = await sampleColor(file, meta, boxPoint, dpr)
+      const value = (color.r + color.g + color.b) / 3
 
-      values.push((color.r + color.g + color.b) / 3)
+      low = Math.min(low, value)
+      high = Math.max(high, value)
     }
+
+    worst = Math.max(worst, high - low)
   }
 
-  return Math.max(...values) - Math.min(...values)
+  return worst
 }
 
 async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
@@ -811,7 +819,7 @@ async function liquidDisabled(context) {
   await hideGlassText(driver)
   const evenFile = await driver.captureScreenshot('p23-field-glass')
   const evenMeta = await sharp(evenFile).metadata()
-  const fieldRange = await sampleGridRange(
+  const fieldEvenness = await sampleGridEvenness(
     evenFile,
     evenMeta,
     {
@@ -831,7 +839,7 @@ async function liquidDisabled(context) {
     'the empty chip is missing',
   )
 
-  const chipRange = await sampleGridRange(
+  const chipEvenness = await sampleGridEvenness(
     evenFile,
     evenMeta,
     {
@@ -845,10 +853,10 @@ async function liquidDisabled(context) {
 
   await showGlassText(driver)
 
-  // The body sheen spans more behind the tall field, so allow a small offset.
+  // The body sheen is vertical, so a real bloom is the only horizontal change.
   assert(
-    fieldRange <= chipRange + 4,
-    `the field luminance varies ${fieldRange.toFixed(1)} levels, the empty chip ${chipRange.toFixed(1)}`,
+    fieldEvenness <= chipEvenness + 2,
+    `the field row varies ${fieldEvenness.toFixed(1)} levels, the empty chip ${chipEvenness.toFixed(1)}`,
   )
 
   await driver.setViewport(context.width, context.height, 1)
