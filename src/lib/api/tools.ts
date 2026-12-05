@@ -6,6 +6,7 @@ import type {
   ToolSegmentResult,
 } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { BlurPreviewRequest, BlurPreviewResponse } from '@/core/tools/blur-background'
 import type {
   CleanUpApplyRequest,
   CleanUpApplyResponse,
@@ -59,6 +60,17 @@ export function previewCleanUp(
   signal?: AbortSignal,
 ): Promise<CleanUpPreviewResponse> {
   return apiRequest<CleanUpPreviewResponse>(CLEAN_UP_PREVIEW_ROUTE, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    signal,
+  })
+}
+
+export function previewBlur(
+  body: BlurPreviewRequest,
+  signal?: AbortSignal,
+): Promise<BlurPreviewResponse> {
+  return apiRequest<BlurPreviewResponse>(BLUR_PREVIEW_ROUTE, {
     method: 'POST',
     body: JSON.stringify(body),
     signal,

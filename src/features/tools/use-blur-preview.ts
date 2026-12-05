@@ -1,21 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX } from '@/core/constants'
 import type { BlurPreviewRequest } from '@/core/tools/blur-background'
-import { BLUR_PREVIEW_ROUTE } from '@/lib/api/tools'
-import { apiPost } from '@/lib/fetcher'
+import { previewBlur } from '@/lib/api/tools'
 
 import { useBlurPreviewStore } from './blur-preview-store'
 
 const BLUR_PREVIEW_DEBOUNCE_MS = 150
-
-interface BlurPreviewResult {
-  image: string
-  band?: string
-}
 
 interface UseBlurPreviewParams {
   recordId: string
@@ -36,60 +30,58 @@ export interface BlurPreviewState {
 export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   const { recordId, versionId, strength, focus, isOpen } = params
   const [state, setState] = useState<BlurPreviewState>({ image: null, isRunning: false })
-  const requestId = useRef(0)
-
-  const loadPreview = useCallback(async () => {
-    if (isNil(versionId)) {
-      return
-    }
-
-    const current = requestId.current + 1
-
-    requestId.current = current
-
-    setState((previous) => {
-      return { ...previous, isRunning: true }
-    })
-
-    const request: BlurPreviewRequest = {
-      recordId,
-      versionId,
-      strength,
-      maxSide: BLUR_PREVIEW_MAX_SIDE_PX,
-    }
-
-    if (!isNil(focus)) {
-      request.focus = focus
-    }
-
-    try {
-      const result = await apiPost<BlurPreviewResult>(BLUR_PREVIEW_ROUTE, request)
-
-      if (requestId.current !== current) {
-        return
-      }
-
-      setState({ image: result.image, isRunning: false })
-
-      useBlurPreviewStore.getState().show({
-        recordId,
-        image: result.image,
-        band: result.band ?? null,
-      })
-    } catch {
-      if (requestId.current === current) {
-        setState((previous) => {
-          return { ...previous, isRunning: false }
-        })
-      }
-    }
-  }, [recordId, versionId, strength, focus])
+  const generation = useRef(0)
 
   useEffect(() => {
-    if (!isOpen || isNil(versionId)) {
-      useBlurPreviewStore.getState().clear()
+    generation.current += 1
+    const current = generation.current
 
+    // Any target change drops the shown preview before the next one loads.
+    useBlurPreviewStore.getState().resetTarget()
+
+    if (!isOpen || isNil(versionId)) {
       return
+    }
+
+    const targetVersionId = versionId
+    const controller = new AbortController()
+
+    const loadPreview = async () => {
+      const request: BlurPreviewRequest = {
+        recordId,
+        versionId: targetVersionId,
+        strength,
+        maxSide: BLUR_PREVIEW_MAX_SIDE_PX,
+      }
+
+      if (!isNil(focus)) {
+        request.focus = focus
+      }
+
+      setState({ image: null, isRunning: true })
+
+      try {
+        const result = await previewBlur(request, controller.signal)
+
+        if (controller.signal.aborted || generation.current !== current) {
+          return
+        }
+
+        setState({ image: result.image, isRunning: false })
+
+        useBlurPreviewStore.getState().show({
+          recordId,
+          versionId: targetVersionId,
+          image: result.image,
+          band: result.band ?? null,
+        })
+      } catch {
+        if (controller.signal.aborted || generation.current !== current) {
+          return
+        }
+
+        setState({ image: null, isRunning: false })
+      }
     }
 
     const timer = setTimeout(() => {
@@ -98,8 +90,9 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
 
     return () => {
       clearTimeout(timer)
+      controller.abort()
     }
-  }, [versionId, isOpen, loadPreview])
+  }, [recordId, versionId, strength, focus, isOpen])
 
   return state
 }

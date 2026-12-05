@@ -8,11 +8,11 @@ interface BlurBand {
 }
 
 /**
- * Focus contour image and its live visibility for one record.
+ * Focus contour image and its live visibility for one version.
  */
-export function useBlurBand(recordId: string): BlurBand {
+export function useBlurBand(recordId: string, versionId: string | null): BlurBand {
   const src = useBlurPreviewStore((state) => {
-    if (state.recordId !== recordId) {
+    if (state.recordId !== recordId || state.versionId !== versionId) {
       return null
     }
 
@@ -20,7 +20,7 @@ export function useBlurBand(recordId: string): BlurBand {
   })
 
   const isVisible = useBlurPreviewStore((state) => {
-    if (state.recordId !== recordId) {
+    if (state.recordId !== recordId || state.versionId !== versionId) {
       return false
     }
 

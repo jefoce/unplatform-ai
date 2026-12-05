@@ -30,3 +30,11 @@ export const BlurPreviewRequestSchema = z
   .strict()
 
 export type BlurPreviewRequest = z.infer<typeof BlurPreviewRequestSchema>
+
+/**
+ * Preview image and its optional focus contour, both data URLs.
+ */
+export interface BlurPreviewResponse {
+  image: string
+  band?: string
+}
