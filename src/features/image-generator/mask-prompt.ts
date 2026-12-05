@@ -30,6 +30,13 @@ interface RefreshMaskPromptParams extends MaskPromptSource {
 
 let currentAreaLines: string[] = []
 
+/**
+ * Forgets the lines the last session wrote, so a restored prompt keeps its own.
+ */
+export function resetMaskPromptLines(): void {
+  currentAreaLines = []
+}
+
 function promptAreas(doc: MaskDoc): MaskPromptArea[] {
   return flatMap(doc.areas, (area) => {
     if (isNil(area.rect)) {
