@@ -105,3 +105,33 @@ describe('resolveToolSource', () => {
     expect(resolved.width).toBe(60)
   })
 })
+
+describe('resolveSource', () => {
+  // Segment and Clean up read the cover the card shows, even when the caller
+  // still holds a run id or an output id instead of the composite version id.
+  it('reads the stack cover for a stale selected id', async () => {
+    const { card, removed } = await fixtures.createThreeVersionStack(ROOT)
+
+    const resolved = await source.resolveSource({
+      recordKind: 'image',
+      recordId: card.recordId,
+      outputId: randomUUID(),
+    })
+
+    expect(resolved.parentVersionId).toBe(removed.id)
+    expect(resolved.width).toBe(240)
+  })
+
+  it('reads the original saved output by id when no stack exists', async () => {
+    const card = await fixtures.createCard({ root: ROOT, width: 60, height: 40 })
+
+    const resolved = await source.resolveSource({
+      recordKind: 'image',
+      recordId: card.recordId,
+      outputId: card.outputId,
+    })
+
+    expect(isNil(resolved.parentVersionId)).toBe(true)
+    expect(resolved.width).toBe(60)
+  })
+})

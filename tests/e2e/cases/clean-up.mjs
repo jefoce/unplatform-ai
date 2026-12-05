@@ -34,7 +34,8 @@ function version(params) {
   }
 }
 
-export async function seedStack(server) {
+export async function seedStack(server, options = {}) {
+  const { label = 'Upscale 2x', toolId = 'upscale' } = options
   const record = await seedImage(server, `e2e clean up ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -74,14 +75,17 @@ export async function seedStack(server) {
         width: output.width,
         height: output.height,
       }),
-      version({
-        id: editedId,
-        parentId: rootId,
-        label: 'Upscale 2x',
-        file: `edits/${record.id}/${editedFile}`,
-        width: output.width,
-        height: output.height,
-      }),
+      {
+        ...version({
+          id: editedId,
+          parentId: rootId,
+          label,
+          file: `edits/${record.id}/${editedFile}`,
+          width: output.width,
+          height: output.height,
+        }),
+        toolId,
+      },
     ],
   }
 
@@ -274,6 +278,95 @@ async function cleanUpCase(context) {
   }
 }
 
+async function segmentCase(context, options) {
+  const { driver, server } = context
+  const seeded = await options.seed(server)
+  const tile = tileOf(seeded.output.id)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
+
+    await openCleanUp(context)
+
+    await driver.evaluate(`(() => {
+      const button = document.querySelector('[data-mask-segment] [aria-label="Segment"]')
+      if (button !== null) button.click()
+    })()`)
+
+    const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+    if (rect === null) {
+      throw new Error('The clean up canvas has no rect')
+    }
+
+    const x = rect.x + rect.width / 2
+    const y = rect.y + rect.height / 2
+
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mousePressed',
+      x,
+      y,
+      button: 'left',
+      buttons: 1,
+      clickCount: 1,
+    })
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x,
+      y,
+      button: 'left',
+      buttons: 0,
+      clickCount: 1,
+    })
+
+    const deadline = Date.now() + WAIT_MS
+
+    while (Date.now() < deadline) {
+      const failed = await driver.evaluate(
+        `document.body.innerText.includes('Saved image not found')`,
+      )
+
+      if (failed === true) {
+        throw new Error('Segment could not read the saved image')
+      }
+
+      const enabled = await driver.evaluate(
+        `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled === false`,
+      )
+
+      if (enabled === true) {
+        return
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, 300)
+      })
+    }
+
+    throw new Error('The segment run painted no mask')
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function seedOriginal(server) {
+  const record = await seedImage(server, `e2e segment original ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  return { record, output }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**']
@@ -282,5 +375,25 @@ export const cleanUpCases = [
   {
     name: 'tools/clean-up',
     run: cleanUpCase,
+  },
+  {
+    name: 'tools/segment-original',
+    run: (context) => {
+      return segmentCase(context, { seed: seedOriginal })
+    },
+  },
+  {
+    name: 'tools/segment-tool-version',
+    run: (context) => {
+      return segmentCase(context, { seed: (server) => seedStack(server) })
+    },
+  },
+  {
+    name: 'tools/segment-mask-composite',
+    run: (context) => {
+      return segmentCase(context, {
+        seed: (server) => seedStack(server, { label: 'Mask edit', toolId: 'mask' }),
+      })
+    },
   },
 ]

@@ -134,7 +134,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
   }
 }
 
-function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
+export function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
   const { request, stack } = params
 
   if (isNil(request)) {
@@ -151,13 +151,45 @@ function resolveTarget(params: ResolveTargetParams): MaskEditorTarget | null {
     return entry.id === request.versionId
   })
 
+  // A run id or a stale selection still names the cover the card shows.
   if (isNil(version)) {
+    const cover = coverTargetOf({ recordId, request, stack })
+
+    if (!isNil(cover)) {
+      return cover
+    }
+
     return savedOutputTargetOf(recordId, request)
   }
 
   const versionNumber = stack?.versions.findIndex((entry) => {
     return entry.id === request.versionId
   })
+
+  return versionTargetOf({ recordId, request, version, versionNumber })
+}
+
+interface CoverTargetParams {
+  recordId: string
+  request: MaskEditorRequest
+  stack: EditStack | null
+}
+
+function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
+  const { recordId, request, stack } = params
+
+  if (isNil(stack)) {
+    return null
+  }
+
+  const versionNumber = stack.versions.findIndex((entry) => {
+    return entry.id === stack.coverId
+  })
+  const version = stack.versions[versionNumber]
+
+  if (isNil(version) || version.status !== 'completed') {
+    return null
+  }
 
   return versionTargetOf({ recordId, request, version, versionNumber })
 }
