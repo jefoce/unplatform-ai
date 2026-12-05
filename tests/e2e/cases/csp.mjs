@@ -30,27 +30,33 @@ async function assertNoErrorBoundary(driver, surface) {
   throw new Error(`Error boundary on ${surface}: ${String(message)}`)
 }
 
-async function collectViolations(driver, into) {
-  const found = await driver.evaluate('window.__cspViolations ?? []')
+async function assertNoViolations(driver, surface) {
+  const violations = await driver.evaluate('window.__cspViolations ?? []')
 
-  into.push(...found)
+  if (violations.length > 0) {
+    throw new Error(`CSP violations on ${surface}: ${JSON.stringify(violations)}`)
+  }
 }
 
-async function loadRoute(context, route, ready, surface, violations) {
+async function assertSurfaceClean(driver, surface) {
+  await assertNoViolations(driver, surface)
+  await assertNoErrorBoundary(driver, surface)
+}
+
+async function loadRoute(context, route, ready, surface) {
   const { driver, server } = context
 
   await driver.navigate(`${server.baseUrl}${route}`)
   await driver.waitFor(APP_READY, WAIT_MS, `the app on ${surface}`)
   await driver.waitFor(ready, WAIT_MS, surface)
   await driver.waitForIdle()
-  await collectViolations(driver, violations)
-  await assertNoErrorBoundary(driver, surface)
+  await assertSurfaceClean(driver, surface)
 }
 
-async function openViewer(context, violations) {
+async function openViewer(context) {
   const { driver } = context
 
-  await loadRoute(context, '/?tab=image', IMAGE_READY, 'the image tab', violations)
+  await loadRoute(context, '/?tab=image', IMAGE_READY, 'the image tab')
   await setView(driver, 'Grid')
   await driver.waitFor(
     `window.__e2e.all('[aria-label="Open image details"]').length > 0`,
@@ -60,11 +66,10 @@ async function openViewer(context, violations) {
   await tileClick(driver, 'Open image details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
   await driver.waitForIdle()
-  await collectViolations(driver, violations)
-  await assertNoErrorBoundary(driver, 'the viewer')
+  await assertSurfaceClean(driver, 'the viewer')
 }
 
-async function openCleanUp(context, violations) {
+async function openCleanUp(context) {
   const { driver } = context
 
   await driver.evaluate(`(() => {
@@ -88,14 +93,13 @@ async function openCleanUp(context, violations) {
     'the clean up editor',
   )
   await driver.waitForIdle()
-  await collectViolations(driver, violations)
-  await assertNoErrorBoundary(driver, 'tool mode')
+  await assertSurfaceClean(driver, 'tool mode')
 }
 
-async function openMask(context, violations) {
+async function openMask(context) {
   const { driver } = context
 
-  await loadRoute(context, '/?tab=image', IMAGE_READY, 'the image tab before the mask', violations)
+  await loadRoute(context, '/?tab=image', IMAGE_READY, 'the image tab before the mask')
   await resetLocal(driver, [STORAGE_KEYS.imageDraft])
   await gotoTab(driver, 'Image')
   await selectLocalImageModel(driver)
@@ -117,35 +121,32 @@ async function openMask(context, violations) {
   await driver.clickLabel('Open mask')
   await driver.waitFor(`window.__e2e.exists('[data-mask-editor]')`, WAIT_MS, 'the mask editor')
   await driver.waitForIdle()
-  await collectViolations(driver, violations)
-  await assertNoErrorBoundary(driver, 'the mask editor')
+  await assertSurfaceClean(driver, 'the mask editor')
 }
 
 async function run(context) {
   const { driver } = context
-  const violations = []
 
   await context.fixture('savedImage')
   await openApp(context)
   await driver.reload()
   await driver.waitFor(APP_READY, WAIT_MS, 'the app after reload')
   await driver.waitForIdle()
-  await collectViolations(driver, violations)
-  await assertNoErrorBoundary(driver, 'the first load')
+  await assertSurfaceClean(driver, 'the first load')
 
-  await loadRoute(context, '/?tab=image', IMAGE_READY, 'the image tab', violations)
-  await loadRoute(context, '/?tab=video', VIDEO_READY, 'the video tab', violations)
-  await openViewer(context, violations)
-  await openCleanUp(context, violations)
-  await openMask(context, violations)
-
-  if (violations.length > 0) {
-    throw new Error(`CSP violations: ${JSON.stringify(violations)}`)
-  }
+  await loadRoute(context, '/?tab=image', IMAGE_READY, 'the image tab')
+  await loadRoute(context, '/?tab=video', VIDEO_READY, 'the video tab')
+  await openViewer(context)
+  await openCleanUp(context)
+  await openMask(context)
 
   const policy = await driver.evaluate(
     `fetch('/', { credentials: 'include' }).then((response) => response.headers.get('content-security-policy'))`,
   )
+
+  if (typeof policy !== 'string' || policy.includes("'unsafe-eval'")) {
+    throw new Error(`The / policy allows eval: ${String(policy)}`)
+  }
 
   for (const expected of ["'nonce-", "frame-ancestors 'none'"]) {
     if (typeof policy !== 'string' || !policy.includes(expected)) {

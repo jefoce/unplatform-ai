@@ -7,6 +7,7 @@ import { describeBootState } from './boot-state.mjs'
 import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
+import { collectCspViolation, isIgnoredCspViolation } from './csp-violations.mjs'
 import { resolveChrome } from './find-chrome.mjs'
 import { sessionCookieParams } from './origin.mjs'
 import { stalePageTargetIds } from './stale-targets.mjs'
@@ -209,7 +210,10 @@ class CdpSocket {
   }
 }
 
-const HELPER_SCRIPT = `
+function helperScript(isProduction) {
+  return `
+${isIgnoredCspViolation.toString()}
+${collectCspViolation.toString()}
 window.__e2e = {
   bySelector(selector) {
     return document.querySelector(selector)
@@ -268,27 +272,23 @@ window.__e2e = {
 }
 
 window.__cspViolations = []
+const IS_PRODUCTION = ${JSON.stringify(isProduction)}
 addEventListener('securitypolicyviolation', (event) => {
-  // CDP Runtime.evaluate counts as eval. The driver's own probes are not app code.
-  if (event.blockedURI === 'eval') return
-  window.__cspViolations.push({
-    directive: event.violatedDirective,
-    blockedURI: event.blockedURI,
-    sourceFile: event.sourceFile,
-    lineNumber: event.lineNumber,
-  })
+  const violation = collectCspViolation(event, IS_PRODUCTION)
+  if (violation !== null) window.__cspViolations.push(violation)
 })
 `
+}
 
 /**
  * Enables the domains the driver uses and installs the helper script.
  */
-async function enablePage(driver) {
+async function enablePage(driver, isProduction = true) {
   await driver.send('Page.enable')
   await driver.send('Runtime.enable')
   await driver.send('Network.enable')
   await driver.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: HELPER_SCRIPT,
+    source: helperScript(isProduction),
   })
 }
 
