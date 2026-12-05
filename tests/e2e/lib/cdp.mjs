@@ -158,7 +158,7 @@ class CdpSocket {
     }
 
     for (const listener of this.listeners.get(message.method) ?? []) {
-      listener(message.params)
+      listener(message.params, message.sessionId ?? null)
     }
   }
 
@@ -318,6 +318,40 @@ function startedAtOf(wallTime) {
   return new Date(ms).toISOString()
 }
 
+/**
+ * True when a committed main frame matches the app origin.
+ * Subframe commits arrive on the same listener.
+ */
+function isCommittedFrame(frame, origin) {
+  if (frame === undefined || (frame.parentId !== undefined && frame.parentId !== '')) {
+    return false
+  }
+
+  if (typeof frame.url !== 'string' || frame.url === 'about:blank') {
+    return false
+  }
+
+  try {
+    return new URL(frame.url).origin === origin
+  } catch {
+    return false
+  }
+}
+
+function readNavigateResult(result) {
+  return {
+    frameId: result?.frameId ?? null,
+    loaderId: result?.loaderId ?? null,
+    errorText: result?.errorText ?? null,
+  }
+}
+
+function wait(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
 async function connectSocket(url) {
   const socket = new WebSocket(url)
 
@@ -333,11 +367,17 @@ async function connectSocket(url) {
  * One attached page target with the driver helpers installed on every document.
  */
 export class PageDriver {
+  /**
+   * @param {unknown} cdp
+   * @param {string | null} [sessionId]
+   */
   constructor(cdp, sessionId = null) {
     this.cdp = cdp
     this.sessionId = sessionId
     this.inflight = new Map()
     this.stalledLoad = null
+    this.navigateResult = null
+    this.navigationPath = 'navigate'
     this.isTrackingNetwork = false
     this.loadDiagnosticToken = 0
   }
@@ -374,7 +414,14 @@ export class PageDriver {
   }
 
   on(method, listener) {
-    return this.cdp.on(method, listener)
+    return this.cdp.on(method, (params, sessionId) => {
+      // A browser socket carries events from every target, so keep one session.
+      if (this.sessionId !== null && sessionId !== this.sessionId) {
+        return
+      }
+
+      listener(params)
+    })
   }
 
   send(method, params, timeoutMs = 30_000) {
@@ -436,7 +483,8 @@ export class PageDriver {
    * about:blank is an opaque origin that rejects the cookie and localStorage.
    * The load event is not required because Windows can miss it.
    */
-  async navigateForOrigin(url, loadCheckMs = 10_000) {
+  async navigateForOrigin(url, options = {}) {
+    const { loadCheckMs = 10_000, fallbackMs = 5_000, fallback } = options
     const origin = new URL(url).origin
 
     await this.waitForHealth(url)
@@ -444,60 +492,66 @@ export class PageDriver {
     await this.send('Network.enable')
     this.startNetworkTracking()
 
+    let isAbandoned = false
     let off = () => {}
     const committed = new Promise((resolve) => {
       off = this.on('Page.frameNavigated', (event) => {
-        const frame = event?.frame
-
-        if (frame === undefined || (frame.parentId !== undefined && frame.parentId !== '')) {
-          return
-        }
-
-        if (typeof frame.url !== 'string' || frame.url === 'about:blank') {
-          return
-        }
-
-        let frameOrigin = ''
-
-        try {
-          frameOrigin = new URL(frame.url).origin
-        } catch {
-          return
-        }
-
-        if (frameOrigin === origin) {
+        if (isCommittedFrame(event?.frame, origin)) {
           resolve(true)
         }
       })
     })
 
-    await this.send('Page.navigate', { url })
+    const navigateResult = await this.send('Page.navigate', { url })
 
-    const isCommitted = await Promise.race([
-      committed,
-      this.waitForDocumentOrigin(origin).then(
-        () => true,
-        () => false,
-      ),
-    ])
+    this.navigateResult = readNavigateResult(navigateResult)
 
-    off()
-
-    if (!isCommitted) {
-      throw new Error(`CDP timeout: Page.frameNavigated ${url}`)
+    if (this.navigateResult.errorText !== null) {
+      off()
+      throw new Error(`Page.navigate ${url}: ${this.navigateResult.errorText}`)
     }
 
-    void this.watchDocumentLoad(url, loadCheckMs)
+    const attempts = [
+      committed.then(() => 'committed'),
+      this.waitForDocumentOrigin(origin, () => isAbandoned).then(
+        () => 'committed',
+        () => 'timeout',
+      ),
+    ]
+
+    if (typeof fallback === 'function') {
+      attempts.push(wait(fallbackMs).then(() => 'fallback'))
+    }
+
+    const outcome = await Promise.race(attempts)
+
+    off()
+    isAbandoned = true
+
+    if (outcome === 'committed') {
+      this.navigationPath = 'navigate'
+      void this.watchDocumentLoad(url, loadCheckMs)
+
+      return
+    }
+
+    if (outcome === 'fallback' && typeof fallback === 'function') {
+      await fallback()
+
+      return
+    }
+
+    throw new Error(`CDP timeout: Page.frameNavigated ${url}`)
   }
 
   /**
    * Waits for a committed document at the app origin.
    * Interactive is enough because the load event can be missed on Windows.
    */
-  async waitForDocumentOrigin(origin) {
+  async waitForDocumentOrigin(origin, isAbandoned = () => false) {
     const deadline = Date.now() + 30_000
 
-    while (Date.now() < deadline) {
+    while (Date.now() < deadline && !isAbandoned()) {
       try {
         const isCommitted = await this.evaluate(
           `location.origin === ${JSON.stringify(origin)} && (document.readyState === 'interactive' || document.readyState === 'complete')`,
@@ -510,12 +564,98 @@ export class PageDriver {
         // The execution context disappears while the new document commits.
       }
 
-      await new Promise((resolve) => {
-        setTimeout(resolve, POLL_MS)
-      })
+      await wait(POLL_MS)
     }
 
     throw new Error(`Timed out waiting for origin ${origin}`)
+  }
+
+  /**
+   * Fallback for a target that never commits: open a target at the app URL.
+   * The target stays in the same browser context, so cookies stay isolated.
+   */
+  async recreateTargetAt(appUrl) {
+    const origin = new URL(appUrl).origin
+    const previousTargetId = this.targetId
+    const { targetId } = await this.cdp.send('Target.createTarget', {
+      url: appUrl,
+      browserContextId: this.browserContextId,
+    })
+    const { sessionId } = await this.cdp.send('Target.attachToTarget', {
+      targetId,
+      flatten: true,
+    })
+
+    if (previousTargetId !== undefined) {
+      await this.cdp
+        .send('Target.closeTarget', { targetId: previousTargetId })
+        .catch(() => undefined)
+    }
+
+    this.targetId = targetId
+    this.sessionId = sessionId
+    this.navigationPath = 'created-with-url'
+    this.navigateResult = null
+    this.stalledLoad = null
+    this.inflight.clear()
+
+    await enablePage(this)
+    await this.waitForDocumentOrigin(origin)
+
+    const hasHelper = await this.evaluate('window.__e2e !== undefined')
+
+    if (!hasHelper) {
+      await this.evaluate(helperScript(true))
+    }
+  }
+
+  /**
+   * Snapshot for a failed navigation: the navigate result, target and session.
+   * The pending list names the request that stalled the document.
+   */
+  async describeNavigation() {
+    return {
+      path: this.navigationPath,
+      sessionId: this.sessionId,
+      targetId: this.targetId ?? null,
+      navigate: this.navigateResult,
+      target: await this.readTargetInfo(),
+      targets: await this.readTargets(),
+      pending: this.pendingRequests(),
+      stalledLoad: this.stalledLoad,
+    }
+  }
+
+  async readTargetInfo() {
+    if (this.targetId === undefined) {
+      return null
+    }
+
+    try {
+      const { targetInfo } = await this.cdp.send('Target.getTargetInfo', {
+        targetId: this.targetId,
+      })
+
+      return {
+        type: targetInfo.type,
+        url: targetInfo.url,
+        attached: targetInfo.attached === true,
+      }
+    } catch {
+      return null
+    }
+  }
+
+  async readTargets() {
+    try {
+      const { targetInfos } = await this.cdp.send('Target.getTargets')
+
+      return targetInfos.map((info) => {
+        return { type: info.type, url: info.url, attached: info.attached === true }
+      })
+    } catch {
+      return []
+    }
   }
 
   startNetworkTracking() {
@@ -830,11 +970,20 @@ export async function openIsolatedPage(port, appUrl) {
 
   driver.targetId = targetId
   driver.port = port
+  driver.browserContextId = browserContextId
 
   await enablePage(driver)
-  await driver.navigateForOrigin(appUrl)
+  await driver.navigateForOrigin(appUrl, {
+    fallback: async () => {
+      await driver.recreateTargetAt(appUrl)
+    },
+  })
 
-  return { browser, browserContextId, driver, targetId }
+  if (driver.navigationPath !== 'navigate') {
+    console.warn(`[e2e] navigation fallback ${driver.navigationPath} ${appUrl}`)
+  }
+
+  return { browser, browserContextId, driver, targetId: driver.targetId }
 }
 
 async function closeIsolatedPage(page) {

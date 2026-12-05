@@ -629,6 +629,7 @@ async function saveFailureDump(params) {
   const bootLine = formatBootState(bootState)
   const pendingRequests = driver.pendingRequests?.() ?? []
   const stalledLoad = driver.stalledLoad ?? null
+  const navigation = await readNavigation(driver)
 
   const meta = {
     case: name,
@@ -643,11 +644,16 @@ async function saveFailureDump(params) {
     activeTabs: state?.activeTabs ?? [],
     stalledLoad,
     pendingRequests,
+    navigation,
     savedAt: new Date().toISOString(),
   }
 
   await writeFailureFile(path.join(dir, 'boot-state.json'), async () => {
     return `${JSON.stringify(bootState, null, 2)}\n`
+  })
+
+  await writeFailureFile(path.join(dir, 'navigation.json'), async () => {
+    return `${JSON.stringify(navigation, null, 2)}\n`
   })
 
   await writeFailureFile(path.join(dir, 'pending-requests.json'), async () => {
@@ -692,14 +698,55 @@ async function saveFailureDump(params) {
  * Skips when a mount helper already added it.
  */
 async function withBootState(driver, message) {
-  const stalled = formatStalledLoad(driver.stalledLoad)
-  const suffix = stalled === '' ? '' : ` | ${stalled}`
+  const navigation = await readNavigation(driver)
+  const navigationText = formatNavigation(navigation)
+  const stalledText = formatStalledLoad(driver.stalledLoad)
+  const suffix = [navigationText, stalledText]
+    .filter((part) => {
+      return part !== ''
+    })
+    .join(' | ')
+  const prefix =
+    message.includes('boot screen=') || message.includes('boot probe')
+      ? message
+      : `${message} | ${await describeBootState(driver)}`
 
-  if (message.includes('boot screen=') || message.includes('boot probe')) {
-    return `${message}${suffix}`
+  return suffix === '' ? prefix : `${prefix} | ${suffix}`
+}
+
+async function readNavigation(driver) {
+  try {
+    return (await driver.describeNavigation?.()) ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * One-line navigation snapshot so printRow shows the session and target.
+ */
+function formatNavigation(navigation) {
+  if (navigation === null) {
+    return ''
   }
 
-  return `${message} | ${await describeBootState(driver)}${suffix}`
+  const navigate = navigation.navigate
+  const navigateText =
+    navigate === null
+      ? 'navigate=none'
+      : `navigate frame=${navigate.frameId ?? 'none'} loader=${navigate.loaderId ?? 'none'} error=${navigate.errorText ?? 'none'}`
+  const targets = navigation.targets
+    .map((target) => {
+      return `${target.type}:${target.url}:${target.attached ? 'attached' : 'detached'}`
+    })
+    .join(' ; ')
+  const pending = navigation.pending
+    .map((request) => {
+      return request.url
+    })
+    .join(' ; ')
+
+  return `navigation path=${navigation.path} session=${navigation.sessionId ?? 'none'} ${navigateText} targets=[${targets}] pending=[${pending}]`
 }
 
 /**
