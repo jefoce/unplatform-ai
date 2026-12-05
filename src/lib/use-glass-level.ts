@@ -6,23 +6,15 @@ import { selectGlassLevel, useGlassStore } from './glass-store'
 
 /**
  * Applies the effective glass level to <html>.
- * Drops Full to Light on Linux.
+ * Full shows as Light on Linux, and the stored level is never rewritten.
  */
 export function useGlassLevel(): void {
   const level = useGlassStore(selectGlassLevel)
 
-  const setLevel = useGlassStore((state) => {
-    return state.setLevel
-  })
-
   useEffect(() => {
-    if (document.documentElement.dataset.os === 'linux' && level === 'full') {
-      document.documentElement.dataset.glass = 'light'
-      setLevel('light')
+    const isLinux = document.documentElement.dataset.os === 'linux'
+    const applied = isLinux && level === 'full' ? 'light' : level
 
-      return
-    }
-
-    document.documentElement.dataset.glass = level
-  }, [level, setLevel])
+    document.documentElement.dataset.glass = applied
+  }, [level])
 }

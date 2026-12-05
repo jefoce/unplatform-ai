@@ -39,45 +39,47 @@ function dropAt(index: number): void {
   state.waitingIds.splice(index, 1)
 }
 
+async function syncWaitingLocked(): Promise<void> {
+  const ids = [...state.waitingIds]
+  let position = 0
+
+  for (const id of ids) {
+    const record = await loadTool(id)
+
+    if (isNil(record) || record.status !== 'waiting') {
+      const index = state.waitingIds.indexOf(id)
+
+      if (index >= 0) {
+        dropAt(index)
+      }
+
+      continue
+    }
+
+    position += 1
+
+    const waitingFor = state.activeLabel ?? undefined
+
+    await updateTool(id, (current) => {
+      if (current.status !== 'waiting') {
+        return null
+      }
+
+      if (current.waitingFor === waitingFor && current.queuePosition === position) {
+        return null
+      }
+
+      return { ...current, waitingFor, queuePosition: position }
+    })
+  }
+}
+
 /**
  * Rewrites position and waiting label of every record still waiting.
  * Missing, cancelled and finished ids leave the list so positions stay gapless.
  */
 export function syncWaiting(): Promise<void> {
-  return withLock('toolWaitingSync', async () => {
-    const ids = [...state.waitingIds]
-    let position = 0
-
-    for (const id of ids) {
-      const record = await loadTool(id)
-
-      if (isNil(record) || record.status !== 'waiting') {
-        const index = state.waitingIds.indexOf(id)
-
-        if (index >= 0) {
-          dropAt(index)
-        }
-
-        continue
-      }
-
-      position += 1
-
-      const waitingFor = state.activeLabel ?? undefined
-
-      await updateTool(id, (current) => {
-        if (current.status !== 'waiting') {
-          return null
-        }
-
-        if (current.waitingFor === waitingFor && current.queuePosition === position) {
-          return null
-        }
-
-        return { ...current, waitingFor, queuePosition: position }
-      })
-    }
-  })
+  return withLock('toolWaitingSync', syncWaitingLocked)
 }
 
 export function removeWaiting(id: string): void {
@@ -93,45 +95,50 @@ export function removeWaiting(id: string): void {
 /**
  * Moves a queued record into the waiting list and gives it a position.
  */
-export async function enqueueWaiting(id: string): Promise<void> {
-  if (!state.waitingIds.includes(id)) {
-    state.waitingIds.push(id)
+export function enqueueWaiting(id: string): Promise<void> {
+  // The same lock as the sync, so no sync reads the record before its status write.
+  return withLock('toolWaitingSync', async () => {
+    if (!state.waitingIds.includes(id)) {
+      state.waitingIds.push(id)
 
-    state.waitingIds.sort((left, right) => {
-      return (state.order[left] ?? 0) - (state.order[right] ?? 0)
-    })
-  }
-
-  // Write the label and position with the status, so a reader never sees a bare waiting row.
-  const waitingFor = state.activeLabel ?? undefined
-  const queuePosition = state.waitingIds.indexOf(id) + 1
-
-  const waiting = await updateTool(id, (record) => {
-    if (record.status !== 'queued') {
-      return null
+      state.waitingIds.sort((left, right) => {
+        return (state.order[left] ?? 0) - (state.order[right] ?? 0)
+      })
     }
 
-    return { ...record, status: 'waiting', waitingFor, queuePosition }
+    // Write the label and position with the status, so a reader never sees a bare waiting row.
+    const waitingFor = state.activeLabel ?? undefined
+    const queuePosition = state.waitingIds.indexOf(id) + 1
+
+    const waiting = await updateTool(id, (record) => {
+      if (record.status !== 'queued') {
+        return null
+      }
+
+      return { ...record, status: 'waiting', waitingFor, queuePosition }
+    })
+
+    if (isNil(waiting)) {
+      removeWaiting(id)
+      await syncWaitingLocked()
+
+      return
+    }
+
+    await syncWaitingLocked()
   })
-
-  if (isNil(waiting)) {
-    removeWaiting(id)
-    await syncWaiting()
-
-    return
-  }
-
-  await syncWaiting()
 }
 
 /**
  * Drops a cancelled run out of the waiting list and moves the rest up.
  */
-export async function dropWaitingTool(id: string): Promise<void> {
-  if (!state.waitingIds.includes(id)) {
-    return
-  }
+export function dropWaitingTool(id: string): Promise<void> {
+  return withLock('toolWaitingSync', async () => {
+    if (!state.waitingIds.includes(id)) {
+      return
+    }
 
-  removeWaiting(id)
-  await syncWaiting()
+    removeWaiting(id)
+    await syncWaitingLocked()
+  })
 }

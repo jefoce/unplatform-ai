@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { FALLBACK_P95_MS, FALLBACK_PROBE_MS } from '@/core/constants'
@@ -41,6 +43,53 @@ describe('glass store', () => {
     useGlassStore.getState().setLevel('full')
 
     expect(useGlassStore.getState().level).toBe('light')
+  })
+
+  it('starts at Light on Linux so the clamp never rewrites a stored level', async () => {
+    window.localStorage.clear()
+    document.documentElement.dataset.os = 'linux'
+    vi.resetModules()
+
+    const fresh = await import('@/lib/glass-store')
+
+    expect(fresh.useGlassStore.getState().level).toBe('light')
+  })
+
+  it('keeps a stored Off when the Linux clamp runs', async () => {
+    const stored = JSON.stringify({ state: { level: 'off' }, version: 0 })
+
+    window.localStorage.clear()
+    document.documentElement.dataset.os = 'other'
+    vi.resetModules()
+
+    await import('@/lib/glass-store')
+    const { useGlassLevel } = await import('@/lib/use-glass-level')
+
+    window.localStorage.setItem(STORAGE_KEYS.glassLevel, stored)
+    document.documentElement.dataset.os = 'linux'
+
+    const Probe = () => {
+      useGlassLevel()
+
+      return null
+    }
+
+    const container = document.createElement('div')
+
+    document.body.append(container)
+    const root = createRoot(container)
+
+    await act(async () => {
+      root.render(createElement(Probe))
+    })
+
+    expect(document.documentElement.dataset.glass).toBe('light')
+    expect(window.localStorage.getItem(STORAGE_KEYS.glassLevel)).toBe(stored)
+
+    await act(async () => {
+      root.unmount()
+    })
+    container.remove()
   })
 
   it('keeps Full elsewhere', () => {
