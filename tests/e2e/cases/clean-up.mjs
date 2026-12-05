@@ -43,7 +43,7 @@ function version(params) {
 }
 
 export async function seedStack(server, options = {}) {
-  const { label = 'Upscale 2x', toolId = 'upscale' } = options
+  const { label = 'Upscale 2x', toolId = 'upscale', isFullMask = false } = options
   const record = await seedImage(server, `e2e clean up ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -95,6 +95,23 @@ export async function seedStack(server, options = {}) {
         toolId,
       },
     ],
+  }
+
+  if (isFullMask) {
+    const maskFile = `${randomUUID()}.png`
+
+    await sharp({
+      create: {
+        width: output.width,
+        height: output.height,
+        channels: 1,
+        background: { r: 255, g: 255, b: 255 },
+      },
+    })
+      .png()
+      .toFile(path.join(dir, maskFile))
+
+    stack.versions[1].masks = [`edits/${record.id}/${maskFile}`]
   }
 
   await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
@@ -546,6 +563,92 @@ async function linkedUploadSegmentCase(context) {
   }
 }
 
+async function paintedPixels(driver) {
+  return driver.evaluate(`(() => {
+    const canvas = document.querySelector(${JSON.stringify(CANVAS)})
+    if (canvas === null) return null
+    const context = canvas.getContext('2d')
+    if (context === null) return null
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+    let count = 0
+    for (let index = 3; index < data.length; index += 4) {
+      if (data[index] > 0) count += 1
+    }
+    return { count, area: canvas.width * canvas.height }
+  })()`)
+}
+
+async function cleanUpEmptyCase(context) {
+  const { driver, server } = context
+  const seeded = await seedStack(server, {
+    label: 'Mask edit',
+    toolId: 'mask',
+    isFullMask: true,
+  })
+  const tile = tileOf(seeded.output.id)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
+
+    await openCleanUp(context)
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600)
+    })
+
+    const before = await paintedPixels(driver)
+
+    if (before === null) {
+      throw new Error('The clean up canvas has no pixels')
+    }
+
+    if (before.count !== 0) {
+      throw new Error(
+        `Clean up opened with ${String(before.count)} of ${String(before.area)} pixels painted`,
+      )
+    }
+
+    const disabledBefore = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled ?? null`,
+    )
+
+    if (disabledBefore !== true) {
+      throw new Error('Clean up is enabled before the mask is painted')
+    }
+
+    await paint(driver)
+
+    await driver.waitFor(
+      `document.querySelector('[data-clean-up-editor]')?.dataset.cleanUpResult === 'true'`,
+      WAIT_MS,
+      'the clean up preview result',
+    )
+
+    const after = await paintedPixels(driver)
+
+    if (after === null || after.count <= 0) {
+      throw new Error('The brush painted nothing')
+    }
+
+    if (after.count > after.area * 0.1) {
+      throw new Error(`The brush painted ${String(after.count)} of ${String(after.area)} pixels`)
+    }
+
+    await driver.setViewport(context.width, context.height, 2)
+    await driver.captureScreenshot(`clean-up-empty-${String(context.width)}`)
+    await driver.setViewport(context.width, context.height, 1)
+
+    console.log(
+      `clean up empty ${String(context.width)}: 0 before, ${String(after.count)} of ${String(after.area)} after`,
+    )
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**']
@@ -554,6 +657,10 @@ export const cleanUpCases = [
   {
     name: 'tools/clean-up',
     run: cleanUpCase,
+  },
+  {
+    name: 'tools/clean-up-empty-mask',
+    run: cleanUpEmptyCase,
   },
   {
     name: 'tools/segment-original',

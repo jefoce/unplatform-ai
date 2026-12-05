@@ -112,9 +112,13 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
   const mode = params.request.mode ?? 'mask'
 
   // Clean up paints the region to remove, so it always starts with nothing selected.
-  const maskRefs = (version.masks ?? []).map((maskRef) => {
-    return mediaUrl(maskRef)
-  })
+  const maskRefs: string[] = []
+
+  if (mode !== 'clean-up' && !isNil(version.masks)) {
+    for (const maskRef of version.masks) {
+      maskRefs.push(mediaUrl(maskRef))
+    }
+  }
 
   let label = version.label
 
