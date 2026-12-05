@@ -1,8 +1,10 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import type { MaskDoc } from '@/core/mask/areas'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { Dict } from '@/core/utility-types'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import {
   REFERENCE_LIMIT_REACHED,
@@ -17,6 +19,7 @@ import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { linkFolderFile } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
+import { confirmAction } from '@/ui/confirm'
 
 import { attachedFolderUpload, folderTargetFromUpload, type MediaTarget } from './media-rules'
 import { applyRecordToGenerator } from './record-input'
@@ -168,8 +171,99 @@ export async function applyImageOutputFrame(params: ImageOutputFrameParams): Pro
   return true
 }
 
-/** Adds a copied output to the image draft, reporting the rule that blocked it. */
-function applyImageDraftReference(upload: UploadItem): boolean {
+interface MaskSnapshot {
+  doc: MaskDoc
+  primaryImageId: string
+  sourceRecordId: string | null
+  prompt: string
+  uploads: UploadItem[]
+  referenceUploads: UploadItem[]
+}
+
+function referenceUploadsOf(references: string[], uploadsById: Dict<UploadItem>): UploadItem[] {
+  return references.flatMap((id) => {
+    const upload = uploadsById[id]
+
+    return isNil(upload) ? [] : [upload]
+  })
+}
+
+function maskSnapshotOf(): MaskSnapshot | null {
+  const store = useImageGeneratorStore.getState()
+  const { maskDoc, maskPrimaryImageId } = store
+
+  if (isNil(maskDoc) || isNil(maskPrimaryImageId)) {
+    return null
+  }
+
+  return {
+    doc: maskDoc,
+    primaryImageId: maskPrimaryImageId,
+    sourceRecordId: store.maskSourceRecordId ?? null,
+    prompt: store.prompt,
+    uploads: Object.values(store.uploadsById),
+    referenceUploads: referenceUploadsOf(store.references, store.uploadsById),
+  }
+}
+
+function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
+  const store = useImageGeneratorStore.getState()
+
+  store.restoreMask({
+    doc: snapshot.doc,
+    primaryImageId: snapshot.primaryImageId,
+    sourceRecordId: snapshot.sourceRecordId,
+    prompt: snapshot.prompt,
+    uploads: snapshot.uploads,
+  })
+  store.replaceReferences(snapshot.referenceUploads)
+}
+
+function replaceMaskWithReference(upload: UploadItem): boolean {
+  const snapshot = maskSnapshotOf()
+
+  if (isNil(snapshot)) {
+    return false
+  }
+
+  const store = useImageGeneratorStore.getState()
+
+  store.detachMask()
+  store.addReferences([upload])
+  toast.success('Added as reference', {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        restoreMaskSnapshot(snapshot)
+      },
+    },
+  })
+
+  return true
+}
+
+/**
+ * Adds a copied output to the image draft, reporting the rule that blocked it.
+ */
+async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
+  const store = useImageGeneratorStore.getState()
+
+  if (!isNil(store.maskPrimaryImageId)) {
+    const isReplaced = await confirmAction({
+      title: 'Replace the mask with a reference?',
+      message: 'The mask and its areas will be removed.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
+
+    if (!isReplaced) {
+      return false
+    }
+
+    return replaceMaskWithReference(upload)
+  }
+
   const blocked = imageCanAdd(upload)
 
   if (!isNil(blocked)) {
@@ -178,7 +272,7 @@ function applyImageDraftReference(upload: UploadItem): boolean {
     return false
   }
 
-  useImageGeneratorStore.getState().addReferences([upload])
+  store.addReferences([upload])
   toast.success('Added as reference')
 
   return true

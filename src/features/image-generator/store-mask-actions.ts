@@ -23,6 +23,7 @@ import { clampReferences } from './store-references'
 export interface MaskActions {
   setMaskPrimary: (item: UploadItem, sourceRecordId?: string) => void
   restoreMask: (params: RestoreMaskParams) => void
+  detachMask: () => void
   clearMask: () => void
   addMaskRefs: (items: UploadItem[]) => void
   removeMaskRef: (id: string) => void
@@ -88,7 +89,7 @@ function refPlaceholder(refId: string): MaskArea {
 function createMaskDraftActions(
   set: MaskSetState,
   get: MaskGetState,
-): Pick<MaskActions, 'setMaskPrimary' | 'restoreMask' | 'clearMask' | 'setMasks'> {
+): Pick<MaskActions, 'setMaskPrimary' | 'restoreMask' | 'detachMask' | 'clearMask' | 'setMasks'> {
   return {
     restoreMask: (params) => {
       const { doc, primaryImageId, sourceRecordId, prompt, uploads } = params
@@ -127,10 +128,9 @@ function createMaskDraftActions(
         prompt: startMaskPrompt({ preset, doc, uploads, userText }),
       })
     },
-    clearMask: () => {
+    detachMask: () => {
       const previous = get()
 
-      discardMaskFiles(previous.maskDoc)
       syncMaskRegionCount(1)
 
       const cleared: Partial<MaskState> = {
@@ -146,6 +146,12 @@ function createMaskDraftActions(
       }
 
       set(cleared)
+    },
+    clearMask: () => {
+      const previous = get()
+
+      discardMaskFiles(previous.maskDoc)
+      previous.detachMask()
     },
     setMasks: (params) => {
       const { masks, files, rects } = params
