@@ -1,6 +1,5 @@
 import {
   clickGenerate,
-  clickWhenReady,
   gotoTab,
   openApp,
   openImagePicker,
@@ -10,6 +9,7 @@ import {
   waitPicker,
 } from '../lib/dom.mjs'
 import { clickFirstGeneration, openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
+import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 import { realDragTo } from './mask-mode.mjs'
@@ -19,6 +19,32 @@ const WAIT_MS = 30_000
 async function closePicker(driver) {
   if (await driver.evaluate(`window.__e2e.exists('[aria-label="Close picker"]')`)) {
     await driver.clickLabel('Close picker')
+  }
+}
+
+async function clickUseTile(driver, index) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('[aria-label^="Use "]')[${String(index)}]
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No generation tile at index ${String(index)}`)
+  }
+}
+
+async function clickMaskTile(driver, index) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('[data-mask-picker] [data-picker-tile] button[aria-pressed]')[${String(index)}]
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No mask picker tile at index ${String(index)}`)
   }
 }
 
@@ -58,6 +84,11 @@ async function waitForSplitRecord(server) {
 
 async function maskRefListsCase(context) {
   const { driver, server } = context
+  const seeded = []
+
+  for (let index = 0; index < 3; index += 1) {
+    seeded.push(await seedImage(server, `e2e split refs ${String(index)}`))
+  }
 
   await openApp(context)
   await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
@@ -69,11 +100,11 @@ async function maskRefListsCase(context) {
   await waitPicker(driver)
   await pickerTab(driver, 'Generations')
   await driver.waitFor(
-    `window.__e2e.exists('[aria-label^="Use "]')`,
+    `window.__e2e.all('[aria-label^="Use "]').length >= 2`,
     20_000,
     'a generation tile for the regular ref',
   )
-  await clickWhenReady(driver, '[aria-label^="Use "]')
+  await clickUseTile(driver, 1)
   await driver.waitFor(
     `document.querySelectorAll('[data-image-references] [aria-label^="Remove "]').length === 1`,
     20_000,
@@ -94,12 +125,12 @@ async function maskRefListsCase(context) {
 
   await pickerTab(driver, 'Generations')
   await driver.waitFor(
-    `window.__e2e.all('[data-mask-picker] [data-picker-tile]').length >= 2`,
+    `window.__e2e.all('[data-mask-picker] [data-picker-tile]').length >= 4`,
     15_000,
-    'two picker tiles for the area refs',
+    'four picker tiles for the primary and the refs',
   )
 
-  await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
+  await clickMaskTile(driver, 2)
   await driver.waitFor(
     `window.__e2e.all('[data-mask-area-rect]').length === 1`,
     15_000,
@@ -112,7 +143,7 @@ async function maskRefListsCase(context) {
     '[data-mask-image-box]',
     0.66,
     0.66,
-    { sourceIndex: 1 },
+    { sourceIndex: 3 },
   )
   await driver.waitFor(
     `window.__e2e.all('[data-mask-area-rect]').length === 2`,
@@ -146,9 +177,13 @@ async function maskRefListsCase(context) {
   }
 
   await clickGenerate(driver)
-  await waitForSplitRecord(server)
+  const split = await waitForSplitRecord(server)
 
   console.log(`mask ref lists ${String(context.width)}: 1 regular, 2 area, count ${count.trim()}`)
+
+  for (const record of [...seeded, split]) {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
 }
 
 export const widths = [1440, 2560]

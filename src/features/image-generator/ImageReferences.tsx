@@ -28,6 +28,7 @@ import { maskDocFiles, maskRefIdsOf } from './mask-doc'
 import { currentImagePreset, imageMaskRefMax } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
+import { type ReferenceTile, visibleTiles } from './visible-reference-tiles'
 
 interface ImageReferencesProps {
   isUploadsLoading?: boolean
@@ -45,10 +46,6 @@ interface OpenMaskFromBarParams {
   uploadId: string
   upload: UploadItem
   order: string[]
-}
-
-interface ReferenceTile {
-  id: string
 }
 
 function maskRefsSubscribe(listener: () => void): () => void {
@@ -247,16 +244,6 @@ export function ImageReferences(props: ImageReferencesProps) {
     })
   }
 
-  const maskTiles: ReferenceTile[] = [{ id: 'primary' }]
-
-  if (linkedRefIds.length > 0) {
-    maskTiles.push({ id: 'linked' })
-  }
-
-  const refTiles = dnd.order.map((id) => {
-    return { id }
-  })
-
   const handleRenderTile = (tile: ReferenceTile) => {
     return renderImageTile({
       tile,
@@ -271,11 +258,12 @@ export function ImageReferences(props: ImageReferencesProps) {
     })
   }
 
-  let items = refTiles
-
-  if (isMaskMode) {
-    items = [...maskTiles, ...refTiles]
-  }
+  const items = visibleTiles({
+    isMaskMode,
+    maskPrimaryImageId,
+    linkedRefIds,
+    order: dnd.order,
+  })
 
   const reorder = isMaskMode ? undefined : dnd
 
