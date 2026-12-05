@@ -79,7 +79,7 @@ export const useGlassStore = create<GlassState>()(
   persist(
     (set) => {
       return {
-        level: DEFAULT_GLASS_LEVEL,
+        level: allowedLevel(DEFAULT_GLASS_LEVEL),
         isFallback: false,
         setLevel: (level) => {
           set({ level: allowedLevel(level), isFallback: false })

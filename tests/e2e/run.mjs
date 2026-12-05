@@ -38,6 +38,10 @@ const DEFAULT_SHARDS = 3
 const HEIGHT = 900
 const OUTBOUND_MARKER = '[e2e-outbound] blocked'
 const CASE_RETRY_MS = 2_000
+const FAILURE_DIR = path.join(TEMP_BASE, 'e2e-failures')
+const FAILURE_HTML_BYTES = 2 * 1024 * 1024
+const FAILURE_CONSOLE_LINES = 200
+const FAILURE_CONSOLE_BUFFER = 400
 
 // The suite order is stable across runs. Files missing here run last, in name order.
 const CASE_FILE_ORDER = [
@@ -481,11 +485,180 @@ function isSameEnv(left, right) {
   )
 }
 
+function failureDirectory(params) {
+  const { name, width, attempt } = params
+  const slug = name
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .replace(/-+$/, '')
+
+  return path.join(FAILURE_DIR, `${slug}-${String(width)}-${String(attempt)}`)
+}
+
+function formatConsoleArg(arg) {
+  if (typeof arg.value === 'string') {
+    return arg.value
+  }
+
+  if (arg.value !== undefined) {
+    return JSON.stringify(arg.value)
+  }
+
+  if (typeof arg.unserializableValue === 'string') {
+    return arg.unserializableValue
+  }
+
+  if (typeof arg.description === 'string') {
+    return arg.description
+  }
+
+  return typeof arg.type === 'string' ? arg.type : ''
+}
+
+/**
+ * Keeps the last console and exception lines for a failure dump.
+ */
+function attachConsole(driver) {
+  const lines = []
+
+  const add = (line) => {
+    lines.push(line)
+
+    if (lines.length > FAILURE_CONSOLE_BUFFER) {
+      lines.shift()
+    }
+  }
+
+  const offConsole = driver.on('Runtime.consoleAPICalled', (params) => {
+    const args = (params.args ?? []).map(formatConsoleArg).join(' ')
+    add(`${String(params.type ?? 'log')}: ${args}`)
+  })
+
+  const offException = driver.on('Runtime.exceptionThrown', (params) => {
+    const details = params.exceptionDetails ?? {}
+    const text = details.exception?.description ?? details.text ?? 'unknown exception'
+    add(`exception: ${String(text)}`)
+  })
+
+  return {
+    lines,
+    clear() {
+      lines.length = 0
+    },
+    stop() {
+      offConsole()
+      offException()
+    },
+  }
+}
+
+async function writeFailureFile(file, read) {
+  try {
+    const value = await read()
+
+    if (value === null) {
+      return
+    }
+
+    await fs.writeFile(file, value)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.warn(`[e2e-failure] ${path.basename(file)}: ${message}`)
+  }
+}
+
+/**
+ * Saves the page state of one failing attempt under the runner temp.
+ * Never throws, so it cannot hide the case error.
+ */
+async function saveFailureDump(params) {
+  const { driver, name, width, attempt, error, consoleBuffer } = params
+
+  if (driver === undefined) {
+    return false
+  }
+
+  const dir = failureDirectory({ name, width, attempt })
+
+  try {
+    await fs.mkdir(dir, { recursive: true })
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : String(caught)
+    console.warn(`[e2e-failure] ${dir}: ${message}`)
+
+    return false
+  }
+
+  console.log(`# failure ${name} ${String(width)} attempt ${String(attempt)} -> ${dir}`)
+
+  let state = null
+
+  try {
+    state = await driver.evaluate(`(() => {
+      const activeTabs = [...document.querySelectorAll('[role="tab"][aria-selected="true"]')].map((node) => {
+        return node.innerText.trim()
+      })
+      return {
+        url: location.href,
+        activeTab: activeTabs[0] ?? null,
+        activeTabs,
+        localStorage: Object.fromEntries(Object.entries(localStorage)),
+      }
+    })()`)
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : String(caught)
+    console.warn(`[e2e-failure] page state: ${message}`)
+  }
+
+  const meta = {
+    case: name,
+    width,
+    attempt,
+    error,
+    url: state?.url ?? null,
+    activeTab: state?.activeTab ?? null,
+    activeTabs: state?.activeTabs ?? [],
+    savedAt: new Date().toISOString(),
+  }
+
+  await writeFailureFile(path.join(dir, 'meta.json'), async () => {
+    return `${JSON.stringify(meta, null, 2)}\n`
+  })
+
+  await writeFailureFile(path.join(dir, 'local-storage.json'), async () => {
+    if (state?.localStorage === undefined) {
+      return null
+    }
+
+    return `${JSON.stringify(state.localStorage, null, 2)}\n`
+  })
+
+  await writeFailureFile(path.join(dir, 'page.html'), async () => {
+    const html = await driver.evaluate('document.documentElement.outerHTML')
+
+    return Buffer.from(html, 'utf8').subarray(0, FAILURE_HTML_BYTES)
+  })
+
+  await writeFailureFile(path.join(dir, 'console.txt'), async () => {
+    const lines = consoleBuffer === undefined ? [] : consoleBuffer.lines
+
+    return `${lines.slice(-FAILURE_CONSOLE_LINES).join('\n')}\n`
+  })
+
+  await writeFailureFile(path.join(dir, 'screenshot.png'), async () => {
+    const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+
+    return Buffer.from(shot.data, 'base64')
+  })
+
+  return true
+}
+
 /**
  * Runs one case and retries once after a transient timeout or navigation loss.
  */
 async function runCase(params) {
-  const { entry, context, reset } = params
+  const { entry, context, reset, width, consoleBuffer } = params
   let ms = 0
   let retries = 0
   let error
@@ -501,6 +674,14 @@ async function runCase(params) {
     } catch (caught) {
       ms = Date.now() - attemptStarted
       error = caught instanceof Error ? caught.message : String(caught)
+      await saveFailureDump({
+        driver: context.driver,
+        name: entry.name,
+        width,
+        attempt: attempt + 1,
+        error,
+        consoleBuffer,
+      })
 
       const isTimeout = error.includes('CDP timeout') || error.includes('Timed out waiting')
       const isTransient = error.includes('Inspected target navigated or closed')
@@ -521,6 +702,14 @@ async function runCase(params) {
         await reset()
       } catch (resetCaught) {
         error = resetCaught instanceof Error ? resetCaught.message : String(resetCaught)
+        await saveFailureDump({
+          driver: context.driver,
+          name: entry.name,
+          width,
+          attempt: attempt + 2,
+          error,
+          consoleBuffer,
+        })
         break
       }
 
@@ -548,6 +737,7 @@ async function runShard(params) {
   let serverBrowserMode = false
   let server = null
   let browser = null
+  let consoleBuffer = null
   let logIndex = 0
   let seed = null
   let previousName
@@ -557,6 +747,7 @@ async function runShard(params) {
     server = await startServer({ serverEnv })
     browser = await startBrowser(width, height)
     await assertHoverMedia(browser.driver)
+    consoleBuffer = attachConsole(browser.driver)
     const context = makeContext({ browser, server, width, height })
 
     for (const entry of entries) {
@@ -616,6 +807,8 @@ async function runShard(params) {
       const resetStarted = Date.now()
       let resetError
 
+      consoleBuffer.clear()
+
       try {
         await reset()
       } catch (caught) {
@@ -628,9 +821,20 @@ async function runShard(params) {
         console.log(`# reset ${entry.name} ${String(resetMs)}ms`)
       }
 
+      if (resetError !== undefined) {
+        await saveFailureDump({
+          driver: context.driver,
+          name: entry.name,
+          width,
+          attempt: 1,
+          error: resetError,
+          consoleBuffer,
+        })
+      }
+
       const outcome =
         resetError === undefined
-          ? await runCase({ entry, context, reset })
+          ? await runCase({ entry, context, reset, width, consoleBuffer })
           : { ms: resetMs, error: resetError }
 
       if (resetError === undefined) {
@@ -661,6 +865,17 @@ async function runShard(params) {
 
       const retries = outcome.retries ?? 0
 
+      if (error !== undefined && outcome.error === undefined) {
+        await saveFailureDump({
+          driver: context.driver,
+          name: entry.name,
+          width,
+          attempt: retries + 1,
+          error,
+          consoleBuffer,
+        })
+      }
+
       if (retries > 0) {
         retried.push(entry.name)
       }
@@ -681,6 +896,10 @@ async function runShard(params) {
 
     console.log(retrySummaryLine(label, retried))
   } finally {
+    if (consoleBuffer !== null) {
+      consoleBuffer.stop()
+    }
+
     if (browser !== null) {
       await stopBrowser(browser)
     }
