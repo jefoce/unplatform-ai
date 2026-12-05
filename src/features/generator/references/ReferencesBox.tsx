@@ -17,10 +17,12 @@ import {
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
 import { useUploadsById } from '@/features/shared/use-uploads-by-id'
+import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { applyPickerOutput } from '../media-actions'
 import { referenceBlockReason, referenceRoom } from '../reference-rules'
 import { useGeneratorStore } from '../store/store'
+import { acceptsReferenceDrop, dropReference } from './drop-reference'
 import { ReferencesEmpty } from './ReferencesEmpty'
 import { ReferencesGrid } from './ReferencesGrid'
 
@@ -194,6 +196,12 @@ export function ReferencesBox(props: ReferencesBoxProps) {
   })
 
   const boxRef = useRef<HTMLDivElement>(null)
+
+  usePointerDropTarget({
+    ref: boxRef,
+    accepts: acceptsReferenceDrop,
+    onDrop: dropReference,
+  })
 
   useEffect(() => {
     const element = boxRef.current

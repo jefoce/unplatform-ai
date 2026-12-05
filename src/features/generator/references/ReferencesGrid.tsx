@@ -1,22 +1,14 @@
 'use client'
 
-import { type ReactNode, useRef } from 'react'
-import { isNil } from 'lodash-es'
+import { type ReactNode } from 'react'
 
-import { isMediaDragPayload } from '@/core/media/drag-payload'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
-import { isHistoryRecordDrag } from '@/features/shared/pointer-drag-payload'
 import {
   type ReferenceTileItem,
   ReferenceTileList,
 } from '@/features/shared/references/ReferenceTileList'
-import { toastError } from '@/lib/notify'
-import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
-import { linkRecordReference } from '../record-input'
-import { useGeneratorStore } from '../store/store'
 import { AddReferenceTile } from './AddReferenceTile'
 import { labelFor, noteFor } from './reference-notes'
 import { ReferenceCounters } from './ReferenceCounters'
@@ -32,55 +24,12 @@ interface ReferencesGridProps {
 }
 
 /**
- * Accepts a history record or a picker tile.
- */
-function acceptsReferenceDrop(payload: unknown): boolean {
-  return isHistoryRecordDrag(payload) || isMediaDragPayload(payload)
-}
-
-/**
- * Adds a dropped history record or picker tile as a reference.
- */
-function dropReference(payload: unknown): void {
-  const run = async () => {
-    try {
-      if (isHistoryRecordDrag(payload)) {
-        await linkRecordReference(payload.record, payload.versionId)
-
-        return
-      }
-
-      if (!isMediaDragPayload(payload)) {
-        return
-      }
-
-      const upload = await resolveMediaDrag(payload)
-
-      if (!isNil(upload)) {
-        useGeneratorStore.getState().addReferences([upload])
-      }
-    } catch (error) {
-      toastError(error, 'Could not add this reference')
-    }
-  }
-
-  void run()
-}
-
-/**
  * Sortable reference grid with counters and pointer reorder.
  */
 export function ReferencesGrid(props: ReferencesGridProps) {
   const { preset, extensions, max, isUploadsLoading } = props
 
   const grid = useReferencesGrid(preset)
-  const gridRef = useRef<HTMLDivElement>(null)
-
-  usePointerDropTarget({
-    ref: gridRef,
-    accepts: acceptsReferenceDrop,
-    onDrop: dropReference,
-  })
 
   const tileItems = grid.reorder.order.map((id) => {
     return { id }
@@ -114,7 +63,7 @@ export function ReferencesGrid(props: ReferencesGridProps) {
   }
 
   return (
-    <div ref={gridRef} className="min-h-36 concentric glass-control p-4">
+    <div className="min-h-36 concentric glass-control p-4">
       <ReferenceCounters counts={grid.counts} preset={preset} plan={grid.plan} />
 
       <ReferenceTileList

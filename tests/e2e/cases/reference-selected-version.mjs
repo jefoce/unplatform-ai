@@ -569,13 +569,25 @@ async function videoRowMoreMenu(context, stack) {
 async function dragRowHandleToRefs(driver, row) {
   const handle = `${row} [data-drag-handle]`
 
-  await driver.hover(`${row} [data-row-media]`)
+  const handlePoint = await driver.evaluate(`(() => {
+    const node = document.querySelector(${JSON.stringify(handle)})
+    if (node === null) return null
+    const rect = node.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })()`)
+
+  assert(handlePoint !== null, 'The row drag handle is missing')
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: handlePoint.x,
+    y: handlePoint.y,
+  })
   await driver.waitFor(
     `(() => {
       const node = document.querySelector(${JSON.stringify(handle)})
       if (node === null) return false
-      const style = getComputedStyle(node)
-      return style.pointerEvents !== 'none' && Number(style.opacity) > 0.9
+      return getComputedStyle(node).pointerEvents === 'auto'
     })()`,
     WAIT_MS,
     'the row drag handle',
@@ -672,7 +684,8 @@ async function videoRowDragReference(context, stack) {
   await dragRowHandleToRefs(driver, row)
   await waitRefChip(driver, '[data-references-box]', 3)
 
-  const created = (await server.api('/api/uploads?kind=video')).filter((item) => {
+  const after = await server.api('/api/uploads?kind=video')
+  const created = after.filter((item) => {
     return (
       !before.has(item.id) &&
       item.sourceRecordId === stack.record.id &&
@@ -887,9 +900,9 @@ async function selectedVersionCase(context) {
   const videoStack = await seedVideoStack(server)
 
   try {
+    await videoRowDragReference(context, videoStack)
     await videoViewerReference(context, videoStack)
     await videoRowMoreMenu(context, videoStack)
-    await videoRowDragReference(context, videoStack)
     await imageViewerReference(context, imageStack)
     await imageCardReference(context, imageStack)
     await imageDetailsReference(context, imageStack)
