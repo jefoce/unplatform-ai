@@ -56,8 +56,31 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
 
     const recordId = target.recordId
 
-    const rects = masks.map((mask) => {
+    // An unpainted layer carries no area, number or prompt line.
+    const kept = masks.flatMap((mask, index) => {
+      if (!maskHasContent(mask)) {
+        return []
+      }
+
+      return [{ area: areas.areas[index], mask }]
+    })
+
+    const keptMasks = kept.map((entry) => {
+      return entry.mask
+    })
+
+    const rects = keptMasks.map((mask) => {
       return maskBounds({ mask, width: target.width, height: target.height })
+    })
+
+    const regions = kept.map((entry, index) => {
+      const refIds: string[] = []
+
+      if (!isNil(entry.area?.refId)) {
+        refIds.push(entry.area.refId)
+      }
+
+      return { index: index + 1, maskId: `mask-${String(index + 1)}`, refIds }
     })
 
     void save()
@@ -68,13 +91,13 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
         }
 
         return Promise.all(
-          masks.map((mask) => {
+          keptMasks.map((mask) => {
             return encodeMask({ mask, width: target.width, height: target.height })
           }),
         )
       })
       .then((pngs) => {
-        requestMaskApply(pngs, rects)
+        requestMaskApply({ masks: pngs, rects, regions })
         closeMaskEditor()
       })
       .catch((error: unknown) => {
