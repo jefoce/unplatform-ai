@@ -26,7 +26,6 @@ interface LiquidPaint {
   fill: SVGPathElement
   rim: SVGPathElement
   surfaceEnd: SVGStopElement
-  blend: HTMLDivElement
 }
 
 interface LiquidRefs {
@@ -35,7 +34,6 @@ interface LiquidRefs {
   fill: SVGPathElement | null
   rim: SVGPathElement | null
   surfaceEnd: SVGStopElement | null
-  blend: HTMLDivElement | null
   panel: Element | null | undefined
   button: Element | null | undefined
 }
@@ -53,7 +51,6 @@ function hasLiquidRefs(refs: LiquidRefs): refs is LiquidReady {
     !isNil(refs.fill) &&
     !isNil(refs.rim) &&
     !isNil(refs.surfaceEnd) &&
-    !isNil(refs.blend) &&
     !isNil(refs.panel) &&
     !isNil(refs.button)
   )
@@ -111,17 +108,10 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   paint.fill.setAttribute('d', paths.fill)
   paint.rim.setAttribute('d', paths.fill)
   paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
-
-  paint.blend.style.left = `${String(left)}px`
-  paint.blend.style.top = `${String(top)}px`
-  paint.blend.style.width = `${String(bounds.width)}px`
-  paint.blend.style.height = `${String(bounds.height)}px`
-  paint.blend.style.clipPath = `path("${paths.fill}")`
 }
 
 /**
- * Draws one fill and one rim behind the prompt field and the generate button,
- * with the neutral blend laid along the panel bottom edge.
+ * Draws one fill and one rim behind the prompt field and the generate button.
  */
 function useLiquidDraw() {
   const frameRef = useRef<HTMLDivElement>(null)
@@ -129,7 +119,6 @@ function useLiquidDraw() {
   const fillRef = useRef<SVGPathElement>(null)
   const rimRef = useRef<SVGPathElement>(null)
   const surfaceEndRef = useRef<SVGStopElement>(null)
-  const blendRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const container = frameRef.current?.parentElement
@@ -140,7 +129,6 @@ function useLiquidDraw() {
       fill: fillRef.current,
       rim: rimRef.current,
       surfaceEnd: surfaceEndRef.current,
-      blend: blendRef.current,
       panel: container?.querySelector(PANEL_SELECTOR),
       button: container?.querySelector(BUTTON_SELECTOR),
     }
@@ -149,12 +137,11 @@ function useLiquidDraw() {
       return
     }
 
-    const { frame, shape, fill, rim, surfaceEnd, blend, panel, button } = refs
+    const { frame, shape, fill, rim, surfaceEnd, panel, button } = refs
 
-    frame.style.setProperty('--liquid-tone', 'var(--color-fg-3)')
     frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
 
-    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd, blend }
+    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd }
     let lastKey = ''
     let frameId = 0
 
@@ -205,12 +192,11 @@ function useLiquidDraw() {
     fillRef,
     rimRef,
     surfaceEndRef,
-    blendRef,
   }
 }
 
 export function LiquidGenerate() {
-  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef, blendRef } = useLiquidDraw()
+  const { frameRef, shapeRef, fillRef, rimRef, surfaceEndRef } = useLiquidDraw()
 
   return (
     <div
@@ -230,9 +216,6 @@ export function LiquidGenerate() {
         <path ref={fillRef} className="liquid-fill" />
         <path ref={rimRef} className="liquid-rim" fill="none" strokeWidth={1} />
       </svg>
-      <div ref={blendRef} className="absolute overflow-hidden">
-        <div data-liquid-blend className="absolute inset-0 liquid-blend" />
-      </div>
     </div>
   )
 }

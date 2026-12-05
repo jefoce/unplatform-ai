@@ -6,7 +6,6 @@ import { gotoTab, openApp, pickerTab, setPrompt, waitPicker } from '../lib/dom.m
 import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
 
 const WAIT_MS = 15_000
-const ACCENT = 'rgb(168, 255, 62)'
 
 function assert(condition, message) {
   if (!condition) {
@@ -25,11 +24,9 @@ function generateReadExpression(panelSelector) {
     const chip = bar?.querySelector('[data-image-controls] button') ?? null
     const gradientStop = frame?.querySelector('#liquid-fill-gradient stop:last-child') ?? null
     const surfaceStop = frame?.querySelector('#liquid-fill-gradient stop:first-child') ?? null
-    const blend = frame?.querySelector('[data-liquid-blend]') ?? null
     if (button === null || panel === null || frame === null || shape === null || fill === null) {
       return null
     }
-    const blendStyle = blend === null ? null : getComputedStyle(blend)
     const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
     const bodyStyle = body === null ? null : getComputedStyle(body)
     const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
@@ -83,6 +80,8 @@ function generateReadExpression(panelSelector) {
       panelRadius: Number.parseFloat(panelStyle.borderTopLeftRadius),
       panelBottomRadius: Number.parseFloat(panelStyle.borderBottomLeftRadius),
       panelShadow: panelStyle.boxShadow,
+      panelBackgroundImage: panelStyle.backgroundImage,
+      panelMaskImage: panelStyle.maskImage,
       buttonRadius: Number.parseFloat(buttonStyle.borderTopLeftRadius),
       buttonBackground: resolveColor(buttonStyle.backgroundColor),
       buttonColor: resolveColor(buttonStyle.color),
@@ -122,20 +121,7 @@ function generateReadExpression(panelSelector) {
       fill: getComputedStyle(fill).fill,
       gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
       surfaceStop: surfaceStop === null ? null : getComputedStyle(surfaceStop).stopColor,
-      liquidTone: (() => {
-        if (frame === null) return null
-        const tone = document.createElement('span')
-        tone.style.color = getComputedStyle(frame).getPropertyValue('--liquid-tone')
-        document.body.appendChild(tone)
-        const color = getComputedStyle(tone).color
-        tone.remove()
-        return color
-      })(),
-      blendBackground: blendStyle === null ? null : blendStyle.backgroundImage,
-      blendMask: blendStyle === null ? null : blendStyle.maskImage,
-      blendAnimation: blendStyle === null ? null : blendStyle.animationName,
-      blendDuration: blendStyle === null ? null : blendStyle.animationDuration,
-      blendOpacity: blendStyle === null ? null : blendStyle.opacity,
+      blendCount: frame.querySelectorAll('[data-liquid-blend]').length,
       buttonClassName: button.className,
       disabled: button.disabled,
     }
@@ -387,15 +373,6 @@ function assertConcentric(view, label) {
   )
 }
 
-/**
- * True when the channels stay close, so the tone reads as a neutral.
- */
-function isNeutral(color, tolerance) {
-  if (color === null) return false
-
-  return Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) <= tolerance
-}
-
 function isNotGreen(color) {
   if (color === null) return false
 
@@ -519,6 +496,44 @@ async function sampleFieldUnderButton(file, view) {
   return samples
 }
 
+async function hideGlassText(driver) {
+  await driver.evaluate(`(() => {
+    if (document.querySelector('[data-e2e-hide-glass-text]') !== null) return
+    const style = document.createElement('style')
+    style.dataset.e2eHideGlassText = ''
+    style.textContent = ${JSON.stringify(`
+      [data-image-prompt-input], [data-image-prompt-input] * { color: transparent !important; caret-color: transparent !important; }
+      [data-image-controls], [data-image-controls] * { color: transparent !important; }
+    `)}
+    document.head.appendChild(style)
+  })()`)
+}
+
+async function showGlassText(driver) {
+  await driver.evaluate(`(() => {
+    document.querySelector('[data-e2e-hide-glass-text]')?.remove()
+  })()`)
+}
+
+/**
+ * Luminance spread over a 10 by 3 grid inside one glass box.
+ */
+async function sampleGridRange(file, meta, box, dpr) {
+  const values = []
+
+  for (const fy of [0.2, 0.4, 0.6]) {
+    for (let column = 0; column < 10; column += 1) {
+      const fx = 0.1 + (0.8 * column) / 9
+      const boxPoint = patchBox(box.left + box.width * fx, box.top + box.height * fy, 3)
+      const color = await sampleColor(file, meta, boxPoint, dpr)
+
+      values.push((color.r + color.g + color.b) / 3)
+    }
+  }
+
+  return Math.max(...values) - Math.min(...values)
+}
+
 async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
   return driver.evaluate(generateReadExpression(panelSelector))
 }
@@ -626,16 +641,13 @@ async function liquid(context) {
     `the enabled rim alpha is ${String(strokeAlpha(enabled.rimStroke))}`,
   )
   assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
+  assert(enabled.blendCount === 0, `the field still has ${String(enabled.blendCount)} blend layers`)
   assert(
-    enabled.liquidTone !== null && isNeutral(parseColor(enabled.liquidTone), 12),
-    `the liquid tone is not neutral, ${String(enabled.liquidTone)}`,
+    !enabled.panelBackgroundImage.includes('conic-gradient') &&
+      !enabled.panelBackgroundImage.includes('radial-gradient'),
+    `the field background still has a bloom, ${enabled.panelBackgroundImage}`,
   )
-  assert(
-    enabled.blendBackground !== null &&
-      !enabled.blendBackground.includes(ACCENT) &&
-      enabled.blendBackground.includes(String(enabled.liquidTone)),
-    `the enabled blend is not neutral, ${String(enabled.blendBackground)}`,
-  )
+  assert(enabled.panelMaskImage === 'none', `the field mask is ${enabled.panelMaskImage}`)
   assert(
     enabled.buttonClassName.includes('accent-surface'),
     'the generate button has no accent glow',
@@ -662,20 +674,6 @@ async function liquid(context) {
     isNotGreen(enabledGlass.fieldFill) &&
       (enabled.bodyBackground === null || isNotGreen(parseColor(enabled.bodyBackground))),
     `the field paints green, ${JSON.stringify(enabledGlass.fieldFill)}`,
-  )
-  assert(
-    enabled.blendBackground !== null && enabled.blendBackground.includes('conic-gradient'),
-    `the bottom blend is ${String(enabled.blendBackground)}`,
-  )
-  assert(
-    enabled.blendMask !== null &&
-      enabled.blendMask.includes('radial-gradient') &&
-      enabled.blendMask.includes('100% 100%'),
-    `the bottom blend mask is ${String(enabled.blendMask)}`,
-  )
-  assert(
-    enabled.blendAnimation === 'none',
-    `the bottom blend runs ${String(enabled.blendAnimation)}`,
   )
   assert(
     enabled.panelAnimation === 'none',
@@ -753,12 +751,17 @@ async function liquidDisabled(context) {
     `the disabled rim alpha is ${String(strokeAlpha(disabled.rimStroke))}`,
   )
   assert(
-    disabled.blendBackground === null || !disabled.blendBackground.includes(ACCENT),
-    `disabled blend is still accent ${String(disabled.blendBackground)}`,
+    disabled.blendCount === 0,
+    `the disabled field still has ${String(disabled.blendCount)} blend layers`,
   )
   assert(
-    disabled.blendOpacity !== null && Number(disabled.blendOpacity) >= 0.55,
-    `disabled blend opacity ${String(disabled.blendOpacity)}`,
+    !disabled.panelBackgroundImage.includes('conic-gradient') &&
+      !disabled.panelBackgroundImage.includes('radial-gradient'),
+    `the disabled field background still has a bloom, ${disabled.panelBackgroundImage}`,
+  )
+  assert(
+    disabled.panelMaskImage === 'none',
+    `the disabled field mask is ${disabled.panelMaskImage}`,
   )
 
   const disabledShot = await driver.captureScreenshot('liquid-disabled')
@@ -804,6 +807,49 @@ async function liquidDisabled(context) {
       `the field shows through the disabled button at point ${String(index)}, ${String(diff)} levels off the fill`,
     )
   }
+
+  await hideGlassText(driver)
+  const evenFile = await driver.captureScreenshot('p23-field-glass')
+  const evenMeta = await sharp(evenFile).metadata()
+  const fieldRange = await sampleGridRange(
+    evenFile,
+    evenMeta,
+    {
+      left: dpr2.panelLeft,
+      top: dpr2.panelTop,
+      width: dpr2.panelWidth,
+      height: dpr2.panelBottom - dpr2.panelTop,
+    },
+    dpr2.dpr,
+  )
+
+  assert(
+    dpr2.chipLeft !== null &&
+      dpr2.chipRight !== null &&
+      dpr2.chipTop !== null &&
+      dpr2.chipHeight !== null,
+    'the empty chip is missing',
+  )
+
+  const chipRange = await sampleGridRange(
+    evenFile,
+    evenMeta,
+    {
+      left: dpr2.chipLeft,
+      top: dpr2.chipTop,
+      width: dpr2.chipRight - dpr2.chipLeft,
+      height: dpr2.chipHeight,
+    },
+    dpr2.dpr,
+  )
+
+  await showGlassText(driver)
+
+  // The body sheen spans more behind the tall field, so allow a small offset.
+  assert(
+    fieldRange <= chipRange + 4,
+    `the field luminance varies ${fieldRange.toFixed(1)} levels, the empty chip ${chipRange.toFixed(1)}`,
+  )
 
   await driver.setViewport(context.width, context.height, 1)
   await shootDpr2(context, 'disabled-empty')
