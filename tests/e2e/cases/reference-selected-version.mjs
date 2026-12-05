@@ -519,7 +519,6 @@ async function videoViewerReference(context, stack) {
 
 async function videoRowMoreMenu(context, stack) {
   const { driver, server } = context
-
   await openApp(context)
   await resetLocal(driver, [
     STORAGE_KEYS.videoDraft,
@@ -565,6 +564,124 @@ async function videoRowMoreMenu(context, stack) {
     String(upload.target).endsWith(stack.selectedFile),
     `Expected the V3 file ${stack.selectedFile}, got ${String(upload.target)}`,
   )
+}
+
+async function dragRowHandleToRefs(driver, row) {
+  const handle = `${row} [data-drag-handle]`
+
+  await driver.hover(`${row} [data-row-media]`)
+  await driver.waitFor(
+    `(() => {
+      const node = document.querySelector(${JSON.stringify(handle)})
+      if (node === null) return false
+      const style = getComputedStyle(node)
+      return style.pointerEvents !== 'none' && Number(style.opacity) > 0.9
+    })()`,
+    WAIT_MS,
+    'the row drag handle',
+  )
+
+  const points = await driver.evaluate(`(() => {
+    const from = document.querySelector(${JSON.stringify(handle)})
+    const to = document.querySelector('[data-references-box]')
+    if (from === null || to === null) return null
+    const a = from.getBoundingClientRect()
+    const b = to.getBoundingClientRect()
+    return {
+      fromX: a.left + a.width / 2,
+      fromY: a.top + a.height / 2,
+      toX: b.left + b.width / 2,
+      toY: b.top + b.height / 2,
+    }
+  })()`)
+
+  assert(points !== null, 'The row drag handle or references box is missing')
+
+  const steps = 8
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: points.fromX,
+    y: points.fromY,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: points.fromX,
+    y: points.fromY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let index = 1; index <= steps; index += 1) {
+    const x = points.fromX + ((points.toX - points.fromX) * index) / steps
+    const y = points.fromY + ((points.toY - points.fromY) * index) / steps
+
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x,
+      y,
+      button: 'left',
+      buttons: 1,
+    })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: points.toX,
+    y: points.toY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+}
+
+async function videoRowDragReference(context, stack) {
+  const { driver, server } = context
+
+  await openApp(context)
+  await resetLocal(driver, [
+    STORAGE_KEYS.videoDraft,
+    STORAGE_KEYS.historyView,
+    STORAGE_KEYS.workspaceTab,
+  ])
+  await gotoTab(driver, 'Video')
+  await driver.clickText('References')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-references-box]')`,
+    15_000,
+    'the video references box',
+  )
+  await setView(driver, 'List')
+
+  const row = `[data-demo-record="${stack.record.id}"]`
+  const before = new Set(
+    (await server.api('/api/uploads?kind=video')).map((item) => {
+      return item.id
+    }),
+  )
+
+  await driver.waitFor(
+    `window.__e2e.exists('${row} [aria-label="View V3 · Mask edit"]')`,
+    WAIT_MS,
+    'the row version strip',
+  )
+  await driver.evaluate(
+    `document.querySelector('${row} [aria-label="View V3 · Mask edit"]').click()`,
+  )
+  await dragRowHandleToRefs(driver, row)
+  await waitRefChip(driver, '[data-references-box]', 3)
+
+  const created = (await server.api('/api/uploads?kind=video')).filter((item) => {
+    return (
+      !before.has(item.id) &&
+      item.sourceRecordId === stack.record.id &&
+      item.refVersionId === stack.selectedId
+    )
+  })
+
+  assert(created.length === 1, 'The row drag created no V3 upload')
+  assertV3Upload(created[0], stack)
 }
 
 async function openImageStackGrid(context, stack) {
@@ -772,6 +889,7 @@ async function selectedVersionCase(context) {
   try {
     await videoViewerReference(context, videoStack)
     await videoRowMoreMenu(context, videoStack)
+    await videoRowDragReference(context, videoStack)
     await imageViewerReference(context, imageStack)
     await imageCardReference(context, imageStack)
     await imageDetailsReference(context, imageStack)
@@ -795,6 +913,9 @@ export const globs = [
   'src/features/history/selection/**',
   'src/features/history/list/HistoryRowMedia.tsx',
   'src/features/history/list/HistoryTile.tsx',
+  'src/features/history/list/RowDragHandle.tsx',
+  'src/features/history/list/feed-layout.ts',
+  'src/features/history/list/use-row-reference-drag.ts',
   'src/features/media-picker/picker/GenerationTile.tsx',
   'src/features/shared/history-version-store.ts',
   'src/features/shared/pointer-drag-payload.ts',

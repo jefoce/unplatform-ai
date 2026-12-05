@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +9,7 @@ import { HistoryRow } from '../src/features/history/list/HistoryRow'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
 import { videoItem } from '../src/lib/feed/output-items'
+import { registerDropTarget } from '../src/ui/pointer-drag-controller'
 import { handleNoop, record, releaseAllSlots } from './helpers/history'
 
 vi.mock('../src/lib/api/edits')
@@ -145,5 +146,61 @@ describe('list row version strip', () => {
     })
 
     expect(container.querySelector('[data-version-fade]')).toBeNull()
+  })
+})
+
+describe('list row reference drag', () => {
+  it('drags the viewed version from a handle above the player', async () => {
+    const { container } = renderRow()
+
+    await screen.findByText('V2 · Edit 2')
+
+    act(() => {
+      useHistoryVersionStore.getState().openVersion({ recordId: RECORD_ID, versionId: 'v3' })
+    })
+
+    const handle = container.querySelector('[data-drag-handle]')
+
+    expect(handle).not.toBeNull()
+    expect((handle as HTMLElement).className).toContain('z-30')
+
+    const target = document.createElement('div')
+    const drops: unknown[] = []
+
+    const unregister = registerDropTarget({
+      el: target,
+      accepts: () => {
+        return true
+      },
+      onDrop: (payload) => {
+        drops.push(payload)
+      },
+    })
+
+    const original = document.elementFromPoint
+
+    document.elementFromPoint = () => {
+      return target
+    }
+
+    try {
+      fireEvent.pointerDown(handle as HTMLElement, {
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 10,
+      })
+
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 60 })
+
+      expect(document.querySelector('[data-pointer-drag-ghost]')).not.toBeNull()
+
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 60, clientY: 60 })
+    } finally {
+      unregister()
+      document.elementFromPoint = original
+    }
+
+    expect(drops[0]).toMatchObject({ kind: 'record', versionId: 'v3' })
   })
 })

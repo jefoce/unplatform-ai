@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest'
 
 const GLOBALS = fs.readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8')
 
+const LIQUID = fs.readFileSync(
+  path.join(process.cwd(), 'src/features/image-generator/LiquidGenerate.tsx'),
+  'utf8',
+)
+
 function block(name: string): string {
   const start = GLOBALS.indexOf(`@utility ${name} {`)
 
@@ -17,12 +22,17 @@ function block(name: string): string {
   return GLOBALS.slice(start, end)
 }
 
-describe('field liquid tone', () => {
-  it('keeps the liquid blend neutral', () => {
-    const blend = block('liquid-blend')
+describe('field glass', () => {
+  it('keeps the field free of the old bloom layers', () => {
+    expect(GLOBALS).not.toContain('liquid-blend')
+    expect(GLOBALS).not.toContain('data-liquid-blend')
+    expect(LIQUID).not.toContain('blendRef')
+    expect(LIQUID).not.toContain('data-liquid-blend')
+  })
 
-    expect(blend).toContain('--liquid-tone')
-    expect(blend).not.toContain('--color-accent')
+  it('keeps the glass fill and rim the chips use', () => {
+    expect(block('liquid-fill')).toContain('#liquid-fill-gradient')
+    expect(block('liquid-rim')).toContain('--liquid-rim')
   })
 
   it('keeps the workspace air free of accent', () => {

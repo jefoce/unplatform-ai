@@ -6,7 +6,6 @@ import { isNil } from 'lodash-es'
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
-import { historyDragPayload, type PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import {
   activeToolRunsFor,
   selectedToolRunFor,
@@ -15,7 +14,6 @@ import {
 import { cn } from '@/lib/cn'
 import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
 import { useMediaWidth } from '@/lib/use-media-width'
-import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
@@ -24,9 +22,11 @@ import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
 import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
+import { RowDragHandle } from './RowDragHandle'
 import { RunBadge } from './RunBadge'
 import { TILE_RADIUS } from './tile-radius'
 import { ToolRunOverlay } from './ToolRunOverlay'
+import { useRowReferenceDrag } from './use-row-reference-drag'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
 interface HistoryRowMediaProps {
@@ -74,13 +74,13 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
   })
 
   const shouldShowCard = isCompleted && !isSelecting
-  let dragPayload: PointerDragPayload | null = null
 
-  if (isCompleted) {
-    dragPayload = historyDragPayload(item)
-  }
-
-  const drag = usePointerDrag({ payload: dragPayload, ghostSrc: media.poster })
+  const drag = useRowReferenceDrag({
+    item,
+    isCompleted,
+    poster: media.poster,
+    mediaWidth,
+  })
 
   return (
     <div
@@ -115,6 +115,8 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       {!isCompleted && <HistoryRowStatus record={record} />}
       <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
       <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
+
+      {isCompleted && <RowDragHandle onDrag={drag.onPointerDown} />}
 
       {isSelected && (
         <span
