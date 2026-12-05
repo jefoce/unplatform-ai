@@ -4,14 +4,27 @@ import { describe, expect, it } from 'vitest'
 
 import { PageDriver } from './e2e/lib/cdp.mjs'
 
-type Listener = () => void
+type Listener = (event?: unknown) => void
+
+interface FakeOptions {
+  firesFrameNavigated: boolean
+  requestUrl?: string
+}
 
 class FakeCdp {
   readonly listeners = new Map<string, Listener[]>()
   isPageEnabled = false
+  isNetworkEnabled = false
   isPageEnabledAtNavigate = false
-  listenerCountAtNavigate = -1
-  firesLoadEvent = true
+  isNetworkEnabledAtNavigate = false
+  frameListenersAtNavigate = -1
+  readonly firesFrameNavigated: boolean
+  readonly requestUrl: string
+
+  constructor(options: FakeOptions) {
+    this.firesFrameNavigated = options.firesFrameNavigated
+    this.requestUrl = options.requestUrl ?? 'http://127.0.0.1/app.js'
+  }
 
   on(method: string, listener: Listener): () => void {
     const current = this.listeners.get(method) ?? []
@@ -28,32 +41,72 @@ class FakeCdp {
     }
   }
 
-  async send(method: string): Promise<unknown> {
+  emit(method: string, event?: unknown): void {
+    for (const listener of this.listeners.get(method) ?? []) {
+      listener(event)
+    }
+  }
+
+  async send(method: string, params?: unknown): Promise<unknown> {
     if (method === 'Page.enable') {
       this.isPageEnabled = true
 
       return {}
     }
 
-    if (method === 'Page.navigate') {
-      this.isPageEnabledAtNavigate = this.isPageEnabled
-      this.listenerCountAtNavigate = (this.listeners.get('Page.loadEventFired') ?? []).length
+    if (method === 'Network.enable') {
+      this.isNetworkEnabled = true
 
-      if (this.firesLoadEvent) {
-        for (const listener of this.listeners.get('Page.loadEventFired') ?? []) {
-          listener()
-        }
-      }
+      return {}
+    }
+
+    if (method === 'Page.navigate') {
+      this.navigate(params)
 
       return {}
     }
 
     if (method === 'Runtime.evaluate') {
-      return { result: { value: true } }
+      const expression = (params as { expression?: string } | undefined)?.expression ?? ''
+
+      return { result: { value: evaluateExpression(expression) } }
     }
 
     return {}
   }
+
+  private navigate(params?: unknown): void {
+    this.isPageEnabledAtNavigate = this.isPageEnabled
+    this.isNetworkEnabledAtNavigate = this.isNetworkEnabled
+    this.frameListenersAtNavigate = (this.listeners.get('Page.frameNavigated') ?? []).length
+
+    this.emit('Network.requestWillBeSent', {
+      requestId: 'thumb-1',
+      type: 'Image',
+      request: { url: this.requestUrl },
+      initiator: { type: 'parser' },
+    })
+
+    if (!this.firesFrameNavigated) {
+      return
+    }
+
+    const url = (params as { url?: string } | undefined)?.url ?? ''
+
+    this.emit('Page.frameNavigated', { frame: { id: 'main', url } })
+  }
+}
+
+function evaluateExpression(expression: string): unknown {
+  if (expression.includes('location.origin') && expression.includes('interactive')) {
+    return true
+  }
+
+  if (expression === 'document.readyState') {
+    return 'interactive'
+  }
+
+  return false
 }
 
 async function healthServer(): Promise<{ url: string; close: () => Promise<void> }> {
@@ -91,13 +144,11 @@ async function healthServer(): Promise<{ url: string; close: () => Promise<void>
 }
 
 async function withFake(
-  hasLoadEvent: boolean,
+  options: FakeOptions,
   run: (fake: FakeCdp, url: string) => Promise<void>,
 ): Promise<void> {
   const server = await healthServer()
-  const fake = new FakeCdp()
-
-  fake.firesLoadEvent = hasLoadEvent
+  const fake = new FakeCdp(options)
 
   try {
     await run(fake, server.url)
@@ -107,22 +158,40 @@ async function withFake(
 }
 
 describe('navigateForOrigin', () => {
-  it('enables Page and registers the load waiter before navigating', async () => {
-    await withFake(true, async (fake, url) => {
+  it('establishes the origin on frameNavigated while the document stays interactive', async () => {
+    await withFake({ firesFrameNavigated: true }, async (fake, url) => {
       const driver = new PageDriver(fake)
 
-      await expect(driver.navigateForOrigin(url)).resolves.toBeUndefined()
+      await expect(driver.navigateForOrigin(url, 0)).resolves.toBeUndefined()
 
       expect(fake.isPageEnabledAtNavigate).toBe(true)
-      expect(fake.listenerCountAtNavigate).toBe(1)
+      expect(fake.isNetworkEnabledAtNavigate).toBe(true)
+      expect(fake.frameListenersAtNavigate).toBe(1)
     })
-  })
+  }, 2_000)
 
-  it('falls back to the ready state when the load event never fires', async () => {
-    await withFake(false, async (fake, url) => {
+  it('establishes the origin by polling when frameNavigated is missed', async () => {
+    await withFake({ firesFrameNavigated: false }, async (fake, url) => {
       const driver = new PageDriver(fake)
 
-      await expect(driver.navigateForOrigin(url)).resolves.toBeUndefined()
+      await expect(driver.navigateForOrigin(url, 0)).resolves.toBeUndefined()
+    })
+  }, 2_000)
+
+  it('records the pending requests when the document never completes', async () => {
+    await withFake({ firesFrameNavigated: true }, async (fake, url) => {
+      const driver = new PageDriver(fake)
+
+      await driver.navigateForOrigin(url, 20)
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, 60)
+      })
+
+      const stalled = driver.stalledLoad
+
+      expect(stalled?.readyState).toBe('interactive')
+      expect(stalled?.pending[0]?.url).toBe(fake.requestUrl)
     })
   }, 2_000)
 })

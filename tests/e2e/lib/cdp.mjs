@@ -287,9 +287,35 @@ async function enablePage(driver, isProduction = true) {
   await driver.send('Page.enable')
   await driver.send('Runtime.enable')
   await driver.send('Network.enable')
+  driver.startNetworkTracking()
   await driver.send('Page.addScriptToEvaluateOnNewDocument', {
     source: helperScript(isProduction),
   })
+}
+
+/**
+ * Compact initiator for a stalled request line.
+ * A missing initiator is not a request we can blame.
+ */
+function initiatorLabel(initiator) {
+  if (initiator === undefined || initiator === null) {
+    return 'unknown'
+  }
+
+  if (typeof initiator.url === 'string' && initiator.url !== '') {
+    return `${initiator.type} ${initiator.url}`
+  }
+
+  return initiator.type ?? 'unknown'
+}
+
+/**
+ * ISO start time from the CDP wall clock, with a local fallback.
+ */
+function startedAtOf(wallTime) {
+  const ms = typeof wallTime === 'number' ? wallTime * 1000 : Date.now()
+
+  return new Date(ms).toISOString()
 }
 
 async function connectSocket(url) {
@@ -310,6 +336,10 @@ export class PageDriver {
   constructor(cdp, sessionId = null) {
     this.cdp = cdp
     this.sessionId = sessionId
+    this.inflight = new Map()
+    this.stalledLoad = null
+    this.isTrackingNetwork = false
+    this.loadDiagnosticToken = 0
   }
 
   static async attach(port) {
@@ -402,44 +432,160 @@ export class PageDriver {
   }
 
   /**
-   * Navigates a fresh target to the app origin and waits for the load event.
+   * Navigates a fresh target to the app origin and waits for a committed document.
    * about:blank is an opaque origin that rejects the cookie and localStorage.
-   * The waiter is ready before Page.navigate and the ready state is the fallback.
+   * The load event is not required because Windows can miss it.
    */
-  async navigateForOrigin(url) {
+  async navigateForOrigin(url, loadCheckMs = 10_000) {
+    const origin = new URL(url).origin
+
     await this.waitForHealth(url)
     await this.send('Page.enable')
+    await this.send('Network.enable')
+    this.startNetworkTracking()
 
     let off = () => {}
-    let timer = null
-    const loaded = new Promise((resolve) => {
-      timer = setTimeout(() => {
-        off()
-        resolve(false)
-      }, 30_000)
-      off = this.on('Page.loadEventFired', () => {
-        clearTimeout(timer)
-        off()
-        resolve(true)
+    const committed = new Promise((resolve) => {
+      off = this.on('Page.frameNavigated', (event) => {
+        const frame = event?.frame
+
+        if (frame === undefined || (frame.parentId !== undefined && frame.parentId !== '')) {
+          return
+        }
+
+        if (typeof frame.url !== 'string' || frame.url === 'about:blank') {
+          return
+        }
+
+        let frameOrigin = ''
+
+        try {
+          frameOrigin = new URL(frame.url).origin
+        } catch {
+          return
+        }
+
+        if (frameOrigin === origin) {
+          resolve(true)
+        }
       })
     })
 
-    await this.evaluate(`window.__e2eNavMarker = true`).catch(() => undefined)
     await this.send('Page.navigate', { url })
 
-    const isLoaded = await Promise.race([
-      loaded,
-      this.waitForFreshDocument(`load ${url}`).then(
+    const isCommitted = await Promise.race([
+      committed,
+      this.waitForDocumentOrigin(origin).then(
         () => true,
         () => false,
       ),
     ])
 
-    clearTimeout(timer)
     off()
 
-    if (!isLoaded) {
-      throw new Error(`CDP timeout: Page.loadEventFired ${url}`)
+    if (!isCommitted) {
+      throw new Error(`CDP timeout: Page.frameNavigated ${url}`)
+    }
+
+    void this.watchDocumentLoad(url, loadCheckMs)
+  }
+
+  /**
+   * Waits for a committed document at the app origin.
+   * Interactive is enough because the load event can be missed on Windows.
+   */
+  async waitForDocumentOrigin(origin) {
+    const deadline = Date.now() + 30_000
+
+    while (Date.now() < deadline) {
+      try {
+        const isCommitted = await this.evaluate(
+          `location.origin === ${JSON.stringify(origin)} && (document.readyState === 'interactive' || document.readyState === 'complete')`,
+        )
+
+        if (isCommitted) {
+          return
+        }
+      } catch {
+        // The execution context disappears while the new document commits.
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, POLL_MS)
+      })
+    }
+
+    throw new Error(`Timed out waiting for origin ${origin}`)
+  }
+
+  startNetworkTracking() {
+    if (this.isTrackingNetwork) {
+      return
+    }
+
+    this.isTrackingNetwork = true
+    this.on('Network.requestWillBeSent', (event) => {
+      this.inflight.set(event.requestId, {
+        url: event.request.url,
+        type: event.type,
+        initiator: initiatorLabel(event.initiator),
+        startedAt: startedAtOf(event.wallTime),
+      })
+    })
+    this.on('Network.loadingFinished', (event) => {
+      this.inflight.delete(event.requestId)
+    })
+    this.on('Network.loadingFailed', (event) => {
+      this.inflight.delete(event.requestId)
+    })
+  }
+
+  /**
+   * In-flight requests at call time, oldest first.
+   */
+  pendingRequests() {
+    return [...this.inflight.values()].sort((left, right) => {
+      return left.startedAt.localeCompare(right.startedAt)
+    })
+  }
+
+  /**
+   * Waits out the load budget and records the pending requests when it stalls.
+   * The record feeds the FAIL line and the failure dump.
+   */
+  async watchDocumentLoad(url, timeoutMs) {
+    if (timeoutMs <= 0) {
+      return
+    }
+
+    this.loadDiagnosticToken += 1
+    const token = this.loadDiagnosticToken
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, timeoutMs)
+    })
+
+    if (token !== this.loadDiagnosticToken) {
+      return
+    }
+
+    try {
+      const readyState = await this.evaluate('document.readyState')
+
+      if (readyState === 'complete') {
+        return
+      }
+
+      this.stalledLoad = {
+        url,
+        readyState,
+        pending: this.pendingRequests(),
+      }
+      console.warn(
+        `[e2e] load stalled ${url} readyState=${String(readyState)} pending=${String(this.stalledLoad.pending.length)}`,
+      )
+    } catch {
+      // The execution context is gone, so there is nothing left to diagnose.
     }
   }
 

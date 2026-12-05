@@ -627,6 +627,8 @@ async function saveFailureDump(params) {
 
   const bootState = await probeBootState(driver)
   const bootLine = formatBootState(bootState)
+  const pendingRequests = driver.pendingRequests?.() ?? []
+  const stalledLoad = driver.stalledLoad ?? null
 
   const meta = {
     case: name,
@@ -639,11 +641,17 @@ async function saveFailureDump(params) {
     storageSkipped,
     activeTab: state?.activeTab ?? null,
     activeTabs: state?.activeTabs ?? [],
+    stalledLoad,
+    pendingRequests,
     savedAt: new Date().toISOString(),
   }
 
   await writeFailureFile(path.join(dir, 'boot-state.json'), async () => {
     return `${JSON.stringify(bootState, null, 2)}\n`
+  })
+
+  await writeFailureFile(path.join(dir, 'pending-requests.json'), async () => {
+    return `${JSON.stringify(pendingRequests, null, 2)}\n`
   })
 
   await writeFailureFile(path.join(dir, 'meta.json'), async () => {
@@ -684,11 +692,30 @@ async function saveFailureDump(params) {
  * Skips when a mount helper already added it.
  */
 async function withBootState(driver, message) {
+  const stalled = formatStalledLoad(driver.stalledLoad)
+  const suffix = stalled === '' ? '' : ` | ${stalled}`
+
   if (message.includes('boot screen=') || message.includes('boot probe')) {
-    return message
+    return `${message}${suffix}`
   }
 
-  return `${message} | ${await describeBootState(driver)}`
+  return `${message} | ${await describeBootState(driver)}${suffix}`
+}
+
+/**
+ * Summary of the in-flight requests when the document never reached complete.
+ * Kept on one line so printRow shows it.
+ */
+function formatStalledLoad(stalled) {
+  if (stalled === undefined || stalled === null) {
+    return ''
+  }
+
+  const pending = stalled.pending.map((request) => {
+    return `${request.url} (${request.type}, ${request.initiator}, ${request.startedAt})`
+  })
+
+  return `load stalled readyState=${stalled.readyState} pending=${String(stalled.pending.length)} ${pending.join(' ; ')}`
 }
 
 /**
