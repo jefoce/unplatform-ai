@@ -404,23 +404,66 @@ export class PageDriver {
   /**
    * Navigates a fresh target to the app origin and waits for the load event.
    * about:blank is an opaque origin that rejects the cookie and localStorage.
+   * The waiter is ready before Page.navigate and the ready state is the fallback.
    */
   async navigateForOrigin(url) {
-    const loaded = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        off()
-        reject(new Error(`CDP timeout: Page.loadEventFired ${url}`))
-      }, 30_000)
+    await this.waitForHealth(url)
+    await this.send('Page.enable')
 
-      const off = this.on('Page.loadEventFired', () => {
+    let off = () => {}
+    let timer = null
+    const loaded = new Promise((resolve) => {
+      timer = setTimeout(() => {
+        off()
+        resolve(false)
+      }, 30_000)
+      off = this.on('Page.loadEventFired', () => {
         clearTimeout(timer)
         off()
-        resolve()
+        resolve(true)
       })
     })
 
+    await this.evaluate(`window.__e2eNavMarker = true`).catch(() => undefined)
     await this.send('Page.navigate', { url })
-    await loaded
+
+    const isLoaded = await Promise.race([
+      loaded,
+      this.waitForFreshDocument(`load ${url}`).then(
+        () => true,
+        () => false,
+      ),
+    ])
+
+    clearTimeout(timer)
+    off()
+
+    if (!isLoaded) {
+      throw new Error(`CDP timeout: Page.loadEventFired ${url}`)
+    }
+  }
+
+  async waitForHealth(url) {
+    const origin = new URL(url).origin
+    const deadline = Date.now() + 30_000
+
+    while (Date.now() < deadline) {
+      try {
+        const response = await fetch(`${origin}/api/health`)
+
+        if (response.ok) {
+          return
+        }
+      } catch {
+        // The server is not listening yet.
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, POLL_MS)
+      })
+    }
+
+    throw new Error(`CDP timeout: /api/health ${origin}`)
   }
 
   async evaluate(source, timeoutMs = 30_000) {
