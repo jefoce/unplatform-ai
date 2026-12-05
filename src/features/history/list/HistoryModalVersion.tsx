@@ -49,7 +49,6 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
           posterFit="contain"
           videoFit="contain"
           seekKeys="shiftArrows"
-          autoPlay
           isSuspended={isSuspended}
           className="size-full"
         />
