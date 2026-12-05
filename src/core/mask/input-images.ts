@@ -38,7 +38,7 @@ export function maskReferenceIdsOf(input: ImageGenerationInput, preset: ImagePre
     return input.references
   }
 
-  const extras = input.maskRefIds ?? []
+  const extras = [...input.references, ...(input.maskRefIds ?? [])]
 
   if (maskTransportOf({ preset, input }) === 'guide') {
     // The guide takes one reference slot right after the source.
@@ -47,7 +47,9 @@ export function maskReferenceIdsOf(input: ImageGenerationInput, preset: ImagePre
     return uniq([primaryId, ...extras.slice(0, limit)])
   }
 
-  return uniq([primaryId, ...extras])
+  const limit = Math.max(0, preset.referenceMax - 1)
+
+  return uniq([primaryId, ...extras.slice(0, limit)])
 }
 
 interface MaskInputImageCountParams {

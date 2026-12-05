@@ -17,7 +17,7 @@ import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask
 
 import { discardMaskFiles, docRemovingRef, docWithFiles, maskRefIdsOf } from './mask-doc'
 import { dropMissingMaskReferences } from './mask-drop-missing'
-import { refreshMaskPrompt, startMaskPrompt } from './mask-prompt'
+import { refreshMaskPrompt, resetMaskPromptLines, startMaskPrompt } from './mask-prompt'
 import { currentImagePreset, imageMaskRefMax } from './preset'
 import { clampReferences } from './store-references'
 
@@ -95,6 +95,8 @@ function createMaskDraftActions(
   return {
     restoreMask: (params) => {
       const { doc, primaryImageId, sourceRecordId, prompt, uploads } = params
+
+      resetMaskPromptLines()
 
       set({
         maskPrimaryImageId: primaryImageId,

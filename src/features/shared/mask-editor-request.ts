@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 
 import type { UploadsById } from '@/core/api/uploads'
+import type { MaskArea } from '@/core/mask/areas'
 import type { PixelSize } from '@/core/media/geometry'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
@@ -27,6 +28,7 @@ export interface MaskEditorOpenRequest {
   src: string
   size: PixelSize
   maskRefs?: string[]
+  maskAreas?: MaskArea[]
   refs?: MaskEditorRef[]
   maskRefsBridge?: MaskRefsBridge
   presetId?: string

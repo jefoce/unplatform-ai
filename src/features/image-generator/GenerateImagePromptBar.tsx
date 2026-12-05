@@ -107,7 +107,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     preset,
     primaryImageId: draft.maskPrimaryImageId,
     doc: draft.maskDoc,
-    refCount: maskRefIds.length,
+    refCount: draft.references.length + maskRefIds.length,
   })
 
   const maskBlock = maskBlockReason({

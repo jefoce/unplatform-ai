@@ -26,7 +26,7 @@ const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function deleteRecord(server, id) {
+export async function deleteRecord(server, id) {
   const response = await fetch(`${server.baseUrl}/api/images/${id}`, {
     method: 'DELETE',
     headers: { cookie: `upai_session=${server.token}` },
@@ -565,9 +565,10 @@ async function areaRect(driver) {
   })()`)
 }
 
-async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, options = {}) {
+export async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, options = {}) {
+  const sourceIndex = options.sourceIndex ?? 0
   const points = await driver.evaluate(`(() => {
-    const source = document.querySelector(${JSON.stringify(sourceSelector)})
+    const source = document.querySelectorAll(${JSON.stringify(sourceSelector)})[${String(sourceIndex)}]
     const target = document.querySelector(${JSON.stringify(targetSelector)})
     if (source === null || target === null) return null
     const from = source.getBoundingClientRect()
@@ -926,7 +927,7 @@ async function maskLayerMoveCase(context) {
   }
 }
 
-async function openMaskOnGeneration(context, prompt) {
+export async function openMaskOnGeneration(context, prompt) {
   const { driver } = context
 
   await openApp(context)
@@ -958,7 +959,7 @@ async function openMaskOnGeneration(context, prompt) {
   )
 }
 
-async function closeMaskEditor(driver) {
+export async function closeMaskEditor(driver) {
   await driver.clickText('Cancel')
   await driver.waitFor(
     `window.__e2e.exists('[data-mask-discard]') || !window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
@@ -1222,6 +1223,139 @@ async function maskSessionCase(context) {
   }
 }
 
+export async function areaBoxes(driver) {
+  return driver.evaluate(`(() => {
+    const box = document.querySelector('[data-mask-image-box]')
+    if (box === null) return null
+    const boxRect = box.getBoundingClientRect()
+    return Array.from(document.querySelectorAll('[data-mask-area-rect]')).map((node) => {
+      const rect = node.getBoundingClientRect()
+      return {
+        left: rect.left - boxRect.left,
+        top: rect.top - boxRect.top,
+        width: rect.width,
+        height: rect.height,
+      }
+    })
+  })()`)
+}
+
+function boxesMatch(before, after, tolerance) {
+  if (before === null || after === null || before.length !== after.length) {
+    return false
+  }
+
+  return before.every((entry, index) => {
+    const other = after[index]
+    return (
+      other !== undefined &&
+      Math.abs(entry.left - other.left) <= tolerance &&
+      Math.abs(entry.top - other.top) <= tolerance &&
+      Math.abs(entry.width - other.width) <= tolerance &&
+      Math.abs(entry.height - other.height) <= tolerance
+    )
+  })
+}
+
+async function openMaskFromCard(driver) {
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    10_000,
+    'the mask reference card',
+  )
+  await driver.clickLabel('Open mask')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the mask editor',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-area-rect]').length === 2 && window.__e2e.all('[data-mask-layer-ref]').length === 2`,
+    WAIT_MS,
+    'both restored layer references',
+  )
+}
+
+async function maskRefRestoreCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, 'e2e mask ref restore')
+
+  try {
+    await openMaskOnGeneration(context, 'restore the layer references')
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-picker] [data-picker-tile]').length >= 2`,
+      15_000,
+      'two picker tiles for the two layer refs',
+    )
+
+    await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 1 && window.__e2e.all('[data-mask-layer-ref]').length === 1`,
+      15_000,
+      'the first layer reference',
+    )
+
+    await realDragTo(
+      driver,
+      '[data-mask-picker] [data-picker-tile]',
+      '[data-mask-image-box]',
+      0.68,
+      0.68,
+      { sourceIndex: 1 },
+    )
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 2 && window.__e2e.all('[data-mask-layer-ref]').length === 2`,
+      15_000,
+      'the second layer reference',
+    )
+
+    const before = await areaBoxes(driver)
+
+    await driver.setViewport(context.width, context.height, 2)
+    await driver.captureScreenshot(`mask-ref-restore-${String(context.width)}`)
+    await driver.setViewport(context.width, context.height, 1)
+
+    await driver.clickText('Apply')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after apply',
+    )
+
+    await openMaskFromCard(driver)
+
+    const afterReopen = await areaBoxes(driver)
+
+    if (!boxesMatch(before, afterReopen, 1)) {
+      throw new Error(
+        `Reopen moved the ref boxes: ${JSON.stringify(before)} -> ${JSON.stringify(afterReopen)}`,
+      )
+    }
+
+    await closeMaskEditor(driver)
+
+    await driver.reload()
+    await gotoTab(driver, 'Image')
+
+    await openMaskFromCard(driver)
+
+    const afterReload = await areaBoxes(driver)
+
+    if (!boxesMatch(before, afterReload, 1)) {
+      throw new Error(
+        `Reload moved the ref boxes: ${JSON.stringify(before)} -> ${JSON.stringify(afterReload)}`,
+      )
+    }
+
+    await closeMaskEditor(driver)
+
+    console.log(`mask ref restore ${String(context.width)}: two refs kept on reopen and reload`)
+  } finally {
+    await deleteRecord(server, record.id)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**', 'src/features/generator/references/**']
@@ -1238,6 +1372,10 @@ export const maskModeCases = [
   {
     name: 'mask-mode/ref-areas',
     run: refAreasCase,
+  },
+  {
+    name: 'mask-mode/ref-restore',
+    run: maskRefRestoreCase,
   },
   {
     name: 'mask-mode/layer-keeps-stroke',
