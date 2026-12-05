@@ -22,6 +22,19 @@ export default function ErrorPage(props: ErrorPageProps) {
 
   useEffect(() => {
     console.error('[unplatform-ai] render error', error)
+
+    void fetch('/api/client-error', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        message: error.message,
+        stack: error.stack,
+        url: window.location.href,
+      }),
+      keepalive: true,
+    }).catch((cause: unknown) => {
+      console.error('[unplatform-ai] client error report failed', cause)
+    })
   }, [error])
 
   return (
