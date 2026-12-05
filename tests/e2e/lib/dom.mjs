@@ -1,3 +1,5 @@
+import { describeBootState } from './boot-state.mjs'
+
 const APP_TITLE = 'Unplatform AI'
 
 export async function openApp(context) {
@@ -38,14 +40,14 @@ export async function setView(driver, label) {
 
   if (!isReady) {
     throw new Error(
-      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab.`,
+      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab. | ${await describeBootState(driver)}`,
     )
   }
 
   const clicked = await driver.evaluate(`window.__e2e.clickText(${JSON.stringify(label)})`)
 
   if (!clicked) {
-    throw new Error(`No view button: ${label}`)
+    throw new Error(`No view button: ${label} | ${await describeBootState(driver)}`)
   }
 
   await driver.waitFor(

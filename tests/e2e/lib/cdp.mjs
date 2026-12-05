@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { describeBootState } from './boot-state.mjs'
 import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
@@ -464,10 +465,12 @@ export class PageDriver {
       await new Promise((resolve) => setTimeout(resolve, POLL_MS))
     }
 
-    throw new Error(`Timed out waiting for ${message}`)
+    throw new Error(`Timed out waiting for ${message} | ${await describeBootState(this)}`)
   }
 
-  /** Waits until no request has been in flight for `IDLE_QUIET_MS`. */
+  /**
+   * Waits until no request has been in flight for `IDLE_QUIET_MS`.
+   */
   async waitForIdle(timeoutMs = 15_000) {
     let pending = 0
     let activity = Date.now()
@@ -511,7 +514,7 @@ export class PageDriver {
     )
 
     if (!clicked) {
-      throw new Error(`No element to click: ${selector}`)
+      throw new Error(`No element to click: ${selector} | ${await describeBootState(this)}`)
     }
   }
 
@@ -519,7 +522,7 @@ export class PageDriver {
     const clicked = await this.evaluate(`window.__e2e.clickText(${JSON.stringify(text)})`)
 
     if (!clicked) {
-      throw new Error(`No button with text: ${text}`)
+      throw new Error(`No button with text: ${text} | ${await describeBootState(this)}`)
     }
   }
 
@@ -527,7 +530,7 @@ export class PageDriver {
     const clicked = await this.evaluate(`window.__e2e.clickLabel(${JSON.stringify(label)})`)
 
     if (!clicked) {
-      throw new Error(`No control labelled: ${label}`)
+      throw new Error(`No control labelled: ${label} | ${await describeBootState(this)}`)
     }
   }
 
@@ -535,7 +538,7 @@ export class PageDriver {
     const focused = await this.evaluate(`window.__e2e.focus(${JSON.stringify(selector)})`)
 
     if (!focused) {
-      throw new Error(`No element to focus: ${selector}`)
+      throw new Error(`No element to focus: ${selector} | ${await describeBootState(this)}`)
     }
   }
 
@@ -557,7 +560,7 @@ export class PageDriver {
     const rect = await this.evaluate(`window.__e2e.rect(${JSON.stringify(selector)})`)
 
     if (rect === null) {
-      throw new Error(`No element to hover: ${selector}`)
+      throw new Error(`No element to hover: ${selector} | ${await describeBootState(this)}`)
     }
 
     const x = rect.x + rect.width / 2
@@ -570,7 +573,7 @@ export class PageDriver {
     const rect = await this.evaluate(`window.__e2e.rect(${JSON.stringify(selector)})`)
 
     if (rect === null) {
-      throw new Error(`No element to click: ${selector}`)
+      throw new Error(`No element to click: ${selector} | ${await describeBootState(this)}`)
     }
 
     const x = rect.x + rect.width / 2

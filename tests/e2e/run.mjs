@@ -13,6 +13,7 @@ import {
   stopBrowser,
   TEMP_BASE,
 } from './lib/cdp.mjs'
+import { describeBootState, formatBootState, probeBootState } from './lib/boot-state.mjs'
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
@@ -624,11 +625,15 @@ async function saveFailureDump(params) {
     }
   }
 
+  const bootState = await probeBootState(driver)
+  const bootLine = formatBootState(bootState)
+
   const meta = {
     case: name,
     width,
     attempt,
     error,
+    boot: bootLine,
     url: state?.url ?? null,
     origin: state?.origin ?? null,
     storageSkipped,
@@ -636,6 +641,10 @@ async function saveFailureDump(params) {
     activeTabs: state?.activeTabs ?? [],
     savedAt: new Date().toISOString(),
   }
+
+  await writeFailureFile(path.join(dir, 'boot-state.json'), async () => {
+    return `${JSON.stringify(bootState, null, 2)}\n`
+  })
 
   await writeFailureFile(path.join(dir, 'meta.json'), async () => {
     return `${JSON.stringify(meta, null, 2)}\n`
@@ -671,6 +680,18 @@ async function saveFailureDump(params) {
 }
 
 /**
+ * Adds the one-line boot summary to an error.
+ * Skips when a mount helper already added it.
+ */
+async function withBootState(driver, message) {
+  if (message.includes('boot screen=') || message.includes('boot probe')) {
+    return message
+  }
+
+  return `${message} | ${await describeBootState(driver)}`
+}
+
+/**
  * Runs one case and retries once after a transient timeout or navigation loss.
  */
 async function runCase(params) {
@@ -689,7 +710,8 @@ async function runCase(params) {
       break
     } catch (caught) {
       ms = Date.now() - attemptStarted
-      error = caught instanceof Error ? caught.message : String(caught)
+      const message = caught instanceof Error ? caught.message : String(caught)
+      error = await withBootState(context.driver, message)
       await saveFailureDump({
         driver: context.driver,
         name: entry.name,
@@ -718,7 +740,8 @@ async function runCase(params) {
       try {
         await reset()
       } catch (resetCaught) {
-        error = resetCaught instanceof Error ? resetCaught.message : String(resetCaught)
+        const message = resetCaught instanceof Error ? resetCaught.message : String(resetCaught)
+        error = await withBootState(context.driver, message)
         await saveFailureDump({
           driver: context.driver,
           name: entry.name,

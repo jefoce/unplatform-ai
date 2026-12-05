@@ -18,5 +18,11 @@ export function sessionCookieParams(token, origin) {
  * about:blank reports "null" and has no readable localStorage.
  */
 export function isAppOrigin(currentOrigin, appOrigin) {
-  return currentOrigin === appOrigin && currentOrigin !== 'null' && currentOrigin !== ''
+  return (
+    typeof currentOrigin === 'string' &&
+    typeof appOrigin === 'string' &&
+    currentOrigin !== 'null' &&
+    currentOrigin !== '' &&
+    currentOrigin === appOrigin
+  )
 }
