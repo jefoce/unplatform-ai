@@ -11,28 +11,29 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Remove the background with u2net and ISNet as the Fast and Balanced matting models or BiRefNet Lite as Quality, and save a PNG with alpha. Choose a soft or hard edge and preview the result on a checkerboard. Saving a transparent image as JPEG is refused.
 - Upscale a video 2x or 4x, or remove its background onto a green screen. Both run one frame at a time, keep the frame rate and audio, and add a version with its duration.
 - Clean up paints over an object on an image. The tool crops around the painted area, runs inpainting, and blends the result back, so pixels outside the stroke stay as they were. Pick Fast or Quality, or a custom ComfyUI workflow that includes UPAI Clean up.
-- Restore has three rows: Restore faces with GFPGAN, Denoise with NAFNet SIDD, and Colorize a black-and-white photo. Denoise appears once its model is installed. Each row shows why it cannot run and adds its result as a version.
+- Restore has three rows: Faces with GFPGAN, Denoise with NAFNet SIDD, and Colorize a black-and-white photo. Each row shows its install state and adds its result as a version, and a colorize run on a color image says why it cannot run.
 - Blur background keeps the subject sharp and blurs the rest by depth. The subject mask keeps a portrait sharp while a Focus slider sets the sharp depth plane from 0 to 100. A strength slider sets how far the focus falls, and a preview renders before the full run. Depth Anything V3 Small is its only depth model and must be installed first.
-- Clean up renders a preview while the full run continues, so the painted area fills in before the result lands.
+- Clean up renders a preview after each painted selection, and the painted area fills in before you press Apply.
 - A reference tile shows a version chip when its card holds more than one version, and the popover lists the used version first.
 - A reference picture, a start or end frame and the bar tool input show the same version chip, so the version you pick is the file the next job sends.
+- A single selected item offers Reference in its selection toolbar.
 - Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
 - Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 areas and 50 undo steps, or export the mask as PNG.
-- A custom mask model reports which editor tools it offers, and the editor hides the rest. A model with no list keeps every tool.
+- When a custom endpoint advertises the mask_tools.v1 feature, it reports which editor tools it offers and the editor hides the rest. With no list, or without the feature, every tool stays.
 - Generate from a mask. Paint one or more numbered regions on an image, link reference pictures to each region, and the result blends back into the source. The raw model output stays one toggle away.
 - Drag a picture from the picker or the library onto an area to link it, or onto empty canvas to add an area at that spot.
 - Each model receives the mask in the best form it supports, one mask per area, one merged mask, or a guide image. The result blends back into the source in every case.
 - The prompt fills in one line per area and its reference, and keeps the text you typed when areas change.
 - A mask draft survives a reload. A missing area file drops that area, and a missing source clears mask mode.
 - Send a mask to a ComfyUI workflow that includes UPAI Mask. Run with picks the model and takes an optional prompt, and the mask uploads with the job.
+- A custom ComfyUI tool run shows the pack's queue position and progress while it runs.
 - Every tool result joins one version stack on the card. Choose the cover, branch three levels deep, hold `\` to compare with the parent or `Shift+\` with the original, export every version, or save one as a new card.
 - A running tool keeps its panel open with a progress row and Cancel, and adds a placeholder row to Versions that turns into the new version. A second run waits and names the tool that holds the queue.
 - Built-in models install on first use into the app data folder. The dialog shows progress and resumes a failed download from the bytes on disk. Settings > Storage lists each model with its size, state and a Delete button.
 - Every tool offers Fast, Balanced, Quality and Anime model tiers where the role has them. Pick a tier in the tool panel, download it inline, and the run sends that model id. Custom ComfyUI engines stay in the same picker.
 - A Glass setting with Full, Light and Off. Full is the default.
 - A tool run that needs a model you do not have opens a dialog with every needed pack, its size and its license, then starts the download so the run begins when it is ready.
-- Settings > Storage lists model folders left by an earlier version, each with its size and a confirmed Remove.
 - Pick a tool from the Tools group at the top of the model picker, on the Image or Video tab, to run it on one image or video. Its settings use the same controls as a model's, and the result is a new history item.
 - Uploaded files work as tool inputs.
 - Tools run on the version shown in the viewer, not the cover or the last result.
@@ -59,7 +60,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A run shows a ring and a percent only for real progress. Waiting, saving and unknown progress show one spinner.
 - The mask editor uses numbered areas instead of colored chips. Each area keeps its own reference picture, outline and number.
 - A tool runs on the version you selected, not on the card cover. The clean up and mask editors open on that version too.
-- Every tool stays in the list. A tool the version cannot run shows why instead of disappearing, and an earlier clean up, restore, blur or smooth motion run disables the next one.
+- Every tool stays in the list. A tool the version cannot run shows why instead of disappearing.
 - Tools open from one panel on the stage. The card menu lists the same tools and opens the same panel.
 - A tool opened from the viewer bar renders as one compact row. A video run shows one Generate button and no price, while an image run keeps its own verb.
 - The mask canvas clips at a fixed frame at every zoom, down to 80%.
@@ -112,6 +113,21 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - In-app drags use one pointer layer, so a picture dragged onto a mask area or the canvas lands where you drop it.
 - Deleting a mask area no longer leaves the next area selected or its reference behind.
 - A restart no longer reports an already finished job as done again, and the notice names the restart.
+- Using an item as a reference takes the selected version, not the cover, from the viewer, card and list menus, drag, details, the selection toolbar, paste and the picker. Clicking the chip opens the item at that version.
+- The liquid Generate shape, rim and fillet are the same in the ready, hover, pressed, disabled, submitting and tool states, and the rim follows the real field and button box. The disabled and submitting label and spinner keep their contrast.
+- The server gives a remote video job or video tool run up to 60 minutes instead of 15 before it fails it.
+- A local engine that exits during a run reports a handled error instead of leaving the run hanging.
+- The version hover preview stays open while the pointer moves inside the version list.
+- The blur Focus slider stays inside its range.
+- A rectangle drag that returns to its start adds no area, and sub-pixel jitter no longer changes a rectangle.
+- Model license links open on desktop.
+- The website link opens the browser on desktop, and the first-open toast action shows keyboard focus.
+- Exporting the version stack retries a slow load and names the failure when it still fails.
+- A cancelled boot drops the tool versions the run wrote before the quit.
+- Thumbnails on the hidden tab stay mounted, so the first switch shows them without a reload.
+- Muted text reaches at least 4.5:1 on Full glass, and a Linux control sits one step under a chip.
+- Reusing a tool output as a new item keeps one card after a recheck or restart.
+- Edit files written before a restart are swept, so the edits folder does not keep orphans.
 
 ### Known issues
 
