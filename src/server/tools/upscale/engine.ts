@@ -24,6 +24,7 @@ export interface UpscaleJobParams {
   maxImagePixels: number
   mock?: boolean
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 export interface UpscaleJobReply {
@@ -65,6 +66,7 @@ export interface UpscaleImageParams {
   tileSize?: number
   format?: 'auto' | 'png'
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 export interface UpscaleImageResult {
@@ -176,7 +178,7 @@ export async function upscaleImage(params: UpscaleImageParams): Promise<UpscaleI
  * Image tool upscale: the child decodes, tiles, runs the model and encodes.
  */
 export async function upscaleImageJob(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-  const { source, scale, executor, plan, format = 'auto', signal } = params
+  const { source, scale, executor, plan, format = 'auto', signal, onProgress } = params
   const tileSize = params.tileSize ?? (await executorTileSize(executor))
 
   if (isNil(executor.runImageJob)) {
@@ -192,6 +194,7 @@ export async function upscaleImageJob(params: UpscaleImageParams): Promise<Upsca
     format,
     maxImagePixels: MAX_IMAGE_PIXELS,
     signal,
+    onProgress,
   })
 
   const resultFormat = reply.ext === 'png' ? 'png' : 'jpeg'

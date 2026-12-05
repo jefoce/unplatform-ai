@@ -22,8 +22,7 @@ import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 import { toolRunStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { FocusBandOverlay } from './FocusBandOverlay'
-import { HistoryModalContent } from './HistoryModalContent'
-import { HistoryModalVersion } from './HistoryModalVersion'
+import { HistoryModalStage } from './HistoryModalStage'
 import { RunBadge } from './RunBadge'
 import type { HistoryNav } from './use-history-nav'
 import { useSettledHoverVersion } from './use-settled-hover-version'
@@ -72,6 +71,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
 
   const [run] = activeToolRunsFor(item.recordId)
   const selectedRun = selectedToolRunFor(item.recordId, viewed)
+  const isRunSelected = !isNil(selectedRun)
 
   let hoverTarget: EditVersion | null = null
 
@@ -102,18 +102,12 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
       nav={props.nav}
       toolbar={props.toolbar}
     >
-      <div data-viewer-item={item.id} className="contents">
-        {isNil(version) && <HistoryModalContent item={item} onCancel={props.onCancel} />}
-        {!isNil(version) && (
-          <div data-version-stage={version.id} className="contents">
-            <HistoryModalVersion
-              recordId={item.recordId}
-              recordKind={item.recordKind}
-              version={version}
-            />
-          </div>
-        )}
-      </div>
+      <HistoryModalStage
+        item={item}
+        version={version}
+        isSuspended={isRunSelected}
+        onCancel={props.onCancel}
+      />
       {!isNil(blurPreview) && (
         // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
         <img
@@ -128,7 +122,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
         <StatusOverlay
           view={toolRunStatusView(selectedRun)}
           fill
-          className="absolute -inset-px z-10 rounded-[inherit] bg-surface"
+          className="absolute inset-0 z-10 rounded-[inherit] bg-surface"
         />
       )}
       <RunBadge run={run} selectedRun={selectedRun} className="top-3 left-3" />

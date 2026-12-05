@@ -108,6 +108,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
           posterFit="cover"
           videoFit="contain"
           interactive={!isSelecting}
+          isSuspended={!isNil(selectedRun)}
           className="size-full"
         />
       )}

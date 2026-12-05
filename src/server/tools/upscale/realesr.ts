@@ -113,6 +113,7 @@ function createSessionClient(params: SessionClientParams): SessionClient {
       client,
       tool: 'upscale',
       signal: job.signal,
+      onProgress: job.onProgress,
       message: {
         modelPath,
         sourcePath: job.source,

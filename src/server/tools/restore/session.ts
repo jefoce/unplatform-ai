@@ -261,6 +261,7 @@ export function createRestoreImageExecutor(params: RestoreExecutorParams): Resto
           client,
           tool: 'restore',
           signal: job.signal,
+          onProgress: job.onProgress,
           message: {
             tool: 'restore',
             kind: job.kind,

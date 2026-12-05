@@ -10,7 +10,12 @@ import { createFrameStore, type FrameStore, type StoredFrame } from '../video/fr
 import type { RawFramesEncoder } from '../video/raw-frames'
 import { isSceneCut, outputFrameCount, timestepsFor } from './interpolate'
 import type { RifeEngine } from './session'
-import { interpolatePair, type SmoothImage, throwIfAborted } from './smooth-frames'
+import {
+  interpolatePair,
+  type SmoothImage,
+  type SmoothProgress,
+  throwIfAborted,
+} from './smooth-frames'
 
 export interface SmoothRawFramesParams {
   frames: AsyncIterable<Buffer>
@@ -24,11 +29,6 @@ export interface SmoothRawFramesParams {
   spillDir: string
   signal: AbortSignal
   onProgress?: (progress: SmoothProgress) => void
-}
-
-interface SmoothProgress {
-  done: number
-  total: number
 }
 
 interface RgbaImageParams {

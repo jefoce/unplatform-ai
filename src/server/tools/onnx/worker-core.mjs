@@ -67,6 +67,7 @@ function closeChannel() {
  * @property {() => void} clearIdle
  * @property {(key: string) => boolean} hasTensor
  * @property {(key: string, build: () => import('onnxruntime-node').Tensor) => import('onnxruntime-node').Tensor} tensor
+ * @property {(id: number, percent: number) => void} progress
  */
 
 /**
@@ -192,6 +193,9 @@ export function startWorker(params) {
     clearIdle,
     hasTensor: server.hasTensor,
     tensor: server.tensor,
+    progress: (id, percent) => {
+      postMessage({ type: 'progress', id, percent })
+    },
   }
 
   /**

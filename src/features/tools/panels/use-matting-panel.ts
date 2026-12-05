@@ -45,12 +45,6 @@ export function useMattingPanel(params: UseMattingPanelParams) {
 
   const [selectedSource, setSelectedSource] = useState<ToolAvailabilityEntry | null>(firstSource)
   const source = selectedSource ?? firstSource
-  let progressLabel = 'Working…'
-
-  if (!isNil(matting.progress)) {
-    progressLabel = `Working ${String(matting.progress)}%`
-  }
-
   const canRefine = !isVideo && !isNil(matting.versionId)
 
   const gate = useToolRunGate({
@@ -100,7 +94,6 @@ export function useMattingPanel(params: UseMattingPanelParams) {
     isSourcesLoading: isLoading,
     source,
     canRefine,
-    progressLabel,
     onSourceChange: setSelectedSource,
     onRun: gate.handleRun,
     onEdgeChange: handleEdgeChange,

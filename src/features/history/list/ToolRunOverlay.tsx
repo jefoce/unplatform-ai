@@ -28,7 +28,7 @@ export function ToolRunOverlay(props: ToolRunOverlayProps): ReactNode {
     <StatusOverlay
       view={toolRunStatusView(run)}
       fill
-      className="absolute -inset-px z-10 rounded-[inherit] bg-surface"
+      className="absolute inset-0 z-10 rounded-[inherit] bg-surface"
     />
   )
 }

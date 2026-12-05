@@ -20,11 +20,12 @@ interface VideoTileMediaProps {
   isCompleted: boolean
   isMasonry: boolean
   radius: string
+  isSuspended: boolean
 }
 
 /** Video tile media: hover loop or the status overlay. */
 export function VideoTileMedia(props: VideoTileMediaProps) {
-  const { item, isCompleted, isMasonry, radius } = props
+  const { item, isCompleted, isMasonry, radius, isSuspended } = props
   const poster = props.poster === '' ? undefined : props.poster
   const isOffline = useRecordOffline(item.source)
 
@@ -66,6 +67,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
       poster={poster}
       posterFit="cover"
       videoFit="cover"
+      isSuspended={isSuspended}
       className={cn('size-full', radius)}
     />
   )

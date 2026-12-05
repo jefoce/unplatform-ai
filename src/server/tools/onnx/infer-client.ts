@@ -5,6 +5,7 @@ import { isNil, isString } from 'lodash-es'
 import { INFER_DEADLINE_MS, MODEL_POOL_IDLE_MS } from '@/core/constants'
 
 import { type EngineWorker, exitError } from './engine-process'
+import { inferMessage } from './infer-message'
 import {
   EngineReplyError,
   type InferInput,
@@ -27,6 +28,7 @@ interface PendingInfer {
   timer: NodeJS.Timeout
   signal: AbortSignal | undefined
   onAbort: (() => void) | undefined
+  onProgress: ((percent: number) => void) | undefined
 }
 
 interface ClientParams {
@@ -49,11 +51,7 @@ interface SendParams {
   transfer: ArrayBuffer[]
   signal: AbortSignal | undefined
   failAll: (error: Error) => void
-}
-
-interface InferPost {
-  message: Record<string, unknown>
-  transfer: ArrayBuffer[]
+  onProgress?: (percent: number) => void
 }
 
 interface FailAllParams {
@@ -149,6 +147,14 @@ function createMessageHandler(params: HandlerParams): (raw: unknown) => void {
       return
     }
 
+    if (reply.type === 'progress') {
+      if (Number.isFinite(reply.percent)) {
+        pending.onProgress?.(reply.percent as number)
+      }
+
+      return
+    }
+
     state.pending.delete(reply.id)
 
     if (reply.type === 'error') {
@@ -161,45 +167,8 @@ function createMessageHandler(params: HandlerParams): (raw: unknown) => void {
   }
 }
 
-function inferMessage(input: InferInput, modelPath: string): InferPost {
-  const bytes = new Uint8Array(input.data)
-
-  const message: Record<string, unknown> = {
-    modelPath,
-    kind: input.kind,
-    width: input.width,
-    height: input.height,
-    size: input.size,
-    multipleOf: input.multipleOf,
-    resample: input.resample,
-    mean: input.mean,
-    std: input.std,
-    scale: input.scale,
-    timestep: input.timestep,
-    data: bytes.buffer,
-  }
-
-  const transfer: ArrayBuffer[] = [bytes.buffer]
-
-  if (!isNil(input.mask)) {
-    const mask = new Uint8Array(input.mask)
-
-    message.mask = mask.buffer
-    transfer.push(mask.buffer)
-  }
-
-  if (!isNil(input.data2)) {
-    const data2 = new Uint8Array(input.data2)
-
-    message.data2 = data2.buffer
-    transfer.push(data2.buffer)
-  }
-
-  return { message, transfer }
-}
-
 function sendRequest(params: SendParams): Promise<InferReply> {
-  const { state, worker, tool, message, transfer, signal, failAll: fail } = params
+  const { state, worker, tool, message, transfer, signal, failAll: fail, onProgress } = params
   const id = state.nextId
 
   state.nextId += 1
@@ -217,7 +186,14 @@ function sendRequest(params: SendParams): Promise<InferReply> {
 
     timer.unref()
 
-    const entry: PendingInfer = { resolve, reject, timer, signal, onAbort: undefined }
+    const entry: PendingInfer = {
+      resolve,
+      reject,
+      timer,
+      signal,
+      onAbort: undefined,
+      onProgress,
+    }
 
     state.pending.set(id, entry)
 
@@ -316,6 +292,7 @@ export function createInferClient(params: ClientParams): InferClient {
       transfer,
       signal,
       failAll: failAllPending,
+      onProgress: input.onProgress,
     })
   }
 

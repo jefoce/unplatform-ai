@@ -129,17 +129,14 @@ describe('tool panel footer', () => {
     expect(runEntries.size).toBe(0)
   })
 
-  it('shows a ring for real progress and a spinner without one', () => {
+  it('shows no run progress spinner or percent after start', () => {
     showActiveRun(40)
     renderFooter()
 
-    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Upscale 40%')
-
-    cleanup()
-    showActiveRun(null)
-    renderFooter()
-
-    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText(/40%/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Upscale' })).toBeTruthy()
   })
 
   it('keeps Cancel on the left of the primary action', () => {

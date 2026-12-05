@@ -14,7 +14,7 @@ import { copyRunTempFile, runScratchDirPath } from '../../jobs/tool-run-outputs'
 import { FfmpegError } from '../../media/ffmpeg'
 import { loadTool } from '../../repos/tools'
 import { assertVideoToolReady } from '../availability'
-import { failModelMissing, toolRunId } from '../common'
+import { failModelMissing, setProgress, toolRunId } from '../common'
 import { ModelMissingError as MattingModelMissingError } from '../matting/session'
 import { readFreeMemory } from '../onnx/memory-probe'
 import { resolveToolSource } from '../source'
@@ -30,7 +30,7 @@ import {
   type ToolPlan,
   versionLabel,
 } from './pipeline'
-import { readMode, readPlan, requireAbort, setProgress } from './plan'
+import { readMode, readPlan, requireAbort } from './plan'
 import { runRawMattingVideo, runRawUpscaleVideo } from './raw-video'
 
 export interface RunVideoToolParams {

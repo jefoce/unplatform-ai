@@ -17,6 +17,7 @@ interface HistoryModalVersionProps {
   recordId: string
   recordKind: RecordKind
   version: EditVersion
+  isSuspended?: boolean
 }
 
 function versionAspect(version: EditVersion): number {
@@ -31,7 +32,7 @@ function versionAspect(version: EditVersion): number {
  * One edit version on the viewer stage in place of the card cover.
  */
 export function HistoryModalVersion(props: HistoryModalVersionProps) {
-  const { recordId, recordKind, version } = props
+  const { recordId, recordKind, version, isSuspended = false } = props
   const ref = editCoverRef({ recordId, versionId: version.id })
 
   if (recordKind === 'video') {
@@ -48,7 +49,7 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
           posterFit="contain"
           videoFit="contain"
           seekKeys="shiftArrows"
-          autoPlay
+          isSuspended={isSuspended}
           className="size-full"
         />
       </MediaBox>

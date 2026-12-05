@@ -19,10 +19,9 @@ import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { useSelectionItem } from '../selection/use-selection-item'
 import { canOpenItem } from './can-open'
 import { HistoryTileChrome } from './HistoryTileChrome'
-import { ImageTileMedia } from './ImageTileMedia'
+import { HistoryTileMedia } from './HistoryTileMedia'
 import { TILE_RADIUS } from './tile-radius'
 import { useTileActivation } from './use-tile-activation'
-import { VideoTileMedia } from './VideoTileMedia'
 import { rememberTileWidth, storedTileWidth, tileWidthKey, zoomToTileWidth } from './view-store'
 
 type TileVariant = 'grid' | 'masonry'
@@ -224,18 +223,13 @@ export function HistoryTile(props: HistoryTileProps) {
         <SelectionCheckbox id={item.id} label={selectionLabel(item)} isCompact={isCompact} />
       )}
 
-      {isVideo && (
-        <VideoTileMedia
-          item={item}
-          poster={poster}
-          isCompleted={isCompleted}
-          isMasonry={isMasonry}
-          radius={radius}
-        />
-      )}
-      {!isVideo && (
-        <ImageTileMedia item={item} thumbSrc={poster} isCompleted={isCompleted} radius={radius} />
-      )}
+      <HistoryTileMedia
+        item={item}
+        poster={poster}
+        isCompleted={isCompleted}
+        isMasonry={isMasonry}
+        radius={radius}
+      />
 
       <HistoryTileChrome
         item={item}

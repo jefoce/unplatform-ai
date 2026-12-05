@@ -158,6 +158,7 @@ describe('status overlay radius', () => {
         isCompleted={false}
         isMasonry={false}
         radius="rounded-none"
+        isSuspended={false}
       />,
     )
 

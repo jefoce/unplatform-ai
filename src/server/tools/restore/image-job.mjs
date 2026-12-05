@@ -308,11 +308,11 @@ async function generateFace(runInfer, modelPath, crop) {
 }
 
 /**
- * @param {{ image: RgbaImage, runInfer: (message: Record<string, unknown>) => Promise<InferReply>, models: RestoreModels, tunables: RestoreTunables }} params
+ * @param {{ image: RgbaImage, runInfer: (message: Record<string, unknown>) => Promise<InferReply>, models: RestoreModels, tunables: RestoreTunables, onProgress?: (percent: number) => void }} params
  * @returns {Promise<{ image: RgbaImage, faces: unknown[] }>}
  */
 async function restoreFaces(params) {
-  const { image, runInfer, models, tunables } = params
+  const { image, runInfer, models, tunables, onProgress } = params
 
   if (models.faceDetectorPath === undefined || models.faceGeneratorPath === undefined) {
     throw new Error('The faces engine needs a detector and a generator')
@@ -339,12 +339,10 @@ async function restoreFaces(params) {
     erode: tunables.faceErode,
     feather: tunables.faceFeather,
   })
+  const eligible = faces.filter((face) => isLargeEnough(face, tunables.faceMin))
+  let doneFaces = 0
 
-  for (const face of faces) {
-    if (!isLargeEnough(face, tunables.faceMin)) {
-      continue
-    }
-
+  for (const face of eligible) {
     const transform = solveSimilarity({ source: FFHQ_TEMPLATE, target: face.landmarks })
     const crop = warpSimilarity({
       image,
@@ -357,6 +355,9 @@ async function restoreFaces(params) {
     const bounds = faceBounds({ transform, side: tunables.modelSide, image })
 
     pasteFace({ target: output, restored, mask, inverse, bounds })
+
+    doneFaces += 1
+    onProgress?.(Math.round((doneFaces / eligible.length) * 100))
   }
 
   return { image: output, faces }
@@ -407,11 +408,11 @@ function cropPadded(params) {
 }
 
 /**
- * @param {{ image: RgbaImage, runInfer: (message: Record<string, unknown>) => Promise<InferReply>, models: RestoreModels, tunables: RestoreTunables }} params
+ * @param {{ image: RgbaImage, runInfer: (message: Record<string, unknown>) => Promise<InferReply>, models: RestoreModels, tunables: RestoreTunables, onProgress?: (percent: number) => void }} params
  * @returns {Promise<RgbaImage & { epUsed?: string }>}
  */
 async function denoiseImage(params) {
-  const { image, runInfer, models, tunables } = params
+  const { image, runInfer, models, tunables, onProgress } = params
 
   if (models.denoiserPath === undefined) {
     throw new Error('The denoise engine needs an executor')
@@ -425,7 +426,9 @@ async function denoiseImage(params) {
     overlap: tunables.denoiseOverlap,
   })
   const tiles = /** @type {import('../onnx/tiling.mjs').WeightedTile[]} */ ([])
+  const totalTiles = plan.tiles.length
   let epUsed
+  let doneTiles = 0
 
   for (const tile of plan.tiles) {
     const column = plan.columns[tile.column]
@@ -463,6 +466,9 @@ async function denoiseImage(params) {
       weightsX: axisWeights(column, 1),
       weightsY: axisWeights(row, 1),
     })
+
+    doneTiles += 1
+    onProgress?.(Math.round((doneTiles / totalTiles) * 100))
   }
 
   const blended = blendTiles({
@@ -606,17 +612,26 @@ async function colorizeImage(params) {
 }
 
 /**
- * @param {import('../onnx/worker-core.mjs').WorkerCore} _core
+ * @param {import('../onnx/worker-core.mjs').WorkerCore | null} core
  * @param {RestoreImageJob} job
  * @param {(message: any) => Promise<any>} runInfer
  * @returns {Promise<{ result: { type: string, id: number, width: number, height: number, data: ArrayBuffer, mask?: ArrayBuffer, ext?: string, hasAlpha?: boolean, epUsed?: string, isNoFaces?: boolean, isGray?: boolean }, transfer: ArrayBuffer[] }>}
  */
-export async function runRestoreImageJob(_core, job, runInfer) {
+export async function runRestoreImageJob(core, job, runInfer) {
   const image = await decodeRgba(job.sourcePath, job.maxImagePixels, false)
   let restored = image
   let epUsed
   let isNoFaces = false
   let isGray = true
+
+  /**
+   * @param {number} percent
+   */
+  const onProgress = (percent) => {
+    if (core !== null) {
+      core.progress(job.id, percent)
+    }
+  }
 
   if (job.kind === 'faces') {
     const reply = await restoreFaces({
@@ -624,6 +639,7 @@ export async function runRestoreImageJob(_core, job, runInfer) {
       runInfer,
       models: job.models,
       tunables: job.tunables,
+      onProgress,
     })
     restored = reply.image
     isNoFaces = reply.faces.length === 0
@@ -635,6 +651,7 @@ export async function runRestoreImageJob(_core, job, runInfer) {
       runInfer,
       models: job.models,
       tunables: job.tunables,
+      onProgress,
     })
     restored = reply
     epUsed = reply.epUsed
