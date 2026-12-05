@@ -2,15 +2,11 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import {
-  CUSTOM_IMAGE_MAX_WAIT_MS,
-  CUSTOM_VIDEO_MAX_WAIT_MS,
-  FETCH_TIMEOUTS,
-} from '@/core/constants'
+import { FETCH_TIMEOUTS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { type UpaiJob, UpaiJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
+import { toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { TERMINAL_STATUSES } from '@/core/types'
 
 import { protocolError } from '../providers/custom/errors'
@@ -26,14 +22,6 @@ interface PollParams {
   jobId: string
   paths: ToolJobPaths
   signal: AbortSignal
-}
-
-function toolMaxWaitMs(role: ToolRole): number {
-  if (isVideoToolRole(role)) {
-    return CUSTOM_VIDEO_MAX_WAIT_MS
-  }
-
-  return CUSTOM_IMAGE_MAX_WAIT_MS
 }
 
 async function readJob(params: PollParams): Promise<UpaiJob> {

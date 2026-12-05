@@ -1,11 +1,11 @@
 import { isNil } from 'lodash-es'
 import { mutate } from 'swr'
 
-import { CUSTOM_IMAGE_MAX_WAIT_MS, TOOL_RUN_POLL_MS } from '@/core/constants'
+import { TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import type { ToolRole } from '@/core/tools/tool-types'
+import { toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { getEditStack } from '@/lib/api/edits'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { ApiError } from '@/lib/fetcher'
@@ -122,7 +122,7 @@ interface WaitForRunVersionParams {
  */
 export async function waitForRunVersion(params: WaitForRunVersionParams): Promise<string | null> {
   const { record, recordId } = params
-  const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
+  const deadline = Date.now() + toolMaxWaitMs(record.role)
 
   for (;;) {
     await mutate(editStackKey(recordId)).catch((error: unknown) => {

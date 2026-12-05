@@ -1,6 +1,7 @@
 import { isNil, isString } from 'lodash-es'
 import { z } from 'zod'
 
+import { CUSTOM_IMAGE_MAX_WAIT_MS, CUSTOM_VIDEO_MAX_WAIT_MS } from '../constants'
 import type { MediaKind } from '../media/media-types'
 import type { ModelTier } from '../models/model-types'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
@@ -278,6 +279,18 @@ export function videoToolRole(role: ToolRole): ToolRole {
  */
 export function isVideoToolRole(role: ToolRole): boolean {
   return role === 'smooth_motion' || Object.values(VIDEO_ROLE_OF).includes(role)
+}
+
+/**
+ * Longest wait for one tool run of this role.
+ * Video runs get the video bound, every other role the image bound.
+ */
+export function toolMaxWaitMs(role: ToolRole): number {
+  if (isVideoToolRole(role)) {
+    return CUSTOM_VIDEO_MAX_WAIT_MS
+  }
+
+  return CUSTOM_IMAGE_MAX_WAIT_MS
 }
 
 /**

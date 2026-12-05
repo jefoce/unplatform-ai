@@ -6,11 +6,11 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 
 import type { ToolCreateBody } from '@/core/api/tools'
-import { CUSTOM_IMAGE_MAX_WAIT_MS, TOOL_RUN_POLL_MS } from '@/core/constants'
+import { TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
-import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { editStackKey } from '@/lib/api/swr-keys'
@@ -178,8 +178,8 @@ async function finishRun(id: string, record: ToolRecord): Promise<void> {
   syncRunActivity(id)
 }
 
-async function pollRun(id: string): Promise<void> {
-  const deadline = Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS
+async function pollRun(id: string, role: ToolRole): Promise<void> {
+  const deadline = Date.now() + toolMaxWaitMs(role)
 
   for (;;) {
     try {
@@ -251,7 +251,7 @@ export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
     useHistoryVersionStore.getState().openVersion({ recordId: meta.recordId, versionId: record.id })
   }
 
-  void pollRun(record.id)
+  void pollRun(record.id, body.role)
 
   void Promise.all([refreshHistoryFeeds(), refreshImages()])
 
