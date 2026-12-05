@@ -32,6 +32,7 @@ interface ImageRecordOverrides {
   references?: string[]
   inputsSnapshot?: ImageRecord['inputsSnapshot']
   output?: ImageOutput
+  outputs?: ImageOutput[]
   estimatedUsd?: number
   actualUsd?: number | null
   source?: RecordSource
@@ -55,6 +56,10 @@ function estimatedUsdOf(overrides: ImageRecordOverrides): number {
 
 function promptOf(overrides: ImageRecordOverrides): string {
   return overrides.prompt ?? 'a cat'
+}
+
+function outputsOf(overrides: ImageRecordOverrides): ImageOutput[] {
+  return overrides.outputs ?? [overrides.output ?? savedOutput()]
 }
 
 function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
@@ -84,7 +89,7 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
     },
     inputsSnapshot: overrides.inputsSnapshot,
     source: overrides.source,
-    outputs: [overrides.output ?? savedOutput()],
+    outputs: outputsOf(overrides),
     seedUsed: null,
     cost: {
       currency: 'USD',
@@ -97,8 +102,12 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
   }
 }
 
+export function imageItemsFor(overrides: ImageRecordOverrides = {}): ImageGridItem[] {
+  return imageItems(imageRecord(overrides))
+}
+
 export function imageItem(overrides: ImageRecordOverrides = {}): ImageGridItem {
-  return imageItems(imageRecord(overrides))[0] as ImageGridItem
+  return imageItemsFor(overrides)[0] as ImageGridItem
 }
 
 export function referenceSnapshot(name = 'cat.png'): NonNullable<ImageRecord['inputsSnapshot']> {

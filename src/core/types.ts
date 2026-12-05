@@ -30,16 +30,22 @@ export const AUDIO_FILTERS = ['any', 'on', 'off'] as const
 
 export type AudioFilter = (typeof AUDIO_FILTERS)[number]
 
+export const ORIGIN_FILTERS = ['all', 'tools'] as const
+
+export type OriginFilter = (typeof ORIGIN_FILTERS)[number]
+
 export interface HistoryFilters {
   q?: string
   model?: string
   favorite?: boolean
+  edited?: boolean
   status?: StatusFilter
   tab?: GeneratorTab | 'all'
   mode?: HistoryMode
   resolution?: ResolutionFilter
   aspect?: AspectFilter
   audio?: AudioFilter
+  origin?: OriginFilter
 }
 
 export const ACCOUNT_SOURCES = ['management', 'key', 'mock', 'none'] as const
@@ -59,11 +65,14 @@ export interface CreditsInfo {
   error?: string
 }
 
-/** OS dialog support for the current server. */
+/**
+ * OS dialog support for the current server.
+ */
 export interface SystemCapabilities {
   chooseFiles: boolean
   chooseFolder: boolean
   platform: string
+  mockTools: boolean
 }
 
 export const SECRET_SOURCES = ['env', 'keychain', 'file'] as const

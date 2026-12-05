@@ -2,20 +2,26 @@
 
 @theme {
   --color-page: #0f1113; /* app background */
-  --color-page-2: #131517; /* page-primary: left panel */
-  --color-surface: #1c1e20; /* surface-primary: form surfaces */
+  --color-page-2: #141719; /* page-primary: left panel */
+  --color-surface: #1b1e21; /* surface-primary: form surfaces */
   --color-surface-2: #23262a; /* secondary surface */
   --color-subtle: #23262a; /* legacy secondary surface alias */
-  --color-line: #d9d9d90a; /* separator-card */
+  --color-line: #ffffff0d; /* separator-card */
   --color-line-strong: #ffffff1a; /* panel outlines */
-  --color-divider: #ffffff14; /* dashed borders */
+  --color-divider: #ffffff14; /* legacy divider lines */
   --color-hover: #ffffff0d; /* overlay hover */
+  --color-hover-strong: #ffffff1a; /* active chrome fill */
   --color-overlay: #ffffff0d; /* generic overlay */
+  --color-track: #ffffff3d; /* media slider track behind the played portion */
+  --color-model-badge: #ffffff0d; /* capability badge fill, above any row state */
   --color-fg: #ffffff;
-  --color-fg-2: #898a8b; /* font-secondary */
-  --color-fg-3: #626262; /* tertiary/inactive */
+  --color-fg-2: #e4e6e9; /* font-secondary, at least 4.5:1 on Full glass over white */
+  --color-fg-3: #d6d9dd; /* tertiary/inactive, at least 4.5:1 on Full glass over white */
   --color-accent: #a8ff3e; /* brand */
   --color-accent-hi: #c6ff7a; /* generate button radial highlight */
+  --accent-ring-stops:
+    var(--color-accent) 0deg, var(--color-accent-hi) 120deg, #f9f8fa 170deg,
+    var(--color-accent-hi) 220deg, var(--color-accent) 360deg;
   --color-on-accent: #0b1205;
   --color-danger: #e72930; /* error */
   --color-warn: #f87171; /* soft warning red */
@@ -26,21 +32,48 @@
   --color-toolbar-mid: #ffffff0f;
   --color-toolbar-end: #ffffff05;
   --color-info: #5cc8ff; /* cool cyan: downscaled references */
+  --color-magic-hi: #f9f8fa; /* magic wand gradient highlight */
+  --color-magic-low: #5cffb0; /* magic wand gradient mint */
   --color-teal: #2dd4bf; /* stage gradient accent */
   --color-violet: #8b5cf6; /* stage gradient purple */
   --color-indigo: #6366f1; /* stage gradient deep blue */
   --color-disabled: #737475;
   --color-disabled-surface: #292b2c;
-  --color-glass: #23262abf;
+  --color-accent-disabled: #41572e; /* accent darkened and desaturated, 42% of its lightness */
+  --color-accent-disabled-fg: #a6b09c; /* 3.3:1 on the fill, a dark token stays below 3:1 */
+  --color-glass: #23262acc; /* Full tint, 80% plus blur */
+  --color-glass-light: #23262ae0; /* Light tint, 88%, no blur */
+  --color-glass-menu: #23262ae6; /* menus, one step above the surface */
+  --color-toast: #23262af2; /* toast surface, readable over any content */
   --color-solid-overlay: #23262a; /* opaque control on Linux */
   --color-solid-pill: #131517; /* opaque pill on Linux */
   --color-backdrop: #00000080; /* modal scrim and drop shadow */
+  --color-scrim: #000000cc; /* media detail backdrop */
+  --color-stage: #000000; /* opaque media stage */
+  --color-vignette: #0000008c; /* tile hover vignette edge */
+  --color-vignette-soft: #0000002e;
+  --color-vignette-mid: #0000006b;
+  --status-active: var(--color-accent);
+  --status-waiting: var(--color-fg-2);
+  --status-failed: var(--color-danger);
   --shadow-toolbar: 0 2px 2px 0 #0000001f, inset 0 2px 3px 0 #ffffff0d;
-  --shadow-selection: 0 18px 45px -15px #000c;
-  --radius-panel: 1.25rem;
-  --radius-card: 1rem;
+  --shadow-selection: 0 32px 90px -24px #00000059;
+  --shadow-panel: 0 40px 110px -32px #0000004d;
+  --shadow-prompt: 0 32px 24px rgb(0 0 0 / 0.15);
+  --shadow-float: 0 44px 120px -32px #0000004d;
+  --shadow-menu: 0 0 0 1px var(--color-line-strong), 0 44px 120px -32px #0000004d;
+  --shadow-tooltip: 0 16px 44px -18px #0000004d;
+  --shadow-drag: 0 16px 40px -12px #00000080;
+  --shadow-tile: 0 4px 14px -4px #0000004d;
+  --shadow-pill: inset 0 1px 0 0 #ffffff29, inset 0 0 0 1px #ffffff0f;
+  --radius-panel: 1.5rem;
+  --radius-card: 1.125rem;
   --radius-chip: 0.5rem;
-  --radius-control: 0.625rem;
+  --radius-control: 0.75rem;
+  --radius-popover: 0.875rem;
+  --control-sm: 28px;
+  --control-md: 36px;
+  --control-lg: 44px;
   --text-3xs: 0.5rem;
   --text-3xs--line-height: 0.78125rem;
   --text-xxs: 0.625rem;
@@ -51,17 +84,244 @@
   --text-sm--line-height: 1.25rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-grotesk: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --workspace-air:
+    radial-gradient(120% 80% at 50% -10%, #ffffff08 0%, #ffffff00 55%),
+    radial-gradient(80% 60% at 100% 110%, #ffffff06 0%, transparent 60%);
 }
 
 @theme {
-  --color-glass-island: #131517c7;
   --blur-island: 20px;
+  --glass-blur: 0px;
+  --glass-tint: var(--color-glass);
+  --glass-rim: inset 0 0 0 1px var(--color-line-strong);
+  --glass-filter: none;
+  --glass-filter-full: blur(var(--glass-blur));
+  --glass-control-tint: var(--color-hover);
+  --glass-control-rim: inset 0 0 0 1px var(--color-line-strong);
+  --glass-sheen: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 38%, #ffffff00 60%);
+  --glass-edge: inset 0 1px 0 0 #ffffff1f, inset 0 -1px 0 0 #00000033;
+  --glass-control-edge: inset 0 1px 0 0 #ffffff1f;
+  --generate-sheen: linear-gradient(180deg, #ffffff40 0%, #ffffff14 45%, #ffffff00 70%);
+  --generate-glow: 0 8px 24px -10px rgb(168 255 62 / 0.45);
+  --accent-glow-strength: 1;
+  --shadow-empty-icon:
+    0 128.852px 36.007px #00000000, 0 82.429px 33.031px #00000003, 0 46.422px 27.972px #0000000d,
+    0 20.533px 20.533px #00000017, 0 5.059px 11.308px #0000001a, inset 0 -0.298px 5.356px #ffffff59;
+}
+
+:root[data-glass='full'] {
+  --glass-blur: var(--blur-island);
+  --glass-filter: var(--glass-filter-full);
+}
+
+:root[data-glass='light'] {
+  --glass-tint: var(--color-glass-light);
+  --color-glass-menu: #23262ae6;
+  --glass-sheen: linear-gradient(180deg, #ffffff08 0%, #ffffff03 38%, #ffffff00 60%);
+}
+
+:root[data-glass='off'] {
+  --glass-tint: var(--color-solid-overlay);
+  --color-glass-menu: #23262a;
+  --glass-rim: 0 0 #0000;
+  --glass-control-tint: var(--color-surface-2);
+  --glass-control-rim: inset 0 0 0 1px var(--color-line);
+  --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
+  --glass-control-edge: 0 0 #0000;
+  --generate-sheen: none;
+  --generate-glow: 0 0 #0000;
+  --accent-glow-strength: 0;
+  --workspace-air: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --color-glass-island: #131517;
     --blur-island: 0px;
+    --glass-tint: var(--color-solid-overlay);
+    --color-glass-menu: #23262a;
+    --glass-rim: 0 0 #0000;
+    --glass-filter-full: none;
+    --glass-control-tint: var(--color-surface-2);
+    --workspace-air: none;
+  }
+}
+
+@custom-variant windows (&:where([data-os='windows'] *));
+
+/* Full refracts the marked Windows surfaces through the inline displacement filter. */
+:root[data-glass='full'] [data-glass-refract] {
+  @variant windows {
+    --glass-filter: blur(var(--glass-blur)) url(#glass-refraction);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-glass='full'] [data-glass-refract] {
+    --glass-filter: none;
+  }
+}
+
+/* Full adds blur, Light keeps tint and rim, Off uses a solid fill. */
+@utility glass {
+  --tw-inset-shadow: var(--glass-rim);
+  background-color: var(--glass-tint);
+  background-image: var(--glass-sheen);
+  box-shadow:
+    var(--glass-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+/* Menu tier: one step darker than the glass panel, so floating menus read under it. */
+@utility glass-menu {
+  --glass-tint: var(--color-glass-menu);
+}
+
+/* Control tier: tint and rim over the surface, never a backdrop filter. */
+@utility glass-control {
+  --tw-inset-shadow: var(--glass-control-rim);
+  background-color: var(--glass-control-tint);
+  background-image: var(--glass-sheen);
+  box-shadow:
+    var(--glass-control-edge), var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow, 0 0 #0000);
+}
+
+/* Inner corners: parent radius minus the parent inset, clamped to the control radius unless overridden. */
+@utility concentric {
+  border-radius: max(
+    var(--concentric-min, var(--radius-control)),
+    calc(var(--r-outer) - var(--inset))
+  );
+}
+
+/* One fill and one rim for the generate silhouette, the same in every state. */
+@utility liquid-fill {
+  fill: url(#liquid-fill-gradient);
+}
+
+@utility liquid-rim {
+  stroke: var(--liquid-rim, var(--color-line-strong));
+}
+
+/* Bottom-right bloom: the MASK tile sweeps from the button corner up and left into the field glass. */
+@utility liquid-blend {
+  background: conic-gradient(
+    from var(--ring-angle),
+    transparent 200deg,
+    var(--liquid-tone, var(--color-fg-3)) 250deg,
+    transparent 300deg
+  );
+  -webkit-mask-image: radial-gradient(
+    120% 120% at 100% 100%,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0 / 0.55) 26%,
+    transparent 68%
+  );
+  mask-image: radial-gradient(
+    120% 120% at 100% 100%,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0 / 0.55) 26%,
+    transparent 68%
+  );
+  opacity: 0.6;
+  transition: opacity 180ms ease;
+  filter: blur(6px);
+}
+
+/* The bloom borrows the button sheen: brighter on hover and on press. */
+[data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:hover)
+  [data-liquid-blend] {
+  opacity: 0.85;
+}
+
+[data-landmark='prompt-bar-body']:has([data-landmark='generate-action'] button:active)
+  [data-liquid-blend] {
+  opacity: 1;
+}
+
+/* Accent action surface: conic ring and soft glow, both turning with the angle. */
+@property --ring-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@utility accent-surface {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-accent);
+  background-image: var(--generate-sheen);
+  box-shadow:
+    inset 0 1px 0 0 #ffffff66,
+    inset 0 -1px 0 0 #00000026,
+    inset 0 0 0 1px #ffffff26,
+    var(--generate-glow);
+  --ring-angle: 0deg;
+  --accent-ring: conic-gradient(from var(--ring-angle), var(--accent-ring-stops));
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--accent-ring);
+    filter: blur(10px);
+    opacity: calc(0.12 * var(--accent-glow-strength));
+    transition: opacity 200ms ease;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    padding: 1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--accent-ring);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    opacity: 0.3;
+    transition: opacity 200ms ease;
+  }
+
+  &:hover {
+    background-color: color-mix(in oklab, var(--color-accent) 94%, white);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 0.7;
+  }
+
+  &:hover::before,
+  &:focus-visible::before {
+    opacity: calc(0.3 * var(--accent-glow-strength));
+  }
+
+  &:disabled {
+    background-image: none;
+    box-shadow:
+      inset 0 1px 0 0 #ffffff66,
+      inset 0 -1px 0 0 #00000026,
+      inset 0 0 0 1px #ffffff26;
+  }
+
+  &:disabled::before,
+  &:disabled::after {
+    opacity: 0;
   }
 }
 
@@ -74,7 +334,22 @@
 
 /* WebKitGTK renders backdrop-filter wrong or not at all. Solid surfaces instead. */
 :root[data-os='linux'] {
-  --color-glass: #23262a;
+  /* Panel, popover and icon tile use three consecutive 0.6.0 scale steps. */
+  --color-glass: #141719;
+  --color-glass-menu: #1b1e21;
+  --color-solid-overlay: #141719;
+  --color-solid-pill: #141719;
+  --glass-tint: var(--color-solid-overlay);
+  --glass-filter: none;
+  /* A control is one step below surface-2, so a chip on it keeps the macOS gap. */
+  --glass-control-tint: var(--color-surface);
+  --glass-sheen: none;
+  --glass-edge: 0 0 #0000;
+  --glass-control-edge: 0 0 #0000;
+  --generate-sheen: none;
+  --generate-glow: 0 0 #0000;
+  --accent-glow-strength: 0;
+  --workspace-air: none;
 }
 
 :root[data-os='linux'] [class*='backdrop-blur'] {
@@ -113,6 +388,20 @@ body {
   outline: none;
 }
 
+/* Fixed air under the workspace, above the body fill and below every child. */
+[data-landmark='studio-main'] {
+  isolation: isolate;
+}
+
+[data-landmark='studio-main']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--workspace-air);
+}
+
 body {
   font-family: var(--font-sans);
   font-size: 1rem;
@@ -120,31 +409,8 @@ body {
   font-weight: 400;
 }
 
-@utility glow {
-  background: radial-gradient(120% 70% at 50% -10%, var(--glow) 0%, transparent 60%);
-}
-@utility glow-accent {
-  --glow: rgb(168 255 62 / 0.22);
-  animation: glow-breathe 3.2s ease-in-out infinite;
-}
-@utility glow-gray {
-  --glow: rgb(255 255 255 / 0.07);
-  animation: glow-breathe 4.8s ease-in-out infinite;
-}
-@utility glow-red {
-  --glow: rgb(255 90 95 / 0.16);
-}
-@keyframes glow-breathe {
-  0%,
-  100% {
-    opacity: 0.65;
-    transform: translateY(-4%) scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(0) scale(1.06);
-  }
-}
+/* status:start */
+
 @utility grace-fade {
   animation: grace-fade 10s linear forwards;
 }
@@ -163,3 +429,168 @@ body {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* Pending card effect: centered glow and soft conic rings in the status tone. */
+@utility pending-effect {
+  position: absolute;
+  inset: 0;
+  contain: layout paint;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@utility pending-tone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+
+@utility pending-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@utility pending-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+@utility pending-halo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0.35;
+}
+
+.pending-tone[data-tone='accent'] .pending-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--status-active) 32%, transparent) 0%,
+    transparent 60%
+  );
+}
+
+.pending-tone[data-tone='gray'] .pending-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--status-waiting) 18%, transparent) 0%,
+    transparent 60%
+  );
+}
+
+.pending-tone[data-tone='red'] .pending-glow {
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--status-failed) 22%, transparent) 0%,
+    transparent 60%
+  );
+  animation: none;
+}
+
+.pending-tone[data-tone='accent'] :is(.pending-ring, .pending-halo) {
+  background: conic-gradient(from 0deg, var(--accent-ring-stops));
+}
+
+.pending-tone[data-tone='gray'] :is(.pending-ring, .pending-halo) {
+  background: conic-gradient(from 0deg, var(--status-waiting), #f9f8fa, var(--status-waiting));
+}
+
+.pending-tone[data-tone='gray'] .pending-ring {
+  opacity: 0.5;
+}
+
+/* Soft band mask. The mask is static and only the layer rotates. */
+.pending-ring {
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 7px),
+    #0006 calc(60% - 4.5px),
+    #000c calc(60% - 2.5px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    #000c calc(60% + 2.5px),
+    #0006 calc(60% + 4.5px),
+    transparent calc(60% + 7px)
+  );
+  mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 7px),
+    #0006 calc(60% - 4.5px),
+    #000c calc(60% - 2.5px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    #000c calc(60% + 2.5px),
+    #0006 calc(60% + 4.5px),
+    transparent calc(60% + 7px)
+  );
+}
+
+/* Wider, fainter copy of the soft band. */
+.pending-halo {
+  -webkit-mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 14px),
+    #0006 calc(60% - 9px),
+    #000c calc(60% - 5px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    #000c calc(60% + 5px),
+    #0006 calc(60% + 9px),
+    transparent calc(60% + 14px)
+  );
+  mask-image: radial-gradient(
+    circle closest-side at center,
+    transparent calc(60% - 14px),
+    #0006 calc(60% - 9px),
+    #000c calc(60% - 5px),
+    #000 calc(60% - 0.75px),
+    #000 calc(60% + 0.75px),
+    #000c calc(60% + 5px),
+    #0006 calc(60% + 9px),
+    transparent calc(60% + 14px)
+  );
+}
+
+@keyframes pending-breathe {
+  from {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 0.6;
+  }
+}
+
+@keyframes pending-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-glass='off'] :is(.pending-ring, .pending-halo) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pending-tone[data-tone='accent'] .pending-glow {
+    animation: pending-breathe 2.4s ease-in-out infinite alternate;
+  }
+  .pending-tone[data-tone='gray'] .pending-glow {
+    animation: pending-breathe 3.6s ease-in-out infinite alternate;
+  }
+  .pending-tone[data-tone='accent'] :is(.pending-ring, .pending-halo) {
+    animation: pending-ring-spin 6s linear infinite;
+  }
+  .pending-tone[data-tone='gray'] :is(.pending-ring, .pending-halo) {
+    animation: pending-ring-spin 10s linear infinite;
+  }
+}
+
+/* status:end */

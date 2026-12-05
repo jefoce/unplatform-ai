@@ -6,12 +6,19 @@ import {
   HISTORY_MAX_PAGE_SIZE,
   HISTORY_PAGE_SIZE,
   IMAGE_REFERENCE_MAX,
+  MASK_LIMIT,
+  MAX_PROVIDER_B64_CHARS,
 } from '../constants'
 import {
   type ImageGenerationInput,
   ImageInputSchema,
   type ImageRecord,
 } from '../schemas/image-record'
+
+export const MaskPngDataUrlSchema = z
+  .string()
+  .startsWith('data:image/png;base64,')
+  .max(MAX_PROVIDER_B64_CHARS)
 
 export const ImageListQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
@@ -54,18 +61,35 @@ export type ImageBatchBody = z.infer<typeof ImageBatchSchema>
 export const ImageSubmitSchema = ImageInputSchema.extend({
   prompt: z.string(),
   references: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX),
+  maskPrimaryImageId: z.uuid().nullable().optional(),
+  maskRefIds: z.array(z.uuid()).max(IMAGE_REFERENCE_MAX).optional(),
+  masks: z.array(MaskPngDataUrlSchema).max(MASK_LIMIT).optional(),
 }).strict()
 
 export type ImageSubmitBody = z.infer<typeof ImageSubmitSchema>
 
-export const ImageEstimateSchema = ImageSubmitSchema.omit({ prompt: true, seed: true })
+export const ImageEstimateSchema = ImageSubmitSchema.omit({
+  prompt: true,
+  seed: true,
+  complexity: true,
+  maskPrimaryImageId: true,
+  maskRefIds: true,
+  masks: true,
+  maskMode: true,
+  maskSourceRecordId: true,
+})
   .extend({ promptChars: z.number().int().min(0) })
   // The estimate stays tolerant: only the submit boundary rejects extra fields.
   .strip()
 
 export type ImageEstimateBody = z.infer<typeof ImageEstimateSchema>
 
-/** Estimate request body: every billed input field, the prompt as a length. */
+/**
+ * Estimate request body: every billed input field, the prompt as a length.
+ */
 export function imageEstimateBody(input: ImageGenerationInput): ImageEstimateBody {
-  return { ...omit(input, ['prompt', 'seed']), promptChars: input.prompt.length }
+  return {
+    ...omit(input, ['prompt', 'seed', 'complexity', 'maskPrimaryImageId', 'maskRefIds', 'masks']),
+    promptChars: input.prompt.length,
+  }
 }

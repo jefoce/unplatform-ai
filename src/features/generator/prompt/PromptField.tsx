@@ -29,7 +29,9 @@ import { PromptEditorBridge } from './PromptEditorBridge'
 import { PromptMentionsProvider } from './PromptMentionsProvider'
 import { PromptWarnings } from './PromptWarnings'
 
-const PLACEHOLDER = 'Describe the video. Refer to inputs as Image 1, Video 1, or Audio 1'
+export const VIDEO_PROMPT_PLACEHOLDER = 'Describe your video. Mention Image 1, Video 1 or Audio 1'
+
+export const IMAGE_PROMPT_PLACEHOLDER = 'Describe your image. Mention Image 1, Video 1 or Audio 1'
 
 const DEFAULT_EDITOR_CLASS =
   'block min-h-33 w-full p-3 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none'
@@ -97,7 +99,7 @@ export function PromptField(props: PromptFieldProps) {
     value: prompt,
     onChange,
     warnings = [],
-    placeholder = PLACEHOLDER,
+    placeholder = VIDEO_PROMPT_PLACEHOLDER,
     isInline = false,
     isReferences = true,
     mentions = null,
@@ -124,7 +126,7 @@ export function PromptField(props: PromptFieldProps) {
   const editor = (
     <PromptMentionsProvider mentions={mentions}>
       <LexicalExtensionComposer key={editorKey} extension={EDITOR_EXTENSION} contentEditable={null}>
-        <div className="relative" data-prompt-editor>
+        <div className="relative" data-prompt-editor data-landmark="prompt-editor">
           <PlainTextPlugin
             contentEditable={<ContentEditable aria-label="Prompt" className={contentClass} />}
             placeholder={<p className={placeholderClass}>{placeholder}</p>}
@@ -160,14 +162,14 @@ export function PromptField(props: PromptFieldProps) {
   }
 
   return (
-    <div className="mt-4 min-h-40 rounded-xl border border-line bg-surface">
+    <div data-prompt-card className="mt-4 min-h-40 concentric glass-control">
       <div className="max-h-50 overflow-y-auto">
         <div className="px-3 pt-3 text-sm/5 font-medium text-fg-2">Prompt</div>
         {editor}
       </div>
       <div
         data-prompt-footer
-        className="flex items-center gap-1 rounded-b-xl bg-surface px-3 pt-2 pb-3"
+        className="flex items-center gap-1 rounded-b-[inherit] px-3 pt-2 pb-3"
       >
         <AudioChip />
         <SeedChip />

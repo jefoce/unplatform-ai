@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  areaPosition,
+  areaPromptLine,
+  type AreaPromptLineParams,
+  buildMaskPrompt,
+  type MaskPromptArea,
+  type MaskPromptParams,
+  type MaskPromptRef,
+} from '@/core/mask/prompt'
+
+const area: MaskPromptArea = {
+  number: 1,
+  rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
+  refId: 'ref-1',
+}
+
+const refs: MaskPromptRef[] = [{ id: 'ref-1', label: 'Image 2', versionId: null }]
+
+const GUIDE_HEADER =
+  'Image 1 is the photo to edit. Image 2 marks the numbered areas. Keep everything outside the areas unchanged.'
+
+const UNION_HEADER = 'Image 1 is the photo to edit. Keep everything outside the areas unchanged.'
+const FOOTER = 'Do not draw the outlines or numbers.'
+
+function lineParams(overrides: Partial<AreaPromptLineParams> = {}): AreaPromptLineParams {
+  return {
+    area,
+    transport: 'guide',
+    refs,
+    labelTemplate: 'image {n}',
+    ...overrides,
+  }
+}
+
+function promptParams(overrides: Partial<MaskPromptParams> = {}): MaskPromptParams {
+  return {
+    transport: 'guide',
+    areas: [area],
+    refs,
+    labelTemplate: 'image {n}',
+    userText: '',
+    ...overrides,
+  }
+}
+
+describe('areaPromptLine', () => {
+  it('writes the guide line with position and percent ranges', () => {
+    expect(areaPromptLine(lineParams())).toBe(
+      'Area 1 (upper left, x 10–30%, y 10–30%): blend in image 3 naturally, match light and perspective.',
+    )
+  })
+
+  it('drops the area prefix for native-areas', () => {
+    expect(areaPromptLine(lineParams({ transport: 'native-areas' }))).toBe(
+      'blend in the reference naturally, match light and perspective',
+    )
+  })
+
+  it('asks for a description when the area has no ref', () => {
+    expect(areaPromptLine(lineParams({ refs: [] }))).toBe(
+      'Area 1 (upper left, x 10–30%, y 10–30%): <describe the change>',
+    )
+
+    expect(areaPromptLine(lineParams({ transport: 'native-areas', refs: [] }))).toBe(
+      '<describe the change>',
+    )
+  })
+
+  it('renders the label through the model template', () => {
+    expect(areaPromptLine(lineParams({ labelTemplate: '<{kind}_{n}>' }))).toContain(
+      'blend in <image_3> naturally',
+    )
+
+    const capitalized = areaPromptLine(lineParams({ labelTemplate: '{Kind} #{i}' }))
+
+    expect(capitalized).toContain('blend in Image #2 naturally')
+  })
+})
+
+describe('areaPosition', () => {
+  it('reads thirds from the bounding-box center', () => {
+    expect(areaPosition({ x: 0.05, y: 0.05, w: 0.1, h: 0.1 })).toBe('upper left')
+    expect(areaPosition({ x: 0.45, y: 0.45, w: 0.1, h: 0.1 })).toBe('center')
+    expect(areaPosition({ x: 0.85, y: 0.85, w: 0.1, h: 0.1 })).toBe('lower right')
+    expect(areaPosition({ x: 0.45, y: 0.05, w: 0.1, h: 0.1 })).toBe('upper')
+  })
+
+  it('keeps the thirds boundary in the center band', () => {
+    expect(areaPosition({ x: 1 / 3, y: 1 / 3, w: 0, h: 0 })).toBe('center')
+    expect(areaPosition({ x: 0.3, y: 0.3, w: 0, h: 0 })).toBe('upper left')
+  })
+})
+
+describe('buildMaskPrompt', () => {
+  it('builds the guide prompt exactly', () => {
+    expect(buildMaskPrompt(promptParams()).prompt).toBe(
+      [
+        GUIDE_HEADER,
+        'Area 1 (upper left, x 10–30%, y 10–30%): blend in image 3 naturally, match light and perspective.',
+        FOOTER,
+      ].join('\n'),
+    )
+  })
+
+  it('drops the guide sentence for native-union and starts refs at image 2', () => {
+    expect(buildMaskPrompt(promptParams({ transport: 'native-union' })).prompt).toBe(
+      [
+        UNION_HEADER,
+        'Area 1 (upper left, x 10–30%, y 10–30%): blend in image 2 naturally, match light and perspective.',
+        FOOTER,
+      ].join('\n'),
+    )
+  })
+
+  it('returns only the per-area lines for native-areas', () => {
+    const result = buildMaskPrompt(promptParams({ transport: 'native-areas' }))
+
+    expect(result.prompt).toBe('blend in the reference naturally, match light and perspective')
+
+    expect(result.areaLines).toEqual([
+      'blend in the reference naturally, match light and perspective',
+    ])
+  })
+
+  it('keeps the user text as the native-areas prompt', () => {
+    const result = buildMaskPrompt(
+      promptParams({ transport: 'native-areas', userText: 'Make it warmer.' }),
+    )
+
+    expect(result.prompt).toBe('Make it warmer.')
+  })
+
+  it('rewrites only the area lines', () => {
+    const userText = [
+      'Make it warmer.',
+      '',
+      'Area 9 (center, x 0–10%, y 0–10%): old line',
+      FOOTER,
+    ].join('\n')
+
+    expect(buildMaskPrompt(promptParams({ userText })).prompt).toBe(
+      [
+        GUIDE_HEADER,
+        'Area 1 (upper left, x 10–30%, y 10–30%): blend in image 3 naturally, match light and perspective.',
+        'Make it warmer.',
+        FOOTER,
+      ].join('\n'),
+    )
+  })
+
+  it('rounds ranges to whole percents', () => {
+    const rounded = buildMaskPrompt(
+      promptParams({ areas: [{ ...area, rect: { x: 0.125, y: 0.124, w: 0.211, h: 0.2 } }] }),
+    )
+
+    expect(rounded.prompt).toContain('x 13–34%, y 12–32%')
+  })
+})

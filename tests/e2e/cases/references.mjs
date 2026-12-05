@@ -12,7 +12,8 @@ import {
   tileClick,
   waitPicker,
 } from '../lib/dom.mjs'
-import { seedVideo } from '../lib/server.mjs'
+import { connectFolder, seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const PNG_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
@@ -188,7 +189,7 @@ async function imagePickerPreviewCase(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await seedScrollUploads(server)
   await openImagePicker(driver)
@@ -207,7 +208,7 @@ async function videoPickerPreviewCase(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await driver.clickText('References')
   await driver.waitFor(
@@ -241,9 +242,9 @@ async function referencesRouting(context) {
 
   await openApp(context)
   await resetLocal(driver, [
-    'unplatform-ai:image-draft',
-    'unplatform-ai:draft',
-    'unplatform-ai:image-view',
+    STORAGE_KEYS.imageDraft,
+    STORAGE_KEYS.videoDraft,
+    STORAGE_KEYS.imageView,
   ])
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
@@ -289,11 +290,13 @@ async function referencesRouting(context) {
   )
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the image viewer')
   await driver.waitFor(
-    `window.__e2e.all('[data-slot="toolbar"] button').length === 1`,
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
     10_000,
     'the viewer reference button',
   )
-  await driver.evaluate(`document.querySelector('[data-slot="toolbar"] button').click()`)
+  await driver.evaluate(
+    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference').click()`,
+  )
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer to close')
   await waitImageRefs(driver, 2)
 
@@ -315,13 +318,11 @@ async function referencesRouting(context) {
   await setView(driver, 'Grid')
   await tileClick(driver, 'Open video details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the video viewer')
-  const label = await driver.evaluate(
-    `document.querySelector('[data-slot="toolbar"] button')?.innerText.trim() ?? ''`,
+  await driver.waitFor(
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
+    10_000,
+    'the video viewer reference button',
   )
-
-  if (label !== 'Reference') {
-    throw new Error(`Video reference viewer shows ${label}`)
-  }
 
   await driver.clickLabel('Close')
 }
@@ -331,7 +332,7 @@ async function videoPasteAndGenerationPicker(context) {
 
   await fixture('savedVideo')
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await driver.clickText('References')
   await driver.waitFor(
@@ -373,7 +374,7 @@ async function videoCardAndViewerReference(context) {
   const viewer = await viewerVideo
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -382,12 +383,43 @@ async function videoCardAndViewerReference(context) {
     'the card video tile',
   )
 
-  await driver.mouseClick(`#history-item-${cardVideo.id} [aria-label="More actions"]`)
-  await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.includes('Add video as reference'))`,
-    10_000,
-    'the video reference menu item',
+  const tileSelector = `#history-item-${cardVideo.id}`
+
+  await driver.evaluate(
+    `document.querySelector(${JSON.stringify(tileSelector)})?.scrollIntoView({ block: 'center' })`,
   )
+  await driver.waitFor(
+    `(() => {
+      const node = document.querySelector(${JSON.stringify(tileSelector)})
+      if (node === null) return false
+      const rect = node.getBoundingClientRect()
+      return rect.width > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight
+    })()`,
+    10_000,
+    'the card video tile in view',
+  )
+
+  await driver.mouseClick(`${tileSelector} [aria-label="More actions"]`)
+
+  try {
+    await driver.waitFor(
+      `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.includes('Add video as reference'))`,
+      10_000,
+      'the video reference menu item',
+    )
+  } catch (error) {
+    const dump = await driver.evaluate(`(() => {
+      return {
+        menus: window.__e2e.all('[role="menu"]').length,
+        items: window.__e2e.all('[role="menuitem"]').map((node) => node.innerText.trim()),
+        tile: window.__e2e.exists(${JSON.stringify(tileSelector)}),
+      }
+    })()`)
+
+    throw new Error(`The video reference menu item is missing: ${JSON.stringify(dump)}`, {
+      cause: error,
+    })
+  }
   await driver.clickText('Add video as reference')
   await waitVideoRefs(driver, 1)
 
@@ -396,11 +428,13 @@ async function videoCardAndViewerReference(context) {
   )
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the video viewer')
   await driver.waitFor(
-    `window.__e2e.exists('[data-slot="toolbar"] button')`,
+    `window.__e2e.all('[data-slot="toolbar"] button').filter((node) => node.innerText.trim() === 'Reference').length === 1`,
     10_000,
     'the viewer reference button',
   )
-  await driver.evaluate(`document.querySelector('[data-slot="toolbar"] button').click()`)
+  await driver.evaluate(
+    `window.__e2e.all('[data-slot="toolbar"] button').find((node) => node.innerText.trim() === 'Reference').click()`,
+  )
   await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer to close')
   await waitVideoRefs(driver, 2)
 }
@@ -613,7 +647,7 @@ async function crossKindDragCase(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await selectVideoPreset(driver, 'Seedance 2.5')
   await driver.clickText('References')
@@ -721,7 +755,7 @@ async function audioDragSingleCase(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await selectVideoPreset(driver, 'Seedance 2.5')
   await driver.clickText('References')
@@ -836,16 +870,13 @@ async function linkFolderFileCase(context) {
   await fs.mkdir(folderDir, { recursive: true })
   await fs.copyFile(new URL('../../fixtures/media/sample.png', import.meta.url), file)
 
-  const folder = await server.api('/api/folders', {
-    method: 'POST',
-    body: JSON.stringify({ path: folderDir }),
-  })
+  const folder = await connectFolder(server, folderDir)
 
   await fs.writeFile(chooseFile, `${file}\n`)
 
   try {
     await openApp(context)
-    await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
     await gotoTab(driver, 'Image')
     await openImagePicker(driver)
     await driver.waitFor(
@@ -907,6 +938,15 @@ async function linkFolderFileCase(context) {
   }
 }
 
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/features/generator/references/**',
+  'src/features/shared/references/**',
+  'src/features/viewers/**',
+  'src/features/media-picker/**',
+]
+
 export const referenceCases = [
   {
     name: 'references/viewer-card-picker-drop-paste',
@@ -939,6 +979,7 @@ export const referenceCases = [
   {
     name: 'references/link-folder-file',
     run: linkFolderFileCase,
+    needsSeed: false,
     fresh: true,
   },
 ]

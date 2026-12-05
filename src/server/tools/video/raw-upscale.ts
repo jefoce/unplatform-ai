@@ -1,0 +1,226 @@
+import 'server-only'
+
+import { isNil } from 'lodash-es'
+
+import {
+  axisWeights,
+  blendTiles,
+  type PixelBuffer,
+  type WeightedTile,
+} from '@/core/tools/tiling/seam'
+import type { TilePlan, TileRect, UpscaleScale } from '@/core/tools/tiling/tile-plan'
+
+import type { TileExecutor } from '../upscale/engine'
+import { createFrameStore, type FrameStore } from './frame-store'
+import type { FrameMode } from './pipeline'
+import type { RawFramesEncoder } from './raw-frames'
+import { assertRawFrameCounts } from './raw-matting'
+
+// Frame work ends below 100 so encode and publish still move the bar.
+const FRAME_PROGRESS_MAX = 80
+
+interface UpscaleRawFrameParams {
+  frame: Buffer
+  width: number
+  height: number
+  scale: UpscaleScale
+  executor: TileExecutor
+  plan: TilePlan
+  signal: AbortSignal
+}
+
+interface TileOutputCheck {
+  output: PixelBuffer
+  width: number
+  height: number
+  channels: 3 | 4
+}
+
+function cropBuffer(source: PixelBuffer, rect: TileRect): PixelBuffer {
+  const { channels } = source
+  const data = new Uint8ClampedArray(rect.width * rect.height * channels)
+  const rowBytes = rect.width * channels
+
+  for (let y = 0; y < rect.height; y += 1) {
+    const from = ((rect.y + y) * source.width + rect.x) * channels
+
+    data.set(source.data.subarray(from, from + rowBytes), y * rowBytes)
+  }
+
+  return { width: rect.width, height: rect.height, channels, data }
+}
+
+function assertTileOutput(params: TileOutputCheck): void {
+  const { output, width, height, channels } = params
+
+  if (output.width !== width || output.height !== height || output.channels !== channels) {
+    throw new Error('Executor returned a tile of the wrong size')
+  }
+}
+
+/**
+ * Upscales one rgb24 frame through the same tile plan the image path uses.
+ * The result stays rgb24 so it can be written to the encoder without a PNG.
+ */
+async function upscaleRawFrame(params: UpscaleRawFrameParams): Promise<Buffer> {
+  const { frame, width, height, scale, executor, plan, signal } = params
+
+  const buffer: PixelBuffer = {
+    width,
+    height,
+    channels: 3,
+    data: new Uint8ClampedArray(frame),
+  }
+
+  const weighted: WeightedTile[] = []
+
+  for (const tile of plan.tiles) {
+    signal.throwIfAborted()
+
+    const column = plan.columns[tile.column]
+    const row = plan.rows[tile.row]
+
+    if (isNil(column) || isNil(row)) {
+      throw new Error('Tile plan index out of range')
+    }
+
+    const input = cropBuffer(buffer, tile.source)
+    const output = await executor.runTile(input, { scale, signal })
+
+    assertTileOutput({
+      output,
+      width: tile.dest.width,
+      height: tile.dest.height,
+      channels: buffer.channels,
+    })
+
+    weighted.push({
+      buffer: output,
+      dest: tile.dest,
+      weightsX: axisWeights(column, scale),
+      weightsY: axisWeights(row, scale),
+    })
+  }
+
+  const blended = blendTiles({
+    width: plan.sourceWidth * scale,
+    height: plan.sourceHeight * scale,
+    channels: buffer.channels,
+    tiles: weighted,
+  })
+
+  return Buffer.from(blended.data.buffer, blended.data.byteOffset, blended.data.byteLength)
+}
+
+export interface ProcessRawUpscaleParams {
+  frames: AsyncIterable<Buffer>
+  encoder: RawFramesEncoder
+  mode: FrameMode
+  width: number
+  height: number
+  totalFrames: number
+  budgetBytes: number
+  spillDir: string
+  signal: AbortSignal
+  onProgress: (progress: number) => Promise<void>
+}
+
+/**
+ * Streams decoded frames through the upscale step and into the encoder.
+ * One frame is held at a time, so the decoder back-pressures on the encoder.
+ */
+export async function processRawUpscale(params: ProcessRawUpscaleParams): Promise<void> {
+  const {
+    frames,
+    encoder,
+    mode,
+    width,
+    height,
+    totalFrames,
+    budgetBytes,
+    spillDir,
+    signal,
+    onProgress,
+  } = params
+
+  const store = createFrameStore({ dir: spillDir, budgetBytes })
+  let decoded = 0
+  let encoded = 0
+
+  try {
+    for await (const frame of frames) {
+      signal.throwIfAborted()
+      await writeUpscaledFrame({ store, frame, mode, encoder, width, height, signal })
+      encoded += 1
+      decoded += 1
+      await onProgress(Math.round((encoded / totalFrames) * FRAME_PROGRESS_MAX))
+    }
+
+    assertRawFrameCounts({ decoded, encoded, totalFrames })
+    await onProgress(FRAME_PROGRESS_MAX)
+  } finally {
+    await store.clear()
+  }
+}
+
+interface WriteUpscaledFrameParams {
+  store: FrameStore
+  frame: Buffer
+  mode: FrameMode
+  encoder: RawFramesEncoder
+  width: number
+  height: number
+  signal: AbortSignal
+}
+
+async function writeUpscaledFrame(params: WriteUpscaledFrameParams): Promise<void> {
+  const { store, frame, mode, encoder, width, height, signal } = params
+  const stored = await store.put(frame)
+
+  try {
+    const data = await store.take(stored)
+    let output = data
+
+    if (!mode.isMock) {
+      output = await upscaleFrame({ mode, data, width, height, signal })
+    }
+
+    await encoder.write(output)
+  } finally {
+    await store.drop(stored)
+  }
+}
+
+interface UpscaleFrameParams {
+  mode: FrameMode
+  data: Buffer
+  width: number
+  height: number
+  signal: AbortSignal
+}
+
+async function upscaleFrame(params: UpscaleFrameParams): Promise<Buffer> {
+  const { mode, data, width, height, signal } = params
+
+  if (!mode.isUpscale) {
+    throw new Error('Only upscale frames use the image loop')
+  }
+
+  if (isNil(mode.upscaleExecutor)) {
+    throw new Error('Upscale executor is missing')
+  }
+
+  if (isNil(mode.tilePlan)) {
+    throw new Error('Upscale tile plan is missing')
+  }
+
+  return upscaleRawFrame({
+    frame: data,
+    width,
+    height,
+    scale: mode.scale,
+    executor: mode.upscaleExecutor,
+    plan: mode.tilePlan,
+    signal,
+  })
+}

@@ -1,0 +1,329 @@
+import { isNil, isString } from 'lodash-es'
+import { z } from 'zod'
+
+import { CUSTOM_IMAGE_MAX_WAIT_MS, CUSTOM_VIDEO_MAX_WAIT_MS } from '../constants'
+import type { MediaKind } from '../media/media-types'
+import type { ModelTier } from '../models/model-types'
+import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
+import type { ProviderKindId } from '../providers/types'
+
+export const TOOL_ROLES = [
+  'upscale',
+  'remove_background',
+  'segment',
+  'mask_apply',
+  'inpaint',
+  'upscale_video',
+  'remove_background_video',
+  'clean_up',
+  'restore',
+  'blur_background',
+  'smooth_motion',
+] as const
+
+export type ToolRole = (typeof TOOL_ROLES)[number]
+
+export const TOOL_ENGINES = ['builtin', 'custom'] as const
+
+type ToolEngine = (typeof TOOL_ENGINES)[number]
+
+export const TOOL_STATUSES = [
+  'queued',
+  'running',
+  'waiting',
+  'downloading',
+  'saving',
+  'completed',
+  'failed',
+  'cancelled',
+] as const
+
+export type ToolStatus = (typeof TOOL_STATUSES)[number]
+
+/**
+ * Statuses a record still runs in.
+ * Terminal records never start again.
+ */
+export const TOOL_ACTIVE_STATUSES = [
+  'queued',
+  'running',
+  'waiting',
+  'downloading',
+  'saving',
+] as const
+
+/**
+ * Statuses the engine can still abort.
+ * A download keeps running so its output lands complete.
+ */
+export const TOOL_CANCELLABLE_STATUSES = ['queued', 'running', 'waiting', 'saving'] as const
+
+/**
+ * Reason a run interrupted by a quit carries. The UI reads it to say the run stopped.
+ */
+export const TOOL_APP_CLOSED_REASON = 'app-closed'
+
+/**
+ * Text shown when a run stopped because the app closed.
+ */
+export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed.'
+
+export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
+
+/**
+ * Non-error end states a tool reports to the panel.
+ * Restore uses them when a run adds no version.
+ */
+export const TOOL_RECORD_OUTCOMES = ['restored', 'no-faces'] as const
+
+/**
+ * Capability an endpoint advertises in its health payload.
+ * It gates the custom tool catalog.
+ */
+export const TOOL_FEATURES = ['tools.v1', 'tools.v2'] as const
+
+/**
+ * New tool roles and `tool_options` appear only in the v2 feature.
+ */
+export const TOOL_V2_FEATURE = 'tools.v2'
+
+/**
+ * Endpoint capability required for video tools that stream ranged uploads.
+ */
+export const TOOL_RANGE_FEATURE = 'range.v1'
+
+/**
+ * Record error when the tool pack is not installed.
+ */
+export const TOOL_MODEL_MISSING_ERROR = 'model_missing'
+
+/**
+ * Record error that names the model the tool needed.
+ */
+export function modelMissingError(modelId: string): string {
+  return `${TOOL_MODEL_MISSING_ERROR}:${modelId}`
+}
+
+function missingModelId(error: string | null | undefined): string | null {
+  if (error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) !== true) {
+    return null
+  }
+
+  return error.slice(TOOL_MODEL_MISSING_ERROR.length + 1)
+}
+
+export function isModelMissingError(error: string | null | undefined): boolean {
+  if (error === TOOL_MODEL_MISSING_ERROR) {
+    return true
+  }
+
+  return error?.startsWith(`${TOOL_MODEL_MISSING_ERROR}:`) === true
+}
+
+const ToolMissingModelSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    bytes: z.number(),
+  })
+  .loose()
+
+export type ToolMissingModel = z.infer<typeof ToolMissingModelSchema>
+
+const ModelMissingBodySchema = z
+  .object({
+    code: z.literal(TOOL_MODEL_MISSING_ERROR),
+    models: z.array(ToolMissingModelSchema),
+  })
+  .loose()
+
+export type ModelMissingBody = z.infer<typeof ModelMissingBodySchema>
+
+const LowMemoryBodySchema = z
+  .object({
+    code: z.literal('low_memory'),
+    requiredMb: z.number(),
+    availableMb: z.number(),
+    totalMb: z.number(),
+  })
+  .loose()
+
+export type LowMemoryBody = z.infer<typeof LowMemoryBodySchema>
+
+export const ToolErrorBodySchema = z.union([ModelMissingBodySchema, LowMemoryBodySchema])
+
+export type ToolErrorBody = z.infer<typeof ToolErrorBodySchema>
+
+interface LowMemoryParams {
+  requiredMb: number
+  availableMb: number
+  totalMb: number
+}
+
+/**
+ * Error raised when the machine lacks the memory a tool needs.
+ */
+export class LowMemoryError extends Error {
+  readonly code = 'low_memory'
+  readonly requiredMb: number
+  readonly availableMb: number
+  readonly totalMb: number
+
+  constructor(params: LowMemoryParams) {
+    const { requiredMb, availableMb, totalMb } = params
+
+    super(
+      `Not enough memory: ${String(requiredMb)} MB needed, ${String(availableMb)} MB available.`,
+    )
+
+    this.name = 'LowMemoryError'
+    this.requiredMb = requiredMb
+    this.availableMb = availableMb
+    this.totalMb = totalMb
+  }
+
+  get body(): LowMemoryBody {
+    return {
+      code: this.code,
+      requiredMb: this.requiredMb,
+      availableMb: this.availableMb,
+      totalMb: this.totalMb,
+    }
+  }
+}
+
+/**
+ * Plain text for a stored tool error.
+ * Old records hold a string, new ones hold a typed body.
+ */
+export function toolErrorText(error: string | ToolErrorBody | null | undefined): string {
+  if (isNil(error)) {
+    return ''
+  }
+
+  if (isString(error)) {
+    return error
+  }
+
+  if (error.code === TOOL_MODEL_MISSING_ERROR) {
+    const [first] = error.models
+
+    if (isNil(first)) {
+      return TOOL_MODEL_MISSING_ERROR
+    }
+
+    return modelMissingError(first.id)
+  }
+
+  return `Not enough memory: ${String(error.requiredMb)} MB needed, ${String(error.availableMb)} MB available.`
+}
+
+/**
+ * Every model id a typed model_missing error names.
+ * An old string error yields the one id it carries.
+ */
+export function missingModelIdsOf(error: string | ToolErrorBody | null | undefined): string[] {
+  if (isNil(error)) {
+    return []
+  }
+
+  if (isString(error)) {
+    const id = missingModelId(error)
+
+    if (isNil(id)) {
+      return []
+    }
+
+    return [id]
+  }
+
+  if (error.code !== TOOL_MODEL_MISSING_ERROR) {
+    return []
+  }
+
+  return error.models.map((model) => {
+    return model.id
+  })
+}
+
+/**
+ * Protocol tool roles that map onto an app role.
+ * `matting` is the legacy alias of `remove_background`.
+ * `interpolate` is the pack name for the Smooth motion role.
+ */
+const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
+  upscale: 'upscale',
+  remove_background: 'remove_background',
+  matting: 'remove_background',
+  segment: 'segment',
+  clean_up: 'clean_up',
+  restore: 'restore',
+  blur_background: 'blur_background',
+  interpolate: 'smooth_motion',
+}
+
+const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
+  upscale: 'upscale_video',
+  remove_background: 'remove_background_video',
+}
+
+/**
+ * Video role for an image role.
+ */
+export function videoToolRole(role: ToolRole): ToolRole {
+  return VIDEO_ROLE_OF[role] ?? role
+}
+
+/**
+ * True when the role edits video instead of a still image.
+ */
+export function isVideoToolRole(role: ToolRole): boolean {
+  return role === 'smooth_motion' || Object.values(VIDEO_ROLE_OF).includes(role)
+}
+
+/**
+ * Longest wait for one tool run of this role.
+ * Video runs get the video bound, every other role the image bound.
+ */
+export function toolMaxWaitMs(role: ToolRole): number {
+  if (isVideoToolRole(role)) {
+    return CUSTOM_VIDEO_MAX_WAIT_MS
+  }
+
+  return CUSTOM_IMAGE_MAX_WAIT_MS
+}
+
+/**
+ * Protocol roles that only exist from `tools.v2`.
+ */
+const V2_ONLY_PROTOCOL_ROLES = ['remove_background', 'restore', 'blur_background', 'interpolate']
+
+export function toolRoleFromProtocol(role: string | undefined, isV2: boolean): ToolRole | null {
+  if (isNil(role) || !Object.hasOwn(PROTOCOL_TOOL_ROLES, role)) {
+    return null
+  }
+
+  if (!isV2 && V2_ONLY_PROTOCOL_ROLES.includes(role)) {
+    return null
+  }
+
+  return PROTOCOL_TOOL_ROLES[role] ?? null
+}
+
+export interface ToolAvailabilityEntry {
+  role: ToolRole
+  engine: ToolEngine
+  provider: ProviderKindId | null
+  endpointId: string | null
+  modelId: string
+  title: string
+  kind: MediaKind
+  maskMax: number
+  tier: ModelTier | null
+  installed: boolean
+  minFreeMemoryMb: number | null
+  sizeBytes: number | null
+  toolOptions: UpaiToolOption[]
+  restore: UpaiRestoreLabel | null
+  fps: number | null
+}

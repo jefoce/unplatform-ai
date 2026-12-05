@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { cn } from '@/lib/cn'
 import { BAR_ICON_CLASSES } from '@/ui/Chip'
+import { CONTROL_SQUARE_CLASSES } from '@/ui/control-size'
 import { Tooltip } from '@/ui/Tooltip'
 
 export type ClearDraftUndo = () => void
@@ -18,8 +19,7 @@ interface ClearDraftButtonProps {
 }
 
 const VARIANTS = {
-  ghost:
-    'flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-2 transition hover:bg-white/5 hover:text-fg',
+  ghost: `flex ${CONTROL_SQUARE_CLASSES.sm} shrink-0 items-center justify-center rounded-control text-fg-2 transition hover:bg-hover hover:text-fg`,
   bar: BAR_ICON_CLASSES,
 } satisfies Record<ClearDraftVariant, string>
 
@@ -41,6 +41,7 @@ export function ClearDraftButton(props: ClearDraftButtonProps) {
       <button
         type="button"
         data-clear-draft
+        data-landmark="clear-draft"
         aria-label="Clear prompt and inputs"
         disabled={isDisabled}
         onClick={handleClear}

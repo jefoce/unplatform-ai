@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
+import { ToolPanelFooter } from '@/features/tools/tool-panel-footer'
+import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
+import { ToolRunContext } from '@/features/tools/tool-run-target'
+import type { ToolRunMeta } from '@/features/tools/tool-run-types'
+
+import { makeTool } from './helpers/tools-fixture'
+
+const META: ToolRunMeta = {
+  recordId: 'record-1',
+  itemId: 'item-1',
+  kind: 'upscale',
+  label: 'Upscale',
+  body: {
+    role: 'upscale',
+    engine: 'builtin',
+    source: { recordKind: 'image', recordId: 'record-1', outputId: 'item-1' },
+    fromVersionId: null,
+    inputs: { scale: 2 },
+  },
+}
+
+function showFailedRun(): void {
+  runMeta.set('run-1', META)
+
+  useToolRunStore.getState().update('run-1', {
+    record: null,
+    error: new Error('The tool run failed'),
+    isDone: true,
+  })
+
+  setToolActivity({
+    toolKind: 'upscale',
+    recordId: META.recordId,
+    activity: { phase: 'failed', message: 'The tool run failed', updatedAt: 0 },
+  })
+}
+
+function showActiveRun(progress: number | null): void {
+  runMeta.set('run-1', META)
+
+  useToolRunStore.getState().update('run-1', {
+    record: makeTool({ status: 'running', progress: progress ?? undefined }),
+    error: null,
+    isDone: false,
+  })
+
+  setToolActivity({
+    toolKind: 'upscale',
+    recordId: META.recordId,
+    activity: { phase: 'running', percent: progress ?? undefined, updatedAt: 0 },
+  })
+}
+
+interface RenderFooterParams {
+  optionsKey?: string
+}
+
+function footer(optionsKey: string, onPrimary: () => void, onCancel: () => void) {
+  return (
+    <ToolRunContext.Provider
+      value={{
+        recordId: META.recordId,
+        itemId: META.itemId,
+        toolKind: META.kind,
+        onClose: onCancel,
+      }}
+    >
+      <ToolPanelFooter
+        primaryLabel="Upscale"
+        isPrimaryDisabled={false}
+        optionsKey={optionsKey}
+        onCancel={onCancel}
+        onPrimary={onPrimary}
+      />
+    </ToolRunContext.Provider>
+  )
+}
+
+function renderFooter(params: RenderFooterParams = {}) {
+  const onPrimary = vi.fn()
+  const onCancel = vi.fn()
+
+  render(footer(params.optionsKey ?? 'a', onPrimary, onCancel))
+
+  return { onPrimary, onCancel }
+}
+
+beforeEach(() => {
+  runEntries.clear()
+  runMeta.clear()
+  useToolActivityStore.setState({ byKey: {} })
+})
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('tool panel footer', () => {
+  it('renders exactly one primary button for a failed run and closes on cancel', () => {
+    showFailedRun()
+
+    const { onCancel } = renderFooter()
+
+    expect(screen.getByText('The tool run failed')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Upscale' })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(runEntries.size).toBe(0)
+    expect(screen.queryByText('The tool run failed')).toBeNull()
+  })
+
+  it('runs again with the current options from the one primary button', () => {
+    showFailedRun()
+
+    const { onPrimary } = renderFooter()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+
+    expect(onPrimary).toHaveBeenCalledTimes(1)
+    expect(runEntries.size).toBe(0)
+  })
+
+  it('shows a ring for real progress and a spinner without one', () => {
+    showActiveRun(40)
+    renderFooter()
+
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Upscale 40%')
+
+    cleanup()
+    showActiveRun(null)
+    renderFooter()
+
+    expect(screen.getByRole('status')).toBeTruthy()
+  })
+
+  it('keeps Cancel on the left of the primary action', () => {
+    renderFooter()
+
+    const cancel = document.querySelector('[data-tool-cancel]')
+    const primary = document.querySelector('[data-tool-primary]')
+
+    if (cancel === null || primary === null) {
+      throw new Error('The footer is missing a button')
+    }
+
+    expect(cancel.compareDocumentPosition(primary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('clears the error when an option changes', () => {
+    showFailedRun()
+
+    const onPrimary = vi.fn()
+    const onCancel = vi.fn()
+    const { rerender } = render(footer('a', onPrimary, onCancel))
+
+    rerender(footer('b', onPrimary, onCancel))
+
+    expect(runEntries.size).toBe(0)
+    expect(screen.queryByText('The tool run failed')).toBeNull()
+  })
+})

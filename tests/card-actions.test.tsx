@@ -251,8 +251,10 @@ describe('failed image card', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))
 
-    await waitFor(() => {
-      expect(createImage).toHaveBeenCalledWith(source.input)
+    expect(createImage).toHaveBeenCalledWith({
+      ...source.input,
+      presetId: 'gpt-image-2.6-sunburst',
+      complexity: null,
     })
   })
 })

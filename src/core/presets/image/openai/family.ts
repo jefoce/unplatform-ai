@@ -104,5 +104,7 @@ export const OPENAI_FAMILY = {
   refLabel: 'image {n}',
   // Live supported_parameters read 2026-10-29.
   params: ['n', 'aspect_ratio', 'quality', 'background', 'input_references'],
+  // No native mask field. A marked guide image carries the areas.
+  maskTransport: 'guide',
   errors: OPENAI_ERRORS,
 } as const satisfies Partial<ImagePreset>

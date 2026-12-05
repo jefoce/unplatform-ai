@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react'
 import { isEmpty, isNil, sumBy } from 'lodash-es'
 
-import type { UploadsById } from '@/core/api/uploads'
 import type { KindExtensions } from '@/core/media/media-kinds'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
@@ -17,6 +16,7 @@ import {
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 
 import { applyPickerOutput } from '../media-actions'
 import { referenceBlockReason, referenceRoom } from '../reference-rules'
@@ -34,10 +34,8 @@ function getReferenceIds(): string[] {
   return useGeneratorStore.getState().references
 }
 
-function useUploadsById(): UploadsById {
-  return useGeneratorStore((state) => {
-    return state.uploadsById
-  })
+const useReferenceUploadsById = () => {
+  return useUploadsById(useGeneratorStore)
 }
 
 /** Reason an upload cannot be attached, null when it can. */
@@ -144,12 +142,11 @@ function openReferencesPicker(params: OpenReferencesPickerParams): void {
     kinds,
     extensions,
     anchor: pickerAnchor('references'),
-    generations: 'both',
     mode: {
       kind: 'toggle',
       useSelectedIds: useReferenceIds,
       getSelectedIds: getReferenceIds,
-      useUploadsById,
+      useUploadsById: useReferenceUploadsById,
       canAdd: referenceCanAdd,
       onToggle: toggleReference,
       onAdd: addReference,

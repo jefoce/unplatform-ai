@@ -13,60 +13,60 @@ Tauri window (desktop) or browser tab
 
 Two run modes, one server:
 
-| Mode | Start | Session token | Parent |
-|---|---|---|---|
-| Browser | `pnpm dev` / `pnpm start` | none | none |
+| Mode    | Start                         | Session token                                       | Parent                                         |
+| ------- | ----------------------------- | --------------------------------------------------- | ---------------------------------------------- |
+| Browser | `pnpm dev` / `pnpm start`     | none                                                | none                                           |
 | Desktop | Tauri spawns the Node sidecar | `APP_TOKEN_FILE` 0600 JSON file, deleted after boot | Tauri exits the sidecar via `PARENT_PID` watch |
 
 Updates run in the Rust shell. It reads `latest.json` from the GitHub release over HTTPS, checks the downloaded installer against the embedded public key, and installs only a version newer than the running one.
 
 ## 2. Code map
 
-| Path | Contents |
-|---|---|
-| `src/core` | Pure logic, no IO. Shared by client and server. |
-| `src/core/presets` | One file per model under its family folder. `family.ts` holds what the family shares. |
-| `src/core/providers` | Provider descriptors for video and storage: ids, secret fields, links, HTTP rules. |
-| `src/core/schemas` | Zod schemas for stored JSON: records, uploads, folders. |
-| `src/core/provider-errors` | Error types, app rules and HTTP codes behind one `friendlyError`. Family rules live with their preset. |
-| `src/core/types.ts` | Shared API shapes: records, uploads, folders, pricing, secrets, capabilities. |
-| `src/core/catalog.ts` | Catalog entry, model status and catalog shapes shared by the client and the server. |
-| `src/core/pricing` | Price formulas, quote composition and SKU rules for images and videos. |
-| `src/core/media` | Shared media kinds, output sizes and formatting rules. |
-| `src/core/feed` | Sorting, filtering, pagination and layout shared by the history and picker feeds. |
-| `src/core/api` | Request and response schemas shared by the image routes and the client. |
-| `src/core/protocol` | upai/1 wire schemas, error codes and job shapes, shared by client and server. |
-| `src/core/utility-types.ts` | Shared utility types `Dict` and `HasId`. |
-| `src/server` | IO: boot, route helpers, jobs, services, repos, providers, storage, secrets, media, config. |
-| `src/server/boot.ts` | Composition root. Lock, secrets, queue wiring, poller, parent watch, ffmpeg. |
-| `src/server/config` | `isMockMode`, the app-wide dev switch shared by the provider and storage registries. |
-| `src/server/jobs` | `submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, plus `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs` and `image-record`. |
-| `src/server/services` | Orchestration for routes and jobs: `credits`, `model-catalog`, `remote-inputs`, `remote-cap`, `upload-probe`, `uploads`, `connection-test`, `create-generation`, `estimate-generation`, plus `image-create`, `image-actions` and `image-files`. |
-| `src/server/services/endpoint-overview.ts`, `endpoint-save.ts`, `endpoint-tokens.ts` | Endpoint list, save, tokens and runtime counts. |
-| `src/server/services/history-facets` | Incremental model, resolution and aspect facets over the record stores. |
-| `src/server/services/endpoint-health` | Endpoint health state, fresh checks and the per-instance run limit. |
-| `src/server/providers` | `VideoProvider` interface, registry, OpenRouter adapter, mock adapter, `ProviderError` kinds. |
-| `src/server/providers/custom` | upai/1 adapter per endpoint, health probe, pinned requests and record source. |
-| `src/server/storage` | `ObjectStore` interface, registry, generic S3 store, R2 config, mock store, hashing. |
-| `src/server/repos` | `generations`, `images`, `uploads`, `folders`, `endpoints`, `json-dir-store`. |
-| `src/server/sync` | `withLock`, the per-key serialization primitive, `createLimiter` for per-key caps, and `ttl-cache`, the `globalState` TTL cache. |
-| `src/server/media` | `image-data-url`, `image-encode`, `to-data-url`, `thumbs`, `compat`, `ffmpeg`. |
-| `src/features` | UI grouped by feature: generator, image generator, history, media picker, preview, settings, player, studio, updates. |
-| `src/features/generator` | `panel`, `store`, `references`, `frames`, `prompt`, `options`, `model`, `credits`, `generate`. |
-| `src/features/image-generator` | `panel`, `store`, `prompt`, `references`, `controls`, `submit`. |
-| `src/features/history` | `list`, `details`, `status`, `filters`, `selection`, `actions`. |
-| `src/features/media-picker` | `picker`, `uploads`, `folders`, `tiles`. |
-| `src/ui` | Primitives (button, modal, popover, tabs, slider, tooltip). |
-| `src/ui/form` | `Field`, `Input`, `NumberInput`, `PasswordInput`, `SearchInput`, `Switch`. |
-| `src/lib` | Client helpers, `platform/` (browser and desktop), drop router, media support. |
-| `src/lib/notify.ts` | `toastError` and `copyText`, the only toast helpers outside `src/features`. |
-| `src/lib/use-*.ts` | Shared hooks: `useBoolean`, `useAsyncAction`, `useDebouncedValue`, `useNow`, `useMediaQuery`, `usePointerBlur`. |
-| `src/lib/api` | Client functions for every route. The only place an API URL is written. |
-| `src/app` | Next routes and the page shell. |
-| `src-tauri` | Desktop shell, sidecar supervisor, window, settings and `updater.rs`. |
-| `scripts` | `prepare-desktop.mjs`, `smoke-server.mjs`, `notices.mjs`. |
-| `docs/protocol/upai-1` | Vendored upai/1 spec, schemas and fixtures, pinned in `SOURCE`. |
-| `tests` | Vitest suites. |
+| Path                                                                                 | Contents                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core`                                                                           | Pure logic, no IO. Shared by client and server.                                                                                                                                                                                                 |
+| `src/core/presets`                                                                   | One file per model under its family folder. `family.ts` holds what the family shares.                                                                                                                                                           |
+| `src/core/providers`                                                                 | Provider descriptors for video and storage: ids, secret fields, links, HTTP rules.                                                                                                                                                              |
+| `src/core/schemas`                                                                   | Zod schemas for stored JSON: records, uploads, folders.                                                                                                                                                                                         |
+| `src/core/provider-errors`                                                           | Error types, app rules and HTTP codes behind one `friendlyError`. Family rules live with their preset.                                                                                                                                          |
+| `src/core/types.ts`                                                                  | Shared API shapes: records, uploads, folders, pricing, secrets, capabilities.                                                                                                                                                                   |
+| `src/core/catalog.ts`                                                                | Catalog entry, model status and catalog shapes shared by the client and the server.                                                                                                                                                             |
+| `src/core/pricing`                                                                   | Price formulas, quote composition and SKU rules for images and videos.                                                                                                                                                                          |
+| `src/core/media`                                                                     | Shared media kinds, output sizes and formatting rules.                                                                                                                                                                                          |
+| `src/core/feed`                                                                      | Sorting, filtering, pagination and layout shared by the history and picker feeds.                                                                                                                                                               |
+| `src/core/api`                                                                       | Request and response schemas shared by the image routes and the client.                                                                                                                                                                         |
+| `src/core/protocol`                                                                  | upai/1 wire schemas, error codes and job shapes, shared by client and server.                                                                                                                                                                   |
+| `src/core/utility-types.ts`                                                          | Shared utility types `Dict` and `HasId`.                                                                                                                                                                                                        |
+| `src/server`                                                                         | IO: boot, route helpers, jobs, services, repos, providers, storage, secrets, media, config.                                                                                                                                                     |
+| `src/server/boot.ts`                                                                 | Composition root. Lock, secrets, queue wiring, poller, parent watch, ffmpeg.                                                                                                                                                                    |
+| `src/server/config`                                                                  | `isMockMode`, the app-wide dev switch shared by the provider and storage registries.                                                                                                                                                            |
+| `src/server/jobs`                                                                    | `submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, plus `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs` and `image-record`.                           |
+| `src/server/services`                                                                | Orchestration for routes and jobs: `credits`, `model-catalog`, `remote-inputs`, `remote-cap`, `upload-probe`, `uploads`, `connection-test`, `create-generation`, `estimate-generation`, plus `image-create`, `image-actions` and `image-files`. |
+| `src/server/services/endpoint-overview.ts`, `endpoint-save.ts`, `endpoint-tokens.ts` | Endpoint list, save, tokens and runtime counts.                                                                                                                                                                                                 |
+| `src/server/services/history-facets`                                                 | Incremental model, resolution and aspect facets over the record stores.                                                                                                                                                                         |
+| `src/server/services/endpoint-health`                                                | Endpoint health state, fresh checks and the per-instance run limit.                                                                                                                                                                             |
+| `src/server/providers`                                                               | `VideoProvider` interface, registry, OpenRouter adapter, mock adapter, `ProviderError` kinds.                                                                                                                                                   |
+| `src/server/providers/custom`                                                        | upai/1 adapter per endpoint, health probe, pinned requests and record source.                                                                                                                                                                   |
+| `src/server/storage`                                                                 | `ObjectStore` interface, registry, generic S3 store, R2 config, mock store, hashing.                                                                                                                                                            |
+| `src/server/repos`                                                                   | `generations`, `images`, `uploads`, `folders`, `endpoints`, `json-dir-store`.                                                                                                                                                                   |
+| `src/server/sync`                                                                    | `withLock`, the per-key serialization primitive, `createLimiter` for per-key caps, and `ttl-cache`, the `globalState` TTL cache.                                                                                                                |
+| `src/server/media`                                                                   | `image-data-url`, `image-encode`, `to-data-url`, `thumbs`, `compat`, `ffmpeg`.                                                                                                                                                                  |
+| `src/features`                                                                       | UI grouped by feature: generator, image generator, history, media picker, preview, settings, player, studio, updates.                                                                                                                           |
+| `src/features/generator`                                                             | `panel`, `store`, `references`, `frames`, `prompt`, `options`, `model`, `credits`, `generate`.                                                                                                                                                  |
+| `src/features/image-generator`                                                       | `panel`, `store`, `prompt`, `references`, `controls`, `submit`.                                                                                                                                                                                 |
+| `src/features/history`                                                               | `list`, `details`, `status`, `filters`, `selection`, `actions`.                                                                                                                                                                                 |
+| `src/features/media-picker`                                                          | `picker`, `uploads`, `folders`, `tiles`.                                                                                                                                                                                                        |
+| `src/ui`                                                                             | Primitives (button, modal, popover, tabs, slider, tooltip).                                                                                                                                                                                     |
+| `src/ui/form`                                                                        | `Field`, `Input`, `NumberInput`, `PasswordInput`, `SearchInput`, `Switch`.                                                                                                                                                                      |
+| `src/lib`                                                                            | Client helpers, `platform/` (browser and desktop), drop router, media support.                                                                                                                                                                  |
+| `src/lib/notify.ts`                                                                  | `toastError` and `copyText`, the only toast helpers outside `src/features`.                                                                                                                                                                     |
+| `src/lib/use-*.ts`                                                                   | Shared hooks: `useBoolean`, `useAsyncAction`, `useDebouncedValue`, `useNow`, `useMediaQuery`, `usePointerBlur`.                                                                                                                                 |
+| `src/lib/api`                                                                        | Client functions for every route. The only place an API URL is written.                                                                                                                                                                         |
+| `src/app`                                                                            | Next routes and the page shell.                                                                                                                                                                                                                 |
+| `src-tauri`                                                                          | Desktop shell, sidecar supervisor, window, settings and `updater.rs`.                                                                                                                                                                           |
+| `scripts`                                                                            | `prepare-desktop.mjs`, `smoke-server.mjs`, `notices.mjs`.                                                                                                                                                                                       |
+| `docs/protocol/upai-1`                                                               | Vendored upai/1 spec, schemas and fixtures, pinned in `SOURCE`.                                                                                                                                                                                 |
+| `tests`                                                                              | Vitest suites.                                                                                                                                                                                                                                  |
 
 Rules:
 
@@ -80,35 +80,35 @@ Rules:
 
 All records are JSON on disk. Names are uuid based: `<uuid>.json`, `<uuid>.mp4`, `<uuid>.preview.png`.
 
-### GenerationRecord (`downloads/<uuid>.json`)
+### GenerationRecord (`videos/<uuid>.json`)
 
-| Field | Meaning | Writer |
-|---|---|---|
-| `id`, `createdAt`, `updatedAt` | Identity and clock | create route, every save |
-| `status` | Lifecycle state | submit queue, poller, download queue, cancel route |
-| `input` | Exact panel state, canonical prompt slots | create route |
-| `preset` | `id`, `title`, `slug` at submit time | create route |
-| `source` | Provider kind, instance id, badge, title, workflow name and local flag at submit | create route |
-| `presetSnapshot` | Loose preset copy: id, title, family | create route |
-| `inputsSnapshot` | Kind, name, source, transport per upload | create route, run-submit |
-| `submit` | Stage plus grace `notBefore` or progress | create route, run-submit |
-| `progress` | Percent, queue position and waiting reason | poller |
-| `download` | `startedAt` while the file is queued or downloading | download queue |
-| `job` | OpenRouter job id, timestamps, expiry | run-submit, poller |
-| `seedUsed`, `favorite` | Resolved seed and user flag | create route, PATCH route |
-| `cost` | Estimated and actual USD, price source | create route, poller |
-| `output` | Video, preview, dimensions, bytes | download queue |
-| `error` | Last human-readable failure | any job step |
+| Field                          | Meaning                                                                          | Writer                                             |
+| ------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `id`, `createdAt`, `updatedAt` | Identity and clock                                                               | create route, every save                           |
+| `status`                       | Lifecycle state                                                                  | submit queue, poller, download queue, cancel route |
+| `input`                        | Exact panel state, canonical prompt slots                                        | create route                                       |
+| `preset`                       | `id`, `title`, `slug` at submit time                                             | create route                                       |
+| `source`                       | Provider kind, instance id, badge, title, workflow name and local flag at submit | create route                                       |
+| `presetSnapshot`               | Loose preset copy: id, title, family                                             | create route                                       |
+| `inputsSnapshot`               | Kind, name, source, transport per upload                                         | create route, run-submit                           |
+| `submit`                       | Stage plus grace `notBefore` or progress                                         | create route, run-submit                           |
+| `progress`                     | Percent, queue position and waiting reason                                       | poller                                             |
+| `download`                     | `startedAt` while the file is queued or downloading                              | download queue                                     |
+| `job`                          | OpenRouter job id, timestamps, expiry                                            | run-submit, poller                                 |
+| `seedUsed`, `favorite`         | Resolved seed and user flag                                                      | create route, PATCH route                          |
+| `cost`                         | Estimated and actual USD, price source                                           | create route, poller                               |
+| `output`                       | Video, preview, dimensions, bytes                                                | download queue                                     |
+| `error`                        | Last human-readable failure                                                      | any job step                                       |
 
 ### UploadItem (`uploads/<uuid>.json`)
 
-| Field | Meaning | Writer |
-|---|---|---|
-| `id`, `source`, `kind`, `mime`, `ext` | Identity and file type | upload routes |
-| `originalName`, `target`, `sizeBytes` | Display and link target | upload routes |
-| `width`, `height`, `durationSec` | Probe results | upload routes |
-| `createdAt`, `missing` | Age and missing linked source | upload routes, browse |
-| `remote` | R2 key, sha256, size, timestamps | run-submit |
+| Field                                 | Meaning                          | Writer                |
+| ------------------------------------- | -------------------------------- | --------------------- |
+| `id`, `source`, `kind`, `mime`, `ext` | Identity and file type           | upload routes         |
+| `originalName`, `target`, `sizeBytes` | Display and link target          | upload routes         |
+| `width`, `height`, `durationSec`      | Probe results                    | upload routes         |
+| `createdAt`, `missing`                | Age and missing linked source    | upload routes, browse |
+| `remote`                              | R2 key, sha256, size, timestamps | run-submit            |
 
 `source: link` points at a file in a connected folder, nothing is copied. `source: file` is a copy in `uploads/`.
 
@@ -118,19 +118,43 @@ An image record carries the same `source` and `presetSnapshot` fields as a video
 
 ### FolderItem (`data/folders.json`)
 
-| Field | Meaning | Writer |
-|---|---|---|
-| `id` | UUID | folder route |
-| `name` | Display name | folder route |
-| `path` | Absolute folder path | folder route |
-| `addedAt` | Sort key | folder route |
+| Field     | Meaning              | Writer       |
+| --------- | -------------------- | ------------ |
+| `id`      | UUID                 | folder route |
+| `name`    | Display name         | folder route |
+| `path`    | Absolute folder path | folder route |
+| `addedAt` | Sort key             | folder route |
+
+### ToolRecord (`tools/<uuid>.json`)
+
+| Field                          | Meaning                                                                                                                                                                                                | Writer                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| `id`, `createdAt`, `updatedAt` | Identity and clock                                                                                                                                                                                     | create route, queue           |
+| `role`, `engine`               | `upscale`, `remove_background`, `segment`, `mask_apply`, `inpaint`, `upscale_video`, `remove_background_video`, `clean_up`, `restore`, `blur_background` or `smooth_motion`, and `builtin` or `custom` | create route                  |
+| `source`                       | Record output or upload the tool reads                                                                                                                                                                 | create route                  |
+| `inputs`, `masks`              | Role inputs and up to `MASK_LIMIT` mask refs                                                                                                                                                           | create route                  |
+| `status`                       | `queued`, `running`, `waiting`, `downloading`, `saving`, `completed`, `failed` or `cancelled`                                                                                                          | queue and runners             |
+| `progress`, `error`            | Percent and the last plain failure                                                                                                                                                                     | queue and runners             |
+| `outputs`                      | Files with kind, role, width, height and duration                                                                                                                                                      | runner, then `completeSaving` |
+| `binding`, `cost`              | Endpoint model and price                                                                                                                                                                               | create route, custom runner   |
+| `sessionId`, `savedAs`         | Remote job id and the saved output name                                                                                                                                                                | custom runner, save route     |
+
+### Built-in models (`models/<id>/`)
+
+The manifest `src/core/models/builtin-models.ts` pins one `.tar.zst` archive per model to a GitHub release URL, a sha256, a byte count, a role, a tier and a memory floor. A download writes `<id>.tar.zst.part`, resumes with a Range request, verifies the hash, extracts the regular files at the archive root into a temp dir beside the target, then renames the dir into place. `.installed.json` records the archive hash, bytes, license and install time. A model counts as installed when that marker matches the manifest, and the archive is deleted after a successful install.
+
+### Edit stack (`edits/<record-id>/`)
+
+`stack.json` holds `recordId`, `coverId` and `versions`. Each version has `id`, `parentId`, `toolId`, `file`, `width`, `height`, `hasAlpha`, `masks`, `label`, `status`, `error` and `createdAt`. Version files and their masks sit beside the stack. The record carries only `edits`: `count`, `coverId` and `hasAlpha`. The feed reads that summary, so a card shows the cover and the version count without opening the stack. A stack change writes the summary under the record lock.
+
+Every writer calls `appendEditVersion`, which reads, patches and saves one stack under `withLock(recordId)` and seeds a missing stack from the root version. A parent id that is not already a version falls back to the cover, so a stale `fromVersionId` never forks. `detach` copies one completed version into a new image record with a single `Original` version and leaves the source stack alone.
 
 ### Custom endpoints (`data/endpoints.json`)
 
-| Field | Meaning | Writer |
-|---|---|---|
-| `endpoints` | id, label, badge, base URL, enabled, pricing, instance id and last health per endpoint. Last health is saved for history and logs only, never used as the current status | Settings save |
-| `badgeCounter` | Last badge number handed out, so a deleted number is never reused | endpoints repo |
+| Field          | Meaning                                                                                                                                                                  | Writer         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| `endpoints`    | id, label, badge, base URL, enabled, pricing, instance id and last health per endpoint. Last health is saved for history and logs only, never used as the current status | Settings save  |
+| `badgeCounter` | Last badge number handed out, so a deleted number is never reused                                                                                                        | endpoints repo |
 
 `data/endpoint-models/<id>.json` caches the upai/1 model lists for one endpoint: `fetchedAt`, `video`, `image` and `missingSince`. `CUSTOM_ENDPOINT_TOKENS` is one secret JSON map from endpoint id to bearer token. The raw token is never logged, and Settings shows only its last four characters.
 
@@ -138,13 +162,13 @@ The status is `Checking` until the first health result in this session (`endpoin
 
 ### Runtime files
 
-| File | Meaning | Writer |
-|---|---|---|
-| `server.lock` | PID, port, mode, start time and boot nonce | instance lock |
-| `desktop.json` | Desktop port, window bounds, close hint, `auto_check_updates` and `last_update_check`, written under one lock | Tauri shell |
-| `secrets.json` | 0600 fallback when no OS keychain exists | file secret backend |
-| `logs/server.log` | Sidecar log | Node server and Rust supervisor |
-| `runtime/<version>/` | Extracted copy of the bundled Next server archive | Tauri shell on first launch |
+| File                 | Meaning                                                                                                       | Writer                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `server.lock`        | PID, port, mode, start time and boot nonce                                                                    | instance lock                   |
+| `desktop.json`       | Desktop port, window bounds, close hint, `auto_check_updates` and `last_update_check`, written under one lock | Tauri shell                     |
+| `secrets.json`       | 0600 fallback when no OS keychain exists                                                                      | file secret backend             |
+| `logs/server.log`    | Sidecar log                                                                                                   | Node server and Rust supervisor |
+| `runtime/<version>/` | Extracted copy of the bundled Next server archive                                                             | Tauri shell on first launch     |
 
 Desktop runs the sidecar from `runtime/<version>`, so Next cache writes never touch the signed bundle. First launch streams `Resources/server.tar.zst` into a `.staging-<pid>` folder, rejects paths and symlinks that leave the target, then renames the folder into place. The copy holds a `.upai-build` stamp copied from `Resources/server.build-id`. A missing or different stamp restages the copy, and the stamp is written last. A damaged archive removes the staging folder and shows a fatal error instead of leaving a half runtime. Older versions are removed after a successful boot.
 
@@ -162,16 +186,16 @@ submitting/grace -> submitting/uploading -> submitting/sending
                         |----------------> expired
 ```
 
-| Transition | Writer | Lock | Restart behavior |
-|---|---|---|---|
-| create -> `submitting/grace` | create route | none | `submit.notBefore` is absolute, so grace resumes |
-| grace -> `uploading` | submit queue (max 2) | record id | a grace record is rescheduled |
-| `uploading` -> `sending` | run-submit | record id | missing owner fails as interrupted |
-| `sending` -> `pending` | run-submit | record id | missing owner fails as interrupted |
-| cancel in grace | cancel route | record id | record and files are gone |
-| `pending`/`in_progress` -> same or final | poller (max 3 parallel) | record id | polling resumes at boot |
-| completed job -> `download` -> `completed` | download queue (max 2) | record id | a completed job without a file downloads again |
-| download -> `completed` | download queue | record id | file and output fields are written together |
+| Transition                                 | Writer                  | Lock      | Restart behavior                                 |
+| ------------------------------------------ | ----------------------- | --------- | ------------------------------------------------ |
+| create -> `submitting/grace`               | create route            | none      | `submit.notBefore` is absolute, so grace resumes |
+| grace -> `uploading`                       | submit queue (max 2)    | record id | a grace record is rescheduled                    |
+| `uploading` -> `sending`                   | run-submit              | record id | missing owner fails as interrupted               |
+| `sending` -> `pending`                     | run-submit              | record id | missing owner fails as interrupted               |
+| cancel in grace                            | cancel route            | record id | record and files are gone                        |
+| `pending`/`in_progress` -> same or final   | poller (max 3 parallel) | record id | polling resumes at boot                          |
+| completed job -> `download` -> `completed` | download queue (max 2)  | record id | a completed job without a file downloads again   |
+| download -> `completed`                    | download queue          | record id | file and output fields are written together      |
 
 `completed` is saved only after the mp4 exists. Download failures return the record to `in_progress` and retry up to `MAX_DOWNLOAD_RETRIES`.
 
@@ -179,17 +203,17 @@ For a custom endpoint, once a finished video or image result is safely saved, th
 
 User-facing labels come from `src/core/status-help.ts`:
 
-| Label | Video state | Image state |
-|---|---|---|
-| Processing | `submitting/grace`, or `pending` | `submitting/grace` |
-| Uploading | `submitting/uploading` | `submitting/uploading` |
-| Sending | `submitting/sending` | `submitting/sending` |
-| Generating | `in_progress` | `saving` or `in_progress` |
-| Downloading | `download` set | none, the write is immediate |
-| Completed | `completed` | `completed` |
-| Failed | `failed` | `failed` or `partial` |
-| Expired | `expired` | `expired` |
-| Cancelled | `cancelled` | `cancelled` |
+| Label       | Video state                      | Image state                  |
+| ----------- | -------------------------------- | ---------------------------- |
+| Processing  | `submitting/grace`, or `pending` | `submitting/grace`           |
+| Uploading   | `submitting/uploading`           | `submitting/uploading`       |
+| Sending     | `submitting/sending`             | `submitting/sending`         |
+| Generating  | `in_progress`                    | `saving` or `in_progress`    |
+| Downloading | `download` set                   | none, the write is immediate |
+| Completed   | `completed`                      | `completed`                  |
+| Failed      | `failed`                         | `failed` or `partial`        |
+| Expired     | `expired`                        | `expired`                    |
+| Cancelled   | `cancelled`                      | `cancelled`                  |
 
 ## 5. Prompts and slots
 
@@ -203,12 +227,12 @@ Validation warns when a prompt mentions a slot that has no attached reference, a
 
 ## 6. Inputs and transport
 
-| Input | Handling |
-|---|---|
-| File picked in the app | Copied into `uploads/`, then sent by the preset transport |
-| File dropped or pasted | Copied, same as above |
-| File linked from a connected folder | Path stored, original never moved |
-| Pasted image | Re-encoded through sharp as sRGB, 4096 px ladder, transparency flattened or kept per preset |
+| Input                               | Handling                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| File picked in the app              | Copied into `uploads/`, then sent by the preset transport                                   |
+| File dropped or pasted              | Copied, same as above                                                                       |
+| File linked from a connected folder | Path stored, original never moved                                                           |
+| Pasted image                        | Re-encoded through sharp as sRGB, 4096 px ladder, transparency flattened or kept per preset |
 
 Transport comes from `preset.inputTransport[kind]`. `auto` uses `url` when R2 is configured, else `base64`. Video and audio on R2 become presigned links with `REMOTE_LINK_TTL_SEC` lifetime. Keys are content addressed: `refs/<sha256><ext>`. Uploads are de-duplicated with `putOnce`. A `remoteCap` lock wraps the cap check and the put. The cap counts the listed `refs/` objects when the store can list, else the tracked upload sizes. The daily sweep removes objects unused for `REMOTE_UNUSED_DAYS` and untracked objects older than the link TTL.
 
@@ -220,12 +244,12 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 
 `src/core/presets/` is the only model registry. Each model has one file under its family folder, shared family files hold everything that does not differ. A preset controls duration, resolutions, aspect ratios, frames, audio, reference counts and per-kind limits, transport, prompt length, seed support, output sizes, labels, pricing keys, content policy and picker hints.
 
-| Model | Duration | Resolutions | References (images / videos / audio) | Needs R2 for |
-|---|---|---|---|---|
-| Wan 3.0 | 2-30 s | 480p, 720p, 1080p | 10 / 5 / 5 | video, audio |
-| Wan 3.0 Prime | 2-30 s | 480p, 720p, 1080p | 10 / 5 / 5 | video, audio |
-| Seedance 2.0 | 4-15 s | 480p, 720p, 1080p, 4K | 9 / 3 / 3 | video |
-| Seedance 2.5 | 4-30 s | 480p, 720p | 30 / 10 / 10 | video |
+| Model         | Duration | Resolutions           | References (images / videos / audio) | Needs R2 for |
+| ------------- | -------- | --------------------- | ------------------------------------ | ------------ |
+| Wan 3.0       | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| Wan 3.0 Prime | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| Seedance 2.0  | 4-15 s   | 480p, 720p, 1080p, 4K | 9 / 3 / 3                            | video        |
+| Seedance 2.5  | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
 
 Image presets live under `src/core/presets/image`, one file per family and one file per model. They define resolutions or a fixed size, aspect ratios, quality and background controls, reference limits, seed support and pricing. `IMAGE_PRESETS` in `image/index.ts` is the picker order and the source of the image model table in the README.
 
@@ -258,17 +282,19 @@ Adding a model:
 
 ## 8. Concurrency
 
-| Gate | Limit | Purpose |
-|---|---|---|
-| Active generations | 4 per kind | `MAX_ACTIVE_JOBS` for video and `IMAGE_MAX_ACTIVE` for image, each checked and inserted under one lock per kind |
-| Custom submit | `max_running` per endpoint instance | Submit queue keyed by `custom:<instance>`. Endpoints that report the same `instance_id` share one limit, default 1. |
-| `withLock(key)` | 1 per key | Record, `upload:<id>`, `folders`, `secrets`, `compat:<hash>` |
-| Submit queue | 2 active | Upload and send jobs |
-| Poller | 3 parallel | OpenRouter status reads |
-| Download queue | 2 active | Video downloads and previews |
-| `thumbQueue` | 2 active | Thumbnail renders |
-| `imageEncodeQueue` | 2 active | Image re-encode at upload |
-| `compatQueue` | 2 active | Webview-safe copies |
+| Gate               | Limit                               | Purpose                                                                                                             |
+| ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Active generations | 4 per kind                          | `MAX_ACTIVE_JOBS` for video and `IMAGE_MAX_ACTIVE` for image, each checked and inserted under one lock per kind     |
+| Custom submit      | `max_running` per endpoint instance | Submit queue keyed by `custom:<instance>`. Endpoints that report the same `instance_id` share one limit, default 1. |
+| `withLock(key)`    | 1 per key                           | Record, `upload:<id>`, `folders`, `secrets`, `compat:<hash>`                                                        |
+| Submit queue       | 2 active                            | Upload and send jobs                                                                                                |
+| Poller             | 3 parallel                          | OpenRouter status reads                                                                                             |
+| Download queue     | 2 active                            | Video downloads and previews                                                                                        |
+| `thumbQueue`       | 2 active                            | Thumbnail renders                                                                                                   |
+| `imageEncodeQueue` | 2 active                            | Image re-encode at upload                                                                                           |
+| `compatQueue`      | 2 active                            | Webview-safe copies                                                                                                 |
+| Tool runs          | 1 built-in at a time                | `TOOL_LOCAL_PARALLEL`, one runtime per worker                                                                       |
+| Model downloads    | 1 at a time                         | `modelDownload` limiter                                                                                             |
 
 The media caps use `createLimiter` (`src/server/sync/limiter.ts`). `globalState` keeps one singleton per process even when Next loads a module twice. `server.lock` prevents two servers from sharing one data folder. Health returns the boot nonce publicly, and a live owner with the same nonce makes the new process exit with code 75. A stale lock is replaced.
 
@@ -286,143 +312,207 @@ Desktop writes one 0600 JSON file with the session token, the parent secret and 
 
 ## 10. Platform layer
 
-| Capability | Browser | Desktop |
-|---|---|---|
-| Choose files or folder | file input fallback | native dialog plugin |
-| Drag and drop paths | web drop event | Tauri drag-drop events |
-| Notifications | Web Notification API | notification plugin |
-| Open links | `window.open` | opener plugin, scoped to `openrouter.ai`, `dash.cloudflare.com`, `github.com/jefoce/unplatform-ai*` |
-| Save video | download anchor | native save dialog |
-| Confirm discard | `window.confirm` | native confirm |
-| Updates | none | `update_info`, `update_check`, `update_install`, `update_set_auto`, `update_open_release` |
+| Capability             | Browser              | Desktop                                                                                             |
+| ---------------------- | -------------------- | --------------------------------------------------------------------------------------------------- |
+| Choose files or folder | file input fallback  | native dialog plugin                                                                                |
+| Drag and drop paths    | web drop event       | Tauri drag-drop events                                                                              |
+| Notifications          | Web Notification API | notification plugin                                                                                 |
+| Open links             | `window.open`        | opener plugin, scoped to `openrouter.ai`, `dash.cloudflare.com`, `github.com/jefoce/unplatform-ai*` |
+| Save video             | download anchor      | native save dialog                                                                                  |
+| Confirm discard        | `window.confirm`     | native confirm                                                                                      |
+| Updates                | none                 | `update_info`, `update_check`, `update_install`, `update_set_auto`, `update_open_release`           |
 
 Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Platform` interface.
 
+### Glass levels and the fallback probe
+
+Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice. Light uses an 88% tint and no blur, Full an 80% tint plus blur. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill.
+
 ## 11. Bounds
 
-| Constant | Value | Meaning |
-|---|---|---|
-| `AUTOPLAY_DELAY_MS` | 500 | Pause before a viewer autoplays |
-| `BLUR_SATURATION` | 1.5 | Saturation applied to the pre-blurred stage backdrop |
-| `BLUR_SIGMA` | 8 | Gaussian sigma of the pre-blurred stage backdrop |
-| `BLUR_WIDTH` | 96 | Pre-blurred stage backdrop width |
-| `CARD_COMPACT_HEIGHT` | 220 | Tiles shorter than this use compact card actions |
-| `CREDITS_FOCUS_STALE_MS` | 30000 | Focus refresh when the last credits fetch is older |
-| `CREDITS_POLL_MS` | 60000 | Credit balance refresh interval |
-| `CREDITS_SETTLE_MS` | 15000 | Follow-up credits refresh after a job finishes |
-| `CREDITS_SETTLE_WINDOW_MS` | 120000 | Window for a newly seen settled record to trigger a refresh |
-| `CREDIT_DANGER_USD` | 0.5 | Balance that shows the danger color |
-| `CREDIT_WARN_USD` | 2 | Balance that shows the warning color |
-| `CUSTOM_CATALOG_MIN_REFRESH_MS` | 15000 | Shortest gap between automatic custom catalog refreshes |
-| `CUSTOM_CHECK_TIMEOUT_MS` | 3000 | Fresh availability check timeout on Generate |
-| `CUSTOM_DURATION_MAX_SEC` | 120 | Longest duration a custom model may advertise |
-| `CUSTOM_DURATION_OPTIONS_MAX` | 64 | Most quick-pick duration options kept from one custom model |
-| `CUSTOM_IMAGE_MAX_WAIT_MS` | 900000 | Longest wait for one custom image job |
-| `CUSTOM_MISSING_KEEP_DAYS` | 30 | Days a missing custom model stays in the cache |
-| `CUSTOM_REF_TOTAL_SEC` | 30 | Combined reference seconds custom presets advertise |
-| `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912 | Largest video download accepted from a custom endpoint |
-| `DETAILS_MIN_WIDTH` | 240 | Minimum details panel width |
-| `DOCKED_PANEL_EDGE_GAP` | 16 | Gap between a docked panel and the viewport edges |
-| `DOCKED_PANEL_WIDTH` | 560 | Default docked panel width, the video picker size |
-| `DOWNLOAD_STAGGER_MS` | 300 | Delay between batch download starts |
-| `ENDPOINT_FAILURE_THRESHOLD` | 2 | Consecutive failures before an idle endpoint is reported offline |
-| `ENDPOINT_HEALTH_MAX_AGE_MS` | 30000 | A health state older than this is refreshed on the next use |
-| `ENDPOINT_JOB_FAILURE_THRESHOLD` | 3 | Consecutive failures before an endpoint with a running job is reported offline |
-| `ENDPOINT_TEST_CACHE_LIMIT` | 32 | Cached server tests kept in memory, oldest insertion evicted first |
-| `EXPORT_TOKEN_TTL_MS` | 600000 | Window to use a save-dialog path |
-| `FETCH_TIMEOUTS.submit` | 300000 | Submit request timeout |
-| `FETCH_TIMEOUTS.poll` | 30000 | Poll request timeout |
-| `FETCH_TIMEOUTS.content` | 600000 | Video download timeout |
-| `FETCH_TIMEOUTS.meta` | 15000 | Metadata and test timeout |
-| `FFMPEG_TIMEOUTS.probe` | 15000 | Probe timeout |
-| `FFMPEG_TIMEOUTS.frame` | 30000 | Frame extraction timeout |
-| `FFMPEG_TIMEOUTS.compatBase` | 30000 | Base compat transcode timeout |
-| `FFMPEG_TIMEOUTS.compatPerSec` | 10000 | Extra compat time per second |
-| `FFMPEG_TIMEOUTS.compatMax` | 600000 | Compat transcode cap |
-| `FFMPEG_TIMEOUTS.mock` | 60000 | Mock ffmpeg timeout |
-| `FLATTEN_LUMINANCE` | 0.6 | Luminance threshold for flattening transparency |
-| `GRACE_STALE_MS` | 60000 | Grace older than this at boot is cancelled, not sent |
-| `HIDDEN_POLL_MS` | 15000 | Slower history tick while the page is hidden |
-| `HISTORY_BATCH_MAX` | 200 | Records in one batch action |
-| `HISTORY_GRID_GAP` | 12 | History grid gap |
-| `HISTORY_MAX_PAGE_SIZE` | 50 | Maximum history page size |
-| `HISTORY_PAGE_SIZE` | 20 | Default history page size |
-| `HISTORY_POLL_MS` | 4000 | History refresh interval |
-| `HISTORY_SCROLL_DELAY_MS` | 300 | Delay before restoring the scroll position |
-| `IMAGE_COUNT_MAX` | 4 | Images requested in one image generation |
-| `IMAGE_GRID_GAP` | 4 | Image grid gap |
-| `IMAGE_MAX_ENCODED_MB` | 8 | App cap per encoded image |
-| `IMAGE_MAX_SIDE_PX` | 4096 | Long side cap for reference images |
-| `IMAGE_OUTPUT_MAX_BYTES` | 50331648 | Largest image output accepted per image in one response |
-| `IMAGE_REFERENCE_MAX` | 16 | References on one image generation |
-| `IMAGE_REFERENCE_MAX_MB` | 5 | Reference image size cap |
-| `IMAGE_REFERENCE_MAX_SIDE_PX` | 2048 | Reference image side cap |
-| `IMAGE_ROW_MAX_HEIGHT` | 640 | Masonry row height cap |
-| `IMAGE_ROW_MIN_HEIGHT` | 150 | Shortest masonry row, shorter rows crop the tile |
-| `IMAGE_ROW_OVERSCAN` | 2 | Masonry rows rendered outside the viewport |
-| `IMAGE_SUBMIT_PARALLEL` | 2 | Image submit calls running at once |
-| `LOCK_BOOT_GRACE_MS` | 60000 | Live owner with a younger lock is still starting |
-| `LOW_RES_MIN_PX` | 300 | Low-resolution threshold |
-| `MAX_ACTIVE_JOBS` | 4 | Active video generations allowed at once |
-| `IMAGE_MAX_ACTIVE` | 4 | Active image generations allowed at once, counted apart from video |
-| `MAX_DOWNLOAD_RETRIES` | 5 | Download attempts before failing |
-| `MAX_FAVORITE_EPOCHS` | 1000 | Favorite ids kept so a slow poll cannot revert a recent pick |
-| `MAX_IDS` | 100 | Ids accepted in one history ids filter or reference plan |
-| `MAX_IMAGE_PIXELS` | 50000000 | Decode cap for user images |
-| `MAX_INLINE_MEDIA_MB` | 50 | Per-file inline media cap |
-| `MAX_JOB_AGE_MIN` | 360 | Age after which active jobs expire |
-| `MAX_PROVIDER_B64_CHARS` | 89478486 | Base64 image cap before decode |
-| `MAX_JSON_BODY_BYTES` | 1048576 | One JSON request body |
-| `MAX_REQUEST_MB` | 64 | Total encoded request cap |
-| `MAX_UPLOAD_BYTES` | 67108864 | Multipart request cap |
-| `MAX_UPLOAD_FILES` | 20 | Files accepted in one multipart upload |
-| `MEDIA_WIDTH_RETRY_FRAMES` | 30 | Frames the media width hook retries a zero measurement |
-| `MODEL_CATALOG_TTL_MS` | 60000 | Model catalog cache lifetime |
-| `MODEL_LIST_MAX_PAGES` | 20 | Model list pages followed before the list is incomplete |
-| `MOCK_GENERATE_MS` | 6000 | Mock generation duration |
-| `MOCK_QUEUE_MS` | 3000 | Mock queue duration |
-| `OPENROUTER_VIDEO_MAX_BYTES` | 2147483648 | Largest video download accepted from OpenRouter |
-| `POLL_INTERVAL_MS` | 8000 | Job polling interval |
-| `POLL_PARALLEL` | 3 | Parallel status polls |
-| `PREVIEW_AT_SEC` | 0.5 | Preview frame time |
-| `PREVIEW_GRACE_MS` | 30000 | How long a finished video may keep polling for its poster |
-| `PREVIEW_MAX_WIDTH` | 1920 | Preview frame max width |
-| `PREVIEW_WIDTH` | 640 | Default poster request width |
-| `PRICE_DEBOUNCE_MS` | 500 | Price and estimate debounce |
-| `PRICING_FALLBACK_TTL_MS` | 300000 | Fallback price cache lifetime |
-| `PRICING_LIVE_TTL_MS` | 3600000 | Live price and discount cache lifetime |
-| `PROVIDER_RAW_MAX_CHARS` | 500 | Raw provider text kept per failure |
-| `REMOTE_FREE_GB` | 10 | Cloudflare free R2 storage |
-| `REMOTE_LINK_TTL_SEC` | 7200 | Presigned R2 link lifetime and orphan sweep cutoff |
-| `REMOTE_MAX_GB` | 8 | R2 storage cap from the listed `refs/` objects, evicts older keys before a put |
-| `REMOTE_MOCK_MBPS` | 20 | Mock R2 speed |
-| `REMOTE_REFRESH_DAYS` | 25 | Refresh before the R2 lifecycle rule |
-| `REMOTE_UNUSED_DAYS` | 30 | R2 retention after last use |
-| `REQUEST_RESERVE_MB` | 1 | Space kept for the JSON body and prompt |
-| `ROW_MIN_HEIGHT` | 280 | Minimum list row height |
-| `SEED_MAX` | 2147483647 | Maximum seed value |
-| `SHUTDOWN_DOWNLOAD_WAIT_MS` | 630000 | Shutdown wait for a download |
-| `SHUTDOWN_EXIT_DELAY_MS` | 100 | Delay between shutdown steps |
-| `SHUTDOWN_IMAGE_WAIT_MS` | 1220000 | Shutdown wait for every queued image record's waves |
-| `SHUTDOWN_SEND_WAIT_MS` | 305000 | Shutdown wait for an in-flight send (submit timeout plus margin) |
-| `SUBMIT_GRACE_MS` | 10000 | Cancel window before upload starts |
-| `SUBMIT_QUEUE_CONCURRENCY` | 2 | Records one submit queue runs at once |
-| `SUBMIT_YIELD_MS` | 50 | Yield between submit queue steps |
-| `THUMBS_MAX_BYTES` | 1073741824 | Thumb cache cap |
-| `THUMBS_TARGET_BYTES` | 838860800 | Thumb cache trim target |
-| `THUMB_ENCODER_VERSION` | 2 | Thumb encoder version in the cache key |
-| `THUMB_MAX_BYTES` | 51200 | Largest generated WebP thumbnail, bytes |
-| `THUMB_TOUCH_MS` | 86400000 | Thumb mtime refresh interval |
-| `THUMB_UNUSED_DAYS` | 30 | Thumb cache retention |
-| `THUMB_WIDTH` | 320 | Thumbnail width |
-| `UPDATE_CHECK_DELAY_MS` | 15000 | Delay before the first automatic update check |
-| `UPDATE_CHECK_INTERVAL_MS` | 43200000 | Automatic update check interval |
-| `UPLOAD_CLEANUP_MS` | 3600000 | Age before stale temp files are deleted |
-| `ZOOM_DEFAULT` | 5 | Default zoom step |
-| `ZOOM_MAX` | 5 | Maximum zoom step |
-| `ZOOM_MIN` | 0 | Minimum zoom step |
-| `ZOOM_STEPS` | 6 | Number of zoom steps |
-| `VIDEO_PRESETS` | see [presets/index.ts](../src/core/presets/index.ts) | Per-model duration, resolution, reference, prompt and size caps |
+| Constant                          | Value                                                | Meaning                                                                        |
+| --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `ACTIVE_GENERATIONS_WRITE_MS`     | 60000                                                | Interval that persists the active generation ids                               |
+| `AUTOPLAY_DELAY_MS`               | 500                                                  | Pause before a viewer autoplays                                                |
+| `BLUR_PREVIEW_MAX_SIDE_PX`        | 1024                                                 | Long side cap for a blur preview render                                        |
+| `BLUR_SATURATION`                 | 1.5                                                  | Saturation applied to the pre-blurred stage backdrop                           |
+| `BLUR_SIGMA`                      | 8                                                    | Gaussian sigma of the pre-blurred stage backdrop                               |
+| `BLUR_WIDTH`                      | 96                                                   | Pre-blurred stage backdrop width                                               |
+| `CARD_COMPACT_HEIGHT`             | 220                                                  | Tiles shorter than this use compact card actions                               |
+| `CREDITS_FOCUS_STALE_MS`          | 30000                                                | Focus refresh when the last credits fetch is older                             |
+| `CREDITS_POLL_MS`                 | 60000                                                | Credit balance refresh interval                                                |
+| `CREDITS_SETTLE_MS`               | 15000                                                | Follow-up credits refresh after a job finishes                                 |
+| `CREDITS_SETTLE_WINDOW_MS`        | 120000                                               | Window for a newly seen settled record to trigger a refresh                    |
+| `CREDIT_DANGER_USD`               | 0.5                                                  | Balance that shows the danger color                                            |
+| `CREDIT_WARN_USD`                 | 2                                                    | Balance that shows the warning color                                           |
+| `CUSTOM_CATALOG_MIN_REFRESH_MS`   | 15000                                                | Shortest gap between automatic custom catalog refreshes                        |
+| `CUSTOM_CHECK_TIMEOUT_MS`         | 3000                                                 | Fresh availability check timeout on Generate                                   |
+| `CUSTOM_DURATION_MAX_SEC`         | 120                                                  | Longest duration a custom model may advertise                                  |
+| `CUSTOM_DURATION_OPTIONS_MAX`     | 64                                                   | Most quick-pick duration options kept from one custom model                    |
+| `CUSTOM_IMAGE_MAX_WAIT_MS`        | 900000                                               | Longest wait for one custom image job                                          |
+| `CUSTOM_MISSING_KEEP_DAYS`        | 30                                                   | Days a missing custom model stays in the cache                                 |
+| `CUSTOM_REF_TOTAL_SEC`            | 30                                                   | Combined reference seconds custom presets advertise                            |
+| `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912                                            | Largest video download accepted from a custom endpoint                         |
+| `CUSTOM_VIDEO_MAX_WAIT_MS`        | 3600000                                              | Longest wait for one custom video job or video tool run                        |
+| `DETAILS_MIN_WIDTH`               | 240                                                  | Minimum details panel width                                                    |
+| `DOCKED_PANEL_EDGE_GAP`           | 16                                                   | Gap between a docked panel and the viewport edges                              |
+| `DOCKED_PANEL_WIDTH`              | 560                                                  | Default docked panel width, the video picker size                              |
+| `DOWNLOAD_STAGGER_MS`             | 300                                                  | Delay between batch download starts                                            |
+| `ENDPOINT_FAILURE_THRESHOLD`      | 2                                                    | Consecutive failures before an idle endpoint is reported offline               |
+| `ENDPOINT_HEALTH_MAX_AGE_MS`      | 30000                                                | A health state older than this is refreshed on the next use                    |
+| `ENDPOINT_JOB_FAILURE_THRESHOLD`  | 3                                                    | Consecutive failures before an endpoint with a running job is reported offline |
+| `ENDPOINT_TEST_CACHE_LIMIT`       | 32                                                   | Cached server tests kept in memory, oldest insertion evicted first             |
+| `EXPORT_TOKEN_TTL_MS`             | 600000                                               | Window to use a save-dialog path                                               |
+| `ENGINE_START_STDERR_CHARS`       | 65536                                                | Child stderr characters kept when an engine fails to start                     |
+| `ENGINE_START_STDERR_LINES`       | 20                                                   | Child stderr lines kept when an engine fails to start                          |
+| `FALLBACK_P95_MS`                 | 25                                                   | Glass frame-time p95 above which Full drops to Light                           |
+| `FALLBACK_PROBE_MS`               | 2000                                                 | Glass fallback probe window at startup and on focus                            |
+| `FETCH_TIMEOUTS.submit`           | 300000                                               | Submit request timeout                                                         |
+| `FETCH_TIMEOUTS.poll`             | 30000                                                | Poll request timeout                                                           |
+| `FETCH_TIMEOUTS.content`          | 600000                                               | Video download timeout                                                         |
+| `FETCH_TIMEOUTS.meta`             | 15000                                                | Metadata and test timeout                                                      |
+| `FFMPEG_TIMEOUTS.probe`           | 15000                                                | Probe timeout                                                                  |
+| `FFMPEG_TIMEOUTS.frame`           | 30000                                                | Frame extraction timeout                                                       |
+| `FFMPEG_TIMEOUTS.compatBase`      | 30000                                                | Base compat transcode timeout                                                  |
+| `FFMPEG_TIMEOUTS.compatPerSec`    | 10000                                                | Extra compat time per second                                                   |
+| `FFMPEG_TIMEOUTS.compatMax`       | 600000                                               | Compat transcode cap                                                           |
+| `FFMPEG_TIMEOUTS.mock`            | 60000                                                | Mock ffmpeg timeout                                                            |
+| `FFMPEG_TIMEOUTS.videoExtract`    | 900000                                               | Video tool frame extraction timeout                                            |
+| `FFMPEG_TIMEOUTS.videoEncode`     | 900000                                               | Video tool re-encode timeout                                                   |
+| `GREEN_SCREEN_ALPHA_MIN`          | 32                                                   | Matte alpha at or below this becomes pure green                                |
+| `FLATTEN_LUMINANCE`               | 0.6                                                  | Luminance threshold for flattening transparency                                |
+| `GRACE_STALE_MS`                  | 60000                                                | Grace older than this at boot is cancelled, not sent                           |
+| `HIDDEN_POLL_MS`                  | 15000                                                | Slower history tick while the page is hidden                                   |
+| `HISTORY_BATCH_MAX`               | 200                                                  | Records in one batch action                                                    |
+| `HISTORY_GRID_GAP`                | 12                                                   | History grid gap                                                               |
+| `HISTORY_MAX_PAGE_SIZE`           | 50                                                   | Maximum history page size                                                      |
+| `HISTORY_PAGE_SIZE`               | 20                                                   | Default history page size                                                      |
+| `HISTORY_POLL_MS`                 | 4000                                                 | History refresh interval                                                       |
+| `HISTORY_SCROLL_DELAY_MS`         | 300                                                  | Delay before restoring the scroll position                                     |
+| `IMAGE_COUNT_MAX`                 | 4                                                    | Images requested in one image generation                                       |
+| `IMAGE_GRID_GAP`                  | 4                                                    | Image grid gap                                                                 |
+| `IMAGE_ISLAND_HEIGHT_PX`          | 48                                                   | Image island surface height                                                    |
+| `IMAGE_ISLAND_TOP_PX`             | 8                                                    | Image island offset from the top edge                                          |
+| `IMAGE_MAX_ENCODED_MB`            | 8                                                    | App cap per encoded image                                                      |
+| `IMAGE_MAX_SIDE_PX`               | 4096                                                 | Long side cap for reference images                                             |
+| `IMAGE_OUTPUT_MAX_BYTES`          | 50331648                                             | Largest image output accepted per image in one response                        |
+| `IMAGE_REFERENCE_MAX`             | 16                                                   | References on one image generation                                             |
+| `IMAGE_REFERENCE_MAX_MB`          | 5                                                    | Reference image size cap                                                       |
+| `IMAGE_REFERENCE_MAX_SIDE_PX`     | 2048                                                 | Reference image side cap                                                       |
+| `IMAGE_ROW_MAX_HEIGHT`            | 640                                                  | Masonry row height cap                                                         |
+| `IMAGE_ROW_MIN_HEIGHT`            | 150                                                  | Shortest masonry row, shorter rows crop the tile                               |
+| `IMAGE_ROW_OVERSCAN`              | 2                                                    | Masonry rows rendered outside the viewport                                     |
+| `IMAGE_SUBMIT_PARALLEL`           | 2                                                    | Image submit calls running at once                                             |
+| `INFER_DEADLINE_MS`               | 300000                                               | Longest one engine inference may run before the child counts as hung           |
+| `LOCK_BOOT_GRACE_MS`              | 60000                                                | Live owner with a younger lock is still starting                               |
+| `LOW_RES_MIN_PX`                  | 300                                                  | Low-resolution threshold                                                       |
+| `MAX_ACTIVE_JOBS`                 | 4                                                    | Active video generations allowed at once                                       |
+| `IMAGE_MAX_ACTIVE`                | 4                                                    | Active image generations allowed at once, counted apart from video             |
+| `MAX_DOWNLOAD_RETRIES`            | 5                                                    | Download attempts before failing                                               |
+| `MAX_DOWNLOADS`                   | 2                                                    | Parallel file downloads                                                        |
+| `MAX_FAVORITE_EPOCHS`             | 1000                                                 | Favorite ids kept so a slow poll cannot revert a recent pick                   |
+| `MAX_IDS`                         | 100                                                  | Ids accepted in one history ids filter or reference plan                       |
+| `MAX_IMAGE_PIXELS`                | 268435456                                            | Decode cap for user images                                                     |
+| `MAX_INLINE_MEDIA_MB`             | 50                                                   | Per-file inline media cap                                                      |
+| `MAX_JOB_AGE_MIN`                 | 360                                                  | Age after which active jobs expire                                             |
+| `MAX_PROVIDER_B64_CHARS`          | 89478486                                             | Base64 image cap before decode                                                 |
+| `MAX_JSON_BODY_BYTES`             | 1048576                                              | One JSON request body                                                          |
+| `MAX_REQUEST_MB`                  | 64                                                   | Total encoded request cap                                                      |
+| `MAX_UPLOAD_BYTES`                | 67108864                                             | Multipart request cap                                                          |
+| `MAX_UPLOAD_FILES`                | 20                                                   | Files accepted in one multipart upload                                         |
+| `MASK_BRUSH_MAX_RADIUS_PX`        | 512                                                  | Largest mask brush radius                                                      |
+| `MASK_BRUSH_MIN_RADIUS_PX`        | 1                                                    | Smallest mask brush radius                                                     |
+| `MASK_COLOR_MATCH_MIN_RING_PX`    | 500                                                  | Smallest ring that carries a color mean                                        |
+| `MASK_COLOR_MATCH_RING_PX`        | 24                                                   | Ring width used for the color match                                            |
+| `MASK_COLOR_MATCH_STRENGTH`       | 0.7                                                  | Share of the color transfer applied per area                                   |
+| `MASK_COMPOSITE_FEATHER_PX`       | 3                                                    | Soft edge when a mask result is composited back                                |
+| `MASK_STAMP_CACHE_LIMIT`          | 24                                                   | Brush stamps kept in the raster cache                                          |
+| `MASK_FEATHER_MAX_PX`             | 32                                                   | Largest feather radius                                                         |
+| `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
+| `MASK_GUIDE_FEATHER_MIN_PX`       | 4                                                    | Smallest soft edge for a prefilled area                                        |
+| `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |
+| `MASK_SAVE_DEBOUNCE_MS`           | 600                                                  | Delay before the mask set is written back                                      |
+| `MASK_SET_CACHE_LIMIT`            | 4                                                    | Version mask sets kept in memory                                               |
+| `MASK_SEGMENT_DRAG_PX`            | 4                                                    | Smallest drag that becomes a segment box                                       |
+| `MASK_UNDO_STEPS`                 | 50                                                   | Mask region deltas kept for undo                                               |
+| `MATTING_ALPHA_THRESHOLD`         | 0.5                                                  | Alpha cut point for the hard edge mode                                         |
+| `MATTING_DYNAMIC_SIDE_PX`         | 1024                                                 | Matting input side when the model shape is symbolic                            |
+| `MASK_LIMIT`                      | 8                                                    | Most masks one image version stores                                            |
+| `MEDIA_WIDTH_RETRY_FRAMES`        | 30                                                   | Frames the media width hook retries a zero measurement                         |
+| `MODEL_CATALOG_TTL_MS`            | 60000                                                | Model catalog cache lifetime                                                   |
+| `MODEL_LIST_MAX_PAGES`            | 20                                                   | Model list pages followed before the list is incomplete                        |
+| `MODEL_POOL_IDLE_MS`              | 300000                                               | Idle time before a pooled ONNX model unloads                                   |
+| `MODEL_POOL_MAX`                  | 3                                                    | Loaded ONNX models kept at once                                                |
+| `MOCK_GENERATE_MS`                | 6000                                                 | Mock generation duration                                                       |
+| `MOCK_QUEUE_MS`                   | 3000                                                 | Mock queue duration                                                            |
+| `OPENROUTER_VIDEO_MAX_BYTES`      | 2147483648                                           | Largest video download accepted from OpenRouter                                |
+| `POLL_INTERVAL_MS`                | 8000                                                 | Job polling interval                                                           |
+| `POLL_PARALLEL`                   | 3                                                    | Parallel status polls                                                          |
+| `PREVIEW_AT_SEC`                  | 0.5                                                  | Preview frame time                                                             |
+| `PREVIEW_GRACE_MS`                | 30000                                                | How long a finished video may keep polling for its poster                      |
+| `PREVIEW_MAX_WIDTH`               | 1920                                                 | Preview frame max width                                                        |
+| `PREVIEW_WIDTH`                   | 640                                                  | Default poster request width                                                   |
+| `PRICE_DEBOUNCE_MS`               | 500                                                  | Price and estimate debounce                                                    |
+| `PRICING_FALLBACK_TTL_MS`         | 300000                                               | Fallback price cache lifetime                                                  |
+| `PRICING_LIVE_TTL_MS`             | 3600000                                              | Live price and discount cache lifetime                                         |
+| `PROVIDER_RAW_MAX_CHARS`          | 500                                                  | Raw provider text kept per failure                                             |
+| `REMOTE_FREE_GB`                  | 10                                                   | Cloudflare free R2 storage                                                     |
+| `REMOTE_LINK_TTL_SEC`             | 7200                                                 | Presigned R2 link lifetime and orphan sweep cutoff                             |
+| `REMOTE_MAX_GB`                   | 8                                                    | R2 storage cap from the listed `refs/` objects, evicts older keys before a put |
+| `REMOTE_MOCK_MBPS`                | 20                                                   | Mock R2 speed                                                                  |
+| `REMOTE_REFRESH_DAYS`             | 25                                                   | Refresh before the R2 lifecycle rule                                           |
+| `REMOTE_UNUSED_DAYS`              | 30                                                   | R2 retention after last use                                                    |
+| `REQUEST_RESERVE_MB`              | 1                                                    | Space kept for the JSON body and prompt                                        |
+| `RESTORE_COLOR_THUMB_PX`          | 64                                                   | Thumbnail side the colorize gray gate reads                                    |
+| `RESTORE_DENOISE_MODEL_SIDE_PX`   | 256                                                  | Fixed NAFNet SIDD input side                                                   |
+| `RESTORE_DENOISE_OVERLAP_PX`      | 16                                                   | Overlap between neighbouring denoise tiles                                     |
+| `RESTORE_FACE_DETECT_MAX_SIDE_PX` | 1280                                                 | Long side cap for face detection                                               |
+| `RESTORE_FACE_ERODE_PX`           | 8                                                    | Mask shrink radius before a face paste                                         |
+| `RESTORE_FACE_FEATHER_PX`         | 12                                                   | Mask blur radius after the face shrink                                         |
+| `RESTORE_FACE_MIN_PX`             | 32                                                   | Faces smaller than this side stay untouched                                    |
+| `RESTORE_MODEL_SIDE_PX`           | 512                                                  | Side of the face restorer and colorizer crops                                  |
+| `ROW_MIN_HEIGHT`                  | 280                                                  | Minimum list row height                                                        |
+| `SEED_MAX`                        | 2147483647                                           | Maximum seed value                                                             |
+| `SEGMENT_EMBEDDING_CACHE_BYTES`   | 134,217,728                                          | Image embeddings kept for repeated clicks, LRU by bytes                        |
+| `SEGMENT_MODEL_SIDE_PX`           | 1024                                                 | SAM 2.1 tiny input side                                                        |
+| `SHUTDOWN_DOWNLOAD_WAIT_MS`       | 630000                                               | Shutdown wait for a download                                                   |
+| `SHUTDOWN_EXIT_DELAY_MS`          | 100                                                  | Delay between shutdown steps                                                   |
+| `SHUTDOWN_IMAGE_WAIT_MS`          | 1220000                                              | Shutdown wait for every queued image record's waves                            |
+| `SHUTDOWN_SEND_WAIT_MS`           | 305000                                               | Shutdown wait for an in-flight send (submit timeout plus margin)               |
+| `SMOOTH_MOTION_HD_LONG_SIDE_PX`   | 1920                                                 | Long side above which in-betweens process at half size                         |
+| `SMOOTH_MOTION_MAX_FPS`           | 120                                                  | Highest output frame rate a smooth motion row offers                           |
+| `SMOOTH_MOTION_SCENE_CUT_LEVELS`  | 40                                                   | Mean gray level difference that starts a new scene                             |
+| `SMOOTH_MOTION_THUMB_PX`          | 64                                                   | Thumbnail side the scene cut compares                                          |
+| `SUBMIT_GRACE_MS`                 | 10000                                                | Cancel window before upload starts                                             |
+| `SUBMIT_QUEUE_CONCURRENCY`        | 2                                                    | Records one submit queue runs at once                                          |
+| `SUBMIT_YIELD_MS`                 | 50                                                   | Yield between submit queue steps                                               |
+| `THUMBS_MAX_BYTES`                | 1073741824                                           | Thumb cache cap                                                                |
+| `THUMBS_TARGET_BYTES`             | 838860800                                            | Thumb cache trim target                                                        |
+| `THUMB_ENCODER_VERSION`           | 2                                                    | Thumb encoder version in the cache key                                         |
+| `THUMB_MAX_BYTES`                 | 51200                                                | Largest generated WebP thumbnail, bytes                                        |
+| `THUMB_TOUCH_MS`                  | 86400000                                             | Thumb mtime refresh interval                                                   |
+| `THUMB_UNUSED_DAYS`               | 30                                                   | Thumb cache retention                                                          |
+| `THUMB_WIDTH`                     | 320                                                  | Thumbnail width                                                                |
+| `TOOL_LOCAL_PARALLEL`             | 1                                                    | Built-in tool jobs that run at once                                            |
+| `TOOL_MEMORY_BUDGET_BYTES`        | 1073741824                                           | Most bytes one tool step may hold in memory before it spills to disk           |
+| `TOOL_RUN_POLL_MS`                | 750                                                  | Progress poll interval for one running tool                                    |
+| `TOOL_OUTPUT_MIN_BYTES.image`     | 16                                                   | Smallest image file a tool run may store                                       |
+| `TOOL_OUTPUT_MIN_BYTES.video`     | 1024                                                 | Smallest video file a tool run may store                                       |
+| `TOOL_SEGMENT_TIMEOUT_MS`         | 2000                                                 | Longest synchronous click segmentation                                         |
+| `VIDEO_FRAME_WINDOW`              | 8                                                    | Most decoded frames the main process keeps alive for one video tool            |
+| `VIDEO_MAX_PIXELS`                | 268435456                                            | Largest output a video upscale may produce                                     |
+| `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
+| `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
+| `UPDATE_CHECK_DELAY_MS`           | 15000                                                | Delay before the first automatic update check                                  |
+| `UPDATE_CHECK_INTERVAL_MS`        | 43200000                                             | Automatic update check interval                                                |
+| `UPLOAD_CLEANUP_MS`               | 3600000                                              | Age before stale temp files are deleted                                        |
+| `UPSCALE_TILE_OVERLAP_PX`         | 32                                                   | Overlap between neighbouring upscale tiles                                     |
+| `UPSCALE_TILE_PX`                 | 512                                                  | Upscale input tile side                                                        |
+| `ZOOM_DEFAULT`                    | 5                                                    | Default zoom step                                                              |
+| `ZOOM_MAX`                        | 5                                                    | Maximum zoom step                                                              |
+| `ZOOM_MIN`                        | 0                                                    | Minimum zoom step                                                              |
+| `ZOOM_STEPS`                      | 6                                                    | Number of zoom steps                                                           |
+| `VIDEO_PRESETS`                   | see [presets/index.ts](../src/core/presets/index.ts) | Per-model duration, resolution, reference, prompt and size caps                |
 
 The capped WebP encoder in `src/server/media/webp-cap.ts` encodes at quality 86, searches quality down to 50 at effort 4 with one final effort 6 encode, then scales the width by 15 percent up to three times, always at or under `THUMB_MAX_BYTES`.
 
@@ -430,24 +520,24 @@ The capped WebP encoder in `src/server/media/webp-cap.ts` encodes at quality 86,
 
 ## 12. Edge cases
 
-| Case | Behavior | Where |
-|---|---|---|
-| Upload deleted while used by a running generation | 409, record keeps the reference | uploads DELETE route |
-| Upload deleted from a draft | Draft clears or shows missing on next validation | generator store, validation |
-| Linked source moved | Upload marked `missing`, submit fails with `File missing` | uploads repo, run-submit |
-| Reload before uploads load | Unknown ids kept, limits applied once kinds are known | `normalizeForPreset` |
-| Restart in grace | Younger than a minute resumes, older becomes `cancelled` | submit queue, reconcile |
-| Restart while uploading or sending | Failed as interrupted, no automatic resend | reconcile |
-| Restart with pending or in-progress job | Polling resumes | poller boot |
-| Restart after completed job before download | File downloads again | poller, download queue |
-| Two servers on one data folder | Second exits with code 75 | instance lock |
-| Key removed during a running job | Poller stores an auth error on the card | poller |
-| R2 object deleted outside the app | Next use uploads it again | `ensureRemote` |
-| Same file in two generations | One upload, `putOnce` shares the object | remote inputs |
-| Output link expired before download | Record becomes `expired` | download queue |
-| Preferred desktop port busy | App picks a free port and saves it | Tauri boot |
-| Update install fails | Sidecar restarts and must report ready, one plain error reaches the UI | `updater.rs` |
-| Keychain prompt waiting | Desktop bridge times out after 60 s, Settings shows the wait | bridge, Settings |
+| Case                                              | Behavior                                                               | Where                       |
+| ------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------- |
+| Upload deleted while used by a running generation | 409, record keeps the reference                                        | uploads DELETE route        |
+| Upload deleted from a draft                       | Draft clears or shows missing on next validation                       | generator store, validation |
+| Linked source moved                               | Upload marked `missing`, submit fails with `File missing`              | uploads repo, run-submit    |
+| Reload before uploads load                        | Unknown ids kept, limits applied once kinds are known                  | `normalizeForPreset`        |
+| Restart in grace                                  | Younger than a minute resumes, older becomes `cancelled`               | submit queue, reconcile     |
+| Restart while uploading or sending                | Failed as interrupted, no automatic resend                             | reconcile                   |
+| Restart with pending or in-progress job           | Polling resumes                                                        | poller boot                 |
+| Restart after completed job before download       | File downloads again                                                   | poller, download queue      |
+| Two servers on one data folder                    | Second exits with code 75                                              | instance lock               |
+| Key removed during a running job                  | Poller stores an auth error on the card                                | poller                      |
+| R2 object deleted outside the app                 | Next use uploads it again                                              | `ensureRemote`              |
+| Same file in two generations                      | One upload, `putOnce` shares the object                                | remote inputs               |
+| Output link expired before download               | Record becomes `expired`                                               | download queue              |
+| Preferred desktop port busy                       | App picks a free port and saves it                                     | Tauri boot                  |
+| Update install fails                              | Sidecar restarts and must report ready, one plain error reaches the UI | `updater.rs`                |
+| Keychain prompt waiting                           | Desktop bridge times out after 60 s, Settings shows the wait           | bridge, Settings            |
 
 ## 13. Error handling
 
@@ -458,3 +548,111 @@ Job errors are stored on the record as `error`, never thrown to the UI after the
 `core/provider-errors/` turns the stored text into a plain title and hint at render time. Each preset file exports its family `errors` rules under `src/core/presets/{video,image}/<family>/errors.ts`. Those rules run first, then app errors, then the provider HTTP codes. First match wins, specific codes before parent codes, and a family table never matches the other family. Raw text stays on the record, the failed card and status overlay show the plain text, and Details exposes the raw text with Copy. Records written before a table change pick up the new text without migration.
 
 Custom adapter errors keep the raw `upai:<code>: <message>` line. `src/core/presets/custom/errors.ts` maps the code to a title and hint: unauthorized, forbidden, invalid_request, model_not_found, workflow_invalid, too_large, queue_full, job_failed, comfy_unavailable, config_invalid, timeout and endpoint_removed. The custom family never falls through to the OpenRouter rules.
+
+## 14. Local tools
+
+### Tool queue and runners
+
+`tool-queue.ts` keeps one runner per record. A start ignores a record whose status is not in `TOOL_ACTIVE_STATUSES`, so a terminal record never restarts. Cancel aborts the controller and marks the record `cancelled`. Stop aborts every controller once. Boot calls `resumeTools`: a queued record starts, a saving record rechecks its files, a built-in running record restarts from zero because its worker died, and a custom running record resumes by `sessionId`. `completeSaving` fails a record whose output file is missing and completes it otherwise.
+
+The built-in runner holds `TOOL_LOCAL_PARALLEL` = 1 through the `toolLocal` limiter. It sets `running`, calls the role runner, then sets `saving`, stores `outputs` and completes. A rejected runner stores `failed` with the message. The custom runner submits one upai/1 job, polls every 2 s, downloads the result from the endpoint origin and saves it as a new edit version.
+
+### Tool source versions
+
+Every run records the version it started from. An image panel sends the version as `source.outputId`, and `resolveSource` reads that completed version or falls back to the saved output. A video run sends `fromVersionId`, and `resolveToolSource` reads the explicit version, then the stack cover, then `source.outputId`, then the record output. An explicit version that the stack does not hold, or that is not `completed`, fails with 404 instead of falling back. A record without a stack runs on its own output. The mask editor stores the same version on its document, so a mask run branches from the version the editor opened, never the cover.
+
+`readPlan` builds the run from the version it resolved: the tile plan for upscale, the frame plan for video, and the mode for smooth motion. A route never re-reads the cover on its own.
+
+### Tool availability
+
+`toolAvailability` reads the selected version, then returns `{ enabled, reason }` for all seven kinds. The output pixel cap and the result encoder side limit can disable an upscale scale, so any tool can repeat on the same version. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
+
+| Kind                | Image | Video | Disabled when                               |
+| ------------------- | ----- | ----- | ------------------------------------------- |
+| `upscale`           | yes   | yes   | No scale fits the output pixel or encoder side cap |
+| `remove_background` | yes   | yes   | Never, it can repeat                        |
+| `clean_up`          | yes   | no    | Never, it can repeat                        |
+| `restore`           | yes   | no    | Never, it can repeat                        |
+| `blur_background`   | yes   | no    | Never, it can repeat                        |
+| `smooth_motion`     | no    | yes   | Never, it can repeat                        |
+| `mask`              | yes   | no    | Never, it can repeat                        |
+
+The upscale `scales` list keeps only the factors whose output pixels (`width * height * scale * scale`) fit `MAX_IMAGE_PIXELS` or `VIDEO_MAX_PIXELS` and whose output side fits the encoder limit. A blocked target reports `Result would be too large` when the pixel cap binds. A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable`. A pixel overflow answers 400 with the same reason before any work. A forbidden tool answers 409. The stage, the card menu and the Tools pill all read this one table.
+
+### ONNX workers
+
+Every ONNX tool loads through `src/server/tools/onnx/model-pool.ts`, the only owner of workers and sessions. It keys entries by model id, keeps at most `MODEL_POOL_MAX` = 3, evicts the least recently used idle model when full or when `os.freemem()` cannot cover the model's `minFreeMemoryMb`, and unloads a model after `MODEL_POOL_IDLE_MS` = 300000 ms idle. A busy model is never evicted. `startWorker` in `src/server/tools/onnx/worker-core.mjs` opens the role's sessions, reuses them while the model list is unchanged, posts each reply with its transferable buffer and releases every session after `DEFAULT_IDLE_MS` = 300000 ms idle. A create or first-run failure retries once on CPU. Each role owns only `preprocess.mjs`: the input tensor, the message types and the result decode. Matting handles `describe` and `mask`, segment `encode` and `decode`, and upscale `run`. `session-worker.mjs` is a one-line `startWorker` call, and `session.mjs` holds the shared session options and `modelInputSize`.
+
+### Model store and the download state machine
+
+The view is `absent`, `downloading`, `verifying`, `installed` or `failed`. `queueModelDownload` returns at once and runs one download at a time through the `modelDownload` limiter. Before the first byte the server requires twice the total model bytes free on the models disk. Each file checks its pinned size, resumes a `.part` with a range request, streams through sha256, then renames the file into place. Cancel aborts the request and removes the part file. A failure stores a `kind` (`no-space`, `network`, `checksum`, `host` or `file`) and a plain message.
+
+The download is skipped when every file already has its pinned size. Deleting a model removes its revision folder and returns the view to `absent`.
+
+### Mask areas
+
+The editor keeps one mask document, `MaskDocSchema` version 2, with a primary image id, a primary version id and up to `MASK_LIMIT` = 8 areas. An area is `rect` or `brush` and carries an id, a rect in image fractions, a mask PNG, the reference it is linked to (`refId`) and the version it was linked at (`refVersionId`). Chips are gone. Area order is the number on its badge, and `maskAreaNumber` returns that 1-based position.
+
+A rect area rasterizes from `x`, `y`, `w`, `h`, a brush area keeps its PNG beside the stack. `maskHasContent` gates Apply, `combineMasks` takes the per-pixel maximum for the union, `maskUnionSources` splits a document into its rects and brush files, and `maskRefUsages` counts the areas per reference. Saving debounces for `MASK_SAVE_DEBOUNCE_MS` = 600 ms and writes each area mask as `<version>-mask-<n>.png`. Undo keeps `MASK_UNDO_STEPS` = 50 steps. A prompt box draft is app-owned PNGs under `STORAGE_ROOT/masks/<uuid>.png` and referenced by id, so a reload restores the pixels. A missing brush file drops that area on reload, and a missing primary image clears mask mode with a message.
+
+`Apply` saves the set, hands it to the prompt box MASK ref and closes. The editor warns `Need at least one mask` and keeps `Apply` disabled until a mask has pixels. Mask refs live only while the prompt box holds a MASK card, so adding refs without a primary image does nothing. `mask_apply` (Run with) composes the mask into a new version with the mask as alpha, writes the PNG and its mask beside the stack, makes the new version the cover and refreshes the record summary.
+
+The toolbar offers segment, brush, erase and hand. Hand pans the canvas without painting. Refine grows, shrinks or feathers every mask by `MASK_GROW_STEP_PX` = 2 and `MASK_FEATHER_STEP_PX` = 4 per click. The stage clips at a fixed 16 px inset with `rounded-2xl` at every zoom, and the zoom floor is `MIN_SCALE` = 0.8.
+
+The brush paints on a display-size canvas during the stroke, with dabs every quarter of the radius and the stamp capped at 512 screen px. At stroke end the stroke path goes to the mask worker, which rasterizes it into the full-resolution mask before the canvas swaps and redraws.
+
+Click segmentation returns a mask from SAM 2.1. `MASK_SEGMENT_DRAG_PX` = 4 separates a click from a box drag, and `TOOL_SEGMENT_TIMEOUT_MS` = 2 s caps one synchronous run. `SEGMENT_EMBEDDING_CACHE_BYTES` = 128 MB (134,217,728 bytes) keeps repeated clicks on one file fast and evicts the least recently used image, and both sessions unload after `MODEL_POOL_IDLE_MS` = 5 min.
+
+### Mask drag payload
+
+A picker tile or a saved output drags as `application/x-upai-media`. The JSON is `{ kind: 'upload', uploadId }` or `{ kind: 'output', recordId, outputId }`, parsed by `MediaDragPayloadSchema`. Any other drag reads as null. The drag copies (`effectAllowed = 'copy'`). While a media drag hovers the stage a square ghost follows the pointer. A drop over an area links that reference to it. A drop on empty canvas creates a rect area at the pointer, sized from the reference aspect, and links it. A drop whose file cannot be resolved warns and adds nothing.
+
+### Window and editor drop targets
+
+`carriesMedia` is the one drag gate: a drag is media when its types include `Files` or `application/x-upai-media`. Everything else is ignored, so a text or link drag never lights a target.
+
+Outside an editor, `WindowDropOverlay` covers the window while a media drag is active and names what the drop adds. Inside the mask editor, the editor reports `isEditorOpen` and its own drag state through `useEditorDragStore`, which hides the window overlay. The editor canvas and the references area each use `useEditorDropTarget`: `dragover` calls `preventDefault` only for a media drag, `dragleave` clears the highlight, and `drop` clears it after the handler runs. The references area links a dropped picture to the area under the pointer. The canvas adds a rect area at the pointer. A drag that leaves the window or an `Escape` clears both highlights.
+
+In the desktop shell, file drops arrive through the webview and never reach the page handlers, so the drop handlers reset the overlay but do not read the files. The browser build reads the files from `dataTransfer` and adds them to the picker.
+
+### Mask-guided edits
+
+`maskTransportFor` picks the highest-fidelity transport the preset supports. Native masks win when the preset declares them.
+
+| Transport      | Picked when                                                                              | Sent                                                                               | Result          |
+| -------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------- |
+| `native-areas` | The preset takes masks with prompts and `maskMax` covers the area count                  | One mask PNG per area                                                              | Edits each area |
+| `native-union` | The preset takes masks without per-area prompts, or there are more areas than mask slots | Areas merged by the per-pixel maximum                                              | Edits the union |
+| `guide`        | The preset has no mask field                                                             | A guide image in one reference slot right after the source, plus a numbered prompt | Edits the guide |
+
+Every result is composited back through the mask, so every pixel outside an area stays the source pixel. A native run pastes the model onto the source with the requested feather. A guide run builds the guide by dimming the outside to 40%, outlining each area in its chip color with a 2 px edge and numbering it at 8% of the short side, color-matches each area to the source, then pastes onto the prefilled source with a 4 px or 1% feather, whichever is larger. The source card gets the composited version plus a hidden full model output behind Show full model output, and the generated card shows the composited image.
+
+A mask run resolves the exact source version stored on the tool record, so the result branches from the version the editor opened, never the record cover. `attach` writes the mask refs to that version, falling back to its parent and then the root.
+
+The primary image comes from the shared picker with `single: true`, which caps the upload tab at one file and turns off multi-select.
+
+### Clean up
+
+Clean up is a crop, an inpaint and a paste. `cleanUpBbox` takes the integer box around the painted pixels and rejects an empty mask. `cleanUpCrop` makes a square centered on that box with a side of `max(512, longest * 1.6)`, then shifts the square inward near an edge instead of shrinking it. When the side is larger than the short image side, the crop is the whole image padded to a square by replicating the edge pixels, so the model always receives a square at its input size.
+
+`cropSquare` builds the RGB square and `cropMaskSquare` builds its mask, with zero in the padding. The engine returns a filled square, and `composeResult` pastes it back only through the painted alpha, grown and feathered by `CLEAN_UP_PASTE_FEATHER_PX` = 3. Pixels outside the stroke keep the source value. The Fast engine is MI-GAN 512, the Quality engine is LaMa, and a custom ComfyUI engine runs the same crop-and-paste path with the mask uploaded to the job.
+
+### Blur background
+
+`resolveDepth` gets a normalized depth map from Depth Anything V3 Small, the only depth model, cached for 10 minutes per source file. The pack must be installed, otherwise Blur background is disabled with its reason. The focus point is the 90th depth percentile. For each pixel `d = |depth - focus|` and `step = smoothstep(0.05, 0.5, d)`, so the subject stays sharp and the radius grows with distance from it. The cap is `maxRadius = strength / 100 * 0.02 * longSide`, meaning 2% of the long side at strength 100.
+
+Six blur copies are rendered once, and each pixel mixes the two nearest copies by its radius. The source alpha is kept. The preview renders at `BLUR_PREVIEW_MAX_SIDE_PX` = 1024 and the full run pastes the blurred pixels under the original subject, so edges do not halo.
+
+### Restore
+
+Restore is three independent rows, each its own version and its own model.
+
+- Faces detects with YuNet at up to `RESTORE_FACE_DETECT_MAX_SIDE_PX` = 1280 and skips a face under `RESTORE_FACE_MIN_PX` = 32. Each face is cropped to `RESTORE_MODEL_SIDE_PX` = 512, aligned to the FFHQ template, restored by GFPGAN, and pasted back through a mask shrunk by `RESTORE_FACE_ERODE_PX` = 8 and feathered by `RESTORE_FACE_FEATHER_PX` = 12. A run that finds no face adds no version and reports `No faces found`.
+- Denoise is the SIDD NAFNet row. It runs NAFNet at its fixed `RESTORE_DENOISE_MODEL_SIDE_PX` = 256 input in 512 px tiles with a 32 px overlap, and the row appears only while NAFNet SIDD is installed.
+- Colorize is DDColor. It reads a 64 px thumbnail and enables only when the mean channel spread is under `RESTORE_COLOR_LEVELS` = 2, which reads as gray. A colored source shows `The image already has color`.
+
+### Smooth motion
+
+RIFE adds frames between the existing ones. `MODE_RULES` sets the factor and the output rate: `2x` and `4x` multiply the frame rate and keep the audio, `slow` keeps the source rate with two frames per source frame, so the clip gets twice as long and the audio is dropped. `smoothModeOptions` disables a row whose output rate passes `SMOOTH_MOTION_MAX_FPS` = 120 and gives the reason.
+
+`timestepsFor` asks for the middle point in `2x` and `slow`, and for 0.25, 0.5 and 0.75 in `4x`. `isSceneCut` compares 64 px gray thumbnails and repeats the first frame across a cut instead of blending it, so a cut stays a cut. Above `SMOOTH_MOTION_HD_LONG_SIDE_PX` = 1920 the in-betweens run at half size and are scaled back, which keeps memory bounded. Both sessions unload after `MODEL_POOL_IDLE_MS` = 5 min.

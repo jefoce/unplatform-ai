@@ -97,7 +97,7 @@ describe('credits shared consumers', () => {
 
     await flush()
 
-    const before = badge.getByRole('button', { name: '$1.00' })
+    const before = badge.getByRole('button', { name: '$1.00 credits, low balance' })
 
     console.log(`badge before refresh: ${before.textContent ?? ''}`)
 
@@ -114,13 +114,13 @@ describe('credits shared consumers', () => {
 
     await flush()
 
-    const after = badge.getByRole('button', { name: '$7.00' })
+    const after = badge.getByRole('button', { name: '$7.00 credits' })
 
     console.log(`badge after refresh: ${after.textContent ?? ''}`)
 
     popover.unmount()
 
-    expect(badge.getByRole('button', { name: '$7.00' }).textContent).toBe('$7.00')
+    expect(badge.getByRole('button', { name: '$7.00 credits' }).textContent).toBe('$7.00')
   })
 
   it('keeps the newer balance when a later fetch returns an older fetchedAt', async () => {

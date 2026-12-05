@@ -1,4 +1,6 @@
-import type { ExportResult } from '@/core/api/export'
+import { isNil } from 'lodash-es'
+
+import type { ExportImageResult, ExportResult } from '@/core/api/export'
 import type { ImageBatchBody, ImageListResult, ImageSubmitBody } from '@/core/api/image'
 import type { BatchResult } from '@/core/api/video'
 import type { PriceQuote } from '@/core/pricing/types'
@@ -55,6 +57,11 @@ export function fetchImageEstimate(key: ImageEstimateKey): Promise<PriceQuote> {
 interface OutputParams {
   recordId: string
   outputId: string
+  versionId?: string
+}
+
+interface FrameUploadBody {
+  versionId?: string
 }
 
 interface OutputFavoriteParams extends OutputParams {
@@ -85,11 +92,9 @@ interface ExportImageParams {
   path: string
 }
 
-interface ExportImageResult {
-  path: string
-}
-
-/** Desktop: copies one saved image output to a path the save dialog returned. */
+/**
+ * Desktop: copies one saved image output to a path the save dialog returned.
+ */
 export function exportImage(params: ExportImageParams): Promise<ExportImageResult> {
   const { recordId, outputId, path } = params
 
@@ -126,7 +131,12 @@ export function cancelImageRequest(id: string): Promise<void> {
 
 /** Copies a saved image output into uploads so the video draft can use it. */
 export function createImageOutputUpload(params: OutputParams): Promise<UploadItem> {
-  const { recordId, outputId } = params
+  const { recordId, outputId, versionId } = params
+  const body: FrameUploadBody = {}
 
-  return apiPost<UploadItem>(`/api/images/${recordId}/outputs/${outputId}/frame`)
+  if (!isNil(versionId)) {
+    body.versionId = versionId
+  }
+
+  return apiPost<UploadItem>(`/api/images/${recordId}/outputs/${outputId}/frame`, body)
 }

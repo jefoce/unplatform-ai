@@ -4,7 +4,7 @@ import { appVersion } from '@/core/app-version'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
-const SOURCE_URL = 'https://github.com/jefoce/unplatform-ai'
+import { SOURCE_URL, WEBSITE_URL } from './links'
 
 const LINK_CLASSES =
   'text-xxs text-fg-2 hover:text-fg hover:underline focus-visible:text-fg focus-visible:underline'
@@ -18,6 +18,12 @@ function handleLicense(): void {
 function handleSource(): void {
   void platform.openExternal(SOURCE_URL).catch((error: unknown) => {
     toastError(error, 'Could not open the source code')
+  })
+}
+
+function handleWebsite(): void {
+  void platform.openExternal(WEBSITE_URL).catch((error: unknown) => {
+    toastError(error, 'Could not open the website')
   })
 }
 
@@ -38,7 +44,8 @@ interface AboutSectionProps {
 }
 
 /**
- * License line and the license, source, notices and licenses links at the bottom of Settings.
+ * License line and the website, license, source, notices and licenses links
+ * at the bottom of Settings.
  */
 export function AboutSection(props: AboutSectionProps) {
   const shownVersion = appVersion() ?? props.version
@@ -47,6 +54,9 @@ export function AboutSection(props: AboutSectionProps) {
     <div className="space-y-1 border-t border-line pt-3">
       <p className="text-xxs text-fg-2">Unplatform AI {shownVersion}, Copyright (c) 2026 jefoce</p>
       <div className="flex flex-wrap gap-3">
+        <button type="button" className={LINK_CLASSES} onClick={handleWebsite}>
+          Unplatform website
+        </button>
         <button type="button" className={LINK_CLASSES} onClick={handleLicense}>
           Licensed under AGPL-3.0
         </button>

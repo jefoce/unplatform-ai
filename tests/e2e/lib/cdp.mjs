@@ -3,8 +3,11 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
+import { resolveChrome } from './find-chrome.mjs'
+import { stalePageTargetIds } from './stale-targets.mjs'
 
 const POLL_MS = 100
 const IDLE_QUIET_MS = 500
@@ -28,7 +31,29 @@ const HOVER_QUERIES = [
 export const TEMP_BASE =
   process.env.E2E_TMPDIR?.trim() || path.join(os.tmpdir(), 'unplatform-ai-e2e')
 
-/** Removes leftover Chrome profiles from earlier runs. Read errors are ignored. */
+// mkdtemp needs this parent. The chrome, demo and session dirs live under it.
+await fs.mkdir(TEMP_BASE, { recursive: true })
+
+/**
+ * Removes a temp tree with retries, then tolerates a leftover ENOTEMPTY.
+ * A child that is still writing must not fail a passing run.
+ */
+export async function removeTempDir(dir, remove = fs.rm) {
+  try {
+    await remove(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  } catch (error) {
+    if (error?.code !== 'ENOTEMPTY') {
+      throw error
+    }
+
+    console.warn(`# temp cleanup left ${dir}`)
+  }
+}
+
+/**
+ * Removes leftover Chrome profiles from earlier runs.
+ * Read errors are ignored.
+ */
 export async function clearStaleChromeProfiles() {
   await fs.mkdir(TEMP_BASE, { recursive: true })
 
@@ -36,31 +61,24 @@ export async function clearStaleChromeProfiles() {
 
   for (const entry of entries) {
     if (entry.startsWith('chrome-')) {
-      await fs.rm(path.join(TEMP_BASE, entry), { recursive: true, force: true })
+      await removeTempDir(path.join(TEMP_BASE, entry))
     }
   }
 }
 
-/** Resolves the browser binary from `CHROME_PATH`. CI exports it before the run. */
+/**
+ * Resolves the browser binary from `CHROME_PATH` or the standard platform paths.
+ */
 export async function findChrome() {
-  const explicit = process.env.CHROME_PATH?.trim()
-
-  if (explicit === undefined || explicit === '') {
-    throw new Error('Set CHROME_PATH to a Chrome or Chromium binary.')
-  }
-
-  const exists = await fs
-    .stat(explicit)
-    .then(() => true)
-    .catch(() => false)
-
-  if (!exists) {
-    throw new Error(
-      `No Chrome binary at ${explicit}. Set CHROME_PATH to a Chrome or Chromium binary.`,
-    )
-  }
-
-  return explicit
+  return resolveChrome({
+    explicit: process.env.CHROME_PATH,
+    isFile: (file) => {
+      return fs
+        .stat(file)
+        .then(() => true)
+        .catch(() => false)
+    },
+  })
 }
 
 async function readJson(url) {
@@ -111,8 +129,9 @@ export async function assertHoverMedia(driver) {
 }
 
 class CdpSocket {
-  constructor(socket) {
+  constructor(socket, sessionId = null) {
     this.socket = socket
+    this.sessionId = sessionId
     this.nextId = 0
     this.pending = new Map()
     this.listeners = new Map()
@@ -152,7 +171,7 @@ class CdpSocket {
     }
   }
 
-  send(method, params = {}, timeoutMs = 30_000) {
+  send(method, params = {}, timeoutMs = 30_000, sessionId = this.sessionId) {
     const id = (this.nextId += 1)
 
     return new Promise((resolve, reject) => {
@@ -173,7 +192,13 @@ class CdpSocket {
         },
       })
 
-      this.socket.send(JSON.stringify({ id, method, params }))
+      const message = { id, method, params }
+
+      if (sessionId !== null) {
+        message.sessionId = sessionId
+      }
+
+      this.socket.send(JSON.stringify(message))
     })
   }
 
@@ -203,15 +228,17 @@ window.__e2e = {
     return true
   },
   clickText(text) {
-    const element = [...document.querySelectorAll('button, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"]')]
-      .find((node) => node.innerText.trim() === text || node.getAttribute('aria-label') === text)
+    const nodes = [...document.querySelectorAll('button, [role="button"], [role="tab"], [role="menuitem"], [role="checkbox"]')]
+      .filter((node) => node.innerText.trim() === text || node.getAttribute('aria-label') === text)
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
     if (element === undefined) return false
     element.click()
     return true
   },
   clickLabel(label) {
-    const element = document.querySelector('[aria-label="' + label.replaceAll('"', '\\\\"') + '"]')
-    if (element === null) return false
+    const nodes = [...document.querySelectorAll('[aria-label="' + label.replaceAll('"', '\\\\"') + '"]')]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    if (element === undefined) return false
     element.click()
     return true
   },
@@ -222,11 +249,17 @@ window.__e2e = {
     return true
   },
   promptText(selector) {
-    return document.querySelector(selector)?.innerText ?? ''
+    // Lexical decorator chips render as their own line in innerText. Collapse the
+    // gaps so a prompt reads the same whether the mentions arrived as chips or text.
+    const nodes = [...document.querySelectorAll(selector)]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    return (element?.innerText ?? '').replace(/\\s+/g, ' ').trim()
   },
   rect(selector) {
-    const element = document.querySelector(selector)
-    if (element === null) return null
+    // Both studio feeds stay mounted. A hidden feed must never answer a hover or click.
+    const nodes = [...document.querySelectorAll(selector)]
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    if (element === undefined) return null
     const r = element.getBoundingClientRect()
     return { x: r.x, y: r.y, width: r.width, height: r.height, top: r.top, right: r.right, bottom: r.bottom, left: r.left }
   },
@@ -245,10 +278,36 @@ addEventListener('securitypolicyviolation', (event) => {
 })
 `
 
-/** One attached page target with the driver helpers installed on every document. */
+/**
+ * Enables the domains the driver uses and installs the helper script.
+ */
+async function enablePage(driver) {
+  await driver.send('Page.enable')
+  await driver.send('Runtime.enable')
+  await driver.send('Network.enable')
+  await driver.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: HELPER_SCRIPT,
+  })
+}
+
+async function connectSocket(url) {
+  const socket = new WebSocket(url)
+
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true })
+    socket.addEventListener('error', reject, { once: true })
+  })
+
+  return socket
+}
+
+/**
+ * One attached page target with the driver helpers installed on every document.
+ */
 export class PageDriver {
-  constructor(cdp) {
+  constructor(cdp, sessionId = null) {
     this.cdp = cdp
+    this.sessionId = sessionId
   }
 
   static async attach(port) {
@@ -259,23 +318,25 @@ export class PageDriver {
       throw new Error('Chrome has no page target')
     }
 
-    const socket = new WebSocket(target.webSocketDebuggerUrl)
-    await new Promise((resolve, reject) => {
-      socket.addEventListener('open', resolve, { once: true })
-      socket.addEventListener('error', reject, { once: true })
-    })
+    let driver
 
-    const driver = new PageDriver(new CdpSocket(socket))
+    if (target.webSocketDebuggerUrl === undefined) {
+      const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+      const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+      const attached = await browser.send('Target.attachToTarget', {
+        targetId: target.id,
+        flatten: true,
+      })
+
+      driver = new PageDriver(browser, attached.sessionId)
+    } else {
+      driver = new PageDriver(new CdpSocket(await connectSocket(target.webSocketDebuggerUrl)))
+    }
 
     driver.targetId = target.id
     driver.port = port
 
-    await driver.cdp.send('Page.enable')
-    await driver.cdp.send('Runtime.enable')
-    await driver.cdp.send('Network.enable')
-    await driver.cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-      source: HELPER_SCRIPT,
-    })
+    await enablePage(driver)
 
     return driver
   }
@@ -284,15 +345,15 @@ export class PageDriver {
     return this.cdp.on(method, listener)
   }
 
-  send(method, params) {
-    return this.cdp.send(method, params)
+  send(method, params, timeoutMs = 30_000) {
+    return this.cdp.send(method, params, timeoutMs, this.sessionId)
   }
 
-  async setViewport(width, height) {
+  async setViewport(width, height, deviceScaleFactor = 1) {
     await this.send('Emulation.setDeviceMetricsOverride', {
       width,
       height,
-      deviceScaleFactor: 1,
+      deviceScaleFactor,
       mobile: false,
     })
   }
@@ -308,9 +369,41 @@ export class PageDriver {
     })
   }
 
+  /**
+   * Marks the current document, then waits for a new one to finish loading.
+   * Page.navigate and Page.reload return before the swap, so a plain
+   * readyState check can pass on the old document.
+   */
+  async waitForFreshDocument(message) {
+    const deadline = Date.now() + 30_000
+
+    while (Date.now() < deadline) {
+      let isReady = false
+
+      try {
+        isReady = await this.evaluate(
+          `window.__e2eNavMarker === undefined && document.readyState === 'complete'`,
+        )
+      } catch {
+        // The execution context disappears while the new document commits.
+      }
+
+      if (isReady) {
+        return
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, POLL_MS)
+      })
+    }
+
+    throw new Error(`Timed out waiting for ${message}`)
+  }
+
   async navigate(url) {
+    await this.evaluate(`window.__e2eNavMarker = true`)
     await this.send('Page.navigate', { url })
-    await this.waitFor(`document.readyState === 'complete'`, 30_000, `load ${url}`)
+    await this.waitForFreshDocument(`load ${url}`)
   }
 
   async evaluate(source, timeoutMs = 30_000) {
@@ -337,7 +430,16 @@ export class PageDriver {
     const deadline = Date.now() + timeoutMs
 
     while (Date.now() < deadline) {
-      const value = await this.evaluate(source)
+      let value
+
+      try {
+        value = await this.evaluate(source)
+      } catch (error) {
+        // A reload swaps the execution context, so the first evaluate can lose its target.
+        if (!String(error).includes('Inspected target navigated or closed')) {
+          throw error
+        }
+      }
 
       if (value) {
         return value
@@ -476,8 +578,9 @@ export class PageDriver {
   }
 
   async reload() {
+    await this.evaluate(`window.__e2eNavMarker = true`)
     await this.send('Page.reload', { ignoreCache: true })
-    await this.waitFor(`document.readyState === 'complete'`, 30_000, 'reload')
+    await this.waitForFreshDocument('reload')
   }
 
   /** Saves a viewport screenshot under the e2e temp directory. */
@@ -495,33 +598,119 @@ export class PageDriver {
   }
 }
 
-/** Launches Chrome, or attaches when `E2E_CDP_PORT` names a running browser. */
+/**
+ * Creates an isolated browser context with one page and attaches a driver to it.
+ * Shards in the same browser keep separate cookies, so clearing one does not
+ * log the others out.
+ */
+export async function openIsolatedPage(port) {
+  const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+
+  checkChromeMajor(version.Browser)
+
+  const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+  const { browserContextId } = await browser.send('Target.createBrowserContext', {})
+  const { targetId } = await browser.send('Target.createTarget', {
+    url: 'about:blank',
+    browserContextId,
+  })
+  const { sessionId } = await browser.send('Target.attachToTarget', {
+    targetId,
+    flatten: true,
+  })
+  const driver = new PageDriver(browser, sessionId)
+
+  driver.targetId = targetId
+  driver.port = port
+
+  await enablePage(driver)
+
+  return { browser, browserContextId, driver, targetId }
+}
+
+async function closeIsolatedPage(page) {
+  await page.browser
+    .send('Target.disposeBrowserContext', { browserContextId: page.browserContextId })
+    .catch(() => undefined)
+  page.browser.close()
+}
+
+/**
+ * Closes page targets and contexts left by earlier attached runs.
+ * The first default-context page stays as the current/app target.
+ */
+export async function clearStaleAttachedPages(port) {
+  const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
+  checkChromeMajor(version.Browser)
+  const browser = new CdpSocket(await connectSocket(version.webSocketDebuggerUrl))
+
+  try {
+    const { targetInfos } = await browser.send('Target.getTargets')
+    const { browserContextIds, defaultBrowserContextId } = await browser.send(
+      'Target.getBrowserContexts',
+    )
+    const isDefaultContext = (target) => {
+      return (
+        target.browserContextId === undefined || target.browserContextId === defaultBrowserContextId
+      )
+    }
+    const defaultPage = targetInfos.find((target) => {
+      return target.type === 'page' && isDefaultContext(target)
+    })
+    const current = defaultPage ?? targetInfos.find((target) => target.type === 'page')
+    const stale = stalePageTargetIds(targetInfos, current?.targetId ?? null)
+
+    for (const browserContextId of browserContextIds) {
+      if (browserContextId === current?.browserContextId) {
+        continue
+      }
+
+      await browser
+        .send('Target.disposeBrowserContext', { browserContextId })
+        .catch(() => undefined)
+    }
+
+    for (const targetId of stale) {
+      const target = targetInfos.find((entry) => entry.targetId === targetId)
+
+      if (target === undefined || !isDefaultContext(target)) {
+        continue
+      }
+
+      await browser.send('Target.closeTarget', { targetId }).catch(() => undefined)
+    }
+
+    return stale.length
+  } finally {
+    browser.close()
+  }
+}
+
+/**
+ * Launches Chrome, or attaches to the running browser named by `E2E_CDP_PORT`.
+ * Attached shards get their own isolated page target, never a second browser.
+ */
 export async function startBrowser(width, height, options = {}) {
   const { mediaFlags = HOVER_MEDIA_FLAGS, forceLaunch = false } = options
   const attachedPort = process.env.E2E_CDP_PORT?.trim()
 
   if (!forceLaunch && attachedPort !== undefined && attachedPort !== '') {
     const port = Number(attachedPort)
-    const version = await readJson(`http://127.0.0.1:${port}/json/version`)
+    const page = await openIsolatedPage(port)
+    const driver = page.driver
 
-    checkChromeMajor(version.Browser)
-
-    const driver = await PageDriver.attach(port)
     await driver.setViewport(width, height)
+    // The harness tab is hidden, so painted text reads as empty without emulation.
+    await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
-    return { driver, process: null, attached: true, port }
+    return { driver, process: null, attached: true, port, page }
   }
 
   const binary = await findChrome()
   const port = await freePort()
   const profile = await fs.mkdtemp(path.join(TEMP_BASE, 'chrome-'))
   const args = [
-    '--headless',
-    '--disable-gpu',
-    '--disable-extensions',
-    '--disable-dev-shm-usage',
-    '--no-first-run',
-    '--no-default-browser-check',
+    ...BASE_CHROME_FLAGS,
     mediaFlags,
     `--remote-debugging-port=${String(port)}`,
     `--user-data-dir=${profile}`,
@@ -564,7 +753,7 @@ export async function startBrowser(width, height, options = {}) {
 
 export async function stopBrowser(browser) {
   if (browser.attached) {
-    await browser.driver.close()
+    await closeIsolatedPage(browser.page)
     return
   }
 
@@ -589,16 +778,31 @@ export async function stopBrowser(browser) {
   }
 }
 
-/** Free loopback port for the app or the browser. */
+/** Ports this process already handed to a shard. */
+const reservedPorts = new Set()
+
+/** Free loopback port for the app or the browser, unique inside this run. */
 export async function freePort() {
   const net = await import('node:net')
-  const server = net.createServer()
-  await new Promise((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
-  })
-  const port = server.address().port
-  await new Promise((resolve) => server.close(resolve))
 
-  return port
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const server = net.createServer()
+
+    await new Promise((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(0, '127.0.0.1', resolve)
+    })
+
+    const port = server.address().port
+
+    await new Promise((resolve) => server.close(resolve))
+
+    if (!reservedPorts.has(port)) {
+      reservedPorts.add(port)
+
+      return port
+    }
+  }
+
+  throw new Error('No unused loopback port for the e2e shard')
 }

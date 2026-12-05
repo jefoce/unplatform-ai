@@ -93,18 +93,38 @@ function absentBinding(): ReturnType<typeof primaryBinding> {
   return { ...primaryBinding(IMAGE_PRESETS[0]), modelId: 'custom/absent' }
 }
 
+// Shipped 2026-11-04, after this capture was taken. The live models list
+// answered 403, so their endpoints were never confirmed. Real models are
+// unverified rather than missing.
+const UNCAPTURED_UNVERIFIED_MODEL_IDS = new Set([
+  'openai/gpt-image-2.6-flare',
+  'openai/gpt-image-2.6-sunburst',
+])
+
 describe('captured image catalog', () => {
   it('marks every image preset available or unverified and keeps nano banana 2.1 available', async () => {
     stubFixtureFetch({ models: await fixture('images-models.json') })
 
     const list = await fetchImageModelList(true)
-    const provider = fixtureProvider(list.models, { state: 'not_found', reason: 'HTTP 404' })
+    const missingProvider = fixtureProvider(list.models, { state: 'not_found', reason: 'HTTP 404' })
+
+    const uncapturedProvider = fixtureProvider(list.models, {
+      state: 'unknown',
+      reason: 'live models list returned 403',
+    })
+
     const statuses = new Map<string, string>()
 
     for (const preset of IMAGE_PRESETS) {
+      const binding = primaryBinding(preset)
+
+      const presetProvider = UNCAPTURED_UNVERIFIED_MODEL_IDS.has(binding.modelId)
+        ? uncapturedProvider
+        : missingProvider
+
       const status = await catalogStatus({
-        provider,
-        binding: primaryBinding(preset),
+        provider: presetProvider,
+        binding,
         label: 'OpenRouter',
       })
 

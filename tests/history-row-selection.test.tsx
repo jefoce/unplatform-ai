@@ -5,10 +5,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HistoryRow } from '@/features/history/list/HistoryRow'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 
-import { ids, item, itemOf, Observer, record, setOrder, setSelection } from './helpers/history'
+import {
+  handleNoop,
+  ids,
+  item,
+  itemOf,
+  Observer,
+  record,
+  setOrder,
+  setSelection,
+} from './helpers/history'
 import { required } from './helpers/required'
 
 const play = vi.fn()
+
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
 
 vi.mock('@/lib/fetcher', () => {
   return {
@@ -54,7 +69,7 @@ describe('history row selection', () => {
   it('sizes row media statuses from the media box', () => {
     setOrder(['a'])
 
-    const { container } = render(<HistoryRow item={item('a')} />)
+    const { container } = render(<HistoryRow item={item('a')} onMeasuredHeight={handleNoop} />)
 
     expect(container.querySelector('[class~="@container"]')).not.toBeNull()
   })
@@ -62,7 +77,7 @@ describe('history row selection', () => {
   it('selects and unselects a row with two clicks while selecting', () => {
     setOrder(['a', 'b'])
     setSelection(['b'])
-    const { container } = render(<HistoryRow item={item('a')} />)
+    const { container } = render(<HistoryRow item={item('a')} onMeasuredHeight={handleNoop} />)
 
     clickPoster(container)
     expect(ids()).toEqual(['b', 'a'])
@@ -74,7 +89,7 @@ describe('history row selection', () => {
   it('unselects a selected row from its media without playing the video', () => {
     setOrder(['a'])
     setSelection(['a'])
-    const { container } = render(<HistoryRow item={item('a')} />)
+    const { container } = render(<HistoryRow item={item('a')} onMeasuredHeight={handleNoop} />)
 
     clickPoster(container)
 
@@ -97,8 +112,14 @@ describe('history row selection', () => {
 
     render(
       <div>
-        <HistoryRow item={itemOf(required(records[0], 'first record'))} />
-        <HistoryRow item={itemOf(required(records[1], 'second record'))} />
+        <HistoryRow
+          item={itemOf(required(records[0], 'first record'))}
+          onMeasuredHeight={handleNoop}
+        />
+        <HistoryRow
+          item={itemOf(required(records[1], 'second record'))}
+          onMeasuredHeight={handleNoop}
+        />
       </div>,
     )
 
@@ -112,7 +133,7 @@ describe('history row selection', () => {
       useSelectionStore.getState().toggle('b')
     })
 
-    const { container } = render(<HistoryRow item={item('d')} />)
+    const { container } = render(<HistoryRow item={item('d')} onMeasuredHeight={handleNoop} />)
 
     clickPoster(container, true)
 

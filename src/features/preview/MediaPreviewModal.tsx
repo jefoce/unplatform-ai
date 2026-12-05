@@ -151,6 +151,38 @@ function useSelectionRefresh(): () => void {
   return requestRefresh
 }
 
+interface NeighbourPreloadParams {
+  item: PreviewItem | undefined
+  index: number
+  items: PreviewItem[]
+  bodyKey: string
+}
+
+/**
+ * Preloads the neighbour posters once the visible item has painted.
+ * Images report a paint through the returned callback, other kinds paint at once.
+ */
+function useNeighbourPreload(params: NeighbourPreloadParams): () => void {
+  const { item, index, items, bodyKey } = params
+  const [paintedKey, setPaintedKey] = useState<string | null>(null)
+  const hasImmediatePaint = !isNil(item) && item.kind !== 'image'
+  const isPainted = hasImmediatePaint || paintedKey === bodyKey
+
+  const handlePaint = useCallback(() => {
+    setPaintedKey(bodyKey)
+  }, [bodyKey])
+
+  useEffect(() => {
+    if (!isPainted) {
+      return
+    }
+
+    preloadPosters([stagePoster(items[index - 1]), stagePoster(items[index + 1])])
+  }, [index, isPainted, items])
+
+  return handlePaint
+}
+
 interface MediaPreviewModalProps {
   toolbar?: (item: PreviewItem) => ReactNode
 }
@@ -180,13 +212,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
   const item = items.at(index)
   const playerId = item ? `preview:${item.id}` : ''
   const bodyKey = previewBodyKey(item)
-
-  useEffect(() => {
-    const list = request?.items ?? []
-
-    preloadPosters([stagePoster(list[index - 1]), stagePoster(list[index + 1])])
-  }, [index, request])
-
+  const handleBodyPaint = useNeighbourPreload({ item, index, items, bodyKey })
   const backdropPoster = stagePoster(item)
 
   const requestRefresh = useSelectionRefresh()
@@ -221,15 +247,16 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
       open
       onOpenChange={handleOpenChange}
       label="Media preview"
-      backdropClassName="bg-black/80"
+      backdropClassName="bg-scrim/80"
       showClose
       keepPanels
-      className="flex h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 flex-col overflow-hidden bg-page-2 p-0"
+      className="flex h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 flex-col overflow-hidden glass p-0 linux:bg-page-2"
     >
       <div ref={scopeRef} className="flex min-h-0 flex-1 flex-col gap-3 p-3">
         <PreviewHeader item={item} actions={request.actions} />
 
         <MediaStage
+          className="rounded-control"
           backdrop={stageBackdrop(item, backdropPoster)}
           toolbar={toolbar}
           nav={{
@@ -245,6 +272,7 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
             playerId={playerId}
             seekKeys="shiftArrows"
             autoPlay
+            onReady={handleBodyPaint}
           />
         </MediaStage>
 

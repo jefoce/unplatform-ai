@@ -1,5 +1,7 @@
 .next
+dist/
 node_modules
+pack-repo
 src-tauri/target
 src-tauri/resources
 src-tauri/binaries

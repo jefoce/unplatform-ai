@@ -4,6 +4,8 @@ import { FLATTEN_COLORS, IMAGE_FORMATS } from '../media/media-types'
 import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { ToolOriginSchema } from '../tools/tool-origin'
+import { EditsSummarySchema } from './edit-stack'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
@@ -105,6 +107,7 @@ const RecordOutputSchema = z.object({
   height: z.number().optional(),
   durationSec: z.number().optional(),
   bytes: z.number().optional(),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type RecordOutput = z.infer<typeof RecordOutputSchema>
@@ -145,7 +148,9 @@ const GenerationCostSchema = z.object({
 
 export type GenerationCost = z.infer<typeof GenerationCostSchema>
 
-/** One generation stored in `downloads/<uuid>.json`. */
+/**
+ * One generation stored in `videos/<uuid>.json`.
+ */
 export const GenerationRecordSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -167,8 +172,16 @@ export const GenerationRecordSchema = z.object({
   cost: GenerationCostSchema,
   output: RecordOutputSchema.optional(),
 
-  /** False once the poster step ran, even when it produced no preview. */
+  /**
+   * False once the poster step ran, even when it produced no preview.
+   */
   previewPending: z.boolean().optional(),
+
+  /**
+   * Version stack summary, kept in sync under the record lock.
+   */
+  edits: EditsSummarySchema.optional(),
+  origin: ToolOriginSchema.optional(),
   error: z.string().optional(),
   errorStatus: z.number().optional(),
 })

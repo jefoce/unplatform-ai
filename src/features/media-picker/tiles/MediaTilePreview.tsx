@@ -7,15 +7,15 @@ import type { MediaKind } from '@/core/media/media-types'
 import { formatSecondsExact } from '@/lib/format'
 import { RetryImage } from '@/ui/RetryImage'
 
-import { MediaTileBrokenPreview } from './MediaTileBrokenPreview'
-
 interface MediaTilePreviewProps {
   kind: MediaKind
   thumbSrc: string
   durationSec?: number
 }
 
-/** Thumbnail, broken fallback and kind overlays for a media tile. */
+/**
+ * Thumbnail, broken fallback and kind overlays for a media tile.
+ */
 export function MediaTilePreview(props: MediaTilePreviewProps) {
   const { kind, thumbSrc, durationSec } = props
   const isPreviewable = kind === 'image' || kind === 'video'
@@ -29,19 +29,18 @@ export function MediaTilePreview(props: MediaTilePreviewProps) {
           loading="lazy"
           alt=""
           kind={kind}
-          placeholder={<MediaTileBrokenPreview kind={kind} />}
-          className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-black/40 object-cover"
+          className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-vignette-mid object-cover"
         />
       )}
 
       {isVideo && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-vignette-soft">
           <Play className="size-7 fill-current" aria-hidden />
         </span>
       )}
 
       {isVideo && !isNil(durationSec) && durationSec > 0 && (
-        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-sm bg-black/60 px-1 text-xxs">
+        <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded-chip bg-vignette px-1 text-xxs">
           {formatSecondsExact(durationSec)}
         </span>
       )}

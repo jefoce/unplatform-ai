@@ -244,4 +244,20 @@ describe('ready gate', () => {
     expect(result.current.isReady).toBe(false)
     expect(result.current.reason).toBe('This workflow is gone from ComfyUI.')
   })
+
+  it('reports a keychain read failure instead of a missing key', () => {
+    mockSecrets.mockReturnValue({
+      status: {
+        backend: 'keychain',
+        loading: false,
+        loadError: 'Keychain unavailable. Unlock it and retry.',
+        keys: { OPENROUTER_API_KEY: { set: false, source: null, hint: null } },
+      },
+    } as unknown as ReturnType<typeof useSecrets>)
+
+    const { result } = renderReady('wan-3.0', 'video')
+
+    expect(result.current.isReady).toBe(false)
+    expect(result.current.reason).toBe('Keychain unavailable. Unlock it and retry.')
+  })
 })

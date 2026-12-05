@@ -70,9 +70,14 @@ async function run(context) {
   }
 }
 
+export const widths = [1440]
+
+export const globs = ['src/app/session/**', 'src/app/host-redirect/**']
+
 export const sessionCases = [
   {
     name: 'session/browser-mode',
     run,
+    needsSeed: false,
   },
 ]

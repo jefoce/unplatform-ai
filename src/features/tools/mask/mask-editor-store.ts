@@ -1,0 +1,128 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+import { create } from 'zustand'
+
+import type { ToolDestination } from '@/core/tools/tool-origin'
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type {
+  MaskEditorOpenRequest,
+  MaskEditorRef,
+  MaskRefsBridge,
+} from '@/features/shared/mask-editor-request'
+import type { ImageGridItem } from '@/lib/feed/output-items'
+
+import type { MaskEditorMode } from './mask-editor-types'
+
+export interface MaskEditorRequest {
+  recordId: string | null
+  versionId: string | null
+  uploadId: string | null
+  src: string
+  width: number
+  height: number
+  maskRefs?: string[]
+  refs?: MaskEditorRef[]
+  maskRefsBridge?: MaskRefsBridge
+  presetId?: string
+  mode?: MaskEditorMode
+  destination?: ToolDestination
+  source?: ToolAvailabilityEntry
+}
+
+interface MaskEditorStore {
+  request: MaskEditorRequest | null
+  sessionId: number
+  open: (request: MaskEditorRequest) => void
+  close: () => void
+}
+
+export const useMaskEditorStore = create<MaskEditorStore>((set) => {
+  return {
+    request: null,
+    sessionId: 0,
+    open: (request) => {
+      set((state) => {
+        const isNewSession = isNil(state.request) || state.request.mode !== request.mode
+        const sessionId = isNewSession ? state.sessionId + 1 : state.sessionId
+
+        return { request, sessionId }
+      })
+    },
+    close: () => {
+      set({ request: null })
+    },
+  }
+})
+
+/**
+ * Resolves the version and fallback source for one image.
+ */
+function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorRequest {
+  const coverId = item.source.edits?.coverId
+  const outputId = item.output?.id
+
+  return {
+    recordId: item.recordId,
+    versionId: versionId ?? coverId ?? outputId ?? null,
+    uploadId: null,
+    src: item.mediaSrc,
+    width: item.width ?? 1,
+    height: item.height ?? 1,
+  }
+}
+
+export function openMaskEditor(item: ImageGridItem, versionId?: string): void {
+  useMaskEditorStore.getState().open(maskTargetOf(item, versionId))
+}
+
+/**
+ * Opens the clean up editor on one card version.
+ */
+export function openCleanUpEditor(item: ImageGridItem, versionId?: string | null): void {
+  useMaskEditorStore
+    .getState()
+    .open({ ...maskTargetOf(item, versionId ?? undefined), mode: 'clean-up' })
+}
+
+/**
+ * Opens the clean up editor for a tool-mode run. The result becomes a new item.
+ */
+interface OpenToolCleanUpEditorParams {
+  item: ImageGridItem
+  versionId?: string | null
+  source?: ToolAvailabilityEntry | null
+}
+
+export function openToolCleanUpEditor(params: OpenToolCleanUpEditorParams): void {
+  const { item, versionId, source } = params
+
+  useMaskEditorStore.getState().open({
+    ...maskTargetOf(item, versionId ?? undefined),
+    mode: 'clean-up',
+    destination: 'new-item',
+    source: source ?? undefined,
+  })
+}
+
+/**
+ * Opens the editor on one upload, as the image generator mask primary.
+ */
+export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
+  useMaskEditorStore.getState().open({
+    recordId: null,
+    versionId: null,
+    uploadId: request.uploadId,
+    src: request.src,
+    width: request.size.width,
+    height: request.size.height,
+    maskRefs: request.maskRefs ?? [],
+    refs: request.refs ?? [],
+    maskRefsBridge: request.maskRefsBridge,
+    presetId: request.presetId,
+  })
+}
+
+export function closeMaskEditor(): void {
+  useMaskEditorStore.getState().close()
+}

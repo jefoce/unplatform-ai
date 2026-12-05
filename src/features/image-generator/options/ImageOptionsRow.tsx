@@ -11,10 +11,12 @@ import type {
   ImageOption,
   ImagePreset,
 } from '@/core/presets/image/types'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { OptionPopover } from '@/ui/OptionPopover'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 import { useImageGeneratorStore } from '../store'
+import { ComplexityChip } from './ComplexityChip'
 import { ImageSeedChip } from './ImageSeedChip'
 
 const BACKGROUND_ICONS: Record<ImageBackground, ReactNode> = {
@@ -37,14 +39,6 @@ function labelsOf<T extends string>(
 
     return labels
   }, {})
-}
-
-function aspectLabel(value: ImageAspectChoice): string {
-  if (value === 'auto') {
-    return 'Auto'
-  }
-
-  return value
 }
 
 function aspectIcon(value: ImageAspectChoice): ReactNode {
@@ -113,7 +107,6 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
   })
 
   const resolutionChoices = imageResolutionChoices(preset, aspectRatio)
-  const resolutionDetail = resolutionDetailFor(preset, aspectRatio)
 
   return (
     <>
@@ -136,7 +129,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
           onValueChange={setResolution}
           icon={<Monitor size={14} aria-hidden />}
           optionIcon={resolutionIcon}
-          optionDetail={resolutionDetail}
+          optionDetail={resolutionDetailFor(preset, aspectRatio)}
           contentClassName="max-h-[min(60vh,22rem)] overflow-y-auto"
         />
       )}
@@ -164,6 +157,7 @@ export function ImageOptionsRow(props: ImageOptionsRowProps) {
         />
       )}
 
+      {!isNil(preset.complexities) && <ComplexityChip options={preset.complexities} />}
       <ImageSeedChip />
     </>
   )

@@ -1,0 +1,15 @@
+// @ts-check
+import { executionProvidersFor, intraOpThreadsFor } from '../onnx/execution-providers.mjs'
+import { startWorker } from '../onnx/worker-core.mjs'
+import { runBlurImageJob } from './image-job.mjs'
+import { handle } from './preprocess.mjs'
+
+startWorker({
+  tool: 'blur-background',
+  executionProviders: executionProvidersFor,
+  intraOpNumThreads: intraOpThreadsFor,
+  handle,
+  imageJob: (core, message) => {
+    return runBlurImageJob(core, /** @type {any} */ (message), (request) => handle(core, request))
+  },
+})

@@ -1,0 +1,388 @@
+{
+  "models": [
+    {
+      "id": "realesr-x4v3",
+      "role": "upscale",
+      "tier": "fast",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "CoderViking/realesr-general-x4v3-onnx",
+      "commit": "c6a971706797c7502945a2b4c4274fce4900d4ab",
+      "revision": "c6a9717",
+      "files": [
+        {
+          "path": "realesr-general-x4v3.onnx",
+          "url": "https://huggingface.co/CoderViking/realesr-general-x4v3-onnx/resolve/c6a971706797c7502945a2b4c4274fce4900d4ab/realesr-general-x4v3.onnx",
+          "bytes": 4866417,
+          "sha256": "1940a93ee08283a0a7286183186357b1688fe9fa8ede74604b424586aaddf112"
+        }
+      ],
+      "license": {
+        "id": "BSD-3-Clause",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt"
+      }
+    },
+    {
+      "id": "sam2-tiny",
+      "role": "segment",
+      "tier": "fast",
+      "minFreeMemoryMb": 2560,
+      "resolved": true,
+      "repo": "onnx-community/sam2.1-hiera-tiny-ONNX",
+      "commit": "814a066640debee5a91e70aa401fb8e17e030503",
+      "revision": "814a066",
+      "files": [
+        {
+          "path": "onnx/vision_encoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/vision_encoder.onnx",
+          "bytes": 354238,
+          "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"
+        },
+        {
+          "path": "onnx/vision_encoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/vision_encoder.onnx_data",
+          "bytes": 134084864,
+          "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/prompt_encoder_mask_decoder.onnx",
+          "bytes": 213114,
+          "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/814a066640debee5a91e70aa401fb8e17e030503/onnx/prompt_encoder_mask_decoder.onnx_data",
+          "bytes": 20958208,
+          "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "u2net",
+      "role": "matting",
+      "tier": "fast",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "danielgatis/rembg",
+      "commit": "v0.0.0",
+      "revision": "v0.0.0",
+      "files": [
+        {
+          "path": "u2net.onnx",
+          "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx",
+          "bytes": 175997641
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "isnet-general-use",
+      "role": "matting",
+      "tier": "balanced",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "danielgatis/rembg",
+      "commit": "v0.0.0",
+      "revision": "v0.0.0",
+      "files": [
+        {
+          "path": "isnet-general-use.onnx",
+          "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx",
+          "bytes": 178648008
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "realesr-anime6b",
+      "role": "upscale",
+      "tier": "anime",
+      "minFreeMemoryMb": 4096,
+      "resolved": true,
+      "repo": "RekluzLabs/realesrgan_anime6b.onnx",
+      "commit": "d5377ec6204295bca15f0a7967579dc5e25e2ae6",
+      "revision": "d5377ec",
+      "files": [
+        {
+          "path": "realesrgan_anime6b.onnx",
+          "url": "https://huggingface.co/RekluzLabs/realesrgan_anime6b.onnx/resolve/d5377ec6204295bca15f0a7967579dc5e25e2ae6/realesrgan_anime6b.onnx",
+          "bytes": 18352469
+        }
+      ],
+      "license": {
+        "id": "BSD-3-Clause",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt"
+      }
+    },
+    {
+      "id": "sam2-base",
+      "role": "segment",
+      "tier": "balanced",
+      "minFreeMemoryMb": 4096,
+      "resolved": true,
+      "repo": "onnx-community/sam2.1-hiera-base-plus-ONNX",
+      "commit": "bab18593f44e652f04cf18b60b3690f60e8996b0",
+      "revision": "bab1859",
+      "files": [
+        {
+          "path": "onnx/vision_encoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/vision_encoder.onnx",
+          "bytes": 702836
+        },
+        {
+          "path": "onnx/vision_encoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/vision_encoder.onnx_data",
+          "bytes": 305746496
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/prompt_encoder_mask_decoder.onnx",
+          "bytes": 213114
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder.onnx_data",
+          "url": "https://huggingface.co/onnx-community/sam2.1-hiera-base-plus-ONNX/resolve/bab18593f44e652f04cf18b60b3690f60e8996b0/onnx/prompt_encoder_mask_decoder.onnx_data",
+          "bytes": 20958208
+        }
+      ],
+      "license": {
+        "id": "Apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "migan-512",
+      "role": "clean_up",
+      "tier": "fast",
+      "minFreeMemoryMb": 1024,
+      "resolved": true,
+      "repo": "edgetools/migan",
+      "commit": "9d6739f43236827151267aa44b71b930de5edf19",
+      "revision": "9d6739f",
+      "files": [
+        {
+          "path": "migan_pipeline_v2.onnx",
+          "url": "https://huggingface.co/edgetools/migan/resolve/9d6739f43236827151267aa44b71b930de5edf19/migan_pipeline_v2.onnx",
+          "bytes": 28079181,
+          "sha256": "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b"
+        }
+      ],
+      "license": {
+        "id": "mit",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "lama-fp32",
+      "role": "clean_up",
+      "tier": "quality",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "Carve/LaMa-ONNX",
+      "commit": "c3c0c9e468934d62e79c329e35d82dd09ff8c444",
+      "revision": "c3c0c9e",
+      "files": [
+        {
+          "path": "lama_fp32.onnx",
+          "url": "https://huggingface.co/Carve/LaMa-ONNX/resolve/c3c0c9e468934d62e79c329e35d82dd09ff8c444/lama_fp32.onnx",
+          "bytes": 208044816,
+          "sha256": "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6"
+        }
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "birefnet-lite",
+      "role": "matting",
+      "tier": "quality",
+      "minFreeMemoryMb": 4096,
+      "resolved": true,
+      "repo": "onnx-community/BiRefNet_lite-ONNX",
+      "commit": "de15b22ba131738a16dff04aab8bdf8dc32e3ac1",
+      "revision": "de15b22",
+      "files": [
+        {
+          "path": "onnx/model.onnx",
+          "url": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx",
+          "bytes": 224005088,
+          "sha256": "5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333"
+        }
+      ],
+      "license": {
+        "id": "mit",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "gfpgan-1-4",
+      "role": "restore",
+      "tier": "faces",
+      "minFreeMemoryMb": 3072,
+      "resolved": true,
+      "repo": "neurobytemind/GFPGANv1.4.onnx",
+      "commit": "e3fd467e3a83420614abb9bf0b1c2c3addd359bc",
+      "revision": "e3fd467",
+      "files": [
+        {
+          "path": "GFPGANv1.4.onnx",
+          "url": "https://huggingface.co/neurobytemind/GFPGANv1.4.onnx/resolve/e3fd467e3a83420614abb9bf0b1c2c3addd359bc/GFPGANv1.4.onnx",
+          "bytes": 340256686,
+          "sha256": "cd7311b8d9e13cdb1e208b12363182da58c7bf45e26d1aa67bbeac4751aae92e"
+        }
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "yunet",
+      "role": "face_detect",
+      "minFreeMemoryMb": 512,
+      "resolved": true,
+      "repo": "pollen-robotics/face_detection_yunet_2023mar",
+      "commit": "cae5105442f526e640c80d47b86e1e492e9dd08a",
+      "revision": "cae5105",
+      "files": [
+        {
+          "path": "face_detection_yunet_2023mar.onnx",
+          "url": "https://huggingface.co/pollen-robotics/face_detection_yunet_2023mar/resolve/cae5105442f526e640c80d47b86e1e492e9dd08a/face_detection_yunet_2023mar.onnx",
+          "bytes": 232589,
+          "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+        }
+      ],
+      "license": {
+        "id": "MIT",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "nafnet-sidd",
+      "role": "restore",
+      "tier": "denoise",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "mlboydaisuke/NAFNet-SIDD-width32-OpenVINO",
+      "commit": "ccea65867e9e54460335054c81eea25524edac4d",
+      "revision": "ccea658",
+      "files": [
+        {
+          "path": "nafnet_sidd_width32_fp16.onnx",
+          "url": "https://huggingface.co/mlboydaisuke/NAFNet-SIDD-width32-OpenVINO/resolve/ccea65867e9e54460335054c81eea25524edac4d/nafnet_sidd_width32_fp16.onnx",
+          "bytes": 123972868,
+          "sha256": "a9ca266868fad47ce1d19ae2677809e8e69a3c131afbe54ba24c431fe0dc069a"
+        }
+      ],
+      "license": {
+        "id": "mit",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "ddcolor-tiny",
+      "role": "restore",
+      "tier": "colorize",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "edgetools/ddcolor",
+      "commit": "4755ae9f1f7a35a9e7693b96c2a88f3432cb6ab0",
+      "revision": "4755ae9",
+      "files": [
+        {
+          "path": "ddcolor-tiny-fp16.onnx",
+          "url": "https://huggingface.co/edgetools/ddcolor/resolve/4755ae9f1f7a35a9e7693b96c2a88f3432cb6ab0/ddcolor-tiny-fp16.onnx",
+          "bytes": 135444402,
+          "sha256": "2653da00dc15e54a45e5200b61dbf82ee9ceaf56b02bb9b9657569ac775e82e6"
+        }
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      }
+    },
+    {
+      "id": "rife-4",
+      "role": "interpolate",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "FuryTMP/RIFE_v4.9",
+      "commit": "d30537a6f5e71f1baac6c2d5a03e74b650f916fe",
+      "revision": "d30537a",
+      "files": [
+        {
+          "path": "rife_v4.9.onnx",
+          "url": "https://huggingface.co/FuryTMP/RIFE_v4.9/resolve/d30537a6f5e71f1baac6c2d5a03e74b650f916fe/rife_v4.9.onnx",
+          "bytes": 21367656,
+          "sha256": "b53f43b0853f73c055b1ba56dced48296d48a0ab76ce123bb7b492bf6c2ae57a"
+        }
+      ],
+      "license": {
+        "id": "mit",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      }
+    },
+    {
+      "id": "upscale-quality",
+      "role": "upscale",
+      "tier": "quality",
+      "minFreeMemoryMb": 4096,
+      "resolved": true,
+      "repo": "darktable-org/upscale-realplksr-onnx",
+      "files": [
+        {
+          "path": "onnx/model_x4.onnx",
+          "url": "https://huggingface.co/darktable-org/upscale-realplksr-onnx/resolve/0bb636eeeed5fffd256571c3cc440d9fdf62467e/onnx/model_x4.onnx",
+          "bytes": 29711010,
+          "sha256": "8ce692652494e2e5c31e1f7c7ab61eb084e9a450cde727a374f5d6746cfe054b"
+        }
+      ],
+      "license": {
+        "id": "mit",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt"
+      },
+      "commit": "0bb636eeeed5fffd256571c3cc440d9fdf62467e",
+      "revision": "0bb636e"
+    },
+    {
+      "id": "depth-anything-3-small",
+      "role": "depth",
+      "minFreeMemoryMb": 2048,
+      "resolved": true,
+      "repo": "onnx-community/depth-anything-v3-small",
+      "files": [
+        {
+          "path": "onnx/model.onnx",
+          "url": "https://huggingface.co/onnx-community/depth-anything-v3-small/resolve/0b6a7f3bf5595f9950b91389e0da3a0de130324c/onnx/model.onnx",
+          "bytes": 640691,
+          "sha256": "396008798244a074297fd88e450433b1357fc687f534939375c804ded86e7b2a"
+        },
+        {
+          "path": "onnx/model.onnx_data",
+          "url": "https://huggingface.co/onnx-community/depth-anything-v3-small/resolve/0b6a7f3bf5595f9950b91389e0da3a0de130324c/onnx/model.onnx_data",
+          "bytes": 104702464,
+          "sha256": "802bb24741e67f5bb2b369fc64d40afe11439cc895d676d658d65cfb75c9860f"
+        }
+      ],
+      "license": {
+        "id": "apache-2.0",
+        "url": "https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt"
+      },
+      "commit": "0b6a7f3bf5595f9950b91389e0da3a0de130324c",
+      "revision": "0b6a7f3"
+    }
+  ]
+}

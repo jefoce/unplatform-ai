@@ -78,7 +78,7 @@ vi.mock('@/server/storage/registry', () => {
 const { estimateGeneration } = await import('@/server/services/estimate-generation')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(ROOT, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(ROOT, 'videos'), { recursive: true })
 })
 
 beforeEach(() => {

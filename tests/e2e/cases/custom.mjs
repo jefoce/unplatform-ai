@@ -8,9 +8,12 @@ import {
   PNG_1PX,
   resetLocal,
   setPrompt,
+  setView,
   waitBodyText,
 } from '../lib/dom.mjs'
 import { waitRecord } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+import { openCleanUp, paint, seedStack, tileOf, waitForVersion } from './clean-up.mjs'
 
 const AAC_BASE64 = (
   await fs.readFile(new URL('../../fixtures/media/sample.aac', import.meta.url))
@@ -96,10 +99,10 @@ async function customResolutionLabels(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
-  await waitBodyText(driver, '352\u20131088p', WAIT_MS)
+  await waitBodyText(driver, '352-1088p', WAIT_MS)
   await shoot(driver, `video-picker-badges-${String(width)}`)
   await selectPickerRow(driver, 'CU1', SCALE_MODEL)
   await waitBodyText(driver, SCALE_CARD, WAIT_MS)
@@ -134,7 +137,7 @@ async function resolutionPopoverHeight(context) {
   const { driver } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await selectPickerRow(driver, 'CU1', SCALE_MODEL)
@@ -224,7 +227,7 @@ async function imageResolutionLabels(context) {
   const { driver, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Image')
   await openImageModelPicker(driver)
   await waitPickerRow(driver, 'CU1', IMAGE_MODEL)
@@ -304,7 +307,7 @@ async function customReferenceLabel(context) {
   const { driver, server, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:image-view'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
   await gotoTab(driver, 'Image')
   await openImageModelPicker(driver)
   await waitPickerRow(driver, 'CU1', IMAGE_MODEL)
@@ -346,7 +349,7 @@ async function customVideoReferenceLabels(context) {
   const { driver, server, width } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await selectPickerRow(driver, 'CU1', SCALE_MODEL)
@@ -396,7 +399,7 @@ async function customEndpointGenerate(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await selectPickerRow(driver, 'CU1', MODEL_TITLE)
@@ -429,10 +432,58 @@ async function customPickerRows(context) {
   const suffix = String(width)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await waitPickerRow(driver, 'CU2', STALE_MODEL)
+
+  const alignment = await driver.evaluate(`(() => {
+    const row = window.__e2e.all('button').find((node) => node.innerText.includes('CU2') && node.innerText.includes(${JSON.stringify(STALE_MODEL)}))
+    if (row === undefined) return null
+    row.scrollIntoView({ block: 'center' })
+    const badge = row.querySelector('[data-endpoint-badge]')
+    const title = row.querySelector('span.truncate')
+    const dialog = document.querySelector('[role="dialog"]')
+    if (!(badge instanceof HTMLElement) || !(title instanceof HTMLElement)) return null
+    const rowBox = row.getBoundingClientRect()
+    const badgeBox = badge.getBoundingClientRect()
+    const titleBox = title.getBoundingClientRect()
+    return {
+      badgeCenter: badgeBox.top + badgeBox.height / 2,
+      rowCenter: rowBox.top + rowBox.height / 2,
+      badgeLeft: badgeBox.left,
+      titleLeft: titleBox.left,
+      hasZeroDuration: dialog instanceof HTMLElement && dialog.innerText.includes('0-0'),
+    }
+  })()`)
+
+  if (alignment === null) {
+    throw new Error('No badge and title in the CU2 row')
+  }
+
+  const centerGap = Math.abs(alignment.badgeCenter - alignment.rowCenter)
+
+  if (centerGap > 1) {
+    throw new Error(
+      `Badge center ${String(alignment.badgeCenter)} is ${String(centerGap)} px from the row center ${String(alignment.rowCenter)}`,
+    )
+  }
+
+  if (alignment.badgeLeft >= alignment.titleLeft) {
+    throw new Error(
+      `Badge left ${String(alignment.badgeLeft)} is not before the title left ${String(alignment.titleLeft)}`,
+    )
+  }
+
+  if (alignment.hasZeroDuration) {
+    throw new Error('A model row shows a 0-0 duration')
+  }
+
+  console.log(
+    `[${suffix}] badge y ${String(alignment.badgeCenter)} row y ${String(alignment.rowCenter)} 0-0 ${String(alignment.hasZeroDuration)}`,
+  )
+
+  await shoot(driver, `custom-picker-badge-${suffix}`)
 
   const staleAlert = `[aria-label=${JSON.stringify(STALE_REASON)}]`
 
@@ -499,13 +550,118 @@ async function customPickerRows(context) {
   await gotoTab(driver, 'Image')
   await openImageModelPicker(driver)
   await waitPickerRow(driver, 'CU3', INVALID_MODEL)
+
+  const invalidText = await driver.evaluate(`(() => {
+    const row = window.__e2e.all('button').find((node) => node.innerText.includes('CU3') && node.innerText.includes(${JSON.stringify(INVALID_MODEL)}))
+    return row === undefined ? null : row.innerText
+  })()`)
+
+  if (invalidText === null) {
+    throw new Error('No CU3 invalid row')
+  }
+
+  if (invalidText.includes('node class')) {
+    throw new Error('The invalid row still shows the raw node class reason')
+  }
+
+  if (!invalidText.includes('Update the Unplatform AI node pack in ComfyUI')) {
+    throw new Error('The invalid row has no friendly node pack hint')
+  }
+
   await shoot(driver, `custom-picker-invalid-${suffix}`)
 }
+
+async function customMaskRunCase(context) {
+  const { driver, server } = context
+  const seeded = await seedStack(server)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists('${tileOf(seeded.output.id)}')`,
+      WAIT_MS,
+      'the seeded image tile',
+    )
+
+    await openCleanUp(context)
+    await driver.click('[data-clean-up-engine-chip]')
+    await driver.waitFor(
+      `window.__e2e
+        .all('[role="radiogroup"] button')
+        .some((node) => node.innerText.includes('Demo Clean Up'))`,
+      WAIT_MS,
+      'the custom clean up engine',
+    )
+
+    const picked = await driver.evaluate(`(() => {
+      const option = window.__e2e
+        .all('[role="radiogroup"] button')
+        .find((node) => node.innerText.includes('Demo Clean Up'))
+      if (option === undefined) return false
+      option.click()
+      return true
+    })()`)
+
+    if (!picked) {
+      throw new Error('The engine picker has no custom clean up row')
+    }
+
+    await paint(driver)
+    await driver.waitFor(
+      `document.querySelector('[data-clean-up-submit]')?.disabled === false`,
+      WAIT_MS,
+      'the custom clean up apply button',
+    )
+    await driver.click('[data-clean-up-submit]')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-mask-actions]')`,
+      WAIT_MS,
+      'the editor to close',
+    )
+
+    const stack = await waitForVersion(server, seeded.record.id, 3)
+    const created = stack.versions[stack.versions.length - 1]
+
+    if (created.parentId !== seeded.editedId) {
+      throw new Error(`The mask run version parent is ${String(created.parentId)}`)
+    }
+
+    const tools = await server.api('/api/tools')
+    const run = tools.find((entry) => {
+      return entry.engine === 'custom' && entry.role === 'inpaint'
+    })
+
+    if (run === undefined) {
+      throw new Error('No custom mask run record')
+    }
+
+    if (run.status !== 'completed') {
+      throw new Error(`The custom mask run is ${run.status}`)
+    }
+
+    if ((run.outputs ?? []).length === 0) {
+      throw new Error('The custom mask run has no output')
+    }
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/generator/**', 'src/features/settings/**']
 
 export const customCases = [
   {
     name: 'custom-endpoint/generate',
     run: customEndpointGenerate,
+  },
+  {
+    name: 'custom-endpoint/mask-run',
+    run: customMaskRunCase,
   },
   {
     name: 'custom-endpoint/picker-rows',
@@ -526,11 +682,13 @@ export const customCases = [
   {
     name: 'custom-endpoint/reference-label',
     run: customReferenceLabel,
+    needsSeed: false,
     fresh: true,
   },
   {
     name: 'custom-endpoint/video-reference-label',
     run: customVideoReferenceLabels,
+    needsSeed: false,
     fresh: true,
   },
 ]

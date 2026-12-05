@@ -6,6 +6,7 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { Dict } from '@/core/utility-types'
 
+import type { MaskWire } from '../../tools/mask/upload'
 import type { ImageGenerateParams, ResolvedMedia, SubmitJobParams } from '../types'
 
 interface UpaiImageUrl {
@@ -33,7 +34,15 @@ interface UpaiAudioReference {
   audio_url: UpaiImageUrl
 }
 
-type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
+export type UpaiReference = UpaiImageReference | UpaiVideoReference | UpaiAudioReference
+
+export interface UpaiToolBody {
+  model: string
+  prompt: string
+  input_references?: UpaiReference[]
+  masks?: MaskWire[]
+  tool_options?: Record<string, string | number>
+}
 
 export interface UpaiVideoBody {
   model: string
@@ -54,6 +63,7 @@ export interface UpaiImageBody {
   aspect_ratio?: string
   seed?: number
   input_references?: UpaiImageReference[]
+  masks?: MaskWire[]
 }
 
 function mediaPayload(media: Readonly<Dict<ResolvedMedia>>, id: string): ResolvedMedia {
@@ -66,7 +76,7 @@ function mediaPayload(media: Readonly<Dict<ResolvedMedia>>, id: string): Resolve
   return payload
 }
 
-function referencePart(media: ResolvedMedia): UpaiReference {
+export function referencePart(media: ResolvedMedia): UpaiReference {
   const url = { url: media.url }
 
   if (media.kind === 'image') {
@@ -146,7 +156,7 @@ export function buildVideoBody(params: SubmitJobParams): UpaiVideoBody {
 }
 
 /** Only fields the mapped preset declares, matching the image route rules. */
-export function buildImageBody(params: ImageGenerateParams): UpaiImageBody {
+export function buildImageBody(params: ImageGenerateParams, masks?: MaskWire[]): UpaiImageBody {
   const { preset, input, references } = params
 
   const body: UpaiImageBody = {
@@ -175,6 +185,10 @@ export function buildImageBody(params: ImageGenerateParams): UpaiImageBody {
     body.input_references = references.map((reference) => {
       return { type: 'image_url', image_url: { url: reference.dataUrl } }
     })
+  }
+
+  if (!isNil(masks) && masks.length > 0) {
+    body.masks = masks
   }
 
   return body

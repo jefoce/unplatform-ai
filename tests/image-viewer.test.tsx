@@ -34,6 +34,22 @@ vi.mock('@/lib/api/images', () => {
   }
 })
 
+vi.mock('@/features/history/list/use-jobs', () => {
+  return {
+    useJobs: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/features/models/use-model-download', () => {
+  return {
+    useModelDownload: () => {
+      return { models: [], cancel: vi.fn() }
+    },
+  }
+})
+
 const FEED_PROPS = {
   isLoading: false,
   hasMore: false,

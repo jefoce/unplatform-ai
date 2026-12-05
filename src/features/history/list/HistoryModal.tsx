@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { blurThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isVideoItem, posterSrc } from '@/lib/feed/output-items'
@@ -62,6 +63,7 @@ function stageBackdrop(item: HistoryItem, poster: string | undefined) {
 function handleOpenChange(isNextOpen: boolean): void {
   if (!isNextOpen) {
     useHistoryViewerStore.getState().close()
+    useHistoryVersionStore.getState().clear()
   }
 }
 
@@ -139,14 +141,15 @@ export function HistoryModal(props: HistoryModalProps) {
       open={isOpen}
       onOpenChange={handleOpenChange}
       label="Item details"
-      backdropClassName="bg-black/80"
+      backdropClassName="bg-scrim"
       showClose
-      className="h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden bg-page-2 p-3"
+      className="h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden glass p-3 linux:bg-page-2"
     >
       {!isNil(item) && (
         <div ref={scopeRef} className="flex h-full min-h-0 flex-col gap-3 compact:flex-row">
           <div className="flex min-h-[50vh] min-w-0 flex-1 compact:min-h-0">
             <HistoryModalMedia
+              key={item.id}
               item={item}
               nav={nav}
               toolbar={recordToolbar({ item, render: props.toolbar, isSelecting })}

@@ -218,6 +218,8 @@ describe('static preset reference labels', () => {
       ['seedream-5-0-flash', 'image {n}'],
       ['seedream-5-0-lite', 'image {n}'],
       ['seedream-5-0-pro', 'image {n}'],
+      ['gpt-image-2.6-sunburst', 'image {n}'],
+      ['gpt-image-2.6-flare', 'image {n}'],
       ['gpt-image-2.5-sunburst', 'image {n}'],
       ['gpt-image-2.5-flare', 'image {n}'],
       ['gpt-image-2', 'image {n}'],

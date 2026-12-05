@@ -55,9 +55,6 @@ export interface Platform {
    */
   openThirdPartyLicenses(): Promise<void>
 
-  /** Native confirm dialog, false when dismissed. */
-  confirm(message: string): Promise<boolean>
-
   /** Saves a finished video where the user picks, false when the dialog is cancelled. */
   saveVideo(record: GenerationRecord): Promise<boolean>
 

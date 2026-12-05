@@ -16,7 +16,7 @@ import { getVideoProvider } from '../providers/registry'
 import type { JobSnapshot } from '../providers/types'
 import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
-import { isDownloadQueued, queueDownload } from './download-queue'
+import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
 import { cancelScheduledSubmit } from './submit-queue'
 
 export type DeleteResult = 'deleted' | 'not_found' | 'active'
@@ -73,6 +73,8 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
 
     await deleteGenerationFiles(id)
 
+    forgetDownload(id)
+
     return 'deleted'
   })
 }
@@ -89,6 +91,7 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
     if (canCancelInGrace(record)) {
       cancelScheduledSubmit(id)
       await deleteGenerationFiles(id)
+      forgetDownload(id)
 
       return 'cancelled'
     }

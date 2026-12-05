@@ -88,7 +88,7 @@ export function SettingsModal(props: SettingsModalProps) {
           type="button"
           aria-label="Close"
           onClick={handleClose}
-          className="flex size-7 items-center justify-center rounded-lg text-fg-2 hover:bg-hover hover:text-fg"
+          className="flex size-7 items-center justify-center rounded-control text-fg-2 hover:bg-hover hover:text-fg"
         >
           <X size={15} />
         </button>
@@ -107,11 +107,11 @@ export function SettingsModal(props: SettingsModalProps) {
       <footer className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
         <p className="text-xxs text-fg-2">{note}</p>
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" variant="ghost" onClick={handleClose}>
+          <Button size="footer" variant="soft" onClick={handleClose}>
             Cancel
           </Button>
           <Button
-            size="sm"
+            size="footer"
             variant="primary"
             disabled={!draft.canSave}
             loading={draft.saving}

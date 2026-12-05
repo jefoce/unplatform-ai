@@ -12,7 +12,7 @@ interface ImageCountStepperProps {
 }
 
 const STEP_BUTTON_CLASSES =
-  'flex size-6 items-center justify-center rounded-md text-fg-2 transition hover:bg-white/10 hover:text-fg disabled:pointer-events-none disabled:opacity-40'
+  'flex size-7 shrink-0 items-center justify-center rounded-[calc(var(--radius-control)-2px)] text-fg-2 transition hover:bg-hover-strong hover:text-fg active:bg-hover-strong disabled:pointer-events-none disabled:opacity-40'
 
 /** `- 1/4 +` count chip, capped by IMAGE_COUNT_MAX. */
 export function ImageCountStepper(props: ImageCountStepperProps) {
@@ -27,7 +27,10 @@ export function ImageCountStepper(props: ImageCountStepperProps) {
   }
 
   return (
-    <div className={cn('flex shrink-0 items-center gap-1', BAR_CONTROL_CLASSES)}>
+    <div
+      data-demo-image-count={count}
+      className={cn('flex shrink-0 items-center gap-0 p-0.5', BAR_CONTROL_CLASSES)}
+    >
       <button
         type="button"
         aria-label="Decrease image count"

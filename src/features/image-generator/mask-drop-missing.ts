@@ -1,0 +1,117 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
+
+import type { UploadsById } from '@/core/api/uploads'
+import { type MaskDoc, maskRefUsages } from '@/core/mask/areas'
+import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
+
+import { discardMaskFiles, docRemovingRef } from './mask-doc'
+import { refreshMaskPrompt } from './mask-prompt'
+import { currentImagePreset } from './preset'
+
+interface MaskDropState {
+  presetId: string
+  prompt: string
+  references: string[]
+  maskPrimaryImageId: string | null
+  maskSourceRecordId?: string | null
+  maskDoc: MaskDoc | null
+  masks: string[]
+  maskSavedPrompt: string | null
+  uploadsById: UploadsById
+}
+
+type MaskDropSet = (partial: Partial<MaskDropState>) => void
+
+type MaskDropGet = () => MaskDropState
+
+interface MaskClearState {
+  references: string[]
+  maskPrimaryImageId: null
+  maskSourceRecordId: null
+  maskDoc: null
+  masks: string[]
+  maskSavedPrompt: null
+  prompt?: string
+}
+
+interface DropMissingReferencesParams {
+  set: MaskDropSet
+  get: MaskDropGet
+  ids: string[]
+}
+
+/**
+ * Drops missing uploads from the refs and from the mask document.
+ */
+export function dropMissingMaskReferences(params: DropMissingReferencesParams): void {
+  const { set, get, ids } = params
+  const missing = new Set(ids)
+  const previous = get()
+
+  const references = previous.references.filter((reference) => {
+    return !missing.has(reference)
+  })
+
+  const isPrimaryMissing =
+    !isNil(previous.maskPrimaryImageId) && missing.has(previous.maskPrimaryImageId)
+
+  if (isPrimaryMissing) {
+    discardMaskFiles(previous.maskDoc)
+    syncMaskRegionCount(1)
+
+    const cleared: MaskClearState = {
+      references,
+      maskPrimaryImageId: null,
+      maskSourceRecordId: null,
+      maskDoc: null,
+      masks: [],
+      maskSavedPrompt: null,
+    }
+
+    if (!isNil(previous.maskSavedPrompt)) {
+      cleared.prompt = previous.maskSavedPrompt
+    }
+
+    set(cleared)
+    toast('Reference removed')
+
+    return
+  }
+
+  let maskDoc: MaskDoc | null = null
+
+  if (!isNil(previous.maskDoc)) {
+    let current = previous.maskDoc
+
+    for (const usage of maskRefUsages(current)) {
+      if (missing.has(usage.refId)) {
+        current = docRemovingRef(current, usage.refId)
+      }
+    }
+
+    maskDoc = current
+  }
+
+  const hasChange = references.length !== previous.references.length || maskDoc !== previous.maskDoc
+
+  if (!hasChange) {
+    return
+  }
+
+  let prompt = previous.prompt
+
+  if (!isNil(maskDoc)) {
+    prompt = refreshMaskPrompt({
+      preset: currentImagePreset(previous.presetId),
+      doc: maskDoc,
+      uploads: previous.uploadsById,
+      currentPrompt: previous.prompt,
+    })
+  }
+
+  set({ references, maskDoc, prompt })
+  toast('Reference removed')
+}

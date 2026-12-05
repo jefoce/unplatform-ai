@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as MaskAreas from '@/core/mask/areas'
+import type { MaskDoc } from '@/core/mask/areas'
+import type { UploadItem } from '@/core/schemas/upload-item'
+import { chooseMaskPrimary } from '@/features/image-generator/mask-picker'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
+
+import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
+
+const mocks = vi.hoisted(() => {
+  return {
+    confirm: vi.fn(() => {
+      return Promise.resolve(true)
+    }),
+  }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirm }
+})
+
+vi.mock('@/core/mask/areas', async (importOriginal) => {
+  const actual = await importOriginal<typeof MaskAreas>()
+
+  return {
+    ...actual,
+    migrateMaskDraft: (value: unknown) => {
+      return value as MaskDoc | null
+    },
+    maskAreaNumber: () => {
+      return 1
+    },
+    maskRefUsages: () => {
+      return []
+    },
+  }
+})
+
+vi.mock('@/core/mask/prompt', () => {
+  return {
+    areaPromptLine: () => {
+      return ''
+    },
+    buildMaskPrompt: ({ userText }: { userText: string }) => {
+      return { prompt: `built:${userText}`, areaLines: [] }
+    },
+  }
+})
+
+function upload(id: string): UploadItem {
+  return {
+    id,
+    source: 'file',
+    kind: 'image',
+    mime: 'image/png',
+    ext: 'png',
+    originalName: `${id}.png`,
+    sizeBytes: 1,
+    createdAt: new Date(0).toISOString(),
+  }
+}
+
+function currentDoc(): MaskDoc {
+  return {
+    schemaVersion: 2,
+    primaryImageId: 'old',
+    primaryVersionId: null,
+    areas: [
+      {
+        id: 'area-1',
+        shape: 'brush',
+        rect: null,
+        maskFile: 'mask-one',
+        refId: 'extra',
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      },
+    ],
+  }
+}
+
+beforeEach(() => {
+  mocks.confirm.mockClear()
+
+  useImageGeneratorStore.setState({
+    presetId: SEEDREAM_5_FLASH.id,
+    prompt: 'built:with areas',
+    references: [],
+    maskPrimaryImageId: 'old',
+    maskDoc: currentDoc(),
+    maskSavedPrompt: 'the user text',
+    masks: ['data:image/png;base64,AAAA'],
+    uploadsById: {},
+  })
+})
+
+describe('mask primary replace', () => {
+  it('asks before replacing the mask image', async () => {
+    await chooseMaskPrimary(upload('next'))
+
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace the current mask?',
+      message: 'Its areas, references and prompt will be cleared.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
+  })
+
+  it('clears the doc, refs and prompt then starts from the saved user text', async () => {
+    const isChosen = await chooseMaskPrimary(upload('next'))
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(isChosen).toBe(true)
+    expect(state.maskPrimaryImageId).toBe('next')
+    expect(state.maskDoc?.primaryImageId).toBe('next')
+    expect(state.maskDoc?.areas).toEqual([])
+    expect(state.prompt).toBe('built:the user text')
+  })
+
+  it('keeps the current mask when the replace is declined', async () => {
+    mocks.confirm.mockResolvedValueOnce(false)
+
+    const isChosen = await chooseMaskPrimary(upload('next'))
+
+    expect(isChosen).toBe(false)
+    expect(useImageGeneratorStore.getState().maskPrimaryImageId).toBe('old')
+  })
+})

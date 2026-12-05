@@ -5,6 +5,8 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { isNil } from 'lodash-es'
+
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { PricingInfo } from '@/core/pricing/types'
@@ -13,6 +15,7 @@ import type { UpaiJobStatus } from '@/core/protocol/upai'
 import { asJobStatus } from '@/core/submit-state'
 import type { TestResult } from '@/core/types'
 
+import { demoFilePath, matchGeneration } from '../../demo/fixtures'
 import { makeTestVideo } from '../../media/ffmpeg'
 import type {
   ContentRequest,
@@ -27,10 +30,11 @@ import type {
   VideoProvider,
 } from '../types'
 import { customMockUnavailableError, customMockWorkflowInvalidError } from './custom-errors'
+import { recordCustomMockDelete } from './custom-job-deletes'
 import {
   cancelCustomMockJob,
+  type CustomMockJobSnapshot,
   customMockJobSnapshot,
-  recordCustomMockDelete,
   startCustomMockJob,
 } from './custom-jobs'
 import {
@@ -45,6 +49,22 @@ import { recordCustomMockVideoPrompt } from './custom-video-prompts'
 
 const TEST_VIDEO_WIDTH = 1280
 const TEST_VIDEO_HEIGHT = 720
+
+function toJobSnapshot(snapshot: CustomMockJobSnapshot): JobSnapshot {
+  return {
+    status: asJobStatus(snapshot.status) ?? 'pending',
+    generationId: null,
+    expiresAt: snapshot.expiresAt,
+    urls: snapshot.urls,
+    usage: usageOf(snapshot.status, snapshot.usageCost),
+    error: snapshot.error,
+    progress: {
+      percent: snapshot.percent,
+      queuePosition: snapshot.queuePosition,
+      waitingOn: snapshot.waitingOn,
+    },
+  }
+}
 
 /** In-process upai/1 video adapter for `CUSTOM_ENDPOINT_MOCK=1`. */
 export function createCustomMockVideoProvider(options: CustomMockOptions): VideoProvider {
@@ -83,11 +103,19 @@ export function createCustomMockVideoProvider(options: CustomMockOptions): Video
     assertValidPrompt(params.input.prompt)
     recordCustomMockVideoPrompt(renderPromptForApi(params.input.prompt.trim(), params.preset))
 
+    const match = matchGeneration({
+      kind: 'video',
+      presetId: params.preset.id,
+      prompt: params.input.prompt,
+    })
+
     const started = startCustomMockJob({
       instanceId: options.instanceId,
       kind: 'video',
       modelId: primaryBinding(params.preset).modelId,
       prompt: params.input.prompt,
+      fixture: match?.output.video ?? null,
+      timeline: match?.timeline ?? null,
     })
 
     return { jobId: started.jobId, status: 'pending' }
@@ -96,21 +124,7 @@ export function createCustomMockVideoProvider(options: CustomMockOptions): Video
   async function getJob(job: JobRef): Promise<JobSnapshot> {
     assertReachable()
 
-    const snapshot = customMockJobSnapshot(job)
-
-    return {
-      status: asJobStatus(snapshot.status) ?? 'pending',
-      generationId: null,
-      expiresAt: snapshot.expiresAt,
-      urls: snapshot.urls,
-      usage: usageOf(snapshot.status, snapshot.usageCost),
-      error: snapshot.error,
-      progress: {
-        percent: snapshot.percent,
-        queuePosition: snapshot.queuePosition,
-        waitingOn: snapshot.waitingOn,
-      },
-    }
+    return toJobSnapshot(customMockJobSnapshot(job))
   }
 
   async function cancel(job: JobRef): Promise<void> {
@@ -196,6 +210,18 @@ async function getPricing(preset: VideoPreset): Promise<PricingInfo> {
 }
 
 async function mockVideoContent(params: ContentRequest): Promise<Response> {
+  const fixture = customMockJobSnapshot(params.job).fixture
+
+  if (!isNil(fixture)) {
+    const file = demoFilePath(fixture)
+
+    if (!isNil(file)) {
+      const bytes = await fs.readFile(file)
+
+      return new Response(Uint8Array.from(bytes), { headers: { 'content-type': 'video/mp4' } })
+    }
+  }
+
   const duration = Math.max(1, params.fallback?.duration ?? 5)
   const file = path.join(os.tmpdir(), `custom-mock-${randomUUID()}.mp4`)
 

@@ -1,38 +1,69 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { referenceUploads } from '@/features/generator/references/reference-notes'
 import { SortableReference } from '@/features/generator/references/SortableReference'
 import { type ActionKey, openPreview } from '@/features/preview/preview-store'
+import { openUploadVersion } from '@/features/shared/open-record-at-version'
 
 import { openImageReplacePicker } from './image-picker'
+import { maskRefIdsOf } from './mask-doc'
 import { useImageGeneratorStore } from './store'
 
 function availablePreviewActions(): ActionKey[] {
   return ['remove', 'replace']
 }
 
+function noPreviewActions(): ActionKey[] {
+  return []
+}
+
 interface ImageReferenceItemProps {
   id: string
   upload?: UploadItem
   isUploadsLoading?: boolean
+  isMaskExtra?: boolean
 }
 
-/** One sortable image reference with preview, replace and remove. */
+/**
+ * One sortable image reference with preview, replace and remove.
+ */
 export function ImageReferenceItem(props: ImageReferenceItemProps) {
-  const { id, upload, isUploadsLoading } = props
+  const { id, upload, isUploadsLoading, isMaskExtra = false } = props
 
-  const references = useImageGeneratorStore((state) => {
+  const storedReferences = useImageGeneratorStore((state) => {
     return state.references
   })
+
+  const maskDoc = useImageGeneratorStore((state) => {
+    return state.maskDoc
+  })
+
+  let references = storedReferences
+
+  if (isMaskExtra) {
+    references = maskRefIdsOf(maskDoc)
+  }
 
   const uploadsById = useImageGeneratorStore((state) => {
     return state.uploadsById
   })
 
   const removeReference = useImageGeneratorStore((state) => {
-    return state.removeReference
+    const remove = isMaskExtra ? state.removeMaskRef : state.removeReference
+
+    return remove
   })
+
+  const replaceReference = useImageGeneratorStore((state) => {
+    return state.replaceReference
+  })
+
+  const handleVersionReplace = (next: UploadItem): void => {
+    replaceReference(id, next)
+  }
 
   const handleRemove = (): void => {
     removeReference(id)
@@ -48,7 +79,15 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
     openImageReplacePicker(id)
   }
 
+  const available = isMaskExtra ? noPreviewActions : availablePreviewActions
+  const removeHint = isMaskExtra ? 'Remove in Mask' : undefined
+  const versionReplace = isMaskExtra ? undefined : handleVersionReplace
+
   const handlePreview = (): void => {
+    if (!isNil(upload) && openUploadVersion(upload)) {
+      return
+    }
+
     const items = referenceUploads(references, uploadsById)
 
     const index = items.findIndex((item) => {
@@ -62,7 +101,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       actions: {
         remove: handleRemoveAction,
         replace: handleReplace,
-        available: availablePreviewActions,
+        available,
       },
     })
   }
@@ -73,8 +112,11 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       upload={upload}
       className="size-16 shrink-0"
       isUploadsLoading={isUploadsLoading}
+      isRemoveDisabled={isMaskExtra}
+      removeHint={removeHint}
       onOpenPreview={handlePreview}
       onRemove={handleRemove}
+      onVersionReplace={versionReplace}
     />
   )
 }

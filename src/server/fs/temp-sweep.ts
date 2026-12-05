@@ -1,21 +1,39 @@
 import 'server-only'
 
+import type { Dirent } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+
+import { isNil } from 'lodash-es'
+
+import { UPLOAD_CLEANUP_MS } from '@/core/constants'
+import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
+import { EditStackSchema } from '@/core/schemas/edit-stack'
 
 import {
   COMPAT_DIR,
   DATA_DIR,
-  DOWNLOADS_DIR,
+  EDITS_DIR,
   IMAGES_DIR,
   isTempName,
+  STORAGE_ROOT,
   STORAGE_TMP_DIR,
   THUMBS_DIR,
+  TOOLS_DIR,
   UPLOADS_DIR,
+  VIDEOS_DIR,
 } from '../paths'
+import { isOwnedName, readJson, removeOwnedFile } from './json-file'
+import { isUuid } from './media-ref'
+import { removeStaleTempDir } from './temp-dir'
 
-const OWNED_DIRS = [
-  DOWNLOADS_DIR,
+/**
+ * Masks share one flat folder, like the files written by the mask route.
+ */
+export const MASKS_DIR = path.join(STORAGE_ROOT, 'masks')
+
+export const SWEEP_DIRS = [
+  VIDEOS_DIR,
   IMAGES_DIR,
   UPLOADS_DIR,
   STORAGE_TMP_DIR,
@@ -23,20 +41,60 @@ const OWNED_DIRS = [
   path.join(DATA_DIR, 'endpoint-models'),
   THUMBS_DIR,
   COMPAT_DIR,
+  TOOLS_DIR,
+  MASKS_DIR,
 ]
 
-/** Deletes files a killed write left behind. Runs once at boot, before any job starts. */
+/**
+ * Deletes files a killed write left behind. Runs once at boot, before any job starts.
+ */
 export async function sweepInterruptedTemps(): Promise<number> {
   let removed = 0
 
-  for (const dir of OWNED_DIRS) {
-    removed += await removeTemps(dir)
+  for (const dir of SWEEP_DIRS) {
+    removed += await removeTemps(dir, dir === STORAGE_TMP_DIR)
+  }
+
+  return removed + (await sweepEditStacks())
+}
+
+/**
+ * Edit stacks keep their temp files inside one folder per record.
+ */
+async function sweepEditStacks(): Promise<number> {
+  let removed = await removeTemps(EDITS_DIR)
+
+  const entries = await fs.readdir(EDITS_DIR, { withFileTypes: true }).catch(() => {
+    return []
+  })
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) {
+      continue
+    }
+
+    removed += await removeTemps(path.join(EDITS_DIR, entry.name))
+    removed += await removeUnreferencedEditFiles(entry.name, path.join(EDITS_DIR, entry.name))
   }
 
   return removed
 }
 
-async function removeTemps(dir: string): Promise<number> {
+/**
+ * Removes an edit file written just before the stack entry that never landed.
+ * A stack file that exists but does not parse is left alone, so a bad read never deletes media.
+ */
+async function removeUnreferencedEditFiles(recordId: string, dir: string): Promise<number> {
+  if (!isUuid(recordId)) {
+    return 0
+  }
+
+  const kept = await editFilesInUse(recordId, dir)
+
+  if (isNil(kept)) {
+    return 0
+  }
+
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
     return []
   })
@@ -44,27 +102,103 @@ async function removeTemps(dir: string): Promise<number> {
   let removed = 0
 
   for (const entry of entries) {
-    if (!entry.isFile() || !isTempName(entry.name)) {
+    if (!isOrphanEditEntry(entry, kept)) {
       continue
     }
 
-    const file = path.join(dir, entry.name)
+    await removeOwnedFile(path.join(dir, entry.name))
+    removed += 1
+  }
 
-    try {
-      const stats = await fs.lstat(file)
+  return removed
+}
 
-      if (!stats.isFile()) {
-        continue
+/**
+ * Names the stack references, or null when a present stack file did not parse.
+ */
+async function editFilesInUse(recordId: string, dir: string): Promise<Set<string> | null> {
+  const stackFile = path.join(dir, EDIT_STACK_FILE_NAME)
+
+  const hasStackFile = await fs.access(stackFile).then(
+    () => {
+      return true
+    },
+    () => {
+      return false
+    },
+  )
+
+  const stack = await readJson(stackFile, EditStackSchema)
+
+  if (hasStackFile && isNil(stack)) {
+    return null
+  }
+
+  const kept = new Set<string>()
+
+  for (const version of stack?.versions ?? []) {
+    kept.add(path.basename(version.file))
+
+    for (const mask of version.masks ?? []) {
+      kept.add(path.basename(mask))
+    }
+  }
+
+  return kept
+}
+
+function isOrphanEditEntry(entry: Dirent, kept: Set<string>): boolean {
+  if (!entry.isFile() || entry.name === EDIT_STACK_FILE_NAME) {
+    return false
+  }
+
+  return !kept.has(entry.name) && isOwnedName(entry.name)
+}
+
+async function removeTemps(dir: string, shouldReapDirs = false): Promise<number> {
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
+    return []
+  })
+
+  const cutoff = Date.now() - UPLOAD_CLEANUP_MS
+
+  let removed = 0
+
+  for (const entry of entries) {
+    const target = path.join(dir, entry.name)
+
+    if (entry.isDirectory()) {
+      if (shouldReapDirs && (await removeStaleTempDir(target, cutoff))) {
+        removed += 1
       }
 
-      await fs.unlink(file)
-      removed += 1
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        console.warn(`[unplatform-ai] temp cleanup failed for ${entry.name}`, error)
-      }
+      continue
+    }
+
+    if (entry.isFile() && isTempName(entry.name)) {
+      removed += await removeTempFile(target)
     }
   }
 
   return removed
+}
+
+async function removeTempFile(target: string): Promise<number> {
+  try {
+    const stats = await fs.lstat(target)
+
+    if (!stats.isFile()) {
+      return 0
+    }
+
+    await fs.unlink(target)
+
+    return 1
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.warn(`[unplatform-ai] temp cleanup failed for ${path.basename(target)}`, error)
+    }
+
+    return 0
+  }
 }

@@ -1,18 +1,24 @@
 import 'server-only'
 
 import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import { isNil } from 'lodash-es'
 
 import { aspectSize, type PixelSize } from '@/core/media/geometry'
 import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { TestResult } from '@/core/types'
 
+import { demoFilePath, type MatchedGeneration, matchGeneration } from '../../demo/fixtures'
 import sharp from '../../media/sharp'
 import type {
   EndpointSignal,
   ImageGenerateParams,
   ImageProvider,
   ImageResult,
+  ImageResultItem,
   JobRef,
   ProviderImageModelList,
 } from '../types'
@@ -22,7 +28,7 @@ import {
   customMockWorkflowInvalidError,
 } from './custom-errors'
 import { recordCustomMockImagePrompt } from './custom-image-prompts'
-import { recordCustomMockDelete } from './custom-jobs'
+import { recordCustomMockDelete } from './custom-job-deletes'
 import {
   type CustomMockCatalog,
   customMockCatalog,
@@ -60,25 +66,20 @@ export function createCustomMockImageProvider(options: CustomMockOptions): Image
 
     recordCustomMockImagePrompt(renderPromptForApi(params.input.prompt.trim(), params.preset))
 
-    const size = sizeFor(params.input)
     const count = Math.max(1, params.input.count)
 
-    const items = await Promise.all(
-      Array.from({ length: count }, async () => {
-        const png = await sharp({
-          create: {
-            width: size.width,
-            height: size.height,
-            channels: 3,
-            background: BACKGROUND,
-          },
-        })
-          .png()
-          .toBuffer()
+    const match = matchGeneration({
+      kind: 'image',
+      presetId: params.preset.id,
+      prompt: params.input.prompt,
+    })
 
-        return { b64: png.toString('base64'), mediaType: 'image/png' as const }
-      }),
-    )
+    const items = await imageItems({
+      input: params.input,
+      count,
+      match,
+      start: params.start ?? 0,
+    })
 
     const jobId = randomUUID()
 
@@ -125,6 +126,71 @@ function isConfigured(): boolean {
 
 async function deleteResult(job: JobRef): Promise<void> {
   recordCustomMockDelete(job, 'image')
+}
+
+const MEDIA_TYPE_BY_EXT: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+}
+
+interface ImageItemsParams {
+  input: ImageGenerationInput
+  count: number
+  match: MatchedGeneration | null
+  start: number
+}
+
+async function imageItems(params: ImageItemsParams): Promise<ImageResultItem[]> {
+  const { input, count, match, start } = params
+  const size = sizeFor(input)
+
+  const items: ImageResultItem[] = []
+
+  for (let index = 0; index < count; index += 1) {
+    const item = await fixtureItem(match?.output.images?.[start + index])
+
+    if (!isNil(item)) {
+      items.push(item)
+      continue
+    }
+
+    // A matched fixture defines the output. Only a prompt with no fixture gets a solid PNG.
+    if (!isNil(match)) {
+      continue
+    }
+
+    const png = await sharp({
+      create: {
+        width: size.width,
+        height: size.height,
+        channels: 3,
+        background: BACKGROUND,
+      },
+    })
+      .png()
+      .toBuffer()
+
+    items.push({ b64: png.toString('base64'), mediaType: 'image/png' })
+  }
+
+  return items
+}
+
+async function fixtureItem(relative: string | undefined): Promise<ImageResultItem | null> {
+  if (isNil(relative)) {
+    return null
+  }
+
+  const file = demoFilePath(relative)
+
+  if (isNil(file)) {
+    return null
+  }
+
+  const b64 = (await fs.readFile(file)).toString('base64')
+
+  return { b64, mediaType: MEDIA_TYPE_BY_EXT[path.extname(file).toLowerCase()] ?? 'image/png' }
 }
 
 function sizeFor(input: ImageGenerationInput): PixelSize {

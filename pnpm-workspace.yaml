@@ -1,5 +1,9 @@
 allowBuilds:
   ffmpeg-static: true
+  # The tarball bundles the CPU binaries. The postinstall only fetches the CUDA provider.
+  onnxruntime-node: false
   sharp: true
   unrs-resolver: false
 nodeLinker: hoisted
+# Installs are explicit. pnpm must not reinstall before every script.
+verifyDepsBeforeRun: false

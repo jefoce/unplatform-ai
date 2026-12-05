@@ -46,7 +46,7 @@ export function SeedControl(props: SeedControlProps) {
     <Popover>
       <Tooltip content="Provider may not guarantee identical results">
         <PopoverTrigger asChild>
-          <Chip size={size}>
+          <Chip size={size} data-prompt-chip="seed">
             <SeedIcon size={14} aria-hidden />
             {label}
           </Chip>
@@ -75,7 +75,7 @@ export function SeedControl(props: SeedControlProps) {
         <button
           type="button"
           onClick={handleRandomize}
-          className="h-8 w-full rounded-lg bg-subtle text-xs font-medium text-fg hover:bg-hover"
+          className="h-8 w-full rounded-control bg-subtle text-xs font-medium text-fg hover:bg-hover"
         >
           Randomize
         </button>

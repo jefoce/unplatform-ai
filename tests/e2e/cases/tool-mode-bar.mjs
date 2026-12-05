@@ -1,0 +1,710 @@
+import fs from 'node:fs/promises'
+
+import sharp from 'sharp'
+
+import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
+
+const WAIT_MS = 60_000
+const POLL_MS = 250
+const IMAGE = await sharp({
+  create: {
+    width: 16,
+    height: 16,
+    channels: 3,
+    background: { r: Date.now() % 256, g: 96, b: 192 },
+  },
+})
+  .png()
+  .toBuffer()
+const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
+
+const sleep = (ms) => {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function uploadFile(params) {
+  const { server, name, type, bytes } = params
+  const form = new FormData()
+
+  form.append('file', new Blob([bytes], { type }), name)
+
+  const response = await fetch(`${server.baseUrl}/api/uploads`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+    body: form,
+  })
+
+  if (!response.ok) {
+    throw new Error(`Upload ${name}: ${String(response.status)} ${await response.text()}`)
+  }
+
+  const items = await response.json()
+  const upload = items[0]
+
+  if (upload === undefined) {
+    throw new Error(`Upload ${name}: no item returned`)
+  }
+
+  return upload
+}
+
+async function clickVisible(driver, selector) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No visible ${selector}`)
+  }
+}
+
+async function openToolPicker(driver, panel) {
+  await clickVisible(driver, `${panel} [data-model-chip]`)
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the Tools group')
+}
+
+/**
+ * The Tools group must be the first section of the picker.
+ */
+async function assertToolsGroupFirst(driver) {
+  const isFirst = await driver.evaluate(`(() => {
+    const row = document.querySelector('[data-tool-picker-row]')
+    if (row === null) return false
+    const group = row.parentElement
+    const list = group?.parentElement
+    return list !== null && list !== undefined && list.firstElementChild === group
+  })()`)
+
+  if (!isFirst) {
+    throw new Error('The Tools group is not first in the picker')
+  }
+}
+
+async function pickTool(driver, tool) {
+  await clickVisible(driver, `[data-tool-picker-row="${tool}"]`)
+}
+
+async function chooseOption(driver, title) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = window.__e2e.all('button').find((entry) => {
+      return entry.getClientRects().length > 0 && entry.innerText.trim().startsWith(${JSON.stringify(title)})
+    })
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No option ${title}`)
+  }
+}
+
+async function assertModelChipFirst(driver, panel, optionLabel) {
+  await driver.waitFor(
+    `(() => {
+      const panel = document.querySelector(${JSON.stringify(panel)})
+      if (panel === null) return false
+      const model = panel.querySelector('[aria-label="Tool model"]')
+      if (model === null || model.innerText.trim() === '') return false
+      return [...panel.querySelectorAll('button')].some((node) => {
+        return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(`${optionLabel}:`)})
+      })
+    })()`,
+    WAIT_MS,
+    `the model chip and the ${optionLabel} chip`,
+  )
+
+  const order = await driver.evaluate(`(() => {
+    const panel = document.querySelector(${JSON.stringify(panel)})
+    if (panel === null) return null
+    const model = panel.querySelector('[aria-label="Tool model"]')
+    const options = [...panel.querySelectorAll('button')].filter((node) => {
+      const label = node.getAttribute('aria-label') ?? ''
+      return node.getClientRects().length > 0 && label.startsWith(${JSON.stringify(`${optionLabel}:`)})
+    })
+    const option = options[0]
+    if (model === null || option === undefined) return null
+    return {
+      modelText: model.innerText.trim(),
+      isBefore: Boolean(model.compareDocumentPosition(option) & Node.DOCUMENT_POSITION_FOLLOWING),
+    }
+  })()`)
+
+  if (order === null) {
+    throw new Error(`Missing the model chip or the ${optionLabel} chip`)
+  }
+
+  if (order.modelText === '') {
+    throw new Error('The model chip has no label')
+  }
+
+  if (!order.isBefore) {
+    throw new Error(`The ${optionLabel} chip renders before the model chip`)
+  }
+}
+
+async function appendVersion(params) {
+  const { server, source, role, tool, inputs } = params
+  const record = await server.api('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify({
+      role,
+      engine: 'builtin',
+      source,
+      fromVersionId: null,
+      inputs,
+      origin: { kind: 'tool', tool, options: {} },
+      destination: 'version',
+    }),
+  })
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const current = await server.api(`/api/tools/${record.id}`)
+
+    if (current.status === 'completed') {
+      return
+    }
+
+    if (current.status === 'failed' || current.status === 'cancelled') {
+      throw new Error(`The warm up ${role} run is ${current.status}`)
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`The warm up ${role} run timed out`)
+}
+
+async function assertVersionChip(driver, panel, number) {
+  const chip = `${panel} [data-tool-bar-input] [aria-label^="Version "]`
+
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(chip)})`,
+    WAIT_MS,
+    'the input version chip',
+  )
+
+  const label = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(chip)})?.getAttribute('aria-label') ?? ''`,
+  )
+
+  if (!label.startsWith(`Version ${String(number)},`)) {
+    throw new Error(`The input version chip is ${label}`)
+  }
+}
+
+async function assertInputTitle(driver, expected) {
+  await driver.waitFor(
+    `(() => {
+      const title = document.querySelector('[data-tool-bar-input-title]')
+      return title !== null && title.innerText.includes(${JSON.stringify(expected)})
+    })()`,
+    WAIT_MS,
+    `the input title ${expected}`,
+  )
+}
+
+async function assertInputTitleExcludes(driver, forbidden) {
+  const title = await driver.evaluate(
+    `document.querySelector('[data-tool-bar-input-title]')?.innerText ?? ''`,
+  )
+
+  if (title.includes(forbidden)) {
+    throw new Error(`The input title shows the file name ${forbidden}`)
+  }
+}
+
+const MODEL_TIER_LABELS = ['Fast', 'Balanced', 'Quality', 'Anime', 'Faces', 'Denoise', 'Colorize']
+
+async function assertModelChipTier(driver, panel) {
+  const label = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(`${panel} [aria-label="Tool model"]`)})?.innerText.trim() ?? ''`,
+  )
+
+  if (!MODEL_TIER_LABELS.includes(label)) {
+    throw new Error(`The model chip label is ${label}`)
+  }
+}
+
+async function assertInputThumb(driver) {
+  const source = await driver.evaluate(`(() => {
+    const thumb = document.querySelector('[data-tool-bar-input-thumb]')
+    return thumb === null ? null : thumb.getAttribute('src')
+  })()`)
+
+  if (source === null) {
+    throw new Error('The input has no thumbnail')
+  }
+
+  if (!source.startsWith('/api/')) {
+    throw new Error(`The input thumbnail source is ${source}`)
+  }
+}
+
+async function assertPrimaryText(driver, expected) {
+  await driver.waitFor(
+    `window.__e2e.text('[data-tool-bar-primary]').trim() === ${JSON.stringify(expected)}`,
+    WAIT_MS,
+    `the ${expected} verb`,
+  )
+}
+
+async function idsOf(server, route) {
+  const page = await server.api(route)
+  const items = Array.isArray(page.items) ? page.items : []
+
+  return new Set(
+    items.map((item) => {
+      return item.id
+    }),
+  )
+}
+
+/**
+ * Polls the new item and its edit stack until V1 and V2 are saved.
+ */
+async function versionCount(server, recordId) {
+  const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+    return null
+  })
+
+  return Array.isArray(stack?.versions) ? stack.versions.length : 0
+}
+
+/**
+ * Polls the source record until the run appends one version.
+ */
+async function waitForAppendedVersion(server, recordId, before) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+    const versions = Array.isArray(stack?.versions) ? stack.versions : []
+
+    if (versions.length > before) {
+      return versions
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No new version on ${recordId}`)
+}
+
+/**
+ * Polls the source record until the runs append the expected versions.
+ */
+async function waitForVersionCount(server, recordId, expected) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+    const versions = Array.isArray(stack?.versions) ? stack.versions : []
+
+    if (versions.length >= expected) {
+      return versions
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`Only ${String(await versionCount(server, recordId))} versions on ${recordId}`)
+}
+
+async function waitForVersionPair(server, route, before) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api(route)
+    const items = Array.isArray(page.items) ? page.items : []
+    const created = items.find((item) => {
+      return !before.has(item.id)
+    })
+
+    if (created !== undefined) {
+      const stack = await server.api(`/api/edits/${created.id}`).catch(() => {
+        return null
+      })
+      const versions = stack?.versions ?? []
+
+      if (versions.length === 2) {
+        const [v1, v2] = versions
+
+        if (v1.label !== 'Original') {
+          throw new Error(`V1 label is ${String(v1.label)}`)
+        }
+
+        if (v2.parentId !== v1.id) {
+          throw new Error('V2 does not descend from V1')
+        }
+
+        if (v1.file === v2.file) {
+          throw new Error('V1 and V2 share one file')
+        }
+
+        return { created, stack }
+      }
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No new item with V1 and V2 under ${route}`)
+}
+
+async function imageBarCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e tool bar ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  await appendVersion({
+    server,
+    role: 'upscale',
+    tool: 'upscale',
+    inputs: { scale: 2 },
+    source: { recordKind: 'image', recordId: record.id },
+  })
+  const upload = await uploadFile({
+    server,
+    name: 'tool-bar-image.png',
+    type: 'image/png',
+    bytes: IMAGE,
+  })
+
+  const createdIds = []
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await assertToolsGroupFirst(driver)
+    await pickTool(driver, 'upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+      WAIT_MS,
+      'the image tool mode',
+    )
+
+    await assertModelChipFirst(driver, '[data-image-prompt-bar]', 'Target')
+    await assertModelChipTier(driver, '[data-image-prompt-bar]')
+    await assertPrimaryText(driver, 'Upscale')
+
+    await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+    await assertInputTitle(driver, 'Saved image')
+    await assertInputTitleExcludes(driver, upload.originalName)
+    await assertInputThumb(driver)
+
+    const beforeUpload = await idsOf(server, '/api/images?limit=100')
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    const uploadRun = await waitForVersionPair(server, '/api/images?limit=100', beforeUpload)
+    createdIds.push(uploadRun.created.id)
+
+    await driver.clickText('Replace')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
+    await assertInputTitle(driver, record.preset.title)
+    await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
+    await assertInputThumb(driver)
+
+    await driver.clickLabel('Target: 2x')
+    await chooseOption(driver, '4x')
+    await assertPrimaryText(driver, 'Upscale')
+
+    const before = await idsOf(server, '/api/images?limit=100')
+    const beforeVersions = await versionCount(server, record.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id}`)})`,
+      WAIT_MS,
+      'the source image card',
+    )
+
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${output.id} [data-run-badge]`)})`,
+      10_000,
+      'the run badge on the source card',
+    )
+
+    const isBarIdle = await driver.evaluate(
+      `window.__e2e.text('[data-tool-bar-primary]').trim() === 'Upscale'`,
+    )
+
+    if (!isBarIdle) {
+      throw new Error('The prompt bar did not free after Run')
+    }
+
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await idsOf(server, '/api/images?limit=100')
+    const inserted = [...after].filter((id) => {
+      return !before.has(id)
+    })
+
+    if (inserted.length > 0) {
+      throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
+    }
+
+    const recordB = await seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
+      presetId: 'gemini-3.1-flash-lite-image',
+    })
+    const recordC = await seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
+      presetId: 'gemini-nano-banana-2.1',
+    })
+    const recordD = await seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
+      presetId: 'gemini-3-pro-image',
+    })
+
+    createdIds.push(recordB.id, recordC.id, recordD.id)
+
+    const queue = [
+      { record: recordD, title: recordD.preset.title },
+      { record: recordC, title: recordC.preset.title },
+      { record: recordB, title: recordB.preset.title },
+    ]
+    const beforeQueue = new Map()
+
+    for (const entry of queue) {
+      beforeQueue.set(entry.record.id, await versionCount(server, entry.record.id))
+    }
+
+    for (const [index, entry] of queue.entries()) {
+      await driver.clickText('Replace')
+      await waitPicker(driver)
+      await pickerTab(driver, 'Generations')
+      await waitForLabel(driver, `Use ${entry.title} generation`, WAIT_MS)
+      await driver.clickLabel(`Use ${entry.title} generation`)
+      await sleep(500)
+
+      await driver.waitFor(
+        `document.querySelector('[data-tool-bar-primary]')?.disabled === false`,
+        WAIT_MS,
+        'the tool button ready',
+      )
+      await clickVisible(driver, '[data-tool-bar-primary]')
+      await assertPrimaryText(driver, 'Upscale')
+
+      const isEnabled = await driver.evaluate(
+        `document.querySelector('[data-tool-bar-primary]').disabled === false`,
+      )
+
+      if (!isEnabled) {
+        throw new Error('The tool button disabled while its run was queued')
+      }
+
+      await driver.waitFor(
+        `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+          return node.innerText.includes('Upscale queued')
+        })`,
+        10_000,
+        'the queued toast',
+      )
+
+      // A stale toast can pass the check above. The counter only moves after
+      // this run reached the client store.
+      await driver.waitFor(
+        `(() => {
+          const trigger = document.querySelector('[data-jobs-trigger]')
+          return trigger !== null && Number(trigger.innerText.trim().split('\\n')[0]) >= ${String(index + 1)}
+        })()`,
+        WAIT_MS,
+        `the jobs counter at ${String(index + 1)}`,
+      )
+    }
+
+    await driver.click('[data-jobs-trigger]')
+    await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
+
+    const queuedRows = await driver.evaluate(
+      `[...document.querySelectorAll('[data-job-row] span.truncate')].map((title) => title.innerText.trim())`,
+    )
+    const upscaleRows = queuedRows.filter((title) => title === 'Upscale')
+
+    if (upscaleRows.length < 3) {
+      const counts = await Promise.all(
+        queue.map(async (entry) => {
+          return `${entry.record.id.slice(0, 6)}:${String(await versionCount(server, entry.record.id))}`
+        }),
+      )
+
+      const tools = await server.api('/api/tools')
+      const runs = tools.map((tool) => {
+        return `${tool.role}:${tool.status}:${String(tool.source?.recordId ?? '')}`
+      })
+
+      throw new Error(
+        `The jobs popover lists ${String(upscaleRows.length)} queued runs ` +
+          `(${queuedRows.join(', ')}; ${counts.join(' ')}; ${runs.join(' ')})`,
+      )
+    }
+
+    await driver.pressKey('Escape')
+
+    for (const entry of queue) {
+      await waitForVersionCount(
+        server,
+        entry.record.id,
+        (beforeQueue.get(entry.record.id) ?? 0) + 1,
+      )
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-image')}`)
+  } finally {
+    for (const id of createdIds) {
+      await server.api(`/api/images/${id}`, { method: 'DELETE' }).catch(() => null)
+    }
+
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function videoBarCase(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e tool bar video ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+
+  await appendVersion({
+    server,
+    role: 'smooth_motion',
+    tool: 'smooth_motion',
+    inputs: { mode: '2x' },
+    source: { recordKind: 'video', recordId: record.id },
+  })
+  const upload = await uploadFile({
+    server,
+    name: 'tool-bar-video.mp4',
+    type: 'video/mp4',
+    bytes: VIDEO,
+  })
+
+  const createdIds = []
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'List')
+    await openToolPicker(driver, '[data-generator-panel]')
+    await assertToolsGroupFirst(driver)
+    await pickTool(driver, 'smooth_motion')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode]')`,
+      WAIT_MS,
+      'the video tool mode',
+    )
+
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode] [aria-label="Tool model"]')`,
+      15_000,
+      'the video tool model chip',
+    )
+
+    await assertPrimaryText(driver, 'Smooth motion')
+
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+    await assertInputTitle(driver, 'Saved video')
+    await assertInputTitleExcludes(driver, upload.originalName)
+    await assertInputThumb(driver)
+
+    const beforeUpload = await idsOf(server, '/api/generations?limit=100')
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
+
+    const uploadRun = await waitForVersionPair(server, '/api/generations?limit=100', beforeUpload)
+    createdIds.push(uploadRun.created.id)
+
+    await driver.clickText('Replace')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Video generations')
+    await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
+    await driver.clickLabel(`Use ${record.preset.title} generation`)
+    await assertInputTitle(driver, record.preset.title)
+    await assertVersionChip(driver, '[data-video-tool-mode]', 2)
+    await assertInputThumb(driver)
+
+    const before = await idsOf(server, '/api/generations?limit=100')
+    const beforeVersions = await versionCount(server, record.id)
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-edit-run]`)})`,
+      10_000,
+      'the running row on the source card',
+    )
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${record.id} [data-run-badge]`)})`,
+      10_000,
+      'the run badge on the source card',
+    )
+
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await idsOf(server, '/api/generations?limit=100')
+    const inserted = [...after].filter((id) => {
+      return !before.has(id)
+    })
+
+    if (inserted.length > 0) {
+      throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-bar-video')}`)
+  } finally {
+    for (const id of createdIds) {
+      await server.api(`/api/generations/${id}`, { method: 'DELETE' }).catch(() => null)
+    }
+
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/features/tools/**',
+  'src/features/image-generator/**',
+  'src/features/generator/**',
+  'src/server/jobs/tool-**',
+]
+
+export const toolModeBarCases = [
+  {
+    name: 'tools/tool-mode-bar-image',
+    run: imageBarCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '12000' },
+  },
+  {
+    name: 'tools/tool-mode-bar-video',
+    run: videoBarCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
+  },
+]

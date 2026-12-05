@@ -14,7 +14,7 @@ export function ReferencePickerMenu(props: BeautifulMentionsMenuProps) {
       {...rest}
       aria-busy={isAriaBusy}
       className={cn(
-        'z-50 mt-1 w-64 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-2xl',
+        'z-50 mt-1 w-64 overflow-hidden rounded-control glass p-1 shadow-float linux:bg-page-2',
         className,
       )}
     />

@@ -1,10 +1,14 @@
 import { cn } from '@/lib/cn'
+import { SEGMENTED_ITEM_CLASSES } from '@/ui/segmented-control'
 
-/** Shared pill classes for picker tabs. */
+/**
+ * Shared segmented item classes for picker tabs.
+ */
 export function tabClass(isActive: boolean): string {
   return cn(
-    'flex h-9 shrink-0 items-center rounded-lg px-4 text-xs font-medium transition',
-    isActive && 'bg-fg text-page',
-    !isActive && 'text-fg hover:bg-white/5',
+    SEGMENTED_ITEM_CLASSES,
+    'h-9 shrink-0 gap-1 px-3 text-xs font-semibold whitespace-nowrap',
+    isActive && 'bg-hover-strong text-fg shadow-pill',
+    !isActive && 'text-fg-2 hover:bg-hover hover:text-fg',
   )
 }

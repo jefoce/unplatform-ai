@@ -1,0 +1,870 @@
+import path from 'node:path'
+
+import sharp from 'sharp'
+
+import { gotoTab, openApp, pickerTab, setPrompt, waitPicker } from '../lib/dom.mjs'
+import { clickFirstGeneration, selectLocalImageModel } from '../lib/mask.mjs'
+
+const WAIT_MS = 15_000
+const ACCENT = 'rgb(168, 255, 62)'
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message)
+  }
+}
+
+function generateReadExpression(panelSelector) {
+  return `(() => {
+    const bar = document.querySelector('[data-image-prompt-bar]')
+    const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
+    const panel = bar?.querySelector(${JSON.stringify(panelSelector)}) ?? null
+    const frame = bar?.querySelector('[data-liquid-generate]') ?? null
+    const shape = frame?.querySelector('[data-liquid-shape]') ?? null
+    const fill = frame?.querySelector('.liquid-fill') ?? null
+    const chip = bar?.querySelector('[data-image-controls] button') ?? null
+    const gradientStop = frame?.querySelector('#liquid-fill-gradient stop:last-child') ?? null
+    const surfaceStop = frame?.querySelector('#liquid-fill-gradient stop:first-child') ?? null
+    const blend = frame?.querySelector('[data-liquid-blend]') ?? null
+    if (button === null || panel === null || frame === null || shape === null || fill === null) {
+      return null
+    }
+    const blendStyle = blend === null ? null : getComputedStyle(blend)
+    const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
+    const bodyStyle = body === null ? null : getComputedStyle(body)
+    const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
+    const surfaceBox = surface === null ? null : surface.getBoundingClientRect()
+    const surfaceStyle = surface === null ? null : getComputedStyle(surface)
+    const rim = shape.querySelector('.liquid-rim')
+    const probe = document.createElement('div')
+    probe.className = 'glass-control'
+    document.body.appendChild(probe)
+    const probeStyle = getComputedStyle(probe)
+    const glassStyle = {
+      background: probeStyle.backgroundColor,
+      backdrop: probeStyle.backdropFilter,
+    }
+    probe.remove()
+    const box = button.getBoundingClientRect()
+    const panelBox = panel.getBoundingClientRect()
+    const shapeBox = shape.getBoundingClientRect()
+    const chipBox = chip?.getBoundingClientRect() ?? null
+    const path = shape.querySelector('.liquid-fill')?.getAttribute('d') ?? ''
+    const panelStyle = getComputedStyle(panel)
+    const buttonStyle = getComputedStyle(button)
+    const spinner = button.querySelector('[role="status"]')
+    const resolveColor = (value) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1
+      canvas.height = 1
+      const context = canvas.getContext('2d')
+      if (context === null) return value
+      context.fillStyle = value
+      context.fillRect(0, 0, 1, 1)
+      const data = context.getImageData(0, 0, 1, 1).data
+      return \`rgba(\${data[0]}, \${data[1]}, \${data[2]}, \${data[3] / 255})\`
+    }
+    const inset = shape.dataset.liquidInset
+    const panelDatasetRadius = shape.dataset.liquidPanelRadius
+    const buttonDatasetRadius = shape.dataset.liquidButtonRadius
+    return {
+      dpr: window.devicePixelRatio,
+      height: box.height,
+      width: box.width,
+      left: box.left,
+      right: box.right,
+      bottom: box.bottom,
+      top: box.top,
+      panelLeft: panelBox.left,
+      panelRight: panelBox.right,
+      panelTop: panelBox.top,
+      panelBottom: panelBox.bottom,
+      panelWidth: panelBox.width,
+      panelRadius: Number.parseFloat(panelStyle.borderTopLeftRadius),
+      panelBottomRadius: Number.parseFloat(panelStyle.borderBottomLeftRadius),
+      panelShadow: panelStyle.boxShadow,
+      buttonRadius: Number.parseFloat(buttonStyle.borderTopLeftRadius),
+      buttonBackground: resolveColor(buttonStyle.backgroundColor),
+      buttonColor: resolveColor(buttonStyle.color),
+      buttonOpacity: buttonStyle.opacity,
+      spinnerColor: spinner === null ? null : resolveColor(getComputedStyle(spinner).borderTopColor),
+      hasSpinner: spinner !== null,
+      inset: inset === undefined ? null : Number(inset),
+      panelDatasetRadius:
+        panelDatasetRadius === undefined ? null : Number(panelDatasetRadius),
+      buttonDatasetRadius:
+        buttonDatasetRadius === undefined ? null : Number(buttonDatasetRadius),
+      rimCount: shape.querySelectorAll('.liquid-rim').length,
+      surfaceLeft: surfaceBox === null ? null : surfaceBox.left,
+      surfaceTop: surfaceBox === null ? null : surfaceBox.top,
+      surfaceRadius:
+        surfaceStyle === null ? null : Number.parseFloat(surfaceStyle.borderTopLeftRadius),
+      rimStroke: rim === null ? null : getComputedStyle(rim).stroke,
+      panelAnimation: panelStyle.animationName,
+      glowTransition: getComputedStyle(button, '::before').transitionProperty,
+      bodyBackground: bodyStyle === null ? null : bodyStyle.backgroundColor,
+      bodyBackdrop: bodyStyle === null ? null : bodyStyle.backdropFilter,
+      glassBackground: glassStyle.background,
+      glassBackdrop: glassStyle.backdrop,
+      shapeTop: shapeBox.top,
+      shapeLeft: shapeBox.left,
+      shapeRight: shapeBox.right,
+      shapeBottom: shapeBox.bottom,
+      shapeWidth: shapeBox.width,
+      shapeHeight: shapeBox.height,
+      chipBottom: chipBox === null ? null : chipBox.bottom,
+      chipHeight: chipBox === null ? null : chipBox.height,
+      chipLeft: chipBox === null ? null : chipBox.left,
+      chipRight: chipBox === null ? null : chipBox.right,
+      chipTop: chipBox === null ? null : chipBox.top,
+      hasCurve: path.includes('Q'),
+      radius: shape.dataset.liquidRadius ?? null,
+      fill: getComputedStyle(fill).fill,
+      gradientStop: gradientStop === null ? null : getComputedStyle(gradientStop).stopColor,
+      surfaceStop: surfaceStop === null ? null : getComputedStyle(surfaceStop).stopColor,
+      liquidTone: (() => {
+        if (frame === null) return null
+        const tone = document.createElement('span')
+        tone.style.color = getComputedStyle(frame).getPropertyValue('--liquid-tone')
+        document.body.appendChild(tone)
+        const color = getComputedStyle(tone).color
+        tone.remove()
+        return color
+      })(),
+      blendBackground: blendStyle === null ? null : blendStyle.backgroundImage,
+      blendMask: blendStyle === null ? null : blendStyle.maskImage,
+      blendAnimation: blendStyle === null ? null : blendStyle.animationName,
+      blendDuration: blendStyle === null ? null : blendStyle.animationDuration,
+      blendOpacity: blendStyle === null ? null : blendStyle.opacity,
+      buttonClassName: button.className,
+      disabled: button.disabled,
+    }
+  })()`
+}
+
+function pixelBox(box, dpr) {
+  return {
+    left: Math.max(0, Math.round(box.left * dpr)),
+    top: Math.max(0, Math.round(box.top * dpr)),
+    width: Math.max(1, Math.round(box.width * dpr)),
+    height: Math.max(1, Math.round(box.height * dpr)),
+  }
+}
+
+function medianColor(data, channels) {
+  const median = (offset) => {
+    const values = []
+    for (let index = 0; index < data.length; index += channels) {
+      values.push(data[index + offset])
+    }
+    values.sort((left, right) => left - right)
+    return values[Math.floor(values.length / 2)]
+  }
+
+  return { r: median(0), g: median(1), b: median(2) }
+}
+
+/**
+ * Local maxima along one vertical scan through the field bottom edge.
+ * A doubled rim raises two lines on the same scan.
+ */
+async function bottomEdgeRims(file, view) {
+  const meta = await sharp(file).metadata()
+  const dpr = view.dpr
+  const left = Math.max(0, Math.round((view.panelLeft + 12) * dpr))
+  const top = Math.max(0, Math.round((view.panelBottom - 3) * dpr))
+  const height = Math.min(Math.round(8 * dpr), meta.height - top)
+  const { data, info } = await sharp(file)
+    .extract({ left, top, width: 1, height })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const values = []
+
+  for (let index = 0; index < info.height; index += 1) {
+    const offset = index * info.channels
+    values.push((data[offset] + data[offset + 1] + data[offset + 2]) / 3)
+  }
+
+  let count = 0
+
+  for (let index = 1; index < values.length - 1; index += 1) {
+    const value = values[index]
+    const before = values[index - 1]
+    const after = values[index + 1]
+
+    if (value >= before + 3 && value >= after + 3) {
+      count += 1
+    }
+  }
+
+  return count
+}
+
+async function sampleColor(file, meta, box, dpr) {
+  const region = pixelBox(box, dpr)
+  const width = Math.min(region.width, meta.width - region.left)
+  const height = Math.min(region.height, meta.height - region.top)
+  const { data, info } = await sharp(file)
+    .extract({ left: region.left, top: region.top, width, height })
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  return medianColor(data, info.channels)
+}
+
+function fillBox(left, top, right, bottom) {
+  const width = right - left
+  const height = bottom - top
+  return {
+    left: right - Math.max(6, width * 0.16),
+    top: top + height * 0.45,
+    width: Math.max(4, width * 0.1),
+    height: Math.max(2, height * 0.1),
+  }
+}
+
+function rimBox(left, top, right) {
+  const width = right - left
+  return {
+    left: left + width * 0.4,
+    top: top + 1,
+    width: Math.max(4, width * 0.1),
+    height: 1,
+  }
+}
+
+function parseColor(text) {
+  const match = text.match(/rgba?\(([^)]+)\)/)
+
+  if (match === null) return null
+
+  const parts = match[1].split(',').map(Number)
+
+  return { r: parts[0], g: parts[1], b: parts[2] }
+}
+
+function strokeAlpha(text) {
+  if (typeof text !== 'string') return 0
+
+  const match = text.match(/rgba?\(([^)]+)\)/)
+
+  if (match === null) return 0
+
+  const parts = match[1].split(',').map(Number)
+
+  return parts.length >= 4 ? parts[3] : 1
+}
+
+function colorAlpha(text) {
+  return strokeAlpha(text)
+}
+
+function relativeLuminance(color) {
+  const channel = (value) => {
+    const scaled = value / 255
+    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4
+  }
+
+  return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b)
+}
+
+function contrastRatio(foreground, background) {
+  const light = Math.max(relativeLuminance(foreground), relativeLuminance(background))
+  const dark = Math.min(relativeLuminance(foreground), relativeLuminance(background))
+
+  return (light + 0.05) / (dark + 0.05)
+}
+
+/**
+ * One rim outside the field and the button, both at rim + inset.
+ */
+function assertRimShape(view, label) {
+  const inset = view.inset
+
+  assert(inset !== null && inset > 0, `${label} has no rim inset`)
+  assert(
+    Math.abs(view.shapeLeft - (view.panelLeft - inset)) <= 1,
+    `${label} rim left ${view.shapeLeft} is not the field left ${view.panelLeft} minus ${inset}`,
+  )
+  assert(
+    Math.abs(view.shapeTop - (view.panelTop - inset)) <= 1,
+    `${label} rim top ${view.shapeTop} is not the field top ${view.panelTop} minus ${inset}`,
+  )
+  assert(
+    Math.abs(view.shapeRight - (view.right + inset)) <= 1,
+    `${label} rim right ${view.shapeRight} is not the button right ${view.right} plus ${inset}`,
+  )
+  assert(
+    Math.abs(view.shapeBottom - (view.bottom + inset)) <= 1,
+    `${label} rim bottom ${view.shapeBottom} is not the button bottom ${view.bottom} plus ${inset}`,
+  )
+  assert(
+    Math.abs(view.shapeWidth - (view.panelWidth + inset * 2)) <= 1,
+    `${label} rim width ${view.shapeWidth} is not the field width plus ${inset * 2}`,
+  )
+  assert(
+    view.panelDatasetRadius !== null &&
+      Math.abs(view.panelDatasetRadius - (view.panelRadius + inset)) <= 0.01,
+    `${label} field radius ${String(view.panelDatasetRadius)} is not ${view.panelRadius + inset}`,
+  )
+  assert(
+    view.buttonDatasetRadius !== null &&
+      Math.abs(view.buttonDatasetRadius - (view.buttonRadius + inset)) <= 0.01,
+    `${label} button radius ${String(view.buttonDatasetRadius)} is not ${view.buttonRadius + inset}`,
+  )
+  assert(view.rimCount === 1, `${label} draws ${String(view.rimCount)} rims`)
+}
+
+function assertButtonSurface(view, label) {
+  const foreground = parseColor(view.buttonColor)
+  const background = parseColor(view.buttonBackground)
+
+  assert(background !== null, `${label} has no button fill`)
+  assert(
+    colorAlpha(view.buttonBackground) === 1,
+    `${label} button fill alpha is ${String(colorAlpha(view.buttonBackground))}`,
+  )
+  assert(Number(view.buttonOpacity) === 1, `${label} button opacity is ${view.buttonOpacity}`)
+  assert(foreground !== null, `${label} has no label color`)
+
+  const ratio = contrastRatio(foreground, background)
+
+  assert(ratio >= 3, `${label} label contrast is ${ratio.toFixed(2)}:1`)
+
+  if (view.hasSpinner) {
+    const spinner = parseColor(view.spinnerColor)
+
+    assert(spinner !== null, `${label} spinner has no color`)
+    assert(
+      channelDiff(spinner, foreground) <= 2,
+      `${label} spinner ${JSON.stringify(spinner)} is not the label ${JSON.stringify(foreground)}`,
+    )
+  }
+}
+
+/**
+ * The field bottom-right corner must sit inside the opaque rounded button.
+ */
+function assertCornerUnderButton(view, label) {
+  const radius = view.panelRadius
+  const cornerX = view.panelRight - radius * (1 - Math.SQRT1_2)
+  const cornerY = view.panelBottom - radius * (1 - Math.SQRT1_2)
+  const centerX = (view.left + view.right) / 2
+  const centerY = (view.top + view.bottom) / 2
+  const dx = Math.max(0, Math.abs(cornerX - centerX) - (view.width / 2 - view.buttonRadius))
+  const dy = Math.max(0, Math.abs(cornerY - centerY) - (view.height / 2 - view.buttonRadius))
+
+  const isUnderButton =
+    cornerX > view.left && cornerX < view.right && cornerY > view.top && cornerY < view.bottom
+
+  if (isUnderButton) {
+    assert(
+      dx * dx + dy * dy <= view.buttonRadius * view.buttonRadius,
+      `${label} field corner ${cornerX},${cornerY} is outside the rounded button ${view.left},${view.top},${view.right},${view.bottom} r=${view.buttonRadius}`,
+    )
+    assert(
+      colorAlpha(view.buttonBackground) === 1,
+      `${label} button fill is not opaque over the field corner`,
+    )
+  }
+}
+
+/**
+ * Field corner radius that matches the outer surface radius minus the total inset.
+ */
+function assertConcentric(view, label) {
+  const inset = view.panelLeft - view.surfaceLeft
+  const expected = view.surfaceRadius - inset
+
+  assert(inset > 0, `${label} has no inset between surface and field, ${String(inset)}`)
+  assert(
+    Math.abs(view.panelRadius - expected) <= 0.5,
+    `${label} top-left radius ${String(view.panelRadius)} is not ${String(expected)}`,
+  )
+  assert(
+    Math.abs(view.panelBottomRadius - expected) <= 0.5,
+    `${label} bottom-left radius ${String(view.panelBottomRadius)} is not ${String(expected)}`,
+  )
+}
+
+/**
+ * True when the channels stay close, so the tone reads as a neutral.
+ */
+function isNeutral(color, tolerance) {
+  if (color === null) return false
+
+  return Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b) <= tolerance
+}
+
+function isNotGreen(color) {
+  if (color === null) return false
+
+  return color.g - Math.max(color.r, color.b) <= 6
+}
+
+function channelDiff(left, right) {
+  return Math.max(
+    Math.abs(left.r - right.r),
+    Math.abs(left.g - right.g),
+    Math.abs(left.b - right.b),
+  )
+}
+
+async function readFieldGlass(file, view) {
+  const meta = await sharp(file).metadata()
+  const dpr = view.dpr
+  const fieldFill = fillBox(view.panelLeft, view.panelTop, view.panelRight, view.panelBottom)
+  const chipFill = fillBox(view.chipLeft, view.chipTop, view.chipRight, view.chipBottom)
+  const fieldRim = rimBox(view.panelLeft, view.panelTop, view.panelRight)
+  const chipRim = rimBox(view.chipLeft, view.chipTop, view.chipRight)
+  const [fieldFillColor, chipFillColor, fieldRimColor, chipRimColor] = await Promise.all([
+    sampleColor(file, meta, fieldFill, dpr),
+    sampleColor(file, meta, chipFill, dpr),
+    sampleColor(file, meta, fieldRim, dpr),
+    sampleColor(file, meta, chipRim, dpr),
+  ])
+
+  return {
+    fieldFill: fieldFillColor,
+    chipFill: chipFillColor,
+    fieldRim: fieldRimColor,
+    chipRim: chipRimColor,
+    fillDiff: channelDiff(fieldFillColor, chipFillColor),
+    rimDiff: channelDiff(fieldRimColor, chipRimColor),
+  }
+}
+
+async function flattenBackdrop(driver) {
+  await driver.evaluate(`(() => {
+    const surfaces = document.querySelectorAll(
+      '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"]',
+    )
+    for (const surface of surfaces) surface.style.backgroundImage = 'none'
+  })()`)
+}
+
+async function readGenerate(driver, panelSelector = '[data-image-prompt-input]') {
+  return driver.evaluate(generateReadExpression(panelSelector))
+}
+
+/**
+ * Saves a DPR 2 viewport shot and a crop of the prompt bar for the review.
+ */
+async function shootDpr2(context, name) {
+  const { driver, width, height } = context
+
+  await driver.evaluate(`(() => {
+    const surfaces = document.querySelectorAll(
+      '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"]',
+    )
+    for (const surface of surfaces) surface.style.backgroundImage = ''
+  })()`)
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+  await driver.evaluate(
+    'new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve) }) })',
+  )
+
+  const barBox = await driver.evaluate(`(() => {
+    const bar = document.querySelector('[data-image-prompt-bar]')
+    if (bar === null) return null
+    const box = bar.getBoundingClientRect()
+    return { left: box.left, top: box.top, width: box.width, height: box.height }
+  })()`)
+  const file = await driver.captureScreenshot(`p22-${name}-${String(width)}`)
+
+  if (barBox !== null) {
+    const meta = await sharp(file).metadata()
+    const left = Math.max(0, Math.round(barBox.left * 2) - 8)
+    const top = Math.max(0, Math.round(barBox.top * 2) - 8)
+    const cropWidth = Math.min(meta.width - left, Math.round(barBox.width * 2) + 16)
+    const cropHeight = Math.min(meta.height - top, Math.round(barBox.height * 2) + 16)
+    const crop = path.join(path.dirname(file), `p22-${name}-${String(width)}-bar.png`)
+
+    await sharp(file).extract({ left, top, width: cropWidth, height: cropHeight }).toFile(crop)
+    console.log(`# screenshot ${crop}`)
+  }
+
+  await driver.setViewport(width, height, 1)
+  await driver.waitFor('window.devicePixelRatio === 1', WAIT_MS, 'the DPR 1 viewport')
+
+  return file
+}
+
+async function liquid(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar] [data-landmark="generate-action"]')`,
+    WAIT_MS,
+    'the generate button',
+  )
+
+  await setPrompt(driver, 'A quiet cabin above the fog at dawn')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.disabled === false`,
+    WAIT_MS,
+    'the enabled generate button',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the liquid shape',
+  )
+
+  const enabled = await readGenerate(driver)
+
+  assert(enabled !== null, 'the generate button is missing')
+  assert(enabled.height >= 49 && enabled.height <= 51, `generate height ${enabled.height}`)
+  assert(
+    Math.abs(enabled.right - enabled.panelRight) <= 0.5,
+    'generate right edge is off the panel',
+  )
+  assert(
+    enabled.panelBottom - enabled.top >= 6,
+    `the generate button does not rise into the field, overlap ${enabled.panelBottom - enabled.top}`,
+  )
+  assertRimShape(enabled, 'the enabled bar')
+  assertButtonSurface(enabled, 'the enabled button')
+  assert(
+    enabled.chipBottom !== null &&
+      enabled.bottom <= enabled.chipBottom + 0.5 &&
+      enabled.chipBottom - enabled.bottom <= 8,
+    `generate is off the chip bottom, ${String(enabled.bottom)} vs ${String(enabled.chipBottom)}`,
+  )
+  assert(
+    enabled.chipHeight !== null && enabled.shapeHeight - enabled.chipHeight >= 8,
+    `the shape is not taller than a chip, ${enabled.shapeHeight} vs ${enabled.chipHeight}`,
+  )
+  assert(enabled.hasCurve, 'the liquid shape has no concave fillet')
+  assert(
+    enabled.radius !== null && Number(enabled.radius) > 0,
+    `the outer corner radius is ${String(enabled.radius)}`,
+  )
+  assertConcentric(enabled, 'the enabled field')
+  assert(
+    strokeAlpha(enabled.rimStroke) >= 0.09,
+    `the enabled rim alpha is ${String(strokeAlpha(enabled.rimStroke))}`,
+  )
+  assert(enabled.fill.includes('gradient'), `enabled fill is ${enabled.fill}`)
+  assert(
+    enabled.liquidTone !== null && isNeutral(parseColor(enabled.liquidTone), 12),
+    `the liquid tone is not neutral, ${String(enabled.liquidTone)}`,
+  )
+  assert(
+    enabled.blendBackground !== null &&
+      !enabled.blendBackground.includes(ACCENT) &&
+      enabled.blendBackground.includes(String(enabled.liquidTone)),
+    `the enabled blend is not neutral, ${String(enabled.blendBackground)}`,
+  )
+  assert(
+    enabled.buttonClassName.includes('accent-surface'),
+    'the generate button has no accent glow',
+  )
+  assert(
+    enabled.surfaceStop !== null && enabled.surfaceStop === 'rgba(0, 0, 0, 0)',
+    `the shape still paints a grey field, surface ${String(enabled.surfaceStop)}`,
+  )
+  await flattenBackdrop(driver)
+  const enabledShot = await driver.captureScreenshot('liquid-enabled-glass')
+  const enabledGlass = await readFieldGlass(enabledShot, enabled)
+
+  await assertCornerUnderButton(enabled, 'the enabled button')
+
+  assert(
+    enabledGlass.fillDiff <= 2,
+    `the field fill ${JSON.stringify(enabledGlass.fieldFill)} is ${String(enabledGlass.fillDiff)} levels off the chip fill ${JSON.stringify(enabledGlass.chipFill)}`,
+  )
+  assert(
+    enabledGlass.rimDiff <= 3,
+    `the field rim ${JSON.stringify(enabledGlass.fieldRim)} is ${String(enabledGlass.rimDiff)} levels off the chip rim ${JSON.stringify(enabledGlass.chipRim)}`,
+  )
+  assert(
+    isNotGreen(enabledGlass.fieldFill) &&
+      (enabled.bodyBackground === null || isNotGreen(parseColor(enabled.bodyBackground))),
+    `the field paints green, ${JSON.stringify(enabledGlass.fieldFill)}`,
+  )
+  assert(
+    enabled.blendBackground !== null && enabled.blendBackground.includes('conic-gradient'),
+    `the bottom blend is ${String(enabled.blendBackground)}`,
+  )
+  assert(
+    enabled.blendMask !== null &&
+      enabled.blendMask.includes('radial-gradient') &&
+      enabled.blendMask.includes('100% 100%'),
+    `the bottom blend mask is ${String(enabled.blendMask)}`,
+  )
+  assert(
+    enabled.blendAnimation === 'none',
+    `the bottom blend runs ${String(enabled.blendAnimation)}`,
+  )
+  assert(
+    enabled.panelAnimation === 'none',
+    `the prompt field animates ${String(enabled.panelAnimation)}`,
+  )
+  assert(
+    enabled.glowTransition.includes('opacity'),
+    `the generate glow transition is ${String(enabled.glowTransition)}`,
+  )
+
+  await driver.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+
+  const reduced = await readGenerate(driver)
+
+  assert(
+    reduced !== null && reduced.buttonClassName.includes('accent-surface'),
+    'reduced motion drops the button glow',
+  )
+
+  await driver.send('Emulation.setEmulatedMedia', { features: [] })
+
+  await shootDpr2(context, 'enabled')
+
+  await driver.hover('[data-image-prompt-bar] [data-landmark="generate-action"] button')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.matches(':hover') === true`,
+    WAIT_MS,
+    'the hovered generate button',
+  )
+
+  const hover = await readGenerate(driver)
+
+  assert(hover !== null, 'the hovered generate button is missing')
+  assertRimShape(hover, 'the hovered bar')
+  assertButtonSurface(hover, 'the hovered button')
+
+  await assertCornerUnderButton(hover, 'the hovered button')
+  await shootDpr2(context, 'hover')
+}
+
+async function liquidDisabled(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.disabled === true`,
+    WAIT_MS,
+    'the disabled generate button',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the disabled liquid shape',
+  )
+
+  const disabled = await readGenerate(driver)
+
+  assert(disabled !== null, 'the disabled generate button is missing')
+  assert(!disabled.buttonClassName.includes('accent-surface'), 'disabled generate still glows')
+  assert(
+    disabled.buttonClassName.includes('bg-accent-disabled'),
+    'disabled generate has no solid fill',
+  )
+  assert(disabled.hasCurve, 'the disabled liquid shape has no fillet')
+  assert(disabled.disabled, 'generate is not disabled without a provider')
+  assertRimShape(disabled, 'the disabled bar')
+  assertButtonSurface(disabled, 'the disabled button')
+  assertConcentric(disabled, 'the disabled field')
+  assert(
+    strokeAlpha(disabled.rimStroke) >= 0.09,
+    `the disabled rim alpha is ${String(strokeAlpha(disabled.rimStroke))}`,
+  )
+  assert(
+    disabled.blendBackground === null || !disabled.blendBackground.includes(ACCENT),
+    `disabled blend is still accent ${String(disabled.blendBackground)}`,
+  )
+  assert(
+    disabled.blendOpacity !== null && Number(disabled.blendOpacity) >= 0.55,
+    `disabled blend opacity ${String(disabled.blendOpacity)}`,
+  )
+
+  const disabledShot = await driver.captureScreenshot('liquid-disabled')
+  const disabledRims = await bottomEdgeRims(disabledShot, disabled)
+
+  assert(disabledRims <= 1, `the disabled field bottom edge has ${String(disabledRims)} rims`)
+  await assertCornerUnderButton(disabled, 'the disabled button')
+  await shootDpr2(context, 'disabled-empty')
+}
+
+async function enterToolMode(driver, tool) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the tool picker')
+  await driver.click(`[data-tool-picker-row="${tool}"]`)
+}
+
+async function liquidTool(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar] [data-landmark="generate-action"]')`,
+    WAIT_MS,
+    'the generate button',
+  )
+
+  await enterToolMode(driver, 'upscale')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+    WAIT_MS,
+    'the image tool bar',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the tool liquid shape',
+  )
+
+  const tool = await readGenerate(driver, '[data-tool-bar-input]')
+
+  assert(tool !== null, 'the tool generate button is missing')
+  assert(tool.height >= 49 && tool.height <= 51, `tool generate height ${tool.height}`)
+  assert(Math.abs(tool.right - tool.panelRight) <= 0.5, 'tool generate right edge is off the slot')
+  assertRimShape(tool, 'the tool bar')
+  assertButtonSurface(tool, 'the tool button')
+  assert(
+    tool.panelBottom - tool.top >= 4,
+    `the tool button does not rise into the slot, overlap ${tool.panelBottom - tool.top}`,
+  )
+  assert(tool.hasCurve, 'the tool liquid shape has no concave fillet')
+
+  await flattenBackdrop(driver)
+  const toolShot = await driver.captureScreenshot('liquid-tool-glass')
+  const toolGlass = await readFieldGlass(toolShot, tool)
+
+  // The narrow verb button leaves the slot corner beside it, so the rim hides the corner.
+  assert(
+    toolGlass.fillDiff <= 2,
+    `the slot fill ${JSON.stringify(toolGlass.fieldFill)} is ${String(toolGlass.fillDiff)} levels off the chip fill ${JSON.stringify(toolGlass.chipFill)}`,
+  )
+  assert(
+    toolGlass.rimDiff <= 3,
+    `the slot rim ${JSON.stringify(toolGlass.fieldRim)} is ${String(toolGlass.rimDiff)} levels off the chip rim ${JSON.stringify(toolGlass.chipRim)}`,
+  )
+
+  await shootDpr2(context, 'tool-mode')
+}
+
+async function liquidMask(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar] [data-landmark="generate-action"]')`,
+    WAIT_MS,
+    'the generate button',
+  )
+
+  await selectLocalImageModel(driver)
+  await driver.clickLabel('Mask')
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    15_000,
+    'a generation tile for the mask primary',
+  )
+  await clickFirstGeneration(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-image-prompt-bar] [data-mask-mode]')`,
+    WAIT_MS,
+    'the mask mode bar',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the mask liquid shape',
+  )
+
+  const mask = await readGenerate(driver)
+
+  assert(mask !== null, 'the mask generate button is missing')
+  assertRimShape(mask, 'the mask bar')
+  assertButtonSurface(mask, 'the mask button')
+  assert(mask.hasCurve, 'the mask liquid shape has no concave fillet')
+
+  await assertCornerUnderButton(mask, 'the mask button')
+  await shootDpr2(context, 'mask-mode')
+}
+
+async function liquidSubmitting(context) {
+  const { driver } = context
+
+  await context.fixture('savedImage')
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setPrompt(driver, 'A quiet cabin above the fog at dawn')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.disabled === false`,
+    WAIT_MS,
+    'the enabled generate button',
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-liquid-shape] .liquid-fill[d]')`,
+    WAIT_MS,
+    'the enabled liquid shape',
+  )
+
+  await driver.send('Network.enable')
+  await driver.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 3000,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+
+  await driver.click('[data-image-prompt-bar] [data-landmark="generate-action"] button')
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [data-landmark="generate-action"] button')?.getAttribute('aria-busy') === 'true'`,
+    WAIT_MS,
+    'the submitting generate button',
+  )
+
+  const submitting = await readGenerate(driver)
+
+  assert(submitting !== null, 'the submitting generate button is missing')
+  assert(submitting.disabled, 'the submitting generate button is not disabled')
+  assert(submitting.hasSpinner, 'the submitting generate button has no spinner')
+  assert(
+    !submitting.buttonClassName.includes('accent-surface'),
+    'the submitting generate button still glows',
+  )
+  assert(
+    submitting.buttonClassName.includes('bg-accent-disabled'),
+    'the submitting generate button has no solid fill',
+  )
+  assertRimShape(submitting, 'the submitting bar')
+  assertButtonSurface(submitting, 'the submitting button')
+
+  await assertCornerUnderButton(submitting, 'the submitting button')
+  await shootDpr2(context, 'disabled-submitting')
+
+  await driver.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+}
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/image-generator/**']
+
+export const liquidGenerateCases = [
+  { name: 'liquid/enabled', run: liquid, serverEnv: { OPENROUTER_MOCK: '1' } },
+  { name: 'liquid/disabled', run: liquidDisabled },
+  { name: 'liquid/tool-mode', run: liquidTool, serverEnv: { OPENROUTER_MOCK: '1' } },
+  { name: 'liquid/mask-mode', run: liquidMask, serverEnv: { OPENROUTER_MOCK: '1' } },
+  { name: 'liquid/submitting', run: liquidSubmitting, serverEnv: { OPENROUTER_MOCK: '1' } },
+]

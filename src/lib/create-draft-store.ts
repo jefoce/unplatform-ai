@@ -12,7 +12,14 @@ interface DraftStoreConfig<TState extends object, TPersisted extends object> {
   create: StateCreator<TState, [['zustand/persist', unknown]], []>
   partialize: (state: TState) => TPersisted
 
-  /** Reapplies the preset rules after a stored draft is loaded. */
+  /**
+   * Rewrites an older stored draft before it is validated.
+   */
+  migrate?: (value: unknown) => unknown
+
+  /**
+   * Reapplies the preset rules after a stored draft is loaded.
+   */
   normalize?: (state: TState) => Partial<TState>
 }
 
@@ -20,7 +27,7 @@ interface DraftStoreConfig<TState extends object, TPersisted extends object> {
 export function createDraftStore<TState extends object, TPersisted extends object>(
   config: DraftStoreConfig<TState, TPersisted>,
 ): UseBoundStore<StoreApi<TState>> {
-  const { name, version, schema, partialize, normalize } = config
+  const { name, version, schema, partialize, migrate, normalize } = config
 
   function rehydrate(state: TState | undefined): void {
     if (isNil(state) || isNil(normalize)) {
@@ -38,7 +45,17 @@ export function createDraftStore<TState extends object, TPersisted extends objec
       version,
       partialize,
       merge: (persisted, current) => {
-        const parsed = schema.safeParse(persisted)
+        let migrated: unknown = persisted
+
+        try {
+          if (!isNil(migrate)) {
+            migrated = migrate(persisted)
+          }
+        } catch {
+          return current
+        }
+
+        const parsed = schema.safeParse(migrated)
 
         if (!parsed.success) {
           return current

@@ -11,8 +11,9 @@ import {
 } from '@/features/generator/record-input'
 import { REFERENCE_LIMIT_REACHED } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { cancelGenerationRequest, revealGeneration } from '@/lib/api/generations'
-import { canonicalPrompt } from '@/lib/feed/output-items'
+import { canonicalPrompt, videoItem } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { copyText, toastError } from '@/lib/notify'
 
@@ -33,10 +34,13 @@ export async function captureFrame(
   }
 }
 
-/** Links the finished video as a reference when the preset allows it. */
+/**
+ * Links the finished video as a reference when the preset allows it.
+ */
 export async function addReference(record: GenerationRecord): Promise<boolean> {
   try {
-    const upload = await linkRecordReference(record)
+    const source = referenceSourceFor(videoItem(record))
+    const upload = await linkRecordReference(record, source.versionId)
     const isAdded = useGeneratorStore.getState().references.includes(upload.id)
 
     if (isAdded) {

@@ -27,6 +27,10 @@ const ITEM: GridItem = {
   height: 1024,
   thumbSrc: '/api/thumbs/images/a.png',
   mediaSrc: '/api/media/images/a.png',
+  previewRef: 'images/a.png',
+  cover: null,
+  versionCount: 0,
+  hasAlpha: false,
   modelTitle: 'Fixture',
   prompt: 'a cat',
   costUsd: 0.01,
@@ -91,9 +95,9 @@ describe('picker tile sizes', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /Use Fixture generation/ }).className).toBe(
-      PICKER_TILE_CLASSES,
-    )
+    expect(
+      screen.getByRole('button', { name: /Use Fixture generation/ }).parentElement?.className,
+    ).toBe(PICKER_TILE_CLASSES)
   })
 
   it('uses one grid class for uploads and generation tabs', () => {

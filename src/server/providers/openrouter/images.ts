@@ -57,6 +57,7 @@ interface OpenRouterImageBody {
   resolution?: string
   quality?: string
   background?: string
+  complexity?: string
   seed?: number
   input_references?: OpenRouterImagePart[]
 }
@@ -139,6 +140,7 @@ function candidateValues(params: ImageGenerateParams): Partial<Record<ImageParam
     resolution: input.resolution,
     quality: input.quality,
     background: input.background,
+    complexity: input.complexity ?? null,
     seed: input.seed,
     input_references: inputReferences,
   }

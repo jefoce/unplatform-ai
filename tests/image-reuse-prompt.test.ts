@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
+import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { imageItemsOf } from './helpers/image-history'
@@ -28,12 +30,13 @@ vi.mock('@/features/generator/media-actions', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: vi.fn(), error: vi.fn() } }
+  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
 })
 
 beforeEach(() => {
   mocks.fetchUploadsByIds.mockReset()
   mocks.setWorkspaceTab.mockReset()
+  resetReuseSwaps()
 
   useImageGeneratorStore.setState({
     presetId: 'gemini-3.1-flash-image',
@@ -73,5 +76,39 @@ describe('reuseImagePrompt', () => {
     expect(state.seed).toBe(42)
     expect(state.prompt).toBe('a cat')
     expect(mocks.setWorkspaceTab).toHaveBeenCalledWith('image')
+  })
+
+  it('moves a deprecated record to its successor with one notice', async () => {
+    mocks.fetchUploadsByIds.mockResolvedValue([])
+
+    const base = required(imageItemsOf(['reuse-old'])[0], 'image item')
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        presetId: 'gpt-image-2.5-flare',
+        resolution: null,
+        quality: 'xhigh' as const,
+        background: 'transparent' as const,
+      },
+      seedUsed: null,
+      seedLocked: false,
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.presetId).toBe('gpt-image-2.6-flare')
+    expect(state.quality).toBe('xhigh')
+    expect(state.background).toBe('transparent')
+
+    expect(vi.mocked(toast.info)).toHaveBeenCalledWith(
+      'Switched to GPT Image 2.6 Flare, the newer version at the same price.',
+      expect.objectContaining({
+        action: expect.objectContaining({ label: 'Undo' }),
+      }),
+    )
   })
 })

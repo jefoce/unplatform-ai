@@ -15,16 +15,33 @@ export async function openApp(context) {
 
 export async function gotoTab(driver, label) {
   await driver.clickText(label)
+  const panel = label === 'Image' ? '[data-image-prompt-bar]' : '[data-generator-panel]'
+
   await driver.waitFor(
-    label === 'Image'
-      ? `window.__e2e.exists('[data-image-prompt-bar]')`
-      : `window.__e2e.exists('[data-generator-panel]')`,
+    `window.__e2e.exists('main[data-landmark="studio-main"]:not([hidden]) ${panel}')`,
     15_000,
     `the ${label} tab`,
   )
 }
 
 export async function setView(driver, label) {
+  const isReady = await driver
+    .waitFor(
+      `window.__e2e.all('[data-history-controls] [role="tab"]').some((node) => {
+        return node.getClientRects().length > 0 && node.innerText.trim() === ${JSON.stringify(label)}
+      })`,
+      15_000,
+      `the ${label} view control`,
+    )
+    .then(() => true)
+    .catch(() => false)
+
+  if (!isReady) {
+    throw new Error(
+      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab.`,
+    )
+  }
+
   const clicked = await driver.evaluate(`window.__e2e.clickText(${JSON.stringify(label)})`)
 
   if (!clicked) {
@@ -38,7 +55,7 @@ export async function setView(driver, label) {
   )
 }
 
-const PROMPT_SELECTOR = '[aria-label="Prompt"]'
+const PROMPT_SELECTOR = 'main[data-landmark="studio-main"]:not([hidden]) [aria-label="Prompt"]'
 const PROMPT_POLL_MS = 3000
 const PROMPT_ATTEMPTS = 3
 const PROMPT_HOLD_MS = 300
@@ -130,13 +147,11 @@ export async function setPrompt(driver, text) {
 }
 
 export async function clickGenerate(driver) {
-  await driver.waitFor(
-    `window.__e2e.all('button').some((button) => /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`,
-    60_000,
-    'an enabled Generate button',
-  )
+  const visible = `window.__e2e.all('button').filter((button) => button.getClientRects().length > 0 && /^GENERATE/i.test(button.innerText.trim()) && !button.disabled)`
+
+  await driver.waitFor(`${visible}.length > 0`, 60_000, 'an enabled Generate button')
   await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => /^GENERATE/i.test(node.innerText.trim()))
+    const button = ${visible}[0]
     button.click()
   })()`)
 }
@@ -166,6 +181,12 @@ export function titleWithCount(count) {
 }
 
 export async function tileClick(driver, label, index = 0) {
+  await driver.waitFor(
+    `window.__e2e.all('[role="button"]').filter((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)}).length > ${String(index)}`,
+    30_000,
+    `the ${label} tile at index ${String(index)}`,
+  )
+
   const found = await driver.evaluate(`(() => {
     const tiles = window.__e2e.all('[role="button"]').filter((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})
     const tile = tiles[${String(index)}]
@@ -242,6 +263,54 @@ export async function dropFile(driver, name, type, bytes, isPaste = false) {
   })()`)
 }
 
+/**
+ * Drags one picker tile onto a drop target with real mouse events.
+ */
+export async function dragPickerTileToStage(driver, fromSelector, toSelector, fx = 0.5, fy = 0.5) {
+  const rects = await driver.evaluate(`(() => {
+    const from = document.querySelector(${JSON.stringify(fromSelector)})
+    const to = document.querySelector(${JSON.stringify(toSelector)})
+    if (from === null || to === null) return null
+    const a = from.getBoundingClientRect()
+    const b = to.getBoundingClientRect()
+    return {
+      from: { x: a.left + a.width / 2, y: a.top + a.height / 2 },
+      to: { x: b.left + b.width * ${String(fx)}, y: b.top + b.height * ${String(fy)} },
+    }
+  })()`)
+
+  if (rects === null) {
+    throw new Error(`No draggable tile ${fromSelector} or target ${toSelector}`)
+  }
+
+  const { from, to } = rects
+  const steps = 8
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x, y: from.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: from.x,
+    y: from.y,
+    button: 'left',
+    clickCount: 1,
+  })
+
+  for (let index = 1; index <= steps; index += 1) {
+    const x = from.x + ((to.x - from.x) * index) / steps
+    const y = from.y + ((to.y - from.y) * index) / steps
+
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, buttons: 1 })
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: to.x,
+    y: to.y,
+    button: 'left',
+    clickCount: 1,
+  })
+}
+
 /** 1x1 PNG used for upload, drop and paste flows. */
 export const PNG_1PX =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
@@ -257,7 +326,20 @@ export async function resetLocal(driver, names) {
   )
 }
 
-/** Clicks a button whose visible text starts with the given prefix. */
+/**
+ * Waits for a control whose aria-label is exactly the given text.
+ */
+export async function waitForLabel(driver, label, timeout = 30_000) {
+  await driver.waitFor(
+    `window.__e2e.all('[aria-label]').some((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})`,
+    timeout,
+    `the ${label} control`,
+  )
+}
+
+/**
+ * Clicks a button whose visible text starts with the given prefix.
+ */
 export async function clickButtonStart(driver, prefix) {
   const clicked = await driver.evaluate(`(() => {
     const button = window.__e2e.all('button').find((node) => node.innerText.trim().startsWith(${JSON.stringify(prefix)}))

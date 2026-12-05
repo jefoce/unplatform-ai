@@ -1,4 +1,5 @@
 import { clickLabelPrefix, openApp, resetLocal } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 15_000
 
@@ -97,7 +98,7 @@ async function endpointAlignment(context) {
   const suffix = String(width)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await clickLabelPrefix(driver, 'Settings')
   await driver.waitFor(`window.__e2e.exists('[data-endpoint-row]')`, WAIT_MS, 'the endpoint rows')
   await scrollRow(driver, 0)
@@ -134,7 +135,7 @@ async function removeAndUndo(context) {
   const suffix = String(width)
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.videoDraft])
   await clickLabelPrefix(driver, 'Settings')
   await driver.waitFor(`window.__e2e.exists('[data-endpoint-row]')`, WAIT_MS, 'the endpoint rows')
   await scrollRow(driver, 0)
@@ -186,6 +187,10 @@ async function removeAndUndo(context) {
   )
   await shoot(driver, `settings-endpoint-restored-${suffix}`)
 }
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/settings/**']
 
 export const settingsCases = [
   {

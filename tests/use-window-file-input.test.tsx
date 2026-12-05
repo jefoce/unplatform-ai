@@ -197,7 +197,7 @@ describe('useWindowFileInput desktop platform', () => {
     expect(state()).toBe('idle')
   })
 
-  it('does not upload HTML drop files on desktop', async () => {
+  it('uploads HTML drop files on desktop through the same upload path', async () => {
     const onFiles = vi.fn()
 
     renderHarness(onFiles)
@@ -206,7 +206,7 @@ describe('useWindowFileInput desktop platform', () => {
     fireEvent.dragEnter(window, { dataTransfer: dragData({ files: [png] }) })
     fireEvent.drop(window, { dataTransfer: dragData({ files: [png] }) })
 
-    expect(onFiles).not.toHaveBeenCalled()
+    expect(onFiles).toHaveBeenCalledWith([png])
     expect(state()).toBe('idle')
   })
 })

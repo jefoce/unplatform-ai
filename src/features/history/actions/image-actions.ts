@@ -3,12 +3,15 @@
 import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
+import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
+import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { fetchUploadsByIds } from '@/lib/api/generations'
 import {
@@ -27,6 +30,7 @@ import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
+import { showReuseSwap } from './reuse-swap'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
@@ -108,9 +112,17 @@ export async function deleteImageItem(item: ImageGridItem): Promise<void> {
   await refreshImages()
 }
 
-/** Copies the output into uploads and adds it as a video reference. */
+/**
+ * Copies the selected output version into uploads and adds it as a reference.
+ */
 export function referenceImageItem(item: ImageGridItem): Promise<boolean> {
-  return applyImageOutputReference({ recordId: item.recordId, outputId: item.id })
+  const source = referenceSourceFor(item)
+
+  return applyImageOutputReference({
+    recordId: source.recordId,
+    outputId: item.id,
+    versionId: source.versionId,
+  })
 }
 
 /** Reveals the saved output in the file manager. */
@@ -122,10 +134,26 @@ export async function revealImageItem(item: ImageGridItem): Promise<void> {
   }
 }
 
-/** Loads the record settings, references and seed into the image generator. */
+/**
+ * Loads the record settings, references and seed into the image generator.
+ */
 export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   const input = item.source.input
   const store = useImageGeneratorStore.getState()
+
+  const resolved = resolveReuseModel({
+    kind: 'image',
+    modelId: input.presetId,
+    options: {
+      aspectRatio: input.aspectRatio,
+      resolution: input.resolution,
+      quality: input.quality,
+      background: input.background,
+      complexity: input.complexity ?? null,
+    },
+  })
+
+  const notice = reuseModelNotice(resolved, input.presetId)
 
   try {
     let uploads: UploadItem[] = []
@@ -135,18 +163,30 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     }
 
     rememberPresetTitle(input.presetId, snapshotTitle(item.source))
-    store.setPreset(input.presetId)
+    store.setPreset(resolved.presetId)
     store.setPrompt(input.prompt)
     store.setCount(input.count)
-    store.setAspectRatio(input.aspectRatio)
-    store.setResolution(input.resolution)
-    store.setQuality(input.quality)
-    store.setBackground(input.background)
+    store.setAspectRatio(resolved.options.aspectRatio)
+    store.setResolution(resolved.options.resolution)
+    store.setQuality(resolved.options.quality)
+    store.setBackground(resolved.options.background)
+    store.setComplexity(resolved.options.complexity)
     store.setSeed(input.seed)
     store.replaceReferences(uploads)
 
     setWorkspaceTab('image')
-    toast.success('Prompt loaded')
+
+    if (isNil(notice)) {
+      toast.success('Prompt loaded')
+    } else {
+      showReuseSwap({
+        draftKey: 'image',
+        message: notice,
+        onUndo: () => {
+          useImageGeneratorStore.getState().setPreset(input.presetId)
+        },
+      })
+    }
   } catch (error) {
     toastError(error)
   }

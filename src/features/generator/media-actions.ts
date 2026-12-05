@@ -38,11 +38,11 @@ async function linkedUpload(upload: UploadItem): Promise<UploadItem | null> {
   }
 }
 
-async function applyRecord(record: GenerationRecord): Promise<boolean> {
+async function applyRecord(record: GenerationRecord, versionId?: string): Promise<boolean> {
   const isFrames = useGeneratorStore.getState().tab === 'frames'
 
   try {
-    const isApplied = await applyRecordToGenerator(record)
+    const isApplied = await applyRecordToGenerator(record, versionId)
 
     if (!isApplied) {
       toast.error(REFERENCE_LIMIT_REACHED)
@@ -108,7 +108,7 @@ function applyUploadReference(upload: UploadItem): boolean {
  */
 export async function applyMedia(target: MediaTarget): Promise<boolean> {
   if (target.kind === 'record') {
-    return applyRecord(target.record)
+    return applyRecord(target.record, target.versionId)
   }
 
   const attached = attachedFolderUpload(target.upload, useGeneratorStore.getState())
@@ -128,6 +128,7 @@ export async function applyMedia(target: MediaTarget): Promise<boolean> {
 interface ImageOutputParams {
   recordId: string
   outputId: string
+  versionId?: string
 }
 
 interface ImageOutputFrameParams extends ImageOutputParams {
@@ -214,7 +215,11 @@ export async function applyPickerOutput(params: ApplyPickerOutputParams): Promis
       return false
     }
 
-    const output = { recordId: candidate.recordId, outputId: candidate.outputId }
+    const output = {
+      recordId: candidate.recordId,
+      outputId: candidate.outputId,
+      versionId: candidate.versionId,
+    }
 
     if (target === 'reference') {
       return applyImageOutputReference(output)
@@ -230,5 +235,5 @@ export async function applyPickerOutput(params: ApplyPickerOutputParams): Promis
     return false
   }
 
-  return applyMedia({ kind: 'record', record })
+  return applyMedia({ kind: 'record', record, versionId: candidate.versionId })
 }

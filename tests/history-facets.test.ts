@@ -275,6 +275,37 @@ describe('history facets index', () => {
     ).toBe(1)
   })
 
+  it('keeps the group newest when an older record changes without a new date', async () => {
+    const older = randomUUID()
+    const newest = randomUUID()
+
+    await generations.saveGeneration(
+      videoRecord({ id: older, createdAt: '2026-01-01T00:00:00.000Z', title: 'Wan 3.0' }),
+    )
+
+    await generations.saveGeneration(
+      videoRecord({ id: newest, createdAt: '2026-01-02T00:00:00.000Z', title: 'Wan 3.0' }),
+    )
+
+    await facets.getHistoryFacets('video')
+
+    await generations.saveGeneration(
+      videoRecord({ id: older, createdAt: '2026-01-01T00:00:00.000Z', title: 'Old Wan' }),
+    )
+
+    const result = await facets.getHistoryFacets('video')
+
+    const wan = result.models.find((model) => {
+      return model.presetId === 'wan-3.0'
+    })
+
+    expect(wan).toMatchObject({
+      count: 2,
+      lastAt: '2026-01-02T00:00:00.000Z',
+      title: 'Wan 3.0',
+    })
+  })
+
   it('reads only the changed record after the initial load', async () => {
     const seeded = randomUUID()
 
@@ -498,6 +529,20 @@ describe('history facets index', () => {
       models: [],
       resolutions: [],
       aspects: [],
+      origins: [],
     })
+  })
+
+  it('reports the tools origin when a tool run created a record', async () => {
+    const id = randomUUID()
+
+    await generations.saveGeneration({
+      ...videoRecord({ id }),
+      origin: { kind: 'tool', tool: 'upscale', options: {} },
+    })
+
+    const result = await facets.getHistoryFacets('video')
+
+    expect(result.origins).toEqual(['tools'])
   })
 })

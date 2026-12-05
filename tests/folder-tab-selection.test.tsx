@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { UploadsById } from '@/core/api/uploads'
@@ -214,6 +214,9 @@ describe('FolderTab selection', () => {
       expect(selectButton('clip.mp4').getAttribute('aria-pressed')).toBe('true')
       expect(selectButton('clip.mp4').hasAttribute('disabled')).toBe(false)
     })
+
+    // The link resolves outside act, so flush the passive effect that syncs the selected refs.
+    await act(async () => {})
 
     fireEvent.click(selectButton('clip.mp4'))
 

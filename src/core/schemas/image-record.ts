@@ -1,9 +1,13 @@
 import { z } from 'zod'
 
-import { IMAGE_COUNT_MAX, SEED_MAX } from '../constants'
-import { IMAGE_BACKGROUNDS, IMAGE_QUALITIES } from '../presets/image/types'
+import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
+import { MaskRegionSchema } from '../mask/regions'
+import { MASK_TRANSPORTS } from '../mask/transport'
+import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../presets/image/types'
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { ToolOriginSchema } from '../tools/tool-origin'
+import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
   PRICE_SOURCES,
@@ -49,6 +53,7 @@ const ImageSavedOutputSchema = ImageOutputBaseSchema.extend({
   bytes: z.number(),
   favorite: z.boolean(),
   seed: z.number().nullable().default(null),
+  hasAlpha: z.boolean().optional(),
 })
 
 export type ImageSavedOutput = z.infer<typeof ImageSavedOutputSchema>
@@ -67,6 +72,14 @@ const ImageOutputSchema = z.discriminatedUnion('status', [
 
 export type ImageOutput = z.infer<typeof ImageOutputSchema>
 
+const ImageMaskModeSchema = z.object({
+  regions: z.array(MaskRegionSchema).max(MASK_LIMIT),
+  transport: z.enum(MASK_TRANSPORTS),
+  feather: z.number().int().min(0).optional(),
+})
+
+export type ImageMaskMode = z.infer<typeof ImageMaskModeSchema>
+
 export const ImageInputSchema = z.object({
   presetId: z.string().min(1),
   prompt: z.string(),
@@ -75,7 +88,13 @@ export const ImageInputSchema = z.object({
   resolution: z.string().nullable(),
   quality: z.enum(IMAGE_QUALITIES).nullable(),
   background: z.enum(IMAGE_BACKGROUNDS).nullable(),
+  complexity: z.enum(IMAGE_COMPLEXITIES).nullable().optional(),
   references: z.array(z.string()),
+  maskPrimaryImageId: z.string().nullable().optional(),
+  maskRefIds: z.array(z.string()).optional(),
+  masks: z.array(z.string()).optional(),
+  maskMode: ImageMaskModeSchema.optional(),
+  maskSourceRecordId: z.string().nullable().optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 
@@ -88,8 +107,12 @@ const ImageCostSchema = z.object({
   actualUsd: z.number().nullable(),
   priceSource: z.enum(PRICE_SOURCES),
   billed: z.boolean().nullable(),
+  perImageUsd: z.number().optional(),
+  isApproximate: z.boolean().optional(),
 
-  /** True when an uncertain call may have reached the provider. */
+  /**
+   * True when an uncertain call may have reached the provider.
+   */
   mayHaveBeenCharged: z.boolean().optional(),
 })
 
@@ -112,8 +135,21 @@ export const ImageRecordSchema = z.object({
   outputs: z.array(ImageOutputSchema),
   seedUsed: z.number().nullable(),
 
-  /** True when the requested seed is kept on regenerate. */
+  /**
+   * True when the requested seed is kept on regenerate.
+   */
   seedLocked: z.boolean().optional(),
+
+  /**
+   * Version stack summary, kept in sync under the record lock.
+   */
+  edits: EditsSummarySchema.optional(),
+
+  /**
+   * Source record id when this card was saved from one of its versions.
+   */
+  derivedFrom: z.string().optional(),
+  origin: ToolOriginSchema.optional(),
   cost: ImageCostSchema,
   error: z.string().optional(),
   errorStatus: z.number().optional(),

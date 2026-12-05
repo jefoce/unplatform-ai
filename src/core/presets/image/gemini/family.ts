@@ -53,5 +53,7 @@ export const GEMINI_FAMILY = {
   refLabel: 'image {n}',
   // Live supported_parameters read 2026-10-29.
   params: ['n', 'aspect_ratio', 'input_references'],
+  // No native mask field. A marked guide image carries the areas.
+  maskTransport: 'guide',
   errors: GEMINI_ERRORS,
 } as const satisfies Partial<ImagePreset>

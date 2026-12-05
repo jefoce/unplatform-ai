@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 
 import { isNil } from 'lodash-es'
@@ -108,7 +109,7 @@ vi.mock('sharp', async (importOriginal) => {
   return { ...actual, default: wrapped }
 })
 
-const ROOT = path.join(process.cwd(), '.cache', `image-encode-test-${process.pid}`)
+const ROOT = await fs.mkdtemp(path.join(os.tmpdir(), 'image-encode-test-'))
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT

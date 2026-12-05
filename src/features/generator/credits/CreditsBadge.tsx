@@ -37,7 +37,9 @@ function summarize(credits: CreditsInfo | undefined): CreditsSummary {
   return { text: '--', amount: null }
 }
 
-/** Balance tone. */
+/**
+ * Balance tone.
+ */
 function toneFor(amount: number | null): string {
   if (isNil(amount)) {
     return 'text-fg-2'
@@ -54,11 +56,25 @@ function toneFor(amount: number | null): string {
   return 'text-fg'
 }
 
-/** OpenRouter balance pill. Warning colors only, never blocks Generate. */
+/**
+ * OpenRouter balance pill.
+ * Warning colors only, never blocks Generate.
+ */
 export function CreditsBadge() {
   const { credits, isLoading } = useCredits()
   const { text, amount } = summarize(credits)
   const tone = toneFor(amount)
+  const isLow = !isNil(amount) && amount < CREDIT_WARN_USD
+
+  let label = `${text} credits`
+
+  if (isLoading) {
+    label = 'Credits loading'
+  }
+
+  if (isLow) {
+    label = `${label}, low balance`
+  }
 
   return (
     <Popover>
@@ -66,11 +82,13 @@ export function CreditsBadge() {
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-white/8 bg-white/2 px-2 text-xs font-medium"
+            aria-label={label}
+            aria-busy={isLoading}
+            className="inline-flex h-7 items-center gap-1.5 rounded-control glass-control px-2 text-xs font-medium"
           >
-            <Wallet size={12} className="text-fg-2" />
+            <Wallet size={12} className="text-fg-2" aria-hidden />
             {isLoading && (
-              <span className="inline-block h-3 w-8 animate-pulse rounded-sm bg-white/10" />
+              <span className="inline-block h-3 w-8 animate-pulse rounded-chip bg-surface-2" />
             )}
             {!isLoading && <span className={tone}>{text}</span>}
           </button>

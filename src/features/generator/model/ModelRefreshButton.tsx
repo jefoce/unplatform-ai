@@ -24,7 +24,7 @@ export function ModelRefreshButton(props: ModelRefreshButtonProps) {
       aria-label="Refresh models"
       onClick={props.onRefresh}
       disabled={isFetching}
-      className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-md text-fg-2 transition hover:bg-hover hover:text-fg disabled:pointer-events-none"
+      className="absolute top-1 right-1 flex size-7 items-center justify-center rounded-chip text-fg-2 transition hover:bg-hover hover:text-fg disabled:pointer-events-none"
     >
       {icon}
     </button>

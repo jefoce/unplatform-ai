@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use std::{
     collections::HashSet,
-    ffi::{OsStr, OsString},
+    ffi::OsString,
     fs::{self, File},
     io::{self, ErrorKind, Write},
     net::TcpListener,
@@ -126,10 +126,7 @@ pub async fn boot(app: &AppHandle<Wry>) -> Result<(), String> {
     let parent_secret = random_token()?;
     let boot_nonce = random_token()?;
     *app.state::<State>().parent_secret.lock().unwrap() = Some(parent_secret);
-    let resource_dir = app
-        .path()
-        .resource_dir()
-        .map_err(|error| format!("resolve resource dir: {error}"))?;
+    let resource_dir = resolve_resource_dir(app)?;
     let bundled_server = resource_dir.join("server.tar.zst");
     if !bundled_server.exists() {
         return Err("Missing bundled server archive. Run pnpm desktop:prepare first.".to_string());
@@ -294,6 +291,14 @@ fn create_window(
         builder = builder.position(x, y);
     }
 
+    // WebView2 replaces the window drop target, so HTML5 in-app drags never reach the page.
+    // Disabling the native handler fixes that. OS file drops then arrive as HTML5 Files
+    // and take the same upload path as the browser.
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder.disable_drag_drop_handler();
+    }
+
     let window = builder
         .build()
         .map_err(|error| format!("create window: {error}"))?;
@@ -303,13 +308,21 @@ fn create_window(
     enable_linux_gpu(&window);
     let handle = window.clone();
     window.on_window_event(move |event| match event {
-        #[cfg(target_os = "macos")]
+        // macOS hides the window so Reopen restores it. Windows and Linux close quits.
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
-            let _ = handle.hide();
-            if !settings::load().close_hint_shown {
-                notify_close_hint(handle.app_handle());
-                let _ = settings::update(|current| current.close_hint_shown = true);
+            #[cfg(target_os = "macos")]
+            {
+                let _ = handle.hide();
+                if !settings::load().close_hint_shown {
+                    notify_close_hint(handle.app_handle());
+                    let _ = settings::update(|current| current.close_hint_shown = true);
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                // ExitRequested runs the work guard before the sidecar stops.
+                handle.app_handle().exit(0);
             }
         }
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
@@ -430,32 +443,56 @@ fn enable_linux_gpu(window: &WebviewWindow<Wry>) {
     }
 }
 
-/// Env names a release sidecar never receives.
-const MOCK_ENV_NAMES: [&str; 4] = [
-    "OPENROUTER_MOCK",
-    "REMOTE_MOCK",
-    "CUSTOM_ENDPOINT_MOCK",
-    "E2E",
+/// Env names a release sidecar inherits from the desktop process. Everything else stays behind.
+/// Mock and demo switches (`OPENROUTER_MOCK`, `DEMO_FIXTURES`) are deliberately absent.
+const INHERITED_ENV_NAMES: &[&str] = &[
+    "PATH",
+    "PATHEXT",
+    "HOME",
+    "USERPROFILE",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "LANG",
+    "LC_ALL",
+    "SystemRoot",
+    "ComSpec",
+    "APPDATA",
+    "LOCALAPPDATA",
 ];
 
-/// Drops the mock and e2e switches unless the build enables the `e2e` feature.
-fn sidecar_env<I, S>(envs: I, strip_mocks: bool) -> Vec<(S, S)>
-where
-    I: IntoIterator<Item = (S, S)>,
-    S: AsRef<OsStr>,
-{
-    let envs = envs.into_iter();
-
-    if !strip_mocks {
-        return envs.collect();
-    }
-
-    envs.filter(|(name, _)| {
-        let name = name.as_ref().to_str().unwrap_or_default();
-
-        !MOCK_ENV_NAMES.contains(&name) && !name.starts_with("E2E_")
+/// Windows env names are case-insensitive, so allow `Path` and friends there.
+fn env_name_allowed(name: &str, is_windows: bool) -> bool {
+    INHERITED_ENV_NAMES.iter().any(|allowed| {
+        if is_windows {
+            allowed.eq_ignore_ascii_case(name)
+        } else {
+            *allowed == name
+        }
     })
-    .collect()
+}
+
+/// Builds the sidecar env. A release build inherits only allowlisted names, so secrets,
+/// node hooks and mock switches never reach it. An explicit value wins over an inherited one.
+fn sidecar_env(
+    inherited: impl IntoIterator<Item = (OsString, OsString)>,
+    explicit: impl IntoIterator<Item = (OsString, OsString)>,
+    is_release: bool,
+) -> Vec<(OsString, OsString)> {
+    let explicit: Vec<(OsString, OsString)> = explicit.into_iter().collect();
+    let mut envs: Vec<(OsString, OsString)> = inherited
+        .into_iter()
+        .filter(|(name, _)| {
+            if explicit.iter().any(|(key, _)| key == name) {
+                return false;
+            }
+            let allowed = env_name_allowed(name.to_str().unwrap_or_default(), cfg!(windows));
+
+            !is_release || allowed
+        })
+        .collect();
+    envs.extend(explicit);
+    envs
 }
 
 pub(crate) fn spawn_child(
@@ -475,29 +512,23 @@ pub(crate) fn spawn_child(
         &parent_secret,
         &launch.boot_nonce,
     )?;
-    let explicit = vec![
-        ("PORT".to_string(), launch.port.to_string()),
-        ("HOSTNAME".to_string(), "127.0.0.1".to_string()),
+    let explicit: Vec<(OsString, OsString)> = vec![
+        ("PORT".into(), launch.port.to_string().into()),
+        ("HOSTNAME".into(), "127.0.0.1".into()),
         (
-            "APP_TOKEN_FILE".to_string(),
-            session_file.to_string_lossy().into_owned(),
+            "APP_TOKEN_FILE".into(),
+            session_file.to_string_lossy().into_owned().into(),
         ),
-        ("PARENT_PID".to_string(), std::process::id().to_string()),
-        ("NODE_ENV".to_string(), "production".to_string()),
+        ("PARENT_PID".into(), std::process::id().to_string().into()),
+        ("NODE_ENV".into(), "production".into()),
         (
-            "FFMPEG_PATH".to_string(),
-            ffmpeg_path()?.to_string_lossy().into_owned(),
+            "FFMPEG_PATH".into(),
+            ffmpeg_path()?.to_string_lossy().into_owned().into(),
         ),
     ];
-    // The inherited env is forwarded by hand so the release build can drop mock switches.
-    let envs = sidecar_env(
-        std::env::vars_os().chain(
-            explicit
-                .into_iter()
-                .map(|(key, value)| (OsString::from(key), OsString::from(value))),
-        ),
-        !cfg!(feature = "e2e"),
-    );
+    // An e2e build is the one release that inherits the developer env, so its mocks and data root work.
+    let is_release = cfg!(not(debug_assertions)) && !cfg!(feature = "e2e");
+    let envs = sidecar_env(std::env::vars_os(), explicit, is_release);
     let state = app.state::<State>();
     state.spawn_count.fetch_add(1, Ordering::SeqCst);
     let (receiver, child) = app
@@ -600,14 +631,21 @@ fn stage_runtime(
             return Err(extract_failure(&error, archive, runtime));
         }
     };
-    // Stamp last, so an interrupted extraction never counts as done.
-    if let Err(error) = fs::write(staging.join(BUILD_STAMP), build_id) {
+    // Stamp last, so an interrupted extraction never counts as done. Sync the stamp
+    // before the rename and the parent after, so a crash cannot leave the finished
+    // copy without its build id.
+    let stamp = staging.join(BUILD_STAMP);
+    let stamped = File::create(&stamp).and_then(|mut file| {
+        file.write_all(build_id.as_bytes())?;
+        file.sync_all()
+    });
+    if let Err(error) = stamped {
         let _ = fs::remove_dir_all(&staging);
         return Err(format!("stamp runtime at {}: {error}", staging.display()));
     }
     match fs::rename(&staging, runtime) {
-        Ok(()) => {}
-        Err(_) if runtime.join("server.js").exists() => {
+        Ok(()) => sync_dir(root),
+        Err(_) if is_current(runtime, build_id) => {
             let _ = fs::remove_dir_all(&staging);
         }
         Err(error) => {
@@ -621,6 +659,17 @@ fn stage_runtime(
     Ok((bytes, started.elapsed()))
 }
 
+/// Flushes a directory entry so a completed rename survives a crash. No-op off unix.
+#[cfg(unix)]
+fn sync_dir(path: &Path) {
+    if let Ok(dir) = File::open(path) {
+        let _ = dir.sync_all();
+    }
+}
+
+#[cfg(not(unix))]
+fn sync_dir(_path: &Path) {}
+
 /// True when the runtime copy came from the same bundled build.
 fn is_current(runtime: &Path, build_id: &str) -> bool {
     if !runtime.join("server.js").exists() {
@@ -629,6 +678,26 @@ fn is_current(runtime: &Path, build_id: &str) -> bool {
     fs::read_to_string(runtime.join(BUILD_STAMP))
         .map(|stamp| stamp.trim() == build_id)
         .unwrap_or(false)
+}
+
+/// Resource dir from Tauri, else a sibling `Resources` or the executable dir.
+fn resolve_resource_dir(app: &AppHandle<Wry>) -> Result<PathBuf, String> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(dir) = app.path().resource_dir() {
+        candidates.push(dir);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            candidates.push(dir.join("../Resources"));
+            candidates.push(dir.to_path_buf());
+        }
+    }
+    for dir in candidates {
+        if dir.join("server.tar.zst").exists() {
+            return Ok(dir);
+        }
+    }
+    Err("resolve resource dir: unknown path".to_string())
 }
 
 /// The build id prepared beside the archive, from `.next/BUILD_ID`.
@@ -856,6 +925,31 @@ pub(crate) fn session_url(port: u16, token: &str) -> String {
     format!("http://127.0.0.1:{port}/session#t={token}")
 }
 
+/// Shows the main window, rebuilding it from the last session when it was destroyed.
+pub fn show_main(app: &AppHandle<Wry>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        return;
+    }
+    let launch = app.state::<State>().launch.lock().unwrap().clone();
+    let Some(launch) = launch else {
+        return;
+    };
+    let Ok(url) = launch.session_url.parse::<tauri::Url>() else {
+        return;
+    };
+    let allowed_port = app.state::<State>().allowed_port.clone();
+    if let Err(error) = create_window(
+        app,
+        WebviewUrl::External(url),
+        &settings::load(),
+        allowed_port,
+    ) {
+        append_log(format!("[unplatform-ai] reopen window: {error}").as_bytes());
+    }
+}
+
 fn random_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     getrandom::getrandom(&mut bytes).map_err(|error| format!("generate session token: {error}"))?;
@@ -887,12 +981,13 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 #[cfg(test)]
 mod tests {
     use super::{
-        clamp_bounds, extract_failure, free_port, is_ours, next_port, session_url, sidecar_env,
-        stage_runtime, Health, LockInfo, MonitorRect,
+        clamp_bounds, env_name_allowed, extract_failure, ffmpeg_sidecar, free_port, is_current,
+        is_ours, next_port, session_url, sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
         collections::HashSet,
+        ffi::OsString,
         fs,
         io::{self, ErrorKind},
         path::Path,
@@ -957,40 +1052,136 @@ mod tests {
         assert!(bounds.y.is_none());
     }
 
-    #[test]
-    fn strips_mock_and_e2e_env_from_a_release_sidecar() {
-        let envs = sidecar_env(
-            vec![
-                ("OPENROUTER_MOCK", "1"),
-                ("REMOTE_MOCK", "1"),
-                ("CUSTOM_ENDPOINT_MOCK", "1"),
-                ("E2E", "1"),
-                ("E2E_BASE_URL", "http://127.0.0.1:3000"),
-                ("STORAGE_ROOT", "/data"),
-            ],
-            true,
-        );
-
-        assert_eq!(envs, vec![("STORAGE_ROOT", "/data")]);
+    fn env_pairs(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+        pairs
+            .iter()
+            .map(|(key, value)| (OsString::from(key), OsString::from(value)))
+            .collect()
     }
 
     #[test]
-    fn keeps_mock_and_e2e_env_for_an_e2e_sidecar() {
-        let envs = sidecar_env(
-            vec![
-                ("OPENROUTER_MOCK", "1"),
-                ("REMOTE_MOCK", "1"),
-                ("CUSTOM_ENDPOINT_MOCK", "1"),
-                ("E2E", "1"),
-                ("E2E_BASE_URL", "http://127.0.0.1:3000"),
-                ("STORAGE_ROOT", "/data"),
-            ],
-            false,
-        );
+    fn release_sidecar_inherits_only_allowlisted_names() {
+        let inherited = env_pairs(&[
+            ("PATH", "/usr/bin"),
+            ("HOME", "/Users/test"),
+            ("APP_TOKEN", "dev-token"),
+            ("STORAGE_ROOT", "/data"),
+            ("NODE_OPTIONS", "--require /tmp/hook.js"),
+            ("NODE_TLS_REJECT_UNAUTHORIZED", "0"),
+            ("NODE_EXTRA_CA_CERTS", "/tmp/ca.pem"),
+            ("OPENROUTER_MOCK", "1"),
+            ("UPSCALE_MOCK", "1"),
+            ("DEMO_FIXTURES", "/tmp/demo.json"),
+            ("E2E_BASE_URL", "http://127.0.0.1:3000"),
+        ]);
+        let explicit = env_pairs(&[("PORT", "47821"), ("NODE_ENV", "production")]);
+
+        let envs = sidecar_env(inherited, explicit, true);
+
+        assert_eq!(envs.len(), 4);
+        for (name, _) in &envs {
+            let name = name.to_str().unwrap_or_default();
+
+            assert!(
+                matches!(name, "PATH" | "HOME" | "PORT" | "NODE_ENV"),
+                "unexpected {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn release_sidecar_strips_demo_env() {
+        let inherited = env_pairs(&[
+            ("PATH", "/usr/bin"),
+            ("DEMO_FIXTURES", "/tmp/demo.json"),
+            ("DEMO", "1"),
+            ("NEXT_PUBLIC_DEMO", "1"),
+        ]);
+
+        let envs = sidecar_env(inherited, env_pairs(&[]), true);
+
+        assert_eq!(envs, env_pairs(&[("PATH", "/usr/bin")]));
+    }
+
+    #[test]
+    fn release_sidecar_keeps_every_explicit_value() {
+        let explicit = env_pairs(&[
+            ("PORT", "47821"),
+            ("HOSTNAME", "127.0.0.1"),
+            ("APP_TOKEN_FILE", "/tmp/.session"),
+            ("PARENT_PID", "4242"),
+            ("NODE_ENV", "production"),
+            ("FFMPEG_PATH", "/app/ffmpeg"),
+        ]);
+
+        let envs = sidecar_env(env_pairs(&[]), explicit, true);
 
         assert_eq!(envs.len(), 6);
-        assert!(envs.contains(&("E2E_BASE_URL", "http://127.0.0.1:3000")));
-        assert!(envs.contains(&("STORAGE_ROOT", "/data")));
+    }
+
+    #[test]
+    fn explicit_value_overrides_an_inherited_one() {
+        let inherited = env_pairs(&[("PORT", "3000"), ("PATH", "/usr/bin")]);
+        let explicit = env_pairs(&[("PORT", "47821")]);
+
+        let envs = sidecar_env(inherited, explicit, true);
+
+        assert_eq!(envs, env_pairs(&[("PATH", "/usr/bin"), ("PORT", "47821")]));
+    }
+
+    #[test]
+    fn debug_sidecar_keeps_the_developer_env() {
+        let inherited = env_pairs(&[
+            ("APP_TOKEN", "dev-token"),
+            ("STORAGE_ROOT", "/data"),
+            ("OPENROUTER_MOCK", "1"),
+        ]);
+
+        let envs = sidecar_env(inherited, env_pairs(&[]), false);
+
+        assert_eq!(envs.len(), 3);
+    }
+
+    #[test]
+    fn release_sidecar_never_inherits_secret_names() {
+        let inherited = env_pairs(&[
+            ("OPENROUTER_API_KEY", "sk-or-v1-key"),
+            ("OPENROUTER_MANAGEMENT_KEY", "sk-or-v1-management"),
+            ("R2_ACCOUNT_ID", "account"),
+            ("R2_ACCESS_KEY_ID", "access"),
+            ("R2_SECRET_ACCESS_KEY", "secret"),
+            ("R2_BUCKET", "bucket"),
+            ("PATH", "/usr/bin"),
+        ]);
+
+        let names: Vec<String> = sidecar_env(inherited, env_pairs(&[]), true)
+            .into_iter()
+            .filter_map(|(name, _)| name.into_string().ok())
+            .collect();
+
+        assert_eq!(names, vec!["PATH".to_string()]);
+    }
+
+    #[test]
+    fn ffmpeg_sidecar_sits_next_to_the_app_binary() {
+        let expected = if cfg!(windows) {
+            "unplatform-ai-ffmpeg.exe"
+        } else {
+            "unplatform-ai-ffmpeg"
+        };
+
+        assert_eq!(
+            ffmpeg_sidecar(Path::new("/app")),
+            Path::new("/app").join(expected)
+        );
+    }
+
+    #[test]
+    fn windows_env_names_match_ignoring_case() {
+        assert!(env_name_allowed("Path", true));
+        assert!(env_name_allowed("PATHEXT", true));
+        assert!(env_name_allowed("systemroot", true));
+        assert!(!env_name_allowed("Path", false));
     }
 
     #[test]
@@ -1097,6 +1288,39 @@ mod tests {
     }
 
     #[test]
+    fn stages_the_engines_directory() {
+        let root = unique_root();
+        let bundled = root.join("bundled");
+        let archive = root.join("server.tar.zst");
+        let runtime = root.join("runtime/0.6.0");
+        write_bundle(&bundled, "same", b"server");
+        fs::create_dir_all(bundled.join("engines/upscale")).unwrap();
+        fs::write(
+            bundled.join("engines/upscale/session-worker.mjs"),
+            b"worker",
+        )
+        .unwrap();
+        pack_bundle_paths(
+            &bundled,
+            &archive,
+            &[
+                "server.js",
+                ".next/BUILD_ID",
+                "nested/data.txt",
+                "engines/upscale/session-worker.mjs",
+            ],
+        );
+
+        stage_runtime(&archive, "same", &runtime).expect("stage");
+
+        assert_eq!(
+            fs::read(runtime.join("engines/upscale/session-worker.mjs")).unwrap(),
+            b"worker"
+        );
+        remove_root(&root);
+    }
+
+    #[test]
     fn stages_only_the_server_without_a_packed_runtime() {
         let root = unique_root();
         let bundled = root.join("bundled");
@@ -1150,6 +1374,22 @@ mod tests {
             "second"
         );
         assert_eq!(fs::read(runtime.join("server.js")).unwrap(), b"new");
+        remove_root(&root);
+    }
+
+    #[test]
+    fn a_matching_server_js_needs_the_build_stamp() {
+        let root = unique_root();
+        let runtime = root.join("runtime/0.4.0");
+        fs::create_dir_all(&runtime).unwrap();
+        fs::write(runtime.join("server.js"), b"server").unwrap();
+
+        // A lone server.js is a half copy, not a match.
+        assert!(!is_current(&runtime, "same"));
+
+        fs::write(runtime.join(".upai-build"), "same").unwrap();
+        assert!(is_current(&runtime, "same"));
+        assert!(!is_current(&runtime, "other"));
         remove_root(&root);
     }
 
@@ -1294,13 +1534,21 @@ mod tests {
     }
 
     fn pack_bundle(bundle: &std::path::Path, archive: &std::path::Path) {
+        pack_bundle_paths(
+            bundle,
+            archive,
+            &["server.js", ".next/BUILD_ID", "nested/data.txt"],
+        );
+    }
+
+    fn pack_bundle_paths(bundle: &std::path::Path, archive: &std::path::Path, names: &[&str]) {
         fs::create_dir_all(archive.parent().unwrap()).unwrap();
         let file = fs::File::create(archive).unwrap();
         let encoder = zstd::stream::write::Encoder::new(file, 0)
             .unwrap()
             .auto_finish();
         let mut builder = Builder::new(encoder);
-        for name in ["server.js", ".next/BUILD_ID", "nested/data.txt"] {
+        for name in names {
             builder
                 .append_path_with_name(bundle.join(name), name)
                 .unwrap();
@@ -1343,7 +1591,7 @@ mod tests {
     }
 }
 
-/// One-time macOS hint: the close button only hides the window.
+/// One-time hint: the close button hides the window, it does not quit.
 #[cfg(target_os = "macos")]
 fn notify_close_hint(app: &AppHandle<Wry>) {
     let _ = app
@@ -1359,11 +1607,17 @@ fn ffmpeg_path() -> Result<PathBuf, String> {
     let dir = exe
         .parent()
         .ok_or_else(|| "The app binary has no parent directory".to_string())?;
-    let path = dir.join("ffmpeg");
-    #[cfg(windows)]
-    let path = path.with_extension("exe");
+    let path = ffmpeg_sidecar(dir);
     if !path.exists() {
         return Err("Missing bundled ffmpeg sidecar. Run pnpm desktop:prepare first.".to_string());
     }
     Ok(path)
+}
+
+/// Resolves the ffmpeg sidecar next to the app binary.
+fn ffmpeg_sidecar(dir: &Path) -> PathBuf {
+    let path = dir.join("unplatform-ai-ffmpeg");
+    #[cfg(windows)]
+    let path = path.with_extension("exe");
+    path
 }

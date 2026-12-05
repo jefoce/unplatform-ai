@@ -769,10 +769,17 @@ export function gstreamerSection() {
 }
 
 /**
- * Written offer for the libvips and GStreamer source code.
+ * Major.minor series used by the GNOME source download layout.
+ */
+function gnomeSeries(version) {
+  return version.split('.').slice(0, 2).join('.')
+}
+
+/**
+ * Written offer for every LGPL library in the installers.
  */
 export async function sourceOfferSection() {
-  const { versions } = sharp
+  const { versions } = await libvipsBundle()
   const rows = [
     [
       'libvips',
@@ -781,11 +788,57 @@ export async function sourceOfferSection() {
       `https://github.com/libvips/libvips/archive/refs/tags/v${versions.vips}.tar.gz`,
     ],
     [
-      'GStreamer',
-      GSTREAMER_VERSION,
-      'LGPL-2.0-or-later',
-      `https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-${GSTREAMER_VERSION}.tar.xz`,
+      'libexif',
+      versions.exif,
+      'LGPL-3.0-or-later',
+      `https://github.com/libexif/libexif/releases/download/v${versions.exif}/libexif-${versions.exif}.tar.bz2`,
     ],
+    [
+      'fribidi',
+      versions.fribidi,
+      'LGPL-3.0-or-later',
+      `https://github.com/fribidi/fribidi/releases/download/v${versions.fribidi}/fribidi-${versions.fribidi}.tar.xz`,
+    ],
+    [
+      'glib',
+      versions.glib,
+      'LGPL-3.0-or-later',
+      `https://download.gnome.org/sources/glib/${gnomeSeries(versions.glib)}/glib-${versions.glib}.tar.xz`,
+    ],
+    [
+      'libheif',
+      versions.heif,
+      'LGPL-3.0-or-later',
+      `https://github.com/strukturag/libheif/releases/download/v${versions.heif}/libheif-${versions.heif}.tar.gz`,
+    ],
+    [
+      'pango',
+      versions.pango,
+      'LGPL-3.0-or-later',
+      `https://download.gnome.org/sources/pango/${gnomeSeries(versions.pango)}/pango-${versions.pango}.tar.xz`,
+    ],
+    [
+      'proxy-libintl',
+      versions['proxy-libintl'],
+      'LGPL-3.0-or-later',
+      `https://github.com/frida/proxy-libintl/archive/refs/tags/${versions['proxy-libintl']}.tar.gz`,
+    ],
+    [
+      'librsvg',
+      versions.rsvg,
+      'LGPL-3.0-or-later',
+      `https://download.gnome.org/sources/librsvg/${gnomeSeries(versions.rsvg)}/librsvg-${versions.rsvg}.tar.xz`,
+    ],
+    ...GSTREAMER_ROWS.map(([name, version, license]) => {
+      const slug = name.toLowerCase()
+
+      return [
+        name,
+        version,
+        license,
+        `https://gstreamer.freedesktop.org/src/${slug}/${slug}-${version}.tar.xz`,
+      ]
+    }),
   ]
 
   return [

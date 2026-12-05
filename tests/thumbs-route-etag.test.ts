@@ -89,6 +89,21 @@ describe('GET /api/thumbs/[...ref]', () => {
     expect(revalidated.headers.get('cache-control')).toBe('private, no-cache')
   })
 
+  it('serves a versioned thumb as immutable', async () => {
+    await prepareThumb(1_700_000_000_000)
+
+    const versioned = new Request('http://127.0.0.1:3000/api/thumbs/folders/demo/a.png?v=1234', {
+      headers: { host: '127.0.0.1:3000' },
+    })
+
+    const response = await GET(versioned, context)
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('private, max-age=31536000, immutable')
+
+    await response.arrayBuffer()
+  })
+
   it('changes the ETag when the source mtime changes', async () => {
     const first = await prepareThumb(1_700_000_000_000)
     const second = await prepareThumb(1_700_000_100_000)

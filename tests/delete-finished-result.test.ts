@@ -246,7 +246,7 @@ function imageRecord(overrides: Partial<ImageRecord> = {}): ImageRecord {
 }
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 afterAll(async () => {
@@ -254,8 +254,8 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-  await fs.rm(path.join(root, 'downloads'), { recursive: true, force: true })
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.rm(path.join(root, 'videos'), { recursive: true, force: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
   state.endpoints.clear()
   state.generations.clear()
   state.images.clear()
@@ -374,6 +374,12 @@ describe('delete finished result guards', () => {
     })
 
     expect(warn.mock.calls[0]?.[0]).toBe('[unplatform-ai] finished result cleanup failed')
+
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+      instanceId: 'ep1',
+      jobId: VIDEO_JOB,
+      error: expect.any(Error),
+    })
   })
 })
 

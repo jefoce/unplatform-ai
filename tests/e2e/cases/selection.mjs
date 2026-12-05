@@ -64,7 +64,6 @@ async function mixedSelection(context) {
     throw new Error(`Selection bar shows ${String(downloadLabel)} for two selected records`)
   }
 
-  await driver.evaluate(`window.confirm = () => true`)
   await driver.clickText(downloadLabel)
   await driver.waitFor(
     `document.body.innerText.includes('not finished, skipped')`,
@@ -74,6 +73,17 @@ async function mixedSelection(context) {
 
   await driver.evaluate(`(() => {
     const button = window.__e2e.all('[aria-label]').find((node) => (node.getAttribute('aria-label') ?? '').startsWith('Delete selected'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="dialog"] button').some((node) => node.innerText.trim() === 'Delete')`,
+    10_000,
+    'the delete confirmation',
+  )
+  await driver.evaluate(`(() => {
+    const button = window.__e2e.all('[role="dialog"] button').find((node) => node.innerText.trim() === 'Delete')
     if (button === undefined) return false
     button.click()
     return true
@@ -101,6 +111,10 @@ async function mixedSelection(context) {
     throw new Error('Download or delete removed the pending image')
   }
 }
+
+export const widths = [1440]
+
+export const globs = ['src/features/history/**']
 
 export const selectionCases = [
   {

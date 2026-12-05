@@ -29,6 +29,16 @@
     "output_image_base_image": 0.045,
     "output_image_high_resolution_image": 0.09
   },
+  "openai/gpt-image-2.6-sunburst": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
+  },
+  "openai/gpt-image-2.6-flare": {
+    "input_image_base_token": 0.000008,
+    "input_text_base_token": 0.000005,
+    "output_image_base_token": 0.00003
+  },
   "openai/gpt-image-2.5-sunburst": {
     "input_image_base_token": 0.000008,
     "input_text_base_token": 0.000005,

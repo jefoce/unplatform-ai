@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { isOneOf } from '@/core/guards'
 import { getPreset } from '@/core/presets'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
-import { SegmentedTabs } from '@/ui/SegmentedTabs'
+import { SegmentedControl } from '@/ui/SegmentedControl'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { useGeneratorStore } from '../store/store'
@@ -48,13 +48,13 @@ export function ModeTabs() {
   return (
     <Tooltip content={tooltip}>
       <span className="mb-4 block">
-        <SegmentedTabs
+        <SegmentedControl
           options={[
             { value: 'frames', label: 'Frames' },
             { value: 'references', label: 'References', disabled: isRefsDisabled },
           ]}
           value={tab}
-          onValueChange={handleValueChange}
+          onChange={handleValueChange}
         />
       </span>
     </Tooltip>

@@ -471,7 +471,7 @@ describe('custom catalog', () => {
     expect(entry.reason).toBe('node class KSampler is not installed')
   })
 
-  it('skips malformed model entries and keeps the rest of the list', async () => {
+  it('keeps a model with an unknown status and skips malformed entries', async () => {
     const first = modelAt(VIDEO_MODELS, 0)
     const second = modelAt(VIDEO_MODELS, 1)
     const endpoint = customEndpoint('cat-malformed', 'CUM')
@@ -500,8 +500,8 @@ describe('custom catalog', () => {
 
     const entries = customEntries((await getLoadedCatalog()).entries)
 
-    expect(idsOf(entries)).toEqual([first.id, second.id])
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('skipped 5 malformed models'))
+    expect(idsOf(entries)).toEqual([first.id, 'bad-status', second.id])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('skipped 4 malformed models'))
 
     warn.mockRestore()
   })

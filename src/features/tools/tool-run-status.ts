@@ -1,0 +1,255 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import { isOneOf } from '@/core/guards'
+import type { ToolKind } from '@/core/tools/tool-kind'
+import {
+  TOOL_APP_CLOSED_REASON,
+  TOOL_CANCELLABLE_STATUSES,
+  TOOL_STOPPED_MESSAGE,
+  toolErrorText,
+  type ToolStatus,
+} from '@/core/tools/tool-types'
+import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
+import { cancelTool } from '@/lib/api/tools'
+
+import { clearToolActivity } from './tool-activity-store'
+import { runEntries, runMeta, useToolRunStore } from './tool-run'
+import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
+
+/**
+ * One run as the tool UI reads it. Built from the live entry on every read.
+ */
+export interface ToolRunView {
+  id: string
+  recordId: string
+  itemId: string
+  kind: ToolKind
+  label: string
+  status: ToolStatus
+  progress: number | null
+  waitingFor: string | null
+  error: Error | null
+  isDone: boolean
+  isFailed: boolean
+  isCancelled: boolean
+  isWaiting: boolean
+  isInterrupted: boolean
+  canCancel: boolean
+}
+
+interface ViewParams {
+  id: string
+  meta: ToolRunMeta
+  entry: ToolRunEntry
+}
+
+function statusOf(entry: ToolRunEntry): ToolStatus {
+  if (!isNil(entry.record)) {
+    return entry.record.status
+  }
+
+  if (isNil(entry.error)) {
+    return 'queued'
+  }
+
+  return 'failed'
+}
+
+function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
+  if (!isNil(entry.error)) {
+    return entry.error
+  }
+
+  if (status === 'cancelled' && entry.record?.reason === TOOL_APP_CLOSED_REASON) {
+    return new Error(TOOL_STOPPED_MESSAGE)
+  }
+
+  if (status !== 'failed') {
+    return null
+  }
+
+  return new Error(toolErrorText(entry.record?.error))
+}
+
+function viewOf(params: ViewParams): ToolRunView {
+  const { id, meta, entry } = params
+  const status = statusOf(entry)
+  const record = entry.record
+  const progress = record?.progress ?? null
+  const waitingFor = record?.waitingFor ?? null
+  const error = errorOfView(entry, status)
+  const isInterrupted = status === 'cancelled' && record?.reason === TOOL_APP_CLOSED_REASON
+
+  return {
+    id,
+    recordId: meta.recordId,
+    itemId: meta.itemId,
+    kind: meta.kind,
+    label: meta.label,
+    status,
+    progress,
+    waitingFor,
+    error,
+    isDone: entry.isDone,
+    isFailed: !isNil(error),
+    isCancelled: status === 'cancelled',
+    isWaiting: status === 'waiting',
+    isInterrupted,
+    canCancel: isOneOf(TOOL_CANCELLABLE_STATUSES, status),
+  }
+}
+
+/**
+ * Every run still tracked for one record, oldest first.
+ */
+export function toolRunViewsFor(recordId: string): ToolRunView[] {
+  const views: ToolRunView[] = []
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || meta.recordId !== recordId) {
+      continue
+    }
+
+    views.push(viewOf({ id, meta, entry }))
+  }
+
+  return views
+}
+
+/**
+ * Latest run for one output item, any status. Used by the panel footer.
+ */
+export function latestToolRunFor(recordId: string, itemId: string): ToolRunView | null {
+  let latest: ToolRunView | null = null
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || meta.recordId !== recordId || meta.itemId !== itemId) {
+      continue
+    }
+
+    latest = viewOf({ id, meta, entry })
+  }
+
+  return latest
+}
+
+interface LatestToolRunOfKindParams {
+  recordId: string
+  toolKind: ToolKind
+}
+
+/**
+ * Latest run for one record and tool.
+ * The panel footer and prompt bar read their activity from this run.
+ */
+export function latestToolRunOfKind(params: LatestToolRunOfKindParams): ToolRunView | null {
+  const { recordId, toolKind } = params
+  let latest: ToolRunView | null = null
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || meta.recordId !== recordId || meta.kind !== toolKind) {
+      continue
+    }
+
+    latest = viewOf({ id, meta, entry })
+  }
+
+  return latest
+}
+
+/**
+ * Every tracked run across records, oldest start first.
+ */
+export function allToolRunViews(): ToolRunView[] {
+  const views: ToolRunView[] = []
+
+  for (const [id, meta] of runMeta) {
+    const entry = runEntries.get(id)
+
+    if (isNil(entry)) {
+      continue
+    }
+
+    views.push(viewOf({ id, meta, entry }))
+  }
+
+  return views
+}
+
+/**
+ * Runs that still belong in the Versions strip: active or waiting ones.
+ * Failed and cancelled runs are dropped from the strip.
+ */
+export function activeToolRunsFor(recordId: string): ToolRunView[] {
+  return toolRunViewsFor(recordId).filter((view) => {
+    if (view.isWaiting || view.isInterrupted) {
+      return true
+    }
+
+    return !view.isDone && !view.isFailed && !view.isCancelled
+  })
+}
+
+/**
+ * Re-renders the caller whenever any run entry changes.
+ */
+export function useToolRunTick(): void {
+  useToolRunStore((state) => {
+    return state.version
+  })
+}
+
+/**
+ * Active run whose row is selected in the Versions strip.
+ * Another version selected returns undefined so the media keeps its own content.
+ */
+export function selectedToolRunFor(
+  recordId: string,
+  viewed: ViewedVersion | null,
+): ToolRunView | undefined {
+  const viewedId = viewedVersionIdOf(recordId, viewed)
+
+  if (isNil(viewedId)) {
+    return undefined
+  }
+
+  return activeToolRunsFor(recordId).find((run) => {
+    return run.id === viewedId
+  })
+}
+
+/**
+ * Cancels one recorded run. Waiting runs are cancellable too.
+ */
+export function cancelToolRun(id: string): void {
+  const meta = runMeta.get(id)
+
+  void cancelTool(id)
+
+  if (!isNil(meta)) {
+    clearToolActivity({ toolKind: meta.kind, recordId: meta.recordId })
+  }
+
+  dismissToolRun(id)
+}
+
+/**
+ * Forgets a finished run so the panel and the strip stop showing it.
+ */
+export function dismissToolRun(id: string): void {
+  if (!runEntries.has(id) && !runMeta.has(id)) {
+    return
+  }
+
+  runEntries.delete(id)
+  runMeta.delete(id)
+  useToolRunStore.getState().bump()
+}

@@ -62,6 +62,17 @@ function frameState(params: FrameStateParams): FrameState {
   return { isBroken: false, isPreviewable: true }
 }
 
+/**
+ * Focusable wrapper index, so the disabled tooltip works from the keyboard.
+ */
+function triggerTabIndex(isDisabled: boolean): number | undefined {
+  if (isDisabled) {
+    return 0
+  }
+
+  return undefined
+}
+
 function slotTooltip(params: SlotTooltipParams): string | undefined {
   const { isBroken, isDisabled, disabledReason } = params
 
@@ -278,16 +289,24 @@ export function FrameSlot(props: FrameSlotProps) {
 
   return (
     <Tooltip content={slotTooltip({ isBroken, isDisabled, disabledReason })}>
-      <FrameSlotCard
-        label={LABELS[slot]}
-        upload={upload}
-        hasFrame={hasFrame}
-        isBroken={isBroken}
-        isPreviewable={isPreviewable}
-        isDisabled={isDisabled}
-        onPress={handleSlotPress}
-        onRemove={handleRemoveClick}
-      />
+      <span
+        tabIndex={triggerTabIndex(isDisabled)}
+        aria-disabled={isDisabled}
+        data-frame-slot-trigger
+        className="block"
+      >
+        <FrameSlotCard
+          label={LABELS[slot]}
+          upload={upload}
+          hasFrame={hasFrame}
+          isBroken={isBroken}
+          isPreviewable={isPreviewable}
+          isDisabled={isDisabled}
+          onPress={handleSlotPress}
+          onRemove={handleRemoveClick}
+          onVersionReplace={handlePickFrame}
+        />
+      </span>
     </Tooltip>
   )
 }

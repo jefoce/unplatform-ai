@@ -35,7 +35,7 @@ function writeBundle(bundle: string, offset: number): void {
   fs.mkdirSync(resources, { recursive: true })
   fs.writeFileSync(path.join(macos, 'unplatform-ai-server'), Buffer.alloc(10 + offset))
   fs.writeFileSync(path.join(macos, 'unplatform-ai'), Buffer.alloc(20 + offset))
-  fs.writeFileSync(path.join(macos, 'ffmpeg'), Buffer.alloc(30 + offset))
+  fs.writeFileSync(path.join(macos, 'unplatform-ai-ffmpeg'), Buffer.alloc(30 + offset))
   fs.writeFileSync(path.join(resources, 'server.tar.zst'), Buffer.alloc(5 + offset))
   fs.writeFileSync(path.join(resources, 'server.build-id'), Buffer.alloc(1))
   fs.writeFileSync(path.join(bundle, 'macos', 'Test.app.tar.gz'), Buffer.alloc(7 + offset))
@@ -140,5 +140,26 @@ describe('size-report', () => {
         return entry.name
       }),
     ).toEqual(['next', '@img/sharp-libvips', '.pnpm/sharp@1'])
+  })
+})
+
+describe('runtime size', () => {
+  it('counts the engines directory in the runtime total', async () => {
+    const root = tempDir()
+    const runtime = path.join(root, 'runtime', '0.4.0')
+
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.4.0' }))
+    writeBundle(path.join(root, 'src-tauri', 'target', 'release', 'bundle'), 0)
+    fs.mkdirSync(path.join(runtime, 'engines', 'upscale'), { recursive: true })
+    fs.writeFileSync(path.join(runtime, 'server.js'), Buffer.alloc(40))
+
+    fs.writeFileSync(
+      path.join(runtime, 'engines', 'upscale', 'session-worker.mjs'),
+      Buffer.alloc(12),
+    )
+
+    const report = await collect({ root, runtimeDir: runtime, env: {} })
+
+    expect(report.parts.runtimeTotal).toBe(52)
   })
 })

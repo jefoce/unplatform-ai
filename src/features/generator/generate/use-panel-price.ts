@@ -69,7 +69,9 @@ export function usePanelPrice(isEnabled: boolean) {
     revalidateOnFocus: false,
     revalidateIfStale: false,
     keepPreviousData: true,
-    shouldRetryOnError: false,
+    // A failed quote leaves the submit gate on "Price unavailable" for good, so retry it.
+    shouldRetryOnError: true,
+    errorRetryCount: 2,
   })
 
   const isDebouncePending = json !== debouncedJson

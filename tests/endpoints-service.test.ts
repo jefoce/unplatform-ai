@@ -346,14 +346,14 @@ describe('running jobs', () => {
       preset: { id: `custom.${id}.wan`, title: 'Wan', slug: 'wan' },
     })
 
-    const downloads = path.join(ROOT, 'downloads')
+    const videos = path.join(ROOT, 'videos')
 
-    await fs.mkdir(downloads, { recursive: true })
-    await fs.writeFile(path.join(downloads, `${recordId}.json`), JSON.stringify(record))
+    await fs.mkdir(videos, { recursive: true })
+    await fs.writeFile(path.join(videos, `${recordId}.json`), JSON.stringify(record))
 
     const future = new Date(Date.now() + testIndex * 1000 + 5000)
 
-    await fs.utimes(downloads, future, future)
+    await fs.utimes(videos, future, future)
 
     const overview = await overviewService.getEndpointOverview()
 
@@ -394,9 +394,9 @@ describe('running jobs', () => {
       ],
     })
 
-    const downloads = path.join(ROOT, 'downloads')
+    const videos = path.join(ROOT, 'videos')
 
-    await fs.mkdir(downloads, { recursive: true })
+    await fs.mkdir(videos, { recursive: true })
 
     const write = async (id: string, endpointId: string, status: JobStatus): Promise<void> => {
       const record = storedRecord(id, {
@@ -404,7 +404,7 @@ describe('running jobs', () => {
         preset: { id: `custom.${endpointId}.wan`, title: 'Wan', slug: 'wan' },
       })
 
-      await fs.writeFile(path.join(downloads, `${id}.json`), JSON.stringify(record))
+      await fs.writeFile(path.join(videos, `${id}.json`), JSON.stringify(record))
     }
 
     await write('66666666-6666-4666-8666-666666666661', firstId, 'in_progress')
@@ -413,7 +413,7 @@ describe('running jobs', () => {
 
     const future = new Date(Date.now() + testIndex * 1000 + 5000)
 
-    await fs.utimes(downloads, future, future)
+    await fs.utimes(videos, future, future)
 
     const overview = await overviewService.getEndpointOverview()
 

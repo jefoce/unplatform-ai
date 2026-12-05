@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::{
-    fs,
-    path::PathBuf,
+    fs::{self, File},
+    io::Write,
+    path::{Path, PathBuf},
     sync::{Condvar, Mutex, MutexGuard, Once},
     thread,
     time::Duration,
@@ -134,17 +135,39 @@ pub fn update(change: impl FnOnce(&mut DesktopSettings)) -> Result<(), String> {
     save(&settings)
 }
 
-/// Writes desktop.json atomically through a temp file and rename.
+/// Writes desktop.json atomically through a temp file, then makes the rename durable.
 fn save(settings: &DesktopSettings) -> Result<(), String> {
     let path = settings_path()?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| format!("create data dir: {error}"))?;
-    }
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("settings path {} has no parent", path.display()))?;
+    fs::create_dir_all(parent).map_err(|error| format!("create data dir: {error}"))?;
     let data =
         serde_json::to_vec_pretty(settings).map_err(|error| format!("encode settings: {error}"))?;
     let temp = path.with_extension("json.tmp");
-    fs::write(&temp, data).map_err(|error| format!("write {}: {error}", temp.display()))?;
-    fs::rename(&temp, &path).map_err(|error| format!("replace {}: {error}", path.display()))
+    let mut file =
+        File::create(&temp).map_err(|error| format!("write {}: {error}", temp.display()))?;
+    file.write_all(&data)
+        .map_err(|error| format!("write {}: {error}", temp.display()))?;
+    file.sync_all()
+        .map_err(|error| format!("sync {}: {error}", temp.display()))?;
+    drop(file);
+    fs::rename(&temp, &path).map_err(|error| format!("replace {}: {error}", path.display()))?;
+    sync_dir(parent)
+}
+
+/// Makes a rename durable. Windows has no directory handle to sync.
+#[cfg(unix)]
+fn sync_dir(dir: &Path) -> Result<(), String> {
+    let handle = File::open(dir).map_err(|error| format!("open dir {}: {error}", dir.display()))?;
+    handle
+        .sync_all()
+        .map_err(|error| format!("sync dir {}: {error}", dir.display()))
+}
+
+#[cfg(not(unix))]
+fn sync_dir(_dir: &Path) -> Result<(), String> {
+    Ok(())
 }
 
 /// Saves the newest logical bounds after 500 ms without another move or resize.
@@ -239,27 +262,91 @@ pub fn ensure_dirs() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::{update, DesktopSettings, WindowBounds, TEST_SETTINGS_PATH};
-    use std::{env, fs, path::PathBuf, thread};
+    use std::{
+        env, fs,
+        path::PathBuf,
+        sync::{
+            atomic::{AtomicUsize, Ordering},
+            Mutex, MutexGuard,
+        },
+        thread,
+    };
 
     const WRITERS: usize = 50;
+    static TEST_COUNTER: AtomicUsize = AtomicUsize::new(0);
+    // One test at a time owns the global override, so a cleanup never clears another test's file.
+    static TEST_SERIAL: Mutex<()> = Mutex::new(());
 
-    /// Points desktop.json at a throwaway folder and returns the file path.
-    fn use_temp_settings() -> PathBuf {
-        let dir = env::temp_dir().join(format!("cf-settings-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+    /// Owns the global override and this test's temp dir until it drops.
+    struct TempSettings {
+        path: PathBuf,
+        _guard: MutexGuard<'static, ()>,
+    }
+
+    impl Drop for TempSettings {
+        fn drop(&mut self) {
+            let mut current = TEST_SETTINGS_PATH
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+
+            if current.as_deref() == Some(self.path.as_path()) {
+                *current = None;
+            }
+
+            if let Some(dir) = self.path.parent() {
+                let _ = fs::remove_dir_all(dir);
+            }
+        }
+    }
+
+    /// Points desktop.json at a temp file unique to this test and returns its owner.
+    fn use_temp_settings(name: &str) -> TempSettings {
+        let guard = TEST_SERIAL
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let serial = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir = env::temp_dir().join(format!(
+            "cf-settings-{}-{}-{}",
+            std::process::id(),
+            serial,
+            name
+        ));
+
         fs::create_dir_all(&dir).expect("create temp dir");
+
         let path = dir.join("desktop.json");
         let mut current = TEST_SETTINGS_PATH
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         *current = Some(path.clone());
-        path
+        drop(current);
+
+        TempSettings {
+            path,
+            _guard: guard,
+        }
+    }
+
+    /// The durable write leaves the finished file and no temp file behind.
+    #[test]
+    fn save_replaces_the_temp_file() {
+        let temp = use_temp_settings("save_replaces_the_temp_file");
+        let path = temp.path.clone();
+
+        update(|settings| settings.port = 47822).expect("save");
+
+        assert!(path.exists());
+        assert!(!path.with_extension("json.tmp").exists());
+        let settings: DesktopSettings =
+            serde_json::from_slice(&fs::read(&path).expect("read settings")).expect("parse");
+        assert_eq!(settings.port, 47822);
     }
 
     /// 50 threads write at once, then every field must still hold a written value.
     #[test]
     fn concurrent_updates_keep_every_field() {
-        let path = use_temp_settings();
+        let temp = use_temp_settings("concurrent_updates_keep_every_field");
+        let path = temp.path.clone();
         let ports: Vec<u16> = (0..10).map(|index| 40000 + index as u16).collect();
         let sizes: Vec<f64> = (10..20).map(|index| index as f64).collect();
         let stamps: Vec<String> = (41..WRITERS)
@@ -316,12 +403,6 @@ mod tests {
         assert!(settings.close_hint_shown);
         assert!(!settings.auto_check_updates);
         assert!(stamps.contains(&settings.last_update_check.expect("last check")));
-
-        let mut current = TEST_SETTINGS_PATH
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        *current = None;
-        let _ = fs::remove_dir_all(path.parent().expect("settings dir"));
     }
 
     #[test]

@@ -1,0 +1,130 @@
+'use client'
+
+import { isEmpty, isNil } from 'lodash-es'
+
+import type { ToolCreateBody } from '@/core/api/tools'
+import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import {
+  isModelMissingError,
+  type ToolAvailabilityEntry,
+  toolErrorText,
+  type ToolRole,
+} from '@/core/tools/tool-types'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
+
+import { startToolRun, trackToolRun } from './tool-run'
+import { toolParentVersion } from './version-rule'
+
+export interface UpscaleRunRequest {
+  item: HistoryItem
+  scale: UpscaleScale
+  modelId: string
+  source: ToolAvailabilityEntry
+  fromVersionId?: string | null
+  toolOptions?: Record<string, string | number>
+}
+
+export interface UpscaleRunSize {
+  width: number
+  height: number
+}
+
+/**
+ * Saved dimensions of the card output.
+ * Null while it cannot be read.
+ */
+function videoSourceSize(item: HistoryItem): UpscaleRunSize | null {
+  if (!isVideoItem(item) || isNil(item.width) || isNil(item.height)) {
+    return null
+  }
+
+  if (item.width <= 0 || item.height <= 0) {
+    return null
+  }
+
+  return { width: item.width, height: item.height }
+}
+
+export function upscaleSourceSize(item: HistoryItem): UpscaleRunSize | null {
+  if (isVideoItem(item)) {
+    return videoSourceSize(item)
+  }
+
+  const output = item.output
+
+  if (isNil(output) || output.status !== 'saved') {
+    return null
+  }
+
+  if (isNil(output.width) || isNil(output.height)) {
+    return null
+  }
+
+  if (output.width <= 0 || output.height <= 0) {
+    return null
+  }
+
+  return { width: output.width, height: output.height }
+}
+
+/**
+ * Payload for one upscale of a saved image or video output.
+ */
+export function upscaleBody(request: UpscaleRunRequest): ToolCreateBody {
+  const { item, scale, modelId, source, fromVersionId, toolOptions } = request
+  const isVideo = isVideoItem(item)
+  const role: ToolRole = isVideo ? 'upscale_video' : 'upscale'
+
+  const body: ToolCreateBody = {
+    role,
+    engine: source.engine,
+    source: recordSource(item),
+    fromVersionId: toolParentVersion({ item, fromVersionId }),
+    inputs: { scale, modelId },
+  }
+
+  if (!isEmpty(toolOptions)) {
+    body.toolOptions = toolOptions
+  }
+
+  if (source.engine === 'custom' && !isNil(source.endpointId)) {
+    body.binding = {
+      provider: 'custom',
+      endpointId: source.endpointId,
+      modelId: source.modelId,
+      pricing: { mode: 'model', usd: 0 },
+    }
+  }
+
+  return body
+}
+
+interface WaitParams {
+  id: string
+  signal: AbortSignal
+  onProgress: (progress: number | null) => void
+}
+
+/**
+ * Waits on the polled tool record until the queue reaches a terminal status.
+ */
+export function waitForUpscale(params: WaitParams): Promise<ToolRecord> {
+  const { id, onProgress } = params
+
+  return trackToolRun(id, onProgress).onComplete()
+}
+
+/**
+ * Queues one built-in upscale for a saved image or video output.
+ */
+export function startUpscale(request: UpscaleRunRequest): Promise<ToolRecord> {
+  return startToolRun(upscaleBody(request))
+}
+
+/**
+ * True when the queue stopped because the pack is not installed.
+ */
+export function isModelMissing(record: ToolRecord): boolean {
+  return record.status === 'failed' && isModelMissingError(toolErrorText(record.error))
+}

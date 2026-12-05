@@ -2,20 +2,23 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
+import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem, GridItemStatus } from '@/core/feed/grid-item'
 import { videoRecordAspect } from '@/core/media/aspect'
 import { aspectSize, parseAspect } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { GenerationRecord, RecordOutput } from '@/core/schemas/generation-record'
 import type {
   ImageOutput,
   ImageOutputStatus,
   ImageRecord,
   ImageRecordStatus,
+  ImageSavedOutput,
 } from '@/core/schemas/image-record'
+import type { ToolRecordSource } from '@/core/schemas/tool-record'
 import { TERMINAL_STATUSES } from '@/core/types'
-import { downloadMediaUrl, mediaUrl, thumbUrl } from '@/lib/api/media-urls'
+import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 
 export interface VideoGridItem extends GridItem {
   recordKind: 'video'
@@ -59,18 +62,77 @@ export function isImageItem(item: HistoryItem): item is ImageGridItem {
   return item.recordKind === 'image'
 }
 
-/** Thumbnail URL for a ref, matching the API route. */
-function thumbSrc(ref: string, width = THUMB_WIDTH): string {
-  return thumbUrl({ ref, w: width })
+interface ThumbSrcParams {
+  ref: string
+  version: string
+  width?: number
+}
+
+/**
+ * Thumbnail URL for a ref, matching the API route.
+ * The version keeps the immutable browser cache keyed to the source record.
+ */
+function thumbSrc(params: ThumbSrcParams): string {
+  const { ref, version, width = THUMB_WIDTH } = params
+
+  return thumbUrl({ ref, w: width, v: version })
 }
 
 const imageMediaSrc = (ref: string): string => {
   return mediaUrl(ref)
 }
 
-/** Download URL for a stored video file. */
+/**
+ * Cover ref of the version stack, null when the card has no edits.
+ */
+function recordCover(record: GenerationRecord | ImageRecord): string | null {
+  if (isNil(record.edits)) {
+    return null
+  }
+
+  return editCoverRef({ recordId: record.id, versionId: record.edits.coverId })
+}
+
+function recordVersionCount(record: GenerationRecord | ImageRecord): number {
+  return record.edits?.count ?? 0
+}
+
+/**
+ * Version id the card shows, null when the record has no edits.
+ */
+export function recordCoverVersion(item: HistoryItem): string | null {
+  return item.source.edits?.coverId ?? null
+}
+
+/**
+ * Tool source for one card, so callers never rebuild the shape by hand.
+ */
+export function recordSource(item: HistoryItem): ToolRecordSource {
+  if (isVideoItem(item)) {
+    return { recordKind: 'video', recordId: item.recordId }
+  }
+
+  return { recordKind: 'image', recordId: item.recordId, outputId: item.id }
+}
+
+/**
+ * Media ref for a stored video file, or its cover when an edit exists.
+ */
+function videoRef(record: GenerationRecord): string {
+  const cover = recordCover(record)
+
+  if (!isNil(cover)) {
+    return cover
+  }
+
+  return `videos/${record.output?.video ?? `${record.id}.mp4`}`
+}
+
+/**
+ * Download URL for a stored video file, or its cover when an edit exists.
+ */
 function videoSrc(record: GenerationRecord): string {
-  return downloadMediaUrl(record.output?.video ?? `${record.id}.mp4`)
+  return mediaUrl(videoRef(record))
 }
 
 /** Rounds up to the next poster bucket. */
@@ -84,22 +146,45 @@ function posterWidth(widthPx: number): number {
 
 /** Poster thumb rounded up to a fixed bucket, defaults to the preview width. */
 export function posterSrc(record: GenerationRecord, widthPx = PREVIEW_WIDTH): string | undefined {
+  const cover = recordCover(record)
+
+  if (!isNil(cover)) {
+    return thumbSrc({ ref: cover, version: record.updatedAt, width: posterWidth(widthPx) })
+  }
+
   const preview = record.output?.preview
 
-  if (isNil(preview) || preview === '') {
+  if (!isNil(preview) && preview !== '') {
+    return thumbSrc({
+      ref: `videos/${preview}`,
+      version: record.updatedAt,
+      width: posterWidth(widthPx),
+    })
+  }
+
+  const video = record.output?.video
+
+  if (isNil(video) || video === '') {
     return undefined
   }
 
-  return thumbSrc(`downloads/${preview}`, posterWidth(widthPx))
+  return thumbSrc({
+    ref: `videos/${video}`,
+    version: record.updatedAt,
+    width: posterWidth(widthPx),
+  })
 }
 
-/** Device-pixel thumb width rounded up to the next 80 px bucket. */
+/**
+ * Device-pixel thumb width rounded up to the next poster width.
+ * Six caches then cover the whole feed.
+ */
 function thumbWidthFor(mediaWidth: number, devicePixelRatio: number): number | undefined {
   if (mediaWidth <= 0) {
     return undefined
   }
 
-  return Math.ceil((mediaWidth * Math.max(devicePixelRatio, 1)) / 80) * 80
+  return posterWidth(mediaWidth * Math.max(devicePixelRatio, 1))
 }
 
 interface PosterForWidthParams {
@@ -181,6 +266,26 @@ const costOf = (record: ImageRecord): number => {
   return total / imageShareCount(record)
 }
 
+function hasCoverAlpha(record: ImageRecord | GenerationRecord): boolean {
+  return record.edits?.hasAlpha ?? false
+}
+
+interface ItemAlphaParams {
+  record: ImageRecord | GenerationRecord
+  cover: string | null
+  output: ImageSavedOutput | RecordOutput | null
+}
+
+function itemHasAlpha(params: ItemAlphaParams): boolean {
+  const { record, cover, output } = params
+
+  if (!isNil(cover)) {
+    return hasCoverAlpha(record)
+  }
+
+  return output?.hasAlpha ?? false
+}
+
 function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridItem {
   const base = {
     id: output.id,
@@ -206,6 +311,10 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       height: size.height,
       thumbSrc: '',
       mediaSrc: '',
+      previewRef: '',
+      cover: null,
+      versionCount: recordVersionCount(record),
+      hasAlpha: hasCoverAlpha(record),
     }
   }
 
@@ -218,10 +327,15 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
       height: null,
       thumbSrc: '',
       mediaSrc: '',
+      previewRef: '',
+      cover: null,
+      versionCount: recordVersionCount(record),
+      hasAlpha: hasCoverAlpha(record),
     }
   }
 
-  const ref = `images/${output.file}`
+  const cover = recordCover(record)
+  const ref = cover ?? `images/${output.file}`
 
   return {
     ...base,
@@ -229,8 +343,12 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     favorite: output.favorite,
     width: output.width,
     height: output.height,
-    thumbSrc: thumbSrc(ref),
+    thumbSrc: thumbSrc({ ref, version: record.updatedAt }),
     mediaSrc: imageMediaSrc(ref),
+    previewRef: ref,
+    cover,
+    versionCount: recordVersionCount(record),
+    hasAlpha: itemHasAlpha({ record, cover, output }),
   }
 }
 
@@ -248,6 +366,10 @@ function placeholderItem(record: ImageRecord, index: number): ImageGridItem {
     height: size.height,
     thumbSrc: '',
     mediaSrc: '',
+    previewRef: '',
+    cover: null,
+    versionCount: recordVersionCount(record),
+    hasAlpha: hasCoverAlpha(record),
     modelTitle: record.preset.title,
     prompt: record.input.prompt,
     costUsd: costOf(record),
@@ -270,6 +392,10 @@ export function videoItem(record: GenerationRecord): VideoGridItem {
     height: record.output?.height ?? null,
     thumbSrc: posterSrc(record) ?? '',
     mediaSrc: videoSrc(record),
+    previewRef: videoRef(record),
+    cover: recordCover(record),
+    versionCount: recordVersionCount(record),
+    hasAlpha: itemHasAlpha({ record, cover: recordCover(record), output: record.output ?? null }),
     modelTitle: record.preset.title,
     prompt: canonicalPrompt(record),
     costUsd: record.cost.actualUsd ?? record.cost.estimatedUsd,
@@ -289,11 +415,19 @@ export function imageThumbForWidth(params: ImageThumbForWidthParams): string {
   const { item, mediaWidth, devicePixelRatio } = params
   const width = thumbWidthFor(mediaWidth, devicePixelRatio)
 
-  if (isNil(width) || item.output?.status !== 'saved') {
+  if (isNil(width)) {
     return item.thumbSrc
   }
 
-  return thumbSrc(`images/${item.output.file}`, width)
+  if (!isNil(item.cover)) {
+    return thumbSrc({ ref: item.cover, version: item.source.updatedAt, width })
+  }
+
+  if (item.output?.status !== 'saved') {
+    return item.thumbSrc
+  }
+
+  return thumbSrc({ ref: `images/${item.output.file}`, version: item.source.updatedAt, width })
 }
 
 interface ImageItemsCache {

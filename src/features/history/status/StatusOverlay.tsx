@@ -9,7 +9,7 @@ import { useNow } from '@/lib/use-now'
 
 import { ActiveStatus } from './ActiveStatus'
 import { FailedStatus } from './FailedStatus'
-import { GlowLayers } from './GlowLayers'
+import { PendingEffect } from './PendingEffect'
 import type { StatusView } from './status-view'
 
 function menuLayer(menu: ReactNode | undefined) {
@@ -26,7 +26,7 @@ function progressLayer(percent: number | undefined) {
   }
 
   return (
-    <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/10">
+    <div aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-hover-strong">
       <div
         className="h-full bg-accent transition-[width] duration-500"
         style={{ width: `${percent}%` }}
@@ -57,13 +57,13 @@ export function StatusOverlay(props: StatusOverlayProps) {
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl bg-surface',
+        'relative overflow-hidden rounded-card bg-surface',
         isFill && 'h-full w-full',
         props.className,
       )}
       style={boxStyle}
     >
-      <GlowLayers tone={view.tone} />
+      <PendingEffect tone={view.tone} />
 
       {view.tone === 'red' && <FailedStatus view={view} />}
       {view.tone !== 'red' && (

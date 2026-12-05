@@ -11,6 +11,12 @@ import type { AspectRatio } from '../src/core/presets/video/types'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { videoItem } from '../src/lib/feed/output-items'
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost: vi.fn(),

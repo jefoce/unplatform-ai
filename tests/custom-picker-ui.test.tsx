@@ -439,6 +439,29 @@ describe('custom model picker', () => {
     expect(mockRefresh).toHaveBeenCalledTimes(2)
     expect(mockRefresh).toHaveBeenLastCalledWith({ isForce: true })
   })
+
+  it('marks the active video tool row as selected', () => {
+    useEntries([AVAILABLE])
+
+    render(<ModelPicker activeTool="upscale" onSelectTool={handleNoop} />)
+    fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
+    const dialog = screen.getByRole('dialog')
+    const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')
+
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('marks the active image tool row as selected', () => {
+    useEntries([AVAILABLE])
+    useImageGeneratorStore.setState({ presetId: 'gemini-3.1-flash-image' })
+
+    render(<ModelPicker kind="image" activeTool="upscale" onSelectTool={handleNoop} />)
+    fireEvent.click(screen.getByRole('button', { name: /Upscale/ }))
+    const dialog = screen.getByRole('dialog')
+    const tool = dialog.querySelector('[data-tool-picker-row="upscale"]')
+
+    expect(tool?.getAttribute('aria-pressed')).toBe('true')
+  })
 })
 
 describe('custom model invalid rows', () => {

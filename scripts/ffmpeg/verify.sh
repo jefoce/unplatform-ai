@@ -106,19 +106,22 @@ case "$BIN" in
     ;;
 esac
 
+# Field two holds one name, or a comma list for demuxers.
 has_name() {
   local list=$1 name=$2
-  printf '%s\n' "$list" | awk -v want="$name" '$2 == want { found = 1 } END { exit !found }'
+  printf '%s\n' "$list" | awk -v want="$name" '{
+    count = split($2, names, ",")
+    for (i = 1; i <= count; i++) {
+      if (names[i] == want) { found = 1 }
+    }
+  } END { exit !found }'
 }
 
-require_names() {
-  local label=$1 list=$2
-  shift 2
-  local name
-  for name in "$@"; do
-    has_name "$list" "$name" || fail "$label missing: $name"
-  done
-  pass "$label"
+FEATURES_FILE="$SCRIPT_DIR/../../src/core/media/ffmpeg-features.ts"
+
+# The boot check reads the same list, one `kind name` entry per line.
+feature_entries() {
+  sed -n "s/^[[:space:]]*'\([a-z]*\) \([a-z0-9_]*\)',[[:space:]]*$/\1 \2/p" "$FEATURES_FILE"
 }
 
 BUILDCONF=$("$BIN" -hide_banner -buildconf 2>&1)
@@ -135,14 +138,33 @@ if [[ "$(uname -s)" == Darwin ]]; then
   check_minos
 fi
 
-ENCODERS=$("$BIN" -hide_banner -encoders 2>&1)
-require_names encoders "$ENCODERS" libx264 aac png mjpeg
+[[ -f "$FEATURES_FILE" ]] || fail "feature list not found: $FEATURES_FILE"
 
+DEMUXERS=$("$BIN" -hide_banner -demuxers 2>&1)
+MUXERS=$("$BIN" -hide_banner -muxers 2>&1)
 DECODERS=$("$BIN" -hide_banner -decoders 2>&1)
-require_names decoders "$DECODERS" h264 hevc av1 vp8 vp9 prores dnxhd mpeg4 aac alac mp3 ac3 eac3 opus vorbis png mjpeg webp pcm_u8 pcm_s32le pcm_f64le
-
+ENCODERS=$("$BIN" -hide_banner -encoders 2>&1)
 FILTERS=$("$BIN" -hide_banner -filters 2>&1)
-require_names filters "$FILTERS" scale testsrc2 sine color drawbox overlay transpose
+
+feature_list() {
+  case "$1" in
+    demuxer) printf '%s' "$DEMUXERS" ;;
+    muxer) printf '%s' "$MUXERS" ;;
+    decoder) printf '%s' "$DECODERS" ;;
+    encoder) printf '%s' "$ENCODERS" ;;
+    filter) printf '%s' "$FILTERS" ;;
+    *) fail "unknown feature kind: $1" ;;
+  esac
+}
+
+feature_count=0
+while read -r kind name; do
+  [[ -n "$kind" ]] || continue
+  feature_count=$((feature_count + 1))
+  has_name "$(feature_list "$kind")" "$name" || fail "$kind missing: $name"
+done < <(feature_entries)
+((feature_count > 0)) || fail "no features read from $FEATURES_FILE"
+pass "required features ($feature_count)"
 
 [[ -d "$FIXTURES" ]] || fail "fixtures not found: $FIXTURES"
 TMP=$(mktemp -d 2>/dev/null || true)

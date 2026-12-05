@@ -1,26 +1,30 @@
 'use client'
 
-import { Film, Image as ImageIcon, Maximize2, Play } from 'lucide-react'
-import type { MouseEvent, ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
+import { isNil } from 'lodash-es'
+import { Film, Image as ImageIcon, Play } from 'lucide-react'
 
 import type { FolderFile } from '@/core/api/folders'
+import type { MediaDragPayload } from '@/core/media/drag-payload'
 import { cn } from '@/lib/cn'
 import { RetryImage } from '@/ui/RetryImage'
 import { Spinner } from '@/ui/Spinner'
 import { Tooltip } from '@/ui/Tooltip'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import { AudioTileBody } from '../tiles/AudioTileBody'
 import { MediaTileBadges } from '../tiles/MediaTileBadges'
-import { SELECTED_TILE_CLASSES } from '../tiles/tile-classes'
+import { MediaTileControls } from '../tiles/MediaTileControls'
+import { PICKER_TILE_CLASSES, SELECTED_TILE_CLASSES } from '../tiles/tile-classes'
 
 interface FolderFileTileProps {
+  folderId: string
   file: FolderFile
   src: string
   audioSrc: string
   isBroken: boolean
   isSelected: boolean
-  slotNumber?: number
-  isDisabled: boolean
+  selectionNumber?: number
   isBusy: boolean
   disabledReason?: string
   onSelect: (rel: string) => void
@@ -35,14 +39,16 @@ interface FolderFileBodyParams {
   isBroken: boolean
 }
 
-/** Thumbnail, audio wave or broken icon for a folder file. */
+/**
+ * Thumbnail, audio wave or broken icon for a folder file.
+ */
 function folderFileBody(params: FolderFileBodyParams): ReactNode {
   const { file, src, audioSrc, isBroken } = params
 
   if (file.kind === 'audio') {
     return (
       <>
-        <span className="pointer-events-none absolute inset-0 bg-white/5" />
+        <span className="pointer-events-none absolute inset-0 bg-surface-2" />
         <AudioTileBody name={file.name} src={audioSrc} isBadgeOffset />
       </>
     )
@@ -52,7 +58,7 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
 
   if (isBroken) {
     return (
-      <span className="flex size-full items-center justify-center bg-white/5 text-fg-2">
+      <span className="flex size-full items-center justify-center bg-surface-2 text-fg-2">
         <BrokenIcon size={24} aria-hidden />
       </span>
     )
@@ -66,90 +72,103 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
         alt=""
         kind={file.kind}
         placeholder={
-          <span className="flex size-full items-center justify-center bg-white/5 text-fg-2">
+          <span className="flex size-full items-center justify-center bg-surface-2 text-fg-2">
             <BrokenIcon size={24} aria-hidden />
           </span>
         }
-        className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-black/40 object-cover"
+        className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-vignette-mid object-cover"
       />
       {file.kind === 'video' && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/20">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-vignette-soft">
           <Play className="size-7 fill-current" aria-hidden />
         </span>
       )}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/50 px-2 py-1 text-xs">
+      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-vignette-mid px-2 py-1 text-xs">
         {file.name}
       </span>
     </>
   )
 }
 
-/** File tile in the read-only folder grid. */
+/**
+ * File tile in the read-only folder grid.
+ */
 export function FolderFileTile(props: FolderFileTileProps) {
   const {
+    folderId,
     file,
     src,
     audioSrc,
     isBroken,
     isSelected,
-    slotNumber,
-    isDisabled,
+    selectionNumber,
     isBusy,
     disabledReason,
   } = props
 
+  const isDisabled = !isNil(disabledReason)
   const isBlocked = isDisabled || isBusy
+  const reasonId = useId()
+  const hasReason = isDisabled && !isNil(disabledReason)
+  const tabIndexValue = hasReason ? 0 : undefined
+  const describedById = hasReason ? reasonId : undefined
+  const dragPayload: MediaDragPayload = { kind: 'folder', folderId, relPath: file.rel }
+  const drag = usePointerDrag({ payload: dragPayload, ghostSrc: src })
 
   const handleSelect = () => {
     props.onSelect(file.rel)
   }
 
-  const handleExpandClick = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation()
+  const handlePreview = () => {
     props.onExpand(file)
   }
 
   return (
     <Tooltip content={disabledReason}>
-      <div
-        title={file.name}
-        className={cn(
-          'group relative aspect-square overflow-hidden rounded-lg border border-line bg-surface text-left transition-opacity hover:opacity-90',
-          isSelected && SELECTED_TILE_CLASSES,
-          isDisabled && 'opacity-40',
-        )}
-      >
-        <button
-          type="button"
-          onClick={handleSelect}
-          disabled={isBlocked}
-          aria-pressed={isSelected}
-          aria-label={`Select ${file.name}`}
+      <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
+        <div
+          title={file.name}
+          onPointerDown={drag.onPointerDown}
+          data-picker-tile
           className={cn(
-            'absolute inset-0 z-0 size-full cursor-pointer',
-            isBlocked && 'cursor-not-allowed',
+            PICKER_TILE_CLASSES,
+            'text-left',
+            isSelected && SELECTED_TILE_CLASSES,
+            isDisabled && 'opacity-40',
           )}
-        />
-
-        {folderFileBody({ file, src, audioSrc, isBroken })}
-
-        <MediaTileBadges isMissing={false} isLink isSelected={isSelected} slotNumber={slotNumber} />
-
-        {isBusy && (
-          <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/40">
-            <Spinner />
-          </span>
-        )}
-
-        <button
-          type="button"
-          onClick={handleExpandClick}
-          aria-label={`Preview ${file.name}`}
-          className="absolute top-1/2 left-1/2 z-20 flex size-10 -translate-1/2 items-center justify-center rounded-full bg-black/60 text-fg opacity-0 backdrop-blur-sm transition group-hover:opacity-100 hover:bg-black/80 focus-visible:opacity-100 pointer-coarse:opacity-100 linux:bg-solid-overlay"
         >
-          <Maximize2 size={16} aria-hidden />
-        </button>
-      </div>
+          {folderFileBody({ file, src, audioSrc, isBroken })}
+
+          <MediaTileControls
+            label={file.name}
+            selectLabel={`Select ${file.name}`}
+            isBlocked={isBlocked}
+            isSelected={isSelected}
+            isMissing={false}
+            onSelect={handleSelect}
+            onPreview={handlePreview}
+          />
+
+          <MediaTileBadges
+            isMissing={false}
+            isLink
+            isSelected={isSelected}
+            selectionNumber={selectionNumber}
+          />
+
+          {hasReason && (
+            <span id={reasonId} className="sr-only">
+              {disabledReason}
+            </span>
+          )}
+
+          {isBusy && (
+            <span className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-vignette-mid">
+              <Spinner />
+            </span>
+          )}
+        </div>
+      </span>
     </Tooltip>
   )
 }

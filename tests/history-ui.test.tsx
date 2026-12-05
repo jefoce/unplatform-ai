@@ -33,6 +33,12 @@ const confirm = vi.hoisted(() => {
   return vi.fn()
 })
 
+vi.mock('@/lib/api/tools', async () => {
+  const actual = await vi.importActual('@/lib/api/tools')
+
+  return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
+})
+
 vi.mock('@/lib/fetcher', () => {
   return {
     apiPost,
@@ -49,6 +55,10 @@ vi.mock('@/lib/platform', () => {
   return {
     platform: { confirm, saveVideo: vi.fn(), saveVideos: vi.fn() },
   }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: confirm }
 })
 
 vi.mock('sonner', () => {
@@ -243,7 +253,7 @@ describe('mixed selection bar', () => {
     setOrder(['a', 'b'])
     setSelection(['a', 'b'])
     apiPost.mockResolvedValue({ done: ['a', 'b'], skipped: [] })
-    render(<SelectionBar items={items(records)} />)
+    render(<SelectionBar items={items(records)} isFeedActive />)
 
     const download = screen.getByRole('button', { name: 'Download 1' })
     const remove = screen.getByRole('button', { name: 'Delete selected videos' })

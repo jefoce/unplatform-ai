@@ -1,5 +1,9 @@
+import { isNil } from 'lodash-es'
+
+import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
+import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'
 import type { MenuActions } from './menu-entries'
 import { deleteRecord, rerunRecord } from './record-actions'
@@ -33,11 +37,14 @@ export async function deleteMenuItem(item: MenuItem): Promise<void> {
 interface MoreMenuActionsParams extends MenuItem {
   onRegenerate: () => void
   onRemove: () => void
+  onTool: (tool: ToolKind) => void
 }
 
-/** Handlers shared by the image and video menu entries. */
+/**
+ * Handlers shared by the image and video menu entries.
+ */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove } = params
+  const { video, image, onRegenerate, onRemove, onTool } = params
 
   const handleReveal = () => {
     if (video) {
@@ -99,6 +106,16 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
+  const recordId = video?.recordId ?? image?.recordId
+
+  const handleExportVersions = () => {
+    if (isNil(recordId)) {
+      return
+    }
+
+    void exportEditVersions(recordId)
+  }
+
   return {
     onRegenerate,
     onReveal: handleReveal,
@@ -110,5 +127,7 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onAddReference: handleAddReference,
     onCopyPrompt: handleCopyPrompt,
     onCopySeed: handleCopySeed,
+    onExportVersions: handleExportVersions,
+    onTool,
   }
 }

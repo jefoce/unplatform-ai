@@ -1,13 +1,266 @@
-/** Active video generations. Image uses IMAGE_MAX_ACTIVE. */
-export const MAX_ACTIVE_JOBS = 4
+import { isNonEmptyString } from './guards.ts'
+import type { Dict } from './utility-types'
 
-/** Active image generations, counted apart from video. */
-export const IMAGE_MAX_ACTIVE = 4
+interface FastTimingParams {
+  name: string
+  normal: number
+  fast: number
+  env?: Dict<string | undefined>
+}
 
-/** Records one submit queue runs at once. */
+/**
+ * Release build preparation scans the bundle for this string.
+ */
+export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
+
+/**
+ * True only when Next inlined both public e2e build flags.
+ */
+const IS_INLINED_E2E =
+  process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
+
+/**
+ * True when the server mock gate or an inlined e2e build selects fast timings.
+ */
+function isFastTiming(env: Dict<string | undefined>): boolean {
+  const isServerE2E = env.E2E === '1' && env.E2E_FAST === '1' && env.OPENROUTER_MOCK === '1'
+  const isEnvBuild = env.NEXT_PUBLIC_E2E_FAST === '1' && env.NEXT_PUBLIC_E2E_BUILD === '1'
+
+  return env.E2E_FAST !== '0' && (isServerE2E || IS_INLINED_E2E || isEnvBuild)
+}
+
+/**
+ * Picks the normal or the e2e fast value for one timing or bound constant.
+ * E2E_FAST=0 forces normal before the mock gate or the build flag.
+ * E2E_<NAME>_MS overrides both behind the same gate.
+ */
+export function fastTiming(params: FastTimingParams): number {
+  const { name, normal, fast, env = process.env } = params
+
+  if (!isFastTiming(env)) {
+    return normal
+  }
+
+  const override = env[`E2E_${name}_MS`]
+
+  if (isNonEmptyString(override) && Number.isFinite(Number(override))) {
+    return Number(override)
+  }
+
+  // A runtime check keeps the marker in an e2e bundle, a release build drops it.
+  // Timing values are always finite, so this never throws.
+  if (IS_INLINED_E2E && !Number.isFinite(fast)) {
+    throw new Error(E2E_FAST_MARKER)
+  }
+
+  return fast
+}
+
+/**
+ * Active video generations. Image uses IMAGE_MAX_ACTIVE.
+ * E2E runs more at once so one shard cannot saturate the cap.
+ */
+export const MAX_ACTIVE_JOBS = fastTiming({ name: 'MAX_ACTIVE_JOBS', normal: 4, fast: 128 })
+
+/**
+ * Active image generations, counted apart from video.
+ */
+export const IMAGE_MAX_ACTIVE = fastTiming({ name: 'IMAGE_MAX_ACTIVE', normal: 4, fast: 128 })
+
+/**
+ * Records one submit queue runs at once.
+ */
 export const SUBMIT_QUEUE_CONCURRENCY = 2
 
-/** Ids accepted in one history ids filter or reference plan. */
+/**
+ * Built-in tool jobs that run at once.
+ * One worker holds one runtime.
+ */
+export const TOOL_LOCAL_PARALLEL = 1
+
+/**
+ * Longest one synchronous click segmentation may run.
+ */
+export const TOOL_SEGMENT_TIMEOUT_MS = 2_000
+
+/**
+ * Progress poll interval for one running tool.
+ */
+export const TOOL_RUN_POLL_MS = fastTiming({
+  name: 'TOOL_RUN_POLL',
+  normal: 750,
+  fast: 250,
+})
+
+/**
+ * SAM 2.1 tiny takes a square 1024 px tensor.
+ */
+export const SEGMENT_MODEL_SIDE_PX = 1024
+
+/**
+ * Image embeddings kept for repeated clicks on the same file, bounded by bytes.
+ */
+export const SEGMENT_EMBEDDING_CACHE_BYTES = 134_217_728
+
+/**
+ * Brush radius bounds in image pixels.
+ */
+export const MASK_BRUSH_MIN_RADIUS_PX = 1
+export const MASK_BRUSH_MAX_RADIUS_PX = 512
+
+/**
+ * Most masks one image version stores.
+ */
+export const MASK_LIMIT = 8
+
+/**
+ * Brush stamps kept in the raster cache.
+ */
+export const MASK_STAMP_CACHE_LIMIT = 24
+
+/**
+ * Largest grow or shrink radius in pixels.
+ */
+export const MASK_GROW_MAX_PX = 32
+
+/** Delay before the mask set is written back to its version. */
+export const MASK_SAVE_DEBOUNCE_MS = 600
+
+/** Version mask sets kept in memory while the editor switches versions. */
+export const MASK_SET_CACHE_LIMIT = 4
+
+/** Poll interval while a mask run waits for its result. */
+export const MASK_RUN_POLL_MS = 800
+
+/** Smallest pointer drag that becomes a segment box. */
+export const MASK_SEGMENT_DRAG_PX = 4
+
+/**
+ * Largest feather radius in pixels.
+ */
+export const MASK_FEATHER_MAX_PX = 32
+
+/**
+ * Soft edge used when a mask result is composited back.
+ */
+export const MASK_COMPOSITE_FEATHER_PX = 3
+
+/**
+ * Smallest guide feather, alongside 1% of the short side.
+ */
+export const MASK_GUIDE_FEATHER_MIN_PX = 4
+
+/**
+ * Guide color match: Reinhard strength and the ring band outside an area.
+ */
+export const MASK_COLOR_MATCH_STRENGTH = 0.7
+export const MASK_COLOR_MATCH_RING_PX = 24
+export const MASK_COLOR_MATCH_MIN_RING_PX = 500
+
+/**
+ * Mask region deltas kept for undo.
+ */
+export const MASK_UNDO_STEPS = 50
+
+/**
+ * Upscale input tile side in pixels.
+ */
+export const UPSCALE_TILE_PX = 512
+
+/**
+ * Overlap between neighbouring upscale tiles in pixels.
+ */
+export const UPSCALE_TILE_OVERLAP_PX = 32
+
+/**
+ * Matting input side for a model whose input height or width is symbolic.
+ * A fixed input shape comes from the session.
+ */
+export const MATTING_DYNAMIC_SIDE_PX = 1024
+
+/**
+ * Alpha cut point for the hard edge mode.
+ */
+export const MATTING_ALPHA_THRESHOLD = 0.5
+
+/**
+ * Long side cap for a blur preview render in pixels.
+ */
+export const BLUR_PREVIEW_MAX_SIDE_PX = 1024
+
+/**
+ * Side of the face restorer and colorizer crops in pixels.
+ */
+export const RESTORE_MODEL_SIDE_PX = 512
+
+/**
+ * Fixed NAFNet SIDD input side, measured from the installed ONNX file.
+ */
+export const RESTORE_DENOISE_MODEL_SIDE_PX = 256
+
+/**
+ * Overlap between neighbouring denoise tiles in pixels.
+ */
+export const RESTORE_DENOISE_OVERLAP_PX = 16
+
+/**
+ * Long side cap for face detection in pixels.
+ */
+export const RESTORE_FACE_DETECT_MAX_SIDE_PX = 1280
+
+/**
+ * Faces smaller than this side stay untouched.
+ */
+export const RESTORE_FACE_MIN_PX = 32
+
+/**
+ * Mask shrink radius before the face paste, in pixels.
+ */
+export const RESTORE_FACE_ERODE_PX = 8
+
+/**
+ * Mask blur radius after the shrink, in pixels.
+ */
+export const RESTORE_FACE_FEATHER_PX = 12
+
+/**
+ * Thumbnail side the colorize gray gate reads.
+ */
+export const RESTORE_COLOR_THUMB_PX = 64
+
+/**
+ * Highest output frame rate a smooth motion row offers.
+ */
+export const SMOOTH_MOTION_MAX_FPS = 120
+
+/**
+ * Thumbnail side the scene cut compares.
+ */
+export const SMOOTH_MOTION_THUMB_PX = 64
+
+/**
+ * Mean gray level difference that starts a new scene.
+ */
+export const SMOOTH_MOTION_SCENE_CUT_LEVELS = 40
+
+/**
+ * Long side above which in-betweens process at half size.
+ */
+export const SMOOTH_MOTION_HD_LONG_SIDE_PX = 1920
+
+/**
+ * Loaded ONNX models kept in the pool. Supported range is 2 to 5.
+ */
+export const MODEL_POOL_MAX = 3
+
+/**
+ * Idle time after which a pooled ONNX model unloads.
+ */
+export const MODEL_POOL_IDLE_MS = 5 * 60_000
+
+/**
+ * Ids accepted in one history ids filter or reference plan.
+ */
 export const MAX_IDS = 100
 export const MAX_INLINE_MEDIA_MB = 50
 export const MAX_REQUEST_MB = 64
@@ -30,17 +283,28 @@ export const IMAGE_OUTPUT_MAX_BYTES = 48 * 1024 * 1024
 /** Space kept for the JSON body and prompt around inline media. */
 export const REQUEST_RESERVE_MB = 1
 
-export const POLL_INTERVAL_MS = 8000
+export const POLL_INTERVAL_MS = fastTiming({
+  name: 'POLL_INTERVAL',
+  normal: 8000,
+  fast: 500,
+})
+
 export const POLL_PARALLEL = 3
 export const MAX_JOB_AGE_MIN = 360
 export const MAX_DOWNLOAD_RETRIES = 5
+export const MAX_DOWNLOADS = 2
 
 /** Pause before a viewer autoplays the current item, so quick switches load nothing. */
 export const AUTOPLAY_DELAY_MS = 500
 
 export const HISTORY_PAGE_SIZE = 20
 export const HISTORY_MAX_PAGE_SIZE = 50
-export const HISTORY_POLL_MS = 4000
+
+export const HISTORY_POLL_MS = fastTiming({
+  name: 'HISTORY_POLL',
+  normal: 4000,
+  fast: 500,
+})
 
 /** Favorite ids kept so a slow poll cannot revert a recent pick. */
 export const MAX_FAVORITE_EPOCHS = 1000
@@ -48,12 +312,19 @@ export const MAX_FAVORITE_EPOCHS = 1000
 /** How long a finished video may keep polling for its poster. */
 export const PREVIEW_GRACE_MS = 30_000
 
-/** Slower history tick while the page is hidden. */
+/**
+ * Slower history tick while the page is hidden.
+ */
 export const HIDDEN_POLL_MS = 15_000
 export const HISTORY_SCROLL_DELAY_MS = 300
 export const HISTORY_BATCH_MAX = 200
 export const DOWNLOAD_STAGGER_MS = 300
 export const CREDITS_POLL_MS = 60000
+
+/**
+ * How often the active generation ids are persisted for the next start.
+ */
+export const ACTIVE_GENERATIONS_WRITE_MS = 60_000
 
 /** Follow-up credits refresh after a job finishes, once provider billing settles. */
 export const CREDITS_SETTLE_MS = 15_000
@@ -71,8 +342,22 @@ export const UPDATE_CHECK_INTERVAL_MS = 43200000
 
 export const LOW_RES_MIN_PX = 300
 
-/** Decode cap for every user-supplied image, about 50 MP. */
-export const MAX_IMAGE_PIXELS = 50_000_000
+/**
+ * Decode cap for every user image, a 16384 px square.
+ */
+export const MAX_IMAGE_PIXELS = 268_435_456
+
+/**
+ * Green used behind a video matte.
+ * Values are red, green and blue bytes.
+ */
+export const GREEN_SCREEN_RGB = [0, 255, 0] as const
+
+/**
+ * Matte alpha below this becomes pure green.
+ * It keeps a low matte edge from tinting the background.
+ */
+export const GREEN_SCREEN_ALPHA_MIN = 32
 
 export const FLATTEN_BACKGROUND = '#ffffff'
 export const FLATTEN_LIGHT = '#1c1e20'
@@ -97,6 +382,13 @@ export const IMAGE_STEPS = [
 export const IMAGE_COUNT_MAX = 4
 export const IMAGE_SUBMIT_PARALLEL = 2
 export const IMAGE_GRID_GAP = 4
+
+/**
+ * Island offset from the top edge and its surface height, in px.
+ */
+export const IMAGE_ISLAND_TOP_PX = 8
+export const IMAGE_ISLAND_HEIGHT_PX = 48
+
 export const HISTORY_GRID_GAP = 12
 export const IMAGE_ROW_MAX_HEIGHT = 640
 
@@ -145,8 +437,17 @@ export const THUMBS_TARGET_BYTES = 800 * 1024 ** 2
 /** A cache hit refreshes the file mtime at most once a day. */
 export const THUMB_TOUCH_MS = 86_400_000
 
-export const MOCK_QUEUE_MS = 3000
-export const MOCK_GENERATE_MS = 6000
+export const MOCK_QUEUE_MS = fastTiming({
+  name: 'MOCK_QUEUE',
+  normal: 3000,
+  fast: 300,
+})
+
+export const MOCK_GENERATE_MS = fastTiming({
+  name: 'MOCK_GENERATE',
+  normal: 6000,
+  fast: 700,
+})
 
 export const SEED_MAX = 2147483647
 
@@ -169,7 +470,54 @@ export const FFMPEG_TIMEOUTS = {
   compatPerSec: 10_000,
   compatMax: 600_000,
   mock: 60_000,
+  videoExtract: 900_000,
+  videoEncode: 900_000,
 } as const
+
+/**
+ * Largest output a video upscale may produce, in pixels.
+ * Matches the image cap, a 16384 px square.
+ */
+export const VIDEO_MAX_PIXELS = 268_435_456
+
+/**
+ * A video tool refuses more frames than this, one frame is processed at a time.
+ */
+export const VIDEO_TOOL_MAX_FRAMES = 7_200
+
+/**
+ * Raw matting frames sent to one engine batch.
+ */
+export const VIDEO_RAW_BATCH_FRAMES = 4
+
+/**
+ * Most decoded frames the main process keeps alive for one video tool.
+ * The decoder reuses this many buffers and pauses until the consumer pulls.
+ */
+export const VIDEO_FRAME_WINDOW = 8
+
+/**
+ * Most bytes one tool step may hold in memory before it spills to disk.
+ * A run uses the lower of this cap and a quarter of its free RAM.
+ */
+export const TOOL_MEMORY_BUDGET_BYTES = 1024 ** 3
+
+/**
+ * Smallest file a tool run may store.
+ * A truncated encode lands under this.
+ */
+export const TOOL_OUTPUT_MIN_BYTES = { video: 1024, image: 16 } as const
+
+/**
+ * Child stderr kept for an engine that fails before its ready handshake.
+ */
+export const ENGINE_START_STDERR_LINES = 20
+export const ENGINE_START_STDERR_CHARS = 64 * 1024
+
+/**
+ * Longest one engine inference may run before the child counts as hung.
+ */
+export const INFER_DEADLINE_MS = 5 * 60_000
 
 export const PRICE_DEBOUNCE_MS = 500
 export const PRICING_FALLBACK_TTL_MS = 5 * 60_000
@@ -184,8 +532,15 @@ export const CUSTOM_CATALOG_MIN_REFRESH_MS = 15_000
 /** Provider model lists are paginated. More pages than this means the list is incomplete. */
 export const MODEL_LIST_MAX_PAGES = 20
 
-/** Longest wait for one custom image job, then the call fails. */
+/**
+ * Longest wait for one custom image job, then the call fails.
+ */
 export const CUSTOM_IMAGE_MAX_WAIT_MS = 15 * 60_000
+
+/**
+ * Longest wait for one custom video job or video tool run, then the call fails.
+ */
+export const CUSTOM_VIDEO_MAX_WAIT_MS = 60 * 60_000
 
 /** Combined reference seconds custom presets advertise. */
 export const CUSTOM_REF_TOTAL_SEC = 30
@@ -220,7 +575,8 @@ export const ENDPOINT_JOB_FAILURE_THRESHOLD = 3
 /** Cached server tests kept in memory, oldest insertion evicted first. */
 export const ENDPOINT_TEST_CACHE_LIMIT = 32
 
-export const SUBMIT_GRACE_MS = 10_000
+export const SUBMIT_GRACE_MS = fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000 })
+
 export const SUBMIT_YIELD_MS = 50
 export const GRACE_STALE_MS = 60_000
 
@@ -271,5 +627,17 @@ export const DOCKED_PANEL_WIDTH = 560
 /** Gap kept between a docked panel and the viewport edges. */
 export const DOCKED_PANEL_EDGE_GAP = 16
 
-/** Frames the media width hook retries a zero measurement before it stops. */
+/**
+ * Frames the media width hook retries a zero measurement before it stops.
+ */
 export const MEDIA_WIDTH_RETRY_FRAMES = 30
+
+/**
+ * Glass fallback frame-time p95 above which Full drops to Light.
+ */
+export const FALLBACK_P95_MS = 25
+
+/**
+ * Glass fallback probe window at startup and on focus.
+ */
+export const FALLBACK_PROBE_MS = 2_000

@@ -1,0 +1,423 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+import sharp from 'sharp'
+
+import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+
+const WAIT_MS = 20_000
+// Two 20 s export reads plus the downloads must fit before the toast dump.
+const EXPORT_WAIT_MS = 50_000
+
+function version(params) {
+  const { id, parentId, label, file, width, height, hasAlpha = false } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file,
+    width,
+    height,
+    hasAlpha,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
+async function solidPng(file, size, color) {
+  await sharp({
+    create: { width: size.width, height: size.height, channels: 3, background: color },
+  })
+    .png()
+    .toFile(file)
+}
+
+async function seedStack(server) {
+  const record = await seedImage(server, `e2e edit stack ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const rootId = randomUUID()
+  const secondId = randomUUID()
+  const thirdId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const secondFile = `${secondId}.png`
+  const thirdFile = `${thirdId}.png`
+  const secondSize = { width: output.width * 2, height: output.height * 2 }
+
+  await fs.mkdir(dir, { recursive: true })
+  await solidPng(path.join(dir, secondFile), secondSize, { r: 255, g: 0, b: 0 })
+  await solidPng(path.join(dir, thirdFile), output, { r: 0, g: 0, b: 255 })
+
+  const stack = {
+    recordId: record.id,
+    coverId: secondId,
+    versions: [
+      version({
+        id: rootId,
+        parentId: null,
+        label: 'Original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+      }),
+      version({
+        id: secondId,
+        parentId: rootId,
+        label: 'Upscale 4x',
+        file: `edits/${record.id}/${secondFile}`,
+        width: secondSize.width,
+        height: secondSize.height,
+      }),
+      version({
+        id: thirdId,
+        parentId: secondId,
+        label: 'Mask edit',
+        file: `edits/${record.id}/${thirdFile}`,
+        width: output.width,
+        height: output.height,
+        hasAlpha: true,
+      }),
+    ],
+  }
+
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+
+  // PATCH writes the summary onto the record so the feed shows the badge.
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: secondId }),
+  })
+
+  return { record, output, rootId, secondId, thirdId, secondSize }
+}
+
+const TOOL_POLL_MS = 250
+
+async function captureBlurFocusBand(context, tile) {
+  const { driver } = context
+
+  await driver.mouseClick(`${tile} [role="button"]`)
+  await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+
+  await driver.clickLabel('Tools')
+  await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
+  await driver.evaluate(`(() => {
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => {
+      return node.innerText.trim() === 'Blur background'
+    })
+    if (item === undefined) return false
+    item.click()
+    return true
+  })()`)
+  await driver.waitFor(`window.__e2e.exists('[data-blur-panel]')`, WAIT_MS, 'the Blur panel')
+  await driver.waitFor(`window.__e2e.exists('[data-blur-preview]')`, WAIT_MS, 'the blur preview')
+
+  const box = await driver.evaluate(`(() => {
+    const slider = [...document.querySelectorAll('[data-blur-panel] [role="slider"]')].find((node) => {
+      return node.getAttribute('aria-label') === 'Focus'
+    })
+    if (slider === undefined) return null
+    const rect = slider.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  })()`)
+
+  if (box === null) {
+    throw new Error('No Focus slider to drag')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+    x: box.x,
+    y: box.y,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    button: 'left',
+    buttons: 1,
+    x: box.x + 40,
+    y: box.y,
+  })
+  await driver.waitFor(
+    `window.__e2e.exists('[data-blur-focus-band]')`,
+    WAIT_MS,
+    'the blur focus band',
+  )
+
+  const file = await driver.captureScreenshot('blur-focus-band')
+  console.log(`# screenshot ${file}`)
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    button: 'left',
+    buttons: 0,
+    x: box.x + 40,
+    y: box.y,
+  })
+}
+
+async function runToolOnVersion(server, seeded) {
+  const tool = await server.api('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify({
+      role: 'remove_background',
+      engine: 'builtin',
+      source: { recordKind: 'image', recordId: seeded.record.id, outputId: seeded.output.id },
+      fromVersionId: seeded.secondId,
+      inputs: { edge: 'soft' },
+    }),
+  })
+  const deadline = Date.now() + WAIT_MS
+  let current = tool
+
+  while (current.status !== 'completed' && current.status !== 'failed') {
+    if (Date.now() > deadline) {
+      throw new Error(`The tool did not finish: ${JSON.stringify(current)}`)
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, TOOL_POLL_MS)
+    })
+
+    current = await server.api(`/api/tools/${tool.id}`)
+  }
+
+  if (current.status !== 'completed') {
+    throw new Error(`The tool failed: ${JSON.stringify(current)}`)
+  }
+
+  return tool.id
+}
+
+async function assertToolInputSize(server, seeded) {
+  const toolId = await runToolOnVersion(server, seeded)
+  const stack = await server.api(`/api/edits/${seeded.record.id}`)
+  const version = stack.versions.find((entry) => {
+    return entry.toolId === toolId
+  })
+
+  if (version === undefined) {
+    throw new Error('The tool wrote no version')
+  }
+
+  if (version.width !== seeded.secondSize.width || version.height !== seeded.secondSize.height) {
+    throw new Error(
+      `The tool input size ${String(version.width)}x${String(version.height)} is not V2 ${String(seeded.secondSize.width)}x${String(seeded.secondSize.height)}`,
+    )
+  }
+
+  if (version.parentId !== seeded.secondId) {
+    throw new Error(`The tool parent is ${String(version.parentId)}, not V2`)
+  }
+}
+
+async function editStack(context) {
+  const { driver, server, width } = context
+  const seeded = await seedStack(server)
+  const tile = `#history-item-${seeded.output.id}`
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the edited image tile')
+
+    await driver.waitFor(
+      `(document.querySelector('${tile} [data-edit-badge]')?.innerText.trim() ?? '') === '3'`,
+      WAIT_MS,
+      'the edit badge count',
+    )
+
+    await driver.mouseClick(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-strip]')`,
+      WAIT_MS,
+      'the version strip',
+    )
+
+    // Park the pointer away from the strip so the check proves rest state visibility.
+    await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+
+    const thumbs = await driver.evaluate(`(() => {
+      return window.__e2e.all('[role="dialog"] [data-version-thumb]').map((node) => {
+        const style = getComputedStyle(node)
+        const rect = node.getBoundingClientRect()
+        return {
+          opacity: Number(style.opacity),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      })
+    })()`)
+
+    if (thumbs.length !== 3) {
+      throw new Error(`Expected 3 version thumbs, found ${String(thumbs.length)}`)
+    }
+
+    const hiddenThumbs = thumbs.filter((thumb) => {
+      return thumb.opacity < 1 || thumb.width === 0 || thumb.height === 0
+    })
+
+    if (hiddenThumbs.length > 0) {
+      throw new Error(`Version thumbs hidden without hover: ${JSON.stringify(hiddenThumbs)}`)
+    }
+
+    const rowHeights = await driver.evaluate(`(() => {
+      return window.__e2e
+        .all('[role="dialog"] [data-edit-version]')
+        .map((node) => Math.round(node.getBoundingClientRect().height))
+    })()`)
+
+    if (rowHeights.some((height) => height > 40)) {
+      throw new Error(`Version row taller than 40px: ${JSON.stringify(rowHeights)}`)
+    }
+
+    const thumbSources = await driver.evaluate(`(() => {
+      const node = (id) => {
+        return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-version-thumb] img')
+      }
+
+      return {
+        cutout: node('${seeded.thirdId}')?.getAttribute('src') ?? '',
+        sharp: node('${seeded.secondId}')?.getAttribute('src') ?? '',
+      }
+    })()`)
+
+    if (!thumbSources.cutout.includes('blur=1')) {
+      throw new Error(`The mask thumb is not blurred: ${JSON.stringify(thumbSources)}`)
+    }
+
+    if (thumbSources.sharp.includes('blur=1')) {
+      throw new Error(`The Upscale thumb must stay sharp: ${JSON.stringify(thumbSources)}`)
+    }
+
+    const coverBeforeClick = (await server.api(`/api/edits/${seeded.record.id}`)).coverId
+
+    await driver.click(`[role="dialog"] [data-edit-version="${seeded.rootId}"] [data-version-open]`)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-version-stage="${seeded.rootId}"]')`,
+      WAIT_MS,
+      'the clicked version on the stage',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.rootId}"][data-edit-current="true"]')`,
+      WAIT_MS,
+      'the clicked version highlight',
+    )
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.secondId}"][data-edit-cover="true"]')`,
+      WAIT_MS,
+      'the cover marker after viewing a version',
+    )
+
+    const coverAfterClick = (await server.api(`/api/edits/${seeded.record.id}`)).coverId
+
+    if (coverAfterClick !== coverBeforeClick) {
+      throw new Error(
+        `Clicking a version changed the cover from ${String(coverBeforeClick)} to ${String(coverAfterClick)}`,
+      )
+    }
+
+    await driver.click(`[role="dialog"] [aria-label="Set V1 · Original as cover"]`)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.rootId}"][data-edit-cover="true"]')`,
+      WAIT_MS,
+      'V1 marked as cover',
+    )
+
+    await driver.clickLabel('Close')
+    await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
+    await driver.waitFor(
+      `document.querySelector('${tile} img')?.src.includes('${seeded.rootId}') === true`,
+      WAIT_MS,
+      'the card thumb on the new cover',
+    )
+
+    await driver.mouseClick(`${tile} [aria-label="More actions"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
+
+    const clicked = await driver.evaluate(`(() => {
+      const item = window.__e2e.all('[role="menuitem"]').find((node) => {
+        return node.innerText.includes('Export all versions')
+      })
+
+      if (item === undefined) {
+        return false
+      }
+
+      item.click()
+      return true
+    })()`)
+
+    if (!clicked) {
+      throw new Error('The more menu has no export all versions item')
+    }
+
+    try {
+      await driver.waitFor(
+        `document.body.innerText.includes('Exporting 3 versions')`,
+        EXPORT_WAIT_MS,
+        'the export count toast',
+      )
+    } catch (error) {
+      const toasts = await driver.evaluate(`(() => {
+        return window.__e2e.all('[data-sonner-toast]').map((node) => node.innerText)
+      })()`)
+
+      throw new Error(`The export count toast is missing. Toasts: ${JSON.stringify(toasts)}`, {
+        cause: error,
+      })
+    }
+
+    await driver.mouseClick(`${tile} [role="button"]`)
+    await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"] [aria-label*="as a new card"]')`,
+      WAIT_MS,
+      'no save as new card action',
+    )
+    await driver.clickLabel('Close')
+    await driver.waitFor(`!window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the dialog to close')
+
+    if (process.env.E2E_MASK_SHOT === '1') {
+      await captureBlurFocusBand(context, tile)
+    }
+
+    await assertToolInputSize(server, seeded)
+
+    console.log(
+      `edit-stack ${String(width)}: badge, cover, export, blurred thumbs and V2 tool input passed`,
+    )
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/history/**']
+
+export const editStackCases = [
+  {
+    name: 'history/edit-stack',
+    run: editStack,
+    needsSeed: false,
+    fresh: true,
+  },
+]

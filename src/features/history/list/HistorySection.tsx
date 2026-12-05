@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { ToolsPill } from '@/features/tools/tools-pill'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { type HistoryItem, isVideoItem, videoItem } from '@/lib/feed/output-items'
 
@@ -12,13 +13,21 @@ import { useHistoryFeed } from './use-history'
 import { useStableItems } from './use-stable-items'
 import { useHistoryViewStore } from './view-store'
 
-/** The viewer's single use action: Reference or Start frame, by mode. */
+/**
+ * Video stage toolbar.
+ * Tools sit next to the reference or start frame action.
+ */
 export function renderHistoryToolbar(item: HistoryItem): ReactNode {
   if (!isVideoItem(item)) {
     return null
   }
 
-  return <ViewerUseButton target={{ kind: 'record', record: item.source }} />
+  return (
+    <div className="flex items-center gap-2">
+      <ToolsPill item={item} kind="video" />
+      <ViewerUseButton target={{ kind: 'record', record: item.source }} />
+    </div>
+  )
 }
 
 /** Video feed: toolbar, list or grid, infinite scroll and grid details modal. */

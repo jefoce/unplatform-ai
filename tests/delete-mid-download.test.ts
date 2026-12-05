@@ -44,7 +44,7 @@ const { completedJob } = await import('@/server/jobs/download-resume')
 const { deleteGenerationFiles, getGeneration } = await import('@/server/repos/generations')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 afterAll(async () => {
@@ -59,7 +59,7 @@ function record(id: string): GenerationRecord {
 }
 
 async function store(value: GenerationRecord): Promise<void> {
-  await fs.writeFile(path.join(root, 'downloads', `${value.id}.json`), JSON.stringify(value))
+  await fs.writeFile(path.join(root, 'videos', `${value.id}.json`), JSON.stringify(value))
 }
 
 function deleteRequest(id: string): Request {
@@ -136,7 +136,7 @@ describe('delete during a download', () => {
     expect(await waitForDownloadsDone(5000)).toBe(true)
     expect(await getGeneration(id)).toBeNull()
 
-    const json = await fs.stat(path.join(root, 'downloads', `${id}.json`)).catch(() => {
+    const json = await fs.stat(path.join(root, 'videos', `${id}.json`)).catch(() => {
       return null
     })
 

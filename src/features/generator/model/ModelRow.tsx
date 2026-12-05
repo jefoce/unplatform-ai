@@ -11,6 +11,7 @@ import { imagePickerModel } from './image-picker-model'
 import type { ModelRowProps } from './model-row-props'
 import { ModelCustomRow } from './ModelCustomRow'
 import { ModelGenericRow } from './ModelGenericRow'
+import { ModelToolRow } from './ModelToolRow'
 import { ModelVideoRow } from './ModelVideoRow'
 import type { PickerRow } from './picker-groups'
 import { videoPickerModel } from './video-picker-model'
@@ -19,7 +20,9 @@ function isPickerRow(model: PickerModel): model is PickerRow {
   return 'mediaKind' in model
 }
 
-/** One selectable row in the model picker, video or image. */
+/**
+ * One selectable row in the model picker, video or image.
+ */
 export function ModelRow(props: ModelRowProps) {
   const { entry } = props
   const preset = findPreset(props.model.id)
@@ -40,6 +43,10 @@ export function ModelRow(props: ModelRowProps) {
 
     return imagePickerModel(imagePreset, skus)
   }, [imagePreset, skus])
+
+  if (isPickerRow(props.model) && !isNil(props.model.toolKind)) {
+    return <ModelToolRow {...props} model={props.model} />
+  }
 
   if (isPickerRow(props.model) && props.model.isCustom === true) {
     return <ModelCustomRow {...props} model={props.model} />

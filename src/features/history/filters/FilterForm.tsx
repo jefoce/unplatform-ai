@@ -1,7 +1,7 @@
 'use client'
 
 import { type ChangeEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
-import { debounce } from 'lodash-es'
+import { debounce, isNil } from 'lodash-es'
 
 import { SearchInput } from '@/ui/form/SearchInput'
 import { Switch } from '@/ui/form/Switch'
@@ -13,9 +13,11 @@ interface FilterValues {
 
 interface FilterFormProps {
   filters: FilterValues
-  setFilters: (patch: FilterValues) => void
+  setFilters: (patch: Partial<FilterValues>) => void
   resetFilters: () => void
   favoriteLabel: string
+  isEdited?: boolean
+  onEditedChange?: (isEdited: boolean) => void
   children: ReactNode
 }
 
@@ -56,6 +58,12 @@ export function FilterForm(props: FilterFormProps) {
     setFilters({ favorite: isFavorite })
   }
 
+  const handleEditedChange = (isChecked: boolean) => {
+    if (!isNil(props.onEditedChange)) {
+      props.onEditedChange(isChecked)
+    }
+  }
+
   return (
     <>
       <SearchInput
@@ -71,6 +79,13 @@ export function FilterForm(props: FilterFormProps) {
         onCheckedChange={handleFavoriteChange}
         label={favoriteLabel}
       />
+      {!isNil(props.onEditedChange) && (
+        <Switch
+          checked={props.isEdited === true}
+          onCheckedChange={handleEditedChange}
+          label="Edited only"
+        />
+      )}
       {props.children}
       <div className="flex justify-end border-t border-divider pt-2">
         <button

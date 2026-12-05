@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
 import { freePort, TEMP_BASE } from './cdp.mjs'
 import { stopChild } from './stop-child.mjs'
 
@@ -33,14 +34,24 @@ function ffmpegPath() {
   return binary
 }
 
-/** Builds the production app unless `E2E_SKIP_BUILD=1` says CI already did. */
+/**
+ * Builds the production app unless `E2E_SKIP_BUILD=1` says CI already did.
+ * Both public flags inline the fast timings, the release build sets neither.
+ */
 export async function buildApp() {
   if (process.env.E2E_SKIP_BUILD?.trim() === '1') {
+    await assertBuiltFast()
     return
   }
 
+  const env = {
+    ...process.env,
+    NEXT_PUBLIC_E2E_FAST: '1',
+    NEXT_PUBLIC_E2E_BUILD: '1',
+  }
+
   await new Promise((resolve, reject) => {
-    const child = spawn('pnpm', ['build'], { cwd: ROOT, stdio: 'inherit' })
+    const child = spawn('pnpm', ['build'], { cwd: ROOT, env, stdio: 'inherit' })
     child.on('exit', (code) => {
       if (code === 0) {
         resolve()
@@ -50,6 +61,23 @@ export async function buildApp() {
       reject(new Error(`pnpm build exited ${String(code)}`))
     })
   })
+
+  await writeFastRecord(path.join(ROOT, '.next'), env)
+}
+
+/**
+ * Fails when a skipped build has no fast record or a different E2E_FAST.
+ */
+async function assertBuiltFast() {
+  let record = null
+
+  try {
+    record = JSON.parse(await fs.readFile(path.join(ROOT, '.next', 'e2e-fast.json'), 'utf8'))
+  } catch {
+    record = null
+  }
+
+  assertFastBuildMatches(record, process.env.E2E_FAST === '1')
 }
 
 const SESSION_URL_PATTERN =
@@ -75,11 +103,16 @@ function startCommand() {
 
 /** One isolated app server on a free port with mock providers and a temp store. */
 export async function startServer(options = {}) {
-  const { browserMode = false, storageRoot: existingRoot } = options
+  const {
+    browserMode = false,
+    serverEnv = {},
+    storageRoot: existingRoot,
+    port: fixedPort,
+  } = options
   await fs.mkdir(TEMP_BASE, { recursive: true })
 
   const storageRoot = existingRoot ?? (await fs.mkdtemp(path.join(TEMP_BASE, 'storage-')))
-  const port = await freePort()
+  const port = fixedPort ?? (await freePort())
   const ffmpeg = ffmpegPath()
   const env = { ...process.env }
 
@@ -105,7 +138,16 @@ export async function startServer(options = {}) {
     OPENROUTER_MOCK: '1',
     REMOTE_MOCK: '1',
     CUSTOM_ENDPOINT_MOCK: '1',
+    UPSCALE_MOCK: '1',
+    MATTING_MOCK: '1',
+    VIDEO_TOOL_MOCK: '1',
+    SEGMENT_MOCK: '1',
+    RESTORE_MOCK: '1',
+    BLUR_MOCK: '1',
+    SMOOTH_MOTION_MOCK: '1',
+    CLEAN_UP_MOCK: '1',
     E2E: '1',
+    E2E_FAST: '1',
     NODE_ENV: 'production',
     FFMPEG_PATH: ffmpeg,
     NODE_OPTIONS: nodeOptions,
@@ -116,41 +158,64 @@ export async function startServer(options = {}) {
     delete env.APP_TOKEN_FILE
     delete env.UPAI_DESKTOP
   } else {
-    env.APP_TOKEN = TOKEN
+    const sessionFile = path.join(storageRoot, 'desktop-session.json')
+
+    await fs.writeFile(
+      sessionFile,
+      JSON.stringify({ token: TOKEN, parentSecret: TOKEN, bootNonce: 'e2e' }),
+      { mode: 0o600 },
+    )
+    env.APP_TOKEN_FILE = sessionFile
+    env.UPAI_DESKTOP = '1'
+  }
+
+  // A case overrides or deletes a default by name, with null removing it.
+  for (const [name, value] of Object.entries(serverEnv)) {
+    if (value === undefined || value === null) {
+      delete env[name]
+    } else {
+      env[name] = value
+    }
   }
 
   const { command, args } = startCommand()
-  const child = spawn(command, args, {
-    cwd: ROOT,
-    env,
-    detached: process.platform !== 'win32',
-    stdio: ['pipe', 'pipe', 'pipe'],
-  })
-
   const logs = []
   let stdoutBuffer = ''
 
-  child.stdout.on('data', (chunk) => {
-    const text = String(chunk)
-    stdoutBuffer += text
-    logs.push(text)
+  const startChild = () => {
+    const next = spawn(command, args, {
+      cwd: ROOT,
+      env,
+      detached: process.platform !== 'win32',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
 
-    const lines = stdoutBuffer.split(/\r?\n/)
-    stdoutBuffer = lines.pop() ?? ''
+    next.stdout.on('data', (chunk) => {
+      const text = String(chunk)
+      stdoutBuffer += text
+      logs.push(text)
 
-    for (const line of lines) {
-      const marker = line.match(/^@@upai-secrets (\{.*\})$/)
+      const lines = stdoutBuffer.split(/\r?\n/)
+      stdoutBuffer = lines.pop() ?? ''
 
-      if (marker !== null) {
-        const message = JSON.parse(marker[1])
-        child.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value: '{}' })}\n`)
+      for (const line of lines) {
+        const marker = line.match(/^@@upai-secrets (\{.*\})$/)
+
+        if (marker !== null) {
+          const message = JSON.parse(marker[1])
+          next.stdin.write(`${JSON.stringify({ id: message.id, ok: true, value: '{}' })}\n`)
+        }
       }
-    }
-  })
+    })
 
-  child.stderr.on('data', (chunk) => {
-    logs.push(String(chunk))
-  })
+    next.stderr.on('data', (chunk) => {
+      logs.push(String(chunk))
+    })
+
+    return next
+  }
+
+  let child = startChild()
 
   const baseUrl = `http://127.0.0.1:${String(port)}`
   let sessionToken = TOKEN
@@ -168,26 +233,41 @@ export async function startServer(options = {}) {
       throw new Error(`${init.method ?? 'GET'} ${route}: ${String(response.status)} ${text}`)
     }
 
-    return response.json()
-  }
-
-  const deadline = Date.now() + HEALTH_TIMEOUT_MS
-  let isReady = false
-
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${baseUrl}/api/health`)
-
-      if (response.ok) {
-        isReady = true
-        break
-      }
-    } catch {
-      // Still booting.
+    // A delete answers 204, and parsing an empty body throws inside a finally.
+    if (response.status === 204) {
+      return null
     }
 
-    await sleep(POLL_MS)
+    const text = await response.text()
+
+    if (text.trim() === '') {
+      return null
+    }
+
+    return JSON.parse(text)
   }
+
+  const waitForReady = async () => {
+    const deadline = Date.now() + HEALTH_TIMEOUT_MS
+
+    while (Date.now() < deadline) {
+      try {
+        const response = await fetch(`${baseUrl}/api/health`)
+
+        if (response.ok) {
+          return true
+        }
+      } catch {
+        // Still booting.
+      }
+
+      await sleep(POLL_MS)
+    }
+
+    return false
+  }
+
+  const isReady = await waitForReady()
 
   if (!isReady) {
     await stopChild({ child })
@@ -204,7 +284,39 @@ export async function startServer(options = {}) {
     await stopChild({ child })
   }
 
-  return { baseUrl, port, storageRoot, logs, api, stop, token: sessionToken, sessionUrl }
+  const restart = async () => {
+    await stopChild({ child })
+
+    if (!browserMode) {
+      const sessionFile = path.join(storageRoot, 'desktop-session.json')
+
+      await fs.writeFile(
+        sessionFile,
+        JSON.stringify({ token: TOKEN, parentSecret: TOKEN, bootNonce: 'e2e' }),
+        { mode: 0o600 },
+      )
+    }
+
+    stdoutBuffer = ''
+    child = startChild()
+
+    if (!(await waitForReady())) {
+      throw new Error(`Server did not restart:\n${logs.join('')}`)
+    }
+  }
+
+  return {
+    baseUrl,
+    port,
+    storageRoot,
+    logs,
+    api,
+    stop,
+    restart,
+    token: sessionToken,
+    parentSecret: browserMode ? '' : TOKEN,
+    sessionUrl,
+  }
 }
 
 /** Polls the record route until `predicate` accepts the record with `id`. */
@@ -256,12 +368,78 @@ function videoBody(prompt, extra = {}) {
   }
 }
 
-/** Creates an image record without waiting for it to finish. */
+/**
+ * Creates an image record without waiting for it to finish.
+ */
 export async function createImageRecord(server, prompt) {
   return server.api('/api/images', {
     method: 'POST',
     body: JSON.stringify(imageBody(prompt)),
   })
+}
+
+/**
+ * Connects a folder through the native pick flow the app uses.
+ * Writes the stub the E2E chooser reads, then posts the choose-folder route.
+ */
+export async function connectFolder(server, folderDir) {
+  const chooseFile = path.join(server.storageRoot, 'e2e-choose.txt')
+
+  await fs.writeFile(chooseFile, `${folderDir}\n`)
+
+  try {
+    return await server.api('/api/system/choose-folder', {
+      method: 'POST',
+      body: '{}',
+    })
+  } finally {
+    await fs.rm(chooseFile, { force: true })
+  }
+}
+
+/**
+ * Waits until no image generation is submitting or saving.
+ */
+export async function settleGenerations(server) {
+  const deadline = Date.now() + RECORD_TIMEOUT_MS
+
+  while (Date.now() < deadline) {
+    const { activeCount } = await server.api('/api/images?active=1')
+
+    if (activeCount === 0) {
+      return
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error('Timed out waiting for image generations to settle')
+}
+
+/** Marker values for installed built-in packs used by the e2e cases. */
+const MODEL_MARKERS = {
+  'nafnet-sidd': {
+    archiveSha256: 'da77cb22c36598f7eedae0ec77f8933c21908738a3a117bb0df3f23e1eb23669',
+    bytes: 58_856_191,
+  },
+}
+
+/** Writes the installed marker so a built-in tool pack shows as available. */
+export async function installBuiltinModel(server, modelId) {
+  const marker = MODEL_MARKERS[modelId]
+
+  if (marker === undefined) {
+    throw new Error(`No e2e marker for the ${modelId} model`)
+  }
+
+  const dir = path.join(server.storageRoot, 'models', modelId)
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(
+    path.join(dir, '.installed.json'),
+    `${JSON.stringify({ ...marker, license: 'mit', installedAt: new Date().toISOString() })}\n`,
+    { mode: 0o600 },
+  )
 }
 
 /** Saved image record, created through the real submit route and polled to `saved`. */

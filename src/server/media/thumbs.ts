@@ -4,14 +4,12 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clamp, sortBy, sumBy } from 'lodash-es'
+import { isNil, sortBy, sumBy } from 'lodash-es'
 
 import {
-  POSTER_WIDTHS,
   THUMB_ENCODER_VERSION,
   THUMB_TOUCH_MS,
   THUMB_UNUSED_DAYS,
-  THUMB_WIDTH,
   THUMBS_MAX_BYTES,
   THUMBS_TARGET_BYTES,
 } from '@/core/constants'
@@ -20,9 +18,10 @@ import type { MediaKind } from '@/core/media/media-types'
 import { HttpError } from '../errors'
 import { writeFileAtomic } from '../fs/atomic-file'
 import { isOwnedName, removeOwnedFile } from '../fs/json-file'
-import { tempSuffix, THUMBS_DIR } from '../paths'
+import { THUMBS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
-import { extractPosterFrame } from './poster-frame'
+import { posterFrameFor } from './poster-cache'
+import { posterWidthFor } from './poster-width'
 import { encodeWebpUnderCap } from './webp-cap'
 
 export class ThumbUnavailableError extends HttpError {
@@ -53,9 +52,12 @@ export interface ThumbResult {
 
 // FIFO, so visible-first ordering is not implemented. Requests run in arrival order.
 const MAX_CONCURRENT = 2
-const MAX_WIDTH = Math.max(...POSTER_WIDTHS)
+// The route waits this long for a coalesced render, then answers 503 so the client retries.
+const THUMB_WAIT_MS = 10_000
 const limiter = createLimiter('thumbQueue', MAX_CONCURRENT)
 const inFlight = new Map<string, Promise<ThumbResult>>()
+
+type TimerId = ReturnType<typeof setTimeout>
 
 interface ThumbCacheKeyParams {
   ref: string
@@ -76,11 +78,7 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
     throw new ThumbUnavailableError()
   }
 
-  const requestedWidth = Math.round(input.width)
-
-  const isWidthInvalid = requestedWidth === 0 || Number.isNaN(requestedWidth)
-  const widthValue = isWidthInvalid ? THUMB_WIDTH : requestedWidth
-  const width = clamp(widthValue, 32, MAX_WIDTH)
+  const width = posterWidthFor(input.width)
 
   const hash = thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })
   const filePath = path.join(THUMBS_DIR, `${hash}.webp`)
@@ -103,27 +101,46 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
   const shared = inFlight.get(hash)
 
   if (shared) {
-    return shared
+    return waitForRender(shared)
   }
 
-  const task = createThumb({ input, hash, width, filePath }).finally(() => {
+  const task = createThumb({ input, width, filePath }).finally(() => {
     inFlight.delete(hash)
   })
 
   inFlight.set(hash, task)
 
-  return task
+  return waitForRender(task)
+}
+
+/**
+ * Waits for the coalesced render up to the cap.
+ * The render keeps running after a timeout, so the next request hits the cache.
+ */
+export function waitForRender(task: Promise<ThumbResult>): Promise<ThumbResult> {
+  let timer: TimerId | null = null
+
+  const timeout = new Promise<ThumbResult>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new ThumbPendingError())
+    }, THUMB_WAIT_MS)
+  })
+
+  return Promise.race([task, timeout]).finally(() => {
+    if (!isNil(timer)) {
+      clearTimeout(timer)
+    }
+  })
 }
 
 interface CreateThumbParams {
   input: ThumbInput
-  hash: string
   width: number
   filePath: string
 }
 
 async function createThumb(params: CreateThumbParams): Promise<ThumbResult> {
-  const { input, hash, width, filePath } = params
+  const { input, width, filePath } = params
 
   try {
     const buffer = await limiter.run(() => {
@@ -131,7 +148,7 @@ async function createThumb(params: CreateThumbParams): Promise<ThumbResult> {
         return renderImage(input.absolutePath, width)
       }
 
-      return renderVideo({ absPath: input.absolutePath, hash, width })
+      return renderVideo({ input, width })
     })
 
     await writeFileAtomic(filePath, buffer)
@@ -149,24 +166,22 @@ async function renderImage(absPath: string, width: number): Promise<Buffer> {
 }
 
 interface RenderVideoParams {
-  absPath: string
-  hash: string
+  input: ThumbInput
   width: number
 }
 
 async function renderVideo(params: RenderVideoParams): Promise<Buffer> {
-  const { absPath, hash, width } = params
-  const frame = path.join(THUMBS_DIR, `${hash}${tempSuffix()}.png`)
+  const { input, width } = params
 
-  try {
-    await extractPosterFrame({ videoPath: absPath, width, outPath: frame })
+  const frame = await posterFrameFor({
+    absolutePath: input.absolutePath,
+    ref: input.ref,
+    mtimeMs: input.mtimeMs,
+  })
 
-    const capped = await encodeWebpUnderCap({ input: frame, width })
+  const capped = await encodeWebpUnderCap({ input: frame, width })
 
-    return capped.buffer
-  } finally {
-    await fs.unlink(frame).catch(() => {})
-  }
+  return capped.buffer
 }
 
 interface SweepThumbsParams {

@@ -1,0 +1,134 @@
+import 'server-only'
+
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import { isNil } from 'lodash-es'
+
+import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { UploadItem } from '@/core/schemas/upload-item'
+
+import { copyAtomic } from '../fs/export-files'
+import { VIDEOS_DIR } from '../paths'
+import { getGeneration, saveGeneration } from '../repos/generations'
+import {
+  type BuildItemParams,
+  type NewItem,
+  resultAbsolutePath,
+  saveStack,
+  UPLOAD_PRESET,
+  versionPair,
+  ZERO_GENERATION_COST,
+} from './tool-item-build'
+
+interface UploadGenerationParams {
+  record: ToolRecord
+  upload: UploadItem | undefined
+  result: EditVersion
+}
+
+function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
+  const { record, upload, result } = params
+
+  if (isNil(upload)) {
+    throw new Error('An upload source is required for a new item')
+  }
+
+  const now = new Date().toISOString()
+
+  return {
+    id: record.id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'completed',
+    provider: 'openrouter',
+    input: {
+      presetId: UPLOAD_PRESET.id,
+      tab: 'references',
+      prompt: '',
+      audio: false,
+      duration: result.durationSec ?? upload.durationSec ?? 0,
+      aspectRatio: `${result.width}:${result.height}`,
+      resolution: '',
+      frames: { start: null, end: null },
+      references: [upload.id],
+      seed: null,
+    },
+    preset: UPLOAD_PRESET,
+    inputsSnapshot: {},
+    seedUsed: null,
+    favorite: false,
+    cost: ZERO_GENERATION_COST,
+  }
+}
+
+export async function buildGeneration(params: BuildItemParams): Promise<NewItem> {
+  const { record, versions } = params
+  const { sourceRecordId, result, upload } = versions
+  let source: GenerationRecord | null = null
+
+  if (!isNil(sourceRecordId)) {
+    source = await getGeneration(sourceRecordId)
+  }
+
+  const absolutePath = await resultAbsolutePath(versions)
+  const ext = path.extname(absolutePath)
+  // The tool record id makes a recheck after a crash overwrite the same card.
+  const recordId = record.id
+  const now = new Date().toISOString()
+  const video = `${recordId}${ext}`
+  const target = path.join(VIDEOS_DIR, video)
+
+  await fs.mkdir(VIDEOS_DIR, { recursive: true })
+  await copyAtomic(absolutePath, target)
+
+  const stats = await fs.stat(target)
+  const [v1, v2] = await versionPair({ record, versions, recordId })
+  const base = source ?? uploadGeneration({ record, upload, result })
+
+  const generation: GenerationRecord = {
+    ...base,
+    id: recordId,
+    createdAt: now,
+    updatedAt: now,
+    status: 'completed',
+    origin: record.origin,
+    cost: ZERO_GENERATION_COST,
+    progress: { percent: 100, queuePosition: null, waitingOn: null },
+    submit: undefined,
+    job: undefined,
+    download: undefined,
+    downloadFailed: undefined,
+    error: undefined,
+    errorStatus: undefined,
+    edits: undefined,
+    seedUsed: base.seedUsed,
+    favorite: false,
+    output: {
+      video,
+      width: result.width,
+      height: result.height,
+      durationSec: result.durationSec,
+      bytes: stats.size,
+      hasAlpha: result.hasAlpha,
+    },
+  }
+
+  await saveGeneration(generation)
+  await saveStack({ recordId, root: v1 ?? null, version: v2 })
+
+  return {
+    recordId,
+    output: {
+      index: 0,
+      kind: 'video',
+      file: target,
+      role: 'primary',
+      width: result.width,
+      height: result.height,
+      durationSec: result.durationSec,
+    },
+  }
+}

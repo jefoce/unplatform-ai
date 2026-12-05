@@ -8,17 +8,24 @@ Rules for coding agents working in this repo. Setup, scripts and how-tos are in 
 pnpm typecheck && pnpm lint && pnpm deps && pnpm format:check && pnpm knip && pnpm test && pnpm build
 ```
 
+- Run `pnpm e2e --changed` before committing an item. Merge checks and the final HEAD use the full suite.
 - Also run `pnpm desktop:build` and `pnpm smoke` when touching `src-tauri`, `scripts/`, `next.config.ts` or anything the sidecar loads.
 - Before reporting that a UI change works or that a UI bug exists: `rm -rf .next`, check in `pnpm dev`, and rebuild the desktop bundle for desktop checks. A stale cache already caused one false bug report.
 - Report what was verified and what was not. Measured numbers say "measured", guesses say "estimate".
 
 ## In the opencode sandbox
 
-Agents run shell commands in a macOS sandbox. Three things work differently there:
+Agents run shell commands in a macOS sandbox. These things work differently there:
 
 - `pnpm desktop:build` stops at the DMG step (`hdiutil` cannot run in the sandbox). Build the app with `pnpm tauri build --bundles app`, then pack it with the `dmg_pack` tool. That DMG is plain UDZO, not the styled ULMO release image, so its size is not comparable to `scripts/size-baseline.json`. Report the release DMG and `pnpm size:report` as not verified.
 - Chrome cannot start in the sandbox. Run e2e against the harness Chrome: `E2E_CDP_PORT=9222 node tests/e2e/run.mjs ...`.
 - Temp files go to `$TMPDIR`, never into the repo or `~/.cache`.
+- Never install dependencies. The sandbox can't write some package files (`lib0` ships a `.vscode` folder), so an install fails halfway and leaves `node_modules` half rewritten. In November 2026 every `pnpm <script>` reinstalled 720 packages before running, filling swap and SSD writes for minutes per command. If `node_modules` looks wrong or `ls node_modules | grep pacquet-stage` prints anything, stop and ask the user to run `pnpm install --frozen-lockfile` outside the sandbox.
+- `pnpm-workspace.yaml` sets `verifyDepsBeforeRun: false`, so scripts never install first. Keep it. Don't use `corepack pnpm`.
+- One heavy command at a time per agent: `pnpm test`, `pnpm build`, `tsc`, `tauri build`, `pnpm smoke`, `pnpm engines:smoke` and e2e never run in parallel tool calls. In parallel rounds, run vitest with `--maxWorkers=2`, and run e2e only through `scripts/e2e-serial.mjs`.
+- `E2E_SHARDS` sets the file groups per e2e width, default `3`, `1` disables sharding. `pnpm e2e` holds the single cross-worktree lock, so never run two `pnpm` or `vitest` commands at once.
+- `pnpm engines:smoke` loads every built-in model and peaks near 12 GB. Run it alone, never next to a build or a test run.
+- The machine also holds a 48 GB RAM disk and sometimes a local model server. If a command runs much longer than usual, stop it and report it instead of retrying.
 
 ## Git
 
@@ -125,25 +132,27 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 - `src/server/jobs` never reads an HTTP status code or a provider name. It branches on `ProviderError.kind`.
 - Feature direction, where an arrow means "may import":
 
-| From                       | May import                                                               |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `src/app`                  | `features/studio`, server route helpers                                  |
-| `features/studio`          | every feature                                                            |
-| `features/history`         | `generator`, `image-generator`, `viewers`, `preview`, `player`, `shared` |
-| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`       |
-| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                         |
-| `features/workspace`       | `generator`, `history`, `settings`, `shared`                             |
-| `features/viewers`         | `generator`, `preview`, `shared`                                         |
-| `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                 |
-| `features/media-picker`    | `preview`, `player`                                                      |
-| `features/preview`         | `player`                                                                 |
-| `features/settings`        | nothing in `features`                                                    |
-| `features/player`          | nothing in `features`                                                    |
-| `features/updates`         | nothing in `features`                                                    |
-| `features/shared`          | nothing in `features`                                                    |
-| `features`, `ui`           | `lib`, `core`, `ui`                                                      |
-| `lib`                      | `core`                                                                   |
-| `core`                     | packages only                                                            |
+| From                       | May import                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `src/app`                  | `features/studio`, server route helpers                                           |
+| `features/studio`          | every feature                                                                     |
+| `features/history`         | `generator`, `image-generator`, `viewers`, `preview`, `player`, `shared`, `tools` |
+| `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                     |
+| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`, `tools`       |
+| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                                  |
+| `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                             |
+| `features/viewers`         | `generator`, `preview`, `shared`                                                  |
+| `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                          |
+| `features/media-picker`    | `preview`, `player`                                                               |
+| `features/preview`         | `player`                                                                          |
+| `features/settings`        | `models`                                                                          |
+| `features/models`          | nothing in `features`                                                             |
+| `features/player`          | nothing in `features`                                                             |
+| `features/updates`         | nothing in `features`                                                             |
+| `features/shared`          | nothing in `features`                                                             |
+| `features`, `ui`           | `lib`, `core`, `ui`                                                               |
+| `lib`                      | `core`                                                                            |
+| `core`                     | packages only                                                                     |
 
 ## Shared helpers
 
@@ -252,12 +261,15 @@ const deletion = useAsyncAction(async () => {
 - Arbitrary values last, only for what the scale and tokens cannot say: `calc()`, `var()`, gradients, grid templates, and selector variants like `group-has-[...]/card`.
 - Radius: `rounded-md` chips and small buttons, `rounded-lg` tiles and inputs, `rounded-xl` media, `rounded-2xl` panels and modals, `rounded-full` round controls. Content painted inside a rounded clip uses `rounded-[inherit]`.
 - Colors only through tokens. No `[#hex]`, no `[rgb(...)]`.
+- Borders stay solid. `local/no-dashed-borders` rejects `dashed` and `dotted` in `className`. Empty slots use a solid 1px border or the glass control fill.
 - A repeated set of classes becomes a component in `src/ui`, or a `*_CLASSES` constant next to its component. Not `@apply`. `@utility` only for things Tailwind has no utility for (scrollbar styling, for example).
 - A value used both in JS (inline `style`, measurements) and in classes lives in `src/core/constants.ts` only, and the class side uses the inline style. Do not keep two copies.
 - Do not restate defaults (`flex-row`, `static`, `font-normal` on plain text).
 - Named groups (`group/card`, `group/player`) when a `group` sits inside another `group`.
 - Hidden overlays are not rendered, or are `pointer-events-none`. Nothing invisible may catch hover or clicks.
 - On Linux, `backdrop-blur` is disabled globally. A translucent surface that needs blur to read gets a `linux:` background.
+- Controls rendered inside a glass surface use `glass-control` for tint and rim, never an opaque fill. Check every new glass container with its nested controls.
+- Canvas painting draws the live stroke on a display-size canvas and commits to the full-resolution raster once the stroke ends. Never rasterize the full mask on every pointer move.
 
 ## Server
 
@@ -306,7 +318,7 @@ const deletion = useAsyncAction(async () => {
 ## Quick map
 
 - Routes: `src/app/api`
-- Jobs: `src/server/jobs` (`submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `generation-actions`)
+- Jobs: `src/server/jobs` (`submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs`, `image-record`, `tool-queue`, `tool-run-local`, `tool-run-remote`, `tool-reconcile`, `tool-new-item`)
 - Repos: `src/server/repos`
 - Media: `src/server/media` (`ffmpeg`, `image-data-url`, `image-encode`, `to-data-url`, `preview`, `thumbs`, `compat`), `src/server/services` (`remote-cap`)
 - Presets: `src/core/presets` (one file per model, `index.ts` holds the list)

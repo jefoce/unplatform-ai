@@ -8,25 +8,37 @@ import { ACTIVE_STATUSES } from '@/core/types'
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
-import { downloadPaths, DOWNLOADS_DIR } from '../paths'
+import { downloadPaths, VIDEOS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
+import { deleteEditStack } from './edit-stacks'
 import { type JsonDirChange, jsonDirStore } from './json-dir-store'
 
 const store = jsonDirStore<GenerationRecord>({
   key: 'generationIndex',
-  dir: DOWNLOADS_DIR,
+  dir: VIDEOS_DIR,
   fileOf: (id) => {
     return downloadPaths(id).json
   },
   schema: GenerationRecordSchema,
 })
 
-/** Notifies on every generation index write. */
+/**
+ * Notifies on every generation index write.
+ */
 export function onGenerationChange(listener: (change: JsonDirChange) => void): () => void {
   return store.onChange(listener)
 }
 
-/** Reads every record once, reloading when the downloads directory changes. */
+/**
+ * Bumps on every generation index write.
+ */
+export function generationWriteCount(): number {
+  return store.revision()
+}
+
+/**
+ * Reads every record once, reloading when the videos directory changes.
+ */
 export async function listGenerations(): Promise<GenerationRecord[]> {
   return store.list()
 }
@@ -67,15 +79,19 @@ export async function deleteGenerationFiles(id: string): Promise<void> {
 
   const paths = downloadPaths(id)
 
-  await Promise.all([
-    removeOwnedOrQueue(paths.json),
-    removeOwnedOrQueue(paths.video),
-    removeOwnedOrQueue(paths.preview),
-    removeOwnedOrQueue(paths.preview.replace(/\.webp$/, '.png')),
-    removeOwnedOrQueue(paths.part),
-  ])
+  try {
+    await Promise.all([
+      removeOwnedOrQueue(paths.json),
+      removeOwnedOrQueue(paths.video),
+      removeOwnedOrQueue(paths.preview),
+      removeOwnedOrQueue(paths.preview.replace(/\.webp$/, '.png')),
+      removeOwnedOrQueue(paths.part),
+    ])
 
-  await store.forget(id)
+    await deleteEditStack(id)
+  } finally {
+    await store.forget(id)
+  }
 }
 
 /** Reads, patches and saves one record under its lock. */

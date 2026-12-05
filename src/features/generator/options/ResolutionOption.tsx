@@ -21,7 +21,9 @@ interface ResolutionOptionProps {
   onSelect: (option: string) => void
 }
 
-/** One resolution row with its per-second rate. */
+/**
+ * One resolution row with its per-second rate.
+ */
 export function ResolutionOption(props: ResolutionOptionProps) {
   const { option, label, detail, isSelected, rate, listRate, discount, isRateShown } = props
   const selectedAttr = isSelected ? 'true' : undefined
@@ -37,9 +39,9 @@ export function ResolutionOption(props: ResolutionOptionProps) {
         onClick={handleSelect}
         data-selected={selectedAttr}
         className={cn(
-          'flex min-h-9 w-full items-center gap-2 rounded-lg p-2 text-sm font-medium',
+          'flex min-h-9 w-full items-center gap-2 rounded-control p-2 text-sm font-medium',
           isSelected && 'text-accent',
-          !isSelected && 'text-fg hover:bg-white/5',
+          !isSelected && 'text-fg hover:bg-hover',
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">

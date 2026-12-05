@@ -1,0 +1,109 @@
+'use client'
+
+import { flatMap, isNil } from 'lodash-es'
+
+import type { UploadsById } from '@/core/api/uploads'
+import { maskAreaNumber, type MaskDoc, maskRefUsages } from '@/core/mask/areas'
+import {
+  buildMaskPrompt,
+  type MaskPromptArea,
+  type MaskPromptRef,
+  type MaskPromptResult,
+} from '@/core/mask/prompt'
+import type { ImagePreset } from '@/core/presets/image/types'
+
+import { maskTransportForPreset } from './preset'
+
+interface MaskPromptSource {
+  preset: ImagePreset
+  doc: MaskDoc
+  uploads: UploadsById
+}
+
+interface MaskPromptTextParams extends MaskPromptSource {
+  userText: string
+}
+
+interface RefreshMaskPromptParams extends MaskPromptSource {
+  currentPrompt: string
+}
+
+let currentAreaLines: string[] = []
+
+function promptAreas(doc: MaskDoc): MaskPromptArea[] {
+  return flatMap(doc.areas, (area) => {
+    if (isNil(area.rect)) {
+      return []
+    }
+
+    return [
+      {
+        number: maskAreaNumber(doc, area.id),
+        rect: area.rect,
+        refId: area.refId,
+      },
+    ]
+  })
+}
+
+function promptRefs(doc: MaskDoc, uploads: UploadsById): MaskPromptRef[] {
+  return maskRefUsages(doc).map((usage) => {
+    const area = doc.areas.find((entry) => {
+      return entry.refId === usage.refId
+    })
+
+    return {
+      id: usage.refId,
+      label: uploads[usage.refId]?.originalName ?? usage.refId,
+      versionId: area?.refVersionId ?? null,
+    }
+  })
+}
+
+function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
+  const { preset, doc, uploads, userText } = params
+  const areas = promptAreas(doc)
+
+  return buildMaskPrompt({
+    transport: maskTransportForPreset(preset, areas.length),
+    areas,
+    refs: promptRefs(doc, uploads),
+    labelTemplate: preset.refLabel,
+    userText,
+  })
+}
+
+/**
+ * Drops the lines the builder wrote last, keeping the user text.
+ */
+function withoutAreaLines(prompt: string): string {
+  const kept = prompt.split('\n').filter((line) => {
+    return !currentAreaLines.includes(line)
+  })
+
+  return kept.join('\n').trim()
+}
+
+/**
+ * First prompt of a mask session, built from the area document.
+ */
+export function startMaskPrompt(params: MaskPromptTextParams): string {
+  const result = buildPrompt(params)
+
+  currentAreaLines = result.areaLines
+
+  return result.prompt
+}
+
+/**
+ * Rewrites only the area lines after an area change, keeping user text.
+ */
+export function refreshMaskPrompt(params: RefreshMaskPromptParams): string {
+  const { currentPrompt, ...source } = params
+
+  const result = buildPrompt({ ...source, userText: withoutAreaLines(currentPrompt) })
+
+  currentAreaLines = result.areaLines
+
+  return result.prompt
+}

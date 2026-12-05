@@ -60,9 +60,9 @@ const context = (recordId = id) => {
 }
 
 beforeAll(async () => {
-  await mkdir(path.join(root, 'downloads'), { recursive: true })
-  await writeFile(path.join(root, 'downloads', `${id}.json`), JSON.stringify(storedRecord(id)))
-  await writeFile(path.join(root, 'downloads', `${id}.mp4`), videoBytes)
+  await mkdir(path.join(root, 'videos'), { recursive: true })
+  await writeFile(path.join(root, 'videos', `${id}.json`), JSON.stringify(storedRecord(id)))
+  await writeFile(path.join(root, 'videos', `${id}.mp4`), videoBytes)
 })
 
 describe('POST /api/generations/[id]/export', () => {

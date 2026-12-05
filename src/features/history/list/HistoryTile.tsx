@@ -1,9 +1,10 @@
 'use client'
 
+import { type CSSProperties, useEffect } from 'react'
 import { isNil } from 'lodash-es'
-import type { CSSProperties } from 'react'
 
 import { CARD_COMPACT_HEIGHT, GRID_TILE_ASPECT } from '@/core/constants'
+import { historyDragPayload, type PointerDragPayload } from '@/features/shared/pointer-drag-payload'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -12,6 +13,7 @@ import {
   posterForWidth,
   selectionLabel,
 } from '@/lib/feed/output-items'
+import { usePointerDrag } from '@/ui/use-pointer-drag'
 
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { useSelectionItem } from '../selection/use-selection-item'
@@ -21,14 +23,14 @@ import { ImageTileMedia } from './ImageTileMedia'
 import { TILE_RADIUS } from './tile-radius'
 import { useTileActivation } from './use-tile-activation'
 import { VideoTileMedia } from './VideoTileMedia'
-import { zoomToTileWidth } from './view-store'
+import { rememberTileWidth, storedTileWidth, tileWidthKey, zoomToTileWidth } from './view-store'
 
 type TileVariant = 'grid' | 'masonry'
 
 interface HistoryTileProps {
   item: HistoryItem
   zoom: number
-  onOpen: (item: HistoryItem) => void
+  onOpen: (item: HistoryItem, placeholderSrc: string) => void
   variant?: TileVariant
   mediaWidth: number
   tileHeight?: number
@@ -78,9 +80,21 @@ const tilePoster = (params: TilePosterParams): string => {
   return posterForWidth({ record: item.source, mediaWidth: tileWidth, devicePixelRatio }) ?? ''
 }
 
-const renderedWidth = (mediaWidth: number, zoom: number): number => {
+interface RenderedWidthParams {
+  mediaWidth: number
+  zoom: number
+  storedWidth: number | undefined
+}
+
+const renderedWidth = (params: RenderedWidthParams): number => {
+  const { mediaWidth, zoom, storedWidth } = params
+
   if (mediaWidth > 0) {
     return mediaWidth
+  }
+
+  if (!isNil(storedWidth)) {
+    return storedWidth
   }
 
   return zoomToTileWidth(zoom)
@@ -104,7 +118,55 @@ const compactAttrOf = (isCompact: boolean): string | undefined => {
   return attr
 }
 
-/** Grid tile: images use one item per output, video keeps one per record. */
+interface TileWidthParams {
+  item: HistoryItem
+  variant: TileVariant
+  mediaWidth: number
+  zoom: number
+}
+
+/**
+ * Measured tile width, reusing the last stored width before the container measures.
+ */
+function useTileWidth(params: TileWidthParams): number {
+  const { item, variant, mediaWidth, zoom } = params
+  const widthKey = tileWidthKey(item.recordKind, variant)
+
+  useEffect(() => {
+    rememberTileWidth(widthKey, mediaWidth)
+  }, [mediaWidth, widthKey])
+
+  return renderedWidth({ mediaWidth, zoom, storedWidth: storedTileWidth(widthKey) })
+}
+
+interface HistoryDragParams {
+  item: HistoryItem
+  poster: string | undefined
+}
+
+/**
+ * Pointer drag handler for a finished tile, undefined for a pending one.
+ */
+function useHistoryDrag(params: HistoryDragParams) {
+  const { item, poster } = params
+  let payload: PointerDragPayload | null = null
+
+  if (item.status === 'completed') {
+    payload = historyDragPayload(item)
+  }
+
+  const drag = usePointerDrag({ payload, ghostSrc: poster })
+
+  if (isNil(payload)) {
+    return
+  }
+
+  return drag.onPointerDown
+}
+
+/**
+ * Grid tile: images use one item per output, video keeps one per record.
+ */
 export function HistoryTile(props: HistoryTileProps) {
   const { item, variant = 'grid' } = props
   const isVideo = isVideoItem(item)
@@ -115,12 +177,13 @@ export function HistoryTile(props: HistoryTileProps) {
   const compactAttr = compactAttrOf(isCompact)
 
   const radius = TILE_RADIUS[variant][item.recordKind]
-  const measuredWidth = renderedWidth(props.mediaWidth, zoom)
+  const measuredWidth = useTileWidth({ item, variant, mediaWidth: props.mediaWidth, zoom })
   const devicePixelRatio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
   const poster = tilePoster({ item, tileWidth: measuredWidth, devicePixelRatio })
 
   const { selected: isSelected, selecting: isSelecting, select } = useSelectionItem(item.id)
   const isDisabled = !item.canSelect && !canOpenItem(item)
+  const handlePointerDown = useHistoryDrag({ item, poster })
 
   const { handleClick, handleKeyDown } = useTileActivation({
     item,
@@ -129,6 +192,7 @@ export function HistoryTile(props: HistoryTileProps) {
     isDisabled,
     select,
     onOpen: props.onOpen,
+    placeholderSrc: poster,
   })
 
   const selectLabel = tileLabel(isVideo, isSelecting)
@@ -145,13 +209,16 @@ export function HistoryTile(props: HistoryTileProps) {
     <div
       role="button"
       tabIndex={tabIndex}
+      data-demo-record={item.recordId}
       aria-disabled={isDisabled}
       aria-label={selectLabel}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
+      onPointerDown={handlePointerDown}
       className={cn(BASE_CLASSES, cursorClass, radius, SIZE_CLASSES[variant])}
       style={tileStyle}
       data-compact={compactAttr}
+      data-landmark="history-tile"
     >
       {item.canSelect && (
         <SelectionCheckbox id={item.id} label={selectionLabel(item)} isCompact={isCompact} />
@@ -181,7 +248,7 @@ export function HistoryTile(props: HistoryTileProps) {
       {isSelected && (
         <span
           aria-hidden
-          className={cn('pointer-events-none absolute inset-0 z-20 border-2 border-white', radius)}
+          className={cn('pointer-events-none absolute inset-0 z-20 border-2 border-fg', radius)}
         />
       )}
     </div>

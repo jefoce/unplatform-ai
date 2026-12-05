@@ -26,7 +26,10 @@
       "allow": [
         { "url": "https://openrouter.ai/*" },
         { "url": "https://dash.cloudflare.com/*" },
-        { "url": "https://github.com/jefoce/unplatform-ai*" }
+        { "url": "https://github.com/jefoce/unplatform-ai" },
+        { "url": "https://github.com/jefoce/unplatform-ai/*" },
+        { "url": "https://spdx.org/*" },
+        { "url": "https://unplatform.app/*" }
       ]
     },
     {

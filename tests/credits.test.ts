@@ -8,6 +8,10 @@ const listImages = vi.hoisted(() => {
   return vi.fn()
 })
 
+const listTools = vi.hoisted(() => {
+  return vi.fn()
+})
+
 vi.mock('@/server/providers/registry', () => {
   return {
     getVideoProvider: () => {
@@ -37,19 +41,35 @@ vi.mock('@/server/repos/images', () => {
   return { listImages }
 })
 
+vi.mock('@/server/repos/tools', () => {
+  return { listTools }
+})
+
 const { getCredits } = await import('@/server/services/credits')
 
 interface Costed {
   cost: { actualUsd: number | null }
 }
 
+interface PricedTool {
+  engine: 'builtin' | 'custom'
+  status: string
+  cost: { estimatedUsd: number; actualUsd: number | null }
+}
+
 function recordWithCost(actualUsd: number | null): Costed {
   return { cost: { actualUsd } }
+}
+
+function toolWithCost(params: PricedTool): PricedTool {
+  return params
 }
 
 beforeEach(() => {
   listGenerations.mockReset()
   listImages.mockReset()
+  listTools.mockReset()
+  listTools.mockResolvedValue([])
 })
 
 describe('local spend', () => {
@@ -80,5 +100,43 @@ describe('local spend', () => {
 
     expect(credits.localSpent).toBeCloseTo(0.5)
     expect(credits.localSpentUnknown).toBe(3)
+  })
+
+  it('counts a failed custom tool that reported a charge and floors an unknown one', async () => {
+    listGenerations.mockResolvedValue([])
+    listImages.mockResolvedValue([])
+
+    listTools.mockResolvedValue([
+      toolWithCost({
+        engine: 'custom',
+        status: 'completed',
+        cost: { estimatedUsd: 0.1, actualUsd: 0.12 },
+      }),
+      toolWithCost({
+        engine: 'custom',
+        status: 'completed',
+        cost: { estimatedUsd: 0.1, actualUsd: null },
+      }),
+      toolWithCost({
+        engine: 'custom',
+        status: 'failed',
+        cost: { estimatedUsd: 0.1, actualUsd: 0.5 },
+      }),
+      toolWithCost({
+        engine: 'builtin',
+        status: 'completed',
+        cost: { estimatedUsd: 0, actualUsd: 0.5 },
+      }),
+      toolWithCost({
+        engine: 'custom',
+        status: 'completed',
+        cost: { estimatedUsd: 0, actualUsd: null },
+      }),
+    ])
+
+    const credits = await getCredits()
+
+    expect(credits.localSpent).toBeCloseTo(0.62)
+    expect(credits.localSpentUnknown).toBe(1)
   })
 })

@@ -73,6 +73,7 @@ export function PickerContent(props: PickerContentProps) {
       kinds={request.kinds}
       extensions={request.extensions}
       mode={request.mode}
+      isSingle={request.single}
       onUploaded={upload.handleUploaded}
       uploading={upload.queue.items}
       onRetry={retry}

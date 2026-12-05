@@ -16,7 +16,10 @@ interface DetailsPromptProps {
   snapshot: InputSnapshot
 }
 
-/** Prompt block with its copy button, shared by video and image records. */
+/**
+ * Prompt block with its copy button, shared by video and image records.
+ * The prompt scrolls inside a fixed box so versions and the footer stay visible.
+ */
 export function DetailsPrompt(props: DetailsPromptProps) {
   const { plain, counts, slots, snapshot } = props
 
@@ -32,15 +35,15 @@ export function DetailsPrompt(props: DetailsPromptProps) {
           type="button"
           aria-label="Copy prompt"
           onClick={handleCopyPrompt}
-          className="inline-flex size-6 items-center justify-center rounded-md text-fg-2 transition hover:bg-hover hover:text-fg"
+          className="inline-flex size-6 items-center justify-center rounded-chip text-fg-2 transition hover:bg-hover hover:text-fg"
         >
           <Copy size={13} aria-hidden />
         </button>
       </div>
       {plain === '' && <p className="pt-1 text-sm text-fg-2">No prompt</p>}
       {plain !== '' && (
-        <div className="max-h-40 min-h-0 overflow-y-auto">
-          <p className="pt-1 text-sm whitespace-pre-wrap text-fg-2">
+        <div data-details-prompt-box="" className="max-h-32 min-h-0 overflow-y-auto">
+          <p data-details-prompt="" className="pt-1 text-sm whitespace-pre-wrap text-fg-2">
             <PromptText prompt={plain} counts={counts} slots={slots} snapshot={snapshot} />
           </p>
         </div>

@@ -8,6 +8,8 @@ import path from 'node:path'
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 
+import { removeStaleTempDir } from './fs/temp-dir'
+
 const envRoot = process.env.STORAGE_ROOT?.trim()
 const defaultRoot = path.join(os.homedir(), '.unplatform-ai')
 
@@ -25,24 +27,30 @@ function storageRoot(): string {
   return path.resolve(envRoot)
 }
 
-const LOGS_DIR = path.join(STORAGE_ROOT, 'logs')
+const LOGS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'logs')
 
-export const LOCK_FILE = path.join(STORAGE_ROOT, 'server.lock')
-export const DOWNLOADS_DIR = path.join(STORAGE_ROOT, 'downloads')
-export const IMAGES_DIR = path.join(STORAGE_ROOT, 'images')
-export const UPLOADS_DIR = path.join(STORAGE_ROOT, 'uploads')
+export const LOCK_FILE = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'server.lock')
+export const VIDEOS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'videos')
+export const LEGACY_DOWNLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'downloads')
+export const IMAGES_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'images')
+export const UPLOADS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'uploads')
 
 /**
  * Scratch files for uploads and probes.
  * Never served.
  */
-export const STORAGE_TMP_DIR = path.join(STORAGE_ROOT, 'tmp')
-export const DATA_DIR = path.join(STORAGE_ROOT, 'data')
+export const STORAGE_TMP_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'tmp')
+export const DATA_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'data')
+export const TOOLS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'tools')
+export const MODELS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'models')
+export const EDITS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, 'edits')
 
-export const THUMBS_DIR = path.join(STORAGE_ROOT, '.cache', 'thumbs')
-export const COMPAT_DIR = path.join(STORAGE_ROOT, '.cache', 'compat')
+export const CACHE_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache')
+export const THUMBS_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache', 'thumbs')
+export const COMPAT_DIR = path.join(/*turbopackIgnore: true*/ STORAGE_ROOT, '.cache', 'compat')
 export const FOLDERS_FILE = path.join(DATA_DIR, 'folders.json')
 export const CLEANUP_QUEUE_FILE = path.join(DATA_DIR, 'cleanup-queue.json')
+export const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 
 export interface DownloadPaths {
   json: string
@@ -62,9 +70,12 @@ export async function ensureDirs(): Promise<void> {
 
   await Promise.all(
     [
-      DOWNLOADS_DIR,
+      VIDEOS_DIR,
       IMAGES_DIR,
       UPLOADS_DIR,
+      TOOLS_DIR,
+      MODELS_DIR,
+      EDITS_DIR,
       DATA_DIR,
       THUMBS_DIR,
       COMPAT_DIR,
@@ -78,7 +89,7 @@ export async function ensureDirs(): Promise<void> {
 }
 
 export function downloadPaths(id: string): DownloadPaths {
-  const base = path.join(DOWNLOADS_DIR, id)
+  const base = path.join(VIDEOS_DIR, id)
 
   return {
     json: `${base}.json`,
@@ -96,6 +107,10 @@ export function uploadPaths(id: string, ext: string): UploadPaths {
 
 export function imageRecordPath(id: string): string {
   return path.join(IMAGES_DIR, `${id}.json`)
+}
+
+export function toolRecordPath(id: string): string {
+  return path.join(TOOLS_DIR, `${id}.json`)
 }
 
 interface ImageFileParams {
@@ -138,19 +153,19 @@ interface CleanupResult {
 
 /**
  * Deletes stale `*.part` and temp files.
- * Skips symlinks.
+ * Reaps stale temp subdirectories. Skips symlinks.
  */
 export async function cleanupStale(): Promise<CleanupResult> {
   const cutoff = Date.now() - UPLOAD_CLEANUP_MS
 
-  const [downloads, images, uploads, temps] = await Promise.all([
-    removeStale(DOWNLOADS_DIR, cutoff),
-    removeStale(IMAGES_DIR, cutoff),
-    removeStale(UPLOADS_DIR, cutoff),
-    removeStale(STORAGE_TMP_DIR, cutoff),
+  const [videos, images, uploads, temps] = await Promise.all([
+    removeStale({ dir: VIDEOS_DIR, cutoff }),
+    removeStale({ dir: IMAGES_DIR, cutoff }),
+    removeStale({ dir: UPLOADS_DIR, cutoff }),
+    removeStale({ dir: STORAGE_TMP_DIR, cutoff, shouldReapDirs: true }),
   ])
 
-  return { removed: downloads + images + uploads + temps }
+  return { removed: videos + images + uploads + temps }
 }
 
 function logCleanupError(name: string, error: unknown): void {
@@ -159,7 +174,37 @@ function logCleanupError(name: string, error: unknown): void {
   }
 }
 
-async function removeStale(dir: string, cutoff: number): Promise<number> {
+interface RemoveStaleParams {
+  dir: string
+  cutoff: number
+  shouldReapDirs?: boolean
+}
+
+function isStaleFile(name: string): boolean {
+  return name.endsWith('.part') || isTempName(name)
+}
+
+async function removeStaleFile(target: string, cutoff: number): Promise<number> {
+  try {
+    const stats = await fs.lstat(target)
+
+    if (stats.mtimeMs >= cutoff) {
+      return 0
+    }
+
+    await fs.unlink(target)
+
+    return 1
+  } catch (error) {
+    logCleanupError(path.basename(target), error)
+
+    return 0
+  }
+}
+
+async function removeStale(params: RemoveStaleParams): Promise<number> {
+  const { dir, cutoff, shouldReapDirs = false } = params
+
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
     return []
   })
@@ -167,27 +212,18 @@ async function removeStale(dir: string, cutoff: number): Promise<number> {
   let removed = 0
 
   for (const entry of entries) {
-    if (!entry.isFile()) {
-      continue
-    }
+    const target = path.join(dir, entry.name)
 
-    if (!entry.name.endsWith('.part') && !isTempName(entry.name)) {
-      continue
-    }
-
-    const file = path.join(dir, entry.name)
-
-    try {
-      const stats = await fs.lstat(file)
-
-      if (stats.mtimeMs >= cutoff) {
-        continue
+    if (entry.isDirectory()) {
+      if (shouldReapDirs && (await removeStaleTempDir(target, cutoff))) {
+        removed += 1
       }
 
-      await fs.unlink(file)
-      removed += 1
-    } catch (error) {
-      logCleanupError(entry.name, error)
+      continue
+    }
+
+    if (entry.isFile() && isStaleFile(entry.name)) {
+      removed += await removeStaleFile(target, cutoff)
     }
   }
 

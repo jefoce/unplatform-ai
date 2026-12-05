@@ -69,9 +69,14 @@ async function imageFirstOpen(context) {
   }
 }
 
+export const widths = [1440]
+
+export const globs = ['src/features/workspace/**', 'src/features/studio/**']
+
 export const imageFirstCases = [
   {
     name: 'image-first/first-open',
     run: imageFirstOpen,
+    needsSeed: false,
   },
 ]

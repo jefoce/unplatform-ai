@@ -47,7 +47,7 @@ vi.mock('@/server/session', () => {
 const { POST } = await import('@/app/api/generations/export-batch/route')
 const { copyExclusive, copyUnique, exportDir } = await import('@/server/fs/export-files')
 
-const downloads = path.join(root, 'downloads')
+const videos = path.join(root, 'videos')
 const videoBytes = Buffer.from('fake-mp4-bytes')
 
 function record(id: string, prompt = 'A cat'): GenerationRecord {
@@ -87,8 +87,8 @@ function record(id: string, prompt = 'A cat'): GenerationRecord {
 }
 
 async function write(item: GenerationRecord): Promise<void> {
-  await writeFile(path.join(downloads, `${item.id}.json`), JSON.stringify(item))
-  await writeFile(path.join(downloads, `${item.id}.mp4`), videoBytes)
+  await writeFile(path.join(videos, `${item.id}.json`), JSON.stringify(item))
+  await writeFile(path.join(videos, `${item.id}.mp4`), videoBytes)
 }
 
 const exportRequest = (body: unknown): Request => {
@@ -114,7 +114,7 @@ async function grantedDir(): Promise<string> {
 }
 
 beforeAll(async () => {
-  await mkdir(downloads, { recursive: true })
+  await mkdir(videos, { recursive: true })
   await write(item)
 })
 
@@ -270,8 +270,8 @@ describe('POST /api/generations/export-batch duplicates', () => {
       const id = randomUUID()
 
       ids.push(id)
-      await writeFile(path.join(downloads, `${id}.json`), JSON.stringify(record(id)))
-      await writeFile(path.join(downloads, `${id}.mp4`), `bytes-${index}`)
+      await writeFile(path.join(videos, `${id}.json`), JSON.stringify(record(id)))
+      await writeFile(path.join(videos, `${id}.mp4`), `bytes-${index}`)
     }
 
     const first = (await (await POST(exportRequest({ ids, dir }))).json()) as {

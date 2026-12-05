@@ -7,6 +7,11 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
+import { copyEngines } from './copy-engines.mjs'
+import { isKeptSrcPath } from './kept-src.mjs'
+import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
+import { canonicalizeOnnxRuntime } from './lib/onnxruntime-dylib.mjs'
+
 const MIB = 1024 * 1024
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -24,7 +29,10 @@ const NODE_CACHE = path.join(CACHE_DIR, 'node')
 const VERSIONS_ENV = path.join(ROOT, 'scripts', 'ffmpeg', 'versions.env')
 const NODE_VERSIONS_ENV = path.join(ROOT, 'scripts', 'node', 'versions.env')
 const VERIFY_SCRIPT = path.join(ROOT, 'scripts', 'ffmpeg', 'verify.sh')
+const FFMPEG_PROFILE_DIR = path.join(ROOT, 'scripts', 'ffmpeg')
+const FFMPEG_BUILD_SCRIPT = path.join(FFMPEG_PROFILE_DIR, 'build-unix.sh')
 const PREPARED_TARGET = path.join(TAURI_DIR, 'resources', '.prepared-target')
+const BUILT_SCRIPT_DIRS = [path.join(ROOT, '.next', 'static'), path.join(ROOT, '.next', 'server')]
 const args = process.argv.slice(2)
 
 /** Reads `--name value` or `--name=value`. */
@@ -319,6 +327,26 @@ async function listFiles(dir, relative = '') {
 }
 
 /**
+ * Fails when an e2e fast marker leaked into the built .next scripts.
+ */
+async function assertNoFastMarkerInBuild() {
+  const entries = []
+
+  for (const dir of BUILT_SCRIPT_DIRS) {
+    for (const file of await listFiles(dir)) {
+      if (!file.endsWith('.js')) {
+        continue
+      }
+
+      const full = path.join(dir, file)
+      entries.push({ file: full, text: await fs.readFile(full, 'utf8') })
+    }
+  }
+
+  assertNoFastMarker(entries)
+}
+
+/**
  * Fails listing every file that differs between the traced and the staged server.
  */
 async function compareStagedServer(sourceDir, stagedDir) {
@@ -374,6 +402,7 @@ async function copyServerResources() {
   const standalone = path.join(nextDir, 'standalone')
 
   await assertStandaloneBuild(nextDir)
+  await copyEngines(ROOT)
   await assertCleanInstrumentationTrace(path.join(nextDir, 'server', 'instrumentation.js.nft.json'))
 
   const missingChunks = await missingRouteChunks(standalone)
@@ -401,11 +430,15 @@ async function copyServerResources() {
     'uploads',
   ])
 
-  /** Keeps traced dev files and env secrets out of the bundled server. */
+  /**
+   * Keeps traced dev files and env secrets out of the bundled server.
+   */
   function include(source) {
     const base = path.basename(source)
     if (base.startsWith('.env')) return false
-    const [top] = path.relative(standalone, source).split(path.sep)
+    const relative = path.relative(standalone, source).split(path.sep).join('/')
+    if (isKeptSrcPath(relative)) return true
+    const [top] = relative.split('/')
     if (excluded.has(top)) return false
     return !(top.endsWith('.md') || top === 'project.txt' || top.endsWith('.tsbuildinfo'))
   }
@@ -468,7 +501,9 @@ function nativePackages(platform) {
   return [`@img/sharp-win32-${arch}`, `@napi-rs/keyring-win32-${arch}-msvc`]
 }
 
-/** Next traces the sharp .node file but not the DLLs beside it, copy the whole native package. */
+/**
+ * Next traces the sharp .node file but not the DLLs beside it, copy the whole native package.
+ */
 async function copyNativePackages(platform) {
   for (const name of nativePackages(platform)) {
     const source = path.join(ROOT, 'node_modules', name)
@@ -483,6 +518,24 @@ async function copyNativePackages(platform) {
     await fs.rm(target, { recursive: true, force: true })
     await fs.cp(source, target, { recursive: true, dereference: true })
   }
+}
+
+/**
+ * Next traces the onnxruntime .node binding but not the runtime library beside it.
+ * One canonical package holds the library and every traced copy links to it.
+ */
+async function copyOnnxRuntimeBinaries(platform) {
+  const [system, arch] = platform.name.split('-')
+  const name = system === 'win' ? 'win32' : system
+  const binRelative = path.join('bin', 'napi-v6', name, arch)
+  const sourceBin = path.join(ROOT, 'node_modules', 'onnxruntime-node', binRelative)
+
+  await canonicalizeOnnxRuntime({
+    resourcesDir: RESOURCES_DIR,
+    sourceBin,
+    binRelative,
+    windows: platform.windows,
+  })
 }
 
 const MACHO_MAGIC = new Set([
@@ -808,8 +861,9 @@ async function pruneOtherPlatforms(platform) {
 
 const LICENSE_DOC = /^(?:license|licence|notice|copying|copyright|authors)\b/i
 
-const RUNTIME_ROOT = new Set([
+export const RUNTIME_ROOT = new Set([
   '.next',
+  'engines',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'node_modules',
@@ -846,25 +900,70 @@ function licenseFlags(buildconf) {
   return flags.length ? flags.join(', ') : 'none'
 }
 
-/** Custom binary from FFMPEG_BINARY or the version/profile cache. */
+/**
+ * Short sha256 of the profile flags and pinned versions, in the cache dir name.
+ */
+async function ffmpegCacheDir(params) {
+  const { cacheRoot, version, profile, triple, profileFile, versionsFile } = params
+  const hash = createHash('sha256')
+  hash.update(await fs.readFile(profileFile))
+  hash.update(await fs.readFile(versionsFile))
+  return path.join(cacheRoot, `${version}-${profile}-${hash.digest('hex').slice(0, 12)}`, triple)
+}
+
+/**
+ * True when the cached binary passes scripts/ffmpeg/verify.sh.
+ */
+function cachedFfmpegPasses(binary) {
+  try {
+    execFileSync('bash', [VERIFY_SCRIPT, binary], { stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Custom binary from FFMPEG_BINARY or the version/profile cache.
+ */
 async function customFfmpeg(platform, triple) {
   const explicit = process.env.FFMPEG_BINARY?.trim()
   if (explicit) return { path: path.resolve(explicit), origin: 'FFMPEG_BINARY' }
 
   const profile = process.env.FFMPEG_PROFILE?.trim() || 'minimal'
   const version = await ffmpegVersion()
-  const extension = platform.windows ? '.exe' : ''
-  const cached = path.join(
-    FFMPEG_CACHE,
-    `${version}-${profile}`,
-    triple,
-    `ffmpeg-${triple}${extension}`,
+  const profileFile = path.join(FFMPEG_PROFILE_DIR, `profile-${profile}.txt`)
+  const missing = await fs.access(profileFile).then(
+    () => false,
+    () => true,
   )
+  if (missing) return null
+  const extension = platform.windows ? '.exe' : ''
+  const cacheDir = await ffmpegCacheDir({
+    cacheRoot: FFMPEG_CACHE,
+    version,
+    profile,
+    triple,
+    profileFile,
+    versionsFile: VERSIONS_ENV,
+  })
+  const cached = path.join(cacheDir, `ffmpeg-${triple}${extension}`)
   const exists = await fs.access(cached).then(
     () => true,
     () => false,
   )
-  return exists ? { path: cached, origin: 'cache' } : null
+  if (!exists) return null
+  if (!cachedFfmpegPasses(cached)) {
+    console.warn(`[prepare-desktop] cached ffmpeg failed verify, rebuilding ${cached}`)
+    execFileSync(
+      'bash',
+      [FFMPEG_BUILD_SCRIPT, '--target', triple, '--profile', profile, '--out', cacheDir],
+      {
+        stdio: 'inherit',
+      },
+    )
+  }
+  return { path: cached, origin: 'cache' }
 }
 
 /** Runs scripts/ffmpeg/verify.sh against a custom build. */
@@ -952,7 +1051,10 @@ async function copyFfmpeg(platform, triple) {
   } catch {
     fail(`Missing ffmpeg binary: ${source}`)
   }
-  const target = path.join(BINARIES_DIR, `ffmpeg-${triple}${platform.windows ? '.exe' : ''}`)
+  const target = path.join(
+    BINARIES_DIR,
+    `unplatform-ai-ffmpeg-${triple}${platform.windows ? '.exe' : ''}`,
+  )
   const license = await stageSidecar({
     source,
     target,
@@ -975,7 +1077,10 @@ async function preparedTarget(triple, serverBinary, platform) {
   const marker = await fs.readFile(PREPARED_TARGET, 'utf8').catch(() => '')
   if (marker.trim() !== triple) return false
 
-  const ffmpeg = path.join(BINARIES_DIR, `ffmpeg-${triple}${platform.windows ? '.exe' : ''}`)
+  const ffmpeg = path.join(
+    BINARIES_DIR,
+    `unplatform-ai-ffmpeg-${triple}${platform.windows ? '.exe' : ''}`,
+  )
   const files = [
     serverBinary,
     ffmpeg,
@@ -1002,6 +1107,8 @@ function printCargoHint() {
 }
 
 async function main() {
+  assertNoE2eEnv(process.env)
+  await assertNoFastMarkerInBuild()
   printCargoHint()
 
   const triple = targetTriple()
@@ -1011,7 +1118,10 @@ async function main() {
     `unplatform-ai-server-${triple}${platform.windows ? '.exe' : ''}`,
   )
 
-  const ffmpegTarget = path.join(BINARIES_DIR, `ffmpeg-${triple}${platform.windows ? '.exe' : ''}`)
+  const ffmpegTarget = path.join(
+    BINARIES_DIR,
+    `unplatform-ai-ffmpeg-${triple}${platform.windows ? '.exe' : ''}`,
+  )
   if (await preparedTarget(triple, serverBinary, platform).catch(() => false)) {
     const license = verifyFfmpeg(ffmpegTarget, false)
     console.log(
@@ -1027,6 +1137,7 @@ async function main() {
   console.log(`[prepare-desktop] target ${triple}`)
   await copyServerResources()
   await copyNativePackages(platform)
+  await copyOnnxRuntimeBinaries(platform)
   await signMachOFiles(platform)
   await copyLicenses()
   await pruneFfmpegStatic()
@@ -1155,6 +1266,7 @@ export {
   assertCleanInstrumentationTrace,
   assertStandaloneBuild,
   compareStagedServer,
+  ffmpegCacheDir,
   missingRouteChunks,
   packArchive,
   stageSidecar,

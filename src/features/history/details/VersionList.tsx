@@ -1,0 +1,210 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import { flattenVersionTree } from '@/core/edits/version-tree'
+import type { RecordKind } from '@/core/feed/grid-item'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import {
+  type CurrentIds,
+  useHistoryVersionStore,
+  type ViewedVersion,
+  viewedVersionIdOf,
+  viewedVersionOf,
+} from '@/features/shared/history-version-store'
+import {
+  activeToolRunsFor,
+  cancelToolRun,
+  type ToolRunView,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
+import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
+import { useBoolean } from '@/lib/use-boolean'
+import { useHoverPreview } from '@/lib/use-hover-preview'
+import { Button } from '@/ui/Button'
+
+import { DeleteConfirm } from '../actions/DeleteConfirm'
+import { EditStripList } from './EditStripList'
+import { EditStripPending } from './EditStripPending'
+import { useEditStack } from './use-edit-stack'
+import { useEditStripActions } from './use-edit-strip-actions'
+
+interface VersionListProps {
+  recordId: string
+  recordKind: RecordKind
+  hasEdits: boolean
+  isCompact?: boolean
+}
+
+interface CurrentIdsParams {
+  stack: EditStack
+  runs: ToolRunView[]
+  viewed: ViewedVersion | null
+}
+
+/**
+ * The version row to highlight, or the run row while its run is selected.
+ */
+function currentIdsOf(params: CurrentIdsParams): CurrentIds {
+  const { stack, runs, viewed } = params
+  const viewedId = viewedVersionIdOf(stack.recordId, viewed)
+
+  const activeRun = runs.find((run) => {
+    return run.id === viewedId
+  })
+
+  if (!isNil(activeRun)) {
+    return { currentVersionId: null, currentRunId: activeRun.id }
+  }
+
+  const version = viewedVersionOf(stack, viewed)
+
+  return { currentVersionId: version?.id ?? stack.coverId, currentRunId: null }
+}
+
+function stripClass(isCompact: boolean): string {
+  const base = 'mt-3 flex flex-col border-t border-divider pt-2'
+
+  if (isCompact) {
+    return `${base} shrink-0`
+  }
+
+  return `${base} min-h-0 grow basis-0`
+}
+
+interface PreviewEditVersionParams {
+  recordId: string
+  recordKind: RecordKind
+  version: EditVersion | null
+}
+
+function previewEditVersion(params: PreviewEditVersionParams): void {
+  const { recordId, recordKind, version } = params
+
+  if (recordKind !== 'image') {
+    return
+  }
+
+  if (isNil(version)) {
+    useHistoryVersionStore.getState().previewVersion(null)
+
+    return
+  }
+
+  useHistoryVersionStore.getState().previewVersion({ recordId, versionId: version.id })
+}
+
+/**
+ * Hover preview that stays on the stage while the pointer moves between rows.
+ * The list starts the clear only when the pointer leaves it.
+ */
+function useVersionPreview(
+  recordId: string,
+  recordKind: RecordKind,
+): (version: EditVersion | null) => void {
+  const hoverPreview = useHoverPreview(() => {
+    previewEditVersion({ recordId, recordKind, version: null })
+  })
+
+  return (version: EditVersion | null): void => {
+    if (isNil(version)) {
+      hoverPreview.release()
+
+      return
+    }
+
+    hoverPreview.hold()
+    previewEditVersion({ recordId, recordKind, version })
+  }
+}
+
+/**
+ * Flat version list for one history card, oldest first.
+ */
+export function VersionList(props: VersionListProps) {
+  const { recordId, recordKind, hasEdits, isCompact = false } = props
+  const { stack, mutate } = useEditStack(recordId, hasEdits)
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
+  const actions = useEditStripActions({ recordId, recordKind, stack, mutate })
+  const showFull = useBoolean(false)
+
+  useToolRunTick()
+  useStoppedToolRuns()
+  const handlePreview = useVersionPreview(recordId, recordKind)
+
+  const runs = activeToolRunsFor(recordId)
+
+  if (isNil(stack)) {
+    if (runs.length === 0) {
+      return null
+    }
+
+    return <EditStripPending recordId={recordId} runs={runs} onCancel={cancelToolRun} />
+  }
+
+  if (stack.versions.length < 2 && runs.length === 0) {
+    return null
+  }
+
+  const allRows = flattenVersionTree(stack.versions)
+
+  const hasHidden = allRows.some((row) => {
+    return row.version.hidden === true
+  })
+
+  let rows = allRows
+
+  if (!showFull.value) {
+    rows = allRows.filter((row) => {
+      return row.version.hidden !== true
+    })
+  }
+
+  const currentIds = currentIdsOf({ stack, runs, viewed })
+
+  return (
+    <div className={stripClass(isCompact)} data-edit-strip="">
+      <div className="flex shrink-0 items-center justify-between px-2 pb-1">
+        <p className="text-xxs font-medium tracking-wider text-fg-3 uppercase">Versions</p>
+        {hasHidden && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-pressed={showFull.value}
+            onClick={showFull.toggle}
+            className="text-xxs"
+          >
+            Show full model output
+          </Button>
+        )}
+      </div>
+      <EditStripList
+        rows={rows}
+        runs={runs}
+        recordKind={recordKind}
+        fromNumber={stack.versions.length}
+        coverId={stack.coverId}
+        currentIds={currentIds}
+        isCompact={isCompact}
+        onOpen={actions.handleOpen}
+        onPreview={handlePreview}
+        onSetCover={actions.handleSetCover}
+        onDelete={actions.handleDelete}
+        onCancelRun={cancelToolRun}
+      />
+      <DeleteConfirm
+        open={!isNil(actions.pendingDelete)}
+        onOpenChange={actions.handleDeleteOpenChange}
+        label="Delete version"
+        title="Delete version?"
+        description="This version has branches. Deleting it moves them to its parent."
+        successMessage={null}
+        onConfirm={actions.handleConfirmDelete}
+      />
+    </div>
+  )
+}

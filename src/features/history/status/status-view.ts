@@ -1,11 +1,9 @@
 import type { GridItemStatus } from '@/core/feed/grid-item'
 import { isNonEmptyString, isOneOf } from '@/core/guards'
 import { videoRecordAspect } from '@/core/media/aspect'
-import { fallbackErrorRules } from '@/core/presets/custom/errors'
-import { findImagePreset } from '@/core/presets/image'
-import { friendlyError } from '@/core/provider-errors'
+import { type ProgressPhase, progressPhaseOfRun, progressView } from '@/core/progress'
+import { recordFriendlyError } from '@/core/provider-errors'
 import type { FriendlyError } from '@/core/provider-errors/types'
-import { providerDescriptor } from '@/core/providers/registry'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
@@ -18,6 +16,7 @@ import {
   statusHelpKey,
 } from '@/core/status-help'
 import { ACTIVE_STATUSES } from '@/core/types'
+import type { ToolRunView } from '@/features/tools/tool-run-status'
 import { type ImageGridItem } from '@/lib/feed/output-items'
 
 import { rerunRecord, retryDownload } from '../actions/record-actions'
@@ -48,8 +47,15 @@ export interface StatusView {
   /** Media aspect when the caller does not pass a box aspect. */
   aspect?: string
 
-  /** Provider progress percent, drawn as a 2 px bar along the card bottom. */
+  /**
+   * Provider progress percent, drawn as a 2 px bar along the card bottom.
+   */
   progressPercent?: number
+
+  /**
+   * Phase the ring and the bar follow.
+   */
+  progressPhase?: ProgressPhase
 
   /** Keeps the grace timer and clock live. */
   isLive?: boolean
@@ -103,6 +109,8 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
   const help = statusHelpFor({ key: statusHelpKey(record), provider: recordSource(record).kind })
   const friendly = recordError(record)
   const canRetry = isDownloadRetryable(record)
+  const phase: ProgressPhase = record.status === 'pending' ? 'waiting' : 'running'
+  const progress = progressView({ phase, progress: record.progress?.percent ?? null })
 
   let graceNotBefore: string | undefined
 
@@ -118,6 +126,8 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
     }
   }
 
+  const progressPercent = progress.kind === 'ring' ? progress.value : undefined
+
   return {
     label: statusLabel(record),
     tone: statusTone(record),
@@ -127,7 +137,8 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
     graceNotBefore,
     onCancel,
     aspect: videoRecordAspect(record),
-    progressPercent: record.progress?.percent,
+    progressPercent,
+    progressPhase: phase,
     isLive: ACTIVE_STATUSES.includes(record.status),
     onRetry,
     onRerun: () => {
@@ -145,15 +156,18 @@ interface ImageFriendlyErrorParams {
 function imageFriendlyError(params: ImageFriendlyErrorParams): FriendlyError {
   const { record, raw, httpCode } = params
 
-  return friendlyError({
+  return recordFriendlyError({
+    kind: 'image',
+    presetId: record.input.presetId,
+    provider: record.provider,
     raw,
-    rules: findImagePreset(record.input.presetId)?.errors ?? fallbackErrorRules(record.provider),
     httpCode,
-    httpRules: providerDescriptor(record.provider).httpRules,
   })
 }
 
-/** Failed outputs carry their own provider status, a record error uses the record's. */
+/**
+ * Failed outputs carry their own provider status, a record error uses the record's.
+ */
 function imageErrorStatus(item: ImageGridItem): number | undefined {
   if (item.output?.status === 'failed') {
     return item.output.errorStatus
@@ -162,12 +176,39 @@ function imageErrorStatus(item: ImageGridItem): number | undefined {
   return item.source.errorStatus
 }
 
-/** Image item to a status view, with its record or output error translated. */
+interface ImageProgress {
+  phase: ProgressPhase
+  percent: number | undefined
+}
+
+function imageProgressOf(item: ImageGridItem): ImageProgress {
+  const record = item.source
+  const phase: ProgressPhase = item.status === 'saving' ? 'saving' : 'running'
+  let percent: number | undefined
+
+  if (record.submit?.stage === 'uploading') {
+    percent = record.submit.progress
+  }
+
+  const progress = progressView({ phase, progress: percent ?? null })
+  const visiblePercent = progress.kind === 'ring' ? progress.value : undefined
+
+  return { phase, percent: visiblePercent }
+}
+
+function isImageLive(status: GridItemStatus): boolean {
+  return status === 'submitting' || status === 'saving'
+}
+
+/**
+ * Image item to a status view, with its record or output error translated.
+ */
 export function imageStatusView(item: ImageGridItem, onCancel?: () => void): StatusView {
   const record = item.source
   const help = imageStatusHelp(imageHelpKey(item), record.provider)
   const raw = imageRawError(item)
   const isGrace = item.status === 'submitting' && record.submit?.stage === 'grace'
+  const progress = imageProgressOf(item)
 
   let friendly: FriendlyError | null = null
 
@@ -189,11 +230,33 @@ export function imageStatusView(item: ImageGridItem, onCancel?: () => void): Sta
     line: friendly?.hint ?? null,
     graceNotBefore,
     onCancel,
-    isLive: item.status === 'submitting' || item.status === 'saving',
+    progressPercent: progress.percent,
+    progressPhase: progress.phase,
+    isLive: isImageLive(item.status),
   }
 }
 
-/** Replaces an active view with the offline label while the endpoint is down. */
+/**
+ * A version-adding tool run draws the same active overlay over the finished media.
+ */
+export function toolRunStatusView(run: ToolRunView): StatusView {
+  const phase = progressPhaseOfRun({ status: run.status, isWaiting: run.isWaiting })
+  const progress = progressView({ phase, progress: run.progress })
+  const progressPercent = progress.kind === 'ring' ? progress.value : undefined
+
+  return {
+    label: run.label,
+    tone: 'accent',
+    help: STATUS_HELP.generating,
+    error: null,
+    progressPercent,
+    progressPhase: phase,
+  }
+}
+
+/**
+ * Replaces an active view with the offline label while the endpoint is down.
+ */
 export function endpointOfflineView(view: StatusView): StatusView {
   return {
     ...view,

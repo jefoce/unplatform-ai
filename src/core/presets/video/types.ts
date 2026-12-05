@@ -91,4 +91,14 @@ export interface VideoPreset {
   outputSizes?: OutputSizes
   bindings: readonly [ProviderBinding, ...ProviderBinding[]]
   errors: readonly Rule[]
+
+  /**
+   * Hidden from the picker and from new defaults. History still resolves it.
+   */
+  deprecated?: boolean
+
+  /**
+   * Same-kind id that replaces a deprecated preset.
+   */
+  replacedBy?: string
 }

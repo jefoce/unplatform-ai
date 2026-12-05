@@ -124,7 +124,7 @@ const { retryDownload } = await import('@/server/jobs/generation-actions')
 const { downloadPaths } = await import('@/server/paths')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 beforeEach(() => {

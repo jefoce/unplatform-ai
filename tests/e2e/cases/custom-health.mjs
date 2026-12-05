@@ -1,4 +1,5 @@
 import { clickLabelPrefix, gotoTab, openApp, resetLocal, setPrompt } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const ROW_WAIT_MS = 3_000
@@ -9,7 +10,7 @@ const CU4_LABEL = 'Mock offline endpoint'
 const CU1_TITLE = 'Wan 2.2 T2V (local)'
 const UNREACHABLE_REASON = 'ComfyUI is not reachable.'
 const CU4_PRESET_ID = 'custom.mock-unreachable.wan22-i2v'
-const DRAFT_KEY = 'unplatform-ai:draft'
+const DRAFT_KEY = STORAGE_KEYS.videoDraft
 
 const CU4_DRAFT = {
   state: {
@@ -203,7 +204,7 @@ async function customHealthUp(context) {
   const { driver } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:draft', 'unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft, STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await openModelPicker(driver)
   await waitRow(driver, 'CU1', CU1_TITLE)
@@ -267,6 +268,10 @@ async function customHealthChecking(context) {
     'the CU4 row to enable within the poll window',
   )
 }
+
+export const widths = [1440]
+
+export const globs = ['src/features/settings/**', 'src/features/generator/model/**']
 
 export const customHealthCases = [
   {

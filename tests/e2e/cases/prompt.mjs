@@ -1,6 +1,8 @@
 import { dropFile, gotoTab, openApp, PNG_1PX, resetLocal, setPrompt } from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const CHIP = '[data-prompt-editor] [data-beautiful-mention]'
+const CHIP =
+  'main[data-landmark="studio-main"]:not([hidden]) [data-prompt-editor] [data-beautiful-mention]'
 
 function removeSelector(box) {
   return `${box} [aria-label^="Remove "]`
@@ -78,7 +80,7 @@ async function clearUndoBothTabs(context) {
   const { driver } = context
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.videoDraft])
 
   await gotoTab(driver, 'Image')
   await waitReady(driver, {
@@ -96,9 +98,127 @@ async function clearUndoBothTabs(context) {
   await clearAndUndo(driver, '[data-references-box]')
 }
 
+async function placeholderOf(driver) {
+  return driver.evaluate(`(() => {
+    const root =
+      document.querySelector('main[data-landmark="studio-main"]:not([hidden])') ?? document
+    const placeholder = root.querySelector('[data-prompt-editor] p.pointer-events-none')
+    return placeholder === null ? null : placeholder.textContent
+  })()`)
+}
+
+async function placeholders(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+  await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the video prompt')
+
+  const video = await placeholderOf(driver)
+
+  await gotoTab(driver, 'Image')
+  await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the image prompt')
+
+  const image = await placeholderOf(driver)
+
+  console.log(`# placeholders ${JSON.stringify({ video, image })}`)
+
+  if (video !== 'Describe your video. Mention Image 1, Video 1 or Audio 1') {
+    throw new Error(`The video placeholder is ${JSON.stringify(video)}`)
+  }
+
+  if (image !== 'Describe your image. Mention Image 1, Video 1 or Audio 1') {
+    throw new Error(`The image placeholder is ${JSON.stringify(image)}`)
+  }
+}
+
+async function iconBoxes(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await driver.send('Page.bringToFront')
+  await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-toggle]') && window.__e2e.exists('[data-add-reference]')`,
+    30_000,
+    'both prompt bar icons',
+  )
+
+  const readBoxes = `(() => {
+    const box = (selector) => {
+      const node = document.querySelector(selector)
+      if (node === null) return null
+      const rect = node.getBoundingClientRect()
+      return { x: rect.x, y: rect.y, w: rect.width, h: rect.height }
+    }
+    return { mask: box('[data-mask-toggle]'), reference: box('[data-add-reference]') }
+  })()`
+
+  const first = await driver.evaluate(readBoxes)
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1000)
+  })
+
+  const later = await driver.evaluate(readBoxes)
+
+  if (
+    first.mask === null ||
+    first.reference === null ||
+    later.mask === null ||
+    later.reference === null
+  ) {
+    throw new Error(`Missing icon boxes: ${JSON.stringify({ first, later })}`)
+  }
+
+  const isSameBox = (a, b) => {
+    return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+  }
+
+  if (!isSameBox(first.mask, later.mask)) {
+    throw new Error(`Mask icon moved: ${JSON.stringify({ first: first.mask, later: later.mask })}`)
+  }
+
+  if (!isSameBox(first.reference, later.reference)) {
+    throw new Error(
+      `Reference icon moved: ${JSON.stringify({ first: first.reference, later: later.reference })}`,
+    )
+  }
+
+  if (first.mask.w !== first.reference.w || first.mask.h !== first.reference.h) {
+    throw new Error(
+      `Icon sizes differ: ${JSON.stringify({ mask: first.mask, reference: first.reference })}`,
+    )
+  }
+
+  if (first.mask.y !== first.reference.y) {
+    throw new Error(
+      `Icon rows differ: ${JSON.stringify({ mask: first.mask, reference: first.reference })}`,
+    )
+  }
+
+  console.log(
+    `# icon boxes mask ${JSON.stringify(first.mask)} reference ${JSON.stringify(first.reference)}`,
+  )
+}
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/generator/prompt/**', 'src/features/image-generator/**']
+
 export const promptCases = [
   {
     name: 'prompt/clear-undo',
     run: clearUndoBothTabs,
+  },
+  {
+    name: 'prompt/icon-boxes',
+    run: iconBoxes,
+  },
+  {
+    name: 'prompt/placeholders',
+    run: placeholders,
   },
 ]

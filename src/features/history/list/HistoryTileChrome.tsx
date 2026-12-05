@@ -4,6 +4,12 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { TERMINAL_STATUSES } from '@/core/types'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
+import {
+  activeToolRunsFor,
+  selectedToolRunFor,
+  useToolRunTick,
+} from '@/features/tools/tool-run-status'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import type { CardAction } from '../actions/card-action'
@@ -17,6 +23,9 @@ import { MoreMenu } from '../actions/MoreMenu'
 import { toggleFavoriteId } from '../actions/record-actions'
 import { videoCardActions } from '../actions/video-card-actions'
 import { CardVignette } from './CardVignette'
+import { EditBadge } from './EditBadge'
+import { RunBadge } from './RunBadge'
+import { ToolRunOverlay } from './ToolRunOverlay'
 
 const isTerminal = (item: HistoryItem, isCompleted: boolean): boolean => {
   if (isCompleted) {
@@ -58,10 +67,18 @@ interface HistoryTileChromeProps {
 export function HistoryTileChrome(props: HistoryTileChromeProps) {
   const { item, isCompleted, isSelecting, isCompact, tileHeight } = props
 
+  useToolRunTick()
+
+  const viewed = useHistoryVersionStore((state) => {
+    return state.viewed
+  })
+
   if (isSelecting) {
     return null
   }
 
+  const [run] = activeToolRunsFor(item.recordId)
+  const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isTerminalItem = isTerminal(item, isCompleted)
   const actions = actionList(item, isTerminalItem)
   let shownActions = actions
@@ -83,6 +100,9 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
   return (
     <>
       {isCompleted && <CardVignette scope="card" />}
+      {isNil(selectedRun) && <EditBadge count={item.versionCount} />}
+      <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
+      <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
       {isCompleted && item.favorite && (
         <FavoriteBadge isFavorite onToggle={handleFavorite} isCompact={isCompact} />
       )}

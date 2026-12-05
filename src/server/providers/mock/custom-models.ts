@@ -4,70 +4,19 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { UpaiCapabilities, UpaiModel } from '@/core/protocol/upai'
+import type { DemoCustomModel } from '@/core/schemas/demo-fixtures'
 
+import { isDemoMode } from '../../config/mock-mode'
+import { demoCustomEndpoint } from '../../demo/fixtures'
 import type { EndpointSignal, ProviderImageModel, ProviderModel } from '../types'
-import { customMockFixtures } from './custom-fixtures'
+import { type CustomMockFixtures, customMockFixtures } from './custom-fixtures'
+import { describeImageModels, scaleVideoModels, staleVideoModels } from './custom-model-shapes'
 
 const CUSTOM_MOCK_SCENARIOS = ['ready', 'stale', 'invalid', 'unreachable'] as const
 
 export type CustomMockScenario = (typeof CUSTOM_MOCK_SCENARIOS)[number]
 
-export const CUSTOM_MOCK_STALE_REASON = 'Workflow changed in ComfyUI since the last save'
-
 const MOCK_INSTANCE_PREFIX = 'mock-'
-
-const SCALE_RESOLUTIONS = [
-  '0.2',
-  '0.3',
-  '0.4',
-  '0.5',
-  '0.6',
-  '0.7',
-  '0.8',
-  '0.9',
-  '0.98',
-  '1.0',
-  '1.2',
-  '1.5',
-  '1.8',
-  '2.0',
-] as const
-
-const SCALE_ASPECTS = ['16:9', '21:9', '4:3', '1:1', '3:4', '9:16'] as const
-
-const MOCK_IMAGE_DESCRIPTION =
-  'A local SDXL image workflow with a deliberately long description so the model picker shows the two-line clamp and the full text in the title tooltip.'
-
-const MOCK_IMAGE_REFERENCE_LABEL = '<{kind}_{n}>'
-
-const MOCK_IMAGE_REFERENCE_LABELS = { image: MOCK_IMAGE_REFERENCE_LABEL }
-
-const SCALE_SIZES = {
-  '0.2': {
-    '16:9': '608x352',
-    '21:9': '704x288',
-    '4:3': '544x384',
-    '1:1': '448x448',
-    '3:4': '384x544',
-    '9:16': '352x608',
-  },
-  '0.9': {
-    '16:9': '1280x736',
-    '21:9': '1472x640',
-    '4:3': '1120x832',
-    '1:1': '960x960',
-    '3:4': '832x1120',
-    '9:16': '736x1280',
-  },
-  '2.0': {
-    '16:9': '1920x1088',
-    '21:9': '2208x960',
-    '4:3': '1664x1248',
-    '1:1': '1440x1440',
-    '3:4': '1248x1664',
-    '9:16': '1088x1920',
-  },
-} as const
 
 export interface CustomMockCatalog {
   video: readonly UpaiModel[]
@@ -108,6 +57,11 @@ function customMockScenarioFor(instanceId: string): CustomMockScenario | null {
 export function customMockCatalog(params: CustomMockCatalogParams): CustomMockCatalog {
   const { scenario } = params
   const fixtures = customMockFixtures()
+
+  if (isDemoMode()) {
+    return demoCatalog(fixtures)
+  }
+
   const video = scaleVideoModels(fixtures.videoModels)
   let image = fixtures.imageModels
 
@@ -130,79 +84,51 @@ export function customMockCatalog(params: CustomMockCatalogParams): CustomMockCa
   return { video, image, isReachable: true }
 }
 
-/** Ready image model carries a long description for the picker clamp. */
-function describeImageModels(models: readonly UpaiModel[]): readonly UpaiModel[] {
-  const [first, ...rest] = models
+/**
+ * Demo catalog is exactly the fixture models.
+ * Each fixture model is a ready clone of the protocol base for its kind.
+ */
+function demoCatalog(fixtures: CustomMockFixtures): CustomMockCatalog {
+  const endpoint = demoCustomEndpoint()
 
-  if (isNil(first)) {
-    return models
+  if (isNil(endpoint)) {
+    return { video: [], image: [], isReachable: true }
   }
 
-  const labeled: UpaiModel = {
-    ...first,
-    description: MOCK_IMAGE_DESCRIPTION,
-    capabilities: {
-      ...first.capabilities,
-      prompt: {
-        ...first.capabilities.prompt,
-        reference_label: MOCK_IMAGE_REFERENCE_LABEL,
-        reference_labels: MOCK_IMAGE_REFERENCE_LABELS,
-      },
-    },
-  }
+  const [videoBase] = fixtures.videoModels
+  const [imageBase] = describeImageModels(fixtures.imageModels)
 
-  return [labeled, ...rest]
+  const video = endpoint.models.filter((model) => {
+    return model.kind === 'video'
+  })
+
+  const image = endpoint.models.filter((model) => {
+    return model.kind === 'image'
+  })
+
+  return {
+    video: demoModels(videoBase, video),
+    image: demoModels(imageBase, image),
+    isReachable: true,
+  }
 }
 
-/** A ready video model with scale resolutions, so the picker shows pixel labels. */
-function scaleVideoModels(models: readonly UpaiModel[]): readonly UpaiModel[] {
-  const [base] = models
-
+function demoModels(base: UpaiModel | undefined, models: readonly DemoCustomModel[]): UpaiModel[] {
   if (isNil(base)) {
-    return models
+    return []
   }
 
-  const scale: UpaiModel = {
-    ...base,
-    id: 'minimax-h3-scale',
-    name: 'MiniMax H3 Scale (local)',
-    description: '',
-    status: 'ready',
-    status_reason: null,
-    capabilities: {
-      ...base.capabilities,
-      resolutions: [...SCALE_RESOLUTIONS],
-      default_resolution: '0.9',
-      aspect_ratios: [...SCALE_ASPECTS],
-      default_aspect_ratio: '16:9',
-      sizes: SCALE_SIZES,
-      references: {
-        ...base.capabilities.references,
-        audio: { max: 1, required: 0 },
-      },
-      frames: { start: false, end: false, start_required: false, end_required: false },
-      duration: { min: 4, max: 15, default: 5, step: 1 },
-      fps: 24,
-    },
-  }
-
-  return [...models, scale]
-}
-
-function staleVideoModels(models: readonly UpaiModel[]): readonly UpaiModel[] {
-  const [first, ...rest] = models
-
-  if (isNil(first)) {
-    return models
-  }
-
-  const stale: UpaiModel = {
-    ...first,
-    status: 'stale',
-    status_reason: CUSTOM_MOCK_STALE_REASON,
-  }
-
-  return [stale, ...rest]
+  return models.map((model) => {
+    return {
+      ...base,
+      id: model.presetId,
+      name: model.title,
+      kind: model.kind,
+      description: '',
+      status: 'ready',
+      status_reason: null,
+    }
+  })
 }
 
 export function toProviderVideoModel(model: UpaiModel): ProviderModel {

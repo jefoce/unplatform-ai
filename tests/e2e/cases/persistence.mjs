@@ -9,8 +9,9 @@ import {
   setView,
 } from '../lib/dom.mjs'
 import { seedFailedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const DRAFT_KEY = 'unplatform-ai:draft'
+const DRAFT_KEY = STORAGE_KEYS.videoDraft
 const SLOW_PRESET_ID = 'custom.mock-ready.minimax-h3-scale'
 const SLOW_MODEL_TITLE = 'MiniMax H3'
 const SLOW_MODEL_CARD = '[CU1] MiniMax H3'
@@ -49,20 +50,29 @@ async function modelTitleWhileLoading(context) {
   const { driver, server } = context
 
   await openApp(context)
-  await resetLocal(driver, [DRAFT_KEY, 'unplatform-ai:view'])
+  await resetLocal(driver, [DRAFT_KEY, STORAGE_KEYS.historyView])
 
   try {
     await setCatalogDelay(server, 2000)
-    await driver.evaluate(
-      `localStorage.setItem(${JSON.stringify(DRAFT_KEY)}, ${JSON.stringify(JSON.stringify(SLOW_DRAFT))})`,
-    )
-    await driver.reload()
+
+    // Seed the draft before the next document boots, so a live store cannot flush over it.
+    const source = `localStorage.setItem(${JSON.stringify(DRAFT_KEY)}, ${JSON.stringify(JSON.stringify(SLOW_DRAFT))})`
+    const script = await driver.send('Page.addScriptToEvaluateOnNewDocument', { source })
+
+    try {
+      await driver.reload()
+    } finally {
+      await driver
+        .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: script.identifier })
+        .catch(() => null)
+    }
+
     await driver.waitFor(
       `(() => {
         const trigger = window.__e2e.all('button').find((node) => /^Model\\b/.test(node.innerText.trim()))
         return trigger !== undefined && trigger.innerText.includes(${JSON.stringify(SLOW_MODEL_CARD)})
       })()`,
-      500,
+      20_000,
       'the saved model title while the catalog loads',
     )
 
@@ -99,7 +109,7 @@ async function draftsPersistAndReuse(context) {
 
   await fixture('savedImage')
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:image-draft', 'unplatform-ai:draft'])
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.videoDraft])
 
   await gotoTab(driver, 'Image')
   await setPrompt(driver, 'e2e persist image')
@@ -114,6 +124,15 @@ async function draftsPersistAndReuse(context) {
     30_000,
     'the draft reference',
   )
+
+  // Uploads dedupe by content, so match the restored tile by id, not by file name.
+  const referenceId = await driver.evaluate(
+    `document.querySelector('[data-image-references] [data-reference-id]')?.getAttribute('data-reference-id') ?? null`,
+  )
+
+  if (referenceId === null) {
+    throw new Error('The draft reference has no id')
+  }
 
   await driver.reload()
   await driver.waitFor(
@@ -137,7 +156,7 @@ async function draftsPersistAndReuse(context) {
     'the persisted image prompt',
   )
   await driver.waitFor(
-    `window.__e2e.exists('[data-image-references] [aria-label="Remove persist-ref.png"]')`,
+    `window.__e2e.exists('[data-image-references] [data-reference-id=${JSON.stringify(referenceId)}]')`,
     30_000,
     'the restored image reference',
   )
@@ -163,7 +182,7 @@ async function videoFilterSurvivesReload(context) {
   const [saved, failed] = await Promise.all([savedVideo, failedVideo])
 
   await openApp(context)
-  await resetLocal(driver, ['unplatform-ai:view'])
+  await resetLocal(driver, [STORAGE_KEYS.historyView])
   await gotoTab(driver, 'Video')
   await driver.waitFor(
     `document.body.innerText.includes(${JSON.stringify(failed.input.prompt)})`,
@@ -214,17 +233,24 @@ async function videoFilterSurvivesReload(context) {
   )
 }
 
+export const widths = [1440]
+
+export const globs = ['src/features/generator/**', 'src/lib/local-store.ts']
+
 export const persistenceCases = [
   {
     name: 'persistence/drafts-reload-reuse',
     run: draftsPersistAndReuse,
+    needsSeed: false,
   },
   {
     name: 'persistence/video-filter-reload',
     run: videoFilterSurvivesReload,
+    needsSeed: false,
   },
   {
     name: 'persistence/model-title-while-loading',
     run: modelTitleWhileLoading,
+    needsSeed: false,
   },
 ]

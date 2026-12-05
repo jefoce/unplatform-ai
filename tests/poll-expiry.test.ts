@@ -43,7 +43,7 @@ const { processRecord } = await import('@/server/jobs/poll-record')
 const { getActiveCount, getGeneration, saveGeneration } = await import('@/server/repos/generations')
 
 beforeAll(async () => {
-  await fs.mkdir(path.join(root, 'downloads'), { recursive: true })
+  await fs.mkdir(path.join(root, 'videos'), { recursive: true })
 })
 
 beforeEach(() => {
@@ -162,7 +162,7 @@ describe('failed polls at the age cutoff', () => {
     expect(await getActiveCount()).toBe(0)
   })
 
-  it('checks the age before the provider call', async () => {
+  it('polls once before expiring an aged record', async () => {
     const record = await agedRecord(MAX_JOB_AGE_MIN + 60)
 
     getJob.mockRejectedValue(providerFailure('auth'))
@@ -171,7 +171,19 @@ describe('failed polls at the age cutoff', () => {
 
     const saved = await getGeneration(ID)
 
-    expect(getJob).not.toHaveBeenCalled()
+    expect(getJob).toHaveBeenCalledTimes(1)
+    expect(saved?.status).toBe('expired')
+  })
+
+  it('expires an aged record before rethrowing a non-retryable error', async () => {
+    const record = await agedRecord(MAX_JOB_AGE_MIN + 60)
+
+    getJob.mockRejectedValue(providerFailure('input'))
+
+    await expect(processRecord(record)).rejects.toThrow('poll failed: input')
+
+    const saved = await getGeneration(ID)
+
     expect(saved?.status).toBe('expired')
   })
 })

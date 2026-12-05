@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SelectionToolbar } from '@/features/history/selection/SelectionToolbar'
@@ -24,6 +24,14 @@ function renderToolbar(params: ToolbarParams): HTMLElement {
       byId={new Map()}
       completedCount={1}
       isBusy={false}
+      canReference={false}
+      canUpscale={false}
+      isUpscaling={false}
+      canRemoveBackground={false}
+      isRemovingBackground={false}
+      onReference={vi.fn()}
+      onUpscale={vi.fn()}
+      onRemoveBackground={vi.fn()}
       onDownload={vi.fn()}
       onDelete={vi.fn()}
       onClear={vi.fn()}
@@ -61,6 +69,14 @@ describe('SelectionToolbar', () => {
     }
   })
 
+  it('disables the image tools for a video selection', () => {
+    renderToolbar({ isActive: true })
+
+    expect(screen.getByRole('button', { name: 'Upscale' })).toHaveProperty('disabled', true)
+
+    expect(screen.getByRole('button', { name: 'Remove BG' })).toHaveProperty('disabled', true)
+  })
+
   it('keeps the visible toolbar tabbable', () => {
     const toolbar = renderToolbar({ isActive: true })
 
@@ -68,6 +84,17 @@ describe('SelectionToolbar', () => {
 
     for (const button of toolbar.querySelectorAll('button')) {
       expect(button.closest('[inert]')).toBeNull()
+    }
+  })
+
+  it('keeps labels on one line and bounds the bar to the history width', () => {
+    const toolbar = renderToolbar({ isActive: true })
+
+    expect(toolbar.className).toContain('max-w-[calc(100%-2rem)]')
+    expect(toolbar.className).toContain('overflow-x-auto')
+
+    for (const button of toolbar.querySelectorAll('button')) {
+      expect(button.className).toContain('whitespace-nowrap')
     }
   })
 })

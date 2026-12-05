@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RetryImage } from '@/ui/RetryImage'
 
-const RETRY_DELAYS_MS = [500, 1500, 3000, 6000, 10_000, 10_000]
+const RETRY_DELAY_MS = 1000
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -26,115 +26,132 @@ function imageOf(container: HTMLElement): HTMLImageElement {
 }
 
 describe('RetryImage', () => {
-  it('an error then a success shows the image and the success URL is the retry URL', () => {
+  it('shows the neutral cover and hides the image until it loads', () => {
     const { container } = render(<RetryImage src="/api/thumbs/a?w=32" alt="" />)
 
-    fireEvent.error(imageOf(container))
-
-    act(() => {
-      vi.advanceTimersByTime(500)
-    })
-
-    expect(imageOf(container).getAttribute('src')).toBe('/api/thumbs/a?w=32&r=1')
+    expect(container.querySelector('[data-media-placeholder="image"]')).not.toBeNull()
+    expect(imageOf(container).style.opacity).toBe('0')
   })
 
-  it('keeps the image visible after three failures and a later load', () => {
-    const { container } = render(
-      <RetryImage src="/thumb.jpg" alt="" placeholder={<span data-testid="placeholder" />} />,
-    )
+  it('keeps the checker visible behind the cover of an alpha image', () => {
+    const { container } = render(<RetryImage src="/alpha.png" alt="" hasCheckerBackdrop />)
+    const cover = container.querySelector('[data-media-placeholder="image"]')
 
-    for (const delay of RETRY_DELAYS_MS.slice(0, 3)) {
-      fireEvent.error(imageOf(container))
-
-      act(() => {
-        vi.advanceTimersByTime(delay)
-      })
-    }
-
-    expect(imageOf(container).getAttribute('src')).toBe('/thumb.jpg?r=3')
-
-    fireEvent.load(imageOf(container))
-
-    expect(container.querySelector('img')).not.toBeNull()
-    expect(container.querySelector('[data-testid="placeholder"]')).toBeNull()
+    expect(cover).not.toBeNull()
+    expect(cover?.className).toContain('bg-transparent')
   })
 
-  it('shows the placeholder only after the last retry fails', () => {
-    const { container } = render(
-      <RetryImage src="/thumb.jpg" alt="" placeholder={<span data-testid="placeholder" />} />,
-    )
-
-    for (const delay of RETRY_DELAYS_MS) {
-      fireEvent.error(imageOf(container))
-
-      act(() => {
-        vi.advanceTimersByTime(delay)
-      })
-    }
-
-    fireEvent.error(imageOf(container))
-
-    expect(container.querySelector('img')).toBeNull()
-    expect(container.querySelector('[data-testid="placeholder"]')).not.toBeNull()
-  })
-
-  it('retries a 503 response with Retry-After instead of showing the placeholder', () => {
-    const { container } = render(
-      <RetryImage src="/thumb.jpg" alt="" placeholder={<span data-testid="placeholder" />} />,
-    )
-
-    fireEvent.error(imageOf(container))
-
-    act(() => {
-      vi.advanceTimersByTime(500)
-    })
-
-    expect(imageOf(container).getAttribute('src')).toBe('/thumb.jpg?r=1')
-    expect(container.querySelector('[data-testid="placeholder"]')).toBeNull()
-  })
-
-  it('the retry URL carries r=1, then r=2', () => {
+  it('retries once after a second with a cache-busting query', () => {
     const { container } = render(<RetryImage src="/thumb.jpg" alt="" />)
 
     fireEvent.error(imageOf(container))
 
     act(() => {
-      vi.advanceTimersByTime(500)
+      vi.advanceTimersByTime(RETRY_DELAY_MS)
     })
 
-    expect(imageOf(container).getAttribute('src')).toBe('/thumb.jpg?r=1')
+    expect(imageOf(container).getAttribute('src')).toBe('/thumb.jpg?retry=1')
+  })
+
+  it('keeps the cover with the hint after the retry also fails', () => {
+    const { container } = render(<RetryImage src="/thumb.jpg" alt="" />)
 
     fireEvent.error(imageOf(container))
 
     act(() => {
-      vi.advanceTimersByTime(1500)
+      vi.advanceTimersByTime(RETRY_DELAY_MS)
     })
 
-    expect(imageOf(container).getAttribute('src')).toBe('/thumb.jpg?r=2')
+    fireEvent.error(imageOf(container))
+
+    expect(container.querySelector('img')).toBeNull()
+
+    const cover = container.querySelector('[data-media-placeholder="image"]')
+
+    expect(cover).not.toBeNull()
+    expect(cover?.getAttribute('title')).toBe("Can't load")
   })
 
-  it('resets the backoff after a source change', () => {
+  it('reveals the image after it loads', () => {
+    const { container } = render(<RetryImage src="/thumb.jpg" alt="" />)
+
+    fireEvent.load(imageOf(container))
+
+    expect(imageOf(container).style.opacity).toBe('')
+  })
+
+  it('drops the cover once the image loads', () => {
+    const { container } = render(<RetryImage src="/api/thumbs/cover-drop?w=32" alt="" />)
+
+    fireEvent.load(imageOf(container))
+
+    expect(container.querySelector('[data-media-placeholder="image"]')).toBeNull()
+  })
+
+  it('paints a cached URL at once when it mounts again', () => {
+    const src = '/api/thumbs/cached?w=64'
+    const first = render(<RetryImage src={src} alt="" />)
+
+    fireEvent.load(imageOf(first.container))
+    first.unmount()
+
+    const second = render(<RetryImage src={src} alt="" />)
+
+    expect(second.container.querySelector('[data-media-placeholder="image"]')).toBeNull()
+    expect(imageOf(second.container).style.opacity).toBe('')
+  })
+
+  it('resets the retry after a source change', () => {
     const { container, rerender } = render(<RetryImage src="/first.jpg" alt="" />)
 
     fireEvent.error(imageOf(container))
 
     act(() => {
-      vi.advanceTimersByTime(500)
-    })
-
-    fireEvent.error(imageOf(container))
-
-    act(() => {
-      vi.advanceTimersByTime(1500)
+      vi.advanceTimersByTime(RETRY_DELAY_MS)
     })
 
     rerender(<RetryImage src="/second.jpg" alt="" />)
     fireEvent.error(imageOf(container))
 
     act(() => {
-      vi.advanceTimersByTime(500)
+      vi.advanceTimersByTime(RETRY_DELAY_MS)
     })
 
-    expect(imageOf(container).getAttribute('src')).toBe('/second.jpg?r=1')
+    expect(imageOf(container).getAttribute('src')).toBe('/second.jpg?retry=1')
+  })
+
+  it('shows the provided placeholder instead of the neutral cover when it fails', () => {
+    const { container } = render(
+      <RetryImage src="/thumb.jpg" alt="" placeholder={<span data-testid="placeholder" />} />,
+    )
+
+    fireEvent.error(imageOf(container))
+
+    act(() => {
+      vi.advanceTimersByTime(RETRY_DELAY_MS)
+    })
+
+    fireEvent.error(imageOf(container))
+
+    expect(container.querySelector('[data-testid="placeholder"]')).not.toBeNull()
+    expect(container.querySelector('[data-media-placeholder]')).toBeNull()
+  })
+})
+
+describe('RetryImage with an empty source', () => {
+  it('renders no image while the source is still empty', () => {
+    const { container } = render(<RetryImage src="" alt="" />)
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-media-placeholder="image"]')).not.toBeNull()
+  })
+
+  it('renders the provided placeholder while the source is still empty', () => {
+    const { container } = render(
+      <RetryImage src="" alt="" placeholder={<span data-testid="placeholder" />} />,
+    )
+
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[data-testid="placeholder"]')).not.toBeNull()
   })
 })

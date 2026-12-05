@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import { MattingPopover } from '@/features/tools/matting-popover'
+import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
+
+import { videoItem } from '../src/lib/feed/output-items'
+import { record } from './helpers/history'
+import { imageItem } from './helpers/image-details-fixture'
+
+function downloadStub(): ToolModelDownload {
+  return {
+    isDialogOpen: false,
+    isDownloading: false,
+    models: [],
+    check: vi.fn(),
+    openFor: vi.fn(),
+    close: vi.fn(),
+    confirm: vi.fn(),
+    cancel: vi.fn(),
+    retry: vi.fn(),
+  }
+}
+
+const BUILTIN: ToolAvailabilityEntry = {
+  role: 'remove_background',
+  engine: 'builtin',
+  provider: null,
+  endpointId: null,
+  modelId: 'u2net',
+  title: 'u2net',
+  kind: 'image',
+  maskMax: 0,
+  tier: 'fast',
+  installed: true,
+  minFreeMemoryMb: 2048,
+  sizeBytes: 165_687_840,
+  toolOptions: [],
+  restore: null,
+  fps: null,
+}
+
+const CUSTOM: ToolAvailabilityEntry = {
+  role: 'remove_background',
+  engine: 'custom',
+  provider: 'custom',
+  endpointId: 'endpoint-one',
+  modelId: 'custom-remover',
+  title: 'Custom remover',
+  kind: 'image',
+  maskMax: 0,
+  tier: null,
+  installed: true,
+  minFreeMemoryMb: null,
+  sizeBytes: null,
+  toolOptions: [],
+  restore: null,
+  fps: null,
+}
+
+const hook = vi.hoisted(() => {
+  return {
+    panel: {},
+  }
+})
+
+vi.mock('@/features/tools/panels/use-matting-panel', () => {
+  return {
+    useMattingPanel: () => {
+      return hook.panel
+    },
+  }
+})
+
+interface HarnessProps {
+  source?: ToolAvailabilityEntry | null
+  sources?: ToolAvailabilityEntry[]
+  versionId?: string | null
+  layout?: 'panel' | 'bar'
+  item?: Parameters<typeof MattingPopover>[0]['item']
+  onSourceChange?: (source: ToolAvailabilityEntry) => void
+  onEdgeChange?: (edge: 'soft' | 'hard') => void
+}
+
+function renderPanel(props: HarnessProps = {}) {
+  hook.panel = {
+    matting: {
+      versionId: props.versionId ?? null,
+      edge: 'soft',
+      stamp: 1,
+      progress: null,
+      isRunning: false,
+      isDialogOpen: false,
+      dialogModelId: null,
+      onDialogOpenChange: vi.fn(),
+      onModelReady: vi.fn(),
+      setEdge: vi.fn(),
+      applyEdge: vi.fn(),
+      cancel: vi.fn(),
+      openDownload: vi.fn(),
+    },
+    role: 'remove_background',
+    sources: props.sources ?? [BUILTIN],
+    source: props.source === undefined ? BUILTIN : props.source,
+    download: downloadStub(),
+    canRefine: Boolean(props.versionId),
+    progressLabel: 'Working…',
+    onSourceChange: props.onSourceChange ?? vi.fn(),
+    onEdgeChange: props.onEdgeChange ?? vi.fn(),
+    onRun: vi.fn(),
+    onCancel: vi.fn(),
+    onDownload: vi.fn(),
+    onRefine: () => {
+      openMaskEditor(imageItem(), props.versionId ?? undefined)
+    },
+  }
+
+  render(
+    <MattingPopover
+      item={props.item ?? imageItem()}
+      versionId={null}
+      layout={props.layout}
+      onClose={vi.fn()}
+    />,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  useMaskEditorStore.getState().close()
+})
+
+describe('MattingPopover', () => {
+  it('defaults to the soft edge and offers the hard edge', () => {
+    renderPanel()
+
+    expect(screen.getByRole('radio', { name: /Soft edge/ }).getAttribute('aria-checked')).toBe(
+      'true',
+    )
+
+    expect(screen.getByRole('radio', { name: /Hard edge/ }).getAttribute('aria-checked')).toBe(
+      'false',
+    )
+  })
+
+  it('reports an edge toggle and has no refine control', () => {
+    const onEdgeChange = vi.fn<(edge: 'soft' | 'hard') => void>()
+
+    renderPanel({ onEdgeChange })
+    fireEvent.click(screen.getByRole('radio', { name: /Hard edge/ }))
+
+    expect(onEdgeChange).toHaveBeenCalledWith('hard')
+    expect(screen.queryByText(/Refine/)).toBeNull()
+  })
+
+  it('shows the checkerboard behind a completed version', () => {
+    renderPanel({ versionId: 'version-one' })
+
+    expect(screen.getByRole('dialog', { name: 'Remove background' })).toBeTruthy()
+    expect(document.querySelector('[data-matting-preview] [data-alpha-checker]')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refine' }))
+
+    expect(useMaskEditorStore.getState().request?.versionId).toBe('version-one')
+  })
+
+  it('reports a source pick inside the panel', () => {
+    const onSourceChange = vi.fn<(source: ToolAvailabilityEntry) => void>()
+
+    renderPanel({ sources: [BUILTIN, CUSTOM], onSourceChange })
+    fireEvent.click(screen.getByRole('button', { name: 'Background remover model' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Custom remover/ }))
+
+    expect(onSourceChange).toHaveBeenCalledWith(CUSTOM)
+  })
+
+  it('disables the run without an engine', () => {
+    renderPanel({ sources: [], source: null })
+
+    expect(screen.getByText('No background remover is available.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Remove' })).toHaveProperty('disabled', true)
+  })
+
+  it('keeps the Remove verb for a video bar panel', () => {
+    renderPanel({ layout: 'bar', item: videoItem(record('video-1')) })
+
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Generate' })).toBeNull()
+  })
+
+  it('renders the same sections in the compact bar layout', () => {
+    renderPanel({ layout: 'bar' })
+
+    const panel = document.querySelector('[data-matting-popover]')
+
+    expect(panel?.className).toContain('flex flex-wrap')
+    expect(panel?.className).not.toContain('w-72')
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
+  })
+})

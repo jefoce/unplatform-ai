@@ -2,15 +2,22 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE, MAX_IDS } from '@/core/constants'
-import { applyFilters, countActive, paginate, sortRecords } from '@/core/feed/history-filters'
+import { countActive, paginate, sortRecords } from '@/core/feed/history-filters'
 import { GENERATOR_TABS } from '@/core/schemas/generation-record'
-import { AUDIO_FILTERS, HISTORY_MODES, STATUS_FILTERS } from '@/core/types'
+import {
+  AUDIO_FILTERS,
+  HISTORY_MODES,
+  type HistoryFilters,
+  ORIGIN_FILTERS,
+  STATUS_FILTERS,
+} from '@/core/types'
 import { buildInputSchema } from '@/core/validation/video'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
-import { listGenerations } from '@/server/repos/generations'
+import { generationWriteCount, listGenerations } from '@/server/repos/generations'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { secretsReady } from '@/server/secrets'
 import { createGeneration } from '@/server/services/create-generation'
+import { sortedHistory } from '@/server/services/history-sort-cache'
 import { findVideoPresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
@@ -19,12 +26,14 @@ const QuerySchema = z.object({
   cursor: z.string().min(1).optional(),
   limit: z.coerce.number().int().min(1).max(HISTORY_MAX_PAGE_SIZE).catch(HISTORY_PAGE_SIZE),
   favorite: z.enum(['1', 'true']).optional(),
+  edited: z.enum(['1', 'true']).optional(),
   status: z.enum(STATUS_FILTERS).catch('all'),
   tab: z.enum([...GENERATOR_TABS, 'all']).catch('all'),
   mode: z.enum(HISTORY_MODES).catch('all'),
   resolution: z.string().optional(),
   aspect: z.string().optional(),
   audio: z.enum(AUDIO_FILTERS).catch('any'),
+  origin: z.enum(ORIGIN_FILTERS).catch('all'),
   q: z.string().optional(),
   model: z.string().optional(),
   ids: z.string().optional(),
@@ -42,6 +51,7 @@ export async function GET(request: Request) {
       return zodError(query.error)
     }
 
+    const revision = generationWriteCount()
     const records = await listGenerations()
 
     const ids = (query.data.ids ?? '')
@@ -71,20 +81,31 @@ export async function GET(request: Request) {
 
     const hasFavorite = !isNil(query.data.favorite)
     const hasFavoriteValue = hasFavorite ? true : undefined
+    let isEdited: true | undefined
 
-    const filtered = sortRecords(
-      applyFilters(records, {
-        q: query.data.q,
-        model: query.data.model,
-        favorite: hasFavoriteValue,
-        status: query.data.status,
-        tab: query.data.tab,
-        mode: query.data.mode,
-        resolution: query.data.resolution,
-        aspect: query.data.aspect,
-        audio: query.data.audio,
-      }),
-    )
+    if (!isNil(query.data.edited)) {
+      isEdited = true
+    }
+
+    const filters: HistoryFilters = {
+      q: query.data.q,
+      model: query.data.model,
+      favorite: hasFavoriteValue,
+      edited: isEdited,
+      status: query.data.status,
+      tab: query.data.tab,
+      mode: query.data.mode,
+      resolution: query.data.resolution,
+      aspect: query.data.aspect,
+      audio: query.data.audio,
+      origin: query.data.origin,
+    }
+
+    const filtered = sortedHistory({
+      records,
+      revision,
+      filters,
+    })
 
     const page = paginate({
       records: filtered,

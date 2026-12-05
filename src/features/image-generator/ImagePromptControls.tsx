@@ -1,33 +1,36 @@
 'use client'
 
-import { useMemo } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { type ReactNode, useMemo } from 'react'
 
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ValidationIssue } from '@/core/validation/common'
 import { ModelPicker } from '@/features/generator/model/ModelPicker'
 import { ClearDraftButton } from '@/features/generator/prompt/ClearDraftButton'
-import { PromptField } from '@/features/generator/prompt/PromptField'
+import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prompt/PromptField'
 import { PromptWarnings } from '@/features/generator/prompt/PromptWarnings'
-import { BAR_ICON_CLASSES } from '@/ui/Chip'
 
-import { openReferencePicker } from './image-picker'
 import { imagePickerModels } from './image-picker-models'
 import { ImageCountStepper } from './ImageCountStepper'
+import { ImagePromptAddButtons } from './ImagePromptAddButtons'
+import { LiquidGenerate } from './LiquidGenerate'
 import { ImageOptionsRow } from './options/ImageOptionsRow'
 import { useImageGeneratorStore } from './store'
+import { useToolModeStore } from './tool-mode-store'
 import { useClearImageDraft } from './use-clear-image-draft'
 
 interface ImagePromptControlsProps {
   preset: ImagePreset
   onSubmit: () => void
   warnings: ValidationIssue[]
+  generate: ReactNode
 }
 
-/** Prompt field and scrolling settings row beside the generate button. */
-export function ImagePromptControls(props: ImagePromptControlsProps) {
-  const { preset } = props
+const CONTROLS_CLASSES = 'flex min-w-0 flex-1 items-center gap-1 overflow-x-auto'
 
+/**
+ * Prompt field and scrolling settings row beside the generate button.
+ */
+export function ImagePromptControls(props: ImagePromptControlsProps) {
   const presetId = useImageGeneratorStore((state) => {
     return state.presetId
   })
@@ -60,6 +63,10 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
     return state.setPrompt
   })
 
+  const enterTool = useToolModeStore((state) => {
+    return state.enter
+  })
+
   const mentions = useMemo(() => {
     return { references, uploadsById }
   }, [references, uploadsById])
@@ -71,49 +78,51 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
   const clear = useClearImageDraft()
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3">
-      <div data-image-prompt-input className="relative">
+    <div className="relative isolate flex min-w-0 flex-1 flex-col" data-landmark="prompt-controls">
+      <LiquidGenerate />
+      <div
+        data-image-prompt-input
+        className="relative concentric glass-control px-3 py-1 [--concentric-min:0px] [--glass-control-rim:0_0_transparent] [--inset:1rem]"
+        data-landmark="prompt-input"
+      >
         <PromptField
           value={prompt}
           onChange={setPrompt}
           onSubmit={props.onSubmit}
-          placeholder="Describe the scene you imagine"
+          placeholder={IMAGE_PROMPT_PLACEHOLDER}
           editorClassName="block max-h-[20dvh] min-h-12 w-full overflow-y-auto py-2 text-sm/5 wrap-break-word whitespace-pre-wrap outline-none"
           isInline
           isReferences
           mentions={mentions}
         />
-
         <PromptWarnings
           warnings={props.warnings}
+          size="sm"
           className="pointer-events-auto absolute right-1 bottom-1 z-10 max-w-[70%]"
         />
       </div>
 
-      <div data-image-controls className="flex min-w-0 items-center gap-1 overflow-x-auto">
-        <button
-          type="button"
-          data-add-reference
-          aria-label="Add references"
-          onClick={openReferencePicker}
-          className={BAR_ICON_CLASSES}
-        >
-          <ImagePlus size={14} aria-hidden />
-        </button>
+      <div className="mt-3 flex min-w-0 items-center gap-2" data-landmark="prompt-row">
+        <div data-image-controls className={CONTROLS_CLASSES} data-landmark="image-controls">
+          <ImagePromptAddButtons preset={props.preset} />
 
-        <ClearDraftButton variant="bar" isDisabled={clear.isDisabled} onClear={clear.clear} />
+          <ClearDraftButton variant="bar" isDisabled={clear.isDisabled} onClear={clear.clear} />
 
-        <span aria-hidden className="h-4 w-px shrink-0 bg-divider" />
+          <span aria-hidden className="h-4 w-px shrink-0 bg-divider" />
 
-        <ModelPicker
-          variant="bar"
-          kind="image"
-          models={models}
-          selectedId={presetId}
-          onSelect={setPreset}
-        />
-        <ImageOptionsRow preset={preset} />
-        <ImageCountStepper count={count} onChange={setCount} />
+          <ModelPicker
+            variant="bar"
+            kind="image"
+            models={models}
+            selectedId={presetId}
+            onSelect={setPreset}
+            onSelectTool={enterTool}
+          />
+          <ImageOptionsRow preset={props.preset} />
+          <ImageCountStepper count={count} onChange={setCount} />
+        </div>
+
+        {props.generate}
       </div>
     </div>
   )

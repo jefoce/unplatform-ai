@@ -1,0 +1,240 @@
+import { clamp, isEmpty, isNil } from 'lodash-es'
+
+import { isNonEmptyString } from '../guards'
+import { renderRefLabel } from '../prompt-tokens'
+import type { MaskAreaRect } from './areas'
+import type { MaskTransport } from './transport'
+
+export interface MaskPromptRef {
+  id: string
+  label: string
+  versionId: string | null
+}
+
+export interface MaskPromptArea {
+  number: number
+  rect: MaskAreaRect
+  refId: string | null
+}
+
+export interface AreaPromptLineParams {
+  area: MaskPromptArea
+  transport: MaskTransport
+  refs: MaskPromptRef[]
+  labelTemplate: string
+}
+
+export interface MaskPromptParams {
+  transport: MaskTransport
+  areas: MaskPromptArea[]
+  refs: MaskPromptRef[]
+  labelTemplate: string
+  userText: string
+}
+
+export interface MaskPromptResult {
+  prompt: string
+  areaLines: string[]
+}
+
+const GUIDE_HEADER =
+  'Image 1 is the photo to edit. Image 2 marks the numbered areas. Keep everything outside the areas unchanged.'
+
+const UNION_HEADER = 'Image 1 is the photo to edit. Keep everything outside the areas unchanged.'
+const FOOTER = 'Do not draw the outlines or numbers.'
+
+const LEGACY_HEADER =
+  'Edit only the numbered areas marked in the guide image. Keep everything else unchanged.'
+
+const NO_REF_TEXT = '<describe the change>'
+const NO_REF_BLEND_TEXT = 'blend in the reference naturally, match light and perspective'
+const AREA_LINE_PATTERN = /^Area \d+ \(.+\): .*$/
+const LEGACY_AREA_LINE_PATTERN = /^Area \d+: .*$/
+const GUIDE_REF_BASE = 3
+const UNION_REF_BASE = 2
+
+interface PositionParams {
+  value: number
+  low: string
+  high: string
+}
+
+function thirdWord(params: PositionParams): string {
+  const { value, low, high } = params
+
+  if (value < 1 / 3) {
+    return low
+  }
+
+  if (value > 2 / 3) {
+    return high
+  }
+
+  return 'center'
+}
+
+/**
+ * Thirds of the bounding-box center, the way a person describes a photo.
+ */
+export function areaPosition(rect: MaskAreaRect): string {
+  const horizontal = thirdWord({ value: rect.x + rect.w / 2, low: 'left', high: 'right' })
+
+  const vertical = thirdWord({ value: rect.y + rect.h / 2, low: 'upper', high: 'lower' })
+
+  const words = [vertical, horizontal].filter((word) => {
+    return word !== 'center' && word !== 'middle'
+  })
+
+  if (isEmpty(words)) {
+    return 'center'
+  }
+
+  return words.join(' ')
+}
+
+function percent(value: number): number {
+  return Math.round(clamp(value, 0, 1) * 100)
+}
+
+function areaRange(rect: MaskAreaRect): string {
+  const x1 = percent(rect.x)
+  const x2 = percent(rect.x + rect.w)
+  const y1 = percent(rect.y)
+  const y2 = percent(rect.y + rect.h)
+
+  return `x ${x1}–${x2}%, y ${y1}–${y2}%`
+}
+
+interface AreaBodyParams {
+  transport: MaskTransport
+  ref: MaskPromptRef | undefined
+  slot: number
+  labelTemplate: string
+}
+
+function areaBody(params: AreaBodyParams): string {
+  const { transport, ref, slot, labelTemplate } = params
+
+  if (isNil(ref)) {
+    return NO_REF_TEXT
+  }
+
+  if (transport === 'native-areas') {
+    return NO_REF_BLEND_TEXT
+  }
+
+  let template = labelTemplate
+
+  if (isEmpty(labelTemplate)) {
+    template = ref.label
+  }
+
+  const label = renderRefLabel({ template, kind: 'image', n: slot })
+
+  return `blend in ${label} naturally, match light and perspective.`
+}
+
+export function areaPromptLine(params: AreaPromptLineParams): string {
+  const { area, transport, refs, labelTemplate } = params
+
+  let ref: MaskPromptRef | undefined
+
+  if (!isNil(area.refId)) {
+    ref = refs.find((candidate) => {
+      return candidate.id === area.refId
+    })
+  }
+
+  let refIndex = 0
+
+  if (!isNil(ref)) {
+    refIndex = refs.indexOf(ref)
+  }
+
+  let base = UNION_REF_BASE
+
+  if (transport === 'guide') {
+    base = GUIDE_REF_BASE
+  }
+
+  const body = areaBody({ transport, ref, slot: base + refIndex, labelTemplate })
+
+  if (transport === 'native-areas') {
+    return body
+  }
+
+  return `Area ${area.number} (${areaPosition(area.rect)}, ${areaRange(area.rect)}): ${body}`
+}
+
+interface RewritePromptParams {
+  userText: string
+  header: string
+  areaLines: string[]
+  footer: string
+}
+
+function isGeneratedLine(line: string): boolean {
+  const trimmed = line.trim()
+
+  return (
+    trimmed === GUIDE_HEADER ||
+    trimmed === UNION_HEADER ||
+    trimmed === LEGACY_HEADER ||
+    trimmed === FOOTER ||
+    AREA_LINE_PATTERN.test(trimmed) ||
+    LEGACY_AREA_LINE_PATTERN.test(trimmed)
+  )
+}
+
+/**
+ * Replaces the generated lines and keeps everything the user wrote around them.
+ */
+function rewritePrompt(params: RewritePromptParams): string {
+  const { userText, header, areaLines, footer } = params
+
+  const text = userText
+    .split('\n')
+    .filter((line) => {
+      return !isGeneratedLine(line)
+    })
+    .join('\n')
+    .trim()
+
+  return [header, areaLines.join('\n'), text, footer].filter(isNonEmptyString).join('\n')
+}
+
+export function buildMaskPrompt(params: MaskPromptParams): MaskPromptResult {
+  const { transport, areas, refs, labelTemplate, userText } = params
+
+  const ordered = [...areas].sort((left, right) => {
+    return left.number - right.number
+  })
+
+  const areaLines = ordered.map((area) => {
+    return areaPromptLine({ area, transport, refs, labelTemplate })
+  })
+
+  if (transport === 'native-areas') {
+    // Each area line ships inside its own mask, so the job prompt is the rest.
+    const text = rewritePrompt({ userText, header: '', areaLines: [], footer: '' })
+
+    let prompt = areaLines.join('\n')
+
+    if (isNonEmptyString(text)) {
+      prompt = text
+    }
+
+    return { prompt, areaLines }
+  }
+
+  let header = UNION_HEADER
+
+  if (transport === 'guide') {
+    header = GUIDE_HEADER
+  }
+
+  return {
+    prompt: rewritePrompt({ userText, header, areaLines, footer: FOOTER }),
+    areaLines,
+  }
+}

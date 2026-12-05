@@ -11,6 +11,7 @@
 
 - See the price before you press Generate, and keep the real cost with every image and video.
 - Use local image and video models from ComfyUI on the same computer or your network, with no OpenRouter key for those jobs.
+- Edit an image or video with tools: upscale, remove the background, clean up, restore, blur the background and smooth motion. Every result becomes a version. See [the tool guide](docs/user/TOOLS.md).
 - Start from text, a picture, or a start and an end picture.
 - Generate images in the Image tab, with grid and masonry views, likes, and a floating prompt bar.
 - Add reference pictures, clips or sound, and point to them in your text ("the person in Image 1").
@@ -40,7 +41,7 @@ Prices come live from OpenRouter.
 
 ## Install
 
-Download the file for your computer from the [Releases page](https://github.com/jefoce/unplatform-ai/releases/latest). On macOS, the download is about 34 MiB, and the app takes about 127 MiB after the first launch.
+Download the file for your computer from the [Releases page](https://github.com/jefoce/unplatform-ai/releases/latest). On macOS, the download is about 43.4 MiB, and the app takes about 184 MiB after the first launch.
 
 ### macOS
 
@@ -131,7 +132,7 @@ All three guides are also linked in the app: gear icon → **Setup guide**.
 The one thing to remember: the video is made on OpenRouter, but the app brings it to your computer. OpenRouter keeps finished videos only for a while (about a day for some models).
 
 - **macOS:** the red close button only hides the window. Quit with Cmd+Q.
-- **Windows and Linux:** closing the window quits.
+- **Windows and Linux:** closing the window quits. If a job or upload is still running, it warns you before it quits.
 - Quit anyway? Videos keep generating, and the app downloads them when you open it again. Do that within a few hours.
 - Don't let the computer sleep for long during a generation.
 
@@ -156,8 +157,11 @@ The one thing to remember: the video is made on OpenRouter, but the app brings i
 
 Everything is in `.unplatform-ai` in your home folder (hidden, on macOS press Cmd+Shift+. in Finder).
 
-- `downloads`: your videos with a preview and settings for each.
+- `videos`: your videos with a preview and settings for each. The old `downloads` folder is moved here on the first launch.
 - `images`: your generated images with a record and file for each.
+- `models`: built-in models downloaded on first use.
+- `edits`: the saved version stack and mask edits for each card.
+- `masks`: mask PNGs and drafts.
 - `uploads`: pictures and clips you pasted or dropped. Files picked from your disk are not copied, only linked.
 - `data`: the folders you connected for linked files.
 - `.cache`: thumbnails. Safe to delete while the app is closed.

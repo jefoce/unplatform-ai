@@ -1,0 +1,124 @@
+import { isNil } from 'lodash-es'
+
+import { isOneOf } from '@/core/guards'
+import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
+import type { ImageRecordStatus } from '@/core/schemas/image-record'
+import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
+import {
+  TOOL_ACTIVE_STATUSES,
+  TOOL_STOPPED_MESSAGE,
+  type ToolStatus,
+} from '@/core/tools/tool-types'
+import type { ToolRunView } from '@/features/tools/tool-run-status'
+
+import type { JobGroup } from './job-types'
+
+const TOOL_STATUS_TEXT = {
+  queued: 'Queued',
+  running: 'Running',
+  waiting: 'Waiting',
+  downloading: 'Downloading',
+  saving: 'Saving',
+  completed: 'Completed',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+} satisfies Record<ToolStatus, string>
+
+const IMAGE_STATUS_TEXT = {
+  submitting: 'Processing',
+  saving: 'Saving',
+  completed: 'Completed',
+  partial: 'Failed',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+} satisfies Record<ImageRecordStatus, string>
+
+export function videoGroup(status: JobStatus): JobGroup | null {
+  if (status === 'pending') {
+    return 'waiting'
+  }
+
+  if (status === 'submitting' || status === 'in_progress') {
+    return 'running'
+  }
+
+  return null
+}
+
+export function imageGroup(status: ImageRecordStatus): JobGroup | null {
+  if (status === 'submitting' || status === 'saving') {
+    return 'running'
+  }
+
+  return null
+}
+
+export function toolGroup(view: ToolRunView): JobGroup | null {
+  if (view.isInterrupted) {
+    return 'running'
+  }
+
+  if (!isOneOf(TOOL_ACTIVE_STATUSES, view.status)) {
+    return null
+  }
+
+  if (view.status === 'queued' || view.status === 'waiting') {
+    return 'waiting'
+  }
+
+  return 'running'
+}
+
+export function videoStatusText(record: GenerationRecord): string {
+  const key = statusHelpKey(record)
+
+  if (key === 'queued_n') {
+    return 'In queue'
+  }
+
+  return STATUS_HELP[key].label
+}
+
+export function imageStatusText(status: ImageRecordStatus): string {
+  return IMAGE_STATUS_TEXT[status]
+}
+
+export function toolStatusText(view: ToolRunView): string {
+  if (view.isInterrupted) {
+    return TOOL_STOPPED_MESSAGE
+  }
+
+  if (!view.isWaiting) {
+    return TOOL_STATUS_TEXT[view.status]
+  }
+
+  if (isNil(view.waitingFor)) {
+    return 'Waiting'
+  }
+
+  return `Waiting for ${view.waitingFor}`
+}
+
+export function ordinalOf(value: number): string {
+  const mod100 = value % 100
+
+  if (mod100 >= 11 && mod100 <= 13) {
+    return `${String(value)}th`
+  }
+
+  const last = value % 10
+
+  if (last === 1) {
+    return `${String(value)}st`
+  }
+
+  if (last === 2) {
+    return `${String(value)}nd`
+  }
+
+  if (last === 3) {
+    return `${String(value)}rd`
+  }
+
+  return `${String(value)}th`
+}

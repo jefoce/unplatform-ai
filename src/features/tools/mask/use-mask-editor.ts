@@ -1,0 +1,209 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { isNil } from 'lodash-es'
+
+import type { ToolBox } from '@/core/tools/tool-inputs'
+
+import type { MaskMagicOutlineState } from './mask-area-model'
+import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-state'
+import { closeMaskEditor, type MaskEditorRequest } from './mask-editor-store'
+import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
+import { useMaskApply } from './use-mask-apply'
+import { useMaskAreas } from './use-mask-areas'
+import { useMaskCancelGuard } from './use-mask-cancel-guard'
+import { restoreMaskEditorRefs } from './use-mask-editor-refs'
+import { useMaskEditorSettings } from './use-mask-editor-settings'
+import { useMaskExport } from './use-mask-export'
+import { useMaskHistory } from './use-mask-history'
+import { useMaskKeys } from './use-mask-keys'
+import { useMaskOperations } from './use-mask-operations'
+import { useMaskSegment } from './use-mask-segment'
+import { useMaskTarget } from './use-mask-target'
+import { useMaskToolAccess } from './use-mask-tool-access'
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+
+  const tagName = target.tagName.toUpperCase()
+
+  return target.isContentEditable || tagName === 'INPUT' || tagName === 'TEXTAREA'
+}
+
+/**
+ * Tracks Space as a temporary hand tool while the editor is open.
+ */
+function useSpacePan(isOpen: boolean): boolean {
+  const [isSpaceDown, setIsSpaceDown] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) {
+      return
+    }
+
+    const handleDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Space' || isTypingTarget(event.target)) {
+        return
+      }
+
+      event.preventDefault()
+      setIsSpaceDown(true)
+    }
+
+    const handleUp = (event: KeyboardEvent) => {
+      if (event.code === 'Space') {
+        setIsSpaceDown(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleDown)
+    window.addEventListener('keyup', handleUp)
+
+    return () => {
+      window.removeEventListener('keydown', handleDown)
+      window.removeEventListener('keyup', handleUp)
+      setIsSpaceDown(false)
+    }
+  }, [isOpen])
+
+  return isSpaceDown
+}
+
+interface ToolSelectParams {
+  setTool: (tool: MaskEditTool) => void
+  activeId: string | null
+  onCreateBrush: () => void
+}
+
+function toolSelector(params: ToolSelectParams): (tool: MaskEditTool) => void {
+  const { setTool, activeId, onCreateBrush } = params
+
+  return (next) => {
+    setTool(next)
+
+    const isAreaTool =
+      next === 'brush' || next === 'segment' || next === 'circle' || next === 'rectangle'
+
+    if (isAreaTool && isNil(activeId)) {
+      onCreateBrush()
+    }
+  }
+}
+
+interface MagicCommitParams {
+  commit: (mask: Uint8Array) => void
+  setMagic: (magic: MaskMagicOutlineState) => void
+}
+
+function magicCommitter(params: MagicCommitParams): (mask: Uint8Array) => void {
+  const { commit, setMagic } = params
+
+  return (mask) => {
+    commit(mask)
+    setMagic({ mask, key: Date.now() })
+  }
+}
+
+function allowedTool(mode: MaskEditorMode, tool: MaskEditTool): MaskEditTool {
+  if (mode === 'clean-up' && tool === 'segment') {
+    return 'brush'
+  }
+
+  return tool
+}
+
+/**
+ * Full-resolution mask state, undo, keys, segment prompts and the apply request.
+ */
+export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorState {
+  const { target, size, versions, isLoading } = useMaskTarget(request)
+  const history = useMaskHistory(size ?? { width: 0, height: 0 })
+  const areas = useMaskAreas({ target, size, history })
+
+  const [magic, setMagic] = useState<MaskMagicOutlineState | null>(null)
+  const [boxPreview, setBoxPreview] = useState<ToolBox | null>(null)
+  const { tool, setTool, toolAccess } = useMaskToolAccess(request)
+
+  const segment = useMaskSegment({
+    target,
+    width: target?.width ?? 0,
+    height: target?.height ?? 0,
+    activeKey: areas.activeId,
+    onMask: magicCommitter({ commit: history.commit, setMagic }),
+  })
+
+  const maskExport = useMaskExport({
+    target,
+    mask: history.mask,
+    hasContent: areas.hasContent,
+  })
+
+  const operations = useMaskOperations({ history, target, activeAreaId: areas.activeId })
+  const isSpaceDown = useSpacePan(!isNil(request))
+  const activeTool = allowedTool(maskViewOf(target).mode, tool)
+
+  const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
+    useMaskEditorSettings(request)
+
+  const apply = useMaskApply({ target, areas, activeMask: history.mask, save: areas.save })
+
+  const cancelGuard = useMaskCancelGuard({
+    isOpen: !isNil(request),
+    areas,
+    activeMask: history.mask,
+    onClose: closeMaskEditor,
+    onRestoreRefs: () => {
+      restoreMaskEditorRefs(request)
+    },
+  })
+
+  useMaskKeys({
+    isOpen: !isNil(request),
+    radius,
+    activeAreaId: areas.activeId,
+    toolAccess,
+    onToolChange: setTool,
+    onOperation: operations.onOperation,
+    onRadiusChange,
+    onUndo: history.undo,
+    onRedo: history.redo,
+    onDeleteArea: areas.onDeleteArea,
+  })
+
+  const selectTool = toolSelector({
+    setTool,
+    activeId: areas.activeId,
+    onCreateBrush: areas.onCreateBrush,
+  })
+
+  return editorStateOf({
+    view: maskViewOf(target),
+    target,
+    history,
+    areas,
+    magic,
+    onMagicDone: () => {
+      setMagic(null)
+    },
+    boxPreview,
+    onBoxPreview: setBoxPreview,
+    segment,
+    maskExport,
+    operations,
+    tool: activeTool,
+    toolAccess,
+    radius,
+    hardness,
+    isLoading,
+    versions,
+    isPanMode: activeTool === 'hand' || isSpaceDown,
+    apply,
+    cancelGuard,
+    onToolChange: selectTool,
+    onRadiusChange,
+    onHardnessChange,
+    onSelectVersion,
+  })
+}

@@ -6,13 +6,20 @@ import {
   FolderOpen,
   Frame,
   Hash,
+  Layers2,
+  Paintbrush,
   RefreshCw,
   RotateCcw,
   Square,
   Trash2,
 } from 'lucide-react'
 
-import type { MenuEntry } from './MoreMenuContent'
+import type { ToolAvailability } from '@/core/edits/tool-availability'
+import type { ToolKind } from '@/core/tools/tool-kind'
+import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+
+import type { MenuEntry, MenuRow } from './MoreMenuContent'
+import { toolMenuRows } from './tool-entries'
 
 export interface MenuActions {
   onRegenerate: () => void
@@ -25,15 +32,20 @@ export interface MenuActions {
   onAddReference: () => void
   onCopyPrompt: () => void
   onCopySeed: () => void
+  onExportVersions: () => void
+  onTool: (tool: ToolKind) => void
 }
 
 interface MenuEntriesParams {
   isVideo: boolean
+  isImage: boolean
   isCompleted: boolean
   hasFullVideoRefs: boolean
+  versionCount: number
   revealLabel: string
   actions: MenuActions
   stop: (() => void) | null
+  availability?: ToolAvailability
 }
 
 function clipboardEntries(actions: MenuActions): MenuEntry[] {
@@ -53,6 +65,36 @@ function clipboardEntries(actions: MenuActions): MenuEntry[] {
   ]
 }
 
+function downloadEntries(isVideo: boolean, actions: MenuActions): MenuEntry[] {
+  if (isVideo) {
+    return []
+  }
+
+  return [
+    {
+      key: 'download',
+      label: 'Download',
+      icon: <Download size={14} aria-hidden />,
+      onSelect: actions.onDownload,
+    },
+  ]
+}
+
+function exportVersionEntries(versionCount: number, actions: MenuActions): MenuEntry[] {
+  if (versionCount < 2) {
+    return []
+  }
+
+  return [
+    {
+      key: 'export-versions',
+      label: 'Export all versions',
+      icon: <Layers2 size={14} aria-hidden />,
+      onSelect: actions.onExportVersions,
+    },
+  ]
+}
+
 function stopEntries(stop: () => void): MenuEntry[] {
   return [
     {
@@ -64,9 +106,40 @@ function stopEntries(stop: () => void): MenuEntry[] {
   ]
 }
 
-/** Regenerate, reveal, reuse and delete, plus the video frame and clipboard rows. */
+interface ToolEntriesParams {
+  availability: ToolAvailability
+  actions: MenuActions
+  isVideo: boolean
+}
+
+function toolEntries(params: ToolEntriesParams): MenuEntry[] {
+  const { availability, actions, isVideo } = params
+  const entries: MenuRow[] = toolMenuRows({ availability, onTool: actions.onTool, isVideo })
+
+  return [
+    {
+      key: 'tools',
+      label: 'Tools',
+      icon: <Paintbrush size={14} aria-hidden />,
+      entries,
+    },
+  ]
+}
+
+/**
+ * Regenerate, reveal, reuse and delete, plus the video frame and clipboard rows.
+ */
 export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
-  const { isVideo, isCompleted, hasFullVideoRefs, revealLabel, actions, stop } = params
+  const {
+    isVideo,
+    isCompleted,
+    hasFullVideoRefs,
+    versionCount,
+    revealLabel,
+    actions,
+    stop,
+    availability,
+  } = params
 
   if (!isNil(stop)) {
     return stopEntries(stop)
@@ -89,14 +162,12 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
       onSelect: actions.onReveal,
     })
 
-    if (!isVideo) {
-      entries.push({
-        key: 'download',
-        label: 'Download',
-        icon: <Download size={14} aria-hidden />,
-        onSelect: actions.onDownload,
-      })
-    }
+    entries.push(...downloadEntries(isVideo, actions))
+    entries.push(...exportVersionEntries(versionCount, actions))
+
+    entries.push(
+      ...toolEntries({ availability: availability ?? ALL_ENABLED_TOOLS, actions, isVideo }),
+    )
   }
 
   entries.push({

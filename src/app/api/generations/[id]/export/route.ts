@@ -4,41 +4,35 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import type { ExportEntry } from '@/core/api/export'
+import { HttpError } from '@/server/errors'
 import { copyAtomic, copyExclusive, copyUnique, videoSource } from '@/server/fs/export-files'
-import {
-  errorResponse,
-  type IdRouteContext,
-  jsonError,
-  jsonResponse,
-  zodError,
-} from '@/server/http'
+import { errorResponse, type IdRouteContext } from '@/server/http'
 import { getGeneration } from '@/server/repos/generations'
-import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { assertLocalRequest } from '@/server/request-guard'
+import { runExportOne } from '@/server/services/export-service'
 import { consumeExportFolder, consumeExportPath } from '@/server/services/export-tokens'
-import { desktopMode, isDesktopMode } from '@/server/session'
 
 const BodySchema = z.object({
   path: z.string().trim().min(1),
 })
 
-/** Copies a finished video to a user-chosen absolute path. */
+/**
+ * Copies a finished video to a user-chosen absolute path.
+ */
 export async function POST(request: Request, { params }: IdRouteContext): Promise<Response> {
   try {
     assertLocalRequest(request)
 
-    if (!desktopMode() || !isDesktopMode()) {
-      return jsonError({ status: 404, error: 'Not found' })
-    }
-
-    const body = BodySchema.safeParse(await readJsonBody(request))
-
-    if (!body.success) {
-      return zodError(body.error)
-    }
-
     const { id } = await params
 
-    return await exportVideo({ id, target: body.data.path })
+    return await runExportOne({
+      request,
+      schema: BodySchema,
+      exportEntry: (body) => {
+        return exportVideo({ id, target: body.path })
+      },
+    })
   } catch (error) {
     return errorResponse(error)
   }
@@ -49,27 +43,27 @@ interface ExportVideoParams {
   target: string
 }
 
-async function exportVideo(params: ExportVideoParams): Promise<Response> {
+async function exportVideo(params: ExportVideoParams): Promise<ExportEntry | null> {
   const { id, target } = params
 
   if (!path.isAbsolute(target)) {
-    return jsonError({ status: 400, error: 'Path must be absolute' })
+    throw new HttpError(400, 'Path must be absolute')
   }
 
   if (path.extname(target).toLowerCase() !== '.mp4') {
-    return jsonError({ status: 400, error: 'Only .mp4 files' })
+    throw new HttpError(400, 'Only .mp4 files')
   }
 
   const record = await getGeneration(id)
 
   if (!record) {
-    return jsonError({ status: 404, error: 'Video not found' })
+    throw new HttpError(404, 'Video not found')
   }
 
   const source = await videoSource(record.id)
 
   if (isNil(source)) {
-    return jsonError({ status: 404, error: 'Video not found' })
+    throw new HttpError(404, 'Video not found')
   }
 
   const existing = await fs.lstat(target).catch(() => {
@@ -77,7 +71,7 @@ async function exportVideo(params: ExportVideoParams): Promise<Response> {
   })
 
   if (existing && !existing.isFile()) {
-    return jsonError({ status: 400, error: 'Target must be a regular file' })
+    throw new HttpError(400, 'Target must be a regular file')
   }
 
   return await copyVideo({ source, target })
@@ -88,23 +82,23 @@ interface CopyVideoParams {
   target: string
 }
 
-async function copyVideo(params: CopyVideoParams): Promise<Response> {
+async function copyVideo(params: CopyVideoParams): Promise<ExportEntry | null> {
   const { source, target } = params
 
   if (consumeExportPath(target)) {
     await copyAtomic(source, target)
 
-    return jsonResponse({ path: target }, { status: 201 })
+    return { saved: target }
   }
 
   const dir = path.dirname(target)
 
   if (!consumeExportFolder(dir)) {
-    return jsonError({ status: 403, error: 'Forbidden' })
+    return null
   }
 
   if (await copyExclusive(source, target)) {
-    return jsonResponse({ path: target }, { status: 201 })
+    return { saved: target }
   }
 
   const result = await copyUnique({
@@ -114,5 +108,9 @@ async function copyVideo(params: CopyVideoParams): Promise<Response> {
     ext: path.extname(target).slice(1),
   })
 
-  return jsonResponse({ path: result.path }, { status: 201 })
+  if (result.isDuplicate) {
+    return { duplicate: result.path }
+  }
+
+  return { saved: result.path }
 }
