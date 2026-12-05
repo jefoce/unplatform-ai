@@ -189,6 +189,7 @@ async function sharpPackagesFixture(params: {
   await fs.writeFile(path.join(tools, 'upscale', 'session-worker.mjs'), "import 'sharp'\n")
 
   const optionalDependencies: Record<string, string> = {}
+
   for (const name of params.optionals) {
     optionalDependencies[name] = '1.0.0'
   }
@@ -248,6 +249,7 @@ describe('copyEngines target matching', () => {
     await fs.mkdir(nested, { recursive: true })
     await fs.writeFile(path.join(nested, 'index.js'), 'nested')
     await writeManifest(nested, { name: 'shell-nested', version: '1.0.0' })
+
     await writeManifest(parent, {
       name: 'shell-parent',
       version: '1.0.0',
@@ -285,7 +287,9 @@ describe('copyEngines target matching', () => {
       fs.access(path.join(modules, installed.slice('@img/'.length))),
     ).resolves.toBeUndefined()
 
-    for (const name of SHARP_OPTIONALS.filter((entry) => entry !== installed)) {
+    for (const name of SHARP_OPTIONALS.filter((entry) => {
+      return entry !== installed
+    })) {
       await expect(fs.access(path.join(modules, name.slice('@img/'.length)))).rejects.toThrow()
     }
   })

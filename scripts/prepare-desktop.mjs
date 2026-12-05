@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
-import { copyEngines } from './copy-engines.mjs'
+import { copyEngines, engineTargetFromTriple } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
 import { runEngineStartCheck } from './lib/engine-start.mjs'
@@ -398,12 +398,12 @@ async function missingRouteChunks(standaloneDir) {
   return [...missing].sort()
 }
 
-async function copyServerResources() {
+async function copyServerResources(target) {
   const nextDir = path.join(ROOT, '.next')
   const standalone = path.join(nextDir, 'standalone')
 
   await assertStandaloneBuild(nextDir)
-  await copyEngines(ROOT)
+  await copyEngines(ROOT, target)
   await assertCleanInstrumentationTrace(path.join(nextDir, 'server', 'instrumentation.js.nft.json'))
 
   const missingChunks = await missingRouteChunks(standalone)
@@ -1136,7 +1136,7 @@ async function main() {
   await fs.rm(PREPARED_TARGET, { force: true })
 
   console.log(`[prepare-desktop] target ${triple}`)
-  await copyServerResources()
+  await copyServerResources(engineTargetFromTriple(triple))
   await copyNativePackages(platform)
   await copyOnnxRuntimeBinaries(platform)
   await signMachOFiles(platform)
