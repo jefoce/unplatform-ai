@@ -94,9 +94,24 @@ function pause(ms: number): Promise<void> {
   })
 }
 
+const EXPORT_STACK_TIMEOUT_MS = 5_000
+
+/**
+ * Loads the export stack, retrying once after a timeout or a transient error.
+ */
+async function loadExportStack(recordId: string) {
+  const init = { signal: AbortSignal.timeout(EXPORT_STACK_TIMEOUT_MS) }
+
+  try {
+    return await getEditStack(recordId, init)
+  } catch {
+    return getEditStack(recordId, { signal: AbortSignal.timeout(EXPORT_STACK_TIMEOUT_MS) })
+  }
+}
+
 async function exportEditVersions(recordId: string): Promise<void> {
   try {
-    const stack = await getEditStack(recordId)
+    const stack = await loadExportStack(recordId)
 
     const versions = stack.versions.filter((version) => {
       return version.status === 'completed'

@@ -108,9 +108,11 @@ async function readJson<T>(response: Response): Promise<T> {
   return parsed as T
 }
 
-/** SWR fetcher: GET with same-origin credentials. */
-export async function fetcher<T>(url: string): Promise<T> {
-  const response = await fetch(url, { method: 'GET', credentials: 'same-origin' })
+/**
+ * SWR fetcher: GET with same-origin credentials.
+ */
+export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, { method: 'GET', credentials: 'same-origin', ...init })
 
   if (!response.ok) {
     return throwApiError(response, url)

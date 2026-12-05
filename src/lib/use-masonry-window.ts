@@ -138,6 +138,11 @@ export function useMasonryWindow(
 
       const height = scroller?.clientHeight ?? node.clientHeight
 
+      // A hidden feed reports zero height. Keep the last range so its tiles stay mounted.
+      if (height <= 0) {
+        return
+      }
+
       setViewport((previous) => {
         const top = scrollTop - containerTop
         const isSame = previous.top === top && previous.height === height

@@ -9,8 +9,8 @@ import { editStackKey } from './swr-keys'
 /**
  * @public
  */
-export function getEditStack(recordId: string): Promise<EditStack> {
-  return fetcher<EditStack>(editStackKey(recordId))
+export function getEditStack(recordId: string, init?: RequestInit): Promise<EditStack> {
+  return fetcher<EditStack>(editStackKey(recordId), init)
 }
 
 interface SetEditCoverParams {
