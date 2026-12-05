@@ -128,18 +128,6 @@ describe('size-report', () => {
     expect(overBudget(106, 100)).toBe(true)
   })
 
-  it('flags a staged runtime without onnxruntime-node', () => {
-    expect(missingOnnxRuntime({ runtimeTotal: 40, onnxRuntime: 0 })).toBe(true)
-    expect(missingOnnxRuntime({ runtimeTotal: 40, onnxRuntime: 10 })).toBe(false)
-    expect(missingOnnxRuntime({ runtimeTotal: 0, onnxRuntime: 0 })).toBe(false)
-  })
-
-  it('flags an app total more than ten percent below the baseline', () => {
-    expect(appDropped(89, 100)).toBe(true)
-    expect(appDropped(90, 100)).toBe(false)
-    expect(appDropped(110, 100)).toBe(false)
-  })
-
   it('expands scopes and the pnpm store', async () => {
     const root = tempDir()
     const modules = path.join(root, 'node_modules')
@@ -160,6 +148,20 @@ describe('size-report', () => {
         return entry.name
       }),
     ).toEqual(['next', '@img/sharp-libvips', '.pnpm/sharp@1'])
+  })
+})
+
+describe('size guards', () => {
+  it('flags a staged runtime without onnxruntime-node', () => {
+    expect(missingOnnxRuntime({ runtimeTotal: 40, onnxRuntime: 0 })).toBe(true)
+    expect(missingOnnxRuntime({ runtimeTotal: 40, onnxRuntime: 10 })).toBe(false)
+    expect(missingOnnxRuntime({ runtimeTotal: 0, onnxRuntime: 0 })).toBe(false)
+  })
+
+  it('flags an app total more than ten percent below the baseline', () => {
+    expect(appDropped(89, 100)).toBe(true)
+    expect(appDropped(90, 100)).toBe(false)
+    expect(appDropped(110, 100)).toBe(false)
   })
 })
 

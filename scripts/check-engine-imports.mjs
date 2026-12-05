@@ -72,6 +72,49 @@ function isCopiedModule(root, file, spec) {
 }
 
 /**
+ * Package name of a bare specifier, scope included.
+ */
+function packageName(spec) {
+  const parts = spec.split('/')
+
+  return spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+}
+
+/**
+ * Every bare package the engine modules import, sorted and unique.
+ */
+export function enginePackageNames(root) {
+  const names = new Set()
+
+  for (const file of engineModules(root)) {
+    for (const spec of specifiers(file)) {
+      if (isBuiltin(spec) || spec.startsWith('.')) {
+        continue
+      }
+
+      names.add(packageName(spec))
+    }
+  }
+
+  return [...names].sort()
+}
+
+/**
+ * Bare engine packages missing from a built server's node_modules.
+ */
+export function enginePackageFailures(root, standalone) {
+  const modules = path.join(standalone, 'node_modules')
+
+  return enginePackageNames(root)
+    .filter((name) => {
+      return !fs.existsSync(path.join(modules, name))
+    })
+    .map((name) => {
+      return `${name} is missing from ${path.relative(root, modules)}`
+    })
+}
+
+/**
  * Import failures for one engine tree.
  * Every import must be a builtin, a package or a relative `.mjs` copied to engines/.
  */
@@ -159,14 +202,21 @@ export function engineCycleFailures(root) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const importFailures = engineImportFailures(ROOT)
   const cycleFailures = engineCycleFailures(ROOT)
+  const standalone = path.join(ROOT, '.next/standalone')
+  const isBuilt = fs.existsSync(path.join(standalone, 'server.js'))
+  const packageFailures = isBuilt ? enginePackageFailures(ROOT, standalone) : []
 
-  if (importFailures.length > 0 || cycleFailures.length > 0) {
+  if (importFailures.length > 0 || cycleFailures.length > 0 || packageFailures.length > 0) {
     for (const failure of importFailures) {
       console.error(`BAD IMPORT ${failure}`)
     }
 
     for (const failure of cycleFailures) {
       console.error(`IMPORT CYCLE ${failure}`)
+    }
+
+    for (const failure of packageFailures) {
+      console.error(`MISSING PACKAGE ${failure}`)
     }
 
     process.exit(1)
