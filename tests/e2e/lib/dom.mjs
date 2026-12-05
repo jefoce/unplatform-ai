@@ -70,8 +70,9 @@ const KEY_A = { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtual
 /** Focuses the prompt and selects its content, so the next insert replaces it. */
 async function focusPrompt(driver) {
   const isFocused = await driver.evaluate(`(() => {
-    const editor = document.querySelector(${JSON.stringify(PROMPT_SELECTOR)})
-    if (editor === null) return false
+    const nodes = [...document.querySelectorAll(${JSON.stringify(PROMPT_SELECTOR)})]
+    const editor = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    if (editor === undefined) return false
     editor.focus()
     if (document.activeElement !== editor) editor.focus()
     return document.activeElement === editor
