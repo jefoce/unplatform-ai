@@ -4,7 +4,7 @@ export async function openApp(context) {
   const { driver, server, width, height } = context
 
   await driver.setViewport(width, height)
-  await driver.setSessionCookie(server.token)
+  await driver.setSessionCookie(server.token, new URL(server.baseUrl).origin)
   await driver.navigate(server.baseUrl)
   await driver.waitFor(
     `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,

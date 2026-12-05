@@ -7,6 +7,7 @@ import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
 import { resolveChrome } from './find-chrome.mjs'
+import { sessionCookieParams } from './origin.mjs'
 import { stalePageTargetIds } from './stale-targets.mjs'
 
 const POLL_MS = 100
@@ -358,15 +359,8 @@ export class PageDriver {
     })
   }
 
-  async setSessionCookie(token) {
-    await this.send('Network.setCookie', {
-      name: 'upai_session',
-      value: token,
-      domain: '127.0.0.1',
-      path: '/',
-      httpOnly: true,
-      sameSite: 'Strict',
-    })
+  async setSessionCookie(token, origin) {
+    await this.send('Network.setCookie', sessionCookieParams(token, origin))
   }
 
   /**
@@ -404,6 +398,28 @@ export class PageDriver {
     await this.evaluate(`window.__e2eNavMarker = true`)
     await this.send('Page.navigate', { url })
     await this.waitForFreshDocument(`load ${url}`)
+  }
+
+  /**
+   * Navigates a fresh target to the app origin and waits for the load event.
+   * about:blank is an opaque origin that rejects the cookie and localStorage.
+   */
+  async navigateForOrigin(url) {
+    const loaded = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        off()
+        reject(new Error(`CDP timeout: Page.loadEventFired ${url}`))
+      }, 30_000)
+
+      const off = this.on('Page.loadEventFired', () => {
+        clearTimeout(timer)
+        off()
+        resolve()
+      })
+    })
+
+    await this.send('Page.navigate', { url })
+    await loaded
   }
 
   async evaluate(source, timeoutMs = 30_000) {
@@ -603,7 +619,7 @@ export class PageDriver {
  * Shards in the same browser keep separate cookies, so clearing one does not
  * log the others out.
  */
-export async function openIsolatedPage(port) {
+export async function openIsolatedPage(port, appUrl) {
   const version = await readJson(`http://127.0.0.1:${String(port)}/json/version`)
 
   checkChromeMajor(version.Browser)
@@ -624,6 +640,7 @@ export async function openIsolatedPage(port) {
   driver.port = port
 
   await enablePage(driver)
+  await driver.navigateForOrigin(appUrl)
 
   return { browser, browserContextId, driver, targetId }
 }
@@ -691,12 +708,12 @@ export async function clearStaleAttachedPages(port) {
  * Attached shards get their own isolated page target, never a second browser.
  */
 export async function startBrowser(width, height, options = {}) {
-  const { mediaFlags = HOVER_MEDIA_FLAGS, forceLaunch = false } = options
+  const { mediaFlags = HOVER_MEDIA_FLAGS, forceLaunch = false, appUrl } = options
   const attachedPort = process.env.E2E_CDP_PORT?.trim()
 
   if (!forceLaunch && attachedPort !== undefined && attachedPort !== '') {
     const port = Number(attachedPort)
-    const page = await openIsolatedPage(port)
+    const page = await openIsolatedPage(port, appUrl)
     const driver = page.driver
 
     await driver.setViewport(width, height)
@@ -747,6 +764,10 @@ export async function startBrowser(width, height, options = {}) {
 
   const driver = await PageDriver.attach(port)
   await driver.setViewport(width, height)
+
+  if (appUrl !== undefined) {
+    await driver.navigateForOrigin(appUrl)
+  }
 
   return { driver, process: child, attached: false, port, profile }
 }

@@ -16,6 +16,7 @@ import {
 import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './lib/changed.mjs'
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
+import { isAppOrigin } from './lib/origin.mjs'
 import { retryLogLine, retrySummaryLine } from './lib/retry-log.mjs'
 import {
   buildApp,
@@ -396,7 +397,7 @@ async function resetPage(params) {
   const hasOverlay = await driver.evaluate(OVERLAY_PRESENT).catch(() => true)
   const isSameOrigin = origin === reset.origin
 
-  await driver.setSessionCookie(server.token)
+  await driver.setSessionCookie(server.token, reset.origin)
 
   // Reach the shard origin before clearing, so the keys belong to this server.
   if (!isSameOrigin) {
@@ -572,7 +573,7 @@ async function writeFailureFile(file, read) {
  * Never throws, so it cannot hide the case error.
  */
 async function saveFailureDump(params) {
-  const { driver, name, width, attempt, error, consoleBuffer } = params
+  const { driver, name, width, attempt, error, consoleBuffer, appOrigin } = params
 
   if (driver === undefined) {
     return false
@@ -600,14 +601,27 @@ async function saveFailureDump(params) {
       })
       return {
         url: location.href,
+        origin: location.origin,
         activeTab: activeTabs[0] ?? null,
         activeTabs,
-        localStorage: Object.fromEntries(Object.entries(localStorage)),
       }
     })()`)
   } catch (caught) {
     const message = caught instanceof Error ? caught.message : String(caught)
     console.warn(`[e2e-failure] page state: ${message}`)
+  }
+
+  const storageSkipped = isAppOrigin(state?.origin, appOrigin)
+    ? null
+    : `location.origin ${state?.origin ?? 'unknown'} is not the app origin ${appOrigin ?? 'unknown'}`
+
+  if (storageSkipped === null) {
+    try {
+      state.localStorage = await driver.evaluate('Object.fromEntries(Object.entries(localStorage))')
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : String(caught)
+      console.warn(`[e2e-failure] local storage: ${message}`)
+    }
   }
 
   const meta = {
@@ -616,6 +630,8 @@ async function saveFailureDump(params) {
     attempt,
     error,
     url: state?.url ?? null,
+    origin: state?.origin ?? null,
+    storageSkipped,
     activeTab: state?.activeTab ?? null,
     activeTabs: state?.activeTabs ?? [],
     savedAt: new Date().toISOString(),
@@ -681,6 +697,7 @@ async function runCase(params) {
         attempt: attempt + 1,
         error,
         consoleBuffer,
+        appOrigin: new URL(context.server.baseUrl).origin,
       })
 
       const isTimeout = error.includes('CDP timeout') || error.includes('Timed out waiting')
@@ -709,6 +726,7 @@ async function runCase(params) {
           attempt: attempt + 2,
           error,
           consoleBuffer,
+          appOrigin: new URL(context.server.baseUrl).origin,
         })
         break
       }
@@ -745,7 +763,7 @@ async function runShard(params) {
 
   try {
     server = await startServer({ serverEnv })
-    browser = await startBrowser(width, height)
+    browser = await startBrowser(width, height, { appUrl: server.baseUrl })
     await assertHoverMedia(browser.driver)
     consoleBuffer = attachConsole(browser.driver)
     const context = makeContext({ browser, server, width, height })
@@ -829,6 +847,7 @@ async function runShard(params) {
           attempt: 1,
           error: resetError,
           consoleBuffer,
+          appOrigin: new URL(server.baseUrl).origin,
         })
       }
 
@@ -873,6 +892,7 @@ async function runShard(params) {
           attempt: retries + 1,
           error,
           consoleBuffer,
+          appOrigin: new URL(server.baseUrl).origin,
         })
       }
 
