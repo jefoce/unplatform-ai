@@ -104,7 +104,7 @@ export async function seedStack(server, options = {}) {
       create: {
         width: output.width,
         height: output.height,
-        channels: 1,
+        channels: 3,
         background: { r: 255, g: 255, b: 255 },
       },
     })

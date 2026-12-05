@@ -108,10 +108,11 @@ async function maskRefListsCase(context) {
 
   await realDragTo(
     driver,
-    '[data-mask-picker] [data-picker-tile]:nth-child(2)',
+    '[data-mask-picker] [data-picker-tile]',
     '[data-mask-image-box]',
     0.66,
     0.66,
+    { sourceIndex: 1 },
   )
   await driver.waitFor(
     `window.__e2e.all('[data-mask-area-rect]').length === 2`,

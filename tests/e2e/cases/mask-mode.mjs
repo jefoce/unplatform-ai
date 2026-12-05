@@ -566,8 +566,9 @@ async function areaRect(driver) {
 }
 
 export async function realDragTo(driver, sourceSelector, targetSelector, fx, fy, options = {}) {
+  const sourceIndex = options.sourceIndex ?? 0
   const points = await driver.evaluate(`(() => {
-    const source = document.querySelector(${JSON.stringify(sourceSelector)})
+    const source = document.querySelectorAll(${JSON.stringify(sourceSelector)})[${String(sourceIndex)}]
     const target = document.querySelector(${JSON.stringify(targetSelector)})
     if (source === null || target === null) return null
     const from = source.getBoundingClientRect()
@@ -1297,10 +1298,11 @@ async function maskRefRestoreCase(context) {
 
     await realDragTo(
       driver,
-      '[data-mask-picker] [data-picker-tile]:nth-child(2)',
+      '[data-mask-picker] [data-picker-tile]',
       '[data-mask-image-box]',
       0.68,
       0.68,
+      { sourceIndex: 1 },
     )
     await driver.waitFor(
       `window.__e2e.all('[data-mask-area-rect]').length === 2 && window.__e2e.all('[data-mask-layer-ref]').length === 2`,
