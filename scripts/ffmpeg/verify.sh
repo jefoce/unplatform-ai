@@ -167,12 +167,8 @@ done < <(feature_entries)
 pass "required features ($feature_count)"
 
 [[ -d "$FIXTURES" ]] || fail "fixtures not found: $FIXTURES"
-TMP=$(mktemp -d 2>/dev/null || true)
-if [[ -z "$TMP" ]]; then
-  # Fallback for restricted temp dirs.
-  mkdir -p "$HOME/.cache/unplatform-ai-build/tmp"
-  TMP=$(mktemp -d "$HOME/.cache/unplatform-ai-build/tmp/verify.XXXXXX")
-fi
+# BSD mktemp ignores TMPDIR, so pass an explicit template under the temp dir.
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/verify.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT
 
 run() {
