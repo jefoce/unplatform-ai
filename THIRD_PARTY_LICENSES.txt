@@ -202,8 +202,8 @@ client-only                               | 0.0.1            |    4
 clsx                                      | 2.1.1            |    4
 concurrent-queue                          | 2.5.0            |    8
 concurrent-queue                          | 2.5.0            |   10
-cookie                                    | 0.18.2           |    8
-cookie                                    | 0.18.2           |   10
+cookie                                    | 0.18.3           |    8
+cookie                                    | 0.18.3           |   10
 core-foundation                           | 0.10.1           |    8
 core-foundation                           | 0.10.1           |   10
 core-foundation                           | 0.9.4            |    8
@@ -291,8 +291,8 @@ foreign-types                             | 0.5.0            |    8
 foreign-types                             | 0.5.0            |   11
 foreign-types-shared                      | 0.3.1            |    8
 foreign-types-shared                      | 0.3.1            |   11
-form_urlencoded                           | 1.2.2            |    8
-form_urlencoded                           | 1.2.2            |   10
+form_urlencoded                           | 1.2.3            |    8
+form_urlencoded                           | 1.2.3            |   10
 futures-channel                           | 0.3.34           |    8
 futures-channel                           | 0.3.34           |   10
 futures-core                              | 0.3.34           |    8
@@ -537,10 +537,10 @@ rfd                                       | 0.16.0           |    4
 ring                                      | 0.17.14          |   15
 ring                                      | 0.17.14          |   16
 ring                                      | 0.17.14          |   17
-rustix                                    | 1.1.5            |    8
-rustix                                    | 1.1.5            |   10
-rustix                                    | 1.1.5            |   29
-rustix                                    | 1.1.5            |   31
+rustix                                    | 1.1.6            |    8
+rustix                                    | 1.1.6            |   10
+rustix                                    | 1.1.6            |   29
+rustix                                    | 1.1.6            |   31
 rustls                                    | 0.23.46          |    8
 rustls                                    | 0.23.46          |   10
 rustls                                    | 0.23.46          |   19
@@ -701,8 +701,8 @@ unicode-segmentation                      | 1.13.3           |   67
 untrusted                                 | 0.9.0            |   41
 ureq                                      | 2.12.1           |    4
 ureq                                      | 2.12.1           |   10
-url                                       | 2.5.8            |    8
-url                                       | 2.5.8            |   10
+url                                       | 2.5.9            |    8
+url                                       | 2.5.9            |   10
 urlpattern                                | 0.6.0            |    4
 use-callback-ref                          | 1.3.3            |    4
 use-sidecar                               | 1.1.3            |    4
@@ -745,22 +745,34 @@ windows-result                            | 0.4.1            |   10
 windows-result                            | 0.4.1            |   51
 windows-strings                           | 0.5.1            |   10
 windows-strings                           | 0.5.1            |   51
+windows-sys                               | 0.45.0           |   10
+windows-sys                               | 0.45.0           |   51
 windows-sys                               | 0.48.0           |   10
 windows-sys                               | 0.48.0           |   51
+windows-sys                               | 0.52.0           |   10
+windows-sys                               | 0.52.0           |   51
 windows-sys                               | 0.60.2           |   10
 windows-sys                               | 0.60.2           |   51
 windows-sys                               | 0.61.2           |   10
 windows-sys                               | 0.61.2           |   51
+windows-targets                           | 0.42.2           |   10
+windows-targets                           | 0.42.2           |   51
 windows-targets                           | 0.48.5           |   10
 windows-targets                           | 0.48.5           |   51
+windows-targets                           | 0.52.6           |   10
+windows-targets                           | 0.52.6           |   51
 windows-targets                           | 0.53.5           |   10
 windows-targets                           | 0.53.5           |   51
 windows-threading                         | 0.2.1            |   10
 windows-threading                         | 0.2.1            |   51
 windows-version                           | 0.1.7            |   10
 windows-version                           | 0.1.7            |   51
+windows_x86_64_msvc                       | 0.42.2           |   10
+windows_x86_64_msvc                       | 0.42.2           |   51
 windows_x86_64_msvc                       | 0.48.5           |   10
 windows_x86_64_msvc                       | 0.48.5           |   51
+windows_x86_64_msvc                       | 0.52.6           |   10
+windows_x86_64_msvc                       | 0.52.6           |   51
 windows_x86_64_msvc                       | 0.53.1           |   10
 windows_x86_64_msvc                       | 0.53.1           |   51
 winnow                                    | 1.0.4            |    8
@@ -1565,7 +1577,7 @@ Packages:
   cfg-if 1.0.5
     Copyright (c) 2014 Alex Crichton
   concurrent-queue 2.5.0
-  cookie 0.18.2
+  cookie 0.18.3
     Copyright (c) 2014 Alex Crichton
     Copyright (c) 2017 Sergio Benitez
   core-foundation 0.10.1
@@ -1616,7 +1628,7 @@ Packages:
     Copyright (c) 2017 The foreign-types Developers
   foreign-types-shared 0.3.1
     Copyright (c) 2017 The foreign-types Developers
-  form_urlencoded 1.2.2
+  form_urlencoded 1.2.3
     Copyright (c) 2013-2016 The rust-url developers
   futures-channel 0.3.34
     Copyright (c) 2016 Alex Crichton
@@ -1761,7 +1773,7 @@ Packages:
     Copyright (c) 2014 The Rust Project Developers
   reqwest 0.13.5
     Copyright (c) 2016-2026 Sean McArthur
-  rustix 1.1.5
+  rustix 1.1.6
   rustls 0.23.46
     Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
   rustls-native-certs 0.8.5
@@ -1837,7 +1849,7 @@ Packages:
   unicode-ident 1.0.27
   unicode-segmentation 1.13.3
     Copyright (c) 2015 The Rust Project Developers
-  url 2.5.8
+  url 2.5.9
     Copyright (c) 2013-2025 The rust-url developers
   uuid 1.28.0
     Copyright (c) 2014 The Rust Project Developers
@@ -2127,7 +2139,7 @@ Packages:
     Copyright [yyyy] [name of copyright owner]
   concurrent-queue 2.5.0
     Copyright [yyyy] [name of copyright owner]
-  cookie 0.18.2
+  cookie 0.18.3
     Copyright 2014 Alex Chricton
     Copyright 2017 Sergio Benitez
   core-foundation 0.10.1
@@ -2172,7 +2184,7 @@ Packages:
     Copyright [yyyy] [name of copyright owner]
   fnv 1.0.7
     Copyright [yyyy] [name of copyright owner]
-  form_urlencoded 1.2.2
+  form_urlencoded 1.2.3
     Copyright [yyyy] [name of copyright owner]
   futures-channel 0.3.34
     Copyright (c) 2016 Alex Crichton
@@ -2277,7 +2289,7 @@ Packages:
     Copyright [yyyy] [name of copyright owner]
   reqwest 0.13.5
     Copyright 2016 Sean McArthur
-  rustix 1.1.5
+  rustix 1.1.6
     Copyright [yyyy] [name of copyright owner]
   rustls 0.23.46
     Copyright [yyyy] [name of copyright owner]
@@ -2321,7 +2333,7 @@ Packages:
     Copyright [yyyy] [name of copyright owner]
   ureq 2.12.1
     Copyright [yyyy] [name of copyright owner]
-  url 2.5.8
+  url 2.5.9
     Copyright [yyyy] [name of copyright owner]
   utf8_iter 1.0.4
     Copyright [yyyy] [name of copyright owner]
@@ -2349,13 +2361,21 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-strings 0.5.1
     Copyright (c) Microsoft Corporation.
+  windows-sys 0.45.0
+    Copyright (c) Microsoft Corporation.
   windows-sys 0.48.0
+    Copyright (c) Microsoft Corporation.
+  windows-sys 0.52.0
     Copyright (c) Microsoft Corporation.
   windows-sys 0.60.2
     Copyright (c) Microsoft Corporation.
   windows-sys 0.61.2
     Copyright (c) Microsoft Corporation.
+  windows-targets 0.42.2
+    Copyright (c) Microsoft Corporation.
   windows-targets 0.48.5
+    Copyright (c) Microsoft Corporation.
+  windows-targets 0.52.6
     Copyright (c) Microsoft Corporation.
   windows-targets 0.53.5
     Copyright (c) Microsoft Corporation.
@@ -2363,7 +2383,11 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-version 0.1.7
     Copyright (c) Microsoft Corporation.
+  windows_x86_64_msvc 0.42.2
+    Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.48.5
+    Copyright (c) Microsoft Corporation.
+  windows_x86_64_msvc 0.52.6
     Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.53.1
     Copyright (c) Microsoft Corporation.
@@ -4146,7 +4170,7 @@ Creator: Person: Daniel Thompson-Yvetot
 Packages:
   linux-raw-sys 0.12.1
     Copyright [yyyy] [name of copyright owner]
-  rustix 1.1.5
+  rustix 1.1.6
     Copyright [yyyy] [name of copyright owner]
 
 Apache License
@@ -4406,7 +4430,7 @@ at your option.
 ================================================================================
 
 Packages:
-  rustix 1.1.5
+  rustix 1.1.6
 
 Short version for non-lawyers:
 
@@ -5601,13 +5625,21 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-strings 0.5.1
     Copyright (c) Microsoft Corporation.
+  windows-sys 0.45.0
+    Copyright (c) Microsoft Corporation.
   windows-sys 0.48.0
+    Copyright (c) Microsoft Corporation.
+  windows-sys 0.52.0
     Copyright (c) Microsoft Corporation.
   windows-sys 0.60.2
     Copyright (c) Microsoft Corporation.
   windows-sys 0.61.2
     Copyright (c) Microsoft Corporation.
+  windows-targets 0.42.2
+    Copyright (c) Microsoft Corporation.
   windows-targets 0.48.5
+    Copyright (c) Microsoft Corporation.
+  windows-targets 0.52.6
     Copyright (c) Microsoft Corporation.
   windows-targets 0.53.5
     Copyright (c) Microsoft Corporation.
@@ -5615,7 +5647,11 @@ Packages:
     Copyright (c) Microsoft Corporation.
   windows-version 0.1.7
     Copyright (c) Microsoft Corporation.
+  windows_x86_64_msvc 0.42.2
+    Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.48.5
+    Copyright (c) Microsoft Corporation.
+  windows_x86_64_msvc 0.52.6
     Copyright (c) Microsoft Corporation.
   windows_x86_64_msvc 0.53.1
     Copyright (c) Microsoft Corporation.
