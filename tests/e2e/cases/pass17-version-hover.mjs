@@ -8,9 +8,9 @@ import { gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
-const DETAILS_WAIT_MS = 60_000
 const STAGE_MS = 2_000
 const VERSION_COUNT = 7
+const DETAILS_ROWS = '[role="dialog"] [data-edit-version]'
 
 function delay(ms) {
   return new Promise((resolve) => {
@@ -41,21 +41,6 @@ async function solidPng(file, size, color) {
   })
     .png()
     .toFile(file)
-}
-
-/**
- * Warms the stack and the cover thumb so the details dialog opens on cached data.
- * A fresh profile otherwise races the feed thumbnails for the server thread pool.
- */
-async function warmDetails(server, recordId, coverId) {
-  await server.api(`/api/edits/${recordId}`)
-
-  for (const width of [960, 1280]) {
-    const url = `${server.baseUrl}/api/thumbs/edits/${recordId}/${coverId}?w=${String(width)}`
-    const response = await fetch(url, { headers: { cookie: `upai_session=${server.token}` } })
-
-    await response.arrayBuffer()
-  }
 }
 
 /**
@@ -116,14 +101,13 @@ async function seedSevenVersions(server) {
     method: 'PATCH',
     body: JSON.stringify({ coverId }),
   })
-  await warmDetails(server, record.id, coverId)
 
   return { record, coverId, ids: versions.map((entry) => entry.id) }
 }
 
 async function rowRects(driver) {
   return driver.evaluate(`(() => {
-    return window.__e2e.all('[data-edit-version]').map((row) => {
+    return window.__e2e.all(${JSON.stringify(DETAILS_ROWS)}).map((row) => {
       const button = row.querySelector('[data-version-open]') ?? row
       const rowBox = row.getBoundingClientRect()
       const box = button.getBoundingClientRect()
@@ -209,8 +193,8 @@ async function hoverCase(context) {
     )
     await tileClick(driver, 'Open image details')
     await driver.waitFor(
-      `window.__e2e.all('[data-edit-version]').length === ${String(VERSION_COUNT)}`,
-      DETAILS_WAIT_MS,
+      `window.__e2e.all(${JSON.stringify(DETAILS_ROWS)}).length === ${String(VERSION_COUNT)}`,
+      WAIT_MS,
       'the seven version rows',
     )
 
@@ -232,7 +216,7 @@ async function hoverCase(context) {
 
     // Select the cover so a cleared hover has a visible row to fall back to.
     await driver.evaluate(
-      `document.querySelector('[data-edit-version] [data-version-open]')?.click()`,
+      `document.querySelector(${JSON.stringify(`${DETAILS_ROWS} [data-version-open]`)})?.click()`,
     )
     await waitStage(driver, seeded.coverId)
 
