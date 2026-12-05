@@ -4,7 +4,15 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, resetLocal, setView, tileClick } from '../lib/dom.mjs'
+import {
+  gotoTab,
+  openApp,
+  pickerTab,
+  resetLocal,
+  setView,
+  tileClick,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -34,7 +42,8 @@ function version(params) {
   }
 }
 
-export async function seedStack(server) {
+export async function seedStack(server, options = {}) {
+  const { label = 'Upscale 2x', toolId = 'upscale' } = options
   const record = await seedImage(server, `e2e clean up ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
@@ -74,14 +83,17 @@ export async function seedStack(server) {
         width: output.width,
         height: output.height,
       }),
-      version({
-        id: editedId,
-        parentId: rootId,
-        label: 'Upscale 2x',
-        file: `edits/${record.id}/${editedFile}`,
-        width: output.width,
-        height: output.height,
-      }),
+      {
+        ...version({
+          id: editedId,
+          parentId: rootId,
+          label,
+          file: `edits/${record.id}/${editedFile}`,
+          width: output.width,
+          height: output.height,
+        }),
+        toolId,
+      },
     ],
   }
 
@@ -274,6 +286,266 @@ async function cleanUpCase(context) {
   }
 }
 
+async function runSegment(driver) {
+  await driver.evaluate(`(() => {
+    const button = document.querySelector('[data-mask-segment] [aria-label="Segment"]')
+    if (button !== null) button.click()
+  })()`)
+
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null) {
+    throw new Error('The clean up canvas has no rect')
+  }
+
+  const x = rect.x + rect.width / 2
+  const y = rect.y + rect.height / 2
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const failed = await driver.evaluate(
+      `document.body.innerText.includes('Saved image not found')`,
+    )
+
+    if (failed === true) {
+      throw new Error('Segment could not read the saved image')
+    }
+
+    const enabled = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(SUBMIT)})?.disabled === false`,
+    )
+
+    if (enabled === true) {
+      return
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300)
+    })
+  }
+
+  throw new Error('The segment run painted no mask')
+}
+
+async function segmentCase(context, options) {
+  const { driver, server } = context
+  const seeded = await options.seed(server)
+  const tile = tileOf(seeded.output.id)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
+
+    await openCleanUp(context)
+
+    await runSegment(driver)
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function seedOriginal(server) {
+  const record = await seedImage(server, `e2e segment original ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  return { record, output }
+}
+
+const LINKED_WAIT_MS = 60_000
+const POLL_MS = 250
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function clickVisible(driver, selector) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No visible ${selector}`)
+  }
+}
+
+async function waitTool(server, id) {
+  const deadline = Date.now() + LINKED_WAIT_MS
+
+  while (Date.now() < deadline) {
+    const record = await server.api(`/api/tools/${id}`)
+
+    if (record.status === 'completed') {
+      return record
+    }
+
+    if (record.status === 'failed' || record.status === 'cancelled') {
+      throw new Error(
+        `The linked upload run is ${record.status}: ${String(record.error ?? 'no error')}`,
+      )
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error('The linked upload run timed out')
+}
+
+async function appendVersions(params) {
+  const { server, source, count } = params
+
+  for (let index = 0; index < count; index += 1) {
+    const record = await server.api('/api/tools', {
+      method: 'POST',
+      body: JSON.stringify({
+        role: 'remove_background',
+        engine: 'builtin',
+        source,
+        fromVersionId: null,
+        inputs: { edge: 'soft' },
+        origin: { kind: 'tool', tool: 'remove_background', options: {} },
+        destination: 'version',
+      }),
+    })
+
+    await waitTool(server, record.id)
+  }
+}
+
+async function waitStackCount(server, recordId, count) {
+  const deadline = Date.now() + LINKED_WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`).catch(() => {
+      return null
+    })
+
+    if (Array.isArray(stack?.versions) && stack.versions.length >= count) {
+      return stack
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No stack with ${String(count)} versions on ${recordId}`)
+}
+
+async function enterTool(driver, panel, tool) {
+  await clickVisible(driver, `${panel} [data-model-chip]`)
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the tool picker')
+  await clickVisible(driver, `[data-tool-picker-row="${tool}"]`)
+}
+
+async function pickUpload(driver, slotSelector, name) {
+  await clickVisible(driver, slotSelector)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Uploads')
+  await driver.waitFor(
+    `window.__e2e.all('[aria-label]').some((node) => node.getAttribute('aria-label') === ${JSON.stringify(name)})`,
+    WAIT_MS,
+    `the ${name} upload`,
+  )
+  await driver.clickLabel(name)
+  await driver.waitFor(
+    `document.querySelector('[data-tool-bar-input-title]') !== null`,
+    WAIT_MS,
+    'the picked input title',
+  )
+}
+
+async function linkedUploadSegmentCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e segment linked ${String(Date.now())}`)
+  const source = { recordKind: 'image', recordId: record.id }
+
+  await appendVersions({ server, source, count: 3 })
+
+  const stack = await waitStackCount(server, record.id, 4)
+  const v4 = stack.versions[3].id
+  const upload = await server.api(`/api/images/${record.id}/outputs/${v4}/frame`, {
+    method: 'POST',
+    body: JSON.stringify({ versionId: v4 }),
+  })
+
+  await appendVersions({ server, source, count: 1 })
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar]')`,
+      WAIT_MS,
+      'the image prompt bar',
+    )
+    await enterTool(driver, '[data-image-prompt-bar]', 'clean_up')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="clean_up"]')`,
+      WAIT_MS,
+      'the clean up tool mode',
+    )
+    await pickUpload(driver, '[data-image-prompt-bar] [data-tool-bar-input]', upload.originalName)
+    await driver.waitFor(
+      `window.__e2e.all('[data-image-prompt-bar] [aria-label^="Version "]').length > 0`,
+      WAIT_MS,
+      'the V4 badge',
+    )
+    await driver.waitFor(
+      `(() => {
+        const title = document.querySelector('[data-image-prompt-bar] [data-tool-bar-input-title]')
+        return title !== null && title.textContent.includes('\u00b7 V')
+      })()`,
+      WAIT_MS,
+      'the linked upload version title',
+    )
+    await driver.waitFor(
+      `document.querySelector('[data-image-prompt-bar] [data-tool-bar-primary]')?.disabled === false`,
+      WAIT_MS,
+      'the clean up run button',
+    )
+    await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-primary]')
+    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(EDITOR)})`, WAIT_MS, 'the editor')
+
+    await runSegment(driver)
+
+    await driver.captureScreenshot('r23-segment-linked-upload')
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**']
@@ -282,5 +554,30 @@ export const cleanUpCases = [
   {
     name: 'tools/clean-up',
     run: cleanUpCase,
+  },
+  {
+    name: 'tools/segment-original',
+    run: (context) => {
+      return segmentCase(context, { seed: seedOriginal })
+    },
+  },
+  {
+    name: 'tools/segment-tool-version',
+    run: (context) => {
+      return segmentCase(context, { seed: (server) => seedStack(server) })
+    },
+  },
+  {
+    name: 'tools/segment-mask-composite',
+    run: (context) => {
+      return segmentCase(context, {
+        seed: (server) => seedStack(server, { label: 'Mask edit', toolId: 'mask' }),
+      })
+    },
+  },
+  {
+    name: 'tools/segment-linked-upload',
+    run: linkedUploadSegmentCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

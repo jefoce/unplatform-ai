@@ -6,10 +6,8 @@ import { isNonEmptyString } from '@/core/guards'
 import type { ImageRecord } from '@/core/schemas/image-record'
 
 import { pngDataUrlToBuffer } from '../masks/files'
-import { maskAreaSources } from '../tools/mask/area-sources'
-import { compositeGuideResult, compositeMaskResult } from '../tools/mask/composite'
+import { compositeMaskResult } from '../tools/mask/composite'
 import { appendMaskResultVersion } from '../tools/mask/generated'
-import { prefillSource } from '../tools/mask/prefill'
 import { resolveUploadSource } from '../tools/source'
 
 interface MaskCompositeParams {
@@ -30,38 +28,20 @@ interface MaskPng {
 interface CompositeForParams {
   record: ImageRecord
   bytes: Buffer
-  primaryId: string
   sourceFile: string
   masks: readonly MaskPng[]
   featherPx: number
 }
 
-/**
- * Guide results blend onto the prefilled source inside the areas only.
- */
-async function compositeFor(params: CompositeForParams): Promise<Buffer> {
-  const { record, bytes, primaryId, sourceFile, masks, featherPx } = params
+export async function compositeFor(params: CompositeForParams): Promise<Buffer> {
+  const { record, bytes, sourceFile, masks, featherPx } = params
 
-  if (record.input.maskMode?.transport !== 'guide') {
-    return compositeMaskResult({ sourceFile, result: bytes, masks, featherPx })
+  if (record.input.maskMode?.transport === 'guide') {
+    // The guide model returns the whole image. Show it as is, no composite.
+    return bytes
   }
 
-  const referenceIds = [primaryId, ...(record.input.maskRefIds ?? [])]
-
-  const sources = await maskAreaSources({
-    input: record.input,
-    referenceIds,
-    isRefFileNeeded: true,
-  })
-
-  const prefilled = await prefillSource({
-    sourceFile,
-    areas: sources.map((source) => {
-      return { png: source.png, refFile: source.refFile }
-    }),
-  })
-
-  return compositeGuideResult({ source: prefilled, result: bytes, masks })
+  return compositeMaskResult({ sourceFile, result: bytes, masks, featherPx })
 }
 
 /**
@@ -88,7 +68,6 @@ export async function maskComposite(
   const composite = await compositeFor({
     record,
     bytes,
-    primaryId,
     sourceFile: source.file,
     masks,
     featherPx: maskMode.feather ?? 0,

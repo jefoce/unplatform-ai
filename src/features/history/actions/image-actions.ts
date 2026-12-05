@@ -1,14 +1,16 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { resolveReuseModel } from '@/core/presets/model-successors'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
+import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
+import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
@@ -134,6 +136,43 @@ export async function revealImageItem(item: ImageGridItem): Promise<void> {
   }
 }
 
+function reuseUploadIds(input: ImageGenerationInput): string[] {
+  const ids = [...input.references, ...maskRefIdsOf(input.maskDoc ?? null)]
+
+  if (!isNil(input.maskPrimaryImageId)) {
+    ids.push(input.maskPrimaryImageId)
+  }
+
+  return uniq(ids)
+}
+
+async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> {
+  const ids = reuseUploadIds(input)
+
+  if (ids.length === 0) {
+    return []
+  }
+
+  return fetchUploadsByIds(ids)
+}
+
+function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
+  const maskDoc = input.maskDoc ?? null
+  const primaryImageId = input.maskPrimaryImageId ?? null
+
+  if (isNil(maskDoc) || isNil(primaryImageId)) {
+    return
+  }
+
+  useImageGeneratorStore.getState().restoreMask({
+    doc: maskDoc,
+    primaryImageId,
+    sourceRecordId: input.maskSourceRecordId ?? null,
+    prompt: input.prompt,
+    uploads,
+  })
+}
+
 /**
  * Loads the record settings, references and seed into the image generator.
  */
@@ -156,11 +195,7 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   const notice = reuseModelNotice(resolved, input.presetId)
 
   try {
-    let uploads: UploadItem[] = []
-
-    if (input.references.length > 0) {
-      uploads = await fetchUploadsByIds(input.references)
-    }
+    const uploads = await reuseUploads(input)
 
     rememberPresetTitle(input.presetId, snapshotTitle(item.source))
     store.setPreset(resolved.presetId)
@@ -172,7 +207,14 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     store.setBackground(resolved.options.background)
     store.setComplexity(resolved.options.complexity)
     store.setSeed(input.seed)
-    store.replaceReferences(uploads)
+
+    store.replaceReferences(
+      uploads.filter((upload) => {
+        return input.references.includes(upload.id)
+      }),
+    )
+
+    restoreReuseMask(input, uploads)
 
     setWorkspaceTab('image')
 

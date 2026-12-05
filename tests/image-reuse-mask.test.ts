@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { MaskDoc } from '@/core/mask/areas'
+import { reuseImagePrompt } from '@/features/history/actions/image-actions'
+import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
+
+import { imageItemsOf } from './helpers/image-history'
+import { required } from './helpers/required'
+import { upload } from './helpers/validation-fixtures'
+
+const mocks = vi.hoisted(() => {
+  return {
+    fetchUploadsByIds: vi.fn(),
+    setWorkspaceTab: vi.fn(),
+  }
+})
+
+vi.mock('@/lib/api/generations', () => {
+  return { fetchUploadsByIds: mocks.fetchUploadsByIds }
+})
+
+vi.mock('@/features/shared/use-workspace-tab', () => {
+  return { setWorkspaceTab: mocks.setWorkspaceTab }
+})
+
+vi.mock('@/features/generator/media-actions', () => {
+  return { applyImageOutputReference: vi.fn() }
+})
+
+vi.mock('sonner', () => {
+  return { toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }
+})
+
+function maskDocOf(primaryId: string, refId: string): MaskDoc {
+  return {
+    schemaVersion: 2,
+    primaryImageId: primaryId,
+    primaryVersionId: null,
+    areas: [
+      {
+        id: 'file-a',
+        shape: 'brush',
+        rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
+        maskFile: 'file-a',
+        refId,
+        refVersionId: null,
+        createdAt: new Date(0).toISOString(),
+      },
+    ],
+  }
+}
+
+beforeEach(() => {
+  mocks.fetchUploadsByIds.mockReset()
+  mocks.setWorkspaceTab.mockReset()
+  resetReuseSwaps()
+
+  useImageGeneratorStore.setState({
+    presetId: 'gemini-3.1-flash-image',
+    prompt: '',
+    references: ['stale-reference'],
+    uploadsById: {},
+    seed: null,
+  })
+})
+
+describe('reuseImagePrompt with a mask', () => {
+  it('restores mask mode with the saved layers and refs', async () => {
+    const primary = upload('mask-primary', 'image')
+    const ref = upload('mask-ref', 'image')
+
+    mocks.fetchUploadsByIds.mockResolvedValue([primary, ref])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        references: [],
+        maskPrimaryImageId: primary.id,
+        maskRefIds: [ref.id],
+        maskSourceRecordId: 'card-1',
+        maskDoc: maskDocOf(primary.id, ref.id),
+      },
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.maskPrimaryImageId).toBe(primary.id)
+    expect(state.maskSourceRecordId).toBe('card-1')
+    expect(state.maskDoc?.areas).toHaveLength(1)
+    expect(state.references).toEqual([])
+    expect(state.uploadsById[ref.id]).toEqual(ref)
+  })
+})

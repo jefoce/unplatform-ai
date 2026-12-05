@@ -3,7 +3,7 @@ import 'server-only'
 import { MASK_GUIDE_FEATHER_MIN_PX } from '@/core/constants'
 import type { MaskAreaRect } from '@/core/mask/areas'
 import { featherMask } from '@/core/tools/mask/mask-ops'
-import { maskBounds } from '@/core/tools/mask/masks'
+import { maskBounds, maskHasContent } from '@/core/tools/mask/masks'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 
@@ -85,22 +85,18 @@ export function areaFeatherPx(width: number, height: number): number {
 }
 
 /**
- * Bounding box of the painted pixels, normalized. An empty mask is the
- * whole frame, so its prompt line still carries a position.
+ * Bounding rect of a mask, or null when the layer painted nothing.
  */
-export async function maskAreaRect(png: Buffer): Promise<MaskAreaRect> {
+export async function maskAreaRect(png: Buffer): Promise<MaskAreaRect | null> {
   const { data, info } = await sharpQueue.run(() => {
     return sharp(png, SHARP_INPUT_OPTIONS).greyscale().raw().toBuffer({ resolveWithObject: true })
   })
 
-  return (
-    maskBounds({ mask: data, width: info.width, height: info.height }) ?? {
-      x: 0,
-      y: 0,
-      w: 1,
-      h: 1,
-    }
-  )
+  if (!maskHasContent(data)) {
+    return null
+  }
+
+  return maskBounds({ mask: data, width: info.width, height: info.height })
 }
 
 /**

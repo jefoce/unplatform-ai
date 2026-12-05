@@ -178,6 +178,7 @@ describe('image mask submit', () => {
 
     expect(body.maskPrimaryImageId).toBe('primary')
     expect(body.maskRefIds).toEqual(['extra'])
+    expect(body.maskDoc).toEqual(maskDoc('primary', ['extra']))
   })
 
   it('leaves mask ids out for an unknown model', () => {

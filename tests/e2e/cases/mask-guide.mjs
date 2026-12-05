@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import sharp from 'sharp'
 
 import {
   clickGenerate,
@@ -122,44 +121,6 @@ async function waitForMaskEdit(server, recordId) {
   }
 
   throw new Error('No Mask edit version appeared on the source card')
-}
-
-async function differingOutsideMasks(params) {
-  const { originalPath, editedPath, maskPaths } = params
-  const original = await sharp(originalPath)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-  const edited = await sharp(editedPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
-  const { width, height } = original.info
-  const masks = await Promise.all(
-    maskPaths.map(async (maskPath) => {
-      return sharp(maskPath).resize(width, height, { fit: 'fill' }).greyscale().raw().toBuffer()
-    }),
-  )
-
-  let differing = 0
-
-  for (let index = 0; index < width * height; index += 1) {
-    const isInside = masks.some((mask) => {
-      return (mask[index] ?? 0) > 0
-    })
-
-    if (isInside) {
-      continue
-    }
-
-    const offset = index * 4
-
-    for (let channel = 0; channel < 4; channel += 1) {
-      if ((original.data[offset + channel] ?? 0) !== (edited.data[offset + channel] ?? 0)) {
-        differing += 1
-        break
-      }
-    }
-  }
-
-  return differing
 }
 
 async function selectApiModel(driver) {
@@ -326,6 +287,9 @@ async function maskGuideCase(context) {
     )
   }
 
+  // The empty first area needs a description before Generate enables.
+  await setPrompt(driver, draft.prompt.replaceAll('<describe the change>', 'replace the robot'))
+
   await clickGenerate(driver)
 
   const generated = await waitForGuideRecord(server)
@@ -376,18 +340,20 @@ async function maskGuideCase(context) {
     throw new Error('The source card has no output')
   }
 
-  const originalPath = path.join(server.storageRoot, 'images', path.basename(output.file))
+  const generatedOutput = generated.outputs?.[0]
+
+  if (generatedOutput === undefined) {
+    throw new Error('The guide generation has no output')
+  }
+
+  const generatedPath = path.join(server.storageRoot, 'images', path.basename(generatedOutput.file))
   const editedPath = path.join(server.storageRoot, version.file)
-  const maskPaths = draft.areaFiles.map((maskId) => {
-    return path.join(server.storageRoot, 'masks', `${maskId}.png`)
-  })
+  const generatedBytes = await fs.readFile(generatedPath)
+  const editedBytes = await fs.readFile(editedPath)
 
-  await fs.access(editedPath)
-
-  const differing = await differingOutsideMasks({ originalPath, editedPath, maskPaths })
-
-  if (differing !== 0) {
-    throw new Error(`${String(differing)} pixels outside the masks differ from the original`)
+  // A guide run returns the whole image. The version is the model result, not a composite.
+  if (!editedBytes.equals(generatedBytes)) {
+    throw new Error('The guide run composited the model result over the source')
   }
 }
 

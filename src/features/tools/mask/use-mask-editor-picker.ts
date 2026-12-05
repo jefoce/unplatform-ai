@@ -78,7 +78,13 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
       return
     }
 
-    createImageOutputUpload({ recordId: item.recordId, outputId: item.outputId })
+    const output = {
+      recordId: item.recordId,
+      outputId: item.outputId,
+      versionId: item.versionId,
+    }
+
+    createImageOutputUpload(output)
       .then((upload) => {
         onAdd(upload)
       })

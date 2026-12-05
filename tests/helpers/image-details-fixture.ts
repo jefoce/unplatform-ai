@@ -30,6 +30,7 @@ interface ImageRecordOverrides {
   quality?: ImageRecord['input']['quality']
   background?: ImageRecord['input']['background']
   references?: string[]
+  maskMode?: ImageRecord['input']['maskMode']
   inputsSnapshot?: ImageRecord['inputsSnapshot']
   output?: ImageOutput
   outputs?: ImageOutput[]
@@ -85,6 +86,7 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
       quality: overrides.quality ?? 'xhigh',
       background: overrides.background ?? 'transparent',
       references: referencesOf(overrides),
+      maskMode: overrides.maskMode,
       seed: null,
     },
     inputsSnapshot: overrides.inputsSnapshot,

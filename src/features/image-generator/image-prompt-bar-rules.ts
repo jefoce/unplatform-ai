@@ -1,10 +1,12 @@
 import { isNil } from 'lodash-es'
 
 import type { MaskDoc } from '@/core/mask/areas'
+import { MASK_AREA_PLACEHOLDER } from '@/core/mask/prompt'
+import type { MaskTransport } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { issueText, type ValidationIssue } from '@/core/validation/common'
 
-import { imageCountBlockReason } from './preset'
+import { imageCountBlockReason, maskTransportForPreset } from './preset'
 
 interface PromptErrorParams {
   providerReason: string | null
@@ -35,6 +37,62 @@ export function maskCountBlock(params: MaskCountBlockParams): string | null {
   }
 
   return imageCountBlockReason({ preset, refCount, areaCount })
+}
+
+interface MaskAreaBlockParams {
+  prompt: string
+  transport: MaskTransport
+}
+
+/**
+ * First area still holding the placeholder, as a short hint.
+ * Native areas ship their line inside the mask, so an empty one is left out.
+ */
+export function maskAreaBlock(params: MaskAreaBlockParams): string | null {
+  const { prompt, transport } = params
+
+  if (transport === 'native-areas') {
+    return null
+  }
+
+  for (const [index, line] of prompt.split('\n').entries()) {
+    if (!line.includes(MASK_AREA_PLACEHOLDER)) {
+      continue
+    }
+
+    const match = /^Area (\d+) \(/.exec(line.trim())
+    let number = index + 1
+
+    if (!isNil(match)) {
+      number = Number(match[1])
+    }
+
+    return `Describe area ${number}`
+  }
+
+  return null
+}
+
+interface MaskBlockReasonParams {
+  preset: ImagePreset
+  doc: MaskDoc | null
+  prompt: string
+  countBlock: string | null
+}
+
+/**
+ * Combined mask block: the reference cap first, then an unwritten area.
+ */
+export function maskBlockReason(params: MaskBlockReasonParams): string | null {
+  const { preset, doc, prompt, countBlock } = params
+
+  if (!isNil(countBlock)) {
+    return countBlock
+  }
+
+  const transport = maskTransportForPreset(preset, doc?.areas.length ?? 0)
+
+  return maskAreaBlock({ prompt, transport })
 }
 
 interface MaskBlockedParams {

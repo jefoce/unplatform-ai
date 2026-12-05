@@ -90,6 +90,7 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
     body.maskRefIds = maskRefIdsOf(state.maskDoc ?? null)
     body.masks = [...(state.masks ?? [])]
     body.maskSourceRecordId = state.maskSourceRecordId ?? undefined
+    body.maskDoc = state.maskDoc ?? undefined
 
     body.maskMode = maskModeOf({ state, preset }) ?? undefined
   }

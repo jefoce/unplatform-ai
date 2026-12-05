@@ -103,7 +103,7 @@ export async function submitImageDraft(): Promise<void> {
       masks: [...(input.masks ?? [])],
     })
 
-    // The submit body carries mask refs and regions, never the stored area doc.
+    // The submit body carries the stored area doc so Reuse can restore it.
     const submit = imageInputFromState(useImageGeneratorStore.getState())
     const problems = validateImageInput(preset, submit)
 

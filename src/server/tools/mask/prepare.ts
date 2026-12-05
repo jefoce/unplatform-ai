@@ -1,15 +1,15 @@
 import 'server-only'
 
-import { isNil, uniq } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
+import { maskTransportOf } from '@/core/mask/input-images'
 import {
   buildMaskPrompt,
   type MaskPromptArea,
   type MaskPromptRef,
   type MaskPromptResult,
 } from '@/core/mask/prompt'
-import type { MaskRegion } from '@/core/mask/regions'
-import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
+import type { MaskTransport } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -24,57 +24,14 @@ export interface EncodedReference {
   dataUrl: string
 }
 
-/**
- * The mask transport a record runs with, honoring the stored decision.
- */
-function maskTransportOf(input: ImageGenerationInput, preset: ImagePreset): MaskTransport {
-  const { maskMax, maskPrompts: hasMaskPrompts, maskTransport } = preset
-  const areaCount = input.maskMode?.regions.length ?? 0
-
-  return (
-    input.maskMode?.transport ??
-    maskTransportFor({
-      maskMax,
-      maskPrompts: hasMaskPrompts,
-      apiTransport: maskTransport,
-      // The upai 1 protocol has no per-area flag. Our mask wire carries the
-      // prompt per mask, so a model that declares mask prompts speaks it.
-      hasMasksV2Feature: hasMaskPrompts,
-      areaCount,
-    })
-  )
-}
-
-export function maskReferenceIdsOf(input: ImageGenerationInput, preset: ImagePreset): string[] {
-  const primaryId = input.maskPrimaryImageId
-
-  if (isNil(primaryId)) {
-    return input.references
-  }
-
-  const extras = input.maskRefIds ?? []
-
-  if (maskTransportOf(input, preset) === 'guide') {
-    // The guide takes one reference slot right after the source.
-    const limit = Math.max(0, preset.referenceMax - 2)
-
-    return uniq([primaryId, ...extras.slice(0, limit)])
-  }
-
-  return uniq([primaryId, ...extras])
-}
-
 function labelTemplateOf(preset: ImagePreset): string {
   return preset.refLabels?.image ?? preset.refLabel
 }
 
-function promptAreasOf(
-  sources: readonly MaskAreaSource[],
-  regions: readonly MaskRegion[],
-): MaskPromptArea[] {
+export function promptAreasOf(sources: readonly MaskAreaSource[]): MaskPromptArea[] {
   return sources.map((source, offset) => {
     return {
-      number: regions[offset]?.index ?? offset + 1,
+      number: offset + 1,
       rect: source.rect,
       refId: source.refId,
     }
@@ -110,7 +67,7 @@ function maskPromptFor(params: MaskPromptForParams): MaskPromptResult {
 
   return buildMaskPrompt({
     transport,
-    areas: promptAreasOf(sources, input.maskMode?.regions ?? []),
+    areas: promptAreasOf(sources),
     refs,
     labelTemplate,
     userText: input.prompt,
@@ -212,7 +169,7 @@ export async function prepareMaskImages(
     return { prompt: input.prompt, masks: [] }
   }
 
-  const transport = maskTransportOf(input, preset)
+  const transport = maskTransportOf({ preset, input })
 
   const sources = await maskAreaSources({
     input,

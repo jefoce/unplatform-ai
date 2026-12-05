@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
+import { MaskDocValueSchema } from '../mask/areas'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
 import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../presets/image/types'
@@ -95,6 +96,7 @@ export const ImageInputSchema = z.object({
   masks: z.array(z.string()).optional(),
   maskMode: ImageMaskModeSchema.optional(),
   maskSourceRecordId: z.string().nullable().optional(),
+  maskDoc: MaskDocValueSchema.nullable().optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
 })
 

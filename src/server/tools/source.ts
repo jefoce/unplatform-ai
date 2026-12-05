@@ -5,7 +5,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import type { EditVersion } from '@/core/schemas/edit-stack'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageOutput, ImageSavedOutput } from '@/core/schemas/image-record'
 import { type MediaRef, refVersionId } from '@/core/schemas/reference'
 import { isRecordSource, type ToolRecord, type ToolSource } from '@/core/schemas/tool-record'
@@ -79,6 +79,31 @@ function resolveVersion(
   })
 }
 
+function coverVersion(stack: EditStack | null): EditVersion | null {
+  if (isNil(stack?.coverId)) {
+    return null
+  }
+
+  return (
+    stack.versions.find((entry) => {
+      return entry.id === stack.coverId && entry.status === 'completed'
+    }) ?? null
+  )
+}
+
+function sourceVersionOf(
+  outputId: string | undefined,
+  stack: EditStack | null,
+): EditVersion | null {
+  const version = resolveVersion(outputId, stack?.versions ?? [])
+
+  if (!isNil(version)) {
+    return version
+  }
+
+  return coverVersion(stack)
+}
+
 /**
  * Resolves the saved output, or an edit version when its id is selected.
  * The action names the tool in rejection messages.
@@ -105,20 +130,12 @@ export async function resolveSource(
   }
 
   const stack = await readEditStack(record.id)
-  const version = resolveVersion(source.outputId, stack?.versions ?? [])
+
+  // A stale or output-only id still names the image the card shows: the cover.
+  const version = sourceVersionOf(source.outputId, stack)
 
   if (!isNil(version)) {
-    const resolved = await resolveMediaRef(version.file.split('/'))
-
-    return {
-      recordId: record.id,
-      file: resolved.absolutePath,
-      ref: resolved.ref,
-      width: version.width,
-      height: version.height,
-      hasAlpha: version.hasAlpha,
-      parentVersionId: version.id,
-    }
+    return versionSource(record.id, version)
   }
 
   const output = findSavedOutput({ outputs: record.outputs, outputId: source.outputId })

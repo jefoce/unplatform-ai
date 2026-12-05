@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
+import { Brush, Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
 import { resolveReuseModel } from '@/core/presets/model-successors'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
@@ -28,6 +28,7 @@ export function ImageSettings(props: ImageSettingsProps) {
   const { item } = props
   const chips = imageSettingChips(item.source.input)
   const seed = imageOutputSeed(item)
+  const maskAreaCount = item.source.input.maskMode?.regions.length ?? 0
 
   const handleUseSeed = () => {
     if (isNil(seed)) {
@@ -87,6 +88,12 @@ export function ImageSettings(props: ImageSettingsProps) {
           </span>
         )
       })}
+      {maskAreaCount > 0 && (
+        <span className={SETTING_CLASSES}>
+          <Brush size={14} className="text-fg-2" aria-hidden />
+          Mask {maskAreaCount}
+        </span>
+      )}
       {!isNil(seed) && (
         <span className={SETTING_CLASSES}>
           <Lock size={14} className="text-fg-2" aria-hidden />
