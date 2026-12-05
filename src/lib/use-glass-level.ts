@@ -13,7 +13,8 @@ export function useGlassLevel(): void {
 
   useEffect(() => {
     const isLinux = document.documentElement.dataset.os === 'linux'
-    const applied = isLinux && level === 'full' ? 'light' : level
+    const isFullOnLinux = isLinux && level === 'full'
+    const applied = isFullOnLinux ? 'light' : level
 
     document.documentElement.dataset.glass = applied
   }, [level])

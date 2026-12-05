@@ -138,8 +138,7 @@ describe('reference while a mask is set', () => {
     await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
 
     const options = mocks.success.mock.calls.at(0)?.[1] as
-      | { action: { onClick: () => void } }
-      | undefined
+      { action: { onClick: () => void } } | undefined
 
     expect(options).toBeDefined()
     options?.action.onClick()

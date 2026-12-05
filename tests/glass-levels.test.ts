@@ -68,7 +68,7 @@ describe('glass store', () => {
     window.localStorage.setItem(STORAGE_KEYS.glassLevel, stored)
     document.documentElement.dataset.os = 'linux'
 
-    const Probe = () => {
+    function Probe() {
       useGlassLevel()
 
       return null
@@ -89,6 +89,7 @@ describe('glass store', () => {
     await act(async () => {
       root.unmount()
     })
+
     container.remove()
   })
 

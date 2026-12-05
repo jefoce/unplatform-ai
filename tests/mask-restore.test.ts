@@ -82,7 +82,11 @@ function docOf(): MaskDoc {
 }
 
 function loadAll(ids: string[]): Promise<Array<string | null>> {
-  return Promise.resolve(ids.map(() => {return PNG}))
+  return Promise.resolve(
+    ids.map(() => {
+      return PNG
+    }),
+  )
 }
 
 function loadMissingB(ids: string[]): Promise<Array<string | null>> {
