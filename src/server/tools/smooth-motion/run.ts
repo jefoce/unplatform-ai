@@ -18,7 +18,7 @@ import { removeTempDir } from '../../fs/temp-dir'
 import { copyRunTempFile } from '../../jobs/tool-run-outputs'
 import { STORAGE_TMP_DIR } from '../../paths'
 import { loadTool } from '../../repos/tools'
-import { toolRunId } from '../common'
+import { setProgress, toolRunId } from '../common'
 import { readFreeMemory } from '../onnx/memory-probe'
 import {
   assertFrameLimit,
@@ -31,6 +31,7 @@ import { resolveSource, type SourceVideo } from '../video/source'
 import { isSmoothMotionMockMode, mockRifeEngine } from './mock'
 import { resolveRifeModelPath } from './models'
 import { createRifeEngine, type RifeEngine } from './session'
+import type { SmoothProgress } from './smooth-frames'
 import { runRawSmoothMotion } from './stream'
 
 interface RunSmoothMotionParams {
@@ -38,6 +39,7 @@ interface RunSmoothMotionParams {
   source: SourceVideo
   tempId: string
   signal: AbortSignal
+  onProgress?: (progress: SmoothProgress) => void
 }
 
 async function engineFor(): Promise<RifeEngine> {
@@ -52,7 +54,7 @@ async function engineFor(): Promise<RifeEngine> {
  * Runs one Smooth motion mode and appends the video as a new version.
  */
 async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutput> {
-  const { request, source, tempId, signal } = params
+  const { request, source, tempId, signal, onProgress } = params
 
   const info = await probeVideo(source.file)
 
@@ -99,6 +101,7 @@ async function runSmoothMotion(params: RunSmoothMotionParams): Promise<ToolOutpu
       budgetBytes,
       spillDir,
       signal,
+      onProgress,
     })
 
     const file = await copyRunTempFile({ recordId: tempId, source: tempOut })
@@ -151,6 +154,9 @@ export async function runSmoothMotionTool(
     source,
     tempId: toolRunId(record),
     signal,
+    onProgress: ({ done, total }) => {
+      void setProgress(id, Math.round((done / Math.max(total, 1)) * 100))
+    },
   })
 
   return [output]

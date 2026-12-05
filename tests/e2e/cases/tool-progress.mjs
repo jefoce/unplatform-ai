@@ -76,33 +76,57 @@ async function progressCase(context) {
     )
     await driver.click('[data-upscale-popover] [data-upscale-run]')
 
-    const bars = []
-    const rings = []
-    let spinners = 0
+    const panel = await driver.evaluate(`(() => {
+      const footer = document.querySelector('[data-upscale-popover] [data-tool-panel-footer]')
+      if (footer === null) return null
+      const button = footer.querySelector('[data-upscale-run]')
+      return {
+        hasSpinner: footer.querySelector('[role="status"]') !== null,
+        hasRing: footer.querySelector('[role="img"]') !== null,
+        hasBar: footer.querySelector('[role="progressbar"]') !== null,
+        buttonDisabled: button === null ? null : button.disabled,
+        buttonText: footer.innerText,
+      }
+    })()`)
+
+    if (panel === null) {
+      throw new Error('The upscale panel closed before the run was observable')
+    }
+
+    if (panel.hasSpinner || panel.hasRing || panel.hasBar) {
+      throw new Error(`The tool panel drew run progress: ${JSON.stringify(panel)}`)
+    }
+
+    if (panel.buttonDisabled !== false) {
+      throw new Error('The verb button is not enabled after the queued start')
+    }
+
+    if (panel.buttonText.includes('%')) {
+      throw new Error(`The tool panel button shows a percent: ${panel.buttonText}`)
+    }
+
+    const percentText = []
+    let sawRing = false
     const deadline = Date.now() + 20_000
 
     while (Date.now() < deadline) {
       const state = await driver.evaluate(`(() => {
-        const bar = document.querySelector('[data-upscale-popover] [role="progressbar"]')
-        const spinner = document.querySelector('[data-tool-run] [role="status"]')
-        const ring = document.querySelector('[data-tool-run] [role="img"]')
+        const row = document.querySelector('[data-edit-run]')
+        if (row === null) return null
+        const detail = [...row.querySelectorAll('p')].map((node) => node.innerText).join(' ')
         return {
-          bar: bar?.getAttribute('aria-valuenow') ?? null,
-          hasSpinner: spinner !== null,
-          ring: ring?.getAttribute('aria-label') ?? null,
+          ring: row.querySelector('[role="img"]') !== null,
+          detail,
         }
       })()`)
 
-      if (state.bar !== null && !bars.includes(state.bar)) {
-        bars.push(state.bar)
-      }
+      if (state !== null && state.ring) {
+        sawRing = true
+        const match = /(\d+)%/.exec(state.detail)
 
-      if (state.hasSpinner) {
-        spinners += 1
-      }
-
-      if (state.ring !== null && !rings.includes(state.ring)) {
-        rings.push(state.ring)
+        if (match !== null && !percentText.includes(match[1])) {
+          percentText.push(match[1])
+        }
       }
 
       if (await toolDone(server, record.id)) {
@@ -112,28 +136,20 @@ async function progressCase(context) {
       await sleep(POLL_MS)
     }
 
-    if (bars.includes('0')) {
-      throw new Error(`The upscale summary drew a 0% bar: ${bars.join(',')}`)
+    if (!sawRing) {
+      throw new Error('The version row never showed a progress ring')
     }
 
-    if (!bars.some((value) => Number(value) > 0)) {
-      throw new Error(`The upscale summary never showed real progress: ${bars.join(',')}`)
+    if (!percentText.some((value) => Number(value) > 0)) {
+      throw new Error(`The version row never showed a real percent: ${percentText.join(',')}`)
     }
 
-    const hasZeroRing = rings.some((label) => {
-      return /(?:^|\s)0%$/.test(label)
-    })
-
-    if (hasZeroRing) {
-      throw new Error(`A progress ring showed 0%: ${rings.join(',')}`)
-    }
-
-    if (spinners === 0) {
-      throw new Error('The footer never showed a plain spinner while the run waited')
+    if (percentText.length < 2) {
+      throw new Error(`The version row percent did not move: ${percentText.join(',')}`)
     }
 
     console.log(
-      `tool progress ${String(width)}: bars ${bars.join('/')}, rings ${rings.join('/')}, spinners ${String(spinners)}`,
+      `tool progress ${String(width)}: version row percent ${percentText.join('/')} with no panel spinner`,
     )
   } finally {
     await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)

@@ -6,12 +6,13 @@ import { useSWRConfig } from 'swr'
 
 import { messageOf } from '@/core/errors'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { toolKindForRole } from '@/core/tools/tool-catalog'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { cancelTool } from '@/lib/api/tools'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
-import { toastError } from '@/lib/notify'
+import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { finishToolRun, type ToolRunOutcome } from './tool-run-finish'
 
@@ -72,6 +73,20 @@ async function refreshRunFeed(item: HistoryItem): Promise<void> {
   await refreshImages()
 }
 
+function notifyStartedRun(started: ToolRecord[]): void {
+  const record = started[0]
+
+  if (isNil(record)) {
+    return
+  }
+
+  const toolKind = toolKindForRole(record.role)
+
+  if (!isNil(toolKind)) {
+    notifyToolQueued({ kind: toolKind, isDuplicate: false })
+  }
+}
+
 /**
  * Starts one tool run per request, refreshes the feeds and the version stack,
  * then hands the outcome to the tool.
@@ -121,6 +136,8 @@ export function useToolRun<Request extends ToolRunRequestBase>(
         if (signal.aborted) {
           return
         }
+
+        notifyStartedRun(started)
 
         const records = await waitRecords({
           records: started,

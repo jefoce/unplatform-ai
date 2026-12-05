@@ -1,9 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { toast } from 'sonner'
 
-import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
@@ -13,7 +11,7 @@ import {
   type ToolEngineMap,
 } from '@/features/image-generator/tool-engines'
 import type { ToolModeInput } from '@/features/image-generator/tool-mode-store'
-import { toastError } from '@/lib/notify'
+import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { useVideoToolModeStore } from './video-tool-mode-store'
 
@@ -75,13 +73,7 @@ export function useVideoToolBar(): VideoToolBar {
       .then(({ isDuplicate }) => {
         rememberToolEngine(kind, engine)
 
-        if (isDuplicate) {
-          toast('Already queued')
-
-          return
-        }
-
-        toast.success(`${TOOL_CATALOG[kind].verb} queued`)
+        notifyToolQueued({ kind, isDuplicate })
       })
       .catch(toastError)
   }

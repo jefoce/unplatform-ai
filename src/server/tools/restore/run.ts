@@ -11,6 +11,7 @@ import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
 import { loadTool, updateTool } from '../../repos/tools'
+import { setProgress } from '../common'
 import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource, type SourceImage } from '../source'
 import { isGrayImage } from './colorize'
@@ -30,6 +31,7 @@ interface RunRestoreParams {
   request: RestoreRequest
   source: SourceImage
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 interface RestoreRunResult {
@@ -61,6 +63,7 @@ interface RealRestoreParams {
   sourceFile: string
   hasAlpha: boolean
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 function primaryRestorePath(kind: RestoreKind, models: RestoreModels): string {
@@ -88,10 +91,19 @@ function primaryRestorePath(kind: RestoreKind, models: RestoreModels): string {
 }
 
 async function runRealRestore(params: RealRestoreParams): Promise<RestoreResult> {
-  const { kind, sourceFile, hasAlpha, signal } = params
+  const { kind, sourceFile, hasAlpha, signal, onProgress } = params
   const models = await resolveRestoreModels(kind)
   const executor = createRestoreImageExecutor({ modelPath: primaryRestorePath(kind, models) })
-  const result = await restoreImageJob({ sourceFile, kind, executor, hasAlpha, models, signal })
+
+  const result = await restoreImageJob({
+    sourceFile,
+    kind,
+    executor,
+    hasAlpha,
+    models,
+    signal,
+    onProgress,
+  })
 
   if (kind === 'colorize' && result.isGray !== true) {
     throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)
@@ -114,7 +126,7 @@ async function assertColorizable(sourceFile: string): Promise<void> {
  * A faces run with no face returns no bytes and reports the panel outcome.
  */
 async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
-  const { request, source, signal } = params
+  const { request, source, signal, onProgress } = params
 
   if (isRestoreMockMode()) {
     if (request.kind === 'colorize') {
@@ -137,6 +149,7 @@ async function runRestore(params: RunRestoreParams): Promise<RestoreRunResult> {
     sourceFile: source.file,
     hasAlpha: source.hasAlpha,
     signal,
+    onProgress,
   })
 
   return finishRestore(result)
@@ -187,6 +200,9 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     request: { kind: inputs.kind },
     source,
     signal,
+    onProgress: (percent) => {
+      void setProgress(id, percent)
+    },
   })
 
   signal?.throwIfAborted()

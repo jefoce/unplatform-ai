@@ -20,7 +20,6 @@ export function UpscalePanel(props: ToolPanelProps) {
   const {
     sources,
     isSourcesLoading,
-    upscale,
     download,
     defaultModelId,
     sourceId,
@@ -32,7 +31,6 @@ export function UpscalePanel(props: ToolPanelProps) {
     optionValues,
     handleOptionChange,
     resultSize,
-    isRunning,
     isDisabled,
     handleSelectScale,
     handleRun,
@@ -75,19 +73,13 @@ export function UpscalePanel(props: ToolPanelProps) {
         onChange={handleOptionChange}
       />
 
-      <UpscaleSummary
-        resultSize={resultSize}
-        priceUsd={null}
-        isRunning={isRunning}
-        progress={upscale.progress}
-      />
+      <UpscaleSummary resultSize={resultSize} priceUsd={null} />
 
       <ToolDownloadSection title="Download upscale model?" download={download} />
 
       <ToolPanelFooter
         primaryLabel={toolRunLabel({ ...props, label: 'Upscale' })}
         isPrimaryDisabled={isDisabled}
-        isPrimaryLoading={isRunning}
         primaryDataAttr="data-upscale-run"
         optionsKey={optionsKey}
         onCancel={handleCancel}

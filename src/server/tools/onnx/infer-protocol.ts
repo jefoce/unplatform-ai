@@ -67,6 +67,7 @@ export interface InferRequest {
   message: Record<string, unknown>
   transfer?: ArrayBuffer[]
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 /**

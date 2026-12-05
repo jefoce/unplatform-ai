@@ -17,7 +17,7 @@ export interface SmoothImage {
   data: Uint8ClampedArray
 }
 
-interface SmoothProgress {
+export interface SmoothProgress {
   done: number
   total: number
 }

@@ -6,11 +6,10 @@ import { isNil } from 'lodash-es'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import { Button } from '@/ui/Button'
 
-import { ToolActivityPrimary } from './tool-activity-primary'
 import { clearToolActivity } from './tool-activity-store'
 import { ToolCancelButton } from './tool-cancel-button'
 import { useToolFooterState } from './tool-footer-state'
-import { cancelToolRun, dismissToolRun, type ToolRunView } from './tool-run-status'
+import { dismissToolRun, type ToolRunView } from './tool-run-status'
 import { type ToolRunTarget, useToolRunTarget } from './tool-run-target'
 
 type ToolPrimaryDataAttr = 'data-upscale-run' | 'data-matting-run'
@@ -20,7 +19,6 @@ type PrimaryAttrs = Record<string, true>
 interface ToolPanelFooterProps {
   primaryLabel: string
   isPrimaryDisabled: boolean
-  isPrimaryLoading?: boolean
   isPrimaryHidden?: boolean
   shouldCloseOnSuccess?: boolean
   primaryDataAttr?: ToolPrimaryDataAttr
@@ -54,7 +52,6 @@ interface FooterActionsParams {
 interface FooterActions {
   handleCancel: () => void
   handlePrimary: () => void
-  handleCancelRun: () => void
 }
 
 function primaryAttrsOf(dataAttr: ToolPrimaryDataAttr | undefined): PrimaryAttrs {
@@ -97,12 +94,6 @@ function dismissRun(run: ToolRunView | null, target: ToolRunTarget | null): void
   }
 
   clearFailure(target)
-}
-
-function cancelRun(run: ToolRunView | null): void {
-  if (!isNil(run)) {
-    cancelToolRun(run.id)
-  }
 }
 
 function useDismissDoneRun(run: ToolRunView | null, closePanel: (() => void) | null): void {
@@ -179,11 +170,7 @@ function useFooterActions(params: FooterActionsParams): FooterActions {
     onPrimary()
   }
 
-  const handleCancelRun = () => {
-    cancelRun(run)
-  }
-
-  return { handleCancel, handlePrimary, handleCancelRun }
+  return { handleCancel, handlePrimary }
 }
 
 /**
@@ -191,13 +178,7 @@ function useFooterActions(params: FooterActionsParams): FooterActions {
  * A running run replaces the row. A failed run shows its error above the same row.
  */
 export function ToolPanelFooter(props: ToolPanelFooterProps) {
-  const {
-    primaryLabel,
-    isPrimaryDisabled,
-    isPrimaryLoading = false,
-    shouldCloseOnSuccess = true,
-    optionsKey = '',
-  } = props
+  const { primaryLabel, isPrimaryDisabled, shouldCloseOnSuccess = true, optionsKey = '' } = props
 
   const target = useToolRunTarget()
 
@@ -222,10 +203,6 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
 
   useClearFailedOnOptionChange({ run, isFailed: state.isFailed, optionsKey, target })
 
-  if (state.isActive) {
-    return <ToolActivityPrimary state={state} onCancel={actions.handleCancelRun} />
-  }
-
   const primaryAttrs = primaryAttrsOf(props.primaryDataAttr)
   const cancelLabel = cancelLabelOf({ isFailed: state.isFailed, label: props.cancelLabel })
 
@@ -244,7 +221,6 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
               className="min-w-20"
               data-tool-primary
               disabled={isPrimaryDisabled}
-              loading={isPrimaryLoading}
               onClick={actions.handlePrimary}
               {...primaryAttrs}
             >

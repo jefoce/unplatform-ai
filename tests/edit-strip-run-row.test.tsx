@@ -46,8 +46,40 @@ describe('running version row', () => {
     expect(screen.getByRole('img', { name: 'Upscale 2x progress 42%' })).toBeDefined()
     expect(document.querySelector('[data-edit-run="run-one"]')).not.toBeNull()
   })
+})
 
-  it('shows a spinner when no progress is known', () => {
+describe('moving version row percent', () => {
+  it('moves the ring percent with real progress', () => {
+    const { rerender } = render(
+      <EditStripRunRow
+        run={view({ progress: 15 })}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('img', { name: 'Upscale 2x progress 15%' })).toBeDefined()
+    expect(screen.getByText('from V4 · 15%')).toBeDefined()
+
+    rerender(
+      <EditStripRunRow
+        run={view({ progress: 68 })}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('img', { name: 'Upscale 2x progress 68%' })).toBeDefined()
+    expect(screen.getByText('from V4 · 68%')).toBeDefined()
+  })
+})
+
+describe('unknown version row progress', () => {
+  it('shows a spinner with no percent when progress is unknown', () => {
     render(
       <EditStripRunRow
         run={view({})}
@@ -59,8 +91,12 @@ describe('running version row', () => {
     )
 
     expect(screen.queryByRole('img', { name: /progress/ })).toBeNull()
+    expect(screen.getByRole('status')).toBeDefined()
+    expect(screen.queryByText(/%/)).toBeNull()
   })
+})
 
+describe('waiting version row', () => {
   it('shows the running tool while it waits', () => {
     render(
       <EditStripRunRow

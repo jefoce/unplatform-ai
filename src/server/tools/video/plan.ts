@@ -10,7 +10,6 @@ import {
 } from '@/core/tools/tool-inputs'
 
 import { HttpError } from '../../errors'
-import { updateTool } from '../../repos/tools'
 import { executorTileSize } from '../upscale/engine'
 import { createMattingExecutor, createUpscaleExecutor } from './executors'
 import type { FrameMode, ToolPlan } from './pipeline'
@@ -19,16 +18,6 @@ export function requireAbort(signal: AbortSignal): void {
   if (signal.aborted) {
     throw new Error('Tool cancelled')
   }
-}
-
-export async function setProgress(id: string, progress: number): Promise<void> {
-  await updateTool(id, (current) => {
-    if (current.status !== 'running') {
-      return null
-    }
-
-    return { ...current, progress }
-  })
 }
 
 interface ParsedUpscaleInput {

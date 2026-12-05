@@ -100,6 +100,37 @@ describe('infer client', () => {
     await expect(second).resolves.toMatchObject({ width: 1, height: 1, channels: 3 })
   })
 
+  it('forwards child progress without settling the pending request', async () => {
+    const worker = new FakeWorker()
+
+    const client = createInferClient({
+      spawn: () => {
+        return worker
+      },
+      tool: 'test',
+      modelPath: '/m.onnx',
+    })
+
+    const percents: number[] = []
+
+    const pending = client.request({
+      message: { type: 'image-job' },
+      onProgress: (percent) => {
+        percents.push(percent)
+      },
+    })
+
+    const id = worker.posted[0]?.id
+    const reply = { id, width: 1, height: 1, ext: 'png', hasAlpha: false, data: new ArrayBuffer(0) }
+
+    worker.emit({ type: 'progress', id, percent: 25 })
+    worker.emit({ type: 'progress', id, percent: 75 })
+    worker.emit({ type: 'image', ...reply })
+
+    await expect(pending).resolves.toMatchObject({ width: 1, height: 1 })
+    expect(percents).toEqual([25, 75])
+  })
+
   it('rejects a run that passes the deadline and terminates the worker', async () => {
     vi.useFakeTimers()
 

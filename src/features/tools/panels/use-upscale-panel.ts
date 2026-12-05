@@ -134,7 +134,6 @@ interface PanelStateParams {
   scale: UpscaleScale
   option: UpaiToolOption | null
   source: ToolAvailabilityEntry | null
-  isRunning: boolean
 }
 
 interface PanelState {
@@ -143,11 +142,10 @@ interface PanelState {
   resultSize: UpscaleRunSize | null
   isDisabled: boolean
   isTargetVisible: boolean
-  isRunning: boolean
 }
 
 function panelStateFor(params: PanelStateParams): PanelState {
-  const { item, isVideo, scale, option, source, isRunning } = params
+  const { item, isVideo, scale, option, source } = params
   const selection = targetSelectionFor({ item, isVideo, scale, option })
   const resultSize = resultSizeFor({ item, source, scale: selection.selectedScale })
 
@@ -159,7 +157,7 @@ function panelStateFor(params: PanelStateParams): PanelState {
   const isDisabled = isRunDisabled({ source, resultSize, target })
   const isTargetVisible = source?.engine === 'builtin' || !isNil(option)
 
-  return { ...selection, resultSize, isDisabled, isTargetVisible, isRunning }
+  return { ...selection, resultSize, isDisabled, isTargetVisible }
 }
 
 interface ToolDefaults {
@@ -224,15 +222,13 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   const customSource = customSourceOf(selectedSource)
   const scaleOption = toolOptionOf(customSource, 'scale')
 
-  const { targets, selectedScale, resultSize, isDisabled, isTargetVisible, isRunning } =
-    panelStateFor({
-      item,
-      isVideo,
-      scale,
-      option: scaleOption,
-      source: selectedSource,
-      isRunning: upscale.isRunning,
-    })
+  const { targets, selectedScale, resultSize, isDisabled, isTargetVisible } = panelStateFor({
+    item,
+    isVideo,
+    scale,
+    option: scaleOption,
+    source: selectedSource,
+  })
 
   const optionValues = useToolOptionValues(customSource, ['scale'])
 
@@ -276,7 +272,6 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   return {
     sources: upscaleSources,
     isSourcesLoading: isLoading,
-    upscale,
     download,
     role,
     defaultModelId,
@@ -289,7 +284,6 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
     optionValues: optionValues.values,
     handleOptionChange: optionValues.onChange,
     resultSize,
-    isRunning,
     isDisabled,
     handleSelectScale,
     handleRun: gate.handleRun,

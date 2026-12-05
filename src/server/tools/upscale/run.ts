@@ -11,7 +11,7 @@ import { HttpError } from '../../errors'
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'
 import { loadTool } from '../../repos/tools'
-import { failModelMissing } from '../common'
+import { failModelMissing, setProgress } from '../common'
 import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource } from '../source'
 import { executorTileSize, type TileExecutor, upscaleImageJob } from './engine'
@@ -83,6 +83,9 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       plan: null,
       tileSize,
       signal,
+      onProgress: (percent) => {
+        void setProgress(id, percent)
+      },
     })
 
     const ext = result.format === 'png' ? 'png' : 'jpg'

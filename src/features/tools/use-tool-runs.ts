@@ -7,11 +7,12 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { RESTORE_KINDS } from '@/core/tools/restore'
 import type { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
+import { toolKindForRole } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { type HistoryItem, recordSource } from '@/lib/feed/output-items'
-import { toastError } from '@/lib/notify'
+import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { startToolRun, trackToolRun } from './tool-run'
 import { findToolVersion } from './tool-run-version'
@@ -82,6 +83,12 @@ export function useToolRuns(params: ToolRunsParams) {
 
     try {
       const started = await startToolRun(body)
+      const toolKind = toolKindForRole(body.role)
+
+      if (!isNil(toolKind)) {
+        notifyToolQueued({ kind: toolKind, isDuplicate: false })
+      }
+
       const record = await trackToolRun(started.id).onComplete()
       const versionId = await findToolVersion(record)
 

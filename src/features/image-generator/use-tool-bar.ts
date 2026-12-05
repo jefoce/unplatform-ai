@@ -2,7 +2,6 @@
 
 import { useCallback } from 'react'
 import { isNil } from 'lodash-es'
-import { toast } from 'sonner'
 
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
@@ -10,7 +9,7 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
-import { toastError } from '@/lib/notify'
+import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { readToolEngines, rememberToolEngine, type ToolEngineMap } from './tool-engines'
 import { type ToolModeInput, useToolModeStore } from './tool-mode-store'
@@ -86,13 +85,7 @@ export function useToolBar(): ToolBarState {
       .then(({ isDuplicate }) => {
         rememberToolEngine(kind, engine)
 
-        if (isDuplicate) {
-          toast('Already queued')
-
-          return
-        }
-
-        toast.success(`${TOOL_CATALOG[kind].verb} queued`)
+        notifyToolQueued({ kind, isDuplicate })
       })
       .catch(toastError)
   }

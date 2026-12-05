@@ -35,6 +35,19 @@ export function toolRunId(record: ToolRecord): string {
 }
 
 /**
+ * Writes a real percent while the tool run is still running.
+ */
+export async function setProgress(id: string, progress: number): Promise<void> {
+  await updateTool(id, (current) => {
+    if (current.status !== 'running') {
+      return null
+    }
+
+    return { ...current, progress }
+  })
+}
+
+/**
  * Marks a running tool failed because its model pack is missing.
  */
 export async function failModelMissing(

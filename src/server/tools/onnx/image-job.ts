@@ -9,6 +9,7 @@ export interface ImageJobParams {
   message: Record<string, unknown>
   transfer?: ArrayBuffer[]
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 /**
@@ -16,12 +17,13 @@ export interface ImageJobParams {
  * The child decodes, runs the model and encodes, so no pixels cross back.
  */
 export async function requestImageJob(params: ImageJobParams): Promise<ImageResult> {
-  const { client, tool, message, transfer, signal } = params
+  const { client, tool, message, transfer, signal, onProgress } = params
 
   const reply = await client.request({
     message: { ...message, type: 'image-job' },
     transfer,
     signal,
+    onProgress,
   })
 
   const parsed = ImageResultSchema.safeParse(reply)

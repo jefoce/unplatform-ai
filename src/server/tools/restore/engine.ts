@@ -144,6 +144,7 @@ export interface RestoreJobMessage {
   tunables: RestoreTunables
   maxImagePixels: number
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 export interface RestoreJobReply {
@@ -168,13 +169,14 @@ interface RestoreJobParams {
   hasAlpha: boolean
   models: RestoreModels
   signal?: AbortSignal
+  onProgress?: (percent: number) => void
 }
 
 /**
  * Sends one whole Restore row to the engine child.
  */
 export async function restoreImageJob(params: RestoreJobParams): Promise<RestoreResult> {
-  const { sourceFile, kind, executor, hasAlpha, models, signal } = params
+  const { sourceFile, kind, executor, hasAlpha, models, signal, onProgress } = params
 
   const reply = await executor.runImageJob({
     sourceFile,
@@ -184,6 +186,7 @@ export async function restoreImageJob(params: RestoreJobParams): Promise<Restore
     tunables: RESTORE_TUNABLES,
     maxImagePixels: MAX_IMAGE_PIXELS,
     signal,
+    onProgress,
   })
 
   const ext = reply.ext === 'png' ? 'png' : 'jpg'

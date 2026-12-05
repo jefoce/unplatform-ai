@@ -84,7 +84,26 @@ export async function runUpscaleImageJob(core, job, runTileInfer) {
         })
       }
 
-  const blended = await upscalePixels({ buffer, plan, scale, runTile })
+  const totalTiles = plan.tiles.length
+  let doneTiles = 0
+
+  /**
+   * Counts each finished tile so the host can show real progress.
+   * @param {PixelBuffer} input
+   */
+  const runTileWithProgress = async (input) => {
+    const output = await runTile(input)
+
+    doneTiles += 1
+
+    if (core !== null && totalTiles > 0) {
+      core.progress(job.id, Math.round((doneTiles / totalTiles) * 100))
+    }
+
+    return output
+  }
+
+  const blended = await upscalePixels({ buffer, plan, scale, runTile: runTileWithProgress })
 
   if (buffer.hasAlpha) {
     unpremultiplyAlpha(blended)

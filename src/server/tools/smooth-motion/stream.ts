@@ -4,6 +4,7 @@ import type { SmoothMotionMode } from '@/core/tools/smooth-motion'
 
 import { openRawEncoder, readRawFrames } from '../video/raw-frames'
 import type { RifeEngine } from './session'
+import type { SmoothProgress } from './smooth-frames'
 import { smoothRawFrames } from './smooth-raw'
 
 export interface RunRawSmoothMotionParams {
@@ -20,6 +21,7 @@ export interface RunRawSmoothMotionParams {
   budgetBytes: number
   spillDir: string
   signal: AbortSignal
+  onProgress?: (progress: SmoothProgress) => void
 }
 
 /**
@@ -40,6 +42,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
     budgetBytes,
     spillDir,
     signal,
+    onProgress,
   } = params
 
   const encoder = openRawEncoder({
@@ -65,6 +68,7 @@ export async function runRawSmoothMotion(params: RunRawSmoothMotionParams): Prom
       budgetBytes,
       spillDir,
       signal,
+      onProgress,
     })
 
     await encoder.close()
