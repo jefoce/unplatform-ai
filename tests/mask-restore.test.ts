@@ -23,12 +23,17 @@ const toasts = vi.hoisted(() => {
 vi.mock('@/lib/api/masks', () => {
   return {
     loadMaskFiles: files.loadMaskFiles,
-    deleteMaskFiles: vi.fn(async () => undefined),
+    deleteMaskFiles: vi.fn(async () => {}),
   }
 })
 
 vi.mock('sonner', () => {
-  return { toast: toasts.toast, Toaster: () => null }
+  return {
+    toast: toasts.toast,
+    Toaster: () => {
+      return null
+    },
+  }
 })
 
 const PNG = 'data:image/png;base64,AAAA'
@@ -76,6 +81,22 @@ function docOf(): MaskDoc {
   }
 }
 
+function loadAll(ids: string[]): Promise<Array<string | null>> {
+  return Promise.resolve(ids.map(() => {return PNG}))
+}
+
+function loadMissingB(ids: string[]): Promise<Array<string | null>> {
+  return Promise.resolve(
+    ids.map((id) => {
+      if (id === 'file-b') {
+        return null
+      }
+
+      return PNG
+    }),
+  )
+}
+
 beforeEach(() => {
   useImageGeneratorStore.setState({
     presetId: SEEDREAM_5_FLASH.id,
@@ -85,15 +106,14 @@ beforeEach(() => {
     masks: [],
     uploadsById: {},
   })
+
   files.loadMaskFiles.mockReset()
   toasts.toast.mockReset()
 })
 
 describe('mask restore', () => {
   it('restores the saved layers and refs', async () => {
-    files.loadMaskFiles.mockImplementation(async (ids: string[]) => {
-      return ids.map(() => PNG)
-    })
+    files.loadMaskFiles.mockImplementation(loadAll)
 
     useImageGeneratorStore.getState().restoreMask({
       doc: docOf(),
@@ -117,11 +137,7 @@ describe('mask restore', () => {
   })
 
   it('drops the missing layer and names it in one toast', async () => {
-    files.loadMaskFiles.mockImplementation(async (ids: string[]) => {
-      return ids.map((id) => {
-        return id === 'file-b' ? null : PNG
-      })
-    })
+    files.loadMaskFiles.mockImplementation(loadMissingB)
 
     useImageGeneratorStore.getState().restoreMask({
       doc: docOf(),

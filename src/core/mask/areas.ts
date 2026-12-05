@@ -71,6 +71,13 @@ export const MaskDocSchema = z
   })
   .loose()
 
+/**
+ * A stored mask document, typed as the plain MaskDoc the app uses.
+ */
+export const MaskDocValueSchema = z.custom<MaskDoc>((value) => {
+  return MaskDocSchema.safeParse(value).success
+})
+
 const MaskDraftV1Schema = z
   .object({
     primaryImageId: z.string().min(1).optional(),

@@ -152,10 +152,11 @@ describe('buildMaskPrompt', () => {
 
   it('never sends the placeholder to the model', () => {
     const request = buildMaskPrompt(promptParams({ refs: [] }))
-    const display = buildMaskPrompt(promptParams({ refs: [], keepPlaceholder: true }))
+    const display = buildMaskPrompt(promptParams({ refs: [], isPlaceholderShown: true }))
 
     expect(request.prompt).not.toContain('<describe the change>')
     expect(request.areaLines).toEqual([])
+
     expect(display.prompt).toContain(
       'Area 1 (upper left, x 10–30%, y 10–30%): <describe the change>',
     )

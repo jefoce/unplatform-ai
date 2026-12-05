@@ -79,14 +79,29 @@ function resolveVersion(
   })
 }
 
-function coverVersion(stack: EditStack | null): EditVersion | undefined {
+function coverVersion(stack: EditStack | null): EditVersion | null {
   if (isNil(stack?.coverId)) {
-    return undefined
+    return null
   }
 
-  return stack.versions.find((entry) => {
-    return entry.id === stack.coverId && entry.status === 'completed'
-  })
+  return (
+    stack.versions.find((entry) => {
+      return entry.id === stack.coverId && entry.status === 'completed'
+    }) ?? null
+  )
+}
+
+function sourceVersionOf(
+  outputId: string | undefined,
+  stack: EditStack | null,
+): EditVersion | null {
+  const version = resolveVersion(outputId, stack?.versions ?? [])
+
+  if (!isNil(version)) {
+    return version
+  }
+
+  return coverVersion(stack)
 }
 
 /**
@@ -115,17 +130,12 @@ export async function resolveSource(
   }
 
   const stack = await readEditStack(record.id)
-  const version = resolveVersion(source.outputId, stack?.versions ?? [])
+
+  // A stale or output-only id still names the image the card shows: the cover.
+  const version = sourceVersionOf(source.outputId, stack)
 
   if (!isNil(version)) {
     return versionSource(record.id, version)
-  }
-
-  // A stale or output-only id still names the image the card shows: the cover.
-  const cover = coverVersion(stack)
-
-  if (!isNil(cover)) {
-    return versionSource(record.id, cover)
   }
 
   const output = findSavedOutput({ outputs: record.outputs, outputId: source.outputId })

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { imageEstimateBody } from '@/core/api/image'
-import type { MaskTransport } from '@/core/mask/transport'
 import { maskInputImageCount } from '@/core/mask/input-images'
+import type { MaskTransport } from '@/core/mask/transport'
 import { GPT_IMAGE_26_SUNBURST } from '@/core/presets/image/openai/gpt-image-2.6-sunburst'
 import { imageQuoteContext } from '@/core/pricing/quote'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'

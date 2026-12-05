@@ -1,14 +1,15 @@
 import 'server-only'
 
-import { isNil, uniq } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
+import { maskTransportOf } from '@/core/mask/input-images'
 import {
   buildMaskPrompt,
   type MaskPromptArea,
   type MaskPromptRef,
   type MaskPromptResult,
 } from '@/core/mask/prompt'
-import { maskReferenceIdsOf, maskTransportOf } from '@/core/mask/input-images'
+import type { MaskTransport } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'

@@ -45,14 +45,19 @@ async function applyRestoredMasks(params: RestoreParams): Promise<void> {
   })
 
   const missing = loaded.flatMap((entry, offset) => {
-    return isNil(entry.png) ? [offset + 1] : []
+    if (isNil(entry.png)) {
+      return [offset + 1]
+    }
+
+    return []
   })
 
   if (missing.length > 0) {
-    const label =
-      missing.length === 1
-        ? `area ${String(missing[0])}`
-        : `areas ${joinWords(missing.map(String))}`
+    let label = `areas ${joinWords(missing.map(String), 'and')}`
+
+    if (missing.length === 1) {
+      label = `area ${String(missing[0])}`
+    }
 
     toast(`Mask file missing for ${label}`)
   }
@@ -61,7 +66,12 @@ async function applyRestoredMasks(params: RestoreParams): Promise<void> {
     const area = doc.areas.find((candidate) => {
       return candidate.maskFile === entry.id
     })
-    const refIds = isNil(area?.refId) ? [] : [area.refId]
+
+    const refIds: string[] = []
+
+    if (!isNil(area?.refId)) {
+      refIds.push(area.refId)
+    }
 
     return { index: offset + 1, maskId: `mask-${String(offset + 1)}`, refIds }
   })

@@ -4,8 +4,8 @@ import { toast } from 'sonner'
 import type { MaskDoc } from '@/core/mask/areas'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { Dict } from '@/core/utility-types'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import type { Dict } from '@/core/utility-types'
 import {
   REFERENCE_LIMIT_REACHED,
   referenceBlockReason,
@@ -184,7 +184,11 @@ function referenceUploadsOf(references: string[], uploadsById: Dict<UploadItem>)
   return references.flatMap((id) => {
     const upload = uploadsById[id]
 
-    return isNil(upload) ? [] : [upload]
+    if (isNil(upload)) {
+      return []
+    }
+
+    return [upload]
   })
 }
 
@@ -216,6 +220,7 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
     prompt: snapshot.prompt,
     uploads: snapshot.uploads,
   })
+
   store.replaceReferences(snapshot.referenceUploads)
 }
 
@@ -230,6 +235,7 @@ function replaceMaskWithReference(upload: UploadItem): boolean {
 
   store.detachMask()
   store.addReferences([upload])
+
   toast.success('Added as reference', {
     action: {
       label: 'Undo',

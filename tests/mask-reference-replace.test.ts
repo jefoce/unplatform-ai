@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 
@@ -49,14 +49,14 @@ const REFERENCE = 'added-upload'
 function upload(id: string): UploadItem {
   return {
     id,
+    source: 'file',
     kind: 'image',
-    fileName: `${id}.png`,
-    mimeType: 'image/png',
-    bytes: 0,
+    mime: 'image/png',
+    ext: 'png',
+    originalName: `${id}.png`,
+    sizeBytes: 0,
     width: 64,
     height: 64,
-    durationS: null,
-    source: 'upload',
     createdAt: new Date(0).toISOString(),
   }
 }
@@ -85,6 +85,7 @@ beforeEach(() => {
   mocks.tab.mockReturnValue('image')
   mocks.confirm.mockResolvedValue(true)
   mocks.createUpload.mockResolvedValue(upload(REFERENCE))
+
   useImageGeneratorStore.setState({
     presetId: SEEDREAM_5_FLASH.id,
     references: [],
@@ -96,6 +97,7 @@ beforeEach(() => {
     maskSavedPrompt: 'saved prompt',
     prompt: 'Area 1 (center, x 10–30%, y 10–30%): blend it',
   })
+
   useGeneratorStore.setState({ presetId: SEEDREAM_5_FLASH.id, references: [], uploadsById: {} })
 })
 
@@ -110,10 +112,10 @@ function currentMask() {
 
 describe('reference while a mask is set', () => {
   it('asks and replaces the mask with the reference', async () => {
-    const applied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
+    const isApplied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
     const state = useImageGeneratorStore.getState()
 
-    expect(applied).toBe(true)
+    expect(isApplied).toBe(true)
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     expect(state.maskPrimaryImageId).toBeNull()
     expect(state.maskDoc).toBeNull()
@@ -123,10 +125,10 @@ describe('reference while a mask is set', () => {
   it('keeps the mask when the confirm is cancelled', async () => {
     mocks.confirm.mockResolvedValue(false)
 
-    const applied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
+    const isApplied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
     const state = useImageGeneratorStore.getState()
 
-    expect(applied).toBe(false)
+    expect(isApplied).toBe(false)
     expect(state.maskPrimaryImageId).toBe(PRIMARY)
     expect(state.maskDoc).not.toBeNull()
     expect(state.references).toEqual([])

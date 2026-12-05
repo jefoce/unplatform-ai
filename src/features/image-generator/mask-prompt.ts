@@ -70,7 +70,7 @@ function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
     refs: promptRefs(doc, uploads),
     labelTemplate: preset.refLabel,
     userText,
-    keepPlaceholder: true,
+    isPlaceholderShown: true,
   })
 }
 

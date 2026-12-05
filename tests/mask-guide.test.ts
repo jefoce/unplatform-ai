@@ -273,5 +273,4 @@ describe('mask composite', () => {
 
     expect([...data.subarray(offset, offset + 3)]).toEqual([255, 0, 0])
   })
-
 })

@@ -185,6 +185,7 @@ function coverTargetOf(params: CoverTargetParams): MaskEditorTarget | null {
   const versionNumber = stack.versions.findIndex((entry) => {
     return entry.id === stack.coverId
   })
+
   const version = stack.versions[versionNumber]
 
   if (isNil(version) || version.status !== 'completed') {

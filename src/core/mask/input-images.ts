@@ -2,7 +2,7 @@ import { isNil, uniq } from 'lodash-es'
 
 import type { ImagePreset } from '../presets/image/types'
 import type { ImageGenerationInput } from '../schemas/image-record'
-import { maskTransportFor, type MaskTransport } from './transport'
+import { type MaskTransport,maskTransportFor } from './transport'
 
 interface MaskTransportOfParams {
   preset: ImagePreset

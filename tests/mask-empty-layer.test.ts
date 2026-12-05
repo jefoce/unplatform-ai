@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest'
-
 import sharp from 'sharp'
+import { describe, expect, it } from 'vitest'
 
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { maskAreaSources } from '@/server/tools/mask/area-sources'

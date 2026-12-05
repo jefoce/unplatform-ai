@@ -3,8 +3,8 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import type { MaskEditorRefs } from '@/features/tools/mask/use-mask-editor-refs'
 import { useMaskEditorPicker } from '@/features/tools/mask/use-mask-editor-picker'
+import type { MaskEditorRefs } from '@/features/tools/mask/use-mask-editor-refs'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -39,6 +39,7 @@ beforeEach(() => {
 describe('mask editor picker', () => {
   it('adds the selected version, not the cover', async () => {
     const onAdd = vi.fn()
+
     const refs: MaskEditorRefs = {
       items: [],
       max: 4,
@@ -52,7 +53,7 @@ describe('mask editor picker', () => {
       return useMaskEditorPicker({ refs, onAdd, onUnassign: vi.fn() })
     })
 
-    result.current.output?.onAdd({
+    result.current.output?.onAdd?.({
       recordId: 'r1',
       outputId: 'cover-output',
       recordKind: 'image',

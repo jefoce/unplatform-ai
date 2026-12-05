@@ -31,10 +31,11 @@ export interface MaskPromptParams {
   refs: MaskPromptRef[]
   labelTemplate: string
   userText: string
+
   /**
-   * Keep the placeholder line while the user still writes the area.
+   * Show the placeholder line while the user still writes the area.
    */
-  keepPlaceholder?: boolean
+  isPlaceholderShown?: boolean
 }
 
 export interface MaskPromptResult {
@@ -166,7 +167,8 @@ export function areaPromptLine(params: AreaPromptLineParams): string {
 
   const fallback = areaBody({ transport, ref, slot: base + refIndex, labelTemplate })
   const typed = params.body?.trim()
-  const body = isNonEmptyString(typed) && typed !== NO_REF_TEXT ? typed : fallback
+  const isTyped = isNonEmptyString(typed) && typed !== NO_REF_TEXT
+  const body = isTyped ? typed : fallback
 
   if (transport === 'native-areas') {
     return body
@@ -237,11 +239,12 @@ function rewritePrompt(params: RewritePromptParams): string {
 }
 
 export function buildMaskPrompt(params: MaskPromptParams): MaskPromptResult {
-  const { transport, areas, refs, labelTemplate, userText, keepPlaceholder } = params
+  const { transport, areas, refs, labelTemplate, userText, isPlaceholderShown } = params
 
   const ordered = [...areas].sort((left, right) => {
     return left.number - right.number
   })
+
   const bodies = areaBodiesOf(userText)
 
   const lines = ordered.map((area) => {
@@ -256,7 +259,7 @@ export function buildMaskPrompt(params: MaskPromptParams): MaskPromptResult {
 
   // A request never carries the placeholder. The display keeps it to edit.
   const areaLines = lines.filter((line) => {
-    return keepPlaceholder === true || !isPlaceholderLine(line)
+    return isPlaceholderShown === true || !isPlaceholderLine(line)
   })
 
   if (transport === 'native-areas') {
