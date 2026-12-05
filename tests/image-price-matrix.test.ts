@@ -220,11 +220,19 @@ function keyInput(overrides: Partial<ImageGenerationInput> = {}): ImageGeneratio
   }
 }
 
+const OPTIONAL_MASK_KEYS = new Set(['maskDoc', 'maskMode', 'maskPrimaryImageId', 'maskRefIds'])
+
 describe('image estimate key', () => {
   it('carries every estimate input field, reference count included', () => {
     const body = imageEstimateBody(keyInput({ references: [REF_A, REF_B] }))
 
-    expect(Object.keys(body).sort()).toEqual(Object.keys(ImageEstimateSchema.shape).sort())
+    const expected = Object.keys(ImageEstimateSchema.shape)
+      .filter((key) => {
+        return !OPTIONAL_MASK_KEYS.has(key)
+      })
+      .sort()
+
+    expect(Object.keys(body).sort()).toEqual(expected)
     expect(body.references).toHaveLength(2)
     expect(ImageEstimateSchema.safeParse(body).success).toBe(true)
   })
