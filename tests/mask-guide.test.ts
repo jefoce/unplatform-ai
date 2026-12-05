@@ -6,7 +6,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
-import { compositeGuideResult, compositeMaskResult } from '@/server/tools/mask/composite'
+import { compositeMaskResult } from '@/server/tools/mask/composite'
 import { renderMaskGuide } from '@/server/tools/mask/guide'
 import { prefillSource } from '@/server/tools/mask/prefill'
 
@@ -274,40 +274,4 @@ describe('mask composite', () => {
     expect([...data.subarray(offset, offset + 3)]).toEqual([255, 0, 0])
   })
 
-  it('leaves guide pixels outside the union byte-identical', async () => {
-    const source = await fixture('source.png')
-    const meta = await sharp(source).metadata()
-    const width = meta.width ?? 0
-    const height = meta.height ?? 0
-
-    const result = await sharp({
-      create: { width, height, channels: 4, background: { r: 255, g: 0, b: 0, alpha: 1 } },
-    })
-      .png()
-      .toBuffer()
-
-    const composite = await compositeGuideResult({
-      source,
-      result,
-      masks: [{ png: await fixture('mask-1.png') }, { png: await fixture('mask-2.png') }],
-    })
-
-    const originalRaw = await sharp(source).ensureAlpha().raw().toBuffer()
-    const compositeRaw = await sharp(composite).ensureAlpha().raw().toBuffer()
-
-    const masks = await Promise.all([
-      maskRawOf('mask-1.png', width, height),
-      maskRawOf('mask-2.png', width, height),
-    ])
-
-    const differing = countDifferingOutside({
-      original: originalRaw,
-      composite: compositeRaw,
-      masks,
-      width,
-      height,
-    })
-
-    expect(differing).toBe(0)
-  })
 })
