@@ -1,5 +1,6 @@
 import { gotoTab, openApp } from '../lib/dom.mjs'
 import { auditField, clipPixels, rectOf } from '../lib/field-audit.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
 const COLOR_TOLERANCE = 2
@@ -116,10 +117,23 @@ async function disabledSurfaceCase(context) {
   }
 }
 
+async function setSolidGlass(driver) {
+  await driver.evaluate(
+    `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.glassLevel)}, JSON.stringify({ state: { level: 'off' }, version: 0 }))`,
+  )
+  await driver.reload()
+  await driver.waitFor(
+    `document.documentElement.dataset.glass === 'off'`,
+    10_000,
+    'the solid glass level',
+  )
+}
+
 async function fieldGreenCase(context) {
   const { driver, width } = context
 
   await openApp(context)
+  await setSolidGlass(driver)
   await auditField({ driver, tab: 'Image', width, shotName: 'pass14-field-image' })
   await auditField({ driver, tab: 'Video', width, shotName: 'pass14-field-video' })
 }
