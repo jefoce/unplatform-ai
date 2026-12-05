@@ -146,3 +146,147 @@ describe('copyEngines', () => {
     await expect(copyEngines(root)).rejects.toThrow('Run next build first')
   })
 })
+
+interface EngineTarget {
+  platform: 'darwin' | 'linux' | 'win32'
+  arch: 'x64' | 'arm64'
+  libc: 'glibc' | 'musl' | null
+}
+
+interface PackageFixture {
+  root: string
+  standalone: string
+}
+
+const LINUX_GNU: EngineTarget = { platform: 'linux', arch: 'x64', libc: 'glibc' }
+const DARWIN_ARM64: EngineTarget = { platform: 'darwin', arch: 'arm64', libc: null }
+const WIN32_X64: EngineTarget = { platform: 'win32', arch: 'x64', libc: null }
+const LINUX_MUSL_ARM64: EngineTarget = { platform: 'linux', arch: 'arm64', libc: 'musl' }
+
+async function writeIndexPackage(params: {
+  root: string
+  name: string
+  manifest?: Record<string, unknown>
+}): Promise<void> {
+  const dir = path.join(params.root, 'node_modules', params.name)
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'index.js'), params.name)
+  await writeManifest(dir, { name: params.name, version: '1.0.0', ...params.manifest })
+}
+
+async function sharpPackagesFixture(params: {
+  install: string[]
+  optionals: string[]
+}): Promise<PackageFixture> {
+  const root = await tempRoot()
+  const standalone = path.join(root, '.next', 'standalone')
+  const tools = path.join(root, 'src', 'server', 'tools')
+
+  await fs.mkdir(path.join(tools, 'upscale'), { recursive: true })
+  await fs.mkdir(standalone, { recursive: true })
+  await fs.writeFile(path.join(standalone, 'server.js'), '')
+  await fs.writeFile(path.join(tools, 'upscale', 'session-worker.mjs'), "import 'sharp'\n")
+
+  const optionalDependencies: Record<string, string> = {}
+  for (const name of params.optionals) {
+    optionalDependencies[name] = '1.0.0'
+  }
+
+  await writeIndexPackage({ root, name: 'sharp', manifest: { optionalDependencies } })
+
+  for (const name of params.install) {
+    await writeIndexPackage({ root, name })
+  }
+
+  return { root, standalone }
+}
+
+const SHARP_OPTIONALS = [
+  '@img/sharp-darwin-arm64',
+  '@img/sharp-linux-x64',
+  '@img/sharp-linuxmusl-arm64',
+  '@img/sharp-win32-x64',
+]
+
+describe('copyEngines target matching', () => {
+  it('copies the glibc package and skips the musl variant pnpm did not install', async () => {
+    const { root, standalone } = await sharpPackagesFixture({
+      install: ['@img/sharp-linux-x64'],
+      optionals: ['@img/sharp-linux-x64', '@img/sharp-linuxmusl-x64'],
+    })
+
+    await copyEngines(root, LINUX_GNU)
+
+    const modules = path.join(standalone, 'node_modules', '@img')
+
+    await expect(fs.access(path.join(modules, 'sharp-linux-x64'))).resolves.toBeUndefined()
+    await expect(fs.access(path.join(modules, 'sharp-linuxmusl-x64'))).rejects.toThrow()
+  })
+
+  it('fails naming the target when the target package is missing', async () => {
+    const { root } = await sharpPackagesFixture({
+      install: [],
+      optionals: ['@img/sharp-linux-x64', '@img/sharp-linuxmusl-x64'],
+    })
+
+    await expect(copyEngines(root, LINUX_GNU)).rejects.toThrow('linux-x64-gnu')
+  })
+
+  it('resolves a dependency nested under its requiring package', async () => {
+    const root = await tempRoot()
+    const standalone = path.join(root, '.next', 'standalone')
+    const tools = path.join(root, 'src', 'server', 'tools')
+    const parent = path.join(root, 'node_modules', 'shell-parent')
+    const nested = path.join(parent, 'node_modules', 'shell-nested')
+
+    await fs.mkdir(path.join(tools, 'upscale'), { recursive: true })
+    await fs.mkdir(standalone, { recursive: true })
+    await fs.writeFile(path.join(standalone, 'server.js'), '')
+    await fs.writeFile(path.join(tools, 'upscale', 'session-worker.mjs'), "import 'shell-parent'\n")
+
+    await fs.mkdir(nested, { recursive: true })
+    await fs.writeFile(path.join(nested, 'index.js'), 'nested')
+    await writeManifest(nested, { name: 'shell-nested', version: '1.0.0' })
+    await writeManifest(parent, {
+      name: 'shell-parent',
+      version: '1.0.0',
+      dependencies: { 'shell-nested': '1.0.0' },
+    })
+
+    await copyEngines(root, DARWIN_ARM64)
+
+    await expect(
+      fs.readFile(path.join(standalone, 'node_modules', 'shell-nested', 'index.js'), 'utf8'),
+    ).resolves.toBe('nested')
+  })
+
+  const cases: { label: string; target: EngineTarget; installed: string }[] = [
+    { label: 'darwin arm64', target: DARWIN_ARM64, installed: '@img/sharp-darwin-arm64' },
+    { label: 'win32 x64', target: WIN32_X64, installed: '@img/sharp-win32-x64' },
+    {
+      label: 'linux arm64 musl',
+      target: LINUX_MUSL_ARM64,
+      installed: '@img/sharp-linuxmusl-arm64',
+    },
+  ]
+
+  it.each(cases)('copies only the $label package', async ({ target, installed }) => {
+    const { root, standalone } = await sharpPackagesFixture({
+      install: [installed],
+      optionals: SHARP_OPTIONALS,
+    })
+
+    await copyEngines(root, target)
+
+    const modules = path.join(standalone, 'node_modules', '@img')
+
+    await expect(
+      fs.access(path.join(modules, installed.slice('@img/'.length))),
+    ).resolves.toBeUndefined()
+
+    for (const name of SHARP_OPTIONALS.filter((entry) => entry !== installed)) {
+      await expect(fs.access(path.join(modules, name.slice('@img/'.length)))).rejects.toThrow()
+    }
+  })
+})
