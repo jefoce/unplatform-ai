@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
 import { editCoverRef, formatEditVersionLabel } from '@/core/edits/edit-stack-types'
+import type { MaskArea } from '@/core/mask/areas'
 import { type EditStack, EditStackSchema, type EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolDestination } from '@/core/tools/tool-origin'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
@@ -27,6 +28,7 @@ export interface MaskEditorTarget {
   width: number
   height: number
   maskRefs: string[]
+  maskAreas?: MaskArea[]
   refs?: MaskEditorRef[]
   backdropRef: string | null
   label: string
@@ -64,6 +66,7 @@ function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
     width: request.width,
     height: request.height,
     maskRefs: request.maskRefs ?? [],
+    maskAreas: request.maskAreas ?? [],
     refs: request.refs ?? [],
     backdropRef: `uploads/${request.uploadId}`,
     label: 'mask primary',
@@ -106,7 +109,9 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
 
 function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
   const { recordId, version, versionNumber } = params
+  const mode = params.request.mode ?? 'mask'
 
+  // Clean up paints the region to remove, so it always starts with nothing selected.
   const maskRefs = (version.masks ?? []).map((maskRef) => {
     return mediaUrl(maskRef)
   })
@@ -128,7 +133,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     refs: [],
     backdropRef: editCoverRef({ recordId, versionId: version.id }),
     label,
-    mode: params.request.mode ?? 'mask',
+    mode,
     destination: params.request.destination,
     source: params.request.source,
   }

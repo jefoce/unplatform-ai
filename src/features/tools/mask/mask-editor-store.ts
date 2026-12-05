@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
+import type { MaskArea } from '@/core/mask/areas'
 import type { ToolDestination } from '@/core/tools/tool-origin'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import type {
@@ -22,6 +23,7 @@ export interface MaskEditorRequest {
   width: number
   height: number
   maskRefs?: string[]
+  maskAreas?: MaskArea[]
   refs?: MaskEditorRef[]
   maskRefsBridge?: MaskRefsBridge
   presetId?: string
@@ -117,6 +119,7 @@ export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
     width: request.size.width,
     height: request.size.height,
     maskRefs: request.maskRefs ?? [],
+    maskAreas: request.maskAreas ?? [],
     refs: request.refs ?? [],
     maskRefsBridge: request.maskRefsBridge,
     presetId: request.presetId,

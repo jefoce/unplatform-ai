@@ -1,6 +1,7 @@
 import { isFunction, isNil } from 'lodash-es'
 
-import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskArea, MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskRegion } from '@/core/mask/regions'
 import { blankMask, maskHasContent } from '@/core/tools/mask/masks'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
@@ -50,6 +51,7 @@ export interface AreasFromMasksParams {
   masks: Uint8Array[]
   width: number
   height: number
+  sourceAreas?: readonly MaskArea[]
 }
 
 export interface UpdateAreaParams {
@@ -102,8 +104,29 @@ export function maskOfArea(params: MaskOfAreaParams): Uint8Array | null {
   return null
 }
 
+function areaMetaOf(
+  source: MaskArea | undefined,
+  region: MaskRegion | undefined,
+): Omit<NewAreaParams, 'mask'> {
+  if (isNil(source)) {
+    return {
+      shape: 'brush',
+      rect: null,
+      refId: region?.refIds[0] ?? null,
+      refVersionId: null,
+    }
+  }
+
+  return {
+    shape: source.shape,
+    rect: source.rect,
+    refId: source.refId ?? region?.refIds[0] ?? null,
+    refVersionId: source.refVersionId,
+  }
+}
+
 export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {
-  const { masks, width, height } = params
+  const { masks, width, height, sourceAreas } = params
   const regions = useMaskRegionsStore.getState().regions
 
   if (masks.length === 0) {
@@ -123,9 +146,7 @@ export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {
       return entry.index === index + 1
     })
 
-    const refId = region?.refIds[0] ?? null
-
-    return areaOf({ shape: 'brush', rect: null, mask, refId, refVersionId: refId })
+    return areaOf({ ...areaMetaOf(sourceAreas?.[index], region), mask })
   })
 }
 

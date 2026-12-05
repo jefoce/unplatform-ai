@@ -80,7 +80,12 @@ function useLoadAreas(params: LoadAreasParams): void {
           return
         }
 
-        const next = areasFromMasks({ masks: loaded, width, height })
+        const next = areasFromMasks({
+          masks: loaded,
+          width,
+          height,
+          sourceAreas: target.maskAreas,
+        })
 
         setAreas(next)
         setActiveId(next[0]?.id ?? null)

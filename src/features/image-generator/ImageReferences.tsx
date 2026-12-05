@@ -1,10 +1,10 @@
 'use client'
 
 import { type ReactNode, useRef } from 'react'
-import { isNil, uniq } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
-import type { MaskDoc } from '@/core/mask/areas'
+import type { MaskArea } from '@/core/mask/areas'
 import { isMediaDragPayload } from '@/core/media/drag-payload'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
@@ -23,8 +23,9 @@ import { usePointerDropTarget } from '@/ui/use-pointer-drag'
 
 import { dropImageReference } from './drop-image-reference'
 import { ImageReferenceItem } from './ImageReferenceItem'
+import { maskCardState } from './mask-card-state'
 import { maskDocFiles, maskRefIdsOf } from './mask-doc'
-import { currentImagePreset, imageMaskRefMax, maskCardWarning } from './preset'
+import { currentImagePreset, imageMaskRefMax } from './preset'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 
@@ -36,6 +37,7 @@ interface OpenMaskTargetParams {
   uploadId: string
   upload: UploadItem
   maskFiles: string[]
+  maskAreas: MaskArea[]
   refs: MaskEditorRef[]
 }
 
@@ -83,13 +85,14 @@ function maskRefsBridge(): MaskRefsBridge {
 }
 
 function openMaskTarget(params: OpenMaskTargetParams): void {
-  const { uploadId, upload, maskFiles, refs } = params
+  const { uploadId, upload, maskFiles, maskAreas, refs } = params
 
   const request: MaskEditorOpenRequest = {
     uploadId,
     src: mediaUrl(`uploads/${uploadId}`),
     size: { width: upload.width ?? 1, height: upload.height ?? 1 },
     maskRefs: maskFiles.map(maskFileUrl),
+    maskAreas,
     refs,
     maskRefsBridge: maskRefsBridge(),
     presetId: useImageGeneratorStore.getState().presetId,
@@ -108,7 +111,12 @@ function uploadOf(id: string | null, uploadsById: UploadsById): UploadItem | und
 
 function openMaskFromBar(params: OpenMaskFromBarParams): void {
   const { uploadId, upload, order } = params
-  const maskFiles = maskDocFiles(useImageGeneratorStore.getState().maskDoc)
+  const doc = useImageGeneratorStore.getState().maskDoc
+  const maskFiles = maskDocFiles(doc)
+
+  const maskAreas = (doc?.areas ?? []).filter((area) => {
+    return !isNil(area.maskFile)
+  })
 
   const uploadsById = useImageGeneratorStore.getState().uploadsById
 
@@ -131,7 +139,7 @@ function openMaskFromBar(params: OpenMaskFromBarParams): void {
 
   syncMaskRegionCount(maskFiles.length)
 
-  openMaskTarget({ uploadId, upload, maskFiles, refs })
+  openMaskTarget({ uploadId, upload, maskFiles, maskAreas, refs })
 }
 
 interface RenderImageTileParams {
@@ -175,31 +183,6 @@ function renderImageTile(params: RenderImageTileParams): ReactNode {
       isUploadsLoading={isUploadsLoading}
     />
   )
-}
-
-interface MaskCardStateParams {
-  maskDoc: MaskDoc | null
-  presetId: string
-}
-
-interface MaskCardState {
-  linkedRefIds: string[]
-  maskWarning: string | null
-}
-
-function maskCardState(params: MaskCardStateParams): MaskCardState {
-  const { maskDoc, presetId } = params
-
-  let areaCount = 0
-
-  if (!isNil(maskDoc)) {
-    areaCount = maskDoc.areas.length
-  }
-
-  return {
-    linkedRefIds: uniq(maskRefIdsOf(maskDoc)),
-    maskWarning: maskCardWarning(currentImagePreset(presetId), areaCount),
-  }
 }
 
 /**
