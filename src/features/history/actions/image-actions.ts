@@ -1,6 +1,6 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { resolveReuseModel } from '@/core/presets/model-successors'
@@ -9,6 +9,7 @@ import { snapshotTitle } from '@/core/record-source'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
+import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
@@ -156,11 +157,16 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   const notice = reuseModelNotice(resolved, input.presetId)
 
   try {
-    let uploads: UploadItem[] = []
-
-    if (input.references.length > 0) {
-      uploads = await fetchUploadsByIds(input.references)
-    }
+    const maskDoc = input.maskDoc ?? null
+    const primaryImageId = input.maskPrimaryImageId ?? null
+    const maskRefIds = maskRefIdsOf(maskDoc)
+    const referenceIds = uniq([
+      ...input.references,
+      ...(isNil(primaryImageId) ? [] : [primaryImageId]),
+      ...maskRefIds,
+    ])
+    const uploads: UploadItem[] =
+      referenceIds.length > 0 ? await fetchUploadsByIds(referenceIds) : []
 
     rememberPresetTitle(input.presetId, snapshotTitle(item.source))
     store.setPreset(resolved.presetId)
@@ -172,7 +178,21 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     store.setBackground(resolved.options.background)
     store.setComplexity(resolved.options.complexity)
     store.setSeed(input.seed)
-    store.replaceReferences(uploads)
+    store.replaceReferences(
+      uploads.filter((upload) => {
+        return input.references.includes(upload.id)
+      }),
+    )
+
+    if (!isNil(maskDoc) && !isNil(primaryImageId)) {
+      store.restoreMask({
+        doc: maskDoc,
+        primaryImageId,
+        sourceRecordId: input.maskSourceRecordId ?? null,
+        prompt: input.prompt,
+        uploads,
+      })
+    }
 
     setWorkspaceTab('image')
 

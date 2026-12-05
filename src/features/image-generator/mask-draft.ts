@@ -1,13 +1,22 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
+import type { MaskDoc } from '@/core/mask/areas'
+import { joinWords } from '@/core/text'
+import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { loadMaskFiles } from '@/lib/api/masks'
 import { ApiError } from '@/lib/fetcher'
 import { toastError } from '@/lib/notify'
 
 import { maskDocFiles } from './mask-doc'
 import { useImageGeneratorStore } from './store'
+
+interface RestoreParams {
+  doc: MaskDoc
+  loaded: LoadedMask[]
+}
 
 interface LoadedMask {
   id: string
@@ -28,6 +37,47 @@ async function loadOneMask(id: string): Promise<LoadedMask> {
   }
 }
 
+async function applyRestoredMasks(params: RestoreParams): Promise<void> {
+  const { doc, loaded } = params
+
+  const found = loaded.filter((entry) => {
+    return !isNil(entry.png)
+  })
+
+  const missing = loaded.flatMap((entry, offset) => {
+    return isNil(entry.png) ? [offset + 1] : []
+  })
+
+  if (missing.length > 0) {
+    const label =
+      missing.length === 1
+        ? `area ${String(missing[0])}`
+        : `areas ${joinWords(missing.map(String))}`
+
+    toast(`Mask file missing for ${label}`)
+  }
+
+  const regions = found.map((entry, offset) => {
+    const area = doc.areas.find((candidate) => {
+      return candidate.maskFile === entry.id
+    })
+    const refIds = isNil(area?.refId) ? [] : [area.refId]
+
+    return { index: offset + 1, maskId: `mask-${String(offset + 1)}`, refIds }
+  })
+
+  useMaskRegionsStore.setState({ regions })
+
+  useImageGeneratorStore.getState().setMasks({
+    masks: found.map((entry) => {
+      return entry.png ?? ''
+    }),
+    files: found.map((entry) => {
+      return entry.id
+    }),
+  })
+}
+
 /**
  * Loads persisted brush pixels, dropping the areas whose file is gone.
  */
@@ -35,45 +85,14 @@ export async function restoreMaskDraft(): Promise<void> {
   const { maskDoc, masks } = useImageGeneratorStore.getState()
   const files = maskDocFiles(maskDoc)
 
-  if (files.length === 0 || masks.length > 0) {
+  if (isNil(maskDoc) || files.length === 0 || masks.length > 0) {
     return
   }
 
   try {
     const loaded = await Promise.all(files.map(loadOneMask))
 
-    const found = loaded.filter((entry) => {
-      return !isNil(entry.png)
-    })
-
-    const missing = loaded.filter((entry) => {
-      return isNil(entry.png)
-    })
-
-    if (missing.length > 0) {
-      // eslint-disable-next-line no-console -- One line for a brush file that vanished.
-      console.warn(
-        `[unplatform-ai] Dropped ${String(missing.length)} mask area files that are missing`,
-      )
-
-      useImageGeneratorStore.getState().setMasks({
-        masks: found.map((entry) => {
-          return entry.png ?? ''
-        }),
-        files: found.map((entry) => {
-          return entry.id
-        }),
-      })
-
-      return
-    }
-
-    useImageGeneratorStore.getState().setMasks({
-      masks: loaded.map((entry) => {
-        return entry.png ?? ''
-      }),
-      files,
-    })
+    await applyRestoredMasks({ doc: maskDoc, loaded })
   } catch (error) {
     toastError(error)
   }

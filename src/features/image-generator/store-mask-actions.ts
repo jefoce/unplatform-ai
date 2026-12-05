@@ -22,6 +22,7 @@ import { clampReferences } from './store-references'
 
 export interface MaskActions {
   setMaskPrimary: (item: UploadItem, sourceRecordId?: string) => void
+  restoreMask: (params: RestoreMaskParams) => void
   clearMask: () => void
   addMaskRefs: (items: UploadItem[]) => void
   removeMaskRef: (id: string) => void
@@ -34,6 +35,14 @@ interface SetMasksParams {
   masks: string[]
   files: string[]
   rects?: readonly (MaskAreaRect | null)[]
+}
+
+interface RestoreMaskParams {
+  doc: MaskDoc
+  primaryImageId: string
+  sourceRecordId: string | null
+  prompt: string
+  uploads: UploadItem[]
 }
 
 interface MaskState extends MaskActions {
@@ -79,8 +88,21 @@ function refPlaceholder(refId: string): MaskArea {
 function createMaskDraftActions(
   set: MaskSetState,
   get: MaskGetState,
-): Pick<MaskActions, 'setMaskPrimary' | 'clearMask' | 'setMasks'> {
+): Pick<MaskActions, 'setMaskPrimary' | 'restoreMask' | 'clearMask' | 'setMasks'> {
   return {
+    restoreMask: (params) => {
+      const { doc, primaryImageId, sourceRecordId, prompt, uploads } = params
+
+      set({
+        maskPrimaryImageId: primaryImageId,
+        maskSourceRecordId: sourceRecordId,
+        maskDoc: doc,
+        masks: [],
+        maskSavedPrompt: prompt,
+        uploadsById: { ...get().uploadsById, ...keyBy(uploads, 'id') },
+        prompt,
+      })
+    },
     setMaskPrimary: (item, sourceRecordId) => {
       const previous = get()
 

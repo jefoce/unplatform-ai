@@ -78,6 +78,55 @@ describe('reuseImagePrompt', () => {
     expect(mocks.setWorkspaceTab).toHaveBeenCalledWith('image')
   })
 
+  it('restores mask mode with the saved layers and refs', async () => {
+    const primary = upload('mask-primary', 'image')
+    const ref = upload('mask-ref', 'image')
+
+    mocks.fetchUploadsByIds.mockResolvedValue([primary, ref])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+    const createdAt = new Date(0).toISOString()
+
+    const maskDoc = {
+      schemaVersion: 2 as const,
+      primaryImageId: primary.id,
+      primaryVersionId: null,
+      areas: [
+        {
+          id: 'file-a',
+          shape: 'brush' as const,
+          rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
+          maskFile: 'file-a',
+          refId: ref.id,
+          refVersionId: null,
+          createdAt,
+        },
+      ],
+    }
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        references: [],
+        maskPrimaryImageId: primary.id,
+        maskRefIds: [ref.id],
+        maskSourceRecordId: 'card-1',
+        maskDoc,
+      },
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.maskPrimaryImageId).toBe(primary.id)
+    expect(state.maskSourceRecordId).toBe('card-1')
+    expect(state.maskDoc?.areas).toHaveLength(1)
+    expect(state.references).toEqual([])
+    expect(state.uploadsById[ref.id]).toEqual(ref)
+  })
+
   it('moves a deprecated record to its successor with one notice', async () => {
     mocks.fetchUploadsByIds.mockResolvedValue([])
 
