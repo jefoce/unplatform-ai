@@ -158,20 +158,20 @@ function renderImageTile(params: RenderImageTileParams): ReactNode {
   const { tile, isMaskMode, isUploadsLoading, maskUpload, maskWarning, linkedRefIds } = params
   const { uploadsById } = params
 
-  if (isMaskMode) {
-    if (tile.id === 'primary') {
-      return (
-        <MaskReferenceCard
-          key={tile.id}
-          upload={maskUpload}
-          isUploadsLoading={isUploadsLoading}
-          warning={maskWarning}
-          onOpen={params.onOpenMask}
-          onRemove={params.onRemove}
-        />
-      )
-    }
+  if (isMaskMode && tile.id === 'primary') {
+    return (
+      <MaskReferenceCard
+        key={tile.id}
+        upload={maskUpload}
+        isUploadsLoading={isUploadsLoading}
+        warning={maskWarning}
+        onOpen={params.onOpenMask}
+        onRemove={params.onRemove}
+      />
+    )
+  }
 
+  if (isMaskMode && tile.id === 'linked') {
     return <MaskLinkedRefs key={tile.id} refIds={linkedRefIds} uploadsById={uploadsById} />
   }
 
@@ -240,7 +240,11 @@ export function ImageReferences(props: ImageReferencesProps) {
       return
     }
 
-    openMaskFromBar({ uploadId: maskPrimaryImageId, upload: maskUpload, order: dnd.order })
+    openMaskFromBar({
+      uploadId: maskPrimaryImageId,
+      upload: maskUpload,
+      order: maskRefIdsOf(maskDoc),
+    })
   }
 
   const maskTiles: ReferenceTile[] = [{ id: 'primary' }]
@@ -267,7 +271,12 @@ export function ImageReferences(props: ImageReferencesProps) {
     })
   }
 
-  const items = isMaskMode ? maskTiles : refTiles
+  let items = refTiles
+
+  if (isMaskMode) {
+    items = [...maskTiles, ...refTiles]
+  }
+
   const reorder = isMaskMode ? undefined : dnd
 
   return (

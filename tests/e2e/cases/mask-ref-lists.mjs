@@ -1,0 +1,166 @@
+import {
+  clickGenerate,
+  clickWhenReady,
+  gotoTab,
+  openApp,
+  openImagePicker,
+  pickerTab,
+  resetLocal,
+  setPrompt,
+  waitPicker,
+} from '../lib/dom.mjs'
+import { clickFirstGeneration, openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
+
+import { realDragTo } from './mask-mode.mjs'
+
+const WAIT_MS = 30_000
+
+async function closePicker(driver) {
+  if (await driver.evaluate(`window.__e2e.exists('[aria-label="Close picker"]')`)) {
+    await driver.clickLabel('Close picker')
+  }
+}
+
+async function regularRefs(driver) {
+  return driver.evaluate(`(() => {
+    return window.__e2e.all('[data-image-references] [aria-label^="Remove "]').filter((node) => {
+      return node.getAttribute('aria-label') !== 'Remove mask'
+    }).length
+  })()`)
+}
+
+async function waitForSplitRecord(server) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api('/api/images?limit=20')
+    const record = (page.items ?? []).find((entry) => {
+      return (
+        entry.status === 'completed' &&
+        entry.input?.maskDoc !== undefined &&
+        (entry.input?.references ?? []).length === 1 &&
+        (entry.input?.maskRefIds ?? []).length === 2
+      )
+    })
+
+    if (record !== undefined) {
+      return record
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 500)
+    })
+  }
+
+  throw new Error('No masked run with 1 regular ref and 2 area refs')
+}
+
+async function maskRefListsCase(context) {
+  const { driver, server } = context
+
+  await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft, STORAGE_KEYS.imageView])
+  await gotoTab(driver, 'Image')
+  await selectLocalImageModel(driver)
+  await setPrompt(driver, 'one regular ref and two area refs')
+
+  await openImagePicker(driver)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label^="Use "]')`,
+    20_000,
+    'a generation tile for the regular ref',
+  )
+  await clickWhenReady(driver, '[aria-label^="Use "]')
+  await driver.waitFor(
+    `document.querySelectorAll('[data-image-references] [aria-label^="Remove "]').length === 1`,
+    20_000,
+    'the regular ref chip',
+  )
+  await closePicker(driver)
+
+  await openMaskPicker(driver)
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+    15_000,
+    'a generation tile for the mask primary',
+  )
+  await clickFirstGeneration(driver)
+  await driver.waitFor(`window.__e2e.exists('[data-mask-editor]')`, WAIT_MS, 'the mask editor')
+
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-picker] [data-picker-tile]').length >= 2`,
+    15_000,
+    'two picker tiles for the area refs',
+  )
+
+  await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-area-rect]').length === 1`,
+    15_000,
+    'the first area ref',
+  )
+
+  await realDragTo(
+    driver,
+    '[data-mask-picker] [data-picker-tile]:nth-child(2)',
+    '[data-mask-image-box]',
+    0.66,
+    0.66,
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-area-rect]').length === 2`,
+    15_000,
+    'the second area ref',
+  )
+
+  await driver.clickText('Apply')
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-mask-editor]')`,
+    WAIT_MS,
+    'the mask editor to close after apply',
+  )
+
+  if ((await regularRefs(driver)) !== 1) {
+    throw new Error('The regular ref chip did not survive the mask mode')
+  }
+
+  const linkedRefs = await driver.evaluate(`window.__e2e.all('[data-mask-linked-refs] img').length`)
+
+  if (linkedRefs !== 2) {
+    throw new Error(`The mask card shows ${String(linkedRefs)} area refs, wanted 2`)
+  }
+
+  const count = await driver.evaluate(
+    `document.querySelector('[data-mask-ref-count]')?.innerText ?? ''`,
+  )
+
+  if (!/^Refs 2\/\d+$/.test(count.trim())) {
+    throw new Error(`The mask ref count is ${JSON.stringify(count)}`)
+  }
+
+  await clickGenerate(driver)
+  await waitForSplitRecord(server)
+
+  console.log(`mask ref lists ${String(context.width)}: 1 regular, 2 area, count ${count.trim()}`)
+}
+
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/core/mask/**',
+  'src/features/image-generator/**',
+  'src/features/generator/references/**',
+]
+
+export const maskRefListCases = [
+  {
+    name: 'mask-refs/split-lists',
+    run: maskRefListsCase,
+  },
+]
