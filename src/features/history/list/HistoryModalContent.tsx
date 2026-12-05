@@ -23,6 +23,7 @@ import { HistoryModalStatus } from './HistoryModalStatus'
 interface HistoryModalContentProps {
   item: HistoryItem
   onCancel: () => void
+  isSuspended?: boolean
 }
 
 function videoAspectOf(item: VideoGridItem): number {
@@ -54,7 +55,7 @@ function aspectOf(item: HistoryItem): number {
  * Completed video, completed image, or the running and failed status panel.
  */
 export function HistoryModalContent(props: HistoryModalContentProps) {
-  const { item } = props
+  const { item, isSuspended = false } = props
 
   const viewerPlaceholder = useHistoryViewerStore((state) => {
     return state.placeholderSrc
@@ -87,6 +88,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
           videoFit="contain"
           seekKeys="shiftArrows"
           autoPlay
+          isSuspended={isSuspended}
           className="size-full"
         />
       </MediaBox>

@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  type ComponentProps,
-  type CSSProperties,
-  type MouseEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-} from 'react'
+import { type ComponentProps, type MouseEvent, type RefObject, useEffect, useRef } from 'react'
 import { isEmpty } from 'lodash-es'
 
 import { AUTOPLAY_DELAY_MS } from '@/core/constants'
@@ -19,6 +12,7 @@ import { useHoverPlay } from './use-hover-play'
 import { type SeekKeys, usePlayerInput } from './use-player-input'
 import { usePlayerSlot } from './use-player-slot'
 import { useSlotLifecycle } from './use-slot-lifecycle'
+import { useSuspendedVideo } from './use-suspended-video'
 import { useVideoState } from './use-video-state'
 
 export interface LazyVideoProps {
@@ -36,11 +30,32 @@ export interface LazyVideoProps {
   /** Acquires the slot on mount and starts playback. */
   autoPlay?: boolean
 
-  /** False hides controls and releases the slot: selection mode owns the click. */
+  /**
+   * False hides controls and releases the slot: selection mode owns the click.
+   */
   interactive?: boolean
+
+  /**
+   * Run overlay on top: pause, stop audio and paint nothing.
+   */
+  isSuspended?: boolean
 }
 
 const NO_HANDLERS: ComponentProps<'div'> = {}
+
+type Visibility = 'visible' | 'hidden' | 'collapse'
+
+function playbackEnabled(isOn: boolean | undefined, isSuspended: boolean): boolean {
+  return Boolean(isOn) && !isSuspended
+}
+
+function suspendedVisibility(isSuspended: boolean): Visibility | undefined {
+  if (!isSuspended) {
+    return undefined
+  }
+
+  return 'hidden'
+}
 
 function fitClass(videoFit: 'cover' | 'contain', isFullscreen: boolean): string {
   if (isFullscreen || videoFit !== 'cover') {
@@ -107,13 +122,17 @@ export function LazyVideo(props: LazyVideoProps) {
     alt,
     posterFit = 'contain',
     videoFit = 'contain',
-    hoverPlay: isHoverPlay = false,
+    hoverPlay: isHoverPlayProp = false,
     seekKeys,
     autoPlay: isAutoPlayProp,
-    interactive: isInteractive = true,
+    interactive: isInteractiveProp = true,
+    isSuspended: isSuspendedProp,
   } = props
 
-  const isAutoPlay = Boolean(isAutoPlayProp)
+  const isSuspended = isSuspendedProp === true
+  const isAutoPlay = playbackEnabled(isAutoPlayProp, isSuspended)
+  const isHoverPlay = playbackEnabled(isHoverPlayProp, isSuspended)
+  const isInteractive = playbackEnabled(isInteractiveProp, isSuspended)
   const { acquire, release, isActive } = usePlayerSlot()
   const isSlotActive = isActive(id)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -133,25 +152,23 @@ export function LazyVideo(props: LazyVideoProps) {
   })
 
   useSlotLifecycle({ id, rootRef, videoRef, isSlotActive, isInteractive, release })
+  useSuspendedVideo({ isSlotActive, isSuspended, videoRef })
 
   const handlePlay = (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     acquire(id)
   }
 
-  const fit = fitClass(videoFit, video.fullscreen)
   const shouldShowControls = isInteractive && !isHoverPlay
   const rootHandlers = shouldShowControls ? inputHandlers : NO_HANDLERS
-  const rootStyle: CSSProperties = { aspectRatio: aspect }
-  const tabIndex = tabIndexFor(isInteractive)
 
   return (
     <div
       ref={rootRef}
-      tabIndex={tabIndex}
+      tabIndex={tabIndexFor(isInteractive)}
       {...rootHandlers}
       {...hoverHandlers}
-      style={rootStyle}
+      style={{ aspectRatio: aspect, visibility: suspendedVisibility(isSuspended) }}
       className={cn(
         'group/player relative overflow-hidden rounded-[inherit] bg-stage outline-none',
         isEmpty(aspect) && 'h-full',
@@ -166,7 +183,7 @@ export function LazyVideo(props: LazyVideoProps) {
           poster={poster}
           posterFit={posterFit}
           isHoverPlay={isHoverPlay}
-          fit={fit}
+          fit={fitClass(videoFit, video.fullscreen)}
           showControls={shouldShowControls}
         />
       )}
