@@ -70,6 +70,25 @@ const previewCache = createTtlCache<BlurPreviewSource>({
   failTtlMs: 30_000,
 })
 
+// The encoded image rides with its exact request, so a repeat request skips the blur and encode.
+const previewResultCache = createTtlCache<BlurPreviewResult>({
+  key: 'blurPreviewResult',
+  okTtlMs: 60_000,
+  failTtlMs: 30_000,
+})
+
+function focusCacheKey(focus: number | null | undefined): string {
+  if (isNil(focus)) {
+    return 'auto'
+  }
+
+  return String(focus)
+}
+
+function previewResultId(request: BlurPreviewRequest): string {
+  return `${request.recordId}:${request.versionId}:${String(request.strength)}:${focusCacheKey(request.focus)}:${String(request.maxSide)}`
+}
+
 async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
   const { image, executor, depthMode, signal } = params
   const small = await resized({ image, maxSide: BLUR_PREVIEW_MAX_SIDE_PX })
@@ -185,7 +204,17 @@ export function runBlurPreview(params: RunPreviewParams): Promise<BlurPreviewRes
   })
 }
 
-async function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult> {
+function previewBlur(params: RunPreviewParams): Promise<BlurPreviewResult> {
+  const { request } = params
+
+  return previewResultCache.get(previewResultId(request), async () => {
+    const value = await renderBlurPreview(params)
+
+    return { value, isOk: true } satisfies TtlLoadResult<BlurPreviewResult>
+  })
+}
+
+async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewResult> {
   const { request, signal } = params
 
   const cached = await previewCache.get(`${request.recordId}:${request.versionId}`, async () => {
