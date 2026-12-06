@@ -72,7 +72,7 @@ export type MattingKernel = (typeof MATTING_KERNELS)[number]
 
 export const DEFAULT_MATTING_KERNEL: MattingKernel = 'lanczos3'
 
-export const SPDX_LICENSE_IDS = ['MIT', 'Apache-2.0', 'BSD-3-Clause'] as const
+const SPDX_LICENSE_IDS = ['MIT', 'Apache-2.0', 'BSD-3-Clause'] as const
 
 /**
  * Maps an older lower-case license id to its exact SPDX case.

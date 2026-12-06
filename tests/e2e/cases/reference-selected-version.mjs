@@ -561,89 +561,7 @@ async function videoRowMoreMenu(context, stack) {
   )
 }
 
-async function dragRowHandleToRefs(driver, row) {
-  const handle = `${row} [data-drag-handle]`
-
-  const handlePoint = await driver.evaluate(`(() => {
-    const node = document.querySelector(${JSON.stringify(handle)})
-    if (node === null) return null
-    const rect = node.getBoundingClientRect()
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
-  })()`)
-
-  assert(handlePoint !== null, 'The row drag handle is missing')
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseMoved',
-    x: handlePoint.x,
-    y: handlePoint.y,
-  })
-  await driver.waitFor(
-    `(() => {
-      const node = document.querySelector(${JSON.stringify(handle)})
-      if (node === null) return false
-      return getComputedStyle(node).pointerEvents === 'auto'
-    })()`,
-    WAIT_MS,
-    'the row drag handle',
-  )
-
-  const points = await driver.evaluate(`(() => {
-    const from = document.querySelector(${JSON.stringify(handle)})
-    const to = document.querySelector('[data-references-box]')
-    if (from === null || to === null) return null
-    const a = from.getBoundingClientRect()
-    const b = to.getBoundingClientRect()
-    return {
-      fromX: a.left + a.width / 2,
-      fromY: a.top + a.height / 2,
-      toX: b.left + b.width / 2,
-      toY: b.top + b.height / 2,
-    }
-  })()`)
-
-  assert(points !== null, 'The row drag handle or references box is missing')
-
-  const steps = 8
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseMoved',
-    x: points.fromX,
-    y: points.fromY,
-  })
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mousePressed',
-    x: points.fromX,
-    y: points.fromY,
-    button: 'left',
-    buttons: 1,
-    clickCount: 1,
-  })
-
-  for (let index = 1; index <= steps; index += 1) {
-    const x = points.fromX + ((points.toX - points.fromX) * index) / steps
-    const y = points.fromY + ((points.toY - points.fromY) * index) / steps
-
-    await driver.send('Input.dispatchMouseEvent', {
-      type: 'mouseMoved',
-      x,
-      y,
-      button: 'left',
-      buttons: 1,
-    })
-  }
-
-  await driver.send('Input.dispatchMouseEvent', {
-    type: 'mouseReleased',
-    x: points.toX,
-    y: points.toY,
-    button: 'left',
-    buttons: 0,
-    clickCount: 1,
-  })
-}
-
-async function videoRowDragReference(context, stack) {
+async function videoRowReference(context, stack) {
   const { driver, server } = context
 
   await openApp(context)
@@ -662,11 +580,6 @@ async function videoRowDragReference(context, stack) {
   await setView(driver, 'List')
 
   const row = `[data-demo-record="${stack.record.id}"]`
-  const before = new Set(
-    (await server.api('/api/uploads?kind=video')).map((item) => {
-      return item.id
-    }),
-  )
 
   await driver.waitFor(
     `window.__e2e.exists('${row} [aria-label="View V3 · Mask edit"]')`,
@@ -674,20 +587,17 @@ async function videoRowDragReference(context, stack) {
     'the row version strip',
   )
   await clickWhenReady(driver, `${row} [aria-label="View V3 · Mask edit"]`)
-  await dragRowHandleToRefs(driver, row)
+
+  const clicked = await driver.evaluate(`(() => {
+    const node = document.querySelector('${row} [aria-label="Reference"]')
+    if (node === null) return false
+    node.click()
+    return true
+  })()`)
+
+  assert(clicked, 'No Reference action on the video row')
   await waitRefChip(driver, '[data-references-box]', 3)
-
-  const after = await server.api('/api/uploads?kind=video')
-  const created = after.filter((item) => {
-    return (
-      !before.has(item.id) &&
-      item.sourceRecordId === stack.record.id &&
-      item.refVersionId === stack.selectedId
-    )
-  })
-
-  assert(created.length === 1, 'The row drag created no V3 upload')
-  assertV3Upload(created[0], stack)
+  assertV3Upload(await findLinkedUpload(server, 'video', stack.record.id, stack.selectedId), stack)
 }
 
 async function openImageStackGrid(context, stack) {
@@ -893,7 +803,7 @@ async function selectedVersionCase(context) {
   const videoStack = await seedVideoStack(server)
 
   try {
-    await videoRowDragReference(context, videoStack)
+    await videoRowReference(context, videoStack)
     await videoViewerReference(context, videoStack)
     await videoRowMoreMenu(context, videoStack)
     await imageViewerReference(context, imageStack)
@@ -919,9 +829,7 @@ export const globs = [
   'src/features/history/selection/**',
   'src/features/history/list/HistoryRowMedia.tsx',
   'src/features/history/list/HistoryTile.tsx',
-  'src/features/history/list/RowDragHandle.tsx',
   'src/features/history/list/feed-layout.ts',
-  'src/features/history/list/use-row-reference-drag.ts',
   'src/features/media-picker/picker/GenerationTile.tsx',
   'src/features/shared/history-version-store.ts',
   'src/features/shared/pointer-drag-payload.ts',

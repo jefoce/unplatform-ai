@@ -7,7 +7,7 @@ import { WebsiteIntroToast } from '@/features/updates/WebsiteIntroToast'
 
 const mocks = vi.hoisted(() => {
   return {
-    data: { ready: true, demo: false } as { ready: boolean; demo: boolean } | undefined,
+    data: { ready: true, demo: false },
     info: vi.fn(),
     dismiss: vi.fn(),
     openExternal: vi.fn(async () => {}),
@@ -16,7 +16,11 @@ const mocks = vi.hoisted(() => {
 })
 
 vi.mock('@/lib/api/health', () => {
-  return { useServerHealth: () => ({ data: mocks.data }) }
+  return {
+    useServerHealth: () => {
+      return { data: mocks.data }
+    },
+  }
 })
 
 vi.mock('sonner', () => {

@@ -22,11 +22,9 @@ import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
 import { HistoryRowActions } from './HistoryRowActions'
 import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
-import { RowDragHandle } from './RowDragHandle'
 import { RunBadge } from './RunBadge'
 import { TILE_RADIUS } from './tile-radius'
 import { ToolRunOverlay } from './ToolRunOverlay'
-import { useRowReferenceDrag } from './use-row-reference-drag'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
 interface HistoryRowMediaProps {
@@ -75,19 +73,11 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
 
   const shouldShowCard = isCompleted && !isSelecting
 
-  const drag = useRowReferenceDrag({
-    item,
-    isCompleted,
-    poster: media.poster,
-    mediaWidth,
-  })
-
   return (
     <div
       ref={mediaRef}
       data-row-media=""
       onClick={props.onSelect}
-      onPointerDown={drag.onPointerDown}
       className={cn(
         'group/media @container relative shrink-0 cursor-default self-start overflow-hidden bg-surface',
         TILE_RADIUS.list.video,
@@ -115,8 +105,6 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       {!isCompleted && <HistoryRowStatus record={record} />}
       <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
       <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
-
-      {isCompleted && <RowDragHandle onDrag={drag.onPointerDown} />}
 
       {isSelected && (
         <span
