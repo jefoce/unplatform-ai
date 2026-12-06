@@ -130,6 +130,30 @@ describe('image bar controls', () => {
     }
   })
 
+  it('marks the mask button active while a primary is chosen', () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Mask' }).getAttribute('data-mask-active')).toBe(
+      'true',
+    )
+  })
+
+  it('opens the reference picker outside mask mode', () => {
+    render(
+      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add references' }))
+
+    expect(useMediaPickerStore.getState().request?.openerKey).toBe('image:references')
+  })
+})
+
+describe('mask mode buttons', () => {
   it('opens the mask picker and asks to replace the current mask on pick', async () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
@@ -144,12 +168,14 @@ describe('image bar controls', () => {
     expect(request.openerKey).toBe('image:mask:primary')
     expect(request.mode.kind).toBe('pick')
 
-    if (request.mode.kind !== 'pick') {
+    const mode = request.mode
+
+    if (mode.kind !== 'pick') {
       throw new Error('expected the mask picker to pick one item')
     }
 
     await act(async () => {
-      await request.mode.onPick(upload('next'))
+      mode.onPick(upload('next'))
     })
 
     expect(mocks.confirm).toHaveBeenCalledWith({
@@ -161,19 +187,7 @@ describe('image bar controls', () => {
     })
   })
 
-  it('marks the mask button active while a primary is chosen', () => {
-    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
-
-    render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
-    )
-
-    expect(screen.getByRole('button', { name: 'Mask' }).getAttribute('data-mask-active')).toBe(
-      'true',
-    )
-  })
-
-  it('keeps both buttons enabled in mask mode and confirms before replacing the mask', async () => {
+  it('keeps both buttons enabled and confirms before replacing the mask', async () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(
@@ -193,12 +207,14 @@ describe('image bar controls', () => {
     expect(request.openerKey).toBe('image:references')
     expect(request.mode.kind).toBe('toggle')
 
-    if (request.mode.kind !== 'toggle') {
+    const mode = request.mode
+
+    if (mode.kind !== 'toggle') {
       throw new Error('expected the reference picker to toggle references')
     }
 
     await act(async () => {
-      await request.mode.onAdd(upload('reference'))
+      mode.onAdd(upload('reference'))
     })
 
     expect(mocks.confirm).toHaveBeenCalledWith({
@@ -208,15 +224,5 @@ describe('image bar controls', () => {
       cancelLabel: 'Cancel',
       tone: 'danger',
     })
-  })
-
-  it('opens the reference picker outside mask mode', () => {
-    render(
-      <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add references' }))
-
-    expect(useMediaPickerStore.getState().request?.openerKey).toBe('image:references')
   })
 })

@@ -1,11 +1,7 @@
 import type { GenerationInput } from '../schemas/generation-record'
 import type { ImageGenerationInput } from '../schemas/image-record'
-import {
-  resolveReuseModel,
-  type ReuseImageOptions,
-  type ReuseImageResult,
-  type ReuseVideoResult,
-} from './model-successors'
+import { resolveReuseModel, type ReuseImageResult, type ReuseVideoResult } from './model-successors'
+import type { ReuseImageOptions } from './reuse-price'
 
 export interface ReuseVideoInputResult {
   result: ReuseVideoResult

@@ -80,6 +80,7 @@ describe('reuseInputFor', () => {
       quality: 'xhigh',
       background: 'transparent',
     })
+
     const reused = reuseInputFor(input)
     const draft = normalizedImageDraft({ ...input, maskDoc: null })
 
