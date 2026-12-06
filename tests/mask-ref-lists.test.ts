@@ -92,7 +92,12 @@ describe('regular and area ref lists', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.references).toEqual([])
-    expect(state.maskDoc?.areas.map((entry) => {return entry.refId})).toEqual(['area-1'])
+
+    expect(
+      state.maskDoc?.areas.map((entry) => {
+        return entry.refId
+      }),
+    ).toEqual(['area-1'])
   })
 
   it('reorders regular refs without touching the layers', () => {
@@ -103,7 +108,12 @@ describe('regular and area ref lists', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.references).toEqual(['regular-2', 'regular-1'])
-    expect(state.maskDoc?.areas.map((entry) => {return entry.refId})).toEqual(['area-1'])
+
+    expect(
+      state.maskDoc?.areas.map((entry) => {
+        return entry.refId
+      }),
+    ).toEqual(['area-1'])
   })
 
   it('removes an area ref without touching the regular refs', () => {
@@ -128,6 +138,11 @@ describe('regular and area ref lists', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(state.references).toEqual(['regular-1'])
-    expect(state.maskDoc?.areas.map((entry) => {return entry.refId})).toEqual(['area-2', 'area-1'])
+
+    expect(
+      state.maskDoc?.areas.map((entry) => {
+        return entry.refId
+      }),
+    ).toEqual(['area-2', 'area-1'])
   })
 })

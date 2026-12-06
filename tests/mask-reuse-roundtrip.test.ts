@@ -120,7 +120,12 @@ describe('reuse a masked generation', () => {
 
     const state = useImageGeneratorStore.getState()
 
-    expect(state.maskDoc?.areas.map((entry) => {return entry.refId})).toEqual([ref.id])
+    expect(
+      state.maskDoc?.areas.map((entry) => {
+        return entry.refId
+      }),
+    ).toEqual([ref.id])
+
     expect(state.masks).toEqual([PNG])
     expect(state.prompt).toContain('keep the face')
   })
