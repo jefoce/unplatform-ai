@@ -16,7 +16,6 @@ function actions(): MenuActions {
     onRemove: vi.fn(),
     onCaptureLast: vi.fn(),
     onCaptureFirst: vi.fn(),
-    onAddReference: vi.fn(),
     onCopyPrompt: vi.fn(),
     onCopySeed: vi.fn(),
     onExportVersions: vi.fn(),
@@ -177,5 +176,33 @@ describe('video menuEntries', () => {
         return entry.key === 'clean_up'
       }),
     ).toBe(false)
+  })
+})
+
+describe('reference action', () => {
+  // The card Reference button covers reference actions, so neither menu repeats them.
+  it('is absent from the video and image menus', () => {
+    const video = menuEntries({
+      isVideo: true,
+      isImage: false,
+      isCompleted: true,
+      versionCount: 1,
+      revealLabel: 'Reveal',
+      actions: actions(),
+      stop: null,
+    })
+
+    const image = menuEntries({
+      isVideo: false,
+      isImage: true,
+      isCompleted: true,
+      versionCount: 1,
+      revealLabel: 'Reveal',
+      actions: actions(),
+      stop: null,
+    })
+
+    expect(video.some((entry) => entry.key === 'add-reference')).toBe(false)
+    expect(image.some((entry) => entry.key === 'add-reference')).toBe(false)
   })
 })

@@ -2,7 +2,6 @@ import { isNil } from 'lodash-es'
 import {
   Copy,
   Download,
-  Film,
   FolderOpen,
   Frame,
   Hash,
@@ -29,7 +28,6 @@ export interface MenuActions {
   onRemove: () => void
   onCaptureLast: () => void
   onCaptureFirst: () => void
-  onAddReference: () => void
   onCopyPrompt: () => void
   onCopySeed: () => void
   onExportVersions: () => void
@@ -182,13 +180,6 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
       label: 'Use first frame as start frame',
       icon: <Frame size={14} aria-hidden />,
       onSelect: actions.onCaptureFirst,
-    })
-
-    entries.push({
-      key: 'add-reference',
-      label: 'Add video as reference',
-      icon: <Film size={14} aria-hidden />,
-      onSelect: actions.onAddReference,
     })
 
     entries.push({ key: 'copy-separator', separator: true })

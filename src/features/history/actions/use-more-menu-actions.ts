@@ -1,7 +1,6 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
 
 import { exportEditVersions } from './edit-version-actions'
@@ -83,12 +82,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
-  const handleAddReference = () => {
-    if (video) {
-      void addReferenceToActiveBar(video)
-    }
-  }
-
   const handleCopyPrompt = () => {
     if (video) {
       void copyPrompt(video.source)
@@ -119,7 +112,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onRemove,
     onCaptureLast: handleCaptureLast,
     onCaptureFirst: handleCaptureFirst,
-    onAddReference: handleAddReference,
     onCopyPrompt: handleCopyPrompt,
     onCopySeed: handleCopySeed,
     onExportVersions: handleExportVersions,

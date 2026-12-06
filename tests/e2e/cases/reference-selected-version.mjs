@@ -539,13 +539,8 @@ async function videoRowMoreMenu(context, stack) {
     'the row version strip',
   )
   await clickWhenReady(driver, `${row} [aria-label="View V3 · Mask edit"]`)
-  await driver.mouseClick(`${row} [aria-label="More actions"]`)
-  await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.includes('Add video as reference'))`,
-    15_000,
-    'the video reference menu item',
-  )
-  await driver.clickText('Add video as reference')
+  await driver.hover(row)
+  await clickWhenReady(driver, `${row} [aria-label="Reference"]`)
   await waitRefChip(driver, '[data-references-box]', 3)
 
   const upload = await findLinkedUpload(server, 'video', stack.record.id, stack.selectedId)

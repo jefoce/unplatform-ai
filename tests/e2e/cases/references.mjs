@@ -392,28 +392,8 @@ async function videoCardAndViewerReference(context) {
     'the card video tile in view',
   )
 
-  await driver.mouseClick(`${tileSelector} [aria-label="More actions"]`)
-
-  try {
-    await driver.waitFor(
-      `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.includes('Add video as reference'))`,
-      10_000,
-      'the video reference menu item',
-    )
-  } catch (error) {
-    const dump = await driver.evaluate(`(() => {
-      return {
-        menus: window.__e2e.all('[role="menu"]').length,
-        items: window.__e2e.all('[role="menuitem"]').map((node) => node.innerText.trim()),
-        tile: window.__e2e.exists(${JSON.stringify(tileSelector)}),
-      }
-    })()`)
-
-    throw new Error(`The video reference menu item is missing: ${JSON.stringify(dump)}`, {
-      cause: error,
-    })
-  }
-  await driver.clickText('Add video as reference')
+  await driver.hover(tileSelector)
+  await clickWhenReady(driver, `${tileSelector} [aria-label="Reference"]`)
   await waitVideoRefs(driver, 1)
 
   await clickWhenReady(driver, `#history-item-${viewer.id} [role="button"]`)
