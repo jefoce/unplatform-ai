@@ -355,7 +355,15 @@ async function linuxClamp(context) {
     assert(stored === 'light', `Linux stored glass level is ${String(stored)}`)
 
     await clickLabelPrefix(driver, 'Settings')
-    await driver.waitFor(`window.__e2e.exists('[role="tablist"]')`, 10_000, 'the settings tabs')
+    // The settings body renders the Glass section only after its status loads.
+    // Wait for that tablist, not any tablist the studio already shows.
+    await driver.waitFor(
+      `[...document.querySelectorAll('[role="tablist"]')].some((node) => {
+        return [...node.querySelectorAll('[role="tab"]')].some((tab) => tab.innerText.trim() === 'Light')
+      })`,
+      10_000,
+      'the glass control in settings',
+    )
 
     const tabs = await driver.evaluate(`(() => {
       const groups = [...document.querySelectorAll('[role="tablist"]')]
