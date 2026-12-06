@@ -12,6 +12,7 @@ import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { getEditStack } from '@/lib/api/edits'
 
 import { activeToolRunsFor } from './tool-run-status'
+import type { ToolRunOutcome } from './tool-run-types'
 
 interface ToolRunFinishParams {
   records: ToolRecord[]
@@ -21,11 +22,6 @@ interface ToolRunFinishParams {
 interface VersionOfToolParams {
   recordId: string
   toolId: string
-}
-
-export interface ToolRunOutcome {
-  versionId: string | null
-  isSelected: boolean
 }
 
 function recordSourceOf(record: ToolRecord): ToolRecordSource | null {

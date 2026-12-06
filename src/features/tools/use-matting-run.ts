@@ -2,9 +2,12 @@
 
 import { useCallback, useState } from 'react'
 import { find, isEmpty, isNil } from 'lodash-es'
+import { useSWRConfig } from 'swr'
 
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { missingModelIdsOf, toolErrorText } from '@/core/tools/tool-types'
+import { editStackKey } from '@/lib/api/swr-keys'
+import { cancelTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -12,11 +15,13 @@ import {
   isMattingModelMissing,
   type MattingRunRequest,
   startRemoveBackground,
-  waitForRemoveBackground,
 } from './matting-action'
+import { finishToolRun } from './tool-run-finish'
+import { runToolRequests } from './tool-run-requests'
+import { useToolRunKindState } from './tool-run-status'
+import type { ToolCompleteParams, ToolRunJob } from './tool-run-types'
 import { useMattingEdge } from './use-matting-edge'
 import type { ToolModelDownload } from './use-tool-model-download'
-import { type ToolCompleteParams, type ToolRunJob, useToolRun } from './use-tool-run'
 
 interface ApplyMattingEdgeParams {
   recordId: string
@@ -36,6 +41,8 @@ interface MattingJob extends ToolRunJob<MattingRunRequest> {
 function useMattingJob(download: ToolModelDownload): MattingJob {
   const [versionId, setVersionId] = useState<string | null>(null)
   const { edge, stamp, setEdge, applyEdge, resetEdge } = useMattingEdge()
+  const { mutate } = useSWRConfig()
+  const runState = useToolRunKindState('remove_background')
 
   const reset = useCallback(() => {
     setVersionId(null)
@@ -75,32 +82,47 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
     [download],
   )
 
-  const job = useToolRun({
-    start: startRemoveBackground,
-    wait: waitForRemoveBackground,
-    onComplete: handleComplete,
-    errorText: 'Background removal failed',
-  })
+  const run = async (requests: MattingRunRequest[]): Promise<void> => {
+    const first = requests[0]
 
-  const runMatting = useCallback(
-    (requests: MattingRunRequest[]) => {
-      const first = requests[0]
+    if (isNil(first)) {
+      return
+    }
 
-      if (isNil(first)) {
-        return Promise.resolve()
-      }
+    reset()
+    setEdge(first.edge)
 
-      reset()
-      setEdge(first.edge)
+    try {
+      const records = await runToolRequests(requests, startRemoveBackground)
 
-      return job.run(requests)
-    },
-    [job, reset, setEdge],
-  )
+      const outcome = await finishToolRun({
+        records,
+        refreshStack: (recordId) => {
+          return mutate(editStackKey(recordId))
+        },
+      })
+
+      handleComplete({ outcome, records, requests })
+    } catch (error) {
+      toastError(error, 'Background removal failed')
+    }
+  }
+
+  const cancel = async (): Promise<void> => {
+    await Promise.all(
+      runState.activeIds.map((id) => {
+        return cancelTool(id)
+      }),
+    ).catch(() => {
+      return null
+    })
+  }
 
   return {
-    ...job,
-    run: runMatting,
+    isRunning: runState.isRunning,
+    progress: runState.progress,
+    run,
+    cancel,
     versionId,
     edge,
     stamp,

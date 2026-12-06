@@ -207,6 +207,39 @@ export function useToolRunTick(): void {
   })
 }
 
+export interface ToolRunKindState {
+  isRunning: boolean
+  progress: number | null
+  activeIds: string[]
+}
+
+/**
+ * Live run state for one tool kind, read from the shared run store.
+ */
+export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
+  useToolRunTick()
+
+  const activeIds: string[] = []
+  let progress: number | null = null
+
+  for (const [id, meta] of runMeta) {
+    if (meta.kind !== kind) {
+      continue
+    }
+
+    const entry = runEntries.get(id)
+
+    if (isNil(entry) || entry.isDone) {
+      continue
+    }
+
+    activeIds.push(id)
+    progress = entry.record?.progress ?? progress
+  }
+
+  return { isRunning: activeIds.length > 0, progress, activeIds }
+}
+
 /**
  * Active run whose row is selected in the Versions strip.
  * Another version selected returns undefined so the media keeps its own content.

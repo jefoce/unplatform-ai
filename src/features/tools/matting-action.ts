@@ -13,7 +13,7 @@ import {
 } from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 
-import { startToolRun, trackToolRun } from './tool-run'
+import { startToolRun } from './tool-run'
 import { toolParentVersion } from './version-rule'
 
 export interface MattingRunRequest {
@@ -53,21 +53,6 @@ export function mattingBody(request: MattingRunRequest): ToolCreateBody {
   }
 
   return { ...base, engine: 'builtin', inputs: { edge, modelId: source.modelId } }
-}
-
-interface WaitParams {
-  id: string
-  signal: AbortSignal
-  onProgress: (progress: number | null) => void
-}
-
-/**
- * Waits on the polled tool record until the queue reaches a terminal status.
- */
-export function waitForRemoveBackground(params: WaitParams): Promise<ToolRecord> {
-  const { id, onProgress } = params
-
-  return trackToolRun(id, onProgress).onComplete()
 }
 
 /**
