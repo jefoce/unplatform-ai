@@ -110,8 +110,17 @@ async function paletteShots(context) {
     await shoot(driver, 'pass13-jobs')
     await closeOverlay(driver)
 
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-jobs-popover]')`,
+      WAIT_MS,
+      'the jobs popover to close',
+    )
     await driver.click('[data-image-prompt-bar] [data-model-chip]')
-    await driver.waitFor(`window.__e2e.exists('[aria-label="Search models"]')`, WAIT_MS, 'the menu')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-radix-popper-content-wrapper] [aria-label="Search models"]')`,
+      WAIT_MS,
+      'the menu',
+    )
     await shoot(driver, 'pass13-menu')
     await closeOverlay(driver)
 
