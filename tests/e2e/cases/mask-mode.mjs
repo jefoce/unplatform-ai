@@ -1262,14 +1262,23 @@ function boxesMatch(before, after, tolerance) {
 }
 
 async function openMaskFromCard(driver) {
-  // After a reload the draft hydrates before its uploads refetch, so the card
-  // exists while its image is still pending. Open only once the fetch has
-  // landed the primary upload and both linked refs.
+  // Apply closes the editor before the prompt bar stores the mask files, so the
+  // card can show its linked refs from the placeholders alone. Wait for the
+  // stored mask document to carry both files and for the ref images to load.
   await driver.waitFor(
-    `window.__e2e.exists('[data-mask-reference-card] img') &&
-      window.__e2e.all('[data-mask-linked-quarter]').length === 2`,
-    10_000,
-    'the mask uploads to load',
+    `(() => {
+      const raw = localStorage.getItem(${JSON.stringify(STORAGE_KEYS.imageDraft)})
+      if (raw === null) return false
+      const areas = JSON.parse(raw).state?.maskDoc?.areas ?? []
+      const applied = areas.filter((area) => Boolean(area.maskFile))
+      if (applied.length !== 2) return false
+      const primary = document.querySelector('[data-mask-reference-card] img')
+      if (primary === null || !primary.complete || primary.naturalWidth === 0) return false
+      const quarters = window.__e2e.all('[data-mask-linked-quarter] img')
+      return quarters.length === 2 && quarters.every((img) => img.complete && img.naturalWidth > 0)
+    })()`,
+    15_000,
+    'the applied mask document and its ref images',
   )
   await driver.clickLabel('Open mask')
   await driver.waitFor(
