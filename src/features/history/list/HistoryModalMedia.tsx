@@ -113,36 +113,47 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.image
   })
 
+  const isBlurPreviewVisible = !isNil(blurPreview)
+
+  const mediaOverlay = (
+    <>
+      {isBlurPreviewVisible && (
+        // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
+        <img
+          src={blurPreview}
+          alt=""
+          data-blur-preview
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      )}
+      <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
+    </>
+  )
+
+  let runOverlay: ReactNode = null
+
+  if (!isNil(selectedRun)) {
+    runOverlay = (
+      <StatusOverlay view={toolRunStatusView(selectedRun)} fill hasEdgeProgress={false} />
+    )
+  }
+
   return (
     <MediaStage
       className="rounded-control"
       backdrop={versionBackdrop(item, version) ?? backdrop}
       nav={props.nav}
       toolbar={props.toolbar}
+      stageOverlay={runOverlay}
     >
       <HistoryModalStage
         item={item}
         version={version}
         isSuspended={isRunSelected}
         onCancel={props.onCancel}
+        overlay={mediaOverlay}
+        isMediaHidden={isBlurPreviewVisible}
       />
-      {!isNil(blurPreview) && (
-        // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
-        <img
-          src={blurPreview}
-          alt=""
-          data-blur-preview
-          className="pointer-events-none absolute inset-0 size-full object-contain"
-        />
-      )}
-      <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
-      {!isNil(selectedRun) && (
-        <StatusOverlay
-          view={toolRunStatusView(selectedRun)}
-          fill
-          className="absolute inset-0 z-10 rounded-[inherit] bg-surface"
-        />
-      )}
       <RunBadge run={run} selectedRun={selectedRun} className="top-3 left-3" />
       {!isNil(compare.mode) && !isNil(compare.selection) && (
         <CompareOverlay
