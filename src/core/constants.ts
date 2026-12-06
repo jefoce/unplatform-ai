@@ -348,6 +348,14 @@ export const LOW_RES_MIN_PX = 300
 export const MAX_IMAGE_PIXELS = 268_435_456
 
 /**
+ * Largest image Clean up accepts. Measured at 5152x2880, where the quality
+ * engine peaked at 1953 MB child RSS under its 2048 MB budget.
+ */
+export const CLEAN_UP_MAX_SIZE_PX = { width: 5152, height: 2880 } as const
+
+export const CLEAN_UP_MAX_PIXELS = CLEAN_UP_MAX_SIZE_PX.width * CLEAN_UP_MAX_SIZE_PX.height
+
+/**
  * Green used behind a video matte.
  * Values are red, green and blue bytes.
  */

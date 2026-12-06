@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-07 - Clean up caps the source at the measured 5152x2880
+
+Decision: `CLEAN_UP_MAX_PIXELS` is `14837760`, the 5152x2880 size the user verified. A larger source disables Clean up with `Clean up works up to 5152×2880. Use a smaller version.`
+
+Why: the quality engine (lama-fp32) peaked at 1953 MB child RSS on a 5152x2880 image, inside its 2048 MB model budget. A 10304x5760 source is four times the pixels and would pass that budget. The mask now travels as a raw upload, so the JSON cap is no longer the failing limit.
+
+Rejected: keeping the 16384 px square decode cap as the only bound, which lets a source the engine cannot hold through the route.
+
 ## 2026-11-07 - upai/1 is vendored, not generated
 
 Decision: `docs/protocol/upai-1` holds the spec, schemas and fixtures from `unplatform-ai-provider-node` at commit `c47b0b35`, recorded in `SOURCE`. The copy includes the optional `prompt.reference_label` capability. A drift test pins both the `SOURCE` file and the fixtures.
@@ -104,13 +112,13 @@ Decision: `unplatform-ai-server` (Node) and `ffmpeg` stay Tauri sidecars on ever
 
 Why: packing the runtime shrank the app but grew the install, because the extracted copy carried the packed binaries too. Sidecars stay in the signed bundle, and the mutable Next cache still writes into a copy without them. Measured macOS arm64 on 2026-11-02:
 
-| Part | Bytes | MiB |
-|---|---:|---:|
-| App bundle | 86,530,330 | 82.5 |
-| Extracted runtime | 46,187,444 | 44.0 |
-| Install total | 132,717,774 | 126.6 |
-| DMG | 35,749,578 | 34.1 |
-| `server.tar.zst` | 11,699,059 | 11.2 |
+| Part              |       Bytes |   MiB |
+| ----------------- | ----------: | ----: |
+| App bundle        |  86,530,330 |  82.5 |
+| Extracted runtime |  46,187,444 |  44.0 |
+| Install total     | 132,717,774 | 126.6 |
+| DMG               |  35,749,578 |  34.1 |
+| `server.tar.zst`  |  11,699,059 |  11.2 |
 
 Rejected: packing Node and ffmpeg into the archive. The app fell to 41,535,312 bytes, the server archive to 30,037,317 bytes and the DMG to 36,368,174 bytes, but the extracted runtime carried a second copy of both binaries, so the installed layout was no smaller.
 
@@ -548,7 +556,7 @@ Rejected: rewriting stored errors at write time.
 
 ## 2026-10-20 - OpenRouter request shapes
 
-Docs confirmed frame_images with image_url and frame_type, input_references as a type union, optional prompt with frames, GET jobs without progress or timestamps, relative polling_url, and pricing SKU keys of the form duration_seconds_<resolution>.
+Docs confirmed frame*images with image_url and frame_type, input_references as a type union, optional prompt with frames, GET jobs without progress or timestamps, relative polling_url, and pricing SKU keys of the form duration_seconds*<resolution>.
 
 ## 2026-10-20 - Mock timeline
 
@@ -600,14 +608,14 @@ Directory browse failures throw typed BrowseError values with status 400 for inv
 
 History zoom uses the supplied sizes as proportions of the row width, measured at a 1518px reference row. List media is 16:9, details fills the remaining width, and rows keep the same height as the media. Grid keeps a fixed column count per step and scales tile width without rewrapping.
 
-| Slider | List video | List details | Grid tile |
-| --- | --- | --- | --- |
-| 1 | 604px (604x340) | 902px | 172px x 8 |
-| 2 | 710px (710x399) | 796px | 200px x 7 |
-| 3 | 830px (830x467) | 840px | 252px x 6 |
-| 4 | 980px (980x551) | 524px | 286px x 5 |
-| 5 | 1132px (1132x637) | 374px | 362px x 4 |
-| 6 | 1270x714px | 240w x 714h | 486px x 3 |
+| Slider | List video        | List details | Grid tile |
+| ------ | ----------------- | ------------ | --------- |
+| 1      | 604px (604x340)   | 902px        | 172px x 8 |
+| 2      | 710px (710x399)   | 796px        | 200px x 7 |
+| 3      | 830px (830x467)   | 840px        | 252px x 6 |
+| 4      | 980px (980x551)   | 524px        | 286px x 5 |
+| 5      | 1132px (1132x637) | 374px        | 362px x 4 |
+| 6      | 1270x714px        | 240w x 714h  | 486px x 3 |
 
 Slider 3 totals 830 + 840 = 1670px, more than the 1518px reference. Media keeps the 830px share and details takes the remainder so the row never overflows.
 
@@ -627,21 +635,21 @@ Why: the runtime now fits every desktop target and staging the addon is small. T
 
 Run matrix, measured on 2026-11-19 with `onnxruntime-node` 1.31.1. Each target created a session and ran the dev probe in `scripts/onnx-probe.mjs`, which builds its model in memory and needs no network.
 
-| Target | Execution providers exercised |
-| --- | --- |
-| macOS arm64 | CoreML, CPU |
-| Windows x64 | DirectML |
-| Linux x64 | CPU |
+| Target      | Execution providers exercised |
+| ----------- | ----------------------------- |
+| macOS arm64 | CoreML, CPU                   |
+| Windows x64 | DirectML                      |
+| Linux x64   | CPU                           |
 
 CoreML compiles the model on the first session and takes 4 to 6 s. Later sessions reuse the compiled model, so the first inference of a tool waits once.
 
 ### Execution provider policy
 
-| Tool | macOS | Windows | Linux |
-| --- | --- | --- | --- |
-| Real-ESRGAN | CPU, arena and memory pattern off | DirectML | CPU, arena and memory pattern off |
-| Matting | CPU | DirectML | CPU |
-| SAM 2.1 encoder and decoder | CPU | DirectML | CPU |
+| Tool                        | macOS                             | Windows  | Linux                             |
+| --------------------------- | --------------------------------- | -------- | --------------------------------- |
+| Real-ESRGAN                 | CPU, arena and memory pattern off | DirectML | CPU, arena and memory pattern off |
+| Matting                     | CPU                               | DirectML | CPU                               |
+| SAM 2.1 encoder and decoder | CPU                               | DirectML | CPU                               |
 
 Real-ESRGAN on CoreML peaks at 19.2 GB with no speed gain over CPU, so macOS uses CPU. The SAM 2.1 decoder on CoreML fails when `input_boxes` is the zero-element tensor `[1,0,4]`, so SAM stays on CPU except on Windows.
 
@@ -649,12 +657,12 @@ Real-ESRGAN on CoreML peaks at 19.2 GB with no speed gain over CPU, so macOS use
 
 Every number below is measured, macOS 15.7.9 arm64, 16 logical CPUs, Node 24.22.1, `onnxruntime-node` 1.31.1, synthetic 1024x1024 RGB float32 input. No number here is an estimate.
 
-| Model | Weights | Peak RSS | Time |
-| --- | ---: | ---: | ---: |
-| Real-ESRGAN general x4v3, CPU, 1024 to 4096 single pass | 4,866,417 B | 1966 MB | 1861 ms |
-| Real-ESRGAN general x4v3, CoreML | 4,866,417 B | 19.2 GB | no gain over CPU |
-| BiRefNet_lite fp32, best CPU session option | 224,005,088 B | 10,474 MB | 5.6 s |
-| SAM 2.1 tiny encoder, CPU | 134.4 MB | 2.1-2.3 GB | 380-620 ms |
+| Model                                                   |       Weights |   Peak RSS |             Time |
+| ------------------------------------------------------- | ------------: | ---------: | ---------------: |
+| Real-ESRGAN general x4v3, CPU, 1024 to 4096 single pass |   4,866,417 B |    1966 MB |          1861 ms |
+| Real-ESRGAN general x4v3, CoreML                        |   4,866,417 B |    19.2 GB | no gain over CPU |
+| BiRefNet_lite fp32, best CPU session option             | 224,005,088 B |  10,474 MB |            5.6 s |
+| SAM 2.1 tiny encoder, CPU                               |      134.4 MB | 2.1-2.3 GB |       380-620 ms |
 
 Real-ESRGAN general x4v3 (`CoderViking/realesr-general-x4v3-onnx`, opset 17, input `[1,3,H,W]` dynamic, output `[1,3,4H,4W]`) peaks at 1966 MB with defaults. Arena and memory pattern off drop it to 1093 MB at about 3x the time. Tiles of 544 px at 512 stride cover the full 1024 input with a 32 px overlap cropped, peak 770-809 MB, whole run 5.1-9.3 s. CoreML raises the peak to 19.2 GB without a speed gain, which is why the policy keeps CPU on macOS.
 
@@ -664,13 +672,13 @@ SAM 2.1 tiny (`onnx-community/sam2.1-hiera-tiny-ONNX`) splits into an encoder of
 
 ### Staging
 
-| Item | Size |
-| --- | ---: |
-| `libonnxruntime.1.31.1.dylib`, darwin-arm64 | 45.3 MB |
-| `onnxruntime_binding.node` | 342 KB |
+| Item                                                                    |               Size |
+| ----------------------------------------------------------------------- | -----------------: |
+| `libonnxruntime.1.31.1.dylib`, darwin-arm64                             |            45.3 MB |
+| `onnxruntime_binding.node`                                              |             342 KB |
 | Staged darwin-arm64 tree, before and after dropping the duplicate dylib | 93.4 MB to 47.2 MB |
-| win32-x64 addon with `DirectML.dll` and `dxcompiler.dll` | 68.6 MB |
-| linux-x64 addon | 48.1 MB |
+| win32-x64 addon with `DirectML.dll` and `dxcompiler.dll`                |            68.6 MB |
+| linux-x64 addon                                                         |            48.1 MB |
 
 `pnpm` unpacks the versioned dylib symlink as a second full copy. `prepare-desktop` drops the versioned file when the unversioned alias exists with the same size, because the binding loads the unversioned name. Next traces the `.node` binding but not the library beside it, so `prepare-desktop` copies the runtime into every staged `onnxruntime-node-*` folder under `.next/node_modules`.
 
@@ -868,12 +876,12 @@ Rejected: rewriting every stored ref, and leaving new videos in a folder named d
 
 ## Deferred on purpose
 
-| Item | Why not now | Bring it back when |
-| --- | --- | --- |
-| one owner for prompt conversion | high risk, small gain | a prompt conversion bug shows up |
-| `p-queue` / `p-limit` | shutdown is done and tested, a rewrite adds risk there | queues need new behavior (priorities, pause per type) |
-| `aws4fetch` | saves about 1.5 MB, R2 code works | the AWS SDK causes a real problem |
-| `cmdk` model picker | 4 models | more than about 10 models |
-| `react-hook-form` | one small form | a second real form appears |
-| Virtual scroll (`@tanstack/react-virtual`) | content-visibility covers expected history sizes | history passes about 1,500 items or memory grows after deep scrolling. Spec: list with `measureElement`, grid virtualized by rows from width and zoom, load next page within 5 rows of the end, `scrollToIndex` for jump-to-item, players stop when scrolled out |
-| Developer ID signing and notarization (macOS), code signing (Windows) | costs money. Until then the required macOS xattr step stays in the install docs | you publish beyond friends, or keychain prompts after updates get annoying |
+| Item                                                                  | Why not now                                                                     | Bring it back when                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| one owner for prompt conversion                                       | high risk, small gain                                                           | a prompt conversion bug shows up                                                                                                                                                                                                                                 |
+| `p-queue` / `p-limit`                                                 | shutdown is done and tested, a rewrite adds risk there                          | queues need new behavior (priorities, pause per type)                                                                                                                                                                                                            |
+| `aws4fetch`                                                           | saves about 1.5 MB, R2 code works                                               | the AWS SDK causes a real problem                                                                                                                                                                                                                                |
+| `cmdk` model picker                                                   | 4 models                                                                        | more than about 10 models                                                                                                                                                                                                                                        |
+| `react-hook-form`                                                     | one small form                                                                  | a second real form appears                                                                                                                                                                                                                                       |
+| Virtual scroll (`@tanstack/react-virtual`)                            | content-visibility covers expected history sizes                                | history passes about 1,500 items or memory grows after deep scrolling. Spec: list with `measureElement`, grid virtualized by rows from width and zoom, load next page within 5 rows of the end, `scrollToIndex` for jump-to-item, players stop when scrolled out |
+| Developer ID signing and notarization (macOS), code signing (Windows) | costs money. Until then the required macOS xattr step stays in the install docs | you publish beyond friends, or keychain prompts after updates get annoying                                                                                                                                                                                       |

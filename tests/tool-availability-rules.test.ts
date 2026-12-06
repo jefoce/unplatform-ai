@@ -161,4 +161,18 @@ describe('toolAvailability reasons', () => {
     expect(state.upscale.enabled).toBe(true)
     expect(state.upscale.scales).toEqual([2])
   })
+
+  it('disables Clean up above the measured pixel limit', () => {
+    const state = toolAvailability({ ...stackWith([], 10304, 5760), isVideo: false })
+
+    expect(state.clean_up.enabled).toBe(false)
+    expect(state.clean_up.reason).toBe('Clean up works up to 5152×2880. Use a smaller version.')
+  })
+
+  it('keeps Clean up available at the verified size', () => {
+    const state = toolAvailability({ ...stackWith([], 5152, 2880), isVideo: false })
+
+    expect(state.clean_up.enabled).toBe(true)
+    expect(state.clean_up.reason).toBe(null)
+  })
 })

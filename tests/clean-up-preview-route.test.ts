@@ -211,6 +211,23 @@ describe('clean up preview route', () => {
     expect(mask.byteLength).toBe(16)
   })
 
+  it('rejects a source above the measured Clean up limit', async () => {
+    mocks.resolveSource.mockResolvedValue({ ...SOURCE, width: 10304, height: 5760 })
+
+    const response = await PreviewRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/tools/clean-up/preview', {
+        source: { recordKind: 'image', recordId: 'record-1' },
+        maskId: randomUUID(),
+        engine: 'fast',
+      }),
+    )
+    const body = z.object({ error: z.string() }).parse(await response.json())
+
+    expect(response.status).toBe(409)
+    expect(body.error).toBe('Clean up works up to 5152×2880. Use a smaller version.')
+    expect(mocks.builtinResult).not.toHaveBeenCalled()
+  })
+
   it('sweeps the session on apply', async () => {
     const { sessionId, token } = await makeSession()
     const dir = path.join(Temp.CLEAN_UP_TMP_DIR, sessionId)

@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 
 import { isNil } from 'lodash-es'
 
+import { cleanUpSizeLimitMessage, isCleanUpSizeAllowed } from '@/core/edits/tool-availability'
 import { isOneOf } from '@/core/guards'
 import { CLEAN_UP_ENGINES, type CleanUpEngine, type CleanUpEngineId } from '@/core/tools/clean-up'
 import {
@@ -121,6 +122,10 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
   const engine = previewEngineOf(request.engine)
   const base = await previewBaseOf(request.base)
   const source = await previewSourceOf(request, base)
+
+  if (!isCleanUpSizeAllowed({ width: source.width, height: source.height })) {
+    throw new HttpError(409, cleanUpSizeLimitMessage())
+  }
 
   const mask = await previewMaskOf({
     maskId: request.maskId,
