@@ -682,9 +682,51 @@ async function stageSharpness(context) {
   }
 }
 
+async function viewerReuseCloses(context) {
+  const { driver, fixture } = context
+  const image = await fixture('savedImage')
+  const video = await fixture('savedVideo')
+
+  await openApp(context)
+
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await openFirstTile(driver, 'Open image details')
+  await driver.clickText('Reuse')
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    15_000,
+    'the image viewer to close after reuse',
+  )
+  await driver.waitFor(
+    `(window.__e2e.promptText('[aria-label="Prompt"]') ?? '').includes(${JSON.stringify(image.input.prompt)})`,
+    15_000,
+    'the reused image prompt',
+  )
+
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await openFirstTile(driver, 'Open video details')
+  await driver.clickText('Reuse')
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    15_000,
+    'the video viewer to close after reuse',
+  )
+  await driver.waitFor(
+    `(window.__e2e.promptText('[aria-label="Prompt"]') ?? '').includes(${JSON.stringify(video.input.prompt)})`,
+    15_000,
+    'the reused video prompt',
+  )
+}
+
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/viewers/**', 'src/features/preview/**']
+export const globs = [
+  'src/features/viewers/**',
+  'src/features/preview/**',
+  'src/features/history/**',
+]
 
 export const viewerCases = [
   {
@@ -710,5 +752,9 @@ export const viewerCases = [
   {
     name: 'viewer/stage-sharpness',
     run: stageSharpness,
+  },
+  {
+    name: 'viewer/reuse-closes',
+    run: viewerReuseCloses,
   },
 ]

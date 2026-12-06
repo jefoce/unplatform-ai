@@ -163,7 +163,7 @@ async function maskReuseCase(context) {
       15_000,
       'the mask card after reuse',
     )
-    await driver.clickLabel('Close')
+    // Reuse closes the viewer, so only the close wait remains.
     await driver.waitFor(
       `!window.__e2e.exists('[role="dialog"]')`,
       WAIT_MS,
@@ -306,7 +306,7 @@ async function reuseMaskedRecord(context, masked) {
     15_000,
     'the mask card after reuse',
   )
-  await driver.clickLabel('Close')
+  // Reuse closes the viewer, so only the close wait remains.
   await driver.waitFor(
     `!window.__e2e.exists('[role="dialog"]')`,
     WAIT_MS,
