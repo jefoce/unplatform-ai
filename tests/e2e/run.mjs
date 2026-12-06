@@ -29,6 +29,7 @@ import {
 } from './lib/server.mjs'
 import { mergeTimings, parseTimings, planShards, timingsByFile } from './lib/shards.mjs'
 import { STORAGE_KEY_LIST, STORAGE_KEYS } from './lib/storage-keys.mjs'
+import { isTracingCase } from './lib/trace-lock.mjs'
 import { selectRunWidths } from './lib/widths.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
@@ -1159,10 +1160,10 @@ async function main() {
   const shardWalls = []
   const tasks = []
   const soloCases = cases.filter((entry) => {
-    return entry.solo === true
+    return isTracingCase(entry)
   })
   const plannedCases = cases.filter((entry) => {
-    return entry.solo !== true
+    return !isTracingCase(entry)
   })
 
   // One build. Every width runs at once, each split into shards by last duration.

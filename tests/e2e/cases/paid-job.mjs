@@ -37,11 +37,58 @@ async function recordsFor(server, prompt) {
   })
 }
 
+const CLEANUP_TIMEOUT_MS = 60_000
+const CLEANUP_POLL_MS = 250
+
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function waitFor(predicate, label) {
+  const deadline = Date.now() + CLEANUP_TIMEOUT_MS
+
+  while (Date.now() < deadline) {
+    if (await predicate()) {
+      return
+    }
+
+    await sleep(CLEANUP_POLL_MS)
+  }
+
+  throw new Error(`Timed out waiting for ${label}`)
+}
+
+async function deleteImage(server, id) {
+  return fetch(`${server.baseUrl}/api/images/${id}`, {
+    method: 'DELETE',
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+}
+
+/**
+ * Deletes a record once its provider job finishes, so a running job is not a 409.
+ */
 async function removeRecords(server, prompt) {
   const records = await recordsFor(server, prompt)
 
   for (const record of records) {
-    await server.api(`/api/images/${record.id}`, { method: 'DELETE' })
+    await waitFor(async () => {
+      const response = await deleteImage(server, record.id)
+
+      if (response.status === 204 || response.status === 404) {
+        return true
+      }
+
+      if (response.status === 409) {
+        return false
+      }
+
+      throw new Error(
+        `DELETE /api/images/${record.id}: ${String(response.status)} ${await response.text()}`,
+      )
+    }, `image ${record.id} to finish generating`)
   }
 }
 
@@ -99,6 +146,12 @@ async function oneJobPerClick(context) {
     60_000,
     'two clicks on an enabled Generate button',
   )
+
+  // The click posts asynchronously. Wait for the record before settling so the
+  // double submit is counted after it exists, not while both calls are in flight.
+  await waitFor(async () => {
+    return (await recordsFor(server, prompt)).length > 0
+  }, 'the clicked image record')
 
   await settleGenerations(server)
 
