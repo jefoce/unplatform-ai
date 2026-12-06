@@ -66,7 +66,7 @@ export function Modal(props: ModalProps) {
               <button
                 type="button"
                 aria-label="Close"
-                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass text-fg transition hover:bg-page focus-visible:bg-page linux:bg-solid-overlay"
+                className="absolute top-3 right-3 z-20 flex size-9 items-center justify-center rounded-full glass-control text-fg transition-colors hover:[--glass-control-tint:var(--color-hover-strong)] focus-visible:[--glass-control-tint:var(--color-hover-strong)]"
               >
                 <X size={18} aria-hidden />
               </button>
