@@ -120,6 +120,7 @@ async function placeholders(context) {
   const { driver } = context
 
   await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the video prompt')
 
