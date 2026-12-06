@@ -155,6 +155,25 @@ export function apiPost<T>(url: string, body?: unknown): Promise<T> {
   })
 }
 
+interface ApiPostWithHeadersParams {
+  url: string
+  body?: unknown
+  headers?: HeadersInit
+}
+
+/**
+ * POST that carries caller headers, used for the one Generate key.
+ */
+export function apiPostWithHeaders<T>(params: ApiPostWithHeadersParams): Promise<T> {
+  const { url, body, headers } = params
+
+  return apiRequest<T>(url, {
+    method: 'POST',
+    body: bodyValue(body),
+    headers,
+  })
+}
+
 export function apiPatch<T>(url: string, body?: unknown): Promise<T> {
   return apiRequest<T>(url, {
     method: 'PATCH',

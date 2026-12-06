@@ -14,6 +14,7 @@ import { validateImageInput } from '@/core/validation/image'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
+import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { createImage } from '@/lib/api/images'
 import { saveMaskFiles } from '@/lib/api/masks'
 import { refreshImages } from '@/lib/image-feed-refresh'
@@ -118,7 +119,7 @@ export async function submitImageDraft(): Promise<void> {
 
     requestNotifications()
 
-    await createImage(submit)
+    await createImage(submit, newIdempotencyKey())
     const message = input.count > 1 ? `Generating ${input.count} images` : 'Generating image'
 
     toast.success(message)

@@ -7,12 +7,17 @@ import type { PriceQuote } from '@/core/pricing/types'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ImageEstimateKey } from '@/lib/api/swr-keys'
-import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
+import { apiDelete, apiPatch, apiPost, apiPostWithHeaders, fetcher } from '@/lib/fetcher'
 
+import { idempotencyHeaders } from './idempotency'
 import { type QueryParams, withQuery } from './query'
 
-export function createImage(input: ImageSubmitBody): Promise<ImageRecord> {
-  return apiPost<ImageRecord>('/api/images', input)
+export function createImage(input: ImageSubmitBody, idempotencyKey: string): Promise<ImageRecord> {
+  return apiPostWithHeaders<ImageRecord>({
+    url: '/api/images',
+    body: input,
+    headers: idempotencyHeaders(idempotencyKey),
+  })
 }
 
 interface ImagePageParams {

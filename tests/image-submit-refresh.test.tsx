@@ -178,6 +178,7 @@ describe('useImageSubmit with a mask', () => {
         maskRefIds: ['extra'],
         masks: ['data:image/png;base64,AAAA'],
       }),
+      expect.any(String),
     )
   })
 

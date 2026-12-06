@@ -251,11 +251,10 @@ describe('failed image card', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))
 
-    expect(createImage).toHaveBeenCalledWith({
-      ...source.input,
-      presetId: 'gpt-image-2.6-sunburst',
-      complexity: null,
-    })
+    expect(createImage).toHaveBeenCalledWith(
+      { ...source.input, presetId: 'gpt-image-2.6-sunburst', complexity: null },
+      expect.any(String),
+    )
   })
 })
 
@@ -309,7 +308,7 @@ describe('failed video card', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))
 
     await waitFor(() => {
-      expect(createGeneration).toHaveBeenCalledWith(source.input)
+      expect(createGeneration).toHaveBeenCalledWith(source.input, expect.any(String))
     })
   })
 })
