@@ -61,6 +61,18 @@ function describe(value) {
   return `dx ${value.dx.toFixed(2)} dy ${value.dy.toFixed(2)}`
 }
 
+async function settle(driver) {
+  await driver.waitFor(
+    `(() => {
+      if (document.fonts.status !== 'loaded') return false
+      const busy = window.__e2e.all('[data-landmark="generate-action"] button[aria-busy="true"]')
+      return busy.every((node) => node.getClientRects().length === 0)
+    })()`,
+    30_000,
+    'the generate buttons to settle',
+  )
+}
+
 async function checkGroups(driver, label, groups) {
   const misses = []
 
@@ -218,6 +230,7 @@ async function video(context) {
   await context.fixture('savedVideo')
   await openApp(context)
   await gotoTab(driver, 'Video')
+  await settle(driver)
   await checkGroups(driver, 'video', videoGroups())
   await checkLeftEdge(driver, 'video chips', '[data-settings-row] button')
   await driver.evaluate(`(() => {
@@ -242,8 +255,10 @@ async function image(context) {
   await context.fixture('savedImage')
   await openApp(context)
   await gotoTab(driver, 'Image')
+  await settle(driver)
   await checkGroups(driver, 'image disabled', imageGroups())
   await setPrompt(driver, 'A quiet cabin above the fog at dawn')
+  await settle(driver)
   await checkGroups(driver, 'image enabled', imageGroups())
 }
 
