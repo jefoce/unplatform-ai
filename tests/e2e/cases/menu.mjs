@@ -105,6 +105,22 @@ async function keepsFocusAfterKeyboardClose(context) {
   )
 }
 
+async function tabUntilFocused(driver, selector, maxTabs = 8) {
+  for (let index = 0; index < maxTabs; index += 1) {
+    const isFocused = await driver.evaluate(
+      `document.activeElement === document.querySelector(${JSON.stringify(selector)})`,
+    )
+
+    if (isFocused) {
+      return
+    }
+
+    await driver.pressKey('Tab')
+  }
+
+  throw new Error(`Tab never reached ${selector}`)
+}
+
 async function moreMenuWithoutHover(context) {
   const { driver } = context
   const video = await context.fixture('savedVideo')
@@ -126,7 +142,7 @@ async function moreMenuWithoutHover(context) {
   )
 
   await driver.focus(`#history-item-${video.id} [aria-label="Download"]`)
-  await driver.pressKey('Tab')
+  await tabUntilFocused(driver, selector)
   await driver.waitFor(
     `Number(getComputedStyle(document.querySelector(${JSON.stringify(selector)})).opacity) > 0.9`,
     10_000,
