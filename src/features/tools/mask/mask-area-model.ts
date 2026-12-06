@@ -5,7 +5,7 @@ import type { MaskRegion } from '@/core/mask/regions'
 import { blankMask, maskHasContent } from '@/core/tools/mask/masks'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 
-import { clampRect, rectMask } from './mask-area-geometry'
+import { clampRect, maskBoundingRect, rectMask } from './mask-area-geometry'
 
 export interface MaskMagicOutlineState {
   mask: Uint8Array
@@ -104,10 +104,48 @@ export function maskOfArea(params: MaskOfAreaParams): Uint8Array | null {
   return null
 }
 
-function areaMetaOf(
-  source: MaskArea | undefined,
-  region: MaskRegion | undefined,
-): Omit<NewAreaParams, 'mask'> {
+const REF_DEFAULT_BOX: MaskAreaRect = { x: 0.375, y: 0.375, w: 0.25, h: 0.25 }
+
+interface RefRectParams {
+  rect: MaskAreaRect | null
+  mask: Uint8Array | null
+  width: number
+  height: number
+}
+
+/**
+ * Box placement for an area that carries a reference image. Older records
+ * stored no placement, so its painted bounds or a centered box fill the gap.
+ */
+export function refRectOf(params: RefRectParams): MaskAreaRect {
+  const { rect, mask, width, height } = params
+
+  if (!isNil(rect)) {
+    return rect
+  }
+
+  if (!isNil(mask) && width > 0 && height > 0) {
+    const bounds = maskBoundingRect({ mask, width, height })
+
+    if (!isNil(bounds)) {
+      return bounds
+    }
+  }
+
+  return clampRect(REF_DEFAULT_BOX)
+}
+
+interface AreaMetaParams {
+  source: MaskArea | undefined
+  region: MaskRegion | undefined
+  mask: Uint8Array
+  width: number
+  height: number
+}
+
+function areaMetaOf(params: AreaMetaParams): Omit<NewAreaParams, 'mask'> {
+  const { source, region, mask, width, height } = params
+
   if (isNil(source)) {
     return {
       shape: 'brush',
@@ -117,10 +155,17 @@ function areaMetaOf(
     }
   }
 
+  const refId = source.refId ?? region?.refIds[0] ?? null
+
+  if (isNil(refId)) {
+    return { shape: source.shape, rect: source.rect, refId, refVersionId: source.refVersionId }
+  }
+
+  // A restored area ref is always an editable box, never a badge.
   return {
-    shape: source.shape,
-    rect: source.rect,
-    refId: source.refId ?? region?.refIds[0] ?? null,
+    shape: 'rect',
+    rect: refRectOf({ rect: source.rect, mask, width, height }),
+    refId,
     refVersionId: source.refVersionId,
   }
 }
@@ -146,7 +191,10 @@ export function areasFromMasks(params: AreasFromMasksParams): MaskAreaItem[] {
       return entry.index === index + 1
     })
 
-    return areaOf({ ...areaMetaOf(sourceAreas?.[index], region), mask })
+    return areaOf({
+      ...areaMetaOf({ source: sourceAreas?.[index], region, mask, width, height }),
+      mask,
+    })
   })
 }
 
