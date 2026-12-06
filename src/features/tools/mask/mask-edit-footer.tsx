@@ -19,6 +19,7 @@ export function MaskEditFooter(props: MaskEditFooterProps) {
       height={editor.height}
       label={editor.versionLabel}
       hint={null}
+      error={null}
       isApplying={editor.isApplying}
       canApply={editor.canApply}
       canExport={editor.canExport}
