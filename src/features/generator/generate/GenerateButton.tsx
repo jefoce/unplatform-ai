@@ -230,7 +230,11 @@ export function GenerateButton(props: GenerateButtonProps) {
   }
 
   return (
-    <Tooltip content={tooltipText({ isDisabled, error, hint })}>
+    <Tooltip
+      content={tooltipText({ isDisabled, error, hint })}
+      side="bottom"
+      avoidCollisions={false}
+    >
       <span className={wrapperClassOf(isTool, variant)} data-landmark="generate-action">
         <button
           type="button"

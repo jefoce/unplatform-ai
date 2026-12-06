@@ -9,6 +9,7 @@ interface TooltipProps {
   content: ReactNode
   children: ReactNode
   side?: 'top' | 'bottom' | 'left' | 'right'
+  avoidCollisions?: boolean
   disabled?: boolean
   className?: string
 }
@@ -17,7 +18,14 @@ interface TooltipProps {
  * Single tooltip with its own provider. Falsy content renders children only.
  */
 export function Tooltip(props: TooltipProps) {
-  const { content, children, side = 'top', disabled: isDisabled, className } = props
+  const {
+    content,
+    children,
+    side = 'top',
+    avoidCollisions = true,
+    disabled: isDisabled,
+    className,
+  } = props
 
   if (isDisabled === true) {
     return <>{children}</>
@@ -32,6 +40,7 @@ export function Tooltip(props: TooltipProps) {
             <TooltipPrimitive.Content
               side={side}
               sideOffset={6}
+              avoidCollisions={avoidCollisions}
               className={cn(
                 'z-50 max-w-70 rounded-chip glass px-2 py-1 text-xs/4 font-medium text-fg shadow-tooltip glass-menu',
                 className,
