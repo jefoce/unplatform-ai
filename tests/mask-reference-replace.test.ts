@@ -5,6 +5,7 @@ import type { MaskDoc } from '@/core/mask/areas'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { applyImageOutputReference } from '@/features/generator/media-actions'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { imageReferenceMax } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
@@ -39,7 +40,9 @@ vi.mock('@/lib/api/images', () => {
 })
 
 vi.mock('sonner', () => {
-  return { toast: { success: mocks.success, error: mocks.error } }
+  return {
+    toast: Object.assign(vi.fn(), { success: mocks.success, error: mocks.error }),
+  }
 })
 
 const PRIMARY = 'primary-upload'
@@ -122,6 +125,35 @@ describe('reference while a mask is set', () => {
     expect(state.references).toEqual([REFERENCE])
   })
 
+  it('keeps the mask when the reference list is full', async () => {
+    const max = imageReferenceMax(SEEDREAM_5_FLASH)
+    const fullRefs = Array.from({ length: max }, (_, index) => {
+      return `ref-${String(index)}`
+    })
+
+    useImageGeneratorStore.setState({
+      references: fullRefs,
+      uploadsById: {
+        ...useImageGeneratorStore.getState().uploadsById,
+        ...Object.fromEntries(
+          fullRefs.map((id) => {
+            return [id, upload(id)]
+          }),
+        ),
+      },
+    })
+
+    const isApplied = await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
+    const state = useImageGeneratorStore.getState()
+
+    expect(isApplied).toBe(false)
+    expect(mocks.confirm).not.toHaveBeenCalled()
+    expect(state.maskPrimaryImageId).toBe(PRIMARY)
+    expect(state.maskDoc).not.toBeNull()
+    expect(state.references).toEqual(fullRefs)
+    expect(mocks.error).toHaveBeenCalled()
+  })
+
   it('keeps the mask when the confirm is cancelled', async () => {
     mocks.confirm.mockResolvedValue(false)
 
@@ -138,7 +170,8 @@ describe('reference while a mask is set', () => {
     await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
 
     const options = mocks.success.mock.calls.at(0)?.[1] as
-      { action: { onClick: () => void } } | undefined
+      | { action: { onClick: () => void } }
+      | undefined
 
     expect(options).toBeDefined()
     options?.action.onClick()

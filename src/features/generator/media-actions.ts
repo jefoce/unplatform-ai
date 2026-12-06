@@ -253,6 +253,13 @@ function replaceMaskWithReference(upload: UploadItem): boolean {
  */
 async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
   const store = useImageGeneratorStore.getState()
+  const blocked = imageCanAdd(upload)
+
+  if (!isNil(blocked)) {
+    toast.error(blocked)
+
+    return false
+  }
 
   if (!isNil(store.maskPrimaryImageId)) {
     const isReplaced = await confirmAction({
@@ -268,14 +275,6 @@ async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
     }
 
     return replaceMaskWithReference(upload)
-  }
-
-  const blocked = imageCanAdd(upload)
-
-  if (!isNil(blocked)) {
-    toast.error(blocked)
-
-    return false
   }
 
   store.addReferences([upload])
