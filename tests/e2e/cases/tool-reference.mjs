@@ -260,11 +260,44 @@ async function captureAtDpr2(context, name) {
   await driver.waitFor(`window.devicePixelRatio === 1`, DPR_WAIT_MS, 'the DPR 1 viewport')
 }
 
+async function selectV3(driver) {
+  await waitVersionStrip(driver)
+  await driver.click('[role="dialog"] [aria-label="View V3 · Mask edit"]')
+  // A missed version click silently references the cover, so wait until the
+  // strip marks V3 current before any Reference action reads the version.
+  await driver.waitFor(
+    `(() => {
+      const open = document.querySelector('[role="dialog"] [aria-label="View V3 · Mask edit"]')
+      const row = open === null ? null : open.closest('[data-edit-version]')
+      return row !== null && row.getAttribute('data-edit-current') === 'true'
+    })()`,
+    WAIT_MS,
+    'the V3 version to be current',
+  )
+}
+
+async function waitReferenceReady(driver) {
+  await driver.waitFor(
+    `[...document.querySelectorAll('[role="dialog"] button')].some((button) => {
+      return button.innerText.trim() === 'Reference' && !button.disabled
+    })`,
+    WAIT_MS,
+    'the Reference button to enable',
+  )
+}
+
 async function referenceImageFromViewer(driver, stack) {
   await openTileViewer(driver, stack.outputId, 'Open image details')
-  await waitVersionStrip(driver)
-  await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
+  await selectV3(driver)
+  await waitReferenceReady(driver)
   await mouseClickText(driver, 'Reference', '[role="dialog"]')
+  // The first reference already leaves a Version 3 chip, so the viewer closing
+  // is the only proof this click applied before the read.
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the viewer to close after Reference',
+  )
   await driver.waitFor(
     `window.__e2e.exists('[data-image-prompt-bar] [data-tool-bar-input] [aria-label^="Version 3"]')`,
     WAIT_MS,
@@ -276,9 +309,16 @@ async function referenceImageFromViewer(driver, stack) {
 
 async function referenceVideoFromViewer(driver, stack) {
   await openTileViewer(driver, stack.record.id, 'Open video details')
-  await waitVersionStrip(driver)
-  await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
+  await selectV3(driver)
+  await waitReferenceReady(driver)
   await mouseClickText(driver, 'Reference', '[role="dialog"]')
+  // The first reference already leaves a Version 3 chip, so the viewer closing
+  // is the only proof this click applied before the read.
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the viewer to close after Reference',
+  )
   await driver.waitFor(
     `window.__e2e.exists('[data-video-tool-mode] [data-tool-bar-input] [aria-label^="Version 3"]')`,
     WAIT_MS,
@@ -290,8 +330,7 @@ async function referenceVideoFromViewer(driver, stack) {
 
 async function openVideoViewerAtV3(driver, stack) {
   await openTileViewer(driver, stack.record.id, 'Open video details')
-  await waitVersionStrip(driver)
-  await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
+  await selectV3(driver)
 }
 
 async function quietTabSwitch(driver, tab) {
@@ -544,7 +583,7 @@ async function toolReferenceCase(context) {
   console.log('tool reference routing passed')
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/generator/add-reference-to-active-bar.ts',
