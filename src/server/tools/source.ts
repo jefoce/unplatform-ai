@@ -216,8 +216,9 @@ export async function resolveToolSource(
 
   const stack = await readEditStack(source.recordId)
 
-  if (!isNil(fromVersionId)) {
-    const version = stack?.versions.find((entry) => {
+  // A stale selection without a stack names a version that no longer exists.
+  if (!isNil(fromVersionId) && !isNil(stack)) {
+    const version = stack.versions.find((entry) => {
       return entry.id === fromVersionId && entry.status === 'completed'
     })
 

@@ -82,7 +82,13 @@ export async function updateTool(
 
     const saved = await saveTool(next)
 
-    logToolStatus({ id: saved.id, role: saved.role, from: current.status, to: saved.status })
+    logToolStatus({
+      id: saved.id,
+      role: saved.role,
+      from: current.status,
+      to: saved.status,
+      error: saved.status === 'failed' ? saved.error : undefined,
+    })
 
     return saved
   })

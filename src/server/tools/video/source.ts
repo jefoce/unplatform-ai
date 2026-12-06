@@ -185,7 +185,8 @@ export async function resolveSource(params: ResolveSourceParams): Promise<Source
 
   const stack = await readEditStack(generation.id)
 
-  if (!isNil(fromVersionId)) {
+  // A stale selection without a stack names a version that no longer exists.
+  if (!isNil(fromVersionId) && !isNil(stack)) {
     return resolveRequestedVersion({ generation, stack, versionId: fromVersionId })
   }
 

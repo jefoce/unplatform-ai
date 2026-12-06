@@ -104,6 +104,27 @@ describe('resolveToolSource', () => {
     expect(isNil(resolved.parentVersionId)).toBe(true)
     expect(resolved.width).toBe(60)
   })
+
+  // A record can keep a stale selected version after its stack is gone.
+  it('falls back to the saved output for a selected version without a stack', async () => {
+    const card = await fixtures.createCard({ root: ROOT, width: 60, height: 40 })
+
+    const record = fixtures.toolRecord({
+      card,
+      role: 'remove_background',
+      fromVersionId: randomUUID(),
+      inputs: { edge: 'soft' },
+    })
+
+    const resolved = await source.resolveToolSource({
+      record,
+      kind: 'image',
+      fromVersionId: record.fromVersionId ?? null,
+    })
+
+    expect(isNil(resolved.parentVersionId)).toBe(true)
+    expect(resolved.width).toBe(60)
+  })
 })
 
 describe('resolveSource', () => {
