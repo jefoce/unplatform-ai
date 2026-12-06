@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
-import type { MattingKernel } from '@/core/models/model-types'
+import type { MattingKernel } from '@/core/models/model-constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import sharp, { sharpQueue } from '../../media/sharp'

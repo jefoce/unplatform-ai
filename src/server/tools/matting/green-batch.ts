@@ -3,7 +3,7 @@ import 'server-only'
 import { z } from 'zod'
 
 import { GREEN_SCREEN_ALPHA_MIN, GREEN_SCREEN_RGB, MATTING_ALPHA_THRESHOLD } from '@/core/constants'
-import type { MattingNormalization } from '@/core/models/model-types'
+import type { MattingNormalization } from '@/core/models/model-constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import type { InferClient } from '../onnx/infer-client'

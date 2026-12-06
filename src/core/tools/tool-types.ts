@@ -3,8 +3,8 @@ import { z } from 'zod'
 
 import { CUSTOM_IMAGE_MAX_WAIT_MS, CUSTOM_VIDEO_MAX_WAIT_MS } from '../constants'
 import type { MediaKind } from '../media/media-types'
+import type { ModelTier } from '../models/model-constants'
 import { builtinModelName } from '../models/model-names'
-import type { ModelTier } from '../models/model-types'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
 import type { ProviderKindId } from '../providers/types'
 

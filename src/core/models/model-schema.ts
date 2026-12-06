@@ -12,7 +12,7 @@ import {
   type ModelLicense,
   type ModelTier,
   normalizeLicenseId,
-} from './model-types'
+} from './model-constants'
 
 const MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9.-]*$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/

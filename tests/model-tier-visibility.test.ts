@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MODEL_TIER_IDS_BY_ROLE, type ModelRole } from '@/core/models/model-types'
+import { MODEL_TIER_IDS_BY_ROLE, type ModelRole } from '@/core/models/model-constants'
 import { findBuiltinModel } from '@/server/models/manifest'
 
 // Smooth motion names its one built-in pack Balanced so the UI can show a tier.

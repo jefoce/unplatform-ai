@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { MATTING_ALPHA_THRESHOLD, MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
-import type { MattingFit, MattingKernel } from '@/core/models/model-types'
+import type { MattingFit, MattingKernel } from '@/core/models/model-constants'
 
 import { requestImageJob } from '../onnx/image-job'
 import type { InferClient } from '../onnx/infer-client'

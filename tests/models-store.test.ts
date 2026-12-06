@@ -4,8 +4,8 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { MODEL_TIER_IDS_BY_ROLE } from '@/core/models/model-constants'
 import { type BuiltinModel, MODEL_DOWNLOAD_HOSTS } from '@/core/models/model-schema'
-import { MODEL_TIER_IDS_BY_ROLE } from '@/core/models/model-types'
 import { findBuiltinModel, listBuiltinModels } from '@/server/models/manifest'
 import type * as StoreModule from '@/server/models/store'
 

@@ -2,13 +2,13 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { BuiltinModel } from '@/core/models/model-schema'
 import {
   DEFAULT_MATTING_FIT,
   DEFAULT_MATTING_KERNEL,
   DEFAULT_MATTING_NORMALIZATION,
-  DEFAULT_MODEL_ID_BY_ROLE,
-} from '@/core/models/model-types'
+} from '@/core/models/model-constants'
+import type { BuiltinModel } from '@/core/models/model-schema'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 
 import { findBuiltinModelForRole } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled } from '../../models/store'

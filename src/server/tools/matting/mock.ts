@@ -3,7 +3,7 @@ import 'server-only'
 import { clamp } from 'lodash-es'
 
 import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
-import { DEFAULT_MATTING_FIT, DEFAULT_MATTING_KERNEL } from '@/core/models/model-types'
+import { DEFAULT_MATTING_FIT, DEFAULT_MATTING_KERNEL } from '@/core/models/model-constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import { isDemoMode } from '../../config/mock-mode'

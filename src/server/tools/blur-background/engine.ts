@@ -2,7 +2,7 @@ import 'server-only'
 
 import { clamp, isNil } from 'lodash-es'
 
-import type { DepthMode } from '@/core/models/model-types'
+import type { DepthMode } from '@/core/models/model-constants'
 
 import { blurBuffer, mixCopyAt } from './blur-render'
 import { bandGlowAlpha } from './focus-glow'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ModelTier } from '@/core/models/model-types'
+import type { ModelTier } from '@/core/models/model-constants'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { modelOptionLabel, sortToolSources } from '@/features/tools/tool-sources'
 

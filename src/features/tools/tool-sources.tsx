@@ -2,7 +2,8 @@
 
 import { isNil } from 'lodash-es'
 
-import { type ModelTier, modelTierLabel } from '@/core/models/model-types'
+import type { ModelTier } from '@/core/models/model-constants'
+import { modelTierLabel } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.

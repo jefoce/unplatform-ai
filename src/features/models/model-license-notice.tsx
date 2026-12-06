@@ -1,6 +1,6 @@
 'use client'
 
-import type { ModelLicenseNotice as ModelLicenseNoticeData } from '@/core/models/model-types'
+import type { ModelLicenseNotice as ModelLicenseNoticeData } from '@/core/models/model-constants'
 
 import { ModelLicenseLink } from './model-license'
 

@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { DepthMode } from '@/core/models/model-types'
+import type { DepthMode } from '@/core/models/model-constants'
 
 import { engineEntry, type EngineWorker, spawnEngine } from '../onnx/engine-process'
 import { rgbBytes } from '../onnx/image-bytes.mjs'

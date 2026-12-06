@@ -6,8 +6,8 @@ import {
   DEFAULT_MATTING_FIT,
   DEFAULT_MATTING_KERNEL,
   DEFAULT_MATTING_NORMALIZATION,
-  DEFAULT_MODEL_ID_BY_ROLE,
-} from '@/core/models/model-types'
+} from '@/core/models/model-constants'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RemoveBackgroundToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'

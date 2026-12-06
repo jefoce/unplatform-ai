@@ -3,12 +3,9 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { BUILTIN_MODELS } from '@/core/models/builtin-models'
+import { MODEL_TIER_IDS_BY_ROLE } from '@/core/models/model-constants'
 import { builtinModelName } from '@/core/models/model-names'
-import {
-  MODEL_TIER_IDS_BY_ROLE,
-  type ModelInstallView,
-  modelTierLabel,
-} from '@/core/models/model-types'
+import { type ModelInstallView, modelTierLabel } from '@/core/models/model-types'
 import {
   modelMissingError,
   type ToolAvailabilityEntry,

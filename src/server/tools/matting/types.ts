@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { PixelSize } from '@/core/media/geometry'
-import type { MattingFit, MattingKernel } from '@/core/models/model-types'
+import type { MattingFit, MattingKernel } from '@/core/models/model-constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 

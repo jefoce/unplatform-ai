@@ -2,7 +2,6 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import type { BuiltinModel } from '@/core/models/model-schema'
 import {
   DEFAULT_MATTING_FIT,
   DEFAULT_MATTING_KERNEL,
@@ -10,7 +9,8 @@ import {
   type MattingFit,
   type MattingKernel,
   type MattingNormalization,
-} from '@/core/models/model-types'
+} from '@/core/models/model-constants'
+import type { BuiltinModel } from '@/core/models/model-schema'
 import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'

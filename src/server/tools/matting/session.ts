@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
-import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-types'
+import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-constants'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 

@@ -2,19 +2,12 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
 import type { ToolRole } from '../tools/tool-types'
-
-export const MODEL_ROLES = [
-  'upscale',
-  'matting',
-  'segment',
-  'clean_up',
-  'restore',
-  'face_detect',
-  'depth',
-  'interpolate',
-] as const
-
-export type ModelRole = (typeof MODEL_ROLES)[number]
+import {
+  type ModelLicense,
+  type ModelLicenseNotice,
+  type ModelRole,
+  type ModelTier,
+} from './model-constants'
 
 /**
  * Model roles that ship a built-in tool pack.
@@ -22,18 +15,6 @@ export type ModelRole = (typeof MODEL_ROLES)[number]
 const TOOL_MODEL_ROLES = ['upscale', 'matting', 'segment'] as const
 
 export type ToolModelRole = (typeof TOOL_MODEL_ROLES)[number]
-
-export const MODEL_TIERS = [
-  'fast',
-  'balanced',
-  'anime',
-  'quality',
-  'faces',
-  'denoise',
-  'colorize',
-] as const
-
-export type ModelTier = (typeof MODEL_TIERS)[number]
 
 /**
  * Display labels for the model tiers.
@@ -54,70 +35,6 @@ export function modelTierLabel(tier: ModelTier | null): string | null {
   }
 
   return MODEL_TIER_LABELS[tier]
-}
-
-/**
- * Tier ids each role accepts, in menu order.
- * A role with no tiers runs one model.
- */
-export const MODEL_TIER_IDS_BY_ROLE: Record<ModelRole, readonly ModelTier[]> = {
-  upscale: ['fast', 'quality', 'anime'],
-  matting: ['fast', 'balanced', 'quality'],
-  segment: ['fast', 'balanced'],
-  clean_up: ['fast', 'quality'],
-  restore: ['faces', 'denoise', 'colorize'],
-  face_detect: [],
-  depth: [],
-  interpolate: ['balanced'],
-}
-
-export const DEPTH_MODES = ['inverse', 'metric'] as const
-
-export type DepthMode = (typeof DEPTH_MODES)[number]
-
-export const MATTING_NORMALIZATIONS = ['half', 'imagenet'] as const
-
-export type MattingNormalization = (typeof MATTING_NORMALIZATIONS)[number]
-
-export const DEFAULT_MATTING_NORMALIZATION: MattingNormalization = 'half'
-
-export const MATTING_FITS = ['stretch', 'letterbox'] as const
-
-export type MattingFit = (typeof MATTING_FITS)[number]
-
-export const DEFAULT_MATTING_FIT: MattingFit = 'stretch'
-
-export const MATTING_KERNELS = ['cubic', 'lanczos3'] as const
-
-export type MattingKernel = (typeof MATTING_KERNELS)[number]
-
-export const DEFAULT_MATTING_KERNEL: MattingKernel = 'lanczos3'
-
-const SPDX_LICENSE_IDS = ['MIT', 'Apache-2.0', 'BSD-3-Clause'] as const
-
-/**
- * Maps an older lower-case license id to its exact SPDX case.
- * Unknown ids pass through unchanged.
- */
-export function normalizeLicenseId(id: string): string {
-  const match = SPDX_LICENSE_IDS.find((candidate) => {
-    return candidate.toLowerCase() === id.toLowerCase()
-  })
-
-  return match ?? id
-}
-
-export interface ModelLicense {
-  id: string
-  url: string
-}
-
-/**
- * Non-commercial terms a pack carries and the links to its full texts.
- */
-export interface ModelLicenseNotice {
-  text: string
-  links: readonly string[]
 }
 
 export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole | null> = {

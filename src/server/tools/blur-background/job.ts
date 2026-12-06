@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { BLUR_PREVIEW_MAX_SIDE_PX, MAX_IMAGE_PIXELS } from '@/core/constants'
-import type { DepthMode } from '@/core/models/model-types'
+import type { DepthMode } from '@/core/models/model-constants'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
