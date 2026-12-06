@@ -12,9 +12,9 @@ export const BUILTIN_MODELS = [
     providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/birefnet-lite-de15b22.tar.zst',
-    archiveBytes: 164_289_339,
-    extractedBytes: 224_006_166,
-    archiveSha256: '1bd9928564d311813ac5f7f4fdf3274ed2ad6de3b98be438e64ba931602e2b09',
+    archiveBytes: 164_289_347,
+    extractedBytes: 224_006_175,
+    archiveSha256: 'd3836730acf6407acbf23fb972660fb1714950e4ece4ab53fd0d74898814b6a2',
     license: 'MIT',
     minFreeMemoryMb: 4096,
     mattingNormalization: 'imagenet',
@@ -129,9 +129,9 @@ export const BUILTIN_MODELS = [
     // edgetools/migan at 9d6739f
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/migan-512-9d6739f.tar.zst',
-    archiveBytes: 24_520_467,
-    extractedBytes: 28_080_259,
-    archiveSha256: '3692a745ea16444ca4c350001f1b5a65e108f302ad6971ac651c6de4247f3b3a',
+    archiveBytes: 24_518_194,
+    extractedBytes: 28_080_268,
+    archiveSha256: '13da715135aa68effca7aee26b707f07b3ed67ace8e87f44dbb33c06b1842789',
     license: 'MIT',
     minFreeMemoryMb: 1024,
   },
@@ -142,9 +142,9 @@ export const BUILTIN_MODELS = [
     // mlboydaisuke/NAFNet-SIDD-width32-OpenVINO at ccea658
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/nafnet-sidd-ccea658.tar.zst',
-    archiveBytes: 58_856_191,
-    extractedBytes: 123_973_946,
-    archiveSha256: 'da77cb22c36598f7eedae0ec77f8933c21908738a3a117bb0df3f23e1eb23669',
+    archiveBytes: 58_856_186,
+    extractedBytes: 123_973_955,
+    archiveSha256: 'fdeb327b2def57365bfb3a0679510b29e44d77fc08b87e433f85906e15fce49e',
     license: 'MIT',
     minFreeMemoryMb: 2048,
   },
@@ -184,9 +184,9 @@ export const BUILTIN_MODELS = [
     // FuryTMP/RIFE_v4.9 at d30537a
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/rife-4-d30537a.tar.zst',
-    archiveBytes: 19_777_746,
-    extractedBytes: 21_368_734,
-    archiveSha256: 'bd6f00a271d97e929b053c597c668f302f7ddeea5e9ac1c20843b3045c861166',
+    archiveBytes: 19_777_901,
+    extractedBytes: 21_368_743,
+    archiveSha256: '2b8e22032e56b8a5f6c47eb5b4c587ceb34c732c188a198774b9fc33c14c15b5',
     license: 'MIT',
     minFreeMemoryMb: 2048,
   },
