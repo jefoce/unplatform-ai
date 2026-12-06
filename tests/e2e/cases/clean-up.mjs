@@ -19,6 +19,7 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const WAIT_MS = 30_000
 const EDITOR = '[data-mask-actions]'
 const CANVAS = '[data-mask-canvas]'
+const CANVAS_PIXELS = '[data-mask-canvas] canvas[aria-label="Mask canvas"]'
 const SUBMIT = '[data-clean-up-submit]'
 
 export function tileOf(outputId) {
@@ -565,7 +566,7 @@ async function linkedUploadSegmentCase(context) {
 
 async function paintedPixels(driver) {
   return driver.evaluate(`(() => {
-    const canvas = document.querySelector(${JSON.stringify(CANVAS)})
+    const canvas = document.querySelector(${JSON.stringify(CANVAS_PIXELS)})
     if (canvas === null) return null
     const context = canvas.getContext('2d')
     if (context === null) return null
