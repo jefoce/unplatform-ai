@@ -17,6 +17,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A reference tile shows a version chip when its card holds more than one version, and the popover lists the used version first.
 - A reference picture, a start or end frame and the bar tool input show the same version chip, so the version you pick is the file the next job sends.
 - A single selected item offers Reference in its selection toolbar.
+- Reference sends an item into the open tool input, so the tool runs on that picture or video. Video cards and menus offer Reference, and an item of the wrong media kind says which media the tool takes.
 - Smooth motion makes a video smoother at 2x or 4x, or slows it to half speed with frames in between. The 2x and 4x modes keep the original audio.
 - Remove background gains a Quality tier with BiRefNet Lite for finer edges. It downloads on first use at 157 MiB and sits next to Fast and Balanced.
 - A mask editor over the viewer: paint or erase, click to select a subject, then invert, grow, shrink or feather. Keep up to 8 areas and 50 undo steps, or export the mask as PNG.
@@ -46,7 +47,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - The viewer opens instantly from the grid thumbnail, and a version shows its stage thumb until you zoom past 100%.
 - The app shows Reconnecting while the local server restarts, then resumes without a reload.
 - Demo mode replays recorded fixtures, so a demo run needs no provider key and sends no request.
-- About and the first open link to the Unplatform website, and the first-open toast offers a Flows action.
+- About links to the Unplatform website as a Short tour, and the first-open toast invites a short tour with Show me and Not now.
 
 ### Changed
 
@@ -84,6 +85,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A local model engine runs in its own child process, so a crash or a memory spike stops that engine instead of the app.
 - Removing a folder or a selection asks in one in-app dialog instead of the browser prompt.
 - Version rows are one flat list with no tree indentation, and the live version stays at the top until it lands.
+- Model license ids use their exact SPDX spelling.
 
 ### Fixed
 
@@ -128,6 +130,12 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Muted text reaches at least 4.5:1 on Full glass, and a Linux control sits one step under a chip.
 - Reusing a tool output as a new item keeps one card after a recheck or restart.
 - Edit files written before a restart are swept, so the edits folder does not keep orphans.
+- A reused mask area reference reopens as an editable box with handles.
+- Dragging a mask reference or a layer badge draws that area's outline until release.
+- The image price estimate counts the rendered prompt, the same text the run sends.
+- A double click on Generate submits one paid job.
+- Clearing the prompt, deleting a model, removing an endpoint, deleting a version and deleting a mask layer ask first. Stopping a paid job asks and says the provider may still charge.
+- Dragging over buttons and labels no longer selects their text, while prompts and details stay selectable.
 
 ### Known issues
 
