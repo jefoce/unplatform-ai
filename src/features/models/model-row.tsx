@@ -41,7 +41,9 @@ function ModelRow(props: ModelRowProps) {
   }
 
   const isInstalled = model.state === 'installed'
+  const isOutdated = model.state === 'outdated'
   const isActive = model.state === 'downloading' || model.state === 'verifying'
+  const downloadLabel = isOutdated ? 'Update' : 'Download'
 
   return (
     <div
@@ -66,7 +68,7 @@ function ModelRow(props: ModelRowProps) {
       </div>
       {!isActive && !isInstalled && (
         <Button size="sm" variant="soft" onClick={handleDownload}>
-          Download
+          {downloadLabel}
         </Button>
       )}
       {isInstalled && (

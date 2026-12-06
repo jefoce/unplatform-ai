@@ -2,12 +2,12 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { RESTORE_MODEL_IDS, type RestoreKind } from '@/core/tools/restore'
+import { RESTORE_MODEL_IDS, restoreChecksumMessage, type RestoreKind } from '@/core/tools/restore'
 import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import { HttpError } from '../../errors'
 import { findBuiltinModel } from '../../models/manifest'
-import { findModelFilePath, isModelInstalled } from '../../models/store'
+import { findModelFilePath, isModelInstalled, isModelOutdated } from '../../models/store'
 
 const NOT_AVAILABLE = 'This Restore model is not available yet'
 
@@ -23,6 +23,10 @@ async function installedPaths(modelIds: readonly string[]): Promise<string[]> {
     }
 
     if (!(await isModelInstalled(model))) {
+      if (await isModelOutdated(model)) {
+        throw new Error(restoreChecksumMessage(model.id) ?? NOT_AVAILABLE)
+      }
+
       missing.push(model.id)
       continue
     }

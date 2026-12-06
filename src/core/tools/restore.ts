@@ -62,6 +62,19 @@ export function restoreDownloadTitle(modelIds: readonly string[]): string | null
   return `Download ${RESTORE_TITLES[kind]} model?`
 }
 
+/**
+ * Failure reason for a pack whose installed marker does not match the pin.
+ */
+export function restoreChecksumMessage(modelId: string): string | null {
+  const kind = restoreKindForModels([modelId])
+
+  if (isNil(kind)) {
+    return null
+  }
+
+  return `The ${RESTORE_TITLES[kind]} model didn't match its checksum. Download it again.`
+}
+
 export interface RestoreRequest {
   kind: RestoreKind
 }

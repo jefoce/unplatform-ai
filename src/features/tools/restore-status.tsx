@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
-import { restoreDownloadTitle, RESTORE_TITLES } from '@/core/tools/restore'
+import { RESTORE_TITLES, restoreDownloadTitle } from '@/core/tools/restore'
 
 import type { RestoreKind } from './restore-rows'
 import { ToolDownloadSection } from './tool-download-section'
@@ -29,9 +29,11 @@ interface RestoreStatusProps {
  */
 export function RestoreStatus(props: RestoreStatusProps) {
   const { kind, resultSize, message, download } = props
+
   const neededIds = download.models.map((model) => {
     return model.id
   })
+
   const downloadTitle = restoreDownloadTitle(neededIds) ?? `Download ${RESTORE_TITLES[kind]} model?`
   const resultLabel = resultLabelFor(resultSize)
 

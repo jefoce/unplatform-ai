@@ -52,6 +52,10 @@ function detailOf(params: DetailParams): string {
     return TOOL_STOPPED_MESSAGE
   }
 
+  if (run.isFailed) {
+    return run.error?.message ?? 'Run failed'
+  }
+
   if (run.isWaiting) {
     return `Waiting for ${run.waitingFor ?? 'the running tool'}`
   }
@@ -70,11 +74,41 @@ function activityDetailOf(params: ActivityDetailParams): string {
 }
 
 function thumbOf(run: ToolRunView, view: ProgressView): ReactNode {
-  if (run.isInterrupted) {
+  if (run.isInterrupted || run.isFailed) {
     return <CircleAlert size={14} className="text-danger" aria-hidden />
   }
 
   return <ProgressMark view={view} size={18} label={`${run.label} progress`} />
+}
+
+function isDismissableRun(run: ToolRunView): boolean {
+  return run.isInterrupted || run.isFailed
+}
+
+function rerunLabelOf(run: ToolRunView): string {
+  if (run.isFailed && !run.isInterrupted) {
+    return `Retry ${run.label}`
+  }
+
+  return `Run again ${run.label}`
+}
+
+function closeLabelOf(run: ToolRunView): string {
+  if (isDismissableRun(run)) {
+    return `Dismiss ${run.label}`
+  }
+
+  return `Cancel ${run.label}`
+}
+
+function closeRun(run: ToolRunView, onCancel: (id: string) => void): void {
+  if (isDismissableRun(run)) {
+    dismissToolRun(run.id)
+
+    return
+  }
+
+  onCancel(run.id)
 }
 
 /**
@@ -94,7 +128,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
   const view = progressView({ phase, progress })
   let detail = detailOf({ run, fromNumber, view })
 
-  if (!isIdle && !run.isInterrupted) {
+  if (!isIdle && !run.isInterrupted && !run.isFailed) {
     detail = activityDetailOf({ activity, fromNumber, view })
   }
 
@@ -109,16 +143,12 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
   }
 
   const handleClose = () => {
-    if (run.isInterrupted) {
-      dismissToolRun(run.id)
-
-      return
-    }
-
-    props.onCancel(run.id)
+    closeRun(run, props.onCancel)
   }
 
-  const cancelLabel = run.isInterrupted ? `Dismiss ${run.label}` : `Cancel ${run.label}`
+  const isDismissable = isDismissableRun(run)
+  const cancelLabel = closeLabelOf(run)
+  const rerunLabel = rerunLabelOf(run)
 
   return (
     <li
@@ -150,12 +180,12 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         </div>
       </button>
 
-      {run.isInterrupted && (
+      {isDismissable && (
         <Button
           size="sm"
           variant="ghost"
           className="size-7 px-0 text-fg-2"
-          aria-label={`Run again ${run.label}`}
+          aria-label={rerunLabel}
           onClick={handleRerun}
         >
           <RotateCcw size={14} aria-hidden />

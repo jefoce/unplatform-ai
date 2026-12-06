@@ -123,13 +123,17 @@ describe('tool run views', () => {
     expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 
-  it('drops a failed run from the strip but keeps its error for the panel', () => {
+  it('keeps a failed run in the strip with its reason until dismissed', () => {
     seedRun({ record: null, error: new Error('Upscale failed'), isDone: true })
 
     const view = latestToolRunFor('record-one', 'output-one')
 
     expect(view?.isFailed).toBe(true)
     expect(view?.error?.message).toBe('Upscale failed')
+    expect(activeToolRunsFor('record-one')).toHaveLength(1)
+
+    dismissToolRun('run-one')
+
     expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 

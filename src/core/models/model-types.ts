@@ -143,6 +143,7 @@ export const MODEL_INSTALL_STATES = [
   'downloading',
   'verifying',
   'installed',
+  'outdated',
   'failed',
 ] as const
 
