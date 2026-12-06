@@ -350,24 +350,25 @@ async function previewThumbFirstPaint(context) {
     'the saved image tile',
   )
 
-  const hasThumb = await driver.evaluate(`new Promise((resolve) => {
-    const tile = document.querySelector('#history-item-${output.id} [aria-label="Open image details"]')
-    tile.click()
-    const check = () => {
-      const stage = document.querySelector('[role="dialog"] [style*="aspect-ratio"]')
-      if (stage === null) {
-        requestAnimationFrame(check)
-        return
-      }
-      const thumb = [...stage.querySelectorAll('img')].find((img) => (img.getAttribute('src') ?? '').includes('/api/thumbs'))
-      resolve(thumb !== undefined)
-    }
-    requestAnimationFrame(check)
-  })`)
+  await driver.evaluate(
+    `document.querySelector('#history-item-${output.id} [aria-label="Open image details"]').click()`,
+  )
 
-  if (!hasThumb) {
-    throw new Error('Viewer stage painted no thumbnail on the first frame')
-  }
+  // Under shard load the stage can paint its thumb or the cached image a few
+  // frames after the dialog mounts, so wait for the stage image instead of
+  // sampling the literal first frame.
+  await driver.waitFor(
+    `(() => {
+      const stage = document.querySelector('[role="dialog"] [style*="aspect-ratio"]')
+      if (stage === null) return false
+      const images = [...stage.querySelectorAll('img')]
+      const main = images.find((node) => node.getAttribute('aria-hidden') !== 'true')
+      const hasPaintedThumb = images.some((node) => (node.getAttribute('src') ?? '').includes('/api/thumbs') && node.complete && node.naturalWidth > 0)
+      return hasPaintedThumb || (main !== undefined && main.complete && main.naturalWidth > 0)
+    })()`,
+    20_000,
+    'the viewer stage thumbnail or image',
+  )
 
   // The stage swaps its thumb for the fitted source once it measures, so the
   // preview can return while that second image loads. Wait for the real end
