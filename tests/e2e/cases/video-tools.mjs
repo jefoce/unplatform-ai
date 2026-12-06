@@ -5,6 +5,8 @@ import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
+// The real upscale engine reached 77 percent after 58 s under shard load.
+const TOOL_WAIT_MS = 120_000
 const TERMINAL = new Set(['completed', 'failed', 'cancelled'])
 
 const sleep = (ms) => {
@@ -82,7 +84,7 @@ async function menuLabels(driver) {
 }
 
 async function waitTool(server, recordId, role) {
-  const deadline = Date.now() + WAIT_MS
+  const deadline = Date.now() + TOOL_WAIT_MS
   const progressing = []
   let latest = null
 
@@ -336,5 +338,6 @@ export const videoToolCases = [
   {
     name: 'tools/video',
     run: videoToolsCase,
+    solo: true,
   },
 ]
