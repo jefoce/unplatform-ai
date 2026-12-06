@@ -12,6 +12,7 @@ import type { Dict } from '@/core/utility-types'
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
 import { secretsReady } from '../../secrets'
 import type { ProviderError, ProviderErrorKind } from '../provider-error'
+import { assertMockOnly } from '../real-provider-guard'
 import { getEndpointToken } from './endpoint-source'
 import { customError, networkError, normalizeUpaiError, protocolError } from './errors'
 
@@ -196,6 +197,8 @@ export async function customRequest(params: CustomRequestParams): Promise<Respon
   if (url.origin !== endpointOrigin(endpoint)) {
     throw protocolError('Request outside the endpoint origin')
   }
+
+  assertMockOnly({ url: url.toString(), provider: 'custom endpoint' })
 
   const timeoutSignal = AbortSignal.timeout(timeoutMs)
   let signal = timeoutSignal

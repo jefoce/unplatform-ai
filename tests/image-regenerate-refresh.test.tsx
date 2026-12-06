@@ -139,6 +139,7 @@ describe('regenerateItem', () => {
 
     expect(mocks.createImage).toHaveBeenCalledWith(
       expect.objectContaining({ presetId: 'gpt-image-2.6-sunburst' }),
+      expect.any(String),
     )
 
     expect(mocks.refreshImages).not.toHaveBeenCalled()
@@ -161,7 +162,10 @@ describe('regenerateItem', () => {
 
     await regenerateItem(item)
 
-    expect(mocks.createImage).toHaveBeenCalledWith(expect.objectContaining({ seed: 123 }))
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ seed: 123 }),
+      expect.any(String),
+    )
   })
 
   it('draws a new seed when it is unlocked', async () => {
@@ -172,7 +176,10 @@ describe('regenerateItem', () => {
 
     await regenerateItem(item)
 
-    expect(mocks.createImage).toHaveBeenCalledWith(expect.objectContaining({ seed: null }))
+    expect(mocks.createImage).toHaveBeenCalledWith(
+      expect.objectContaining({ seed: null }),
+      expect.any(String),
+    )
   })
 
   it('falls back to the default model for a removed custom model and submits nothing', async () => {

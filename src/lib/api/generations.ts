@@ -15,12 +15,20 @@ import type { GenerationInput, GenerationRecord } from '@/core/schemas/generatio
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { HistoryFilters } from '@/core/types'
 import type { GenerationEstimateKey } from '@/lib/api/swr-keys'
-import { apiDelete, apiPatch, apiPost, fetcher } from '@/lib/fetcher'
+import { apiDelete, apiPatch, apiPost, apiPostWithHeaders, fetcher } from '@/lib/fetcher'
 
+import { idempotencyHeaders } from './idempotency'
 import { type QueryParams, withQuery } from './query'
 
-export function createGeneration(input: GenerationInput): Promise<GenerationRecord> {
-  return apiPost<GenerationRecord>('/api/generations', input)
+export function createGeneration(
+  input: GenerationInput,
+  idempotencyKey: string,
+): Promise<GenerationRecord> {
+  return apiPostWithHeaders<GenerationRecord>({
+    url: '/api/generations',
+    body: input,
+    headers: idempotencyHeaders(idempotencyKey),
+  })
 }
 
 export function fetchEstimate(key: GenerationEstimateKey): Promise<GenerationEstimate> {

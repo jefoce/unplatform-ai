@@ -18,6 +18,7 @@ import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { secretsReady } from '@/server/secrets'
 import { createGeneration } from '@/server/services/create-generation'
 import { sortedHistory } from '@/server/services/history-sort-cache'
+import { idempotencyKeyOf, withIdempotency } from '@/server/services/idempotency'
 import { findVideoPresetAny } from '@/server/services/model-catalog'
 
 export const dynamic = 'force-dynamic'
@@ -147,7 +148,14 @@ export async function POST(request: Request) {
 
     await secretsReady()
 
-    return jsonResponse(await createGeneration(input.data), { status: 201 })
+    const created = await withIdempotency({
+      key: idempotencyKeyOf(request),
+      run: () => {
+        return createGeneration(input.data)
+      },
+    })
+
+    return jsonResponse(created, { status: 201 })
   } catch (error) {
     return errorResponse(error)
   }

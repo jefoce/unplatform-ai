@@ -13,6 +13,7 @@ import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { refreshCredits } from '@/lib/api/credits'
 import { createGeneration } from '@/lib/api/generations'
+import { newIdempotencyKey } from '@/lib/api/idempotency'
 import { createImage } from '@/lib/api/images'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
@@ -126,7 +127,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
 
       const reused = reuseVideoInput(item.source.input)
 
-      await createGeneration(inputForSubmit(reused.input))
+      await createGeneration(inputForSubmit(reused.input), newIdempotencyKey())
       await Promise.all([refreshHistoryFeeds(), refreshCredits(true)])
 
       toastReuse({
@@ -157,7 +158,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
       input = { ...input, seed: null }
     }
 
-    await createImage(input)
+    await createImage(input, newIdempotencyKey())
     await Promise.all([refreshImages(), refreshCredits(true)])
 
     toastReuse({

@@ -224,7 +224,7 @@ const OPTIONAL_MASK_KEYS = new Set(['maskDoc', 'maskMode', 'maskPrimaryImageId',
 
 describe('image estimate key', () => {
   it('carries every estimate input field, reference count included', () => {
-    const body = imageEstimateBody(keyInput({ references: [REF_A, REF_B] }))
+    const body = imageEstimateBody(keyInput({ references: [REF_A, REF_B] }), KEY_PRESET)
 
     const expected = Object.keys(ImageEstimateSchema.shape)
       .filter((key) => {
@@ -238,10 +238,10 @@ describe('image estimate key', () => {
   })
 
   it('changes when the reference count changes', () => {
-    const none = imageEstimateKey(JSON.stringify(imageEstimateBody(keyInput())))
+    const none = imageEstimateKey(JSON.stringify(imageEstimateBody(keyInput(), KEY_PRESET)))
 
     const two = imageEstimateKey(
-      JSON.stringify(imageEstimateBody(keyInput({ references: [REF_A, REF_B] }))),
+      JSON.stringify(imageEstimateBody(keyInput({ references: [REF_A, REF_B] }), KEY_PRESET)),
     )
 
     expect(none).not.toEqual(two)

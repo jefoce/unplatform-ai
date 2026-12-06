@@ -93,14 +93,17 @@ describe('mask input image estimate', () => {
   })
 
   it('keeps the mask fields in the estimate body without the mask data', () => {
-    const body = imageEstimateBody({
-      ...maskInput({ transport: 'guide', extraRefs: 1, areas: 1 }),
-      prompt: 'keep',
-      seed: 1,
-      complexity: null,
-      masks: ['data:image/png;base64,AAAA'],
-      maskSourceRecordId: '00000000-0000-4000-8000-000000000099',
-    })
+    const body = imageEstimateBody(
+      {
+        ...maskInput({ transport: 'guide', extraRefs: 1, areas: 1 }),
+        prompt: 'keep',
+        seed: 1,
+        complexity: null,
+        masks: ['data:image/png;base64,AAAA'],
+        maskSourceRecordId: '00000000-0000-4000-8000-000000000099',
+      },
+      GPT_IMAGE_26_SUNBURST,
+    )
 
     expect(body.maskPrimaryImageId).toBe('00000000-0000-4000-8000-000000000001')
     expect(body.maskRefIds).toHaveLength(1)

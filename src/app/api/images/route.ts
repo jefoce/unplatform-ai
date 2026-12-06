@@ -9,11 +9,13 @@ import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
 import { isMockMode } from '@/server/config/mock-mode'
+import { HttpError } from '@/server/errors'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { listImages } from '@/server/repos/images'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { getSecret, secretsReady } from '@/server/secrets'
 import { loadCatalogEntry } from '@/server/services/estimate-generation'
+import { idempotencyKeyOf, withIdempotency } from '@/server/services/idempotency'
 import { createImage, priceImage } from '@/server/services/image-create'
 import { findImagePresetAny } from '@/server/services/model-catalog'
 import { withLock } from '@/server/sync/lock'
@@ -139,23 +141,26 @@ export async function POST(request: Request) {
     }
 
     await loadCatalogEntry(preset.id)
-    const price = await priceImage({ preset, input: body.data })
 
-    const created = await withLock('active-images', async () => {
-      const activeCount = (await listImages()).filter(isImageActive).length
+    const created = await withIdempotency({
+      key: idempotencyKeyOf(request),
+      run: async () => {
+        const price = await priceImage({ preset, input: body.data })
 
-      if (activeCount >= IMAGE_MAX_ACTIVE) {
-        return null
-      }
+        return withLock('active-images', async () => {
+          const activeCount = (await listImages()).filter(isImageActive).length
 
-      return createImage({ preset, input: body.data, price })
+          if (activeCount >= IMAGE_MAX_ACTIVE) {
+            throw new HttpError(
+              429,
+              `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`,
+            )
+          }
+
+          return createImage({ preset, input: body.data, price })
+        })
+      },
     })
-
-    if (isNil(created)) {
-      const message = `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`
-
-      return jsonError({ status: 429, error: message })
-    }
 
     return jsonResponse(created, { status: 201 })
   } catch (error) {

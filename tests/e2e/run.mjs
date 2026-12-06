@@ -77,6 +77,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/mask-ref-lists.mjs',
   'tests/e2e/cases/mask-reuse.mjs',
   'tests/e2e/cases/failure.mjs',
+  'tests/e2e/cases/paid-job.mjs',
   'tests/e2e/cases/selection.mjs',
   'tests/e2e/cases/session.mjs',
   'tests/e2e/cases/settings.mjs',
