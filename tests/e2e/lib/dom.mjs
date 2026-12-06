@@ -437,6 +437,28 @@ export async function waitForLabel(driver, label, timeout = 30_000) {
 }
 
 /**
+ * Clicks a button inside the in-app confirm whose title contains `title`.
+ * Waits for the dialog first, then presses `label` inside it.
+ */
+export async function confirmDialog(driver, title, label) {
+  const hasDialog = `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(title)}))`
+
+  await driver.waitFor(hasDialog, 15_000, `the ${title} confirm`)
+
+  const clicked = await driver.evaluate(`(() => {
+    const dialog = window.__e2e.all('[role="dialog"]').find((node) => node.innerText.includes(${JSON.stringify(title)}))
+    const button = dialog === undefined ? undefined : [...dialog.querySelectorAll('button')].find((node) => node.innerText.trim() === ${JSON.stringify(label)})
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`The ${title} confirm has no ${label} button`)
+  }
+}
+
+/**
  * Clicks a button whose visible text starts with the given prefix.
  */
 export async function clickButtonStart(driver, prefix) {

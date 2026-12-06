@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { cn } from '@/lib/cn'
 import { BAR_ICON_CLASSES } from '@/ui/Chip'
+import { confirmAction } from '@/ui/confirm'
 import { CONTROL_SQUARE_CLASSES } from '@/ui/control-size'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -27,12 +28,26 @@ const VARIANTS = {
 export function ClearDraftButton(props: ClearDraftButtonProps) {
   const { isDisabled, variant = 'ghost' } = props
 
-  const handleClear = (): void => {
+  const clearWithUndo = (): void => {
     const undo = props.onClear()
 
     toast('Cleared', {
       duration: 5000,
       action: { label: 'Undo', onClick: undo },
+    })
+  }
+
+  const handleClear = (): void => {
+    void confirmAction({
+      title: 'Clear prompt and inputs?',
+      message: 'The prompt and attached inputs are cleared. Undo is offered for a moment.',
+      confirmLabel: 'Clear',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    }).then((isConfirmed) => {
+      if (isConfirmed) {
+        clearWithUndo()
+      }
     })
   }
 

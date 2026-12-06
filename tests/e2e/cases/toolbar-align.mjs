@@ -1,4 +1,4 @@
-import { gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
+import { confirmDialog, gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
 
 const TOLERANCE = 1
 const VISIBLE_MAIN = 'main[data-landmark="studio-main"]:not([hidden])'
@@ -102,6 +102,7 @@ async function assertToastAnchor(context, label) {
   await waitForToolbar(driver, label)
   await setPrompt(driver, `toast anchor ${label}`)
   await driver.click(`${VISIBLE_MAIN} [data-clear-draft]`)
+  await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(TOAST)})`, 15_000, 'the toast')
 
   await new Promise((resolve) => {

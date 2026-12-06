@@ -1,6 +1,7 @@
 import sharp from 'sharp'
 
 import {
+  confirmDialog,
   gotoTab,
   openApp,
   openImagePicker,
@@ -330,6 +331,7 @@ async function toastAnchor(context) {
 
   await setPrompt(driver, 'toast anchor')
   await driver.click('[data-clear-draft]')
+  await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
   await driver.waitFor(
     `window.__e2e.exists('[data-sonner-toaster] [data-sonner-toast]')`,
     15_000,

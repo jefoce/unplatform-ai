@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
 import { createRef, useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CustomEndpointSection } from '@/features/settings/CustomEndpointSection'
 import type { EndpointRowDraft, EndpointsDraft } from '@/features/settings/endpoint-draft'
 
 import { Observer } from './helpers/history'
+
+const mocks = vi.hoisted(() => {
+  return { confirmAction: vi.fn() }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirmAction }
+})
 
 afterEach(() => {
   cleanup()
@@ -15,6 +23,7 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer)
+  mocks.confirmAction.mockReset()
 })
 
 function row(overrides: Partial<EndpointRowDraft> = {}): EndpointRowDraft {
@@ -76,7 +85,8 @@ function Harness(props: { initial: EndpointRowDraft[] }) {
 }
 
 describe('endpoint removal notice', () => {
-  it('removes the row from the list and shows the notice', async () => {
+  it('asks before removing the row and shows the notice', async () => {
+    mocks.confirmAction.mockResolvedValue(true)
     render(<Harness initial={[row({ runningJobs: 2 })]} />)
 
     expect(screen.getByText('Studio')).toBeTruthy()
@@ -84,12 +94,32 @@ describe('endpoint removal notice', () => {
     fireEvent.click(screen.getByLabelText('Endpoint menu'))
     fireEvent.click(await screen.findByText('Delete'))
 
-    expect(screen.queryByText('Studio')).toBeNull()
+    await waitFor(() => {
+      expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    await waitFor(() => {
+      expect(screen.queryByText('Studio')).toBeNull()
+    })
 
     const notice = screen.getByRole('status')
 
     expect(notice.textContent).toContain('CU1 removed. 2 running jobs will fail when you save.')
     expect(document.activeElement).toBe(screen.getByText('Undo'))
+  })
+
+  it('keeps the row when the confirm is cancelled', async () => {
+    mocks.confirmAction.mockResolvedValue(false)
+    render(<Harness initial={[row()]} />)
+
+    fireEvent.click(screen.getByLabelText('Endpoint menu'))
+    fireEvent.click(await screen.findByText('Delete'))
+
+    await waitFor(() => {
+      expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    expect(screen.getByText('Studio')).toBeTruthy()
   })
 
   it('counts zero, one and many running jobs', () => {

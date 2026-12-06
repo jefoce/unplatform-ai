@@ -87,6 +87,18 @@ async function removeFirstRow(driver) {
   )
   await driver.clickText('Delete')
   await driver.waitFor(
+    `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes('Delete endpoint?'))`,
+    WAIT_MS,
+    'the endpoint delete confirm',
+  )
+  await driver.evaluate(`(() => {
+    const dialog = window.__e2e.all('[role="dialog"]').find((node) => node.innerText.includes('Delete endpoint?'))
+    const button = dialog === undefined ? undefined : [...dialog.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Delete')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+  await driver.waitFor(
     `window.__e2e.exists('[data-endpoint-removed]')`,
     WAIT_MS,
     'the removed notice',
