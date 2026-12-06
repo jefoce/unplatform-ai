@@ -184,6 +184,21 @@ async function maskRefListsCase(context) {
 
   await clickGenerate(driver)
   const split = await waitForSplitRecord(server)
+  const areaRefIds = Array.from(
+    new Set(
+      (split.input?.maskDoc?.areas ?? [])
+        .map((area) => {
+          return area.refId
+        })
+        .filter((refId) => refId !== null && refId !== undefined),
+    ),
+  )
+
+  if (JSON.stringify(split.input?.maskRefIds ?? []) !== JSON.stringify(areaRefIds)) {
+    throw new Error(
+      `The mask refs are out of area order: ${JSON.stringify(split.input?.maskRefIds)}`,
+    )
+  }
 
   console.log(`mask ref lists ${String(context.width)}: 1 regular, 2 area, count ${count.trim()}`)
 

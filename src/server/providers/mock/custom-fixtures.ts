@@ -107,7 +107,7 @@ function readImageModels(data: unknown): readonly UpaiModel[] {
         ...model.capabilities,
         references: {
           ...model.capabilities.references,
-          image: { ...model.capabilities.references.image, max: 3 },
+          image: { ...model.capabilities.references.image, max: 15 },
         },
         masks: { max: 4, required: false, prompts: false, areas: false, max_prompt_chars: 0 },
       },

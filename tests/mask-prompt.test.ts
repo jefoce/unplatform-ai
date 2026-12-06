@@ -181,3 +181,22 @@ describe('buildMaskPrompt', () => {
     expect(rounded.prompt).toContain('x 13–34%, y 12–32%')
   })
 })
+
+describe('buildMaskPrompt generated lines', () => {
+  it('drops a header the editor wrote as a mention', () => {
+    const userText = [
+      '@Image 1 is the photo to edit. Keep everything outside the areas unchanged.',
+      'Area 9 (center, x 0–10%, y 0–10%): old line',
+      'Make it warmer.',
+    ].join('\n')
+
+    expect(buildMaskPrompt(promptParams({ transport: 'native-union', userText })).prompt).toBe(
+      [
+        UNION_HEADER,
+        'Area 1 (upper left, x 10–30%, y 10–30%): blend in image 2 naturally, match light and perspective.',
+        'Make it warmer.',
+        FOOTER,
+      ].join('\n'),
+    )
+  })
+})

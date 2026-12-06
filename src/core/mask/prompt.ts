@@ -210,11 +210,13 @@ interface RewritePromptParams {
 
 function isGeneratedLine(line: string): boolean {
   const trimmed = line.trim()
+  // The editor stores "Image 1" headers as "@Image 1" mention chips.
+  const plain = trimmed.replaceAll('@', '')
 
   return (
-    trimmed === GUIDE_HEADER ||
-    trimmed === UNION_HEADER ||
-    trimmed === LEGACY_HEADER ||
+    plain === GUIDE_HEADER ||
+    plain === UNION_HEADER ||
+    plain === LEGACY_HEADER ||
     trimmed === FOOTER ||
     AREA_LINE_PATTERN.test(trimmed) ||
     LEGACY_AREA_LINE_PATTERN.test(trimmed)
