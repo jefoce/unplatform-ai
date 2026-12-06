@@ -158,15 +158,35 @@ async function openAreaOptions(driver, index) {
   )
 }
 
-async function removeAreaWithButton(driver, index) {
-  await openAreaOptions(driver, index)
-  await driver.clickText('Remove area')
+async function confirmDeleteLayer(driver) {
   await driver.waitFor(
-    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Delete')`,
+    `[...document.querySelectorAll('[role="dialog"]')].some((node) => {
+      return node.getAttribute('aria-hidden') !== 'true' && node.innerText.includes('Delete layer?')
+    })`,
     WAIT_MS,
     'the delete layer confirm',
   )
-  await driver.clickText('Delete')
+
+  const clicked = await driver.evaluate(`(() => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+      return node.getAttribute('aria-hidden') !== 'true' && node.innerText.includes('Delete layer?')
+    })
+    if (dialog === undefined) return false
+    const button = [...dialog.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Delete')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No Delete button in the delete layer confirm')
+  }
+}
+
+async function removeAreaWithButton(driver, index) {
+  await openAreaOptions(driver, index)
+  await driver.evaluate(`document.querySelector('[data-remove-area]')?.click()`)
+  await confirmDeleteLayer(driver)
 }
 
 async function pressUndo(driver) {
@@ -437,7 +457,7 @@ async function maskDeleteCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**']
 
