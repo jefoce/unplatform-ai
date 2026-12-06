@@ -17,7 +17,7 @@ export const RESTORE_MODEL_IDS = {
   colorize: ['ddcolor-tiny'],
 } as const satisfies Record<RestoreKind, readonly string[]>
 
-export const RESTORE_TITLES = {
+const RESTORE_TITLES = {
   faces: 'Faces',
   denoise: 'Denoise',
   colorize: 'Colorize',
@@ -34,7 +34,7 @@ const RESTORE_KIND_BY_MODEL_ID: Record<string, RestoreKind> = {
  * Restore option that owns any of the given packs.
  * Null when no pack belongs to a Restore option.
  */
-export function restoreKindForModels(modelIds: readonly string[]): RestoreKind | null {
+function restoreKindForModels(modelIds: readonly string[]): RestoreKind | null {
   for (const modelId of modelIds) {
     if (Object.hasOwn(RESTORE_KIND_BY_MODEL_ID, modelId)) {
       const kind = RESTORE_KIND_BY_MODEL_ID[modelId]
