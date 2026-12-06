@@ -161,6 +161,12 @@ async function openAreaOptions(driver, index) {
 async function removeAreaWithButton(driver, index) {
   await openAreaOptions(driver, index)
   await driver.clickText('Remove area')
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Delete')`,
+    WAIT_MS,
+    'the delete layer confirm',
+  )
+  await driver.clickText('Delete')
 }
 
 async function pressUndo(driver) {
