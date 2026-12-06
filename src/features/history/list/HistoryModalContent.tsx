@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import type { ReactNode } from 'react'
 
 import { isNonEmptyString } from '@/core/guards'
 import { videoRecordAspect } from '@/core/media/aspect'
@@ -24,6 +25,8 @@ interface HistoryModalContentProps {
   item: HistoryItem
   onCancel: () => void
   isSuspended?: boolean
+  overlay?: ReactNode
+  isMediaHidden?: boolean
 }
 
 function videoAspectOf(item: VideoGridItem): number {
@@ -55,7 +58,7 @@ function aspectOf(item: HistoryItem): number {
  * Completed video, completed image, or the running and failed status panel.
  */
 export function HistoryModalContent(props: HistoryModalContentProps) {
-  const { item, isSuspended = false } = props
+  const { item, isSuspended = false, overlay, isMediaHidden = false } = props
 
   const viewerPlaceholder = useHistoryViewerStore((state) => {
     return state.placeholderSrc
@@ -121,7 +124,9 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
 
   return (
     <ZoomLayer resetKey={item.id} stateKey={recordZoomKey(item.recordId)} aspect={aspectOf(item)}>
-      <MediaBox aspect={aspectOf(item)}>{content}</MediaBox>
+      <MediaBox aspect={aspectOf(item)} overlay={overlay} isContentHidden={isMediaHidden}>
+        {content}
+      </MediaBox>
     </ZoomLayer>
   )
 }

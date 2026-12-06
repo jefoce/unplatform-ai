@@ -1,7 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { HistoryItem } from '@/lib/feed/output-items'
@@ -16,6 +16,8 @@ interface HistoryModalStageProps {
   version: EditVersion | null
   isSuspended: boolean
   onCancel: () => void
+  overlay?: ReactNode
+  isMediaHidden?: boolean
 }
 
 /**
@@ -34,7 +36,13 @@ export function HistoryModalStage(props: HistoryModalStageProps) {
       style={mediaStyle}
     >
       {isNil(version) && (
-        <HistoryModalContent item={item} onCancel={props.onCancel} isSuspended={isSuspended} />
+        <HistoryModalContent
+          item={item}
+          onCancel={props.onCancel}
+          isSuspended={isSuspended}
+          overlay={props.overlay}
+          isMediaHidden={props.isMediaHidden}
+        />
       )}
       {!isNil(version) && (
         <div data-version-stage={version.id} className="contents">
@@ -43,6 +51,8 @@ export function HistoryModalStage(props: HistoryModalStageProps) {
             recordKind={item.recordKind}
             version={version}
             isSuspended={isSuspended}
+            overlay={props.overlay}
+            isMediaHidden={props.isMediaHidden}
           />
         </div>
       )}

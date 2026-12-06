@@ -113,6 +113,23 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     return state.image
   })
 
+  const isBlurPreviewVisible = !isNil(blurPreview)
+
+  const mediaOverlay = (
+    <>
+      {isBlurPreviewVisible && (
+        // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
+        <img
+          src={blurPreview}
+          alt=""
+          data-blur-preview
+          className="pointer-events-none absolute inset-0 size-full object-cover"
+        />
+      )}
+      <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
+    </>
+  )
+
   return (
     <MediaStage
       className="rounded-control"
@@ -125,17 +142,9 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
         version={version}
         isSuspended={isRunSelected}
         onCancel={props.onCancel}
+        overlay={mediaOverlay}
+        isMediaHidden={isBlurPreviewVisible}
       />
-      {!isNil(blurPreview) && (
-        // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
-        <img
-          src={blurPreview}
-          alt=""
-          data-blur-preview
-          className="pointer-events-none absolute inset-0 size-full object-contain"
-        />
-      )}
-      <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
       {!isNil(selectedRun) && (
         <StatusOverlay
           view={toolRunStatusView(selectedRun)}

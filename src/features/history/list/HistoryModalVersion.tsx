@@ -1,5 +1,7 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { RecordKind } from '@/core/feed/grid-item'
@@ -18,6 +20,8 @@ interface HistoryModalVersionProps {
   recordKind: RecordKind
   version: EditVersion
   isSuspended?: boolean
+  overlay?: ReactNode
+  isMediaHidden?: boolean
 }
 
 function versionAspect(version: EditVersion): number {
@@ -32,7 +36,15 @@ function versionAspect(version: EditVersion): number {
  * One edit version on the viewer stage in place of the card cover.
  */
 export function HistoryModalVersion(props: HistoryModalVersionProps) {
-  const { recordId, recordKind, version, isSuspended = false } = props
+  const {
+    recordId,
+    recordKind,
+    version,
+    isSuspended = false,
+    overlay,
+    isMediaHidden = false,
+  } = props
+
   const ref = editCoverRef({ recordId, versionId: version.id })
 
   if (recordKind === 'video') {
@@ -79,7 +91,9 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
       stateKey={recordZoomKey(recordId)}
       aspect={versionAspect(version)}
     >
-      <MediaBox aspect={versionAspect(version)}>{content}</MediaBox>
+      <MediaBox aspect={versionAspect(version)} overlay={overlay} isContentHidden={isMediaHidden}>
+        {content}
+      </MediaBox>
     </ZoomLayer>
   )
 }

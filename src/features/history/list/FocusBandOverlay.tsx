@@ -30,7 +30,7 @@ export function FocusBandOverlay(props: FocusBandOverlayProps) {
       alt=""
       data-blur-focus-band
       className={cn(
-        'pointer-events-none absolute inset-0 size-full object-contain transition-opacity duration-300',
+        'pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-300',
         opacity,
       )}
     />
