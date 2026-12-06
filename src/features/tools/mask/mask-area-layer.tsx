@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
@@ -10,6 +10,7 @@ import { MaskAreaBrush } from './mask-area-brush'
 import { maskCentroid, type MaskPoint } from './mask-area-geometry'
 import { type MaskAreaItem, maskOfArea } from './mask-area-model'
 import { MaskAreaRectView, type MaskAreaVersion } from './mask-area-rect'
+import { MaskDragOutline } from './mask-drag-outline'
 
 interface MaskAreaLayerProps {
   areas: MaskAreaItem[]
@@ -148,6 +149,8 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
     })
   }, [props.areas, refs, props.activeId, props.width, props.height])
 
+  const [outline, setOutline] = useState<MaskAreaRect | null>(null)
+
   return (
     <div data-mask-area-layer className="pointer-events-none absolute inset-0 z-10">
       {views.rect.map((view) => {
@@ -159,12 +162,15 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
             src={view.ref?.src ?? null}
             refLabel={view.ref?.label ?? null}
             isSelected={view.isSelected}
+            width={props.width}
+            height={props.height}
             versions={VERSIONS}
             onSelect={props.onSelect}
             onUpdateRect={props.onUpdateRect}
             onSetShape={props.onSetShape}
             onSetVersion={props.onSetVersion}
             onDelete={props.onDelete}
+            onOutline={setOutline}
           />
         )
       })}
@@ -183,15 +189,20 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
             label={view.ref?.label ?? null}
             centroid={view.centroid}
             isSelected={view.isSelected}
+            width={props.width}
+            height={props.height}
             versions={VERSIONS}
             onSelect={props.onSelect}
             onMoveArea={props.onMoveArea}
             onSetShape={props.onSetShape}
             onSetVersion={props.onSetVersion}
             onDelete={props.onDelete}
+            onOutline={setOutline}
           />
         )
       })}
+
+      <MaskDragOutline rect={outline} />
     </div>
   )
 }

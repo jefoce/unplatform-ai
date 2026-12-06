@@ -7,6 +7,15 @@ import { useAreaRectDrag } from '@/features/tools/mask/use-area-rect-drag'
 
 const RECT = { x: 0.2, y: 0.2, w: 0.2, h: 0.2 }
 
+function paintedMask(): Uint8Array {
+  const mask = new Uint8Array(4 * 4)
+
+  mask[1 * 4 + 1] = 255
+  mask[2 * 4 + 2] = 255
+
+  return mask
+}
+
 interface FakeSurface {
   dataset: Record<string, string>
   setPointerCapture: (pointerId: number) => void
@@ -52,14 +61,24 @@ describe('rect area drag', () => {
   it('moves the box live and commits the area only on release', () => {
     const onUpdateRect = vi.fn()
     const onSelect = vi.fn()
+    const onOutline = vi.fn()
 
     const { result } = renderHook(() => {
       return useAreaRectDrag({
-        areaId: 'area-one',
-        rect: RECT,
+        area: {
+          id: 'area-one',
+          shape: 'rect',
+          rect: RECT,
+          mask: paintedMask(),
+          refId: null,
+          refVersionId: null,
+        },
+        width: 4,
+        height: 4,
         layerRef: layerRef(),
         onSelect,
         onUpdateRect,
+        onOutline,
       })
     })
 
@@ -71,6 +90,7 @@ describe('rect area drag', () => {
 
     expect(onSelect).toHaveBeenCalledWith('area-one')
     expect(onUpdateRect).not.toHaveBeenCalled()
+    expect(onOutline).toHaveBeenLastCalledWith({ x: 0.25, y: 0.25, w: 0.5, h: 0.5 })
 
     act(() => {
       for (let step = 1; step <= 4; step += 1) {
@@ -82,6 +102,7 @@ describe('rect area drag', () => {
 
     expect(onUpdateRect).not.toHaveBeenCalled()
     expect(result.current.liveRect).not.toBeNull()
+    expect(onOutline).toHaveBeenCalledTimes(1)
 
     act(() => {
       result.current.onPointerUp(pointerEvent(target, 30, 30) as ReactPointerEvent<HTMLDivElement>)
@@ -89,5 +110,6 @@ describe('rect area drag', () => {
 
     expect(onUpdateRect).toHaveBeenCalledTimes(1)
     expect(result.current.liveRect).toBeNull()
+    expect(onOutline).toHaveBeenLastCalledWith(null)
   })
 })

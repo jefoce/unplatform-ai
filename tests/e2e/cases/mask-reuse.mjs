@@ -1,7 +1,7 @@
 import { clickGenerate, gotoTab, openApp, pickerTab, replacePrompt, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
-import { closeMaskEditor, deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
+import { closeMaskEditor, deleteRecord, openMaskOnGeneration, realDragTo } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
@@ -184,6 +184,318 @@ async function maskReuseCase(context) {
   }
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
+}
+
+async function clickMaskTile(driver, index) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('[data-mask-picker] [data-picker-tile] button[aria-pressed]')[${String(index)}]
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No mask picker tile at index ${String(index)}`)
+  }
+}
+
+async function addTwoAreaRefs(driver) {
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-picker] [data-picker-tile]').length >= 4`,
+    15_000,
+    'four mask picker tiles',
+  )
+
+  await clickMaskTile(driver, 2)
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-area-rect]').length === 1`,
+    15_000,
+    'the first area ref',
+  )
+
+  await realDragTo(
+    driver,
+    '[data-mask-picker] [data-picker-tile]',
+    '[data-mask-image-box]',
+    0.66,
+    0.66,
+    { sourceIndex: 3 },
+  )
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-area-rect]').length === 2`,
+    15_000,
+    'the second area ref',
+  )
+}
+
+async function waitForTwoRefRecord(server, known) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api('/api/images?limit=20')
+    const record = (page.items ?? []).find((entry) => {
+      if (entry.status !== 'completed' || known.has(entry.id)) {
+        return false
+      }
+
+      const refs = (entry.input?.maskDoc?.areas ?? []).filter((area) => {
+        return area.refId !== null && area.refId !== undefined
+      })
+
+      return refs.length === 2
+    })
+
+    if (record !== undefined) {
+      return record
+    }
+
+    await sleep(500)
+  }
+
+  throw new Error('No completed run with 2 area ref boxes')
+}
+
+async function reuseMaskedRecord(context, masked) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+
+  const tile = `[data-demo-record="${masked.id}"]`
+
+  await driver.waitFor(
+    `(() => { const node = document.querySelector(${JSON.stringify(tile)}); return node !== null && node.getAttribute('aria-disabled') !== 'true' })()`,
+    WAIT_MS,
+    'the saved masked image tile',
+  )
+  await driver.click(tile)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await driver.clickText('Reuse')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    15_000,
+    'the mask card after reuse',
+  )
+  await driver.clickLabel('Close')
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the image viewer to close',
+  )
+}
+
+async function readRefBoxes(driver) {
+  const measured = await driver.evaluate(`(() => {
+    const image = document.querySelector('[data-mask-image-box]')
+    if (image === null) return null
+    const frame = image.getBoundingClientRect()
+    return {
+      frameWidth: frame.width,
+      frameHeight: frame.height,
+      boxes: window.__e2e.all('[data-mask-area-rect]').map((node) => {
+        const r = node.getBoundingClientRect()
+        return {
+          x: (r.left - frame.left) / frame.width,
+          y: (r.top - frame.top) / frame.height,
+          w: r.width / frame.width,
+          h: r.height / frame.height,
+          widthPx: r.width,
+          handles: node.querySelectorAll('[data-handle]').length,
+        }
+      }),
+    }
+  })()`)
+
+  if (measured === null) {
+    throw new Error('The mask stage is missing')
+  }
+
+  return measured
+}
+
+function assertRefBoxes(measured, docRects) {
+  if (measured.boxes.length !== docRects.length) {
+    throw new Error(
+      `The editor shows ${String(measured.boxes.length)} boxes, wanted ${String(docRects.length)}`,
+    )
+  }
+
+  const toleranceX = 1 / measured.frameWidth
+  const toleranceY = 1 / measured.frameHeight
+
+  for (const [index, box] of measured.boxes.entries()) {
+    const rect = docRects[index]
+
+    if (box.handles !== 8) {
+      throw new Error(`Box ${String(index + 1)} shows ${String(box.handles)} handles, wanted 8`)
+    }
+
+    if (rect === null) {
+      throw new Error(`The stored area ${String(index + 1)} has no placement`)
+    }
+
+    const isOff =
+      Math.abs(box.x - rect.x) > toleranceX ||
+      Math.abs(box.y - rect.y) > toleranceY ||
+      Math.abs(box.w - rect.w) > toleranceX ||
+      Math.abs(box.h - rect.h) > toleranceY
+
+    if (isOff) {
+      throw new Error(
+        `Box ${String(index + 1)} sits at ${JSON.stringify(box)}, not ${JSON.stringify(rect)}`,
+      )
+    }
+  }
+}
+
+async function growFirstBox(driver) {
+  const point = await driver.evaluate(`(() => {
+    const box = window.__e2e.all('[data-mask-area-rect]')[0]
+    const handle = box?.querySelector('[data-handle="se"]')
+    if (box === null || box === undefined || handle === null || handle === undefined) return null
+    const r = handle.getBoundingClientRect()
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+  })()`)
+
+  if (point === null) {
+    throw new Error('No resize handle on the first box')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseMoved',
+    x: point.x,
+    y: point.y,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: point.x,
+    y: point.y,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 8; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: point.x + step * 10,
+      y: point.y + step * 8,
+      button: 'left',
+      buttons: 1,
+    })
+    await sleep(16)
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: point.x + 80,
+    y: point.y + 64,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+  await sleep(120)
+}
+
+async function maskRefBoxCase(context) {
+  const { driver, server, width, height } = context
+  const seeded = []
+  let masked = null
+
+  for (let index = 0; index < 4; index += 1) {
+    seeded.push(await seedImage(server, `e2e mask ref boxes ${String(index)}`))
+  }
+
+  try {
+    await openMaskOnGeneration(context, 'restore two ref boxes')
+    await addTwoAreaRefs(driver)
+
+    await driver.clickText('Apply')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after apply',
+    )
+
+    const known = await knownMaskedIds(server)
+    await clickGenerate(driver)
+    masked = await waitForTwoRefRecord(server, known)
+
+    const docRects = masked.input.maskDoc.areas.map((area) => {
+      return area.rect
+    })
+
+    await reuseMaskedRecord(context, masked)
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor after reuse',
+    )
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 2`,
+      WAIT_MS,
+      'the two reused ref boxes',
+    )
+
+    const measured = await readRefBoxes(driver)
+    assertRefBoxes(measured, docRects)
+
+    await driver.setViewport(width, height, 2)
+    await driver.waitFor(`window.devicePixelRatio === 2`, 10_000, 'the DPR 2 viewport')
+    const shot = await driver.captureScreenshot(`mask-ref-boxes-${String(width)}`)
+    console.log(`# screenshot ${shot}`)
+    await driver.setViewport(width, height)
+
+    const firstWidth = measured.boxes[0].widthPx
+    await growFirstBox(driver)
+
+    await driver.clickText('Apply')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after the resize',
+    )
+
+    await driver.clickLabel('Open mask')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor after the resize',
+    )
+    await driver.waitFor(
+      `window.__e2e.all('[data-mask-area-rect]').length === 2`,
+      WAIT_MS,
+      'the resized ref boxes',
+    )
+
+    const resized = await readRefBoxes(driver)
+
+    if (resized.boxes[0].widthPx <= firstWidth + 30) {
+      throw new Error(
+        `The resized box did not keep its size: ${String(firstWidth)} to ${String(resized.boxes[0].widthPx)}`,
+      )
+    }
+
+    await closeMaskEditor(driver)
+    console.log(`mask ref boxes ${String(width)}: 2 refs restored as boxes, resize kept`)
+  } finally {
+    for (const record of seeded) {
+      await deleteRecord(server, record.id)
+    }
+
+    if (masked !== null) {
+      await deleteRecord(server, masked.id)
+    }
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -196,5 +508,9 @@ export const maskReuseCases = [
   {
     name: 'mask-reuse/restores-mask-mode',
     run: maskReuseCase,
+  },
+  {
+    name: 'mask-reuse/restores-ref-boxes',
+    run: maskRefBoxCase,
   },
 ]

@@ -1,34 +1,11 @@
 'use client'
 
-import { isNil } from 'lodash-es'
-
-import type { MaskAreaRect } from '@/core/mask/areas'
-
-import { clampRect, maskBoundingRect } from './mask-area-geometry'
-import { type MaskAreaItem, type MaskRefReplaceParams, nextMaskOf } from './mask-area-model'
-
-interface RefBoxParams {
-  area: MaskAreaItem
-  width: number
-  height: number
-}
-
-/**
- * Ref box for an area, its painted bounds or nothing.
- */
-function refBoxOf(params: RefBoxParams): MaskAreaRect | null {
-  const { area, width, height } = params
-
-  if (!isNil(area.rect)) {
-    return area.rect
-  }
-
-  if (!isNil(area.mask)) {
-    return maskBoundingRect({ mask: area.mask, width, height })
-  }
-
-  return null
-}
+import {
+  type MaskAreaItem,
+  type MaskRefReplaceParams,
+  nextMaskOf,
+  refRectOf,
+} from './mask-area-model'
 
 interface UseMaskAreaRefsParams {
   areas: MaskAreaItem[]
@@ -61,8 +38,7 @@ export function useMaskAreaRefs(params: UseMaskAreaRefsParams): MaskAreaRefActio
           return area
         }
 
-        const rect =
-          refBoxOf({ area, width, height }) ?? clampRect({ x: 0.375, y: 0.375, w: 0.25, h: 0.25 })
+        const rect = refRectOf({ rect: area.rect, mask: area.mask, width, height })
 
         return { ...area, shape: 'rect', rect, refId, refVersionId: refId }
       })
