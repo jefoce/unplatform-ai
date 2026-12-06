@@ -481,6 +481,10 @@ async function maskRefBoxCase(context) {
       'the mask editor to close after the resize',
     )
 
+    // The prompt bar stores the applied masks after the editor closes, once the
+    // mask files POST returns. Reopen only after that save has landed.
+    await driver.waitForIdle()
+
     await driver.clickLabel('Open mask')
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
