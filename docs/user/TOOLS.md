@@ -18,7 +18,7 @@ A custom ComfyUI workflow that includes **UPAI Clean up** appears in the same en
 
 Restore has three rows:
 
-- **Restore faces** finds faces and sharpens them with GFPGAN.
+- **Restore faces** finds faces and sharpens them with GFPGAN. Its weights carry the NVIDIA StyleGAN2 terms, which are non-commercial.
 - **Denoise** removes camera noise with NAFNet SIDD. The row appears once its model is installed.
 - **Colorize** adds color to a black-and-white photo. It is enabled only when the image reads as gray, and the row says so when the image already has color.
 

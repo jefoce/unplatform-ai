@@ -13,6 +13,7 @@ function modelOf(overrides: Partial<ModelInstallView>): ModelInstallView {
     tier: 'fast',
     floor: 0,
     license: { id: 'mit', url: 'https://example.com/license' },
+    licenseNotice: null,
     state: 'downloading',
     bytesOnDisk: 50,
     totalBytes: 100,
@@ -104,5 +105,33 @@ describe('download models dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download and run' }))
 
     expect(idle.onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the non-commercial notice for the GFPGAN pack only', () => {
+    const text =
+      'Faces uses weights under non-commercial terms (NVIDIA StyleGAN2). By downloading you accept them.'
+
+    renderDialog({
+      models: [
+        modelOf({
+          id: 'gfpgan-1-4',
+          title: 'Faces',
+          state: 'absent',
+          bytesOnDisk: 0,
+          licenseNotice: {
+            text,
+            links: ['https://github.com/TencentARC/GFPGAN/blob/master/LICENSE'],
+          },
+        }),
+        modelOf({ id: 'nafnet-sidd', title: 'Denoise', state: 'absent', bytesOnDisk: 0 }),
+      ],
+      isDownloading: false,
+    })
+
+    const notices = document.querySelectorAll('[data-model-license-notice]')
+
+    expect(notices).toHaveLength(1)
+    expect(notices[0]?.textContent).toContain(text)
+    expect(screen.getByRole('button', { name: 'Full terms' })).toBeTruthy()
   })
 })

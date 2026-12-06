@@ -83,6 +83,7 @@ const DOWNLOAD: ModelInstallView = {
   tier: 'fast',
   floor: 0,
   license: { id: 'mit', url: 'https://example.com' },
+  licenseNotice: null,
   state: 'downloading',
   bytesOnDisk: 50,
   totalBytes: 100,

@@ -1,16 +1,30 @@
 import { describe, expect, it } from 'vitest'
 
+import { licenseTextFor } from '../scripts/models/package-models.mjs'
 import sources from '../scripts/models/sources.json'
 import { SPDX_TEXTS } from '../scripts/spdx-texts.mjs'
 import { BUILTIN_MODELS } from '../src/core/models/builtin-models'
 import { modelLicense } from '../src/core/models/model-schema'
 
-const NON_COMMERCIAL_LICENSE = /bria-rmbg|non-?commercial|(^|-)nc(-|$)/i
 const SPDX_KEYS = Object.keys(SPDX_TEXTS)
+
+const GFPGAN_NOTICE =
+  'Faces uses weights under non-commercial terms (NVIDIA StyleGAN2). By downloading you accept them.'
+
+const GFPGAN_LINKS = [
+  'https://github.com/TencentARC/GFPGAN/blob/master/LICENSE',
+  'https://github.com/NVlabs/stylegan2/blob/master/LICENSE.txt',
+]
+
+interface SourceNotice {
+  url: string
+  file: string
+}
 
 interface SourceLicense {
   id: string
   url: string
+  notices?: SourceNotice[]
 }
 
 interface SourceModel {
@@ -24,15 +38,19 @@ function spdxUrlOf(id: string): string {
   return `https://spdx.org/licenses/${id}.html`
 }
 
-describe('built-in model licenses', () => {
-  it('ships no non-commercial model', () => {
-    const offenders = BUILTIN_MODELS.filter((model) => {
-      return NON_COMMERCIAL_LICENSE.test(model.license)
-    })
-
-    expect(offenders).toEqual([])
+function sourceOf(id: string): SourceModel {
+  const source = SOURCES.find((model) => {
+    return model.id === id
   })
 
+  if (source === undefined) {
+    throw new Error(`sources.json has no ${id}`)
+  }
+
+  return source
+}
+
+describe('built-in model licenses', () => {
   it('uses an exact SPDX id in every source and builtin row', () => {
     const offenders = [
       ...SOURCES.map((model) => {
@@ -91,5 +109,41 @@ describe('built-in model licenses', () => {
     })
 
     expect(modelLicense('BSD-3-Clause').id).toBe('BSD-3-Clause')
+  })
+
+  it('shows the non-commercial notice on the GFPGAN pack only', () => {
+    const withNotice = BUILTIN_MODELS.filter((model) => {
+      return model.licenseNotice !== undefined
+    }).map((model) => {
+      return model.id
+    })
+
+    expect(withNotice).toEqual(['gfpgan-1-4'])
+  })
+
+  it('states the GFPGAN terms in the dialog and in sources.json', () => {
+    const model = BUILTIN_MODELS.find((entry) => {
+      return entry.id === 'gfpgan-1-4'
+    })
+
+    const source = sourceOf('gfpgan-1-4')
+
+    expect(model?.license).toBe('Apache-2.0')
+    expect(model?.licenseNotice?.text).toBe(GFPGAN_NOTICE)
+    expect(model?.licenseNotice?.links).toEqual(GFPGAN_LINKS)
+
+    expect(
+      source.license.notices?.map((notice) => {
+        return notice.url
+      }),
+    ).toEqual(GFPGAN_LINKS)
+  })
+
+  it('writes both upstream texts into the GFPGAN pack LICENSE', async () => {
+    const text = await licenseTextFor(sourceOf('gfpgan-1-4'))
+
+    expect(text).toContain('Apache License')
+    expect(text).toContain('Tencent is pleased')
+    expect(text).toContain('Nvidia Source Code License-NC')
   })
 })

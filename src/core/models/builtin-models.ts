@@ -73,10 +73,18 @@ export const BUILTIN_MODELS = [
     // neurobytemind/GFPGANv1.4.onnx at e3fd467
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/gfpgan-1-4-e3fd467.tar.zst',
-    archiveBytes: 314_698_471,
-    extractedBytes: 340_266_966,
-    archiveSha256: 'a999a58db3fdd0de4a1e2b1053d5eae4685d4fb2c7678c36ad934f37f81457d5',
+    archiveBytes: 314_702_475,
+    extractedBytes: 340_294_624,
+    archiveSha256: '6ecb75a755ab665200f3379d3821c86b7312aa2e956ddac0027cc0597980ac17',
     license: 'Apache-2.0',
+    // The first link is the GFPGAN LICENSE, which carries the Apache and NVIDIA terms.
+    licenseNotice: {
+      text: 'Faces uses weights under non-commercial terms (NVIDIA StyleGAN2). By downloading you accept them.',
+      links: [
+        'https://github.com/TencentARC/GFPGAN/blob/master/LICENSE',
+        'https://github.com/NVlabs/stylegan2/blob/master/LICENSE.txt',
+      ],
+    },
     minFreeMemoryMb: 3072,
   },
   {

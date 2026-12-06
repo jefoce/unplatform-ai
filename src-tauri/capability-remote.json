@@ -28,6 +28,8 @@
         { "url": "https://dash.cloudflare.com/*" },
         { "url": "https://github.com/jefoce/unplatform-ai" },
         { "url": "https://github.com/jefoce/unplatform-ai/*" },
+        { "url": "https://github.com/NVlabs/stylegan2/*" },
+        { "url": "https://github.com/TencentARC/GFPGAN/*" },
         { "url": "https://spdx.org/*" },
         { "url": "https://unplatform.app/*" }
       ]

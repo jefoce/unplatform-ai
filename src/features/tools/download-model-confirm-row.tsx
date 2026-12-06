@@ -1,7 +1,10 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { ModelInstallView } from '@/core/models/model-types'
 import { ModelLicenseLink } from '@/features/models/model-license'
+import { ModelLicenseNotice } from '@/features/models/model-license-notice'
 import { formatBytes } from '@/lib/format'
 
 interface DownloadModelConfirmRowProps {
@@ -25,6 +28,7 @@ export function DownloadModelConfirmRow(props: DownloadModelConfirmRowProps) {
         <span aria-hidden>·</span>
         <ModelLicenseLink license={model.license} />
       </p>
+      {!isNil(model.licenseNotice) && <ModelLicenseNotice notice={model.licenseNotice} />}
     </li>
   )
 }

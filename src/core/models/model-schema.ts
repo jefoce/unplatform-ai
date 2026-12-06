@@ -57,6 +57,11 @@ const ModelProvidersSchema = z
   })
   .partial()
 
+const ModelLicenseNoticeSchema = z.object({
+  text: z.string().min(1),
+  links: z.array(z.url()).min(1),
+})
+
 export const BuiltinModelSchema = z
   .object({
     id: ModelIdSchema,
@@ -67,6 +72,7 @@ export const BuiltinModelSchema = z
     extractedBytes: z.number().int().positive(),
     archiveSha256: z.string().regex(SHA256_PATTERN),
     license: z.string().min(1),
+    licenseNotice: ModelLicenseNoticeSchema.optional(),
     minFreeMemoryMb: z.number().int().positive(),
     mattingNormalization: z.enum(MATTING_NORMALIZATIONS).optional(),
     mattingFit: z.enum(MATTING_FITS).optional(),
