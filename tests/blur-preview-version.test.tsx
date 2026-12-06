@@ -116,4 +116,46 @@ describe('blur preview version race', () => {
     expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,current')
     expect(useBlurPreviewStore.getState().versionId).toBe(SECOND_VERSION)
   })
+
+  it('keeps the final preview when the aborted request settles after it', async () => {
+    const first = Promise.withResolvers<PreviewResponse>()
+    const second = Promise.withResolvers<PreviewResponse>()
+
+    const firstSettled = first.promise.catch(() => {
+      return null
+    })
+
+    previewBlur.mockReturnValueOnce(first.promise)
+    previewBlur.mockReturnValueOnce(second.promise)
+
+    const { rerender } = renderPreview(FIRST_VERSION)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
+
+    expect(previewBlur).toHaveBeenCalledTimes(1)
+
+    rerender({ versionId: SECOND_VERSION })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
+
+    expect(previewBlur).toHaveBeenCalledTimes(2)
+
+    await act(async () => {
+      second.resolve({ image: 'data:image/png;base64,current' })
+      await second.promise
+    })
+
+    await act(async () => {
+      first.reject(new DOMException('aborted', 'AbortError'))
+      await firstSettled
+    })
+
+    expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,current')
+    expect(useBlurPreviewStore.getState().versionId).toBe(SECOND_VERSION)
+    expect(previewBlur).toHaveBeenCalledTimes(2)
+  })
 })

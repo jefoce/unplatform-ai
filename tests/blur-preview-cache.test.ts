@@ -11,8 +11,20 @@ const { resolveToolSource } = vi.hoisted(() => {
   return { resolveToolSource: vi.fn() }
 })
 
+const { encodeResult } = vi.hoisted(() => {
+  return {
+    encodeResult: vi.fn(async ({ width, height }: { width: number; height: number }) => {
+      return { data: Buffer.alloc(width * height * 4) }
+    }),
+  }
+})
+
 vi.mock('@/server/tools/source', () => {
   return { resolveToolSource }
+})
+
+vi.mock('@/server/tools/clean-up/compose', () => {
+  return { encodeResult }
 })
 
 const roots: string[] = []
@@ -57,6 +69,37 @@ describe('blur preview cache', () => {
     await runBlurPreview({ request: { ...request, strength: 90 } })
 
     expect(resolveToolSource).toHaveBeenCalledTimes(1)
+  })
+
+  it('encodes an identical request once', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'blur-preview-'))
+    const file = path.join(root, 'source.png')
+
+    roots.push(root)
+
+    await sharp({ create: { width: 16, height: 16, channels: 4, background: '#808080' } })
+      .png()
+      .toFile(file)
+
+    resolveToolSource.mockResolvedValue({
+      recordId: 'record-2',
+      file,
+      ref: 'images/source.png',
+      width: 16,
+      height: 16,
+      hasAlpha: true,
+      parentVersionId: null,
+    })
+
+    const request = { recordId: 'record-2', versionId: 'version-2', strength: 40, maxSide: 8 }
+
+    encodeResult.mockClear()
+
+    const first = await runBlurPreview({ request })
+    const second = await runBlurPreview({ request })
+
+    expect(encodeResult).toHaveBeenCalledTimes(1)
+    expect(second.image).toBe(first.image)
   })
 
   it('leaves the source and the engine untouched when the preview is cancelled', async () => {
