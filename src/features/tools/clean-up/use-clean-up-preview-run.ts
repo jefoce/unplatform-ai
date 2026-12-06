@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import { messageOf } from '@/core/errors'
 import type { CleanUpEngineId } from '@/core/tools/clean-up'
 import { ToolErrorBodySchema } from '@/core/tools/tool-types'
+import { deleteMaskFiles, uploadMaskPng } from '@/lib/api/masks'
 import { previewCleanUp } from '@/lib/api/tools'
 import { ApiError } from '@/lib/fetcher'
 
@@ -129,13 +130,16 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
       requestRef.current = id
       setIsRunning(true)
       setError(null)
+      let maskId: string | null = null
 
       try {
+        maskId = await uploadMaskPng(request.mask, controller.signal)
+
         const response = await previewCleanUp(
           {
             source,
             base: request.base ?? undefined,
-            mask: request.mask,
+            maskId,
             engine: currentEngine,
           },
           controller.signal,
@@ -151,6 +155,10 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
           showError(cause)
         }
       } finally {
+        if (!isNil(maskId)) {
+          void deleteMaskFiles([maskId]).catch(() => {})
+        }
+
         controllersRef.current.delete(controller)
 
         if (requestRef.current === id) {

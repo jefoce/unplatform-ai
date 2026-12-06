@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { MASK_FEATHER_MAX_PX, MASK_GROW_MAX_PX } from '../constants'
 import { ModelIdSchema } from '../models/model-schema'
 import { BlurFocusSchema, BlurStrengthSchema } from './blur-background'
-import { CleanUpEngineSchema, CleanUpMaskSchema } from './clean-up'
+import { CleanUpEngineSchema } from './clean-up'
 import { RestoreKindSchema } from './restore'
 import { SmoothMotionModeSchema } from './smooth-motion'
 
@@ -76,7 +76,7 @@ export type MaskApplyToolInput = z.infer<typeof MaskApplyToolInputSchema>
 
 export const CleanUpToolInputSchema = z.object({
   engine: CleanUpEngineSchema,
-  mask: CleanUpMaskSchema,
+  maskId: z.uuid(),
 })
 
 export const RestoreToolInputSchema = z.object({

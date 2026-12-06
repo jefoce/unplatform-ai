@@ -28,16 +28,22 @@ function maskPath(id: string): string {
 }
 
 /**
- * Writes one mask data URL and returns the id of the stored file.
+ * Writes one mask PNG and returns the id of the stored file.
  */
-export async function writeMaskPng(dataUrl: string): Promise<string> {
+export async function writeMaskBytes(bytes: Buffer): Promise<string> {
   const id = randomUUID()
-  const bytes = pngDataUrlToBuffer(dataUrl)
 
   await fs.mkdir(MASKS_DIR, { recursive: true, mode: 0o700 })
   await fs.writeFile(maskPath(id), bytes, { mode: 0o600 })
 
   return id
+}
+
+/**
+ * Writes one mask data URL and returns the id of the stored file.
+ */
+export async function writeMaskPng(dataUrl: string): Promise<string> {
+  return writeMaskBytes(pngDataUrlToBuffer(dataUrl))
 }
 
 /**

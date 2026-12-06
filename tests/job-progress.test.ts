@@ -60,6 +60,7 @@ function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
       progress: null,
       waitingFor: null,
       error: null,
+      outcome: null,
       isDone: false,
       isFailed: false,
       isCancelled: false,

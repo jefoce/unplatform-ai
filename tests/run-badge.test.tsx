@@ -15,6 +15,7 @@ const RUN: ToolRunView = {
   progress: null,
   waitingFor: null,
   error: null,
+  outcome: null,
   isDone: false,
   isFailed: false,
   isCancelled: false,

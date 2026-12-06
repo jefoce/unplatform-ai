@@ -18,5 +18,5 @@ export type CleanUpEngine = z.infer<typeof CleanUpEngineSchema>
 
 export interface CleanUpRequest {
   engine: CleanUpEngine
-  mask: string
+  maskId: string
 }

@@ -18,10 +18,10 @@ import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import { readMaskPng } from '../../masks/files'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
 import { readMaskRaw } from '../mask/pixels'
-import { decodeMaskDataUrl } from '../mask/upload'
 import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource, rootVersion, type SourceImage } from '../source'
 import { cleanUpImage, cleanUpImageJob, type CleanUpResult } from './engine'
@@ -80,7 +80,12 @@ export async function builtinResult(params: BuiltinResultParams): Promise<CleanU
 async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRun> {
   const { request, source, signal } = params
 
-  const maskPng = decodeMaskDataUrl(request.mask)
+  const maskPng = await readMaskPng(request.maskId)
+
+  if (isNil(maskPng)) {
+    throw new HttpError(404, 'Mask not found')
+  }
+
   const mask = await readMaskRaw({ png: maskPng, width: source.width, height: source.height })
 
   if (!isOneOf(CLEAN_UP_ENGINES, request.engine)) {
@@ -181,7 +186,7 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
   })
 
   const { result } = await runCleanUp({
-    request: { engine: inputs.engine, mask: inputs.mask },
+    request: { engine: inputs.engine, maskId: inputs.maskId },
     source,
     signal,
   })

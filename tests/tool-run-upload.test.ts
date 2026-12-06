@@ -13,6 +13,7 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RegistryModule from '@/server/jobs/tool-registry'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
+import type * as MasksModule from '@/server/masks/files'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
 import type * as ImagesModule from '@/server/repos/images'
@@ -69,6 +70,7 @@ let generations: typeof GenerationsModule
 let uploads: typeof UploadsModule
 let runLocalTool: typeof RunLocalModule.runLocalTool
 let registry: typeof RegistryModule
+let writeMaskPng: typeof MasksModule.writeMaskPng
 
 interface UploadedFixture {
   upload: UploadItem
@@ -83,7 +85,7 @@ interface RoleCase {
 const IMAGE_ROLES: RoleCase[] = [
   { role: 'upscale', inputs: { scale: 2 } },
   { role: 'remove_background', inputs: { edge: 'soft' } },
-  { role: 'clean_up', inputs: { engine: 'fast', mask: '' } },
+  { role: 'clean_up', inputs: { engine: 'fast', maskId: '' } },
   { role: 'restore', inputs: { kind: 'faces' } },
   { role: 'blur_background', inputs: { strength: 50 } },
   { role: 'mask_apply', inputs: { maskIds: [], invert: false, grow: 0, feather: 0 } },
@@ -119,6 +121,7 @@ beforeAll(async () => {
   uploads = await import('@/server/repos/uploads')
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   registry = await import('@/server/jobs/tool-registry')
+  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
 })
 
 afterAll(async () => {
@@ -184,8 +187,9 @@ async function maskRef(): Promise<string> {
 async function inputsFor(item: RoleCase): Promise<ToolRecord['inputs']> {
   if (item.role === 'clean_up') {
     const mask = await solidPng(64)
+    const maskId = await writeMaskPng(`data:image/png;base64,${mask.toString('base64')}`)
 
-    return { engine: 'fast', mask: `data:image/png;base64,${mask.toString('base64')}` }
+    return { engine: 'fast', maskId }
   }
 
   if (item.role === 'mask_apply') {

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import { type ToolRecord, ToolRecordSchema } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES } from '@/core/tools/tool-types'
+import { TOOL_ACTIVE_STATUSES, toolErrorText } from '@/core/tools/tool-types'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
@@ -87,7 +87,7 @@ export async function updateTool(
       role: saved.role,
       from: current.status,
       to: saved.status,
-      error: saved.status === 'failed' ? saved.error : undefined,
+      error: saved.status === 'failed' ? toolErrorText(saved.error) : undefined,
     })
 
     return saved

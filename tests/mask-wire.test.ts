@@ -75,7 +75,7 @@ beforeAll(async () => {
 
 function toolInputs(role: FixtureRole): ToolInputs {
   if (role === 'clean_up') {
-    return { engine: 'fast', mask: '' }
+    return { engine: 'fast', maskId: '' }
   }
 
   if (role === 'upscale') {
