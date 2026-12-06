@@ -459,6 +459,84 @@ export async function confirmDialog(driver, title, label) {
 }
 
 /**
+ * Double clicks one point through real CDP Input.
+ */
+export async function doubleClickAt(driver, x, y) {
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 1,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x,
+    y,
+    button: 'left',
+    clickCount: 2,
+  })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x,
+    y,
+    button: 'left',
+    clickCount: 2,
+  })
+}
+
+/**
+ * Double clicks the center of a selector.
+ */
+export async function doubleClick(driver, selector) {
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(selector)})`)
+
+  if (rect === null) {
+    throw new Error(`No element to double click: ${selector}`)
+  }
+
+  await doubleClickAt(driver, rect.x + rect.width / 2, rect.y + rect.height / 2)
+}
+
+/**
+ * Text the current document selection holds.
+ */
+export function readSelection(driver) {
+  return driver.evaluate(`window.getSelection()?.toString() ?? ''`)
+}
+
+/**
+ * Sets the device pixel ratio and keeps the current CSS viewport size.
+ */
+export async function setDpr(driver, value) {
+  const size = await driver.evaluate(`({ width: window.innerWidth, height: window.innerHeight })`)
+
+  await driver.send('Emulation.setDeviceMetricsOverride', {
+    width: size.width,
+    height: size.height,
+    deviceScaleFactor: value,
+    mobile: false,
+  })
+
+  await driver.waitFor(`window.devicePixelRatio === ${value}`, 5000, `device pixel ratio ${value}`)
+}
+
+/**
+ * Drops the device metrics override set by setDpr.
+ */
+export function clearDpr(driver) {
+  return driver.send('Emulation.clearDeviceMetricsOverride')
+}
+
+/**
  * Clicks a button whose visible text starts with the given prefix.
  */
 export async function clickButtonStart(driver, prefix) {

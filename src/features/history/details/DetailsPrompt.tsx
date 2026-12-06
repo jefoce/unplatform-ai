@@ -43,7 +43,10 @@ export function DetailsPrompt(props: DetailsPromptProps) {
       {plain === '' && <p className="pt-1 text-sm text-fg-2">No prompt</p>}
       {plain !== '' && (
         <div data-details-prompt-box="" className="max-h-32 min-h-0 overflow-y-auto">
-          <p data-details-prompt="" className="pt-1 text-sm whitespace-pre-wrap text-fg-2">
+          <p
+            data-details-prompt=""
+            className="pt-1 text-sm whitespace-pre-wrap text-fg-2 select-text"
+          >
             <PromptText prompt={plain} counts={counts} slots={slots} snapshot={snapshot} />
           </p>
         </div>

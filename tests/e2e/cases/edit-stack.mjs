@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { doubleClick, gotoTab, openApp, readSelection, resetLocal, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -262,6 +262,14 @@ async function deleteVersionTwice(context) {
       WAIT_MS,
       'the version strip',
     )
+
+    await doubleClick(driver, `[role="dialog"] [data-edit-version="${seeded.secondId}"]`)
+
+    const selected = await readSelection(driver)
+
+    if (selected !== '') {
+      throw new Error(`Double click on the version row selected text: ${JSON.stringify(selected)}`)
+    }
 
     await driver.mouseClick(
       `[role="dialog"] [data-edit-version="${seeded.secondId}"] button[aria-label^="Delete "]`,

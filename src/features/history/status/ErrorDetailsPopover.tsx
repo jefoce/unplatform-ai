@@ -32,8 +32,8 @@ export function ErrorDetailsPopover(props: ErrorDetailsPopoverProps) {
           Details
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 space-y-2">
-        <pre className="max-h-60 overflow-auto rounded-control bg-backdrop/40 p-2 font-mono text-xs wrap-break-word whitespace-pre-wrap text-fg-2 select-text">
+      <PopoverContent align="start" className="w-80 space-y-2 select-text">
+        <pre className="max-h-60 overflow-auto rounded-control bg-backdrop/40 p-2 font-mono text-xs wrap-break-word whitespace-pre-wrap text-fg-2">
           {error.raw}
         </pre>
         <div className="flex justify-end">

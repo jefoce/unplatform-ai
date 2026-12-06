@@ -12,6 +12,7 @@ import { BeautifulMentionsPlugin, createBeautifulMentionNode } from 'lexical-bea
 import { isNil } from 'lodash-es'
 
 import type { ValidationIssue } from '@/core/validation/common'
+import { cn } from '@/lib/cn'
 
 import { AudioChip } from '../options/AudioChip'
 import { SeedChip } from '../options/SeedChip'
@@ -49,7 +50,7 @@ function placeholderClassFor(isInline: boolean): string {
 }
 
 function contentClassFor(className?: string): string {
-  return className ?? DEFAULT_EDITOR_CLASS
+  return cn(className ?? DEFAULT_EDITOR_CLASS, 'select-text')
 }
 
 /** Remount key when the editor switches between panel, references and inline. */

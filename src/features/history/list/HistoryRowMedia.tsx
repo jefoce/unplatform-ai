@@ -89,7 +89,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       onClick={props.onSelect}
       onPointerDown={drag.onPointerDown}
       className={cn(
-        'group/media @container relative shrink-0 cursor-default self-start overflow-hidden bg-surface select-none',
+        'group/media @container relative shrink-0 cursor-default self-start overflow-hidden bg-surface',
         TILE_RADIUS.list.video,
       )}
       style={{
