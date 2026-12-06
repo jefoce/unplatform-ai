@@ -8,6 +8,7 @@ import { isNonEmptyString, isRecord } from '@/core/guards'
 import type { Dict } from '@/core/utility-types'
 
 import { getSecret } from '../../secrets'
+import { assertMockOnly } from '../real-provider-guard'
 import { OpenRouterError } from './error'
 
 export const BASE_URL = 'https://openrouter.ai'
@@ -146,9 +147,13 @@ interface RequestParams {
   timeoutMs: number
 }
 
-/** Runs an outbound call. Aborts become retryable status 0 errors. */
+/**
+ * Runs an outbound call. Aborts become retryable status 0 errors.
+ */
 export async function request(params: RequestParams): Promise<Response> {
   const { url, init, timeoutMs } = params
+
+  assertMockOnly({ url, provider: 'OpenRouter' })
 
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
