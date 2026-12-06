@@ -60,6 +60,7 @@ const INTERNAL = new Set([
   'E2E_FAST',
   'E2E_KEEP_TMP',
   'E2E_LOCK_DIR',
+  'E2E_PERF_STRICT',
   'E2E_RECORD',
   'E2E_RESET_TIMING',
   'E2E_SKIP_BUILD',
