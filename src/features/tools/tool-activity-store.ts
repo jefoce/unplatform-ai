@@ -177,7 +177,7 @@ export function toolActivityTextOf(params: ToolActivityTextParams): string {
   }
 
   if (activity.phase === 'running') {
-    if (isNil(activity.percent)) {
+    if (isNil(activity.percent) || activity.percent <= 0) {
       return label
     }
 

@@ -44,6 +44,15 @@ describe('tool activity text', () => {
     expect(text).toBe('Upscale')
   })
 
+  it('falls back to the tool verb when the percent is zero', () => {
+    const text = toolActivityTextOf({
+      activity: activity({ phase: 'running', percent: 0 }),
+      label: 'Clean up',
+    })
+
+    expect(text).toBe('Clean up')
+  })
+
   it('marks only downloading, waiting and running as active', () => {
     expect(isActiveActivity(activity({ phase: 'downloading' }))).toBe(true)
     expect(isActiveActivity(activity({ phase: 'waiting' }))).toBe(true)
