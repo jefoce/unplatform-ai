@@ -5,6 +5,7 @@ import { DEFAULT_IMAGE_PRESET_ID } from '../src/core/presets/image'
 import { reuseInputFor } from '../src/core/presets/reuse-input'
 import type { GenerationInput } from '../src/core/schemas/generation-record'
 import type { ImageGenerationInput } from '../src/core/schemas/image-record'
+import { normalizedImageDraft } from '../src/features/image-generator/image-draft'
 
 const videoInput = (overrides: Partial<GenerationInput> = {}): GenerationInput => {
   return {
@@ -71,5 +72,24 @@ describe('reuseInputFor', () => {
     const second = reuseInputFor(input).input
 
     expect(first).toEqual(second)
+  })
+
+  it('resolves a deprecated image id to the same options as reuseInputFor', () => {
+    const input = imageInput({
+      presetId: 'gpt-image-2.5-flare',
+      quality: 'xhigh',
+      background: 'transparent',
+    })
+    const reused = reuseInputFor(input)
+    const draft = normalizedImageDraft({ ...input, maskDoc: null })
+
+    expect({
+      presetId: draft.presetId,
+      aspectRatio: draft.aspectRatio,
+      resolution: draft.resolution,
+      quality: draft.quality,
+      background: draft.background,
+      complexity: draft.complexity,
+    }).toEqual({ presetId: reused.result.presetId, ...reused.result.options })
   })
 })

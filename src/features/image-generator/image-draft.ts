@@ -14,7 +14,7 @@ import type {
   ImagePreset,
   ImageQuality,
 } from '@/core/presets/image/types'
-import { resolveReuseModel } from '@/core/presets/model-successors'
+import { resolveImageReuse } from '@/core/presets/reuse-input'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { docTrimmedToRefs } from './mask-doc'
@@ -116,16 +116,12 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
     return {}
   }
 
-  const resolved = resolveReuseModel({
-    kind: 'image',
-    modelId: state.presetId,
-    options: {
-      aspectRatio: state.aspectRatio,
-      resolution: state.resolution,
-      quality: state.quality,
-      background: state.background,
-      complexity: state.complexity ?? null,
-    },
+  const resolved = resolveImageReuse(state.presetId, {
+    aspectRatio: state.aspectRatio,
+    resolution: state.resolution,
+    quality: state.quality,
+    background: state.background,
+    complexity: state.complexity ?? null,
   })
 
   const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))

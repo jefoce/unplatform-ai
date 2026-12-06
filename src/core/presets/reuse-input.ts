@@ -1,6 +1,11 @@
 import type { GenerationInput } from '../schemas/generation-record'
 import type { ImageGenerationInput } from '../schemas/image-record'
-import { resolveReuseModel, type ReuseImageResult, type ReuseVideoResult } from './model-successors'
+import {
+  resolveReuseModel,
+  type ReuseImageOptions,
+  type ReuseImageResult,
+  type ReuseVideoResult,
+} from './model-successors'
 
 export interface ReuseVideoInputResult {
   result: ReuseVideoResult
@@ -19,6 +24,13 @@ function isImageInput(
 }
 
 /**
+ * Resolves a deprecated image id and maps its options onto the target preset.
+ */
+export function resolveImageReuse(modelId: string, options: ReuseImageOptions): ReuseImageResult {
+  return resolveReuseModel({ kind: 'image', modelId, options })
+}
+
+/**
  * Resolves the model a reuse should load and maps its options back onto the input.
  */
 export function reuseInputFor(input: GenerationInput): ReuseVideoInputResult
@@ -28,16 +40,12 @@ export function reuseInputFor(
   input: GenerationInput | ImageGenerationInput,
 ): ReuseVideoInputResult | ReuseImageInputResult {
   if (isImageInput(input)) {
-    const result = resolveReuseModel({
-      kind: 'image',
-      modelId: input.presetId,
-      options: {
-        aspectRatio: input.aspectRatio,
-        resolution: input.resolution,
-        quality: input.quality,
-        background: input.background,
-        complexity: input.complexity ?? null,
-      },
+    const result = resolveImageReuse(input.presetId, {
+      aspectRatio: input.aspectRatio,
+      resolution: input.resolution,
+      quality: input.quality,
+      background: input.background,
+      complexity: input.complexity ?? null,
     })
 
     return {
