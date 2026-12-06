@@ -3,6 +3,7 @@
 import { ImagePlus } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { applyMedia } from '@/features/generator/media-actions'
 import { type MediaTarget, mediaUse } from '@/features/generator/media-rules'
@@ -53,7 +54,13 @@ export function ViewerUseButton(props: ViewerUseButtonProps) {
   const media = mediaUse(target, state)
 
   const apply = useAsyncAction(async () => {
-    const isApplied = await applyMedia(targetWithVersion(target))
+    let isApplied = false
+
+    if (target.kind === 'record' && state.tab === 'references') {
+      isApplied = await addReferenceToActiveBar(videoItem(target.record))
+    } else {
+      isApplied = await applyMedia(targetWithVersion(target))
+    }
 
     if (!isApplied) {
       return

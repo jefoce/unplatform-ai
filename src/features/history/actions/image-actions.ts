@@ -8,12 +8,10 @@ import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { applyImageOutputReference } from '@/features/generator/media-actions'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
-import { referenceSourceFor } from '@/features/shared/history-version-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { fetchUploadsByIds } from '@/lib/api/generations'
 import {
@@ -115,19 +113,8 @@ export async function deleteImageItem(item: ImageGridItem): Promise<void> {
 }
 
 /**
- * Copies the selected output version into uploads and adds it as a reference.
+ * Reveals the saved output in the file manager.
  */
-export function referenceImageItem(item: ImageGridItem): Promise<boolean> {
-  const source = referenceSourceFor(item)
-
-  return applyImageOutputReference({
-    recordId: source.recordId,
-    outputId: item.id,
-    versionId: source.versionId,
-  })
-}
-
-/** Reveals the saved output in the file manager. */
 export async function revealImageItem(item: ImageGridItem): Promise<void> {
   try {
     await revealImageOutput({ recordId: item.recordId, outputId: item.id })
