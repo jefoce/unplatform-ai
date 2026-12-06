@@ -135,7 +135,7 @@ async function maskHighlightCase(context) {
 
     await clickButton(driver, 'Cancel')
     await driver.waitFor(
-      `window.__e2e.exists('[data-mask-discard]')`,
+      `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Keep editing')`,
       WAIT_MS,
       'the discard dialog',
     )

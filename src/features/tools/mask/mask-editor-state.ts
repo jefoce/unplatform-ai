@@ -96,9 +96,6 @@ export interface MaskEditorState {
   onSegmentBox: (box: ToolBox) => void
   onApply: () => void
   onCancel: () => void
-  isDiscardOpen: boolean
-  onKeepEditing: () => void
-  onDiscard: () => void
   onExport: () => void
 }
 
@@ -234,9 +231,6 @@ export function editorStateOf(params: EditorStateParams): MaskEditorState {
     onSegmentBox: segment.onBox,
     onApply: apply.onApply,
     onCancel: cancelGuard.onCancel,
-    isDiscardOpen: cancelGuard.isDiscardOpen,
-    onKeepEditing: cancelGuard.onKeepEditing,
-    onDiscard: cancelGuard.onDiscard,
     onExport: maskExport.onExport,
   }
 }

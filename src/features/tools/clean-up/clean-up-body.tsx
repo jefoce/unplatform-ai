@@ -6,7 +6,6 @@ import { isOneOf } from '@/core/guards'
 import { CLEAN_UP_ENGINES, type CleanUpEngineId } from '@/core/tools/clean-up'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
-import { MaskDiscardDialog } from '../mask/mask-discard-dialog'
 import type { MaskEditorState } from '../mask/mask-editor-state'
 import { toolActivityOwnerOf } from '../tool-activity-store'
 import { ToolDownloadSection } from '../tool-download-section'
@@ -78,13 +77,6 @@ export function CleanUpBody(props: CleanUpBodyProps) {
         run={run}
         download={download}
         isBuiltin={isBuiltin}
-      />
-
-      <MaskDiscardDialog
-        isOpen={editor.isDiscardOpen}
-        onOpenChange={editor.onKeepEditing}
-        onKeepEditing={editor.onKeepEditing}
-        onDiscard={editor.onDiscard}
       />
 
       <ToolDownloadSection title="Download Clean up model?" download={download} />

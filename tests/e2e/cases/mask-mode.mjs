@@ -962,12 +962,16 @@ export async function openMaskOnGeneration(context, prompt) {
 export async function closeMaskEditor(driver) {
   await driver.clickText('Cancel')
   await driver.waitFor(
-    `window.__e2e.exists('[data-mask-discard]') || !window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Keep editing') || !window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
     WAIT_MS,
     'the discard dialog or a closed editor',
   )
 
-  if (await driver.evaluate(`window.__e2e.exists('[data-mask-discard]')`)) {
+  const isDiscardAsked = await driver.evaluate(
+    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Keep editing')`,
+  )
+
+  if (isDiscardAsked) {
     await driver.clickText('Discard')
   }
 

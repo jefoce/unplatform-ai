@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
+
+import { confirmAction } from '@/ui/confirm'
 
 import { isSameDoc, type MaskDocSnapshot, snapshotDoc } from './mask-doc'
 import type { MaskAreasState } from './use-mask-areas'
@@ -15,10 +17,7 @@ interface UseMaskCancelGuardParams {
 }
 
 export interface MaskCancelGuardState {
-  isDiscardOpen: boolean
   onCancel: () => void
-  onKeepEditing: () => void
-  onDiscard: () => void
 }
 
 /**
@@ -28,7 +27,6 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
   const { isOpen, areas, activeMask, onClose, onRestoreRefs } = params
   const snapshotRef = useRef<MaskDocSnapshot | null>(null)
   const latestRef = useRef<MaskDocSnapshot | null>(null)
-  const [isDiscardOpen, setIsDiscardOpen] = useState(false)
 
   useEffect(() => {
     latestRef.current = {
@@ -74,30 +72,22 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
       return
     }
 
-    setIsDiscardOpen(true)
-  }
+    void confirmAction({
+      title: 'Discard changes?',
+      message: 'Your mask edits since opening will be lost.',
+      confirmLabel: 'Discard',
+      cancelLabel: 'Keep editing',
+      tone: 'danger',
+    }).then((isDiscarded) => {
+      if (!isDiscarded) {
+        return
+      }
 
-  const handleKeepEditing = () => {
-    setIsDiscardOpen(false)
-  }
-
-  const handleDiscard = () => {
-    const snapshot = snapshotRef.current
-
-    setIsDiscardOpen(false)
-
-    if (!isNil(snapshot)) {
       areas.restore(snapshot)
-    }
-
-    onRestoreRefs()
-    onClose()
+      onRestoreRefs()
+      onClose()
+    })
   }
 
-  return {
-    isDiscardOpen,
-    onCancel: handleCancel,
-    onKeepEditing: handleKeepEditing,
-    onDiscard: handleDiscard,
-  }
+  return { onCancel: handleCancel }
 }

@@ -10,7 +10,6 @@ import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { MaskActionBar } from './mask-action-bar'
 import { dropRect } from './mask-area-geometry'
 import { deleteMaskLayer } from './mask-delete-layer'
-import { MaskDiscardDialog } from './mask-discard-dialog'
 import { MaskEditFooter } from './mask-edit-footer'
 import { MaskEditStage } from './mask-edit-stage'
 import type { MaskEditorState } from './mask-editor-state'
@@ -204,12 +203,6 @@ export function MaskEditBody(props: MaskEditBodyProps) {
       <MaskEditFooter editor={editor} />
 
       <ToolDownloadSection title="Download segmentation model?" download={editor.segmentDownload} />
-      <MaskDiscardDialog
-        isOpen={editor.isDiscardOpen}
-        onOpenChange={editor.onKeepEditing}
-        onKeepEditing={editor.onKeepEditing}
-        onDiscard={editor.onDiscard}
-      />
     </div>
   )
 }
