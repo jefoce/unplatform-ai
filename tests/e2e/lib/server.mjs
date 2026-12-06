@@ -416,28 +416,41 @@ export async function settleGenerations(server) {
   throw new Error('Timed out waiting for image generations to settle')
 }
 
-/** Marker values for installed built-in packs used by the e2e cases. */
-const MODEL_MARKERS = {
-  'nafnet-sidd': {
-    archiveSha256: 'da77cb22c36598f7eedae0ec77f8933c21908738a3a117bb0df3f23e1eb23669',
-    bytes: 58_856_191,
-  },
-}
+const APP_MANIFEST = path.join(ROOT, 'tests/fixtures/app-manifest.json')
 
-/** Writes the installed marker so a built-in tool pack shows as available. */
-export async function installBuiltinModel(server, modelId) {
-  const marker = MODEL_MARKERS[modelId]
+/**
+ * Archive identity for a built-in model from the app manifest fixture.
+ * A unit test keeps that fixture in sync with the built-in presets.
+ */
+async function modelArchiveMarker(modelId) {
+  const raw = await fs.readFile(APP_MANIFEST, 'utf8')
+  const manifest = JSON.parse(raw)
+  const model = manifest.models.find((entry) => {
+    return entry.id === modelId
+  })
 
-  if (marker === undefined) {
-    throw new Error(`No e2e marker for the ${modelId} model`)
+  if (model === undefined) {
+    throw new Error(`No app manifest entry for the ${modelId} model`)
   }
 
+  return {
+    archiveSha256: model.archiveSha256,
+    bytes: model.archiveBytes,
+    license: model.license,
+  }
+}
+
+/**
+ * Writes the installed marker so a built-in tool pack shows as available.
+ */
+export async function installBuiltinModel(server, modelId) {
+  const marker = await modelArchiveMarker(modelId)
   const dir = path.join(server.storageRoot, 'models', modelId)
 
   await fs.mkdir(dir, { recursive: true })
   await fs.writeFile(
     path.join(dir, '.installed.json'),
-    `${JSON.stringify({ ...marker, license: 'mit', installedAt: new Date().toISOString() })}\n`,
+    `${JSON.stringify({ ...marker, installedAt: new Date().toISOString() })}\n`,
     { mode: 0o600 },
   )
 }
