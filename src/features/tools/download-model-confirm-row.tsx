@@ -26,7 +26,7 @@ export function DownloadModelConfirmRow(props: DownloadModelConfirmRowProps) {
       <p className="flex flex-wrap items-center gap-1.5 text-xxs text-fg-3">
         <span>{model.id}</span>
         <span aria-hidden>·</span>
-        <ModelLicenseLink license={model.license} />
+        <ModelLicenseLink url={model.license.url} label={model.license.id} />
       </p>
       {!isNil(model.licenseNotice) && <ModelLicenseNotice notice={model.licenseNotice} />}
     </li>

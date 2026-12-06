@@ -151,7 +151,7 @@ export function DownloadDialog(props: DownloadDialogProps) {
           <span aria-hidden>·</span>
           <span>{formatBytes(model.totalBytes)}</span>
           <span aria-hidden>·</span>
-          <ModelLicenseLink license={model.license} />
+          <ModelLicenseLink url={model.license.url} label={model.license.id} />
         </p>
         {!isNil(model.licenseNotice) && <ModelLicenseNotice notice={model.licenseNotice} />}
         {floorBytes > 0 && (

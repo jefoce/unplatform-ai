@@ -63,7 +63,7 @@ function ModelRow(props: ModelRowProps) {
         <p className="flex items-center gap-1.5 text-xxs text-fg-2">
           <span data-model-size="">{formatBytes(model.totalBytes)}</span>
           <span aria-hidden>·</span>
-          <ModelLicenseLink license={model.license} />
+          <ModelLicenseLink url={model.license.url} label={model.license.id} />
         </p>
       </div>
       {!isActive && !isInstalled && (

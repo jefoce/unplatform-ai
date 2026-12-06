@@ -2,7 +2,7 @@
 
 import type { ModelLicenseNotice as ModelLicenseNoticeData } from '@/core/models/model-types'
 
-import { ModelLicenseLink } from './model-license-link'
+import { ModelLicenseLink } from './model-license'
 
 interface ModelLicenseNoticeProps {
   notice: ModelLicenseNoticeData
@@ -19,7 +19,7 @@ export function ModelLicenseNotice(props: ModelLicenseNoticeProps) {
       {notice.text}{' '}
       <span className="inline-flex gap-2">
         {notice.links.map((url) => {
-          return <ModelLicenseLink key={url} url={url} />
+          return <ModelLicenseLink key={url} url={url} label="Full terms" />
         })}
       </span>
     </p>
