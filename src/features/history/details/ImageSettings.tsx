@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Brush, Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
-import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseInputFor } from '@/core/presets/model-successors'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
@@ -38,17 +38,7 @@ export function ImageSettings(props: ImageSettingsProps) {
     const store = useImageGeneratorStore.getState()
     const input = item.source.input
 
-    const resolved = resolveReuseModel({
-      kind: 'image',
-      modelId: input.presetId,
-      options: {
-        aspectRatio: input.aspectRatio,
-        resolution: input.resolution,
-        quality: input.quality,
-        background: input.background,
-        complexity: input.complexity ?? null,
-      },
-    })
+    const resolved = reuseInputFor(input).result
 
     store.setPreset(resolved.presetId)
 

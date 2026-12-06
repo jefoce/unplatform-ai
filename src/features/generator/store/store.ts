@@ -7,7 +7,7 @@ import { normalizeForPreset } from '@/core/normalize-input'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, getPreset } from '@/core/presets'
 import { PRESET_ICONS } from '@/core/presets/common/icon'
 import { isCustomPresetId } from '@/core/presets/custom'
-import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseInputFor } from '@/core/presets/model-successors'
 import { FrameSlotsSchema, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { createDraftStore } from '@/lib/create-draft-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
@@ -42,21 +42,13 @@ function normalizeDraft(state: GeneratorState): Partial<GeneratorState> {
     return {}
   }
 
-  const resolved = resolveReuseModel({
-    kind: 'video',
-    modelId: state.presetId,
-    options: {
-      aspectRatio: state.aspectRatio,
-      resolution: state.resolution,
-      duration: state.duration,
-      audio: state.audio,
-    },
-  })
+  const draft = inputFromState(state)
+  const resolved = reuseInputFor(draft).result
 
   const preset = findPreset(resolved.presetId) ?? getPreset(DEFAULT_VIDEO_PRESET_ID)
 
   const { input } = normalizeForPreset({
-    input: inputFromState(state),
+    input: draft,
     preset,
     uploads: state.uploadsById,
   })

@@ -3,7 +3,7 @@
 import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseInputFor } from '@/core/presets/model-successors'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -173,17 +173,7 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   const input = item.source.input
   const store = useImageGeneratorStore.getState()
 
-  const resolved = resolveReuseModel({
-    kind: 'image',
-    modelId: input.presetId,
-    options: {
-      aspectRatio: input.aspectRatio,
-      resolution: input.resolution,
-      quality: input.quality,
-      background: input.background,
-      complexity: input.complexity ?? null,
-    },
-  })
+  const resolved = reuseInputFor(input).result
 
   const notice = reuseModelNotice(resolved, input.presetId)
 

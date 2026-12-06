@@ -4,7 +4,7 @@ import { compact, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
-import { resolveReuseModel } from '@/core/presets/model-successors'
+import { reuseInputFor } from '@/core/presets/model-successors'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -161,18 +161,9 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
 
   const requestedId = presetId ?? record.input.presetId
 
-  const resolved = resolveReuseModel({
-    kind: 'video',
-    modelId: requestedId,
-    options: {
-      aspectRatio: record.input.aspectRatio,
-      resolution: record.input.resolution,
-      duration: record.input.duration,
-      audio: record.input.audio,
-    },
-  })
+  const reused = reuseInputFor({ ...record.input, presetId: requestedId })
 
-  const notice = reuseModelNotice(resolved, requestedId)
+  const notice = reuseModelNotice(reused.result, requestedId)
 
   try {
     let uploads: UploadItem[] = []
@@ -187,12 +178,7 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
 
     useGeneratorStore.getState().loadInput(
       {
-        ...record.input,
-        presetId: resolved.presetId,
-        aspectRatio: resolved.options.aspectRatio,
-        resolution: resolved.options.resolution,
-        duration: resolved.options.duration,
-        audio: resolved.options.audio,
+        ...reused.input,
         seed: record.seedUsed,
       },
       [...uploads, ...ghosts],
