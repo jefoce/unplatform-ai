@@ -24,6 +24,7 @@ afterAll(async () => {
 function mattingModel(id: string, tier: BuiltinModel['tier']): BuiltinModel {
   return {
     id,
+    name: 'Matting test model',
     role: 'matting',
     tier,
     archiveUrl: `https://github.com/jefoce/unplatform-ai/releases/download/models-v1/${id}.tar.zst`,

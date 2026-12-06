@@ -16,6 +16,7 @@ let store: typeof StoreModule
 function makeModel(): BuiltinModel {
   return {
     id: 'download-progress-retry',
+    name: 'Download progress retry',
     role: 'upscale',
     tier: 'fast',
     archiveUrl: 'https://github.com/test/models/releases/download/models-v1/model.tar.zst',

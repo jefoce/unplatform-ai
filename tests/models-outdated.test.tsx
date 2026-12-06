@@ -19,6 +19,7 @@ let store: typeof StoreModule
 function makeModel(id: string): BuiltinModel {
   return {
     id,
+    name: 'Outdated test model',
     role: 'restore',
     tier: 'faces',
     archiveUrl:

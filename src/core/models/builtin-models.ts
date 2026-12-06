@@ -1,3 +1,4 @@
+import { EXTRA_BUILTIN_MODELS } from './builtin-models-extra'
 import type { BuiltinModel } from './model-schema'
 
 /**
@@ -7,6 +8,7 @@ import type { BuiltinModel } from './model-schema'
 export const BUILTIN_MODELS = [
   {
     id: 'birefnet-lite',
+    name: 'BiRefNet Lite',
     role: 'matting',
     tier: 'quality',
     providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
@@ -26,6 +28,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'ddcolor-tiny',
+    name: 'DDColor Tiny',
     role: 'restore',
     tier: 'colorize',
     // The compiled-model store could not be reused across engine processes here,
@@ -42,6 +45,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'depth-anything-3-small',
+    name: 'Depth Anything V3 Small',
     role: 'depth',
     // onnx-community/depth-anything-v3-small at 0b6a7f3
     archiveUrl:
@@ -66,6 +70,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'gfpgan-1-4',
+    name: 'GFPGAN 1.4',
     role: 'restore',
     tier: 'faces',
     // CoreML MLProgram built once into the app cache: 75 ms against 383 ms on cpu.
@@ -89,6 +94,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'isnet-general-use',
+    name: 'ISNet General',
     role: 'matting',
     tier: 'balanced',
     // A single frame stays on the cheaper cpu half. A video job crosses over to CoreML.
@@ -111,6 +117,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'lama-fp32',
+    name: 'LaMa',
     role: 'clean_up',
     tier: 'quality',
     // Carve/LaMa-ONNX at c3c0c9e
@@ -124,6 +131,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'migan-512',
+    name: 'MI-GAN 512',
     role: 'clean_up',
     tier: 'fast',
     // edgetools/migan at 9d6739f
@@ -137,6 +145,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'nafnet-sidd',
+    name: 'NAFNet SIDD',
     role: 'restore',
     tier: 'denoise',
     // mlboydaisuke/NAFNet-SIDD-width32-OpenVINO at ccea658
@@ -150,6 +159,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'realesr-anime6b',
+    name: 'Real-ESRGAN Anime 6B',
     role: 'upscale',
     tier: 'anime',
     providers: { win32: { provider: 'dml' } },
@@ -164,6 +174,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'realesr-x4v3',
+    name: 'Real-ESRGAN x4 v3',
     role: 'upscale',
     tier: 'fast',
     // CoreML is faster on this small model without the MLProgram build.
@@ -179,7 +190,9 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'rife-4',
+    name: 'Smooth motion',
     role: 'interpolate',
+    tier: 'balanced',
     providers: { darwin: { provider: 'cpu' } },
     // FuryTMP/RIFE_v4.9 at d30537a
     archiveUrl:
@@ -192,6 +205,7 @@ export const BUILTIN_MODELS = [
   },
   {
     id: 'sam2-base',
+    name: 'SAM 2 Base',
     role: 'segment',
     tier: 'balanced',
     providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
@@ -203,67 +217,5 @@ export const BUILTIN_MODELS = [
     license: 'Apache-2.0',
     minFreeMemoryMb: 4096,
   },
-  {
-    id: 'sam2-tiny',
-    role: 'segment',
-    tier: 'fast',
-    providers: { darwin: { provider: 'cpu' }, win32: { provider: 'dml' } },
-    archiveUrl:
-      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/sam2-tiny-814a066.tar.zst',
-    archiveBytes: 143_390_098,
-    extractedBytes: 155_620_704,
-    archiveSha256: '781a612ad267d3cd605cbb590e87416aeda233908000e325e1b3d7dab898f723',
-    license: 'Apache-2.0',
-    minFreeMemoryMb: 2560,
-  },
-  {
-    id: 'u2net',
-    role: 'matting',
-    tier: 'fast',
-    // A single frame stays on the cheaper cpu half. A video job crosses over to CoreML.
-    providers: {
-      darwin: { provider: 'cpu', videoProvider: 'coreml' },
-      win32: { provider: 'dml' },
-    },
-    archiveUrl:
-      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/u2net-v0.0.0.tar.zst',
-    archiveBytes: 165_683_607,
-    extractedBytes: 176_007_921,
-    archiveSha256: 'e46bda52bbc060c2dfef94420e08862343a196e6545bbf96ff7619f0987bacd0',
-    license: 'Apache-2.0',
-    minFreeMemoryMb: 2048,
-    mattingNormalization: 'imagenet',
-    // rembg resizes the whole frame to the 320 square with Lanczos.
-    // https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
-    mattingFit: 'stretch',
-    mattingKernel: 'lanczos3',
-  },
-  {
-    id: 'upscale-quality',
-    role: 'upscale',
-    tier: 'quality',
-    // CoreML MLProgram built once into the app cache: 80 ms against 1184 ms on cpu.
-    providers: { darwin: { provider: 'coreml', mlProgram: true }, win32: { provider: 'dml' } },
-    // darktable-org/upscale-realplksr-onnx at 0bb636e
-    archiveUrl:
-      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/upscale-quality-0bb636e.tar.zst',
-    archiveBytes: 27_490_969,
-    extractedBytes: 29_712_088,
-    archiveSha256: '307f3d2a12295423bd5da3df0b38720e60322e1a206a3efe70a0424e6ee85572',
-    license: 'MIT',
-    minFreeMemoryMb: 4096,
-  },
-  {
-    id: 'yunet',
-    role: 'face_detect',
-    providers: { darwin: { provider: 'cpu' } },
-    // OpenCV Zoo face_detection_yunet, re-hosted by pollen-robotics at cae5105
-    archiveUrl:
-      'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/yunet-cae5105.tar.zst',
-    archiveBytes: 202_666,
-    extractedBytes: 233_676,
-    archiveSha256: '76aee5455627c810aa0584410dae9b32abe17a09158272fe8ac4d28cd92db358',
-    license: 'MIT',
-    minFreeMemoryMb: 512,
-  },
+  ...EXTRA_BUILTIN_MODELS,
 ] satisfies readonly BuiltinModel[]

@@ -15,7 +15,7 @@ function missingModelEntry(modelId: string): ToolMissingModel {
 
   return {
     id: modelId,
-    title: model?.id ?? modelId,
+    title: model?.name ?? modelId,
     bytes: model?.archiveBytes ?? 0,
   }
 }

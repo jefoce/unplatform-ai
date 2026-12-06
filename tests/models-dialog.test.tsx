@@ -52,7 +52,7 @@ function makeModel(overrides: Partial<ModelInstallView> = {}): ModelInstallView 
   return {
     id: 'realesr-x4v3',
     toolRole: 'upscale',
-    title: 'realesr-x4v3',
+    title: 'Real-ESRGAN x4 v3',
     tier: 'fast',
     floor: 2048,
     license: { id: 'BSD-3-Clause', url: 'https://example.com/license' },
@@ -115,10 +115,12 @@ describe('download dialog', () => {
       />,
     )
 
+    // The dialog names the pack and its tier, never the pack id.
     expect(
-      screen.getAllByRole('heading', { name: 'Download upscaler realesr-x4v3' }).length,
+      screen.getAllByRole('heading', { name: 'Download Real-ESRGAN x4 v3' }).length,
     ).toBeGreaterThan(0)
 
+    expect(screen.queryByText('realesr-x4v3')).toBeNull()
     expect(screen.getByText('4.6 MB')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'BSD-3-Clause' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()

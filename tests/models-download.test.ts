@@ -34,6 +34,7 @@ interface TestModelParams {
 function makeModel(params: TestModelParams): BuiltinModel {
   return {
     id: params.id,
+    name: 'Download test model',
     role: 'upscale',
     tier: 'fast',
     archiveUrl: `https://github.com/test/models/releases/download/models-v1/${params.id}.tar.zst`,

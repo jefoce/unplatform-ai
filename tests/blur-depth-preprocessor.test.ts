@@ -20,6 +20,7 @@ const CONFIG_MODEL_ID = 'depth-config-wins'
 function depthModel(id: string, depthInput?: DepthInput): BuiltinModel {
   return {
     id,
+    name: 'Depth test model',
     role: 'depth',
     archiveUrl: 'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/depth.tar.zst',
     archiveBytes: 1,

@@ -4,8 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
-import type { ModelInstallView } from '@/core/models/model-types'
-import type { ToolRole } from '@/core/tools/tool-types'
+import { type ModelInstallView, modelTierLabel } from '@/core/models/model-types'
 import { formatBytes } from '@/lib/format'
 import { Button } from '@/ui/Button'
 import { Modal } from '@/ui/Modal'
@@ -15,31 +14,13 @@ import { ModelLicenseLink } from './model-license'
 import { ModelLicenseNotice } from './model-license-notice'
 import { useModelReady } from './use-model-ready'
 
-const DIALOG_TITLES = {
-  upscale: 'Download upscaler',
-  remove_background: 'Download background remover',
-  segment: 'Download segmenter',
-  mask_apply: 'Download mask tool',
-  inpaint: 'Download mask runner',
-  upscale_video: 'Download video upscaler',
-  remove_background_video: 'Download video background remover',
-  clean_up: 'Download clean up model',
-  restore: 'Download restore model',
-  blur_background: 'Download background blur model',
-  smooth_motion: 'Download smooth motion model',
-} satisfies Record<ToolRole, string>
-
 const SAVED_NOTE = 'Saved to ~/.unplatform-ai/models. You can delete it in Settings > Storage.'
 
 /**
  * Dialog title for one built-in model. A model without a tool role still opens.
  */
 function downloadTitle(model: ModelInstallView): string {
-  if (isNil(model.toolRole)) {
-    return `Download model ${model.id}`
-  }
-
-  return `${DIALOG_TITLES[model.toolRole]} ${model.id}`
+  return `Download ${model.title}`
 }
 
 interface DownloadDialogProps {
@@ -134,6 +115,7 @@ export function DownloadDialog(props: DownloadDialogProps) {
   }
 
   const title = downloadTitle(model)
+  const tierLabel = modelTierLabel(model.tier)
   const floorBytes = model.floor * 1024 * 1024
   const canDownload = model.state === 'absent' || model.state === 'failed'
 
@@ -147,7 +129,13 @@ export function DownloadDialog(props: DownloadDialogProps) {
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
-          <span>{model.id}</span>
+          <span>{model.title}</span>
+          {!isNil(tierLabel) && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{tierLabel}</span>
+            </>
+          )}
           <span aria-hidden>·</span>
           <span>{formatBytes(model.totalBytes)}</span>
           <span aria-hidden>·</span>

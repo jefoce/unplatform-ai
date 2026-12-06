@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { CUSTOM_IMAGE_MAX_WAIT_MS, CUSTOM_VIDEO_MAX_WAIT_MS } from '../constants'
 import type { MediaKind } from '../media/media-types'
+import { builtinModelName } from '../models/model-names'
 import type { ModelTier } from '../models/model-types'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
 import type { ProviderKindId } from '../providers/types'
@@ -202,20 +203,28 @@ export function toolErrorText(error: string | ToolErrorBody | null | undefined):
   }
 
   if (isString(error)) {
+    if (isModelMissingError(error)) {
+      return missingModelText(missingModelId(error))
+    }
+
     return error
   }
 
   if (error.code === TOOL_MODEL_MISSING_ERROR) {
     const [first] = error.models
 
-    if (isNil(first)) {
-      return TOOL_MODEL_MISSING_ERROR
-    }
-
-    return modelMissingError(first.id)
+    return missingModelText(first?.id ?? null)
   }
 
   return `Not enough memory: ${String(error.requiredMb)} MB needed, ${String(error.availableMb)} MB available.`
+}
+
+function missingModelText(id: string | null): string {
+  if (isNil(id) || id === '') {
+    return 'Missing model'
+  }
+
+  return `Missing model: ${builtinModelName(id)}`
 }
 
 /**

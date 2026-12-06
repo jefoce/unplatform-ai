@@ -140,7 +140,7 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
       return {
         role: toolRole,
         modelId: model.id,
-        title: model.id,
+        title: model.name,
         kind,
         pack: { installed: isInstalled, downloadable: !isInstalled },
         tier: model.tier,

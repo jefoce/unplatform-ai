@@ -2,18 +2,8 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ModelTier } from '@/core/models/model-types'
+import { type ModelTier, modelTierLabel } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-
-const MODEL_TIER_LABELS: Record<ModelTier, string> = {
-  fast: 'Fast',
-  balanced: 'Balanced',
-  anime: 'Anime',
-  quality: 'Quality',
-  faces: 'Faces',
-  denoise: 'Denoise',
-  colorize: 'Colorize',
-}
 
 // Fast, then Quality, then Anime, so a Quality upscaler sits above Anime.
 const TIER_RANK: Record<ModelTier, number> = {
@@ -121,9 +111,5 @@ export function modelOptionLabel(source: ToolAvailabilityEntry): string {
     return source.title
   }
 
-  if (isNil(source.tier)) {
-    return source.title
-  }
-
-  return MODEL_TIER_LABELS[source.tier]
+  return modelTierLabel(source.tier) ?? source.title
 }

@@ -22,6 +22,7 @@ let store: typeof StoreModule
 function cancelModel(): BuiltinModel {
   return {
     id: 'download-cancel',
+    name: 'Download cancel',
     role: 'upscale',
     tier: 'fast',
     archiveUrl: 'https://github.com/test/models/releases/download/models-v1/cancel.tar.zst',
