@@ -1,4 +1,5 @@
 import { isEmpty, isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import { IMAGE_COUNT_MAX } from '@/core/constants'
 import { isRecord } from '@/core/guards'
@@ -127,7 +128,13 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
     },
   })
 
-  return imageDraftForPreset(state, currentImagePreset(resolved.presetId))
+  const next = imageDraftForPreset(state, currentImagePreset(resolved.presetId))
+
+  if (!isNil(next.maskPrimaryImageId) && state.references.length > 0) {
+    toast('References were removed from the mask draft.')
+  }
+
+  return next
 }
 
 export function imageDraftForPreset(
@@ -149,6 +156,12 @@ export function imageDraftForPreset(
     if (!isNil(draft.maskDoc)) {
       maskDoc = docTrimmedToRefs(draft.maskDoc, imageMaskRefMax(preset))
     }
+  }
+
+  let references: string[] = []
+
+  if (isNil(maskPrimaryImageId)) {
+    references = draft.references.slice(0, imageReferenceMax(preset))
   }
 
   return {
@@ -176,7 +189,7 @@ export function imageDraftForPreset(
       value: draft.complexity ?? null,
       fallback: null,
     }),
-    references: draft.references.slice(0, imageReferenceMax(preset)),
+    references,
     maskPrimaryImageId,
     maskRefIds: draft.maskRefIds,
     maskDoc,

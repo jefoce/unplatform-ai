@@ -17,6 +17,14 @@ interface ImagePromptAddButtonsProps {
   preset: ImagePreset
 }
 
+function handleMaskClick(): void {
+  openMaskPrimaryPicker()
+}
+
+function handleAddReferences(): void {
+  openReferencePicker()
+}
+
 /**
  * Mask and reference buttons for the image prompt bar.
  */
@@ -30,56 +38,36 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
   const isMaskActive = !isNil(maskPrimaryImageId)
   const isMaskCapable = isImageMaskCapable(preset)
   const maskActiveAttr = isMaskActive ? 'true' : undefined
-  const tooltip = isMaskActive ? 'Add references in the mask editor' : 'Add references'
-  const maskTooltip = isMaskActive ? 'Already in mask mode' : 'Mask'
-
-  const handleMaskClick = (): void => {
-    if (isMaskActive) {
-      return
-    }
-
-    openMaskPrimaryPicker()
-  }
-
-  const handleAddReferences = (): void => {
-    if (isMaskActive) {
-      return
-    }
-
-    openReferencePicker()
-  }
 
   return (
     <>
-      <Tooltip content={maskTooltip}>
+      <Tooltip content="Mask">
         <button
           type="button"
           data-mask-toggle
           data-mask-active={maskActiveAttr}
           aria-label="Mask"
           aria-pressed={isMaskActive}
-          aria-disabled={isMaskActive || undefined}
           onClick={handleMaskClick}
           disabled={!isMaskCapable}
           className={cn(
             BAR_ICON_CLASSES,
             isMaskActive && 'bg-hover-strong text-fg hover:text-fg',
-            (isMaskActive || !isMaskCapable) && 'cursor-not-allowed opacity-40',
+            !isMaskCapable && 'cursor-not-allowed opacity-40',
           )}
         >
           <Paintbrush size={14} aria-hidden />
         </button>
       </Tooltip>
 
-      <Tooltip content={tooltip}>
+      <Tooltip content="Add references">
         <button
           type="button"
           data-add-reference
           data-landmark="image-add-reference"
           aria-label="Add references"
-          aria-disabled={isMaskActive || undefined}
           onClick={handleAddReferences}
-          className={cn(BAR_ICON_CLASSES, isMaskActive && 'cursor-not-allowed opacity-40')}
+          className={BAR_ICON_CLASSES}
         >
           <ImagePlus size={14} aria-hidden />
         </button>

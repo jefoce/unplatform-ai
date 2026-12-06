@@ -65,7 +65,7 @@ async function waitForSplitRecord(server) {
       return (
         entry.status === 'completed' &&
         entry.input?.maskDoc !== undefined &&
-        (entry.input?.references ?? []).length === 1 &&
+        (entry.input?.references ?? []).length === 0 &&
         (entry.input?.maskRefIds ?? []).length === 2
       )
     })
@@ -79,7 +79,7 @@ async function waitForSplitRecord(server) {
     })
   }
 
-  throw new Error('No masked run with 1 regular ref and 2 area refs')
+  throw new Error('No masked run with no regular refs and 2 area refs')
 }
 
 async function maskRefListsCase(context) {
@@ -164,8 +164,8 @@ async function maskRefListsCase(context) {
     'the mask editor to close after apply',
   )
 
-  if ((await regularRefs(driver)) !== 1) {
-    throw new Error('The regular ref chip did not survive the mask mode')
+  if ((await regularRefs(driver)) !== 0) {
+    throw new Error('The regular ref chip survived the mask mode')
   }
 
   const linkedRefs = await driver.evaluate(`window.__e2e.all('[data-mask-linked-refs] img').length`)
@@ -200,7 +200,7 @@ async function maskRefListsCase(context) {
     )
   }
 
-  console.log(`mask ref lists ${String(context.width)}: 1 regular, 2 area, count ${count.trim()}`)
+  console.log(`mask ref lists ${String(context.width)}: 0 regular, 2 area, count ${count.trim()}`)
 
   for (const record of [...seeded, split]) {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
@@ -217,7 +217,7 @@ export const globs = [
 
 export const maskRefListCases = [
   {
-    name: 'mask-refs/split-lists',
+    name: 'mask-refs/mask-clears-regular-refs',
     run: maskRefListsCase,
   },
 ]

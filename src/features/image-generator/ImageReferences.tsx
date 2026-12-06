@@ -260,7 +260,6 @@ export function ImageReferences(props: ImageReferencesProps) {
 
   const items = visibleTiles({
     isMaskMode,
-    maskPrimaryImageId,
     linkedRefIds,
     order: dnd.order,
   })

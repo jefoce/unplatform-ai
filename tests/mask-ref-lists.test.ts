@@ -47,8 +47,6 @@ function input(overrides: Partial<ImageGenerationInput>): ImageGenerationInput {
   }
 }
 
-const regularUpload = upload('regular-1', 'image')
-
 beforeEach(() => {
   useImageGeneratorStore.setState({
     presetId: PRESET.id,
@@ -73,76 +71,21 @@ describe('maskReferenceIdsOf', () => {
 
     expect(ids).toEqual(['primary', 'regular-1', 'area-1', 'area-2'])
   })
-
-  it('keeps the regular refs when a mask is active', () => {
-    const ids = maskReferenceIdsOf(
-      input({ references: ['regular-1'], maskPrimaryImageId: 'primary' }),
-      PRESET,
-    )
-
-    expect(ids).toContain('regular-1')
-  })
 })
 
-describe('regular and area ref lists', () => {
-  it('adds and removes a regular ref without touching the layers', () => {
-    useImageGeneratorStore.getState().addReferences([regularUpload])
-    useImageGeneratorStore.getState().removeReference('regular-1')
+describe('mask mode holds only the mask', () => {
+  it('drops the regular refs when a mask starts', () => {
+    useImageGeneratorStore.setState({
+      references: ['regular-1'],
+      maskPrimaryImageId: null,
+      maskDoc: null,
+    })
+
+    useImageGeneratorStore.getState().setMaskPrimary(upload('next-primary', 'image'))
 
     const state = useImageGeneratorStore.getState()
 
     expect(state.references).toEqual([])
-
-    expect(
-      state.maskDoc?.areas.map((entry) => {
-        return entry.refId
-      }),
-    ).toEqual(['area-1'])
-  })
-
-  it('reorders regular refs without touching the layers', () => {
-    useImageGeneratorStore.setState({ references: ['regular-1', 'regular-2'] })
-
-    useImageGeneratorStore.getState().moveReference('regular-2', 'regular-1')
-
-    const state = useImageGeneratorStore.getState()
-
-    expect(state.references).toEqual(['regular-2', 'regular-1'])
-
-    expect(
-      state.maskDoc?.areas.map((entry) => {
-        return entry.refId
-      }),
-    ).toEqual(['area-1'])
-  })
-
-  it('removes an area ref without touching the regular refs', () => {
-    useImageGeneratorStore.setState({ references: ['regular-1'] })
-
-    useImageGeneratorStore.getState().removeMaskRef('area-1')
-
-    const state = useImageGeneratorStore.getState()
-
-    expect(state.references).toEqual(['regular-1'])
-    expect(state.maskDoc?.areas[0]?.refId).toBeNull()
-  })
-
-  it('reorders area refs without touching the regular refs', () => {
-    useImageGeneratorStore.setState({
-      references: ['regular-1'],
-      maskDoc: docWithAreas([area('area-1', 'file-1'), area('area-2', 'file-2')]),
-    })
-
-    useImageGeneratorStore.getState().moveMaskRefs(['area-2', 'area-1'])
-
-    const state = useImageGeneratorStore.getState()
-
-    expect(state.references).toEqual(['regular-1'])
-
-    expect(
-      state.maskDoc?.areas.map((entry) => {
-        return entry.refId
-      }),
-    ).toEqual(['area-2', 'area-1'])
+    expect(state.maskPrimaryImageId).toBe('next-primary')
   })
 })
