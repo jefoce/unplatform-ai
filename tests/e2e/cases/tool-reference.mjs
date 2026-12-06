@@ -150,10 +150,16 @@ async function seedVideoStack(server) {
   return { record, selectedId: ids[2] }
 }
 
-async function mouseClickText(driver, text) {
+async function mouseClickText(driver, text, scope = 'body') {
   const rect = await driver.evaluate(`(() => {
-    const node = [...document.querySelectorAll('button')].find((entry) => {
-      return entry.getClientRects().length > 0 && entry.innerText.trim() === ${JSON.stringify(text)}
+    const root = document.querySelector(${JSON.stringify(scope)})
+    if (root === null) return null
+    const node = [...root.querySelectorAll('button')].find((entry) => {
+      return (
+        entry.getClientRects().length > 0 &&
+        !entry.disabled &&
+        entry.innerText.trim() === ${JSON.stringify(text)}
+      )
     })
     if (node === undefined) return null
     const box = node.getBoundingClientRect()
@@ -161,7 +167,7 @@ async function mouseClickText(driver, text) {
   })()`)
 
   if (rect === null) {
-    throw new Error(`No ${text} button to click`)
+    throw new Error(`No ${text} button to click in ${scope}`)
   }
 
   await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rect.x, y: rect.y })
@@ -179,6 +185,22 @@ async function mouseClickText(driver, text) {
     button: 'left',
     clickCount: 1,
   })
+}
+
+async function openTileViewer(driver, recordId, label) {
+  const focused = await driver.evaluate(`(() => {
+    const tile = document.querySelector(${JSON.stringify(`#history-item-${recordId} [aria-label="${label}"]`)})
+    if (tile === null) return false
+    tile.focus()
+    return document.activeElement === tile
+  })()`)
+
+  if (!focused) {
+    throw new Error(`No focusable ${label} tile for ${recordId}`)
+  }
+
+  await driver.pressKey('Enter')
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
 }
 
 async function waitVersionStrip(driver) {
@@ -239,11 +261,10 @@ async function captureAtDpr2(context, name) {
 }
 
 async function referenceImageFromViewer(driver, stack) {
-  await driver.mouseClick(`#history-item-${stack.outputId} [role="button"]`)
-  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await openTileViewer(driver, stack.outputId, 'Open image details')
   await waitVersionStrip(driver)
   await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
-  await mouseClickText(driver, 'Reference')
+  await mouseClickText(driver, 'Reference', '[role="dialog"]')
   await driver.waitFor(
     `window.__e2e.exists('[data-image-prompt-bar] [data-tool-bar-input] [aria-label^="Version 3"]')`,
     WAIT_MS,
@@ -254,11 +275,10 @@ async function referenceImageFromViewer(driver, stack) {
 }
 
 async function referenceVideoFromViewer(driver, stack) {
-  await driver.mouseClick(`#history-item-${stack.record.id} [role="button"]`)
-  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the video viewer')
+  await openTileViewer(driver, stack.record.id, 'Open video details')
   await waitVersionStrip(driver)
   await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
-  await mouseClickText(driver, 'Reference')
+  await mouseClickText(driver, 'Reference', '[role="dialog"]')
   await driver.waitFor(
     `window.__e2e.exists('[data-video-tool-mode] [data-tool-bar-input] [aria-label^="Version 3"]')`,
     WAIT_MS,
@@ -269,8 +289,7 @@ async function referenceVideoFromViewer(driver, stack) {
 }
 
 async function openVideoViewerAtV3(driver, stack) {
-  await driver.mouseClick(`#history-item-${stack.record.id} [role="button"]`)
-  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the video viewer')
+  await openTileViewer(driver, stack.record.id, 'Open video details')
   await waitVersionStrip(driver)
   await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
 }
@@ -412,7 +431,7 @@ async function videoReferenceCase(context) {
     )
 
     await openVideoViewerAtV3(driver, stack)
-    await mouseClickText(driver, 'Reference')
+    await mouseClickText(driver, 'Reference', '[role="dialog"]')
     await driver.waitFor(
       `(() => {
         const box = document.querySelector('[data-references-box]')
@@ -435,7 +454,7 @@ async function videoReferenceCase(context) {
     )
 
     await openVideoViewerAtV3(driver, stack)
-    await mouseClickText(driver, 'Reference')
+    await mouseClickText(driver, 'Reference', '[role="dialog"]')
     await driver.waitFor(
       `window.__e2e.exists('[data-video-tool-mode] [data-tool-bar-input] [aria-label^="Version 3"]')`,
       WAIT_MS,
@@ -456,7 +475,7 @@ async function videoReferenceCase(context) {
     await gotoTab(driver, 'Video')
     await openVideoViewerAtV3(driver, stack)
     await quietTabSwitch(driver, 'image')
-    await mouseClickText(driver, 'Reference')
+    await mouseClickText(driver, 'Reference', '[role="dialog"]')
     await driver.waitFor(
       `(() => {
         const toast = document.querySelector('[data-sonner-toaster] [data-sonner-toast]')
