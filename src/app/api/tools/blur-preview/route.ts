@@ -1,5 +1,5 @@
 import { BlurPreviewRequestSchema } from '@/core/tools/blur-background'
-import { jsonResponse, zodError } from '@/server/http'
+import { cancelledResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { runBlurPreview } from '@/server/tools/blur-background/run'
 import { toolErrorResponse } from '@/server/tools/common'
@@ -19,6 +19,10 @@ export async function POST(request: Request) {
 
     return jsonResponse(result)
   } catch (error) {
+    if (request.signal.aborted) {
+      return cancelledResponse()
+    }
+
     return toolErrorResponse(error)
   }
 }

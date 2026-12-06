@@ -189,4 +189,54 @@ describe('clean up preview route', () => {
     expect(response.status).toBe(204)
     await expect(fs.access(dir)).rejects.toThrow()
   })
+
+  it('returns 204 when the engine reports a cancelled run', async () => {
+    mocks.resolveSource.mockResolvedValue(SOURCE)
+    mocks.builtinResult.mockRejectedValueOnce(
+      new DOMException('The clean-up run was cancelled', 'AbortError'),
+    )
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const response = await PreviewRoute.POST(
+      request('POST', 'http://127.0.0.1:3000/api/tools/clean-up/preview', {
+        source: { recordKind: 'image', recordId: 'record-1' },
+        mask: maskDataUrl,
+        engine: 'fast',
+      }),
+    )
+
+    expect(response.status).toBe(204)
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
+  it('returns 204 when the client aborts the request', async () => {
+    mocks.resolveSource.mockResolvedValue(SOURCE)
+    mocks.builtinResult.mockRejectedValueOnce(new Error('The clean-up run was cancelled'))
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const controller = new AbortController()
+    const body = JSON.stringify({
+      source: { recordKind: 'image', recordId: 'record-1' },
+      mask: maskDataUrl,
+      engine: 'fast',
+    })
+    const aborted = new Request('http://127.0.0.1:3000/api/tools/clean-up/preview', {
+      method: 'POST',
+      headers: {
+        host: '127.0.0.1:3000',
+        'sec-fetch-site': 'same-origin',
+        'content-type': 'application/json',
+      },
+      body,
+      signal: controller.signal,
+    })
+
+    controller.abort()
+
+    const response = await PreviewRoute.POST(aborted)
+
+    expect(response.status).toBe(204)
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
 })
