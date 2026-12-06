@@ -65,8 +65,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
       id={item.id}
       src={item.mediaSrc}
       poster={poster}
-      posterFit="cover"
-      videoFit="cover"
+      fits={{ poster: 'cover', video: 'cover' }}
       isSuspended={isSuspended}
       className={cn('size-full', radius)}
     />

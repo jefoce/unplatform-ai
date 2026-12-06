@@ -15,6 +15,16 @@ import { useSlotLifecycle } from './use-slot-lifecycle'
 import { useSuspendedVideo } from './use-suspended-video'
 import { useVideoState } from './use-video-state'
 
+interface LazyVideoFits {
+  poster?: 'cover' | 'contain'
+  video?: 'cover' | 'contain'
+}
+
+interface LazyVideoFitValues {
+  posterFit: 'cover' | 'contain'
+  videoFit: 'cover' | 'contain'
+}
+
 export interface LazyVideoProps {
   id: string
   src: string
@@ -22,8 +32,7 @@ export interface LazyVideoProps {
   aspect?: string
   className?: string
   alt?: string
-  posterFit?: 'cover' | 'contain'
-  videoFit?: 'cover' | 'contain'
+  fits?: LazyVideoFits
   hoverPlay?: boolean
   seekKeys?: SeekKeys
 
@@ -47,6 +56,13 @@ type Visibility = 'visible' | 'hidden' | 'collapse'
 
 function playbackEnabled(isOn: boolean | undefined, isSuspended: boolean): boolean {
   return Boolean(isOn) && !isSuspended
+}
+
+function resolveFits(fits: LazyVideoFits | undefined): LazyVideoFitValues {
+  return {
+    posterFit: fits?.poster ?? 'contain',
+    videoFit: fits?.video ?? 'contain',
+  }
 }
 
 function suspendedVisibility(isSuspended: boolean): Visibility | undefined {
@@ -120,8 +136,7 @@ export function LazyVideo(props: LazyVideoProps) {
     aspect,
     className,
     alt,
-    posterFit = 'contain',
-    videoFit = 'contain',
+    fits,
     hoverPlay: isHoverPlayProp = false,
     seekKeys,
     autoPlay: isAutoPlayProp,
@@ -129,6 +144,7 @@ export function LazyVideo(props: LazyVideoProps) {
     isSuspended: isSuspendedProp,
   } = props
 
+  const { posterFit, videoFit } = resolveFits(fits)
   const isSuspended = isSuspendedProp === true
   const isAutoPlay = playbackEnabled(isAutoPlayProp, isSuspended)
   const isHoverPlay = playbackEnabled(isHoverPlayProp, isSuspended)

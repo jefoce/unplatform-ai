@@ -46,8 +46,7 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
           id={`version-${version.id}`}
           src={mediaUrl(ref, mime ?? undefined)}
           poster={thumbUrl({ ref, w: 1280 })}
-          posterFit="contain"
-          videoFit="contain"
+          fits={{ poster: 'contain', video: 'contain' }}
           seekKeys="shiftArrows"
           isSuspended={isSuspended}
           className="size-full"

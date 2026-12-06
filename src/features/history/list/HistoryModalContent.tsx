@@ -84,8 +84,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
           id={`modal-${item.id}`}
           src={item.mediaSrc}
           poster={videoPoster}
-          posterFit="contain"
-          videoFit="contain"
+          fits={{ poster: 'contain', video: 'contain' }}
           seekKeys="shiftArrows"
           autoPlay
           isSuspended={isSuspended}

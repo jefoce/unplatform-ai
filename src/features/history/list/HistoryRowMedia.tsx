@@ -105,8 +105,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
           id={item.id}
           src={media.src}
           poster={media.poster}
-          posterFit="cover"
-          videoFit="contain"
+          fits={{ poster: 'cover', video: 'contain' }}
           interactive={!isSelecting}
           isSuspended={!isNil(selectedRun)}
           className="size-full"

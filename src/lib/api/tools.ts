@@ -19,7 +19,7 @@ import { apiDelete, apiPost, apiRequest, fetcher } from '@/lib/fetcher'
 
 import { CLEAN_UP_ENGINES_KEY, toolKey, TOOLS_KEY, toolsAvailableKey } from './swr-keys'
 
-export const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
+const BLUR_PREVIEW_ROUTE = '/api/tools/blur-preview'
 
 const CLEAN_UP_PREVIEW_ROUTE = '/api/tools/clean-up/preview'
 
