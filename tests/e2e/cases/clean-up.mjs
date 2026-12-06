@@ -579,6 +579,24 @@ async function paintedPixels(driver) {
   })()`)
 }
 
+async function paintedPixelsAfter(driver) {
+  const deadline = Date.now() + 600
+
+  for (;;) {
+    const pixels = await paintedPixels(driver)
+
+    if ((pixels?.count ?? 0) > 0) {
+      return pixels
+    }
+
+    if (Date.now() >= deadline) {
+      return pixels
+    }
+
+    await sleep(20)
+  }
+}
+
 async function cleanUpEmptyCase(context) {
   const { driver, server } = context
   const seeded = await seedStack(server, {
@@ -622,13 +640,13 @@ async function cleanUpEmptyCase(context) {
 
     await paint(driver)
 
+    const after = await paintedPixelsAfter(driver)
+
     await driver.waitFor(
       `document.querySelector('[data-clean-up-editor]')?.dataset.cleanUpResult === 'true'`,
       WAIT_MS,
       'the clean up preview result',
     )
-
-    const after = await paintedPixels(driver)
 
     if (after === null || after.count <= 0) {
       throw new Error('The brush painted nothing')
