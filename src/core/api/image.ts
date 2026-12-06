@@ -1,4 +1,4 @@
-import { omit } from 'lodash-es'
+import { isNil, omit } from 'lodash-es'
 import { z } from 'zod'
 
 import {
@@ -9,6 +9,8 @@ import {
   MASK_LIMIT,
   MAX_PROVIDER_B64_CHARS,
 } from '../constants'
+import type { ImagePreset } from '../presets/image/types'
+import { renderPromptForApi } from '../prompt-tokens'
 import { ImageInputSchema, type ImageRecord } from '../schemas/image-record'
 
 export const MaskPngDataUrlSchema = z
@@ -81,9 +83,19 @@ export type ImageEstimateBody = z.infer<typeof ImageEstimateSchema>
  * Estimate request body: every billed input field, the prompt as a length.
  * Mask refs and regions ride along so the estimate counts the images sent.
  */
-export function imageEstimateBody(input: ImageSubmitBody): ImageEstimateBody {
+export function imageEstimateBody(
+  input: ImageSubmitBody,
+  preset: ImagePreset | null,
+): ImageEstimateBody {
+  const prompt = input.prompt.trim()
+  let promptChars = prompt.length
+
+  if (!isNil(preset)) {
+    promptChars = renderPromptForApi(prompt, preset).length
+  }
+
   return {
     ...omit(input, ['prompt', 'seed', 'complexity', 'masks', 'maskSourceRecordId']),
-    promptChars: input.prompt.length,
+    promptChars,
   }
 }

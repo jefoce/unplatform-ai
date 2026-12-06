@@ -13,6 +13,7 @@ import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imageQuoteContext, imageUnitOf, quoteWithFallback } from '@/core/pricing/quote'
 import type { PriceQuote, SkuTable } from '@/core/pricing/types'
+import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ImageCost, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
@@ -108,7 +109,7 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
     ctx: imageQuoteContext(preset, {
       ...input,
       inputImages: maskInputImageCount({ preset, input }),
-      promptChars: promptChars ?? input.prompt.length,
+      promptChars: promptChars ?? renderPromptForApi(input.prompt.trim(), preset).length,
     }),
     skus,
   })
