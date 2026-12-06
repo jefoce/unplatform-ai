@@ -5,9 +5,33 @@ import { closeMaskEditor, deleteRecord, openMaskOnGeneration, realDragTo } from 
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
+const READ_ATTEMPTS = 3
+const READ_RETRY_MS = 250
+
+function isTransientFetchError(error) {
+  return error instanceof Error && error.message === 'fetch failed'
+}
+
+/**
+ * Reads the image page, retrying a transient socket failure under shard load.
+ * A real HTTP error is thrown at once.
+ */
+async function readImagePage(server) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await server.api('/api/images?limit=50')
+    } catch (error) {
+      if (!isTransientFetchError(error) || attempt >= READ_ATTEMPTS) {
+        throw error
+      }
+
+      await sleep(READ_RETRY_MS)
+    }
+  }
+}
 
 async function knownMaskedIds(server) {
-  const page = await server.api('/api/images?limit=50')
+  const page = await readImagePage(server)
 
   return new Set(
     (page.items ?? []).flatMap((entry) => {
@@ -24,7 +48,7 @@ async function waitForMaskedRecord(server, known) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
-    const page = await server.api('/api/images?limit=50')
+    const page = await readImagePage(server)
     const record = (page.items ?? []).find((entry) => {
       return (
         entry.status === 'completed' &&
