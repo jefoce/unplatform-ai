@@ -11,7 +11,6 @@
     "src/**/*.{ts,tsx}",
     "src/**/*.css",
     "src/server/tools/**/*.mjs",
-    "engines/**/*.mjs",
     "scripts/*.mjs",
     "tests/**/*.ts"
   ],
