@@ -23,6 +23,19 @@ what is already on disk and `--no-upload` to stop before GitHub. The release not
 list every model in `manifest.json` and are rewritten before each upload.
 `--update-notes` repairs the current draft notes and title from that manifest without packaging.
 
+`pnpm models:pack <id>` rebuilds one pack from `sources.json`, writes its archive and
+SPDX `LICENSE` text, prints the archive bytes and sha256, and rewrites the row in
+`src/core/models/builtin-models.ts` plus the license URL in `sources.json`. It never
+uploads. Use it after editing one source:
+
+```bash
+pnpm models:pack yunet
+```
+
+Every license id must be an exact SPDX id such as `MIT`, `Apache-2.0` or `BSD-3-Clause`.
+A wrong-case id like `mit` fails before packaging. A `notices` array appends the named
+upstream license files to the pack `LICENSE`.
+
 The release lookup runs `gh release view <tag> --repo <repo> --json tagName,isDraft,assets`.
 A nonzero exit counts as absent only when gh says `release not found`, and the run prints
 `release: existing draft` or `release: created`. An existing release is never created twice.

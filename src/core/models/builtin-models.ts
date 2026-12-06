@@ -37,7 +37,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 101_079_826,
     extractedBytes: 135_454_682,
     archiveSha256: 'd91458efa79ac054cb0abfe6310d7ce7019d16c3102eb36882ad41d28ca7ac72',
-    license: 'apache-2.0',
+    license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
   },
   {
@@ -49,7 +49,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 97_129_454,
     extractedBytes: 105_353_435,
     archiveSha256: '74c88459ec8e90491a4c5d3ab88dcce359266dd840f3fcc0b53583831765d19f',
-    license: 'apache-2.0',
+    license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
     // DA3 outputs metric distance, so the engine inverts it to 1 = nearest.
     depthMode: 'metric',
@@ -76,7 +76,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 314_698_471,
     extractedBytes: 340_266_966,
     archiveSha256: 'a999a58db3fdd0de4a1e2b1053d5eae4685d4fb2c7678c36ad934f37f81457d5',
-    license: 'apache-2.0',
+    license: 'Apache-2.0',
     minFreeMemoryMb: 3072,
   },
   {
@@ -111,7 +111,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 189_677_926,
     extractedBytes: 208_055_096,
     archiveSha256: '7af3db3fd96310846dc52f4c13d6c2972060c30f7f54eeace72d5258d352d0cd',
-    license: 'apache-2.0',
+    license: 'Apache-2.0',
     minFreeMemoryMb: 2048,
   },
   {
@@ -124,7 +124,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 24_520_467,
     extractedBytes: 28_080_259,
     archiveSha256: '3692a745ea16444ca4c350001f1b5a65e108f302ad6971ac651c6de4247f3b3a',
-    license: 'mit',
+    license: 'MIT',
     minFreeMemoryMb: 1024,
   },
   {
@@ -137,7 +137,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 58_856_191,
     extractedBytes: 123_973_946,
     archiveSha256: 'da77cb22c36598f7eedae0ec77f8933c21908738a3a117bb0df3f23e1eb23669',
-    license: 'mit',
+    license: 'MIT',
     minFreeMemoryMb: 2048,
   },
   {
@@ -179,7 +179,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 19_777_746,
     extractedBytes: 21_368_734,
     archiveSha256: 'bd6f00a271d97e929b053c597c668f302f7ddeea5e9ac1c20843b3045c861166',
-    license: 'mit',
+    license: 'MIT',
     minFreeMemoryMb: 2048,
   },
   {
@@ -242,7 +242,7 @@ export const BUILTIN_MODELS = [
     archiveBytes: 27_490_969,
     extractedBytes: 29_712_088,
     archiveSha256: '307f3d2a12295423bd5da3df0b38720e60322e1a206a3efe70a0424e6ee85572',
-    license: 'mit',
+    license: 'MIT',
     minFreeMemoryMb: 4096,
   },
   {

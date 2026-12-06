@@ -11,6 +11,7 @@ import {
   MODEL_TIERS,
   type ModelLicense,
   type ModelTier,
+  normalizeLicenseId,
 } from './model-types'
 
 const MODEL_ID_PATTERN = /^[a-z0-9][a-z0-9.-]*$/
@@ -120,9 +121,11 @@ export type BuiltinModel = z.infer<typeof BuiltinModelSchema>
  * The archive keeps the full license text at the model root.
  */
 export function modelLicense(license: string): ModelLicense {
+  const id = normalizeLicenseId(license)
+
   return {
-    id: license,
-    url: `https://spdx.org/licenses/${encodeURIComponent(license)}.html`,
+    id,
+    url: `https://spdx.org/licenses/${encodeURIComponent(id)}.html`,
   }
 }
 

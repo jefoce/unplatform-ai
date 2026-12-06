@@ -12,6 +12,8 @@ import { pipeline } from 'node:stream/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { constants as zlibConstants, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
+import { SPDX_TEXTS } from '../spdx-texts.mjs'
+
 const DEFAULT_MODELS_DIR = '/Volumes/ram/upai-models'
 const DEFAULT_REPO = 'jefoce/unplatform-ai'
 const DEFAULT_TAG = 'models-v1'
@@ -290,6 +292,8 @@ export function validateSources(sources) {
 
     seen.add(source.id)
 
+    validateLicense(source)
+
     if (!source.resolved) {
       continue
     }
@@ -334,12 +338,31 @@ export function validateSources(sources) {
         throw new Error(`${source.id} ${file.path} has a bad sha256`)
       }
     }
+  }
+}
 
-    assertHttps(source.license?.url)
+/**
+ * Fails when a license id is not an exact SPDX id or a notice file is missing.
+ */
+function validateLicense(source) {
+  const license = source.license
 
-    if (typeof source.license.id !== 'string' || source.license.id === '') {
-      throw new Error(`${source.id} needs a license id`)
+  if (typeof license !== 'object' || license === null) {
+    throw new Error(`${source.id} needs a license`)
+  }
+
+  if (typeof license.id !== 'string' || !Object.hasOwn(SPDX_TEXTS, license.id)) {
+    throw new Error(`${source.id} license ${license.id} is not an exact SPDX id`)
+  }
+
+  assertHttps(license.url)
+
+  for (const notice of license.notices ?? []) {
+    if (typeof notice.file !== 'string' || notice.file === '') {
+      throw new Error(`${source.id} has a notice without a file`)
     }
+
+    assertHttps(notice.url)
   }
 }
 
@@ -640,6 +663,7 @@ export async function packageModel(params) {
       source: { repo: source.repo, commit: source.commit },
       archive: archiveName,
       bytes: archive.byteLength,
+      extractedBytes: entries.reduce((sum, entry) => sum + entry.body.byteLength, 0),
       sha256: sha256Of(archive),
       license: source.license.id,
       files,
@@ -1400,8 +1424,34 @@ async function downloadSource(params) {
     console.log(`[models] ready ${source.id}/${name}`)
   }
 
-  await downloadFile({ url: source.license.url, target: path.join(filesDir, 'LICENSE') })
+  await writeLicense({ source, filesDir })
   console.log(`[models] ready ${source.id}/LICENSE`)
+}
+
+/**
+ * SPDX text for a pack, followed by every upstream notice file.
+ */
+export async function licenseTextFor(source) {
+  const base = SPDX_TEXTS[source.license.id]
+
+  if (typeof base !== 'string') {
+    throw new Error(`${source.id} license ${source.license.id} is not an exact SPDX id`)
+  }
+
+  const parts = [base.trimEnd()]
+
+  for (const notice of source.license.notices ?? []) {
+    const file = fileURLToPath(new URL(`./licenses/${notice.file}`, import.meta.url))
+    parts.push((await fs.readFile(file, 'utf8')).trimEnd())
+  }
+
+  return `${parts.join('\n\n')}\n`
+}
+
+async function writeLicense(params) {
+  const { source, filesDir } = params
+
+  await fs.writeFile(path.join(filesDir, 'LICENSE'), await licenseTextFor(source))
 }
 
 async function packageSources(params) {
@@ -1445,6 +1495,77 @@ async function packageSources(params) {
   }
 
   return { outDir, packaged }
+}
+
+const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const BUILTIN_MODELS_FILE = path.join(REPO_ROOT, 'src/core/models/builtin-models.ts')
+const SOURCES_FILE = fileURLToPath(new URL('./sources.json', import.meta.url))
+
+/**
+ * Rewrites one pack row in the app and its license url in sources.json.
+ */
+export async function updateAppFiles(params) {
+  const { source, manifest, builtinFile = BUILTIN_MODELS_FILE, sourcesFile = SOURCES_FILE } = params
+
+  await updateBuiltinFile({ id: source.id, manifest, file: builtinFile })
+  await updateSourcesFile({ id: source.id, license: manifest.license, file: sourcesFile })
+}
+
+function formatBytesLiteral(value) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '_')
+}
+
+async function updateBuiltinFile(params) {
+  const { id, manifest, file } = params
+  const text = await fs.readFile(file, 'utf8')
+  const marker = `    id: '${id}',`
+  const markerIndex = text.indexOf(marker)
+
+  if (markerIndex === -1) {
+    throw new Error(`builtin-models.ts has no ${id}`)
+  }
+
+  const start = text.lastIndexOf('\n  {', markerIndex)
+  const end = text.indexOf('\n  },', markerIndex) + '\n  },'.length
+
+  if (start === -1 || end < markerIndex) {
+    throw new Error(`builtin-models.ts has no block for ${id}`)
+  }
+
+  let block = text.slice(start, end)
+  block = replaceField(block, 'archiveBytes', formatBytesLiteral(manifest.bytes))
+  block = replaceField(block, 'extractedBytes', formatBytesLiteral(manifest.extractedBytes))
+  block = replaceField(block, 'archiveSha256', `'${manifest.sha256}'`)
+  block = replaceField(block, 'license', `'${manifest.license}'`)
+
+  await fs.writeFile(file, text.slice(0, start) + block + text.slice(end))
+}
+
+function replaceField(block, name, value) {
+  const pattern = new RegExp(`^([ \t]*)${name}: [^\\n]+,$`, 'm')
+
+  if (!pattern.test(block)) {
+    throw new Error(`builtin entry has no ${name}`)
+  }
+
+  return block.replace(pattern, `$1${name}: ${value},`)
+}
+
+async function updateSourcesFile(params) {
+  const { id, license, file } = params
+  const data = JSON.parse(await fs.readFile(file, 'utf8'))
+  const source = data.models.find((entry) => {
+    return entry.id === id
+  })
+
+  if (source === undefined) {
+    throw new Error(`sources.json has no ${id}`)
+  }
+
+  source.license.id = license
+  source.license.url = `https://spdx.org/licenses/${license}.html`
+
+  await fs.writeFile(file, `${JSON.stringify(data, null, 2)}\n`)
 }
 
 async function main(params = {}) {
@@ -1508,6 +1629,16 @@ async function main(params = {}) {
   if (packaged.length === 0) {
     console.log('[models] nothing to package')
     return
+  }
+
+  if (options.only !== null) {
+    for (const entry of packaged) {
+      const source = sources.find((candidate) => {
+        return candidate.id === entry.manifest.id
+      })
+
+      await updateAppFiles({ source, manifest: entry.manifest })
+    }
   }
 
   const models = packaged.map((entry) => entry.manifest)
