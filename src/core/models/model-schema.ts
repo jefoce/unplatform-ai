@@ -65,6 +65,7 @@ const ModelLicenseNoticeSchema = z.object({
 export const BuiltinModelSchema = z
   .object({
     id: ModelIdSchema,
+    name: z.string().min(1),
     role: z.enum(MODEL_ROLES),
     tier: z.enum(MODEL_TIERS).optional() satisfies z.ZodType<ModelTier | undefined>,
     archiveUrl: z.url(),

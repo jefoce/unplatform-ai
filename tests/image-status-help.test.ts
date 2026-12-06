@@ -87,6 +87,9 @@ describe('image status help', () => {
 
     expect(imageStatusView(required(pending, 'image item')).help.label).toBe('Generating')
 
+    // The saving phase is still a live generation, so the ring keeps its accent.
+    expect(imageStatusView(required(pending, 'image item')).tone).toBe('accent')
+
     expect(STATUS_HELP.processing.what).toBe('Waiting 10 seconds before sending')
   })
 

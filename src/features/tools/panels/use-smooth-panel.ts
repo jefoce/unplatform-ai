@@ -19,7 +19,6 @@ import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRuns } from '../use-tool-runs'
 import { useToolSources } from '../use-tool-sources'
 import {
-  builtinToolSource,
   choiceValuesOf,
   customSourceOf,
   type SmoothMode,
@@ -75,15 +74,11 @@ export function useSmoothPanel(params: UseSmoothPanelParams) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [reportedFps, setReportedFps] = useState<ReportedFps | null>(null)
 
-  const sources = sortToolSources([
-    builtinToolSource({ role: 'smooth_motion', kind: item.recordKind }),
-    ...smoothSources,
-  ])
+  const sources = sortToolSources(smoothSources)
 
   const selected = pickToolSource({
     sources,
     sourceKey: selectedKey,
-    defaultModelId: 'builtin',
   })
 
   const customSource = customSourceOf(selected)

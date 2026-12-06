@@ -36,6 +36,27 @@ export const MODEL_TIERS = [
 export type ModelTier = (typeof MODEL_TIERS)[number]
 
 /**
+ * Display labels for the model tiers.
+ */
+const MODEL_TIER_LABELS: Record<ModelTier, string> = {
+  fast: 'Fast',
+  balanced: 'Balanced',
+  anime: 'Anime',
+  quality: 'Quality',
+  faces: 'Faces',
+  denoise: 'Denoise',
+  colorize: 'Colorize',
+}
+
+export function modelTierLabel(tier: ModelTier | null): string | null {
+  if (isNil(tier)) {
+    return null
+  }
+
+  return MODEL_TIER_LABELS[tier]
+}
+
+/**
  * Tier ids each role accepts, in menu order.
  * A role with no tiers runs one model.
  */
@@ -47,7 +68,7 @@ export const MODEL_TIER_IDS_BY_ROLE: Record<ModelRole, readonly ModelTier[]> = {
   restore: ['faces', 'denoise', 'colorize'],
   face_detect: [],
   depth: [],
-  interpolate: [],
+  interpolate: ['balanced'],
 }
 
 export const DEPTH_MODES = ['inverse', 'metric'] as const

@@ -11,6 +11,7 @@ import { orientDepth } from '@/server/tools/blur-background/engine'
 function depthModel(id: string, depthMode: BuiltinModel['depthMode']): BuiltinModel {
   return {
     id,
+    name: 'Depth test model',
     role: 'depth',
     archiveUrl: 'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/depth.tar.zst',
     archiveBytes: 1,

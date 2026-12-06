@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { MODEL_TIER_IDS_BY_ROLE, type ModelRole } from '@/core/models/model-types'
 import { findBuiltinModel } from '@/server/models/manifest'
 
-const UNTIERED_ROLES: ModelRole[] = ['face_detect', 'depth', 'interpolate']
+// Smooth motion names its one built-in pack Balanced so the UI can show a tier.
+const UNTIERED_ROLES: ModelRole[] = ['face_detect', 'depth']
 
 describe('model tier visibility', () => {
   it('lists the tier ids each role shows', () => {
@@ -12,6 +13,7 @@ describe('model tier visibility', () => {
     expect(MODEL_TIER_IDS_BY_ROLE.segment).toEqual(['fast', 'balanced'])
     expect(MODEL_TIER_IDS_BY_ROLE.restore).toEqual(['faces', 'denoise', 'colorize'])
     expect(MODEL_TIER_IDS_BY_ROLE.clean_up).toEqual(['fast', 'quality'])
+    expect(MODEL_TIER_IDS_BY_ROLE.interpolate).toEqual(['balanced'])
 
     for (const role of UNTIERED_ROLES) {
       expect(MODEL_TIER_IDS_BY_ROLE[role]).toEqual([])

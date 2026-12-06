@@ -81,7 +81,7 @@ export function MediaStage(props: MediaStageProps) {
       {Boolean(stageOverlay) && (
         <div
           data-stage-overlay
-          className="absolute inset-0 z-10 overflow-hidden bg-surface"
+          className="@container absolute inset-0 z-10 overflow-hidden bg-surface"
           style={{ borderRadius: 'inherit' }}
         >
           {stageOverlay}
