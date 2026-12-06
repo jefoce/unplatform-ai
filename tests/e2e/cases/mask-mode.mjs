@@ -39,6 +39,23 @@ export async function deleteRecord(server, id) {
   }
 }
 
+/**
+ * Closes the media picker when the confirm left it open.
+ */
+async function closePickerIfOpen(driver) {
+  const isOpen = await driver.evaluate(`window.__e2e.exists('[aria-label="Close picker"]')`)
+
+  if (isOpen) {
+    await driver.clickLabel('Close picker')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Close picker"]')`,
+    15_000,
+    'the media picker to close',
+  )
+}
+
 async function paintStroke(driver) {
   await driver.clickText('Brush')
 
@@ -122,6 +139,7 @@ async function logPaintP95(driver, width) {
 async function maskModeCase(context) {
   const { driver, server, width } = context
   const record = await seedImage(server, `e2e mask mode ${String(width)}`)
+  const altRecord = await seedImage(server, `e2e mask mode alternate ${String(width)}`)
 
   try {
     await openApp(context)
@@ -186,29 +204,19 @@ async function maskModeCase(context) {
     )
     await clickWhenReady(driver, '[aria-label^="Use "]')
     await confirmDialog(driver, 'Replace the mask with a reference?', 'Cancel')
-    await driver.clickLabel('Close picker')
-    await driver.waitFor(
-      `!window.__e2e.exists('[aria-label="Close picker"]')`,
-      15_000,
-      'the reference picker to close',
-    )
+    await closePickerIfOpen(driver)
 
     await driver.clickLabel('Mask')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
     await driver.waitFor(
-      `window.__e2e.all('[aria-label^="Use "]').length > 0`,
+      `window.__e2e.all('[aria-label^="Use "]').length > 1`,
       20_000,
-      'a generation tile for the mask replace confirm',
+      'a second generation tile for the mask replace confirm',
     )
-    await clickWhenReady(driver, '[aria-label^="Use "]')
+    await driver.evaluate(`window.__e2e.all('[aria-label^="Use "]')[1].click()`)
     await confirmDialog(driver, 'Replace the current mask?', 'Cancel')
-    await driver.clickLabel('Close picker')
-    await driver.waitFor(
-      `!window.__e2e.exists('[aria-label="Close picker"]')`,
-      15_000,
-      'the mask picker to close',
-    )
+    await closePickerIfOpen(driver)
 
     await driver.clickLabel('Open mask')
     await driver.waitFor(
@@ -302,6 +310,7 @@ async function maskModeCase(context) {
     }
   } finally {
     await deleteRecord(server, record.id)
+    await deleteRecord(server, altRecord.id)
   }
 }
 
