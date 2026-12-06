@@ -52,7 +52,7 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
           disabled={!isMaskCapable}
           className={cn(
             BAR_ICON_CLASSES,
-            isMaskActive && 'bg-hover-strong text-fg hover:text-fg',
+            isMaskActive && 'bg-accent/15 text-accent hover:text-accent',
             !isMaskCapable && 'cursor-not-allowed opacity-40',
           )}
         >
