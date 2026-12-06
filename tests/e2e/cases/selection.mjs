@@ -55,6 +55,19 @@ async function mixedSelection(context) {
 
   await selectRecords(driver, [selectedImage.input.prompt, selectedFailed.input.prompt])
 
+  // The toolbar re-enables once fonts load and no other run holds it busy.
+  await driver.waitFor(
+    `(() => {
+      if (document.fonts.status !== 'loaded') return false
+      const button = window.__e2e
+        .all('button')
+        .find((node) => /^Download \\d+$/.test(node.innerText.trim()) && node.getClientRects().length > 0)
+      return button !== undefined && !button.disabled
+    })()`,
+    15_000,
+    'the download action',
+  )
+
   const downloadLabel = await driver.evaluate(`(() => {
     const button = window.__e2e.all('button').find((node) => /^Download \\d+$/.test(node.innerText.trim()))
     return button?.innerText.trim() ?? null
