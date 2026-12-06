@@ -1,0 +1,60 @@
+// @vitest-environment node
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { FACE_FIXTURE, FACE_MIN_COUNT, faceCountCheck } from '../scripts/lib/engine-faces.mjs'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const SMOKE = fs.readFileSync(path.join(ROOT, 'scripts/engines-smoke.mjs'), 'utf8')
+const README = fs.readFileSync(path.join(ROOT, 'tests/fixtures/engines/README.md'), 'utf8')
+const REAL_HOME = process.env.UPAI_REAL_HOME ?? os.homedir()
+
+const YUNET_MODEL = path.join(
+  REAL_HOME,
+  '.unplatform-ai/models/yunet/face_detection_yunet_2023mar.onnx',
+)
+
+const hasYunet = fs.existsSync(YUNET_MODEL)
+
+describe('engines smoke face fixture', () => {
+  it('points the Faces entry at the documented photo', () => {
+    expect(FACE_FIXTURE).toBe(path.join(ROOT, 'tests/fixtures/engines/photo.jpg'))
+    expect(fs.existsSync(FACE_FIXTURE)).toBe(true)
+    expect(README).toContain('photo.jpg')
+    expect(README).toContain('Provenance')
+    expect(SMOKE).toContain('FACE_FIXTURE')
+    expect(SMOKE).toContain('faceCountCheck')
+    expect(SMOKE).toContain('runFacesModel')
+    expect(SMOKE).toContain('detector.detect(image)')
+  })
+
+  it('requires at least one face', () => {
+    expect(FACE_MIN_COUNT).toBe(1)
+    expect(faceCountCheck(0)).toEqual({ pass: false, detail: 'no face found on photo.jpg' })
+    expect(faceCountCheck(1)).toEqual({ pass: true, detail: '1 faces' })
+  })
+})
+
+describe('face detector on the fixture', () => {
+  it.skipIf(!hasYunet)('detects at least one face in photo.jpg', async () => {
+    const [{ createFaceDetector }, { decodeRgba }, { modelPool }] = await Promise.all([
+      import('@/server/tools/restore/session'),
+      import('@/server/tools/restore/image'),
+      import('@/server/tools/onnx/model-pool'),
+    ])
+
+    try {
+      const detector = createFaceDetector({ modelPath: YUNET_MODEL })
+      const image = await decodeRgba(FACE_FIXTURE)
+      const faces = await detector.detect(image)
+
+      expect(faces.length).toBeGreaterThanOrEqual(FACE_MIN_COUNT)
+    } finally {
+      await modelPool.close()
+    }
+  })
+})

@@ -14,6 +14,7 @@ import sharp from 'sharp'
 
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
+import { FACE_FIXTURE, faceCountCheck } from './lib/engine-faces.mjs'
 import { checkEngineStarts, isolatedEnv, withIsolatedServer } from './lib/engine-start.mjs'
 
 const runFile = promisify(execFile)
@@ -33,7 +34,7 @@ sharp.cache(false)
 
 const ROOT = new URL('..', import.meta.url).pathname
 const FIXTURES = path.join(ROOT, 'tests/fixtures/engines')
-const PHOTO = path.join(FIXTURES, 'photo.jpg')
+const PHOTO = FACE_FIXTURE
 const GRAY = path.join(FIXTURES, 'gray.jpg')
 const CLIP = path.join(FIXTURES, 'clip.mp4')
 const SEGMENT_IMAGE = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768.png')
@@ -664,10 +665,7 @@ async function runFaceDetectModel(model) {
       file: '',
       output: `${faces.length} faces`,
       bytes: 0,
-      check:
-        faces.length > 0
-          ? { pass: true, detail: '' }
-          : { pass: false, detail: 'no face found on photo.jpg' },
+      check: faceCountCheck(faces.length),
     }
   })
 }
@@ -680,12 +678,15 @@ async function runFacesModel(model) {
   }
 
   const executor = restoreSession.createRestoreImageExecutor({ modelPath: paths.faceDetectorPath })
+  const detector = restoreSession.createFaceDetector({ modelPath: paths.faceDetectorPath })
   const image = await rgbaOf(PHOTO)
   const blank = smallImage(640)
 
   await outputImage('blank-640.png', await pngOfRaw(blank.data, blank.width, blank.height, 4))
 
   return measure(async () => {
+    const faces = await detector.detect(image)
+    const headCheck = faceCountCheck(faces.length)
     const result = await restoreEngineModule.restoreImageJob({
       sourceFile: PHOTO,
       kind: 'faces',
@@ -705,17 +706,21 @@ async function runFacesModel(model) {
       models: paths,
     })
     const isNoFaces = noFaces.isNoFaces
+    const isChanged = !result.isNoFaces && changed.changed > 0 && area > 0 && area < 0.5
 
     return {
       file,
-      output: result.isNoFaces ? '0 faces' : 'faces',
+      output: `${faces.length} faces`,
       bytes: fileBytes(result.data),
       check:
-        !result.isNoFaces && changed.changed > 0 && area > 0 && area < 0.5 && isNoFaces
-          ? { pass: true, detail: `changed ${(area * 100).toFixed(1)}% no-faces ok` }
+        headCheck.pass && isChanged && isNoFaces
+          ? {
+              pass: true,
+              detail: `${faces.length} faces, changed ${(area * 100).toFixed(1)}% no-faces ok`,
+            }
           : {
               pass: false,
-              detail: `changed ${changed.changed} px area ${(area * 100).toFixed(1)}% no-faces ${isNoFaces}`,
+              detail: `${headCheck.detail}, changed ${changed.changed} px area ${(area * 100).toFixed(1)}% no-faces ${isNoFaces}`,
             },
     }
   })
