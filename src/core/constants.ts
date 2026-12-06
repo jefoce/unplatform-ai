@@ -348,9 +348,9 @@ export const LOW_RES_MIN_PX = 300
 export const MAX_IMAGE_PIXELS = 268_435_456
 
 /**
- * Largest Clean up source, measured at 5152x2880.
+ * Largest Clean up source. Its pixel cap is the product of both sides.
  */
-export const CLEAN_UP_MAX_PIXELS = 14_837_760
+export const CLEAN_UP_MAX_SIZE = { width: 5152, height: 2880 } as const
 
 /**
  * Green used behind a video matte.

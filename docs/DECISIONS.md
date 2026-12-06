@@ -2,7 +2,7 @@
 
 ## 2026-12-07 - Clean up caps the source at the measured 5152x2880
 
-Decision: `CLEAN_UP_MAX_PIXELS` is `14837760`, the 5152x2880 size the user verified. A larger source disables Clean up with `Clean up works up to 5152×2880. Use a smaller version.`
+Decision: `CLEAN_UP_MAX_SIZE` is `5152x2880`, the size the user verified, and Clean up caps the source at its product, `14837760` pixels. A larger source disables Clean up with `Clean up works up to 5152×2880. Use a smaller version.`
 
 Why: the quality engine (lama-fp32) peaked at 1953 MB child RSS on a 5152x2880 image, inside its 2048 MB model budget. A 10304x5760 source is four times the pixels and would pass that budget. The mask now travels as a raw upload, so the JSON cap is no longer the failing limit.
 
