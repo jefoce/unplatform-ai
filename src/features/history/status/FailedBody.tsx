@@ -21,7 +21,7 @@ export function FailedBody(props: FailedBodyProps) {
       <p className="line-clamp-2 cursor-text text-danger select-text">
         {error?.title ?? view.help.label}
       </p>
-      {!isNil(error?.line) && (
+      {!isNil(view.line) && (
         <p className="line-clamp-3 cursor-text text-sm text-fg-2 select-text">{view.line}</p>
       )}
       <div className="flex flex-wrap items-center justify-center gap-2">
