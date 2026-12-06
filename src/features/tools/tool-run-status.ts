@@ -185,16 +185,16 @@ export function allToolRunViews(): ToolRunView[] {
 }
 
 /**
- * Runs that still belong in the Versions strip: active or waiting ones.
- * Failed and cancelled runs are dropped from the strip.
+ * Runs that still belong in the Versions strip: active, waiting, interrupted
+ * or failed ones. A failed run stays with its reason until the user dismisses it.
  */
 export function activeToolRunsFor(recordId: string): ToolRunView[] {
   return toolRunViewsFor(recordId).filter((view) => {
-    if (view.isWaiting || view.isInterrupted) {
+    if (view.isWaiting || view.isInterrupted || view.isFailed) {
       return true
     }
 
-    return !view.isDone && !view.isFailed && !view.isCancelled
+    return !view.isDone && !view.isCancelled
   })
 }
 

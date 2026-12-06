@@ -8,6 +8,7 @@ const STATE_TEXT: Record<ModelInstallState, string> = {
   downloading: 'Downloading',
   verifying: 'Verifying',
   installed: 'Installed',
+  outdated: 'Update available',
   failed: 'Failed',
 }
 

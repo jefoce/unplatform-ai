@@ -97,11 +97,25 @@ export async function isModelInstalled(model: BuiltinModel): Promise<boolean> {
   return marker.archiveSha256 === model.archiveSha256 && marker.bytes === model.archiveBytes
 }
 
+export async function isModelOutdated(model: BuiltinModel): Promise<boolean> {
+  const marker = await readInstalledMarker(model)
+
+  if (isNil(marker)) {
+    return false
+  }
+
+  return marker.archiveSha256 !== model.archiveSha256 || marker.bytes !== model.archiveBytes
+}
+
 export async function modelBytesOnDisk(model: BuiltinModel): Promise<number> {
   const part = await sizeOrNull(modelPartPath(model))
   const folder = await folderBytes(modelDir(model))
 
   return (part ?? 0) + folder
+}
+
+export async function modelPartBytes(model: BuiltinModel): Promise<number> {
+  return (await sizeOrNull(modelPartPath(model))) ?? 0
 }
 
 interface WriteInstalledMarkerParams {

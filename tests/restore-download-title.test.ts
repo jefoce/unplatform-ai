@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+
+import { restoreDownloadTitle } from '@/core/tools/restore'
+
+describe('restore download title', () => {
+  it('names the Faces option for the restorer pack', () => {
+    expect(restoreDownloadTitle(['gfpgan-1-4'])).toBe('Download Faces model?')
+  })
+
+  it('names the Faces option when only the detector pack is missing', () => {
+    expect(restoreDownloadTitle(['yunet'])).toBe('Download Faces model?')
+  })
+
+  it('names the Denoise option for the denoiser pack', () => {
+    expect(restoreDownloadTitle(['nafnet-sidd'])).toBe('Download Denoise model?')
+  })
+
+  it('names the Colorize option for the colorizer pack', () => {
+    expect(restoreDownloadTitle(['ddcolor-tiny'])).toBe('Download Colorize model?')
+  })
+
+  it('returns null for packs no Restore option owns', () => {
+    expect(restoreDownloadTitle(['realesr-x4v3'])).toBeNull()
+  })
+})

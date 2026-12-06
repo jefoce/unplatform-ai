@@ -11,7 +11,13 @@ import {
 } from '@/core/models/model-types'
 
 import { globalState } from '../global-state'
-import { isModelInstalled, modelBytesOnDisk, totalModelBytes } from './store'
+import {
+  isModelInstalled,
+  isModelOutdated,
+  modelBytesOnDisk,
+  modelPartBytes,
+  totalModelBytes,
+} from './store'
 
 interface ModelDownloadRecord {
   state: ModelInstallState
@@ -35,18 +41,51 @@ export function clearDownloadRecords(): void {
   downloads.clear()
 }
 
-export async function getModelView(model: BuiltinModel): Promise<ModelInstallView> {
-  const [bytesOnDisk, isInstalled] = await Promise.all([
-    modelBytesOnDisk(model),
-    isModelInstalled(model),
-  ])
+interface StateOfParams {
+  record: ModelDownloadRecord | undefined
+  isInstalled: boolean
+  isOutdated: boolean
+}
 
-  const record = downloads.get(model.id)
-  let state: ModelInstallState = isInstalled ? 'installed' : 'absent'
+function stateOf(params: StateOfParams): ModelInstallState {
+  const { record, isInstalled, isOutdated } = params
 
   if (!isNil(record)) {
-    state = record.state
+    return record.state
   }
+
+  if (isInstalled) {
+    return 'installed'
+  }
+
+  if (isOutdated) {
+    return 'outdated'
+  }
+
+  return 'absent'
+}
+
+async function diskBytesOf(model: BuiltinModel, isActive: boolean): Promise<number> {
+  if (isActive) {
+    return modelPartBytes(model)
+  }
+
+  return modelBytesOnDisk(model)
+}
+
+export async function getModelView(model: BuiltinModel): Promise<ModelInstallView> {
+  const record = downloads.get(model.id)
+
+  const isActive =
+    !isNil(record) && (record.state === 'downloading' || record.state === 'verifying')
+
+  const [bytesOnDisk, isInstalled, isOutdated] = await Promise.all([
+    diskBytesOf(model, isActive),
+    isModelInstalled(model),
+    isModelOutdated(model),
+  ])
+
+  const state = stateOf({ record, isInstalled, isOutdated })
 
   return {
     id: model.id,

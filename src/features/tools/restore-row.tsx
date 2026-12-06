@@ -33,6 +33,10 @@ function detailOf(model: ModelInstallView | undefined): string {
     return 'Not installed'
   }
 
+  if (model.state === 'outdated') {
+    return `Update available · ${formatBytes(model.totalBytes)}`
+  }
+
   if (model.state !== 'installed') {
     return `Download ${formatBytes(model.totalBytes)}`
   }

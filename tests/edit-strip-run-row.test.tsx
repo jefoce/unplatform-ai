@@ -172,3 +172,28 @@ describe('run row selection', () => {
     expect(screen.getByRole('button', { name: 'Dismiss Upscale 2x' })).toBeDefined()
   })
 })
+
+describe('failed version row', () => {
+  it('shows the failure reason with Retry and Dismiss', () => {
+    const reason = "The Faces model didn't match its checksum. Download it again."
+
+    render(
+      <EditStripRunRow
+        run={view({
+          status: 'failed',
+          isDone: true,
+          isFailed: true,
+          error: new Error(reason),
+        })}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(reason)).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Retry Upscale 2x' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Dismiss Upscale 2x' })).toBeDefined()
+  })
+})

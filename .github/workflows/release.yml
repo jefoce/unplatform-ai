@@ -402,6 +402,9 @@ jobs:
       - name: Notices
         run: pnpm notices
       - run: pnpm test
+      - name: Verify pinned model archives
+        if: runner.os == 'Linux'
+        run: pnpm models:verify-release
       - name: Download ffmpeg sidecar
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
