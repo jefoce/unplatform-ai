@@ -318,7 +318,7 @@ const deletion = useAsyncAction(async () => {
 ## Quick map
 
 - Routes: `src/app/api`
-- Jobs: `src/server/jobs` (`submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs`, `image-record`, `tool-queue`, `tool-run-local`, `tool-run-remote`, `tool-reconcile`, `tool-new-item`)
+- Jobs: `src/server/jobs` (pipeline modules `submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs`, `image-record`, `tool-queue`, `tool-run-local`, `tool-run-remote`, `tool-reconcile`, `tool-new-item`; helpers sit beside them)
 - Repos: `src/server/repos`
 - Media: `src/server/media` (`ffmpeg`, `image-data-url`, `image-encode`, `to-data-url`, `preview`, `thumbs`, `compat`), `src/server/services` (`remote-cap`)
 - Presets: `src/core/presets` (one file per model, `index.ts` holds the list)
