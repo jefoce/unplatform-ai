@@ -32,6 +32,7 @@ interface MediaStageProps {
   children: ReactNode
   nav?: StageNav
   toolbar?: ReactNode
+  stageOverlay?: ReactNode
   className?: string
 }
 
@@ -40,7 +41,7 @@ interface MediaStageProps {
  * @public
  */
 export function MediaStage(props: MediaStageProps) {
-  const { backdrop, children, nav, toolbar, className } = props
+  const { backdrop, children, nav, toolbar, stageOverlay, className } = props
   const backdropKey = backdrop.kind === 'image' ? backdrop.src : backdrop.seed
 
   return (
@@ -76,6 +77,16 @@ export function MediaStage(props: MediaStageProps) {
       >
         {children}
       </div>
+
+      {Boolean(stageOverlay) && (
+        <div
+          data-stage-overlay
+          className="absolute inset-0 z-10 overflow-hidden bg-surface"
+          style={{ borderRadius: 'inherit' }}
+        >
+          {stageOverlay}
+        </div>
+      )}
 
       {Boolean(toolbar) && (
         <div

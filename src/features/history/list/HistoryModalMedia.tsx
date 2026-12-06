@@ -130,12 +130,21 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
     </>
   )
 
+  let runOverlay: ReactNode = null
+
+  if (!isNil(selectedRun)) {
+    runOverlay = (
+      <StatusOverlay view={toolRunStatusView(selectedRun)} fill hasEdgeProgress={false} />
+    )
+  }
+
   return (
     <MediaStage
       className="rounded-control"
       backdrop={versionBackdrop(item, version) ?? backdrop}
       nav={props.nav}
       toolbar={props.toolbar}
+      stageOverlay={runOverlay}
     >
       <HistoryModalStage
         item={item}
@@ -145,13 +154,6 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
         overlay={mediaOverlay}
         isMediaHidden={isBlurPreviewVisible}
       />
-      {!isNil(selectedRun) && (
-        <StatusOverlay
-          view={toolRunStatusView(selectedRun)}
-          fill
-          className="absolute inset-0 z-10 rounded-[inherit] bg-surface"
-        />
-      )}
       <RunBadge run={run} selectedRun={selectedRun} className="top-3 left-3" />
       {!isNil(compare.mode) && !isNil(compare.selection) && (
         <CompareOverlay
