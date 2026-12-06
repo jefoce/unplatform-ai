@@ -12,6 +12,7 @@ import { Modal } from '@/ui/Modal'
 
 import { DownloadProgress } from './download-progress'
 import { ModelLicenseLink } from './model-license'
+import { ModelLicenseNotice } from './model-license-notice'
 import { useModelReady } from './use-model-ready'
 
 const DIALOG_TITLES = {
@@ -152,6 +153,7 @@ export function DownloadDialog(props: DownloadDialogProps) {
           <span aria-hidden>·</span>
           <ModelLicenseLink license={model.license} />
         </p>
+        {!isNil(model.licenseNotice) && <ModelLicenseNotice notice={model.licenseNotice} />}
         {floorBytes > 0 && (
           <p data-model-floor className="text-xxs text-fg-3">
             Needs {formatBytes(floorBytes)} of free memory

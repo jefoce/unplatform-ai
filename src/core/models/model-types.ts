@@ -72,9 +72,31 @@ export type MattingKernel = (typeof MATTING_KERNELS)[number]
 
 export const DEFAULT_MATTING_KERNEL: MattingKernel = 'lanczos3'
 
+export const SPDX_LICENSE_IDS = ['MIT', 'Apache-2.0', 'BSD-3-Clause'] as const
+
+/**
+ * Maps an older lower-case license id to its exact SPDX case.
+ * Unknown ids pass through unchanged.
+ */
+export function normalizeLicenseId(id: string): string {
+  const match = SPDX_LICENSE_IDS.find((candidate) => {
+    return candidate.toLowerCase() === id.toLowerCase()
+  })
+
+  return match ?? id
+}
+
 export interface ModelLicense {
   id: string
   url: string
+}
+
+/**
+ * Non-commercial terms a pack carries and the links to its full texts.
+ */
+export interface ModelLicenseNotice {
+  text: string
+  links: readonly string[]
 }
 
 export const TOOL_ROLE_BY_MODEL_ROLE: Record<ModelRole, ToolRole | null> = {
@@ -137,6 +159,7 @@ export interface ModelInstallView {
   tier: ModelTier | null
   floor: number
   license: ModelLicense
+  licenseNotice: ModelLicenseNotice | null
   state: ModelInstallState
   bytesOnDisk: number
   totalBytes: number

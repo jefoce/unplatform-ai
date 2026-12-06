@@ -51,6 +51,7 @@ function makeModel(overrides: Partial<ModelInstallView> = {}): ModelInstallView 
     tier: 'fast',
     floor: 2048,
     license: { id: 'BSD-3-Clause', url: 'https://example.com/license' },
+    licenseNotice: null,
     state: 'absent',
     bytesOnDisk: 0,
     totalBytes: 4_866_417,

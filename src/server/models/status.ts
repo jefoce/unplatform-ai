@@ -55,6 +55,7 @@ export async function getModelView(model: BuiltinModel): Promise<ModelInstallVie
     tier: model.tier ?? null,
     floor: model.minFreeMemoryMb,
     license: modelLicense(model.license),
+    licenseNotice: model.licenseNotice ?? null,
     state,
     bytesOnDisk,
     totalBytes: totalModelBytes(model),

@@ -107,6 +107,14 @@ describe('opener allowlist', () => {
     }
   })
 
+  it('allows every model license notice link', () => {
+    for (const model of BUILTIN_MODELS) {
+      for (const url of model.licenseNotice?.links ?? []) {
+        assertAllowed(url)
+      }
+    }
+  })
+
   it('allows every external app link', () => {
     for (const url of appLinks()) {
       assertAllowed(url)
