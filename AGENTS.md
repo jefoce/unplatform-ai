@@ -132,27 +132,27 @@ async function copyUnique(params: CopyUniqueParams): Promise<string> {
 - `src/server/jobs` never reads an HTTP status code or a provider name. It branches on `ProviderError.kind`.
 - Feature direction, where an arrow means "may import":
 
-| From                       | May import                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `src/app`                  | `features/studio`, server route helpers                                           |
-| `features/studio`          | every feature                                                                     |
-| `features/history`         | `generator`, `image-generator`, `viewers`, `preview`, `player`, `shared`, `tools` |
-| `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                     |
-| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`, `tools`       |
-| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                                  |
-| `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                             |
-| `features/viewers`         | `generator`, `preview`, `shared`                                                  |
-| `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                          |
-| `features/media-picker`    | `preview`, `player`                                                               |
-| `features/preview`         | `player`                                                                          |
-| `features/settings`        | `models`                                                                          |
-| `features/models`          | nothing in `features`                                                             |
-| `features/player`          | nothing in `features`                                                             |
-| `features/updates`         | nothing in `features`                                                             |
-| `features/shared`          | nothing in `features`                                                             |
-| `features`, `ui`           | `lib`, `core`, `ui`                                                               |
-| `lib`                      | `core`                                                                            |
-| `core`                     | packages only                                                                     |
+| From                       | May import                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `src/app`                  | `features/studio`, server route helpers                                                     |
+| `features/studio`          | every feature                                                                               |
+| `features/history`         | `generator`, `image-generator`, `models`, `viewers`, `preview`, `player`, `shared`, `tools` |
+| `features/tools`           | `media-picker`, `preview`, `shared`, `models`                                               |
+| `features/generator`       | `image-generator`, `media-picker`, `preview`, `settings`, `shared`, `tools`                 |
+| `features/image-generator` | `generator`, `media-picker`, `preview`, `shared`                                            |
+| `features/workspace`       | `generator`, `history`, `settings`, `shared`, `tools`                                       |
+| `features/viewers`         | `generator`, `preview`, `shared`                                                            |
+| `features/media-input`     | `generator`, `image-generator`, `media-picker`, `shared`                                    |
+| `features/media-picker`    | `preview`, `player`                                                                         |
+| `features/preview`         | `player`                                                                                    |
+| `features/settings`        | `models`                                                                                    |
+| `features/models`          | nothing in `features`                                                                       |
+| `features/player`          | nothing in `features`                                                                       |
+| `features/updates`         | nothing in `features`                                                                       |
+| `features/shared`          | nothing in `features`                                                                       |
+| `features`, `ui`           | `lib`, `core`, `ui`                                                                         |
+| `lib`                      | `core`                                                                                      |
+| `core`                     | packages only                                                                               |
 
 ## Shared helpers
 
