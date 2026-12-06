@@ -220,5 +220,6 @@ export const maskDragOutlineCases = [
   {
     name: 'mask-reuse/drag-outline',
     run: maskDragOutlineCase,
+    solo: true,
   },
 ]

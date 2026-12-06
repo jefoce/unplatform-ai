@@ -4,6 +4,7 @@ import { type PointerEvent, type RefObject, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
+import type { PixelSize } from '@/core/media/geometry'
 
 import { maskBoundsOf } from './mask-area-geometry'
 import type { MaskAreaItem } from './mask-area-model'
@@ -14,6 +15,7 @@ interface RectDragState {
   handle: string
   startX: number
   startY: number
+  bounds: PixelSize
   rect: MaskAreaRect
   nextRect: MaskAreaRect | null
 }
@@ -106,27 +108,40 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
       return
     }
 
+    // The stage box is fixed for the whole drag, so read it once and skip a reflow per move.
+    const bounds = layerRef.current?.parentElement?.getBoundingClientRect()
+
+    if (isNil(bounds) || bounds.width <= 0 || bounds.height <= 0) {
+      return
+    }
+
     event.stopPropagation()
     params.onSelect(area.id)
     event.currentTarget.setPointerCapture(event.pointerId)
 
     const handle = event.currentTarget.dataset.handle ?? 'body'
 
-    dragRef.current = { handle, startX: event.clientX, startY: event.clientY, rect, nextRect: null }
+    dragRef.current = {
+      handle,
+      startX: event.clientX,
+      startY: event.clientY,
+      bounds: { width: bounds.width, height: bounds.height },
+      rect,
+      nextRect: null,
+    }
 
     params.onOutline(maskBoundsOf({ mask, rect, width, height }))
   }
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
-    const bounds = layerRef.current?.parentElement?.getBoundingClientRect()
 
-    if (isNil(drag) || isNil(bounds) || bounds.width <= 0 || bounds.height <= 0) {
+    if (isNil(drag)) {
       return
     }
 
-    const dx = (event.clientX - drag.startX) / bounds.width
-    const dy = (event.clientY - drag.startY) / bounds.height
+    const dx = (event.clientX - drag.startX) / drag.bounds.width
+    const dy = (event.clientY - drag.startY) / drag.bounds.height
 
     let next: MaskAreaRect
 
