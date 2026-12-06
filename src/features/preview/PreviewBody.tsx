@@ -19,7 +19,6 @@ interface PreviewBodyProps {
   item: PreviewItem | undefined
   playerId: string
   seekKeys?: SeekKeys
-  autoPlay?: boolean
   onReady?: () => void
 }
 
@@ -52,7 +51,7 @@ function itemAspect(item: PreviewItem): number {
 
 /** Full-size video, audio or image for the current preview item. */
 export function PreviewBody(props: PreviewBodyProps) {
-  const { item, playerId, seekKeys, autoPlay: isAutoPlay } = props
+  const { item, playerId, seekKeys } = props
   const [loadedSize, setLoadedSize] = useState<LoadedSize>()
 
   if (!item || item.missing === true) {
@@ -79,7 +78,7 @@ export function PreviewBody(props: PreviewBodyProps) {
           poster={thumbUrl({ ref, w: 960 })}
           alt={item.originalName}
           seekKeys={seekKeys}
-          autoPlay={isAutoPlay}
+          autoLoad
           className="size-full"
         />
       </MediaBox>

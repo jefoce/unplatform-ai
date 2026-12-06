@@ -81,6 +81,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
           useGeneratorStore.getState().setPreset(item.source.input.presetId)
         },
       })
+
       closeViewers()
 
       return
@@ -113,6 +114,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
         useImageGeneratorStore.getState().setPreset(item.source.input.presetId)
       },
     })
+
     closeViewers()
   } catch (error) {
     toastError(error)

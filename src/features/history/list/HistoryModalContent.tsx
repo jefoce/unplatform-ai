@@ -89,7 +89,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
           poster={videoPoster}
           fits={{ poster: 'contain', video: 'contain' }}
           seekKeys="shiftArrows"
-          autoPlay
+          autoLoad
           isSuspended={isSuspended}
           className="size-full"
         />

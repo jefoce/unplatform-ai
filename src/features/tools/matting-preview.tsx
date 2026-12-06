@@ -33,7 +33,7 @@ export function MattingPreview(props: MattingPreviewProps) {
         src={src}
         aria-label="Background removed video"
         className="size-full object-contain"
-        autoPlay
+        controls
         loop
         muted
         playsInline

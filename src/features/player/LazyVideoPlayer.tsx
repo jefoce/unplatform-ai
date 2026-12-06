@@ -52,7 +52,6 @@ export function LazyVideoPlayer(props: LazyVideoPlayerProps) {
         ref={videoRef}
         src={src}
         poster={poster}
-        autoPlay
         playsInline
         muted={isHoverPlay}
         loop
