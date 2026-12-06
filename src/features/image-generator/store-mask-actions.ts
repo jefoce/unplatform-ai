@@ -97,10 +97,9 @@ function createMaskDraftActions(
   return {
     restoreMask: (params) => {
       const { doc, primaryImageId, sourceRecordId, prompt, uploads } = params
-      const previous = get()
 
       resetMaskPromptLines()
-      discardMaskFiles(previous.maskDoc)
+      discardMaskFiles(get().maskDoc)
 
       set({
         maskPrimaryImageId: primaryImageId,

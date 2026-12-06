@@ -127,6 +127,7 @@ describe('reference while a mask is set', () => {
 
   it('keeps the mask when the reference list is full', async () => {
     const max = imageReferenceMax(SEEDREAM_5_FLASH)
+
     const fullRefs = Array.from({ length: max }, (_, index) => {
       return `ref-${String(index)}`
     })
@@ -170,8 +171,7 @@ describe('reference while a mask is set', () => {
     await applyImageOutputReference({ recordId: 'r1', outputId: 'o1' })
 
     const options = mocks.success.mock.calls.at(0)?.[1] as
-      | { action: { onClick: () => void } }
-      | undefined
+      { action: { onClick: () => void } } | undefined
 
     expect(options).toBeDefined()
     options?.action.onClick()

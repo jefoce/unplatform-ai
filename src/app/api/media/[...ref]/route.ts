@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic'
 /**
  * E2E only: holds the media response so the thumb-first paint can be checked.
  */
-const slowMediaMs = process.env.E2E === '1' ? Number(process.env.E2E_SLOW_MEDIA_MS ?? 0) : 0
+const slowMediaEnv = process.env.E2E === '1' ? process.env.E2E_SLOW_MEDIA_MS : undefined
+const slowMediaMs = Number(slowMediaEnv ?? 0)
 
 async function slowTestResponse(): Promise<void> {
   if (slowMediaMs > 0) {

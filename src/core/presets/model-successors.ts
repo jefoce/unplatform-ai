@@ -1,8 +1,6 @@
 import { clamp, isNil } from 'lodash-es'
 
 import { isOneOf } from '../guards'
-import type { GenerationInput } from '../schemas/generation-record'
-import type { ImageGenerationInput } from '../schemas/image-record'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from './image'
 import type { ImageOption, ImagePreset } from './image/types'
 import { DEFAULT_VIDEO_PRESET_ID, findPreset, minDuration, VIDEO_PRESETS } from './index'
@@ -296,79 +294,5 @@ export function resolveReuseModel(
       input: params.options,
       resolved: resolved.options,
     }),
-  }
-}
-
-export interface ReuseVideoInputResult {
-  result: ReuseVideoResult
-  input: GenerationInput
-}
-
-export interface ReuseImageInputResult {
-  result: ReuseImageResult
-  input: ImageGenerationInput
-}
-
-function isImageInput(input: GenerationInput | ImageGenerationInput): input is ImageGenerationInput {
-  return 'count' in input
-}
-
-/**
- * Resolves the model a reuse should load and maps its options back onto the input.
- */
-export function reuseInputFor(input: GenerationInput): ReuseVideoInputResult
-export function reuseInputFor(input: ImageGenerationInput): ReuseImageInputResult
-
-export function reuseInputFor(
-  input: GenerationInput | ImageGenerationInput,
-): ReuseVideoInputResult | ReuseImageInputResult {
-  if (isImageInput(input)) {
-    const result = resolveReuseModel({
-      kind: 'image',
-      modelId: input.presetId,
-      options: {
-        aspectRatio: input.aspectRatio,
-        resolution: input.resolution,
-        quality: input.quality,
-        background: input.background,
-        complexity: input.complexity ?? null,
-      },
-    })
-
-    return {
-      result,
-      input: {
-        ...input,
-        presetId: result.presetId,
-        aspectRatio: result.options.aspectRatio,
-        resolution: result.options.resolution,
-        quality: result.options.quality,
-        background: result.options.background,
-        complexity: result.options.complexity,
-      },
-    }
-  }
-
-  const result = resolveReuseModel({
-    kind: 'video',
-    modelId: input.presetId,
-    options: {
-      aspectRatio: input.aspectRatio,
-      resolution: input.resolution,
-      duration: input.duration,
-      audio: input.audio,
-    },
-  })
-
-  return {
-    result,
-    input: {
-      ...input,
-      presetId: result.presetId,
-      aspectRatio: result.options.aspectRatio,
-      resolution: result.options.resolution,
-      duration: result.options.duration,
-      audio: result.options.audio,
-    },
   }
 }

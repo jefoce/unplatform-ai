@@ -78,6 +78,26 @@ function importedFeatures(file: string): string[] {
   return [...names]
 }
 
+function allowedTargets(row: DirectionRow, names: string[]): string[] {
+  return row.allowed.includes(EVERY_FEATURE) ? names : row.allowed
+}
+
+function rowViolations(row: DirectionRow, allowed: string[]): string[] {
+  const dir = path.join(FEATURES_DIR, row.from)
+
+  return featureFiles(dir).flatMap((file) => {
+    return importedFeatures(file)
+      .filter((target) => {
+        return target !== row.from && !allowed.includes(target)
+      })
+      .map((target) => {
+        const relative = path.relative(process.cwd(), file)
+
+        return `${relative} imports features/${target}, not allowed for features/${row.from}`
+      })
+  })
+}
+
 describe('feature direction table', () => {
   const names = featureNames()
   const rows = directionRows()
@@ -93,26 +113,9 @@ describe('feature direction table', () => {
   })
 
   it('allows only the imports the table lists', () => {
-    const violations: string[] = []
-
-    for (const row of rows) {
-      const allowed = row.allowed.includes(EVERY_FEATURE) ? names : row.allowed
-      const dir = path.join(FEATURES_DIR, row.from)
-
-      for (const file of featureFiles(dir)) {
-        for (const target of importedFeatures(file)) {
-          if (target === row.from) {
-            continue
-          }
-
-          if (!allowed.includes(target)) {
-            violations.push(
-              `${path.relative(process.cwd(), file)} imports features/${target}, not allowed for features/${row.from}`,
-            )
-          }
-        }
-      }
-    }
+    const violations = rows.flatMap((row) => {
+      return rowViolations(row, allowedTargets(row, names))
+    })
 
     expect(violations).toEqual([])
   })

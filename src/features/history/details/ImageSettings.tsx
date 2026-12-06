@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Brush, Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
-import { reuseInputFor } from '@/core/presets/model-successors'
+import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'

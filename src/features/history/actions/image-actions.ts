@@ -3,7 +3,7 @@
 import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { reuseInputFor } from '@/core/presets/model-successors'
+import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
