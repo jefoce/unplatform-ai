@@ -1,3 +1,7 @@
+import { isNil } from 'lodash-es'
+
+import type { PixelSize } from '@/core/media/geometry'
+
 export interface StageBox {
   left: number
   top: number
@@ -86,6 +90,72 @@ export interface ImagePoint {
   y: number
 }
 
+export interface ClientPoint {
+  x: number
+  y: number
+}
+
+export interface StageTransform {
+  toFraction: (client: ClientPoint) => ImagePoint | null
+  toImage: (client: ClientPoint, image: PixelSize) => ImagePoint | null
+  toScreen: (point: ImagePoint, image: PixelSize) => ClientPoint | null
+}
+
+/**
+ * One screen to image mapping for the mask stage.
+ * The rect is the rendered image box, so zoom and pan are already applied.
+ */
+export function stageTransformOf(rect: StageBox): StageTransform {
+  const isUsable =
+    rect.width > 0 && rect.height > 0 && Number.isFinite(rect.left) && Number.isFinite(rect.top)
+
+  const toFraction = (client: ClientPoint): ImagePoint | null => {
+    if (!isUsable) {
+      return null
+    }
+
+    return {
+      x: (client.x - rect.left) / rect.width,
+      y: (client.y - rect.top) / rect.height,
+    }
+  }
+
+  return {
+    toFraction,
+    toImage(client, image) {
+      if (!Number.isFinite(image.width) || image.width <= 0) {
+        return null
+      }
+
+      if (!Number.isFinite(image.height) || image.height <= 0) {
+        return null
+      }
+
+      const fraction = toFraction(client)
+
+      if (isNil(fraction)) {
+        return null
+      }
+
+      return { x: fraction.x * image.width, y: fraction.y * image.height }
+    },
+    toScreen(point, image) {
+      if (!isUsable || !Number.isFinite(image.width) || image.width <= 0) {
+        return null
+      }
+
+      if (!Number.isFinite(image.height) || image.height <= 0) {
+        return null
+      }
+
+      return {
+        x: rect.left + (point.x / image.width) * rect.width,
+        y: rect.top + (point.y / image.height) * rect.height,
+      }
+    },
+  }
+}
+
 export interface PointerPixelParams {
   box: StageBox
   imageWidth: number
@@ -99,15 +169,9 @@ export interface PointerPixelParams {
  */
 export function pointerPixel(params: PointerPixelParams): ImagePoint | null {
   const { box, imageWidth, imageHeight, clientX, clientY } = params
+  const transform = stageTransformOf(box)
 
-  if (box.width <= 0 || box.height <= 0) {
-    return null
-  }
-
-  return {
-    x: ((clientX - box.left) / box.width) * imageWidth,
-    y: ((clientY - box.top) / box.height) * imageHeight,
-  }
+  return transform.toImage({ x: clientX, y: clientY }, { width: imageWidth, height: imageHeight })
 }
 
 /**

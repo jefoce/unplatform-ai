@@ -102,7 +102,7 @@ export function EditStage(props: EditStageProps) {
                 className="pointer-events-none size-full object-fill"
               />
               <MaskDisplayScaleContext.Provider value={displayScaleFor(box, width)}>
-                <MaskZoomContext.Provider value={zoom.state.scale}>
+                <MaskZoomContext.Provider value={zoom.state}>
                   {props.children}
                 </MaskZoomContext.Provider>
                 <MaskStageBrush

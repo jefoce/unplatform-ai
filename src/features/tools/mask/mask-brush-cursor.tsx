@@ -3,6 +3,7 @@
 import { useContext, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import { type ClientPoint, stageTransformOf } from './mask-stage-box'
 import { MaskZoomContext } from './mask-zoom'
 
 interface MaskBrushCursorProps {
@@ -13,11 +14,13 @@ interface MaskBrushCursorProps {
 
 /**
  * Brush outline that follows the pointer at the brush's on-screen size.
+ * Re-placed after every zoom and pan, so it never drifts off the pointer.
  */
 export function MaskBrushCursor(props: MaskBrushCursorProps) {
   const { radius, displayScale, isVisible } = props
-  const zoom = useContext(MaskZoomContext)
+  const state = useContext(MaskZoomContext)
   const ref = useRef<HTMLDivElement>(null)
+  const lastClientRef = useRef<ClientPoint | null>(null)
 
   useEffect(() => {
     const node = ref.current
@@ -27,20 +30,30 @@ export function MaskBrushCursor(props: MaskBrushCursorProps) {
       return
     }
 
-    const handleMove = (event: PointerEvent) => {
-      if (!Number.isFinite(zoom) || zoom <= 0) {
+    const place = (client: ClientPoint): void => {
+      const rect = parent.getBoundingClientRect()
+      const fraction = stageTransformOf(rect).toFraction(client)
+
+      if (isNil(fraction)) {
         return
       }
 
-      const rect = parent.getBoundingClientRect()
-
-      node.style.left = `${String((event.clientX - rect.left) / zoom)}px`
-      node.style.top = `${String((event.clientY - rect.top) / zoom)}px`
+      node.style.left = `${String(fraction.x * (rect.width / state.scale))}px`
+      node.style.top = `${String(fraction.y * (rect.height / state.scale))}px`
       node.style.opacity = '1'
     }
 
-    const handleLeave = () => {
+    const handleMove = (event: PointerEvent): void => {
+      lastClientRef.current = { x: event.clientX, y: event.clientY }
+      place(lastClientRef.current)
+    }
+
+    const handleLeave = (): void => {
       node.style.opacity = '0'
+    }
+
+    if (!isNil(lastClientRef.current)) {
+      place(lastClientRef.current)
     }
 
     parent.addEventListener('pointermove', handleMove)
@@ -50,7 +63,7 @@ export function MaskBrushCursor(props: MaskBrushCursorProps) {
       parent.removeEventListener('pointermove', handleMove)
       parent.removeEventListener('pointerleave', handleLeave)
     }
-  }, [displayScale, isVisible, zoom])
+  }, [displayScale, isVisible, state])
 
   if (isNil(displayScale)) {
     return null

@@ -1,5 +1,6 @@
 'use client'
 
+import { InlineErrorSlot } from '@/features/shared/InlineErrorSlot'
 import { Button } from '@/ui/Button'
 
 import { MASK_CONTROL_CLASSES } from './mask-control'
@@ -9,6 +10,7 @@ interface MaskEditActionsProps {
   height: number
   label: string
   hint: string | null
+  error: string | null
   isApplying: boolean
   canApply: boolean
   canExport: boolean
@@ -21,14 +23,15 @@ interface MaskEditActionsProps {
  * Footer actions shared by the record and prompt box mask modes.
  */
 export function MaskEditActions(props: MaskEditActionsProps) {
-  const { width, height, label, hint, isApplying, canApply, canExport } = props
+  const { width, height, label, hint, error, isApplying, canApply, canExport } = props
 
   return (
-    <div data-mask-actions className="flex items-center justify-between gap-3 px-1">
-      <p className="min-w-0 flex-1 truncate text-xs text-fg-3">
-        {hint ?? `${String(width)} × ${String(height)} px · editing ${label}`}
-      </p>
-      <div className="flex items-center gap-2">
+    <div data-mask-actions className="flex items-center gap-3 px-1">
+      <InlineErrorSlot
+        message={error}
+        fallback={hint ?? `${String(width)} × ${String(height)} px · editing ${label}`}
+      />
+      <div className="flex shrink-0 items-center gap-2">
         <Button
           variant="soft"
           size="footer"

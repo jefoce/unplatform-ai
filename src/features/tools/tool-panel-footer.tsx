@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
+import { InlineErrorSlot } from '@/features/shared/InlineErrorSlot'
 import { Button } from '@/ui/Button'
 
 import { clearToolActivity } from './tool-activity-store'
@@ -175,7 +175,7 @@ function useFooterActions(params: FooterActionsParams): FooterActions {
 
 /**
  * Cancel, optional extra action and primary row shared by every tool panel.
- * A running run replaces the row. A failed run shows its error above the same row.
+ * A running run replaces the row. A failed run shows its error in the same row.
  */
 export function ToolPanelFooter(props: ToolPanelFooterProps) {
   const { primaryLabel, isPrimaryDisabled, shouldCloseOnSuccess = true, optionsKey = '' } = props
@@ -207,12 +207,11 @@ export function ToolPanelFooter(props: ToolPanelFooterProps) {
   const cancelLabel = cancelLabelOf({ isFailed: state.isFailed, label: props.cancelLabel })
 
   return (
-    <div className="space-y-1.5 pt-1">
-      <ToolRunFailure message={state.message} />
-
-      <div data-tool-panel-footer className="flex items-center justify-between gap-2">
+    <div className="pt-1">
+      <div data-tool-panel-footer className="flex items-center gap-2">
         <ToolCancelButton label={cancelLabel} onCancel={actions.handleCancel} />
-        <div className="flex items-center gap-2">
+        <InlineErrorSlot message={state.message} />
+        <div className="flex shrink-0 items-center gap-2">
           {props.extra}
           {props.isPrimaryHidden !== true && (
             <Button

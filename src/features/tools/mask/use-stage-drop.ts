@@ -10,7 +10,7 @@ import { toastError } from '@/lib/notify'
 import type { DragPoint } from '@/ui/pointer-drag-controller'
 import { usePointerDragActive, usePointerDropTarget } from '@/ui/use-pointer-drag'
 
-import type { StageBox } from './mask-stage-box'
+import { type StageBox, stageTransformOf } from './mask-stage-box'
 
 export interface MaskDropRefParams {
   item: UploadItem
@@ -47,8 +47,7 @@ interface GhostRect {
 
 interface FractionParams {
   point: DragPoint
-  area: HTMLDivElement
-  box: StageBox
+  boxNode: HTMLElement
 }
 
 interface GhostOfParams {
@@ -63,14 +62,23 @@ function clampFraction(fraction: number): number {
   return Math.min(1, Math.max(0, fraction))
 }
 
-function pointerFraction(params: FractionParams): ImagePoint {
-  const { point, area, box } = params
-  const rect = area.getBoundingClientRect()
+function boxNodeOf(area: HTMLDivElement | null): HTMLElement | null {
+  return area?.querySelector<HTMLElement>('[data-mask-image-box]') ?? null
+}
 
-  return {
-    x: clampFraction((point.x - rect.left - box.left) / box.width),
-    y: clampFraction((point.y - rect.top - box.top) / box.height),
+function pointerFraction(params: FractionParams): ImagePoint | null {
+  const { point, boxNode } = params
+
+  const fraction = stageTransformOf(boxNode.getBoundingClientRect()).toFraction({
+    x: point.x,
+    y: point.y,
+  })
+
+  if (isNil(fraction)) {
+    return null
   }
+
+  return { x: clampFraction(fraction.x), y: clampFraction(fraction.y) }
 }
 
 function ghostOf(params: GhostOfParams): GhostRect {
@@ -96,13 +104,17 @@ export function useStageDrop(params: StageDropParams): StageDropState {
   const isDragging = usePointerDragActive()
 
   const handleHover = (payload: unknown, point: DragPoint): void => {
-    const area = areaRef.current
+    const boxNode = boxNodeOf(areaRef.current)
 
-    if (!isMediaDragPayload(payload) || isNil(area) || isNil(box)) {
+    if (!isMediaDragPayload(payload) || isNil(boxNode) || isNil(box)) {
       return
     }
 
-    const fraction = pointerFraction({ point, area, box })
+    const fraction = pointerFraction({ point, boxNode })
+
+    if (isNil(fraction)) {
+      return
+    }
 
     setGhost(ghostOf({ fractionX: fraction.x, fractionY: fraction.y, width, height, box }))
   }
@@ -112,15 +124,19 @@ export function useStageDrop(params: StageDropParams): StageDropState {
   }
 
   const handleDrop = (payload: unknown, point: DragPoint): void => {
-    const area = areaRef.current
+    const boxNode = boxNodeOf(areaRef.current)
 
     setGhost(null)
 
-    if (!isMediaDragPayload(payload) || isNil(area) || isNil(box)) {
+    if (!isMediaDragPayload(payload) || isNil(boxNode) || isNil(box)) {
       return
     }
 
-    const fraction = pointerFraction({ point, area, box })
+    const fraction = pointerFraction({ point, boxNode })
+
+    if (isNil(fraction)) {
+      return
+    }
 
     const run = async () => {
       try {

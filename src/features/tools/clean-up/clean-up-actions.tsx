@@ -38,7 +38,7 @@ function checkSelectedModel(params: CheckSelectedModelParams): void {
 }
 
 /**
- * Inline error plus the footer actions. Apply stores the preview for a
+ * Footer actions with the inline error slot. Apply stores the preview for a
  * built-in engine and runs the custom path otherwise.
  */
 export function CleanUpActions(props: CleanUpActionsProps) {
@@ -77,21 +77,14 @@ export function CleanUpActions(props: CleanUpActionsProps) {
   }
 
   return (
-    <>
-      {!isNil(preview.error) && (
-        <p data-clean-up-error className="px-1 text-sm text-danger">
-          {preview.error}
-        </p>
-      )}
-
-      <CleanUpFooter
-        engines={engines}
-        canApply={canApply}
-        isApplying={isBusy}
-        onApply={handleApply}
-        onCancel={handleCancel}
-        onDownload={handleDownload}
-      />
-    </>
+    <CleanUpFooter
+      engines={engines}
+      error={preview.error}
+      canApply={canApply}
+      isApplying={isBusy}
+      onApply={handleApply}
+      onCancel={handleCancel}
+      onDownload={handleDownload}
+    />
   )
 }

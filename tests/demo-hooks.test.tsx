@@ -127,6 +127,7 @@ function renderHooks() {
         height={1024}
         label="source.png"
         hint={null}
+        error={null}
         isApplying={false}
         canApply
         canExport
