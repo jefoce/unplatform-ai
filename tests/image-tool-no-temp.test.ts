@@ -11,6 +11,7 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
+import type * as MasksModule from '@/server/masks/files'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
 
@@ -33,6 +34,7 @@ for (const key of MOCK_ENV) {
 let runLocalTool: typeof RunLocalModule.runLocalTool
 let images: typeof ImagesModule
 let tools: typeof ToolsModule
+let writeMaskPng: typeof MasksModule.writeMaskPng
 let storageTmpDir = ''
 
 interface ImageRecordParams {
@@ -222,6 +224,7 @@ beforeAll(async () => {
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
+  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
   storageTmpDir = (await import('@/server/paths')).STORAGE_TMP_DIR
 })
 
@@ -238,11 +241,12 @@ afterAll(async () => {
 describe('image tools write only their final output', () => {
   it('keeps upscale, matting, clean up, restore, denoise, colorize and blur in memory', async () => {
     const mask = await maskDataUrl()
+    const maskId = await writeMaskPng(mask)
 
     const cases: ToolCase[] = [
       { name: 'upscale', role: 'upscale', inputs: { scale: 2 } },
       { name: 'remove background', role: 'remove_background', inputs: { edge: 'soft' } },
-      { name: 'clean up', role: 'clean_up', inputs: { engine: 'fast', mask } },
+      { name: 'clean up', role: 'clean_up', inputs: { engine: 'fast', maskId } },
       { name: 'restore', role: 'restore', inputs: { kind: 'faces' } },
       { name: 'denoise', role: 'restore', inputs: { kind: 'denoise' } },
       { name: 'colorize', role: 'restore', inputs: { kind: 'colorize' }, isGray: true },

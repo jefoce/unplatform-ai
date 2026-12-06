@@ -3,25 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { RunBadge } from '@/features/history/list/RunBadge'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
 
-const RUN: ToolRunView = {
-  id: 'run-one',
-  recordId: 'record-one',
-  itemId: 'item-one',
-  kind: 'upscale',
-  label: 'Upscale',
-  status: 'running',
-  progress: null,
-  waitingFor: null,
-  error: null,
-  isDone: false,
-  isFailed: false,
-  isCancelled: false,
-  isWaiting: false,
-  isInterrupted: false,
-  canCancel: true,
-}
+import { toolRunView } from './helpers/tool-run-view'
+
+const RUN = toolRunView()
 
 afterEach(() => {
   cleanup()

@@ -137,6 +137,23 @@ describe('tool run views', () => {
     expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 
+  it('keeps a no-faces run in the strip until dismissed', () => {
+    seedRun({
+      record: { ...toolRecord('completed'), outcome: 'no-faces' },
+      error: null,
+      isDone: true,
+    })
+
+    const view = latestToolRunFor('record-one', 'output-one')
+
+    expect(view?.outcome).toBe('no-faces')
+    expect(activeToolRunsFor('record-one')).toHaveLength(1)
+
+    dismissToolRun('run-one')
+
+    expect(activeToolRunsFor('record-one')).toHaveLength(0)
+  })
+
   it('drops a cancelled waiting run and its activity at once', () => {
     seedRun({
       record: { ...toolRecord('waiting'), waitingFor: 'Upscale' },

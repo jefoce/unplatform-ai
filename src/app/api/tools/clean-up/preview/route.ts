@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 
 import { CleanUpPreviewRequestSchema } from '@/core/tools/clean-up-preview'
 import { streamFile } from '@/server/fs/range-response'
-import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
+import { cancelledResponse, errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 import { readCleanUpWorkingFile, runCleanUpPreview } from '@/server/tools/clean-up/preview'
 import { toolErrorResponse } from '@/server/tools/common'
@@ -22,6 +22,10 @@ export async function POST(request: Request) {
 
     return jsonResponse(result)
   } catch (error) {
+    if (request.signal.aborted) {
+      return cancelledResponse()
+    }
+
     return toolErrorResponse(error)
   }
 }

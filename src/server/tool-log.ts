@@ -11,6 +11,7 @@ export interface ToolStatusLog {
   role: string
   from: ToolStatus
   to: ToolStatus
+  error?: string | null
 }
 
 export interface ToolEngineLog {
@@ -27,7 +28,7 @@ const lastStatusAt = new Map<string, number>()
  * Ids and roles only, never media.
  */
 export function logToolStatus(log: ToolStatusLog): void {
-  const { id, role, from, to } = log
+  const { id, role, from, to, error } = log
 
   if (from === to) {
     return
@@ -38,7 +39,13 @@ export function logToolStatus(log: ToolStatusLog): void {
 
   lastStatusAt.set(id, now)
 
-  console.log(`[tool] ${id} ${role} ${from} to ${to} ${now - previous}`)
+  let reason = ''
+
+  if (to === 'failed' && !isNil(error) && error.length > 0) {
+    reason = ` error=${error}`
+  }
+
+  console.log(`[tool] ${id} ${role} ${from} to ${to} ${now - previous}${reason}`)
 }
 
 /**

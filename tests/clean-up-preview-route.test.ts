@@ -10,6 +10,7 @@ import * as ApplyRoute from '@/app/api/tools/clean-up/apply/route'
 import * as CancelRoute from '@/app/api/tools/clean-up/cancel/route'
 import * as PreviewRoute from '@/app/api/tools/clean-up/preview/route'
 import { ModelMissingError } from '@/core/tools/tool-errors'
+import { writeMaskPng } from '@/server/masks/files'
 import * as Temp from '@/server/tools/clean-up/temp'
 import type * as SourceModule from '@/server/tools/source'
 
@@ -144,11 +145,12 @@ describe('clean up preview route', () => {
   it('returns the typed 409 when the model is not installed', async () => {
     mocks.resolveSource.mockResolvedValue(SOURCE)
     mocks.builtinResult.mockRejectedValueOnce(new ModelMissingError(['migan-512']))
+    const maskId = await writeMaskPng(maskDataUrl)
 
     const response = await PreviewRoute.POST(
       request('POST', 'http://127.0.0.1:3000/api/tools/clean-up/preview', {
         source: { recordKind: 'image', recordId: 'record-1' },
-        mask: maskDataUrl,
+        maskId,
         engine: 'fast',
       }),
     )

@@ -17,6 +17,7 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     progress: null,
     waitingFor: null,
     error: null,
+    outcome: null,
     isDone: false,
     isFailed: false,
     isCancelled: false,
@@ -195,5 +196,27 @@ describe('failed version row', () => {
     expect(screen.getByText(reason)).toBeDefined()
     expect(screen.getByRole('button', { name: 'Retry Upscale 2x' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'Dismiss Upscale 2x' })).toBeDefined()
+  })
+})
+
+describe('no-faces version row', () => {
+  it('shows a no-faces info row with Dismiss and no Retry', () => {
+    render(
+      <EditStripRunRow
+        run={view({
+          status: 'completed',
+          isDone: true,
+          outcome: 'no-faces',
+        })}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Faces: no faces found')).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Dismiss Upscale 2x' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()
   })
 })

@@ -23,7 +23,12 @@ export function useStoppedToolRuns(): void {
     void listTools()
       .then((records) => {
         for (const record of records) {
-          if (record.status === 'cancelled' && record.reason === TOOL_APP_CLOSED_REASON) {
+          const isStopped =
+            record.status === 'cancelled' && record.reason === TOOL_APP_CLOSED_REASON
+
+          const isNoFaces = record.status === 'completed' && record.outcome === 'no-faces'
+
+          if (isStopped || isNoFaces) {
             adoptStoppedToolRun(record)
           }
         }

@@ -10,6 +10,7 @@ import type { ToolRunView } from '@/features/tools/tool-run-status'
 import type { JobEntry, JobSources, ToolJobSource } from '../src/features/history/list/job-types'
 import { buildJobEntries } from '../src/features/history/list/jobs-model'
 import { record } from './helpers/history'
+import { toolRunView } from './helpers/tool-run-view'
 
 function video(id: string, overrides: Partial<GenerationRecord> = {}): GenerationRecord {
   return { ...record(id), ...overrides }
@@ -50,24 +51,7 @@ function image(id: string, overrides: Partial<ImageRecord> = {}): ImageRecord {
 
 function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
   return {
-    view: {
-      id: 'run-one',
-      recordId: 'record-one',
-      itemId: 'item-one',
-      kind: 'upscale',
-      label: 'Upscale',
-      status: 'running',
-      progress: null,
-      waitingFor: null,
-      error: null,
-      isDone: false,
-      isFailed: false,
-      isCancelled: false,
-      isInterrupted: false,
-      isWaiting: false,
-      canCancel: true,
-      ...overrides,
-    },
+    view: toolRunView({ status: 'running', overrides }),
     recordKind: 'video',
     versionId: null,
     createdAt: '2026-01-01T00:00:00.000Z',

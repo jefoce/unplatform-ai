@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { CLEAN_UP_MAX_PIXELS } from '@/core/constants'
 import {
+  CLEAN_UP_MAX_SIZE,
   TOOL_ENCODER_LIMIT_REASON,
   type ToolAvailability,
   toolAvailability,
@@ -160,5 +162,23 @@ describe('toolAvailability reasons', () => {
 
     expect(state.upscale.enabled).toBe(true)
     expect(state.upscale.scales).toEqual([2])
+  })
+
+  it('disables Clean up above the measured pixel limit', () => {
+    const state = toolAvailability({ ...stackWith([], 10304, 5760), isVideo: false })
+
+    expect(state.clean_up.enabled).toBe(false)
+    expect(state.clean_up.reason).toBe('Clean up works up to 5152×2880. Use a smaller version.')
+  })
+
+  it('keeps Clean up available at the verified size', () => {
+    const state = toolAvailability({ ...stackWith([], 5152, 2880), isVideo: false })
+
+    expect(state.clean_up.enabled).toBe(true)
+    expect(state.clean_up.reason).toBe(null)
+  })
+
+  it('keeps the displayed Clean up size inside the pixel cap', () => {
+    expect(CLEAN_UP_MAX_SIZE.width * CLEAN_UP_MAX_SIZE.height).toBe(CLEAN_UP_MAX_PIXELS)
   })
 })

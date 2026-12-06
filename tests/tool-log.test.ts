@@ -52,6 +52,26 @@ describe('tool status log', () => {
       new RegExp(`^\\[tool\\] ${tool.id} upscale queued to running \\d+$`),
     )
   })
+
+  it('logs the error message when a run fails', async () => {
+    const tool = makeTool()
+
+    await repo.saveTool(tool)
+
+    await repo.updateTool(tool.id, (record) => {
+      return { ...record, status: 'running' }
+    })
+
+    await repo.updateTool(tool.id, (record) => {
+      return { ...record, status: 'failed', error: 'This version no longer exists.' }
+    })
+
+    const failed = lines.find((line) => {
+      return line.includes(' to failed ')
+    })
+
+    expect(failed).toContain('This version no longer exists.')
+  })
 })
 
 describe('tool engine log', () => {

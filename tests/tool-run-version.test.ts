@@ -10,6 +10,7 @@ import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
+import type * as MasksModule from '@/server/masks/files'
 import type * as PathsModule from '@/server/paths'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as GenerationsModule from '@/server/repos/generations'
@@ -43,6 +44,7 @@ let tools: typeof ToolsModule
 let stacks: typeof EditStacksModule
 let generations: typeof GenerationsModule
 let paths: typeof PathsModule
+let writeMaskPng: typeof MasksModule.writeMaskPng
 
 let maskDataUrl: string
 let maskPng: Buffer
@@ -56,7 +58,7 @@ interface RoleCase {
 const IMAGE_ROLES: RoleCase[] = [
   { role: 'upscale', inputs: { scale: 2 } },
   { role: 'remove_background', inputs: { edge: 'soft' } },
-  { role: 'clean_up', inputs: { engine: 'fast', mask: '' } },
+  { role: 'clean_up', inputs: { engine: 'fast', maskId: '' } },
   { role: 'restore', inputs: { kind: 'faces' } },
   { role: 'blur_background', inputs: { strength: 50 } },
   { role: 'mask_apply', inputs: { maskIds: [], invert: false, grow: 0, feather: 0 } },
@@ -81,6 +83,7 @@ beforeAll(async () => {
   stacks = await import('@/server/repos/edit-stacks')
   generations = await import('@/server/repos/generations')
   paths = await import('@/server/paths')
+  writeMaskPng = (await import('@/server/masks/files')).writeMaskPng
 
   const mask = await sharp({
     create: {
@@ -118,9 +121,13 @@ afterAll(async () => {
   await fs.rm(ROOT, { recursive: true, force: true })
 })
 
-function inputsFor(item: RoleCase, recordId: string, maskName: string): ToolRecord['inputs'] {
+async function inputsFor(
+  item: RoleCase,
+  recordId: string,
+  maskName: string,
+): Promise<ToolRecord['inputs']> {
   if (item.role === 'clean_up') {
-    return { ...item.inputs, mask: maskDataUrl }
+    return { engine: 'fast', maskId: await writeMaskPng(maskDataUrl) }
   }
 
   if (item.role === 'mask_apply') {
@@ -195,7 +202,7 @@ async function runImageTool(params: RoleCase & { isVersioned: boolean }): Promis
   const { role, isVersioned } = params
   const card = await fixtures.createCard({ root: ROOT, width: 96, height: 96 })
   const maskName = `${randomUUID()}.png`
-  const inputs = inputsFor(params, card.recordId, maskName)
+  const inputs = await inputsFor(params, card.recordId, maskName)
 
   if (role === 'mask_apply') {
     const dir = path.join(ROOT, 'edits', card.recordId)

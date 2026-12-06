@@ -1,13 +1,13 @@
 import { z } from 'zod'
 
 import { ToolSourceSchema } from '../schemas/tool-record'
-import { CleanUpEngineSchema, CleanUpMaskSchema } from './clean-up'
+import { CleanUpEngineSchema } from './clean-up'
 
 export const CleanUpPreviewRequestSchema = z
   .object({
     source: ToolSourceSchema,
     base: z.string().min(1).optional(),
-    mask: CleanUpMaskSchema,
+    maskId: z.uuid(),
     engine: CleanUpEngineSchema,
   })
   .strict()

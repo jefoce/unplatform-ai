@@ -339,6 +339,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `BLUR_SIGMA`                      | 8                                                    | Gaussian sigma of the pre-blurred stage backdrop                               |
 | `BLUR_WIDTH`                      | 96                                                   | Pre-blurred stage backdrop width                                               |
 | `CARD_COMPACT_HEIGHT`             | 220                                                  | Tiles shorter than this use compact card actions                               |
+| `CLEAN_UP_MAX_PIXELS`             | 14837760                                             | Largest source Clean up accepts                                                |
 | `CREDITS_FOCUS_STALE_MS`          | 30000                                                | Focus refresh when the last credits fetch is older                             |
 | `CREDITS_POLL_MS`                 | 60000                                                | Credit balance refresh interval                                                |
 | `CREDITS_SETTLE_MS`               | 15000                                                | Follow-up credits refresh after a job finishes                                 |
@@ -567,17 +568,19 @@ Every run records the version it started from. An image panel sends the version 
 
 `toolAvailability` reads the selected version, then returns `{ enabled, reason }` for all seven kinds. The output pixel cap and the result encoder side limit can disable an upscale scale, so any tool can repeat on the same version. A record without a stack returns every tool enabled, so the first run is not blocked while the stack loads.
 
-| Kind                | Image | Video | Disabled when                               |
-| ------------------- | ----- | ----- | ------------------------------------------- |
+| Kind                | Image | Video | Disabled when                                      |
+| ------------------- | ----- | ----- | -------------------------------------------------- |
 | `upscale`           | yes   | yes   | No scale fits the output pixel or encoder side cap |
-| `remove_background` | yes   | yes   | Never, it can repeat                        |
-| `clean_up`          | yes   | no    | Never, it can repeat                        |
-| `restore`           | yes   | no    | Never, it can repeat                        |
-| `blur_background`   | yes   | no    | Never, it can repeat                        |
-| `smooth_motion`     | no    | yes   | Never, it can repeat                        |
-| `mask`              | yes   | no    | Never, it can repeat                        |
+| `remove_background` | yes   | yes   | Never, it can repeat                               |
+| `clean_up`          | yes   | no    | Source over `CLEAN_UP_MAX_PIXELS`                  |
+| `restore`           | yes   | no    | Never, it can repeat                               |
+| `blur_background`   | yes   | no    | Never, it can repeat                               |
+| `smooth_motion`     | no    | yes   | Never, it can repeat                               |
+| `mask`              | yes   | no    | Never, it can repeat                               |
 
 The upscale `scales` list keeps only the factors whose output pixels (`width * height * scale * scale`) fit `MAX_IMAGE_PIXELS` or `VIDEO_MAX_PIXELS` and whose output side fits the encoder limit. A blocked target reports `Result would be too large` when the pixel cap binds. A kind outside its media column stays in the list with `Not available for images` or `Not available for videos`. The server repeats the check in `assertToolAvailable`. A pixel overflow answers 400 with the same reason before any work. A forbidden tool answers 409. The stage, the card menu and the Tools pill all read this one table.
+
+Clean up also checks the source pixels against `CLEAN_UP_MAX_PIXELS` (5152x2880). A larger source reports `Clean up works up to 5152×2880. Use a smaller version.` in every menu and panel, and the preview route repeats the check with a 409 before the engine runs.
 
 ### ONNX workers
 

@@ -9,6 +9,7 @@ import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
 import { findToolVersion } from '@/features/tools/tool-run-version'
+import { uploadMaskPng } from '@/lib/api/masks'
 import { cancelTool, saveMaskSet } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
@@ -57,6 +58,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
 
   const mask = combineMasks(masks, target.width * target.height)
   const encoded = await encodeMask({ mask, width: target.width, height: target.height })
+  const maskId = await uploadMaskPng(encoded)
   const engine = selected.tier === 'quality' ? 'quality' : 'fast'
 
   const started = await startToolRun({
@@ -64,7 +66,7 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
     engine: 'builtin',
     source,
     fromVersionId: target.versionId,
-    inputs: { engine, mask: encoded },
+    inputs: { engine, maskId },
     destination: target.destination,
   })
 

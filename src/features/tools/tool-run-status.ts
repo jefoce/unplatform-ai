@@ -9,6 +9,7 @@ import {
   TOOL_CANCELLABLE_STATUSES,
   TOOL_STOPPED_MESSAGE,
   toolErrorText,
+  type ToolRecordOutcome,
   type ToolStatus,
 } from '@/core/tools/tool-types'
 import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
@@ -31,6 +32,7 @@ export interface ToolRunView {
   progress: number | null
   waitingFor: string | null
   error: Error | null
+  outcome: ToolRecordOutcome | null
   isDone: boolean
   isFailed: boolean
   isCancelled: boolean
@@ -80,6 +82,7 @@ function viewOf(params: ViewParams): ToolRunView {
   const progress = record?.progress ?? null
   const waitingFor = record?.waitingFor ?? null
   const error = errorOfView(entry, status)
+  const outcome = record?.outcome ?? null
   const isInterrupted = status === 'cancelled' && record?.reason === TOOL_APP_CLOSED_REASON
 
   return {
@@ -92,6 +95,7 @@ function viewOf(params: ViewParams): ToolRunView {
     progress,
     waitingFor,
     error,
+    outcome,
     isDone: entry.isDone,
     isFailed: !isNil(error),
     isCancelled: status === 'cancelled',
@@ -186,11 +190,11 @@ export function allToolRunViews(): ToolRunView[] {
 
 /**
  * Runs that still belong in the Versions strip: active, waiting, interrupted
- * or failed ones. A failed run stays with its reason until the user dismisses it.
+ * or failed ones. A failed or no-faces run stays until the user dismisses it.
  */
 export function activeToolRunsFor(recordId: string): ToolRunView[] {
   return toolRunViewsFor(recordId).filter((view) => {
-    if (view.isWaiting || view.isInterrupted || view.isFailed) {
+    if (view.isWaiting || view.isInterrupted || view.isFailed || view.outcome === 'no-faces') {
       return true
     }
 

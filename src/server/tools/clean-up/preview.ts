@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 
 import { isNil } from 'lodash-es'
 
+import { cleanUpSizeLimitMessage, isCleanUpSizeAllowed } from '@/core/edits/tool-availability'
 import { isOneOf } from '@/core/guards'
 import { CLEAN_UP_ENGINES, type CleanUpEngine, type CleanUpEngineId } from '@/core/tools/clean-up'
 import {
@@ -20,8 +21,8 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
 import { HttpError } from '../../errors'
 import { runLocalToolPreview } from '../../jobs/tool-local-task'
+import { readMaskPng } from '../../masks/files'
 import { readMaskRaw } from '../mask/pixels'
-import { decodeMaskDataUrl } from '../mask/upload'
 import { resolveSource } from '../source'
 import { appendCleanUpVersion, builtinResult } from './run'
 import {
@@ -91,14 +92,18 @@ async function previewSourceOf(
 }
 
 interface PreviewMaskParams {
-  mask: string
+  maskId: string
   width: number
   height: number
 }
 
 async function previewMaskOf(params: PreviewMaskParams): Promise<Uint8Array> {
-  const { mask, width, height } = params
-  const png = decodeMaskDataUrl(mask)
+  const { maskId, width, height } = params
+  const png = await readMaskPng(maskId)
+
+  if (isNil(png)) {
+    throw new HttpError(404, 'Mask not found')
+  }
 
   return readMaskRaw({ png, width, height })
 }
@@ -118,8 +123,12 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
   const base = await previewBaseOf(request.base)
   const source = await previewSourceOf(request, base)
 
+  if (!isCleanUpSizeAllowed({ width: source.width, height: source.height })) {
+    throw new HttpError(409, cleanUpSizeLimitMessage())
+  }
+
   const mask = await previewMaskOf({
-    mask: request.mask,
+    maskId: request.maskId,
     width: source.width,
     height: source.height,
   })

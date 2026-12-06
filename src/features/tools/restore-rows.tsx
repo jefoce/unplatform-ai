@@ -19,7 +19,7 @@ interface RestoreRowSpec {
 const RESTORE_ROWS: Record<RestoreKind, RestoreRowSpec> = {
   faces: {
     title: 'Faces',
-    description: 'Repair soft or damaged faces',
+    description: 'Repairs human faces. Not for stylized or masked faces.',
     modelId: 'gfpgan-1-4',
   },
   denoise: {

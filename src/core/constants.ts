@@ -348,6 +348,11 @@ export const LOW_RES_MIN_PX = 300
 export const MAX_IMAGE_PIXELS = 268_435_456
 
 /**
+ * Largest Clean up source, measured at 5152x2880.
+ */
+export const CLEAN_UP_MAX_PIXELS = 14_837_760
+
+/**
  * Green used behind a video matte.
  * Values are red, green and blue bytes.
  */
