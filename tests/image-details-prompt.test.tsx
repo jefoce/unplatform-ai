@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 describe('image mask details', () => {
-  it('shows a Mask chip with the area count', () => {
+  it('shows a Mask chip without a count', () => {
     render(
       <DetailsPanel
         item={imageItem({
@@ -29,7 +29,7 @@ describe('image mask details', () => {
       />,
     )
 
-    expect(screen.getByText('Mask 2')).toBeTruthy()
+    expect(screen.getByText('Mask')).toBeTruthy()
   })
 })
 
