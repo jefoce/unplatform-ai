@@ -20,6 +20,15 @@ export interface CurrentIds {
   currentRunId: string | null
 }
 
+const editVersionsByRecord = new Map<string, readonly EditVersion[]>()
+
+/**
+ * Keeps the last loaded stack so a reference can resolve a run id without SWR.
+ */
+export function rememberEditVersions(recordId: string, versions: readonly EditVersion[]): void {
+  editVersionsByRecord.set(recordId, versions)
+}
+
 interface HistoryVersionState {
   viewed: ViewedVersion | null
   hovered: ViewedVersion | null
@@ -43,6 +52,7 @@ export const useHistoryVersionStore = create<HistoryVersionState>((set) => {
       set({ hovered })
     },
     clear: () => {
+      editVersionsByRecord.clear()
       set({ viewed: null, hovered: null })
     },
   }
@@ -67,7 +77,7 @@ interface StageVersionParams {
 
 /**
  * Version a tool runs on: the viewed one when it belongs to the item, else the cover.
- * With `versions`, a viewed id that is gone falls back to the cover, then the original.
+ * With `versions`, a viewed run id maps to the version it wrote, else the cover, then the original.
  */
 export function stageVersionIdOf(params: StageVersionParams): string | null {
   const { item, versions } = params
@@ -78,20 +88,30 @@ export function stageVersionIdOf(params: StageVersionParams): string | null {
     return viewedId ?? recordCoverVersion(item)
   }
 
-  const hasVersion = (id: string): boolean => {
-    return versions.some((version) => {
-      return version.id === id
-    })
+  const versionFor = (id: string): EditVersion | undefined => {
+    return (
+      versions.find((version) => {
+        return version.id === id
+      }) ??
+      versions.find((version) => {
+        return version.toolId === id
+      })
+    )
   }
 
-  if (!isNil(viewedId) && hasVersion(viewedId)) {
-    return viewedId
-  }
-
+  const viewedVersion = versionFor(viewedId ?? '')
   const coverId = recordCoverVersion(item)
 
-  if (!isNil(coverId) && hasVersion(coverId)) {
-    return coverId
+  const coverVersion = versions.find((version) => {
+    return version.id === coverId
+  })
+
+  if (!isNil(viewedVersion)) {
+    return viewedVersion.id
+  }
+
+  if (!isNil(coverVersion)) {
+    return coverVersion.id
   }
 
   return rootVersion(versions)?.id ?? null
@@ -107,7 +127,8 @@ export interface ReferenceSource {
  * The viewed version wins, else the cover, else the saved output.
  */
 export function referenceSourceFor(item: HistoryItem): ReferenceSource {
-  const versionId = stageVersionIdOf({ item })
+  const versions = editVersionsByRecord.get(item.recordId)
+  const versionId = stageVersionIdOf({ item, versions })
 
   if (isNil(versionId)) {
     return { recordId: item.recordId }
