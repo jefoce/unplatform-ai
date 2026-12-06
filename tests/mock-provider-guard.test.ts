@@ -31,6 +31,28 @@ describe('assertMockOnly', () => {
     }).not.toThrow()
   })
 
+  it('allows the reserved test hosts in a mock run', () => {
+    vi.stubEnv('E2E', '1')
+
+    for (const url of [
+      'http://mock.invalid/upai',
+      'http://node.test/upai',
+      'https://example.com/x',
+    ]) {
+      expect(() => {
+        assertMockOnly({ url, provider: 'custom endpoint' })
+      }).not.toThrow()
+    }
+  })
+
+  it('still blocks a real host that only looks like a test host', () => {
+    vi.stubEnv('E2E', '1')
+
+    expect(() => {
+      assertMockOnly({ url: 'https://api.comfyprovider.dev/v1', provider: 'custom endpoint' })
+    }).toThrow('Blocked a real custom endpoint request')
+  })
+
   it('allows a real provider without a mock run', () => {
     vi.stubEnv('OPENROUTER_MOCK', '')
     vi.stubEnv('E2E', '')

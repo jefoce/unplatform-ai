@@ -59,7 +59,7 @@ const ENDPOINT: CustomEndpoint = {
   id: 'mock-ready',
   label: 'Mock ComfyUI',
   badge: 'CU1',
-  baseUrl: 'http://mock',
+  baseUrl: 'http://mock.invalid',
   enabled: true,
   pricing: { mode: 'free', usd: 0 },
   instanceId: 'mock-ready',
