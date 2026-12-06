@@ -5,6 +5,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
 import { DEFAULT_MODEL_ID_BY_ROLE, defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { type MattingRunRequest } from '@/features/tools/matting-action'
 import { pickToolSource } from '@/features/tools/tool-sources'
@@ -18,8 +19,6 @@ import { useToolSources } from '@/features/tools/use-tool-sources'
 import { useUpscaleRun } from '@/features/tools/use-upscale-run'
 import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
 
-import { referenceImageItem } from '../actions/image-actions'
-import { addReference } from '../actions/record-menu-actions'
 import { useSelectionStore } from './selection-store'
 
 export interface BatchToolsState {
@@ -103,12 +102,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
       return
     }
 
-    if (isImageItem(single)) {
-      void referenceImageItem(single)
-    } else {
-      void addReference(single.source)
-    }
-
+    void addReferenceToActiveBar(single)
     clearSelection()
   }
 

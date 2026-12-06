@@ -18,7 +18,7 @@ interface ToolInputPickerParams {
   onPick: (input: ToolModeInput) => void
 }
 
-function titleForMedia(mediaKind: MediaKind): string {
+export function titleForMedia(mediaKind: MediaKind): string {
   if (mediaKind === 'video') {
     return 'Saved video'
   }

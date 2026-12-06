@@ -4,16 +4,9 @@ import { toast } from 'sonner'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { canCancelInGrace } from '@/core/submit-state'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
-import {
-  applyRecordToGenerator,
-  captureFrameAt,
-  linkRecordReference,
-} from '@/features/generator/record-input'
-import { REFERENCE_LIMIT_REACHED } from '@/features/generator/reference-rules'
-import { useGeneratorStore } from '@/features/generator/store/store'
-import { referenceSourceFor } from '@/features/shared/history-version-store'
+import { applyRecordToGenerator, captureFrameAt } from '@/features/generator/record-input'
 import { cancelGenerationRequest, revealGeneration } from '@/lib/api/generations'
-import { canonicalPrompt, videoItem } from '@/lib/feed/output-items'
+import { canonicalPrompt } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { copyText, toastError } from '@/lib/notify'
 
@@ -27,29 +20,6 @@ export async function captureFrame(
     toast.success('Start frame set')
 
     return true
-  } catch (error) {
-    toastError(error)
-
-    return false
-  }
-}
-
-/**
- * Links the finished video as a reference when the preset allows it.
- */
-export async function addReference(record: GenerationRecord): Promise<boolean> {
-  try {
-    const source = referenceSourceFor(videoItem(record))
-    const upload = await linkRecordReference(record, source.versionId)
-    const isAdded = useGeneratorStore.getState().references.includes(upload.id)
-
-    if (isAdded) {
-      toast.success('Added as reference')
-    } else {
-      toast.error(REFERENCE_LIMIT_REACHED)
-    }
-
-    return isAdded
   } catch (error) {
     toastError(error)
 
