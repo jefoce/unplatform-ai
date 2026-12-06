@@ -13,11 +13,18 @@ const mocks = vi.hoisted(() => {
     confirm: vi.fn(() => {
       return Promise.resolve(true)
     }),
+    deleteMaskFiles: vi.fn(async () => {}),
   }
 })
 
 vi.mock('@/ui/confirm', () => {
   return { confirmAction: mocks.confirm }
+})
+
+vi.mock('@/lib/api/masks', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+
+  return { ...actual, deleteMaskFiles: mocks.deleteMaskFiles }
 })
 
 vi.mock('@/core/mask/areas', async (importOriginal) => {
@@ -82,6 +89,7 @@ function currentDoc(): MaskDoc {
 
 beforeEach(() => {
   mocks.confirm.mockClear()
+  mocks.deleteMaskFiles.mockClear()
 
   useImageGeneratorStore.setState({
     presetId: SEEDREAM_5_FLASH.id,
@@ -127,5 +135,25 @@ describe('mask primary replace', () => {
 
     expect(isChosen).toBe(false)
     expect(useImageGeneratorStore.getState().maskPrimaryImageId).toBe('old')
+  })
+
+  it('discards the replaced doc brush files', async () => {
+    await chooseMaskPrimary(upload('next'))
+
+    expect(mocks.deleteMaskFiles).toHaveBeenCalledWith(['mask-one'])
+  })
+})
+
+describe('mask restore over an existing mask', () => {
+  it('discards the previous doc brush files', () => {
+    useImageGeneratorStore.getState().restoreMask({
+      doc: { ...currentDoc(), primaryImageId: 'next', areas: [] },
+      primaryImageId: 'next',
+      sourceRecordId: null,
+      prompt: 'next prompt',
+      uploads: [],
+    })
+
+    expect(mocks.deleteMaskFiles).toHaveBeenCalledWith(['mask-one'])
   })
 })

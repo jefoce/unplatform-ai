@@ -97,8 +97,10 @@ function createMaskDraftActions(
   return {
     restoreMask: (params) => {
       const { doc, primaryImageId, sourceRecordId, prompt, uploads } = params
+      const previous = get()
 
       resetMaskPromptLines()
+      discardMaskFiles(previous.maskDoc)
 
       set({
         maskPrimaryImageId: primaryImageId,
@@ -123,6 +125,7 @@ function createMaskDraftActions(
       const userText = previous.maskSavedPrompt ?? previous.prompt
 
       syncMaskRegionCount(1)
+      discardMaskFiles(previous.maskDoc)
 
       set({
         maskPrimaryImageId: item.id,
