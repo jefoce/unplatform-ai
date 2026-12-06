@@ -3,6 +3,7 @@
 import { GREEN_SCREEN_RGB } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { RecordKind } from '@/core/feed/grid-item'
+import { LazyVideo } from '@/features/player/LazyVideo'
 import { mediaUrl } from '@/lib/api/media-urls'
 import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaImage } from '@/ui/MediaImage'
@@ -29,14 +30,12 @@ export function MattingPreview(props: MattingPreviewProps) {
 
   if (kind === 'video') {
     preview = (
-      <video
+      <LazyVideo
+        id={`matting-preview-${recordId}-${versionId}`}
         src={src}
-        aria-label="Background removed video"
-        className="size-full object-contain"
-        controls
-        loop
-        muted
-        playsInline
+        alt="Background removed video"
+        className="size-full bg-transparent [&_video]:bg-transparent"
+        autoLoad
       />
     )
   }

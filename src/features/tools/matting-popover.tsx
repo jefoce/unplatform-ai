@@ -3,10 +3,10 @@
 import { isNil } from 'lodash-es'
 import type { KeyboardEvent } from 'react'
 
+import { MattingPreview } from '@/features/preview/MattingPreview'
 import { Button } from '@/ui/Button'
 
 import { MattingOptions } from './matting-options'
-import { MattingPreview } from './matting-preview'
 import { MattingVideoNote } from './matting-video-note'
 import { TOOL_PANEL_CLASSES, toolPanelClass } from './panel-layout'
 import type { ToolPanelProps } from './panels/types'

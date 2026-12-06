@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { UpscaleTargetState } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
@@ -158,7 +158,20 @@ function upscaleState(isRunning: boolean): UpscaleHookState {
   }
 }
 
-afterEach(cleanup)
+class Observer {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', Observer)
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('video tools', () => {
   it('shows only upscale, background removal and smooth motion in the video menu', () => {
@@ -238,7 +251,8 @@ describe('video tool panels', () => {
 
     render(<MattingPopover item={videoCard()} versionId={null} onClose={vi.fn()} />)
 
-    expect(screen.getByLabelText('Background removed video')).toBeTruthy()
+    expect(document.querySelector('[data-matting-preview] video[controls]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Play video' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Refine' })).toBeNull()
   })
 })

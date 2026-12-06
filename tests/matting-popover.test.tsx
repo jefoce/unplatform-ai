@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { openMaskEditor, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
@@ -128,8 +128,19 @@ function renderPanel(props: HarnessProps = {}) {
   )
 }
 
+class Observer {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', Observer)
+})
+
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   useMaskEditorStore.getState().close()
 })
 
@@ -166,6 +177,13 @@ describe('MattingPopover', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refine' }))
 
     expect(useMaskEditorStore.getState().request?.versionId).toBe('version-one')
+  })
+
+  it('plays a completed video through the shared player', () => {
+    renderPanel({ versionId: 'version-one', item: videoItem(record('video-1')) })
+
+    expect(document.querySelector('[data-matting-preview] video[controls]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Play video' })).toBeTruthy()
   })
 
   it('reports a source pick inside the panel', () => {
