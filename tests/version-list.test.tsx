@@ -149,13 +149,32 @@ describe('edit version strip', () => {
 
     expect(screen.queryByRole('button', { name: /as a new card/u })).toBeNull()
   })
+})
 
-  it('hides the cover button on a video version', async () => {
+describe('video version actions', () => {
+  it('offers cover and delete on a video version', async () => {
     renderStrip({ recordKind: 'video' })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Set V1 · Original as cover' }))
+
+    await waitFor(() => {
+      expect(setCover).toHaveBeenCalledWith({
+        recordId: 'record-1',
+        versionId: ROOT_ID,
+        recordKind: 'video',
+      })
+    })
+
+    expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
+  })
+
+  it('keeps both video version actions in the compact list row', async () => {
+    renderStrip({ recordKind: 'video', isCompact: true })
 
     await screen.findByText('V1 · Original')
 
-    expect(screen.queryByRole('button', { name: 'Set V1 · Original as cover' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Set V1 · Original as cover' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
   })
 })
 

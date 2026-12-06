@@ -333,7 +333,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | Constant                          | Value                                                | Meaning                                                                        |
 | --------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `ACTIVE_GENERATIONS_WRITE_MS`     | 60000                                                | Interval that persists the active generation ids                               |
-| `AUTOPLAY_DELAY_MS`               | 500                                                  | Pause before a viewer autoplays                                                |
+| `AUTOPLAY_DELAY_MS`               | 500                                                  | Stay before a viewer loads its first frame                                                |
 | `BLUR_PREVIEW_MAX_SIDE_PX`        | 1024                                                 | Long side cap for a blur preview render                                        |
 | `BLUR_SATURATION`                 | 1.5                                                  | Saturation applied to the pre-blurred stage backdrop                           |
 | `BLUR_SIGMA`                      | 8                                                    | Gaussian sigma of the pre-blurred stage backdrop                               |

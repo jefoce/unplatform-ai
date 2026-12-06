@@ -79,10 +79,11 @@ export const EIGHT_STACK: EditStack = {
 interface RenderStripParams {
   hasEdits?: boolean
   recordKind?: RecordKind
+  isCompact?: boolean
 }
 
 export function renderStrip(params: RenderStripParams = {}) {
-  const { hasEdits = true, recordKind = 'image' } = params
+  const { hasEdits = true, recordKind = 'image', isCompact = false } = params
 
   return render(
     <SWRConfig
@@ -92,7 +93,12 @@ export function renderStrip(params: RenderStripParams = {}) {
         },
       }}
     >
-      <VersionList recordId="record-1" recordKind={recordKind} hasEdits={hasEdits} />
+      <VersionList
+        recordId="record-1"
+        recordKind={recordKind}
+        hasEdits={hasEdits}
+        isCompact={isCompact}
+      />
     </SWRConfig>,
   )
 }

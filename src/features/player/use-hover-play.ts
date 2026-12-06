@@ -2,6 +2,8 @@
 
 import { type RefObject, useCallback, useEffect, useRef } from 'react'
 
+import { cancelPlayback, playVideo, requestPlayback } from './playback-gate'
+
 interface UseHoverPlayParams {
   id: string
   src: string
@@ -18,13 +20,9 @@ interface HoverPlayHandlers {
   onBlur: () => void
 }
 
-function playIfPaused(element: HTMLVideoElement | null): void {
-  if (element?.paused === true) {
-    void element.play().catch(() => {})
-  }
-}
-
-/** Hover playback that survives pointer leave, so a re-hover resumes the same slot. */
+/**
+ * Hover playback that survives pointer leave, so a re-hover resumes the same slot.
+ */
 export function useHoverPlay(params: UseHoverPlayParams): HoverPlayHandlers {
   const { id, src, isActive, isEnabled, videoRef, acquire } = params
   const pointerInside = useRef(false)
@@ -39,13 +37,15 @@ export function useHoverPlay(params: UseHoverPlayParams): HoverPlayHandlers {
       ref.current = isInside
 
       if (isInside) {
+        requestPlayback(id)
         acquire(id)
-        playIfPaused(videoRef.current)
+        playVideo(videoRef.current)
 
         return
       }
 
       if (!pointerInside.current && !focusInside.current) {
+        cancelPlayback(id)
         videoRef.current?.pause()
       }
     },
@@ -76,11 +76,13 @@ export function useHoverPlay(params: UseHoverPlayParams): HoverPlayHandlers {
     }
 
     if (pointerInside.current || focusInside.current) {
-      playIfPaused(element)
+      requestPlayback(id)
+      playVideo(element)
     } else {
+      cancelPlayback(id)
       element.pause()
     }
-  }, [isEnabled, isActive, src, videoRef])
+  }, [id, isEnabled, isActive, src, videoRef])
 
   return {
     onPointerEnter: handleHoverEnter,

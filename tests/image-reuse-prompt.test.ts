@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
 import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'
@@ -76,6 +77,17 @@ describe('reuseImagePrompt', () => {
     expect(state.seed).toBe(42)
     expect(state.prompt).toBe('a cat')
     expect(mocks.setWorkspaceTab).toHaveBeenCalledWith('image')
+  })
+
+  it('closes the viewer after applying so the prompt bar is reachable', async () => {
+    mocks.fetchUploadsByIds.mockResolvedValue([])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+    useHistoryViewerStore.getState().open('reuse-output')
+    await reuseImagePrompt(base)
+
+    expect(useHistoryViewerStore.getState().selectedId).toBeNull()
   })
 
   it('moves a deprecated record to its successor with one notice', async () => {

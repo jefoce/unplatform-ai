@@ -271,7 +271,6 @@ export function MediaPreviewModal(props: MediaPreviewModalProps) {
             item={item}
             playerId={playerId}
             seekKeys="shiftArrows"
-            autoPlay
             onReady={handleBodyPaint}
           />
         </MediaStage>

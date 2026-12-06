@@ -14,6 +14,7 @@ import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import { closeViewers } from '@/features/viewers/close-viewers'
 import { fetchUploadsByIds } from '@/lib/api/generations'
 import {
   cancelImageRequest,
@@ -211,6 +212,7 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     restoreReuseMask(input, uploads)
 
     setWorkspaceTab('image')
+    closeViewers()
 
     if (isNil(notice)) {
       toast.success('Prompt loaded')

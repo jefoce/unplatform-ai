@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useState } from 'react'
 
+import { cancelPlayback, playVideo, requestPlayback } from './playback-gate'
 import { useVideoEvents } from './use-video-events'
 import { useVideoFullscreen } from './use-video-fullscreen'
 
@@ -28,6 +29,7 @@ export type VideoApi = VideoState & VideoActions
  * Listeners attach only while the slot is active.
  */
 interface UseVideoStateParams {
+  id: string
   videoRef: RefObject<HTMLVideoElement | null>
   rootRef: RefObject<HTMLDivElement | null>
   active: boolean
@@ -35,7 +37,7 @@ interface UseVideoStateParams {
 }
 
 export function useVideoState(params: UseVideoStateParams): VideoApi {
-  const { videoRef, rootRef, active: isActive, src } = params
+  const { id, videoRef, rootRef, active: isActive, src } = params
   const [isPaused, setIsPaused] = useState(true)
   const [isMuted, setIsMuted] = useState(false)
   const [time, setTime] = useState(0)
@@ -79,10 +81,10 @@ export function useVideoState(params: UseVideoStateParams): VideoApi {
     }
 
     if (video.paused) {
-      void video.play().catch(() => {
-        setIsPaused(true)
-      })
+      requestPlayback(id)
+      playVideo(video)
     } else {
+      cancelPlayback(id)
       video.pause()
     }
   }

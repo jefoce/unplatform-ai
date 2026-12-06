@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 
 import { LazyVideoPlayer } from './LazyVideoPlayer'
 import { LazyVideoPoster } from './LazyVideoPoster'
+import { cancelPlayback, playVideo, requestPlayback, useWantsPlayback } from './playback-gate'
 import { useHoverPlay } from './use-hover-play'
 import { type SeekKeys, usePlayerInput } from './use-player-input'
 import { usePlayerSlot } from './use-player-slot'
@@ -36,8 +37,11 @@ export interface LazyVideoProps {
   hoverPlay?: boolean
   seekKeys?: SeekKeys
 
-  /** Acquires the slot on mount and starts playback. */
-  autoPlay?: boolean
+  /**
+   * Acquires the slot on mount so the first frame loads.
+   * Never starts playback.
+   */
+  autoLoad?: boolean
 
   /**
    * False hides controls and releases the slot: selection mode owns the click.
@@ -89,17 +93,18 @@ function tabIndexFor(isInteractive: boolean): number {
   return -1
 }
 
-interface UseAutoPlayParams {
+interface UseAutoLoadParams {
   id: string
   isEnabled: boolean
-  isSlotActive: boolean
-  videoRef: RefObject<HTMLVideoElement | null>
   acquire: (id: string) => void
 }
 
-/** Acquires the slot after a short stay and starts playback once the video exists. */
-function useAutoPlay(params: UseAutoPlayParams): void {
-  const { id, isEnabled, isSlotActive, videoRef, acquire } = params
+/**
+ * Acquires the slot after a short stay so the first frame loads.
+ * It never starts playback.
+ */
+function useAutoLoad(params: UseAutoLoadParams): void {
+  const { id, isEnabled, acquire } = params
 
   useEffect(() => {
     if (!isEnabled) {
@@ -114,14 +119,44 @@ function useAutoPlay(params: UseAutoPlayParams): void {
       clearTimeout(timer)
     }
   }, [acquire, id, isEnabled])
+}
+
+interface UsePlaybackIntentParams {
+  id: string
+  isSlotActive: boolean
+  videoRef: RefObject<HTMLVideoElement | null>
+  acquire: (id: string) => void
+}
+
+/**
+ * Plays a mounted video only after the user asked for it.
+ * Clears the ask on unmount so reopening starts paused.
+ */
+function usePlaybackIntent(
+  params: UsePlaybackIntentParams,
+): (event: MouseEvent<HTMLButtonElement>) => void {
+  const { id, isSlotActive, videoRef, acquire } = params
+  const isPlaybackWanted = useWantsPlayback(id)
 
   useEffect(() => {
-    if (!isEnabled || !isSlotActive) {
+    if (!isSlotActive || !isPlaybackWanted) {
       return
     }
 
-    void videoRef.current?.play().catch(() => {})
-  }, [isEnabled, isSlotActive, videoRef])
+    playVideo(videoRef.current)
+  }, [isSlotActive, isPlaybackWanted, videoRef])
+
+  useEffect(() => {
+    return () => {
+      cancelPlayback(id)
+    }
+  }, [id])
+
+  return (event) => {
+    event.stopPropagation()
+    requestPlayback(id)
+    acquire(id)
+  }
 }
 
 /**
@@ -139,24 +174,26 @@ export function LazyVideo(props: LazyVideoProps) {
     fits,
     hoverPlay: isHoverPlayProp = false,
     seekKeys,
-    autoPlay: isAutoPlayProp,
+    autoLoad: isAutoLoadProp,
     interactive: isInteractive = true,
     isSuspended: isSuspendedProp,
   } = props
 
   const { posterFit, videoFit } = resolveFits(fits)
   const isSuspended = isSuspendedProp === true
-  const isAutoPlay = playbackEnabled(isAutoPlayProp, isSuspended)
+  const isAutoLoad = playbackEnabled(isAutoLoadProp, isSuspended)
   const isHoverPlay = playbackEnabled(isHoverPlayProp, isSuspended)
   const isInputEnabled = playbackEnabled(isInteractive, isSuspended)
   const { acquire, release, isActive } = usePlayerSlot()
   const isSlotActive = isActive(id)
   const rootRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
-  const video = useVideoState({ videoRef, rootRef, active: isSlotActive, src })
+  const video = useVideoState({ id, videoRef, rootRef, active: isSlotActive, src })
   const inputHandlers = usePlayerInput({ isActive: isSlotActive, video, seekKeys })
 
-  useAutoPlay({ id, isEnabled: isAutoPlay, isSlotActive, videoRef, acquire })
+  useAutoLoad({ id, isEnabled: isAutoLoad, acquire })
+
+  const handlePlay = usePlaybackIntent({ id, isSlotActive, videoRef, acquire })
 
   const hoverHandlers = useHoverPlay({
     id,
@@ -170,11 +207,6 @@ export function LazyVideo(props: LazyVideoProps) {
   useSlotLifecycle({ id, rootRef, videoRef, isSlotActive, isInteractive, release })
 
   useSuspendedVideo({ isSlotActive, isSuspended, videoRef })
-
-  const handlePlay = (event: MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation()
-    acquire(id)
-  }
 
   const shouldShowControls = isInputEnabled && !isHoverPlay
   const rootHandlers = shouldShowControls ? inputHandlers : NO_HANDLERS

@@ -3,11 +3,13 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedImage, seedVideo } from '../lib/server.mjs'
+import { installBuiltinModel, seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 
 const PANEL_OF = {
+  Upscale: '[data-upscale-popover]',
+  'Remove background': '[data-matting-popover]',
   'Smooth motion': '[data-smooth-panel]',
   Restore: '[data-restore-panel]',
   'Blur background': '[data-blur-panel]',
@@ -211,6 +213,35 @@ async function chooseCardTool(context, params) {
   )
 }
 
+async function assertViewerVideoPaused(driver) {
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"] video')`, WAIT_MS, 'the viewer video')
+
+  const isPlaying = await driver.evaluate(
+    `document.querySelector('[role="dialog"] video')?.paused === false`,
+  )
+
+  if (isPlaying) {
+    throw new Error('The viewer started playback on open')
+  }
+}
+
+async function closeViewerFully(driver) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const hasDialog = await driver.evaluate(`window.__e2e.exists('[role="dialog"]')`)
+
+    if (!hasDialog) {
+      return
+    }
+
+    await driver.pressKey('Escape')
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200)
+    })
+  }
+
+  throw new Error('The viewer did not close')
+}
+
 async function seedStack(server, record, output) {
   const rootId = randomUUID()
   const coverId = randomUUID()
@@ -283,6 +314,44 @@ async function videoCardTool(context) {
   }
 }
 
+async function videoPlaybackGate(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e playback gate ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+  const tile = tileOf(record.id)
+
+  try {
+    await installBuiltinModel(server, 'birefnet-lite')
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the video tile')
+
+    // The grid tile opens the viewer paused.
+    await driver.click(`${tile} [role="button"]`)
+    await assertViewerVideoPaused(driver)
+    await closeViewerFully(driver)
+
+    // Every card-menu tool opens the viewer paused.
+    for (const label of VIDEO_TOOLS) {
+      await chooseCardTool(context, { itemId: record.id, label })
+      await assertViewerVideoPaused(driver)
+      await closeViewerFully(driver)
+    }
+
+    // The list row menu never starts playback either.
+    await setView(driver, 'List')
+    await driver.waitFor(`window.__e2e.exists(${JSON.stringify(tile)})`, WAIT_MS, 'the list row')
+    await chooseCardTool(context, { itemId: record.id, label: 'Smooth motion' })
+    await assertViewerVideoPaused(driver)
+    await closeViewerFully(driver)
+  } finally {
+    await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 async function imageSecondOutputCardTool(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e card tool image ${String(Date.now())}`, { count: 2 })
@@ -344,7 +413,12 @@ async function imageStackCardTool(context) {
 
 export const widths = [1440]
 
-export const globs = ['src/features/tools/**', 'src/features/history/**']
+export const globs = [
+  'src/features/tools/**',
+  'src/features/history/**',
+  'src/features/player/**',
+  'src/features/preview/**',
+]
 
 export const entryPointCases = [
   {
@@ -371,5 +445,11 @@ export const entryPointCases = [
     name: 'tools/card-entry-image-stack',
     run: imageStackCardTool,
     needsSeed: false,
+  },
+  {
+    name: 'tools/playback-gate-video',
+    run: videoPlaybackGate,
+    needsSeed: false,
+    serverEnv: { UPSCALE_MOCK: '1' },
   },
 ]

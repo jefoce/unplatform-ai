@@ -9,6 +9,7 @@ import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { closeViewers } from '@/features/viewers/close-viewers'
 import { refreshCredits } from '@/lib/api/credits'
 import { createGeneration } from '@/lib/api/generations'
 import { newIdempotencyKey } from '@/lib/api/idempotency'
@@ -62,6 +63,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
 
       if (isCustomPresetId(presetId) && isNil(findPreset(presetId))) {
         await rerunRecord(item.source)
+        closeViewers()
 
         return
       }
@@ -79,6 +81,8 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
           useGeneratorStore.getState().setPreset(item.source.input.presetId)
         },
       })
+
+      closeViewers()
 
       return
     }
@@ -110,6 +114,8 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
         useImageGeneratorStore.getState().setPreset(item.source.input.presetId)
       },
     })
+
+    closeViewers()
   } catch (error) {
     toastError(error)
   }
