@@ -6,7 +6,9 @@ import {
   VIDEO_PROMPT_PLACEHOLDER,
 } from '@/features/generator/prompt/PromptField'
 
-// The video placeholder follows the active sub-mode. References teach mentions, Frames does not.
+/**
+ * References teach mentions, Frames does not.
+ */
 const REFERENCE_PLACEHOLDERS = [
   [
     'video references',

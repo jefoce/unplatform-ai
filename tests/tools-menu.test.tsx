@@ -180,8 +180,8 @@ describe('video menuEntries', () => {
 })
 
 describe('reference action', () => {
-  // The card Reference button covers reference actions, so neither menu repeats them.
   it('is absent from the video and image menus', () => {
+    // The card Reference button covers reference actions, so neither menu repeats them.
     const video = menuEntries({
       isVideo: true,
       isImage: false,
