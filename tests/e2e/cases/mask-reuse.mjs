@@ -354,17 +354,24 @@ function assertRefBoxes(measured, docRects) {
   }
 }
 
-async function growFirstBox(driver) {
+async function growLastBox(driver) {
+  const beforeWidth = await driver.evaluate(`(() => {
+    const boxes = window.__e2e.all('[data-mask-area-rect]')
+    const box = boxes[boxes.length - 1]
+    return box?.getBoundingClientRect().width ?? 0
+  })()`)
+
   const point = await driver.evaluate(`(() => {
-    const box = window.__e2e.all('[data-mask-area-rect]')[0]
+    const boxes = window.__e2e.all('[data-mask-area-rect]')
+    const box = boxes[boxes.length - 1]
     const handle = box?.querySelector('[data-handle="se"]')
-    if (box === null || box === undefined || handle === null || handle === undefined) return null
+    if (box === undefined || handle === null || handle === undefined) return null
     const r = handle.getBoundingClientRect()
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
   })()`)
 
   if (point === null) {
-    throw new Error('No resize handle on the first box')
+    throw new Error('No resize handle on the last box')
   }
 
   await driver.send('Input.dispatchMouseEvent', {
@@ -400,7 +407,18 @@ async function growFirstBox(driver) {
     buttons: 0,
     clickCount: 1,
   })
-  await sleep(120)
+
+  await driver.waitFor(
+    `(() => {
+      const boxes = window.__e2e.all('[data-mask-area-rect]')
+      const box = boxes[boxes.length - 1]
+      return box !== undefined && box.getBoundingClientRect().width > ${String(beforeWidth + 30)}
+    })()`,
+    5_000,
+    'the resized layer box to grow',
+  )
+
+  return beforeWidth
 }
 
 async function maskRefBoxCase(context) {
@@ -453,8 +471,8 @@ async function maskRefBoxCase(context) {
     console.log(`# screenshot ${shot}`)
     await driver.setViewport(width, height)
 
-    const firstWidth = measured.boxes[0].widthPx
-    await growFirstBox(driver)
+    const firstWidth = measured.boxes[measured.boxes.length - 1].widthPx
+    await growLastBox(driver)
 
     await driver.clickText('Apply')
     await driver.waitFor(
@@ -476,10 +494,11 @@ async function maskRefBoxCase(context) {
     )
 
     const resized = await readRefBoxes(driver)
+    const lastAfter = resized.boxes[resized.boxes.length - 1]
 
-    if (resized.boxes[0].widthPx <= firstWidth + 30) {
+    if (lastAfter.widthPx <= firstWidth + 30) {
       throw new Error(
-        `The resized box did not keep its size: ${String(firstWidth)} to ${String(resized.boxes[0].widthPx)}`,
+        `The resized box did not keep its size: ${String(firstWidth)} to ${String(lastAfter.widthPx)}`,
       )
     }
 
