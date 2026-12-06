@@ -1,4 +1,4 @@
-import { clickGenerate, fillMaskAreaText, pickerTab, setView, tileClick } from '../lib/dom.mjs'
+import { clickGenerate, gotoTab, openApp, pickerTab, replacePrompt, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 import { closeMaskEditor, deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
@@ -6,13 +6,34 @@ import { closeMaskEditor, deleteRecord, openMaskOnGeneration } from './mask-mode
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 
-async function waitForMaskedRecord(server) {
+async function knownMaskedIds(server) {
+  const page = await server.api('/api/images?limit=50')
+
+  return new Set(
+    (page.items ?? []).flatMap((entry) => {
+      if (entry.status !== 'completed' || entry.input?.maskDoc === undefined) {
+        return []
+      }
+
+      return [entry.id]
+    }),
+  )
+}
+
+async function waitForMaskedRecord(server, known) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
-    const page = await server.api('/api/images?limit=20')
+    const page = await server.api('/api/images?limit=50')
     const record = (page.items ?? []).find((entry) => {
-      return entry.status === 'completed' && entry.input?.maskDoc !== undefined
+      return (
+        entry.status === 'completed' &&
+        entry.input?.maskDoc !== undefined &&
+        !known.has(entry.id) &&
+        (entry.outputs ?? []).some((output) => {
+          return output.status === 'saved'
+        })
+      )
     })
 
     if (record !== undefined) {
@@ -35,6 +56,35 @@ async function promptContains(driver, text) {
   })()`)
 }
 
+/**
+ * Replaces the body of the first area line, so the record keeps custom text.
+ */
+async function setAreaPromptText(driver, text) {
+  await driver.waitFor(
+    `(() => {
+      const nodes = Array.from(document.querySelectorAll('[aria-label="Prompt"]'))
+      const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+      return /Area \\d+ \\(/.test(element?.innerText ?? '')
+    })()`,
+    WAIT_MS,
+    'the mask area line',
+  )
+
+  const current = await driver.evaluate(`(() => {
+    const nodes = Array.from(document.querySelectorAll('[aria-label="Prompt"]'))
+    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    return element?.innerText ?? ''
+  })()`)
+
+  const next = current.replace(/(Area \d+ \([^)]*\): )[^\n]*/, `$1${text}`)
+
+  if (next === current) {
+    throw new Error(`No mask area line to rewrite: ${JSON.stringify(current)}`)
+  }
+
+  await replacePrompt(driver, next)
+}
+
 async function maskReuseCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, 'e2e mask reuse')
@@ -55,24 +105,32 @@ async function maskReuseCase(context) {
       'the layer reference',
     )
 
-    await fillMaskAreaText(driver, 'keep the face')
-
     await driver.clickText('Apply')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
       WAIT_MS,
       'the mask editor to close after apply',
     )
+    await setAreaPromptText(driver, 'keep the face')
 
+    const known = await knownMaskedIds(server)
     await clickGenerate(driver)
-    const masked = await waitForMaskedRecord(server)
+    const masked = await waitForMaskedRecord(server, known)
 
     if (masked.input?.maskMode === undefined) {
       throw new Error(`The masked record has no mask mode: ${JSON.stringify(masked.input)}`)
     }
 
+    await openApp(context)
+    await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
-    await tileClick(driver, 'Open image details')
+    const tile = `[data-demo-record="${masked.id}"]`
+    await driver.waitFor(
+      `(() => { const node = document.querySelector(${JSON.stringify(tile)}); return node !== null && node.getAttribute('aria-disabled') !== 'true' })()`,
+      WAIT_MS,
+      'the saved masked image tile',
+    )
+    await driver.click(tile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
     await driver.clickText('Reuse')
 
@@ -80,6 +138,12 @@ async function maskReuseCase(context) {
       `window.__e2e.exists('[data-mask-reference-card]')`,
       15_000,
       'the mask card after reuse',
+    )
+    await driver.clickLabel('Close')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"]')`,
+      WAIT_MS,
+      'the image viewer to close',
     )
 
     if (!(await promptContains(driver, 'keep the face'))) {
@@ -105,6 +169,12 @@ async function maskReuseCase(context) {
       WAIT_MS,
       'the reused layer and its ref',
     )
+
+    const layerCount = await driver.evaluate(`window.__e2e.all('[data-mask-layer-row]').length`)
+
+    if (layerCount !== 1) {
+      throw new Error(`Reuse restored ${String(layerCount)} mask layers, wanted 1`)
+    }
 
     await closeMaskEditor(driver)
 
