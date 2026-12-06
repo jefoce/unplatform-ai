@@ -260,9 +260,9 @@ export const BUILTIN_MODELS = [
     // OpenCV Zoo face_detection_yunet, re-hosted by pollen-robotics at cae5105
     archiveUrl:
       'https://github.com/jefoce/unplatform-ai/releases/download/models-v1/yunet-cae5105.tar.zst',
-    archiveBytes: 205_654,
-    extractedBytes: 242_869,
-    archiveSha256: '6db0ddd025b6116ad1cc0566eb383e0ee3bb66a1d26ce431c24fa95b4b6ec7a6',
+    archiveBytes: 202_666,
+    extractedBytes: 233_676,
+    archiveSha256: '76aee5455627c810aa0584410dae9b32abe17a09158272fe8ac4d28cd92db358',
     license: 'MIT',
     minFreeMemoryMb: 512,
   },
