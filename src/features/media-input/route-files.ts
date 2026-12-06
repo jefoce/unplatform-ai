@@ -10,6 +10,7 @@ import { referenceSlots } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { addImageReferences } from '@/features/image-generator/mask-replace'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import {
@@ -60,9 +61,11 @@ function addToReferences(items: UploadItem[]): void {
   }
 }
 
-/** Adds image references through the shared cap and skip toast. */
+/**
+ * Adds image references through the replace confirm and shared cap.
+ */
 function addToImageReferences(items: UploadItem[]): void {
-  useImageGeneratorStore.getState().addReferences(items)
+  addImageReferences(items)
 }
 
 /** Attaches uploads to the active tab. */

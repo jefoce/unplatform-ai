@@ -10,6 +10,7 @@ import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
+import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
@@ -177,7 +178,17 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
 
   const notice = reuseModelNotice(resolved, input.presetId)
 
+  const isMaskInput = !isNil(input.maskDoc) && !isNil(input.maskPrimaryImageId)
+
   try {
+    if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
+      const isReplaced = await confirmMaskReplacedByReference()
+
+      if (!isReplaced) {
+        return
+      }
+    }
+
     const uploads = await reuseUploads(input)
 
     rememberPresetTitle(input.presetId, snapshotTitle(item.source))

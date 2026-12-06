@@ -12,6 +12,7 @@ import {
   referenceRoom,
 } from '@/features/generator/reference-rules'
 import { imageCanAdd } from '@/features/image-generator/image-picker'
+import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import type { PickerOutputCandidate } from '@/features/media-picker/picker/store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
@@ -19,7 +20,6 @@ import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { linkFolderFile } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
-import { confirmAction } from '@/ui/confirm'
 
 import { attachedFolderUpload, folderTargetFromUpload, type MediaTarget } from './media-rules'
 import { applyRecordToGenerator } from './record-input'
@@ -224,30 +224,6 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
   store.replaceReferences(snapshot.referenceUploads)
 }
 
-function replaceMaskWithReference(upload: UploadItem): boolean {
-  const snapshot = maskSnapshotOf()
-
-  if (isNil(snapshot)) {
-    return false
-  }
-
-  const store = useImageGeneratorStore.getState()
-
-  store.detachMask()
-  store.addReferences([upload])
-
-  toast.success('Added as reference', {
-    action: {
-      label: 'Undo',
-      onClick: () => {
-        restoreMaskSnapshot(snapshot)
-      },
-    },
-  })
-
-  return true
-}
-
 /**
  * Adds a copied output to the image draft, reporting the rule that blocked it.
  */
@@ -261,24 +237,28 @@ async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
     return false
   }
 
-  if (!isNil(store.maskPrimaryImageId)) {
-    const isReplaced = await confirmAction({
-      title: 'Replace the mask with a reference?',
-      message: 'The mask and its areas will be removed.',
-      confirmLabel: 'Replace',
-      cancelLabel: 'Cancel',
-      tone: 'danger',
-    })
+  const snapshot = maskSnapshotOf()
 
-    if (!isReplaced) {
-      return false
-    }
-
-    return replaceMaskWithReference(upload)
+  if (!(await confirmMaskReplacedByReference())) {
+    return false
   }
 
   store.addReferences([upload])
-  toast.success('Added as reference')
+
+  if (isNil(snapshot)) {
+    toast.success('Added as reference')
+
+    return true
+  }
+
+  toast.success('Added as reference', {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        restoreMaskSnapshot(snapshot)
+      },
+    },
+  })
 
   return true
 }

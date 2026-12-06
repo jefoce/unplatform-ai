@@ -175,6 +175,27 @@ describe('local price visibility', () => {
   })
 })
 
+describe('mask chip', () => {
+  it('shows Mask with no area count', () => {
+    render(
+      <DetailsPanel
+        item={imageItem({
+          maskMode: {
+            regions: [
+              { index: 1, maskId: 'mask-1', refIds: [] },
+              { index: 2, maskId: 'mask-2', refIds: [] },
+            ],
+            transport: 'native-areas',
+          },
+        })}
+      />,
+    )
+
+    expect(screen.getByText('Mask')).not.toBeNull()
+    expect(screen.queryByText(/^Mask \d+$/)).toBeNull()
+  })
+})
+
 describe('image references', () => {
   it('renders one thumb for each reference', () => {
     const { container } = render(

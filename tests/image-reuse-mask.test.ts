@@ -5,6 +5,7 @@ import type { MaskDoc } from '@/core/mask/areas'
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
 import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'
@@ -14,6 +15,7 @@ const mocks = vi.hoisted(() => {
   return {
     fetchUploadsByIds: vi.fn(),
     setWorkspaceTab: vi.fn(),
+    confirmAction: vi.fn(),
   }
 })
 
@@ -27,6 +29,10 @@ vi.mock('@/features/shared/use-workspace-tab', () => {
 
 vi.mock('@/features/generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirmAction }
 })
 
 vi.mock('sonner', () => {
@@ -52,9 +58,24 @@ function maskDocOf(primaryId: string, refId: string): MaskDoc {
   }
 }
 
+function withoutMaskSource(base: ImageGridItem) {
+  return {
+    ...base.source,
+    input: {
+      ...base.source.input,
+      references: [],
+      maskPrimaryImageId: null,
+      maskDoc: null,
+      maskSourceRecordId: null,
+    },
+  }
+}
+
 beforeEach(() => {
   mocks.fetchUploadsByIds.mockReset()
   mocks.setWorkspaceTab.mockReset()
+  mocks.confirmAction.mockReset()
+  mocks.confirmAction.mockResolvedValue(true)
   resetReuseSwaps()
 
   useImageGeneratorStore.setState({
@@ -116,23 +137,41 @@ describe('reuseImagePrompt with a mask', () => {
 
     const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
 
-    const source = {
-      ...base.source,
-      input: {
-        ...base.source.input,
-        references: [],
-        maskPrimaryImageId: null,
-        maskDoc: null,
-        maskSourceRecordId: null,
-      },
-    }
+    const source = withoutMaskSource(base)
 
     await reuseImagePrompt({ ...base, source })
 
     const state = useImageGeneratorStore.getState()
 
+    expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
     expect(state.maskPrimaryImageId).toBeNull()
     expect(state.maskDoc).toBeNull()
     expect(state.prompt).toBe('a cat')
+  })
+
+  it('keeps the mask when the replace is cancelled', async () => {
+    const oldPrimary = upload('old-mask-primary', 'image')
+    const oldRef = upload('old-mask-ref', 'image')
+
+    useImageGeneratorStore.setState({
+      prompt: 'old mask prompt',
+      maskPrimaryImageId: oldPrimary.id,
+      maskDoc: maskDocOf(oldPrimary.id, oldRef.id),
+      maskSavedPrompt: 'old mask prompt',
+    })
+
+    mocks.confirmAction.mockResolvedValue(false)
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+    const source = withoutMaskSource(base)
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    expect(state.maskPrimaryImageId).toBe(oldPrimary.id)
+    expect(state.prompt).toBe('old mask prompt')
   })
 })

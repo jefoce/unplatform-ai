@@ -109,6 +109,7 @@ function createMaskDraftActions(
         maskSavedPrompt: prompt,
         uploadsById: { ...get().uploadsById, ...keyBy(uploads, 'id') },
         prompt,
+        references: [],
       })
     },
     setMaskPrimary: (item, sourceRecordId) => {
@@ -134,6 +135,7 @@ function createMaskDraftActions(
         maskSavedPrompt: userText,
         uploadsById: uploads,
         prompt: startMaskPrompt({ preset, doc, uploads, userText }),
+        references: [],
       })
     },
     detachMask: () => {
@@ -141,19 +143,14 @@ function createMaskDraftActions(
 
       syncMaskRegionCount(1)
 
-      const cleared: Partial<MaskState> = {
+      set({
         maskPrimaryImageId: null,
         maskSourceRecordId: null,
         maskDoc: null,
         masks: [],
         maskSavedPrompt: null,
-      }
-
-      if (!isNil(previous.maskSavedPrompt)) {
-        cleared.prompt = previous.maskSavedPrompt
-      }
-
-      set(cleared)
+        prompt: previous.maskSavedPrompt ?? previous.prompt,
+      })
     },
     clearMask: () => {
       const previous = get()

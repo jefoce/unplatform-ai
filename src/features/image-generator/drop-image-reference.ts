@@ -4,7 +4,7 @@ import { isMediaDragPayload } from '@/core/media/drag-payload'
 import { resolveMediaDrag } from '@/features/shared/media/resolve-media-drag'
 import { toastError } from '@/lib/notify'
 
-import { useImageGeneratorStore } from './store'
+import { addImageReferences } from './mask-replace'
 
 /**
  * Adds a dropped picker tile or history card as an image reference.
@@ -19,7 +19,7 @@ export function dropImageReference(payload: unknown): void {
       const upload = await resolveMediaDrag(payload)
 
       if (!isNil(upload)) {
-        useImageGeneratorStore.getState().addReferences([upload])
+        addImageReferences([upload])
       }
     } catch (error) {
       toastError(error, 'Could not add this reference')

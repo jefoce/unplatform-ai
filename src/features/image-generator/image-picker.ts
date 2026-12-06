@@ -16,7 +16,7 @@ import { useUploadsById } from '@/features/shared/use-uploads-by-id'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
-import { openMaskRefPicker } from './mask-picker'
+import { addImageReferences, confirmMaskReplacedByReference } from './mask-replace'
 import { currentImagePreset, imageReferenceMax } from './preset'
 import { useImageGeneratorStore } from './store'
 
@@ -58,11 +58,11 @@ function toggleReference(item: UploadItem): void {
     return
   }
 
-  state.addReferences([item])
+  addImageReferences([item])
 }
 
 function addReference(item: UploadItem): void {
-  useImageGeneratorStore.getState().addReferences([item])
+  addImageReferences([item])
 }
 
 function canAddOutput(candidate: PickerOutputCandidate): string | null {
@@ -120,6 +120,10 @@ async function addOutput(candidate: PickerOutputCandidate): Promise<void> {
       return
     }
 
+    if (!(await confirmMaskReplacedByReference())) {
+      return
+    }
+
     state.addReferences([upload])
     useMediaPickerStore.getState().setOutputUpload(key, upload.id)
   } catch (error) {
@@ -169,17 +173,9 @@ export function openImageReplacePicker(id: string): void {
 }
 
 /**
- * Opens the media picker in image reference toggle mode, or mask refs in mask mode.
+ * Opens the media picker in image reference toggle mode.
  */
 export function openReferencePicker(): void {
-  const state = useImageGeneratorStore.getState()
-
-  if (!isNil(state.maskPrimaryImageId)) {
-    openMaskRefPicker()
-
-    return
-  }
-
   openMediaPicker({
     openerKey: 'image:references',
     kinds: ['image'],

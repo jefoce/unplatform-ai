@@ -4,23 +4,20 @@ export interface ReferenceTile {
 
 interface VisibleTilesParams {
   isMaskMode: boolean
-  maskPrimaryImageId: string | null
   linkedRefIds: string[]
   order: string[]
 }
 
 /**
- * Prompt refs plus the mask tiles, hiding any ref the mask card already shows.
+ * Regular refs, or the mask tiles alone when a mask is set.
  */
 export function visibleTiles(params: VisibleTilesParams): ReferenceTile[] {
-  const { isMaskMode, maskPrimaryImageId, linkedRefIds, order } = params
-
-  const refTiles = order.map((id) => {
-    return { id }
-  })
+  const { isMaskMode, linkedRefIds, order } = params
 
   if (!isMaskMode) {
-    return refTiles
+    return order.map((id) => {
+      return { id }
+    })
   }
 
   const maskTiles: ReferenceTile[] = [{ id: 'primary' }]
@@ -29,11 +26,5 @@ export function visibleTiles(params: VisibleTilesParams): ReferenceTile[] {
     maskTiles.push({ id: 'linked' })
   }
 
-  const shownElsewhere = new Set<string | null>([...linkedRefIds, maskPrimaryImageId])
-
-  const regularTiles = refTiles.filter((tile) => {
-    return !shownElsewhere.has(tile.id)
-  })
-
-  return [...maskTiles, ...regularTiles]
+  return maskTiles
 }
