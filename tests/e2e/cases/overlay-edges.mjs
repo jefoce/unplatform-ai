@@ -152,6 +152,17 @@ async function startUpscale(driver) {
   )
 }
 
+// The viewer covers the feed, so hide its layer to read the tile underneath.
+async function setViewerLayerHidden(driver, isHidden) {
+  await driver.evaluate(`(() => {
+    const value = ${JSON.stringify(isHidden ? 'none' : '')}
+    for (const target of [document.querySelector('[role="dialog"]'), document.querySelector('.bg-scrim')]) {
+      if (target !== null) target.style.display = value
+    }
+    return true
+  })()`)
+}
+
 async function overlayEdgeCase(context) {
   const { driver, server, width } = context
   const record = await seedVideo(server, `e2e overlay edges ${String(Date.now())}`, {
@@ -174,15 +185,24 @@ async function overlayEdgeCase(context) {
 
   await assertOverlayEdges(driver, `viewer ${String(width)}`, '[role="dialog"]')
 
+  await setViewerLayerHidden(driver, true)
+
   for (const view of ['List', 'Grid', 'Masonry']) {
     await setView(driver, view)
     await driver.waitFor(
-      `window.__e2e.exists('[role="dialog"] [data-pending-effect]')`,
+      `window.__e2e.exists(${JSON.stringify(`${tileOf(record.id)} [data-pending-effect]`)})`,
       WAIT_MS,
       `the ${view} run overlay`,
     )
     await assertOverlayEdges(driver, `${view} ${String(width)}`, tileOf(record.id))
   }
+
+  await setViewerLayerHidden(driver, false)
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [data-pending-effect]')`,
+    WAIT_MS,
+    'the restored run overlay',
+  )
 
   await driver.setViewport(1441, 901, 2)
   await driver.waitFor(
