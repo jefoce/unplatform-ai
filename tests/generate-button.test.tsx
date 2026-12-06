@@ -46,6 +46,7 @@ describe.each(VARIANTS)('%s GenerateButton disabled state', (variant) => {
 
     const tooltip = await screen.findByRole('tooltip')
 
+    expect(tooltip.getAttribute('data-side')).toBe('bottom')
     expect(tooltip.textContent).toBe('Prompt is required')
   })
 

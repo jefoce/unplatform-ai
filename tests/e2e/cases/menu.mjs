@@ -1,7 +1,7 @@
 import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const SAFE_ACTIONS = ['Regenerate', 'Reuse prompt', 'Add video as reference', 'Copy prompt']
+const SAFE_ACTIONS = ['Regenerate', 'Reuse prompt', 'Copy prompt']
 
 async function moreMenuSafeAction(context) {
   const { driver, fixture } = context

@@ -120,23 +120,37 @@ async function placeholders(context) {
   const { driver } = context
 
   await openApp(context)
+  await resetLocal(driver, [STORAGE_KEYS.videoDraft])
   await gotoTab(driver, 'Video')
   await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the video prompt')
 
-  const video = await placeholderOf(driver)
+  const frames = await placeholderOf(driver)
+
+  await driver.clickText('References')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-references-box]')`,
+    15_000,
+    'the video references box',
+  )
+
+  const references = await placeholderOf(driver)
 
   await gotoTab(driver, 'Image')
   await driver.waitFor(`window.__e2e.exists('[aria-label="Prompt"]')`, 15_000, 'the image prompt')
 
   const image = await placeholderOf(driver)
 
-  console.log(`# placeholders ${JSON.stringify({ video, image })}`)
+  console.log(`# placeholders ${JSON.stringify({ frames, references, image })}`)
 
-  if (video !== 'Describe your video. Mention Image 1, Video 1 or Audio 1') {
-    throw new Error(`The video placeholder is ${JSON.stringify(video)}`)
+  if (frames !== 'Describe your video..') {
+    throw new Error(`The frames placeholder is ${JSON.stringify(frames)}`)
   }
 
-  if (image !== 'Describe your image. Mention Image 1, Video 1 or Audio 1') {
+  if (references !== 'Describe your video: @Image 1, @Video 1, @Audio 1..') {
+    throw new Error(`The references placeholder is ${JSON.stringify(references)}`)
+  }
+
+  if (image !== 'Describe your image: @Image 1, @Image 2..') {
     throw new Error(`The image placeholder is ${JSON.stringify(image)}`)
   }
 }
