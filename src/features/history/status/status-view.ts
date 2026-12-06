@@ -77,10 +77,15 @@ const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusHelpKey> = {
 }
 
 const IMAGE_RED_STATUSES: readonly GridItemStatus[] = ['partial', 'failed', 'cancelled', 'expired']
+const IMAGE_ACTIVE_STATUSES: readonly GridItemStatus[] = ['in_progress', 'saving']
 
 function imageTone(status: GridItemStatus): Tone {
   if (isOneOf(IMAGE_RED_STATUSES, status)) {
     return 'red'
+  }
+
+  if (isOneOf(IMAGE_ACTIVE_STATUSES, status)) {
+    return 'accent'
   }
 
   return 'gray'
