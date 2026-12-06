@@ -104,6 +104,10 @@ export async function modelBytesOnDisk(model: BuiltinModel): Promise<number> {
   return (part ?? 0) + folder
 }
 
+export async function modelPartBytes(model: BuiltinModel): Promise<number> {
+  return (await sizeOrNull(modelPartPath(model))) ?? 0
+}
+
 interface WriteInstalledMarkerParams {
   model: BuiltinModel
   dir: string

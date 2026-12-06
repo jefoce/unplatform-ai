@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatAgo } from '@/lib/format'
+import { formatAgo, formatBytes } from '@/lib/format'
 
 const NOW = Date.parse('2026-10-26T12:00:00.000Z')
 
 function ago(ms: number): string {
   return new Date(NOW - ms).toISOString()
 }
+
+describe('formatBytes', () => {
+  it('reports binary megabytes and labels them MB', () => {
+    expect(formatBytes(314_702_475)).toBe('300.1 MB')
+    expect(formatBytes(1024 ** 2)).toBe('1 MB')
+    expect(formatBytes(1024 ** 3)).toBe('1 GB')
+  })
+
+  it('promotes a value that rounds up into the next unit', () => {
+    expect(formatBytes(1024 ** 2 - 1)).toBe('1 MB')
+    expect(formatBytes(1024 ** 3 - 1)).toBe('1 GB')
+  })
+})
 
 describe('formatAgo', () => {
   it('keeps the first minute short', () => {

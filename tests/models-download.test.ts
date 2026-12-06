@@ -303,3 +303,26 @@ describe('model download limits', () => {
     expect(peak).toBe(1)
   })
 })
+
+describe('download progress', () => {
+  it('counts compressed bytes only so a retry starts from the new part file', async () => {
+    const archive = fixtureArchive()
+    const model = makeModel({ id: 'download-progress-retry', archive })
+    const dir = store.modelDir(model)
+
+    await fs.mkdir(dir, { recursive: true })
+    await fs.writeFile(path.join(dir, MODEL_FILE), 'old-weights')
+    await store.writeInstalledMarker({
+      model: { ...model, archiveSha256: '1'.repeat(64) },
+      dir,
+    })
+    await fs.writeFile(store.modelPartPath(model), 'ab')
+    status.setDownloadRecord(model.id, { state: 'downloading', error: null, kind: null })
+
+    const view = await status.getModelView(model)
+
+    expect(view.state).toBe('downloading')
+    expect(view.bytesOnDisk).toBe(2)
+    expect(view.totalBytes).toBe(archive.byteLength)
+  })
+})
