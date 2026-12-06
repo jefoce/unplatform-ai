@@ -1262,10 +1262,14 @@ function boxesMatch(before, after, tolerance) {
 }
 
 async function openMaskFromCard(driver) {
+  // After a reload the draft hydrates before its uploads refetch, so the card
+  // exists while its image is still pending. Open only once the fetch has
+  // landed the primary upload and both linked refs.
   await driver.waitFor(
-    `window.__e2e.exists('[data-mask-reference-card]')`,
+    `window.__e2e.exists('[data-mask-reference-card] img') &&
+      window.__e2e.all('[data-mask-linked-quarter]').length === 2`,
     10_000,
-    'the mask reference card',
+    'the mask uploads to load',
   )
   await driver.clickLabel('Open mask')
   await driver.waitFor(
