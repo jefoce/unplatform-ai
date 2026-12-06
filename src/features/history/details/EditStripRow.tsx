@@ -24,13 +24,12 @@ interface EditStripRowProps {
 
 /**
  * One version row: status dot, label and its actions.
- * A compact row in the Video list keeps the label readable and drops the actions.
+ * The compact Video list row keeps both actions.
  */
 export function EditStripRow(props: EditStripRowProps) {
   const { row, isCover, isCurrent, isCompact } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
-  const isVideo = props.recordKind === 'video'
 
   const handleSetCover = () => {
     props.onSetCover(version)
@@ -54,31 +53,25 @@ export function EditStripRow(props: EditStripRowProps) {
     >
       <EditStripOpenButton row={row} onOpen={props.onOpen} onPreview={props.onPreview} />
       {!isCompact && isCover && <span className="text-xxs text-fg-2">Cover</span>}
-      {!isCompact && (
-        <>
-          {!isVideo && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="size-7 px-0"
-              aria-label={`Set ${row.label} as cover`}
-              disabled={!isCompleted || isCover}
-              onClick={handleSetCover}
-            >
-              <ImageIcon size={14} aria-hidden />
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            className="size-7 px-0 text-danger hover:bg-danger/10"
-            aria-label={`Delete ${row.label}`}
-            onClick={handleDelete}
-          >
-            <Trash2 size={14} aria-hidden />
-          </Button>
-        </>
-      )}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="size-7 px-0"
+        aria-label={`Set ${row.label} as cover`}
+        disabled={!isCompleted || isCover}
+        onClick={handleSetCover}
+      >
+        <ImageIcon size={14} aria-hidden />
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="size-7 px-0 text-danger hover:bg-danger/10"
+        aria-label={`Delete ${row.label}`}
+        onClick={handleDelete}
+      >
+        <Trash2 size={14} aria-hidden />
+      </Button>
     </li>
   )
 }
