@@ -1,6 +1,12 @@
 import { flatMap, isNil } from 'lodash-es'
 
-import { type MaskArea, type MaskAreaRect, type MaskDoc, maskRefUsages } from '@/core/mask/areas'
+import {
+  type MaskArea,
+  type MaskAreaRect,
+  type MaskAreaShape,
+  type MaskDoc,
+  maskRefUsages,
+} from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
@@ -40,10 +46,11 @@ interface AreaForFileParams {
   file: string
   region: MaskRegion | undefined
   rect: MaskAreaRect | null | undefined
+  shape: MaskAreaShape | undefined
 }
 
 function areaForFile(params: AreaForFileParams): MaskArea {
-  const { doc, file, region, rect } = params
+  const { doc, file, region, rect, shape } = params
 
   const existing = doc.areas.find((entry) => {
     return entry.maskFile === file
@@ -53,7 +60,7 @@ function areaForFile(params: AreaForFileParams): MaskArea {
 
   return {
     id: file,
-    shape: 'brush',
+    shape: shape ?? existing?.shape ?? 'brush',
     rect: rect ?? areaRect(existing),
     maskFile: file,
     refId: areaRefId(existing, regionRefId),
@@ -87,16 +94,23 @@ interface DocWithFilesParams {
   files: string[]
   regions: readonly MaskRegion[]
   rects?: readonly (MaskAreaRect | null)[]
+  shapes?: readonly MaskAreaShape[]
 }
 
 /**
  * Rebuilds the areas for freshly stored files, keeping the editor region links.
  */
 export function docWithFiles(params: DocWithFilesParams): MaskDoc {
-  const { doc, files, regions, rects } = params
+  const { doc, files, regions, rects, shapes } = params
 
   const areas = files.map((file, offset) => {
-    return areaForFile({ doc, file, region: regions[offset], rect: rects?.[offset] })
+    return areaForFile({
+      doc,
+      file,
+      region: regions[offset],
+      rect: rects?.[offset],
+      shape: shapes?.[offset],
+    })
   })
 
   return { ...doc, areas }

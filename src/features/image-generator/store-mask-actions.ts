@@ -9,6 +9,7 @@ import {
   MASK_DRAFT_SCHEMA_VERSION,
   type MaskArea,
   type MaskAreaRect,
+  type MaskAreaShape,
   type MaskDoc,
 } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
@@ -37,6 +38,7 @@ interface SetMasksParams {
   masks: string[]
   files: string[]
   rects?: readonly (MaskAreaRect | null)[]
+  shapes?: readonly MaskAreaShape[]
   regions?: readonly MaskRegion[]
 }
 
@@ -158,12 +160,12 @@ function createMaskDraftActions(
       previous.detachMask()
     },
     setMasks: (params) => {
-      const { masks, files, rects, regions: nextRegions } = params
+      const { masks, files, rects, shapes, regions: nextRegions } = params
       const state = get()
       const preset = currentImagePreset(state.presetId)
       const regions = nextRegions ?? useMaskRegionsStore.getState().regions
       const base = state.maskDoc ?? emptyMaskDoc(state.maskPrimaryImageId ?? '')
-      const doc = docWithFiles({ doc: base, files, regions, rects })
+      const doc = docWithFiles({ doc: base, files, regions, rects, shapes })
 
       set({
         maskDoc: doc,

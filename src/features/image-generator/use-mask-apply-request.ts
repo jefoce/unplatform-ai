@@ -22,16 +22,20 @@ export function useMaskApplyRequest(): void {
     return state.rects
   })
 
+  const shapes = useMaskApplyRequestStore((state) => {
+    return state.shapes
+  })
+
   const regions = useMaskApplyRequestStore((state) => {
     return state.regions
   })
 
   useEffect(() => {
-    if (isNil(masks) || isNil(rects) || isNil(regions)) {
+    if (isNil(masks) || isNil(rects) || isNil(shapes) || isNil(regions)) {
       return
     }
 
     clearMaskApplyRequest()
-    void storeMaskGeneration({ masks, rects, regions })
-  }, [masks, rects, regions])
+    void storeMaskGeneration({ masks, rects, shapes, regions })
+  }, [masks, rects, shapes, regions])
 }

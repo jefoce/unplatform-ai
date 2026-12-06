@@ -73,6 +73,10 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
       return maskBounds({ mask, width: target.width, height: target.height })
     })
 
+    const shapes = kept.map((entry) => {
+      return entry.area?.shape ?? 'brush'
+    })
+
     const regions = kept.map((entry, index) => {
       const refIds: string[] = []
 
@@ -97,7 +101,7 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
         )
       })
       .then((pngs) => {
-        requestMaskApply({ masks: pngs, rects, regions })
+        requestMaskApply({ masks: pngs, rects, shapes, regions })
         closeMaskEditor()
       })
       .catch((error: unknown) => {

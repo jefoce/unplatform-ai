@@ -81,6 +81,27 @@ function docOf(): MaskDoc {
   }
 }
 
+function rectDocOf(): MaskDoc {
+  const createdAt = new Date(0).toISOString()
+
+  return {
+    schemaVersion: 2,
+    primaryImageId: 'primary',
+    primaryVersionId: null,
+    areas: [
+      {
+        id: 'file-a',
+        shape: 'rect',
+        rect: { x: 0.1, y: 0.1, w: 0.2, h: 0.2 },
+        maskFile: 'file-a',
+        refId: null,
+        refVersionId: null,
+        createdAt,
+      },
+    ],
+  }
+}
+
 function loadAll(ids: string[]): Promise<Array<string | null>> {
   return Promise.resolve(
     ids.map(() => {
@@ -138,6 +159,22 @@ describe('mask restore', () => {
     expect(state.maskDoc?.areas[1]?.refId).toBe('ref-1')
     expect(state.uploadsById['ref-1']).toBeDefined()
     expect(state.prompt).toContain('blend it')
+  })
+
+  it('keeps a rect area shaped as a box on reload', async () => {
+    files.loadMaskFiles.mockImplementation(loadAll)
+
+    useImageGeneratorStore.getState().restoreMask({
+      doc: rectDocOf(),
+      primaryImageId: 'primary',
+      sourceRecordId: null,
+      prompt: '',
+      uploads: [upload('primary')],
+    })
+
+    await restoreMaskDraft()
+
+    expect(useImageGeneratorStore.getState().maskDoc?.areas[0]?.shape).toBe('rect')
   })
 
   it('drops the missing layer and names it in one toast', async () => {

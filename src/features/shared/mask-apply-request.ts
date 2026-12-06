@@ -2,18 +2,20 @@
 
 import { create } from 'zustand'
 
-import type { MaskAreaRect } from '@/core/mask/areas'
+import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 
 interface OpenMaskApplyParams {
   masks: string[]
   rects: (MaskAreaRect | null)[]
+  shapes: MaskAreaShape[]
   regions: MaskRegion[]
 }
 
 interface MaskApplyRequestStore {
   masks: string[] | null
   rects: (MaskAreaRect | null)[] | null
+  shapes: MaskAreaShape[] | null
   regions: MaskRegion[] | null
   open: (params: OpenMaskApplyParams) => void
   clear: () => void
@@ -26,12 +28,18 @@ export const useMaskApplyRequestStore = create<MaskApplyRequestStore>((set) => {
   return {
     masks: null,
     rects: null,
+    shapes: null,
     regions: null,
     open: (params) => {
-      set({ masks: params.masks, rects: params.rects, regions: params.regions })
+      set({
+        masks: params.masks,
+        rects: params.rects,
+        shapes: params.shapes,
+        regions: params.regions,
+      })
     },
     clear: () => {
-      set({ masks: null, rects: null, regions: null })
+      set({ masks: null, rects: null, shapes: null, regions: null })
     },
   }
 })

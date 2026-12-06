@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
-import type { MaskAreaRect } from '@/core/mask/areas'
+import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 import { findImagePreset } from '@/core/presets/image'
 import { type ImagePreset } from '@/core/presets/image/types'
@@ -131,15 +131,16 @@ export async function submitImageDraft(): Promise<void> {
 interface PersistMaskSetParams {
   masks: string[]
   rects: readonly (MaskAreaRect | null)[]
+  shapes: readonly MaskAreaShape[]
   regions: readonly MaskRegion[]
 }
 
 async function persistMaskSet(params: PersistMaskSetParams): Promise<void> {
-  const { masks, rects, regions } = params
+  const { masks, rects, shapes, regions } = params
   const previous = useImageGeneratorStore.getState().maskDoc
   const files = await saveMaskFiles(masks)
 
-  useImageGeneratorStore.getState().setMasks({ masks: [...masks], files, rects, regions })
+  useImageGeneratorStore.getState().setMasks({ masks: [...masks], files, rects, shapes, regions })
   discardMaskFiles(previous)
 }
 
