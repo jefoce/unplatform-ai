@@ -143,8 +143,8 @@ function useLiquidDraw() {
 
     const paint: LiquidPaint = { shape, fill, rim, surfaceEnd }
     let lastKey = ''
-    let frameId = 0
 
+    // Draw in the resize callback, not a rAF, so a throttled frame does not leave the rim stale.
     const draw = (): void => {
       const geometry = measureLiquid({ frame, panel, button })
 
@@ -162,26 +162,14 @@ function useLiquidDraw() {
       paintLiquid(paint, geometry)
     }
 
-    const schedule = (): void => {
-      if (frameId !== 0) {
-        return
-      }
-
-      frameId = requestAnimationFrame(() => {
-        frameId = 0
-        draw()
-      })
-    }
-
     draw()
 
-    const observer = new ResizeObserver(schedule)
+    const observer = new ResizeObserver(draw)
 
     observer.observe(panel)
     observer.observe(button)
 
     return () => {
-      cancelAnimationFrame(frameId)
       observer.disconnect()
     }
   }, [])
