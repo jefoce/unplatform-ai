@@ -12,7 +12,7 @@ import { customMockFixtures } from './custom-fixtures'
 import { mockReachable } from './custom-mock-state'
 import { type CustomMockCatalog, customMockCatalog, customMockScenario } from './custom-models'
 
-const MOCK_BASE_URL = 'http://mock'
+const MOCK_BASE_URL = 'http://mock.invalid'
 
 const DEMO_INSTANCE_ID = 'demo-comfy'
 
