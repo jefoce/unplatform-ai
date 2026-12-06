@@ -149,6 +149,11 @@ async function videoRunMediaCase(context) {
   )
   await driver.click(`${tileOf(record.id)} [role="button"]`)
   await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] video')`,
+    WAIT_MS,
+    'the viewer video element',
+  )
 
   await startUpscale(driver)
   await driver.waitFor(
@@ -165,6 +170,13 @@ async function videoRunMediaCase(context) {
 
   await assertPausedAndHidden(driver)
 
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"] [data-edit-run]')`,
+    WAIT_MS,
+    'the finished run',
+  )
+  await driver.waitFor(viewerExists('[data-edit-version]'), WAIT_MS, 'the root version row')
+
   const rootVersion = await driver.evaluate(`(() => {
     const row = document.querySelector('[role="dialog"] [data-edit-version]')
     return row === null ? null : row.getAttribute('data-edit-version')
@@ -180,15 +192,9 @@ async function videoRunMediaCase(context) {
   await assertVersionVideo(driver, rootVersion)
 
   console.log(`# screenshot ${await driver.captureScreenshot('video-run-media')}`)
-
-  await driver.waitFor(
-    `!window.__e2e.exists('[role="dialog"] [data-edit-run]')`,
-    WAIT_MS,
-    'the finished run',
-  )
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/history/list/HistoryModalVersion.tsx',

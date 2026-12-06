@@ -140,7 +140,7 @@ export function LazyVideo(props: LazyVideoProps) {
     hoverPlay: isHoverPlayProp = false,
     seekKeys,
     autoPlay: isAutoPlayProp,
-    interactive: isInteractiveProp = true,
+    interactive: isInteractive = true,
     isSuspended: isSuspendedProp,
   } = props
 
@@ -148,7 +148,7 @@ export function LazyVideo(props: LazyVideoProps) {
   const isSuspended = isSuspendedProp === true
   const isAutoPlay = playbackEnabled(isAutoPlayProp, isSuspended)
   const isHoverPlay = playbackEnabled(isHoverPlayProp, isSuspended)
-  const isInteractive = playbackEnabled(isInteractiveProp, isSuspended)
+  const isInputEnabled = playbackEnabled(isInteractive, isSuspended)
   const { acquire, release, isActive } = usePlayerSlot()
   const isSlotActive = isActive(id)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -168,6 +168,7 @@ export function LazyVideo(props: LazyVideoProps) {
   })
 
   useSlotLifecycle({ id, rootRef, videoRef, isSlotActive, isInteractive, release })
+
   useSuspendedVideo({ isSlotActive, isSuspended, videoRef })
 
   const handlePlay = (event: MouseEvent<HTMLButtonElement>) => {
@@ -175,13 +176,13 @@ export function LazyVideo(props: LazyVideoProps) {
     acquire(id)
   }
 
-  const shouldShowControls = isInteractive && !isHoverPlay
+  const shouldShowControls = isInputEnabled && !isHoverPlay
   const rootHandlers = shouldShowControls ? inputHandlers : NO_HANDLERS
 
   return (
     <div
       ref={rootRef}
-      tabIndex={tabIndexFor(isInteractive)}
+      tabIndex={tabIndexFor(isInputEnabled)}
       {...rootHandlers}
       {...hoverHandlers}
       style={{ aspectRatio: aspect, visibility: suspendedVisibility(isSuspended) }}
