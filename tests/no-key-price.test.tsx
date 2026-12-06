@@ -81,6 +81,8 @@ vi.mock('@/features/generator/prompt/PromptField', () => {
     PromptField: () => {
       return null
     },
+    VIDEO_FRAMES_PROMPT_PLACEHOLDER: 'Describe your video..',
+    VIDEO_PROMPT_PLACEHOLDER: 'Describe your video: @Image 1, @Video 1, @Audio 1..',
   }
 })
 
