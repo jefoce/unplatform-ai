@@ -4,6 +4,7 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 import { withTraceLock } from '../lib/trace-lock.mjs'
 
 const TRACE_MS = 2_500
+const FRAME_REASON = 'Add start frame first'
 
 /**
  * Pending effect budget from the measured v90 trace.
@@ -117,6 +118,25 @@ async function traceEffects(driver) {
   }
 }
 
+/**
+ * Moves the pointer onto the prompt editor so a history row hover layer
+ * cannot sit over the generator panel.
+ */
+async function parkPointer(driver) {
+  const point = await driver.evaluate(`(() => {
+    const editor = document.querySelector('main[data-landmark="studio-main"]:not([hidden]) [data-generator-panel] [data-landmark="prompt-editor"]')
+    const rect = editor === null ? null : editor.getBoundingClientRect()
+    if (rect === null || rect.width === 0) return null
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) }
+  })()`)
+
+  if (point === null) {
+    throw new Error('No prompt editor to park the pointer on')
+  }
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y })
+}
+
 async function round7Case(context) {
   const { driver, server } = context
 
@@ -185,6 +205,8 @@ async function round7Case(context) {
     'the end frame slot',
   )
 
+  await parkPointer(driver)
+
   const focused = await driver.evaluate(`(() => {
     const label = document.querySelector('[aria-label="End frame"]')
     const trigger = label === null ? null : label.closest('[data-frame-slot-trigger]')
@@ -198,10 +220,34 @@ async function round7Case(context) {
   }
 
   await driver.waitFor(
-    `window.__e2e.exists('[role="tooltip"]')`,
+    `window.__e2e.all('[role="tooltip"]').some((node) => node.textContent.includes(${JSON.stringify(FRAME_REASON)}))`,
     10_000,
     'the disabled frame reason tooltip',
   )
+
+  await sleep(150)
+
+  const placement = await driver.evaluate(`(() => {
+    const tooltip = window.__e2e.all('[role="tooltip"]').find((node) => node.textContent.includes(${JSON.stringify(FRAME_REASON)}))
+    const label = document.querySelector('[aria-label="End frame"]')
+    const trigger = label === null ? null : label.closest('[data-frame-slot-trigger]')
+    if (tooltip === undefined || trigger === null) return null
+    const tip = tooltip.getBoundingClientRect()
+    const slot = trigger.getBoundingClientRect()
+    return {
+      side: tip.top >= slot.bottom ? 'below' : 'above',
+      overlapsX: tip.left < slot.right && tip.right > slot.left,
+      overlapsY: tip.top < slot.bottom && tip.bottom > slot.top,
+    }
+  })()`)
+
+  if (placement === null || !placement.overlapsX || placement.overlapsY) {
+    throw new Error(
+      `The frame reason tooltip is not anchored to the end frame slot: ${JSON.stringify(placement)}`,
+    )
+  }
+
+  console.log(`# round7 frame tooltip ${JSON.stringify(placement)}`)
 
   await shoot(driver, 'C15-frame-slot-1440')
 }
