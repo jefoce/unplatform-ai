@@ -12,7 +12,7 @@ import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 20_000
 const GENERATE_BUTTON = '[data-landmark="generate-action"] button'
-const HISTORY_TOOLBAR = '[data-history-controls] button'
+const HISTORY_TOOLBAR = '[data-history-controls]'
 
 function tileOf(id) {
   return `#history-item-${id}`
@@ -106,10 +106,6 @@ async function appNotSelectable(context) {
     )
 
     await assertNothingSelected(driver, 'the Generate button', GENERATE_BUTTON)
-    await assertNothingSelected(driver, 'the history toolbar', HISTORY_TOOLBAR)
-
-    await setDpr(driver, 2)
-    await shoot(driver, 'text-selection-none')
 
     await dragSelectCard(driver, tileOf(output.id))
 
@@ -118,6 +114,11 @@ async function appNotSelectable(context) {
     if (dragged !== '') {
       throw new Error(`Dragging on the card selected text: ${JSON.stringify(dragged)}`)
     }
+
+    await setDpr(driver, 2)
+    await shoot(driver, 'text-selection-none')
+
+    await assertNothingSelected(driver, 'the history toolbar', HISTORY_TOOLBAR)
 
     await clearDpr(driver)
 
