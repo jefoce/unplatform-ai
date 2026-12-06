@@ -369,10 +369,20 @@ async function previewThumbFirstPaint(context) {
     throw new Error('Viewer stage painted no thumbnail on the first frame')
   }
 
+  // The stage swaps its thumb for the fitted source once it measures, so the
+  // preview can return while that second image loads. Wait for the real end
+  // state: a painted stage image with no preview left under it.
   await driver.waitFor(
-    `[...document.querySelectorAll('[role="dialog"] img')].some((node) => node.getAttribute('aria-hidden') !== 'true' && node.complete && node.naturalWidth > 0)`,
+    `(() => {
+      const stage = document.querySelector('[role="dialog"] [style*="aspect-ratio"]')
+      if (stage === null) return false
+      const images = [...stage.querySelectorAll('img')]
+      const main = images.find((node) => node.getAttribute('aria-hidden') !== 'true')
+      const hasPreview = images.some((node) => node.getAttribute('aria-hidden') === 'true' && (node.getAttribute('src') ?? '').includes('/api/thumbs'))
+      return main !== undefined && main.complete && main.naturalWidth > 0 && !hasPreview
+    })()`,
     20_000,
-    'the viewer image',
+    'the viewer image to replace the low-res preview',
   )
 
   const hasPreview = await driver.evaluate(`(() => {
