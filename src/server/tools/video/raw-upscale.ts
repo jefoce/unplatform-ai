@@ -129,6 +129,10 @@ export interface ProcessRawUpscaleParams {
 
 // E2E slows the mock copy so the row shows more than one percent.
 function mockFrameHoldMs(): number {
+  if (process.env.E2E !== '1') {
+    return 0
+  }
+
   const value = Number(process.env.E2E_TOOL_FRAME_HOLD_MS)
 
   if (!Number.isFinite(value) || value <= 0) {

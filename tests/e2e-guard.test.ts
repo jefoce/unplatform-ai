@@ -36,6 +36,14 @@ describe('e2e release guard', () => {
     }).toThrow('E2E_TOOL_RUN_HOLD_MS')
   })
 
+  it('refuses the media delay and frame hold env', () => {
+    for (const name of ['E2E_SLOW_MEDIA_MS', 'E2E_TOOL_FRAME_HOLD_MS']) {
+      expect(() => {
+        assertNoE2eEnv({ [name]: '1' })
+      }).toThrow(name)
+    }
+  })
+
   it('fails on any mock provider', () => {
     expect(() => {
       assertNoE2eEnv({ OPENROUTER_MOCK: '1' })
