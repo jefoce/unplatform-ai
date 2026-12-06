@@ -49,6 +49,13 @@ export function restoreKindForModels(modelIds: readonly string[]): RestoreKind |
 }
 
 /**
+ * Dialog title for one Restore option.
+ */
+export function restoreTitleForKind(kind: RestoreKind): string {
+  return `Download ${RESTORE_TITLES[kind]} model?`
+}
+
+/**
  * Dialog title for the Restore option that needs the packs.
  * Null when the packs belong to another tool.
  */
@@ -59,7 +66,7 @@ export function restoreDownloadTitle(modelIds: readonly string[]): string | null
     return null
   }
 
-  return `Download ${RESTORE_TITLES[kind]} model?`
+  return restoreTitleForKind(kind)
 }
 
 /**

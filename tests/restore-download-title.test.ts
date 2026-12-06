@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { restoreDownloadTitle } from '@/core/tools/restore'
+import { restoreDownloadTitle, restoreTitleForKind } from '@/core/tools/restore'
 
 describe('restore download title', () => {
   it('names the Faces option for the restorer pack', () => {
@@ -21,5 +21,9 @@ describe('restore download title', () => {
 
   it('returns null for packs no Restore option owns', () => {
     expect(restoreDownloadTitle(['realesr-x4v3'])).toBeNull()
+  })
+
+  it('names one Restore option without model ids', () => {
+    expect(restoreTitleForKind('faces')).toBe('Download Faces model?')
   })
 })
