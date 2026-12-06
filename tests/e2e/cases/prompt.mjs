@@ -1,4 +1,12 @@
-import { dropFile, gotoTab, openApp, PNG_1PX, resetLocal, setPrompt } from '../lib/dom.mjs'
+import {
+  confirmDialog,
+  dropFile,
+  gotoTab,
+  openApp,
+  PNG_1PX,
+  resetLocal,
+  setPrompt,
+} from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const CHIP =
@@ -71,6 +79,7 @@ async function clearAndUndo(driver, box) {
   const before = await promptText(driver)
 
   await driver.clickLabel('Clear prompt and inputs')
+  await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
   await waitCleared(driver, box)
   await driver.clickText('Undo')
   await waitRestored(driver, { box, before })
