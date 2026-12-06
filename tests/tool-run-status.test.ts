@@ -213,4 +213,14 @@ describe('selected tool run', () => {
 
     expect(otherRecord).toBeUndefined()
   })
+
+  it('keeps a failed run in the strip but never selects it as active', () => {
+    seedRun({ record: null, error: new Error('Upscale failed'), isDone: true })
+
+    expect(
+      selectedToolRunFor('record-one', { recordId: 'record-one', versionId: 'run-one' }),
+    ).toBeUndefined()
+
+    expect(activeToolRunsFor('record-one')).toHaveLength(1)
+  })
 })

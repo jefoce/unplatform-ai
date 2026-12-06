@@ -246,7 +246,7 @@ export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
 
 /**
  * Active run whose row is selected in the Versions strip.
- * Another version selected returns undefined so the media keeps its own content.
+ * A failed, cancelled or other version returns undefined so no active overlay paints.
  */
 export function selectedToolRunFor(
   recordId: string,
@@ -259,7 +259,7 @@ export function selectedToolRunFor(
   }
 
   return activeToolRunsFor(recordId).find((run) => {
-    return run.id === viewedId
+    return run.id === viewedId && !run.isFailed && !run.isCancelled
   })
 }
 

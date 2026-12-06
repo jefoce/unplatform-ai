@@ -21,7 +21,7 @@ interface RunBadgeProps {
 export function RunBadge(props: RunBadgeProps) {
   const { run, selectedRun, className } = props
 
-  if (isNil(run) || !isNil(selectedRun)) {
+  if (isNil(run) || !isNil(selectedRun) || run.isFailed || run.isCancelled) {
     return null
   }
 

@@ -30,4 +30,12 @@ describe('run badge', () => {
 
     expect(screen.queryByText('Upscale')).toBeNull()
   })
+
+  it('stays off a failed run', () => {
+    const failed = toolRunView({ status: 'failed', overrides: { isFailed: true, isDone: true } })
+
+    render(<RunBadge run={failed} selectedRun={undefined} className="bottom-2 left-2" />)
+
+    expect(screen.queryByText('Upscale')).toBeNull()
+  })
 })
