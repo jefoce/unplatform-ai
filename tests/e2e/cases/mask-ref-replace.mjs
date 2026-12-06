@@ -91,7 +91,7 @@ async function expectReplacedMask(driver) {
 async function openRecordViewer(driver, record) {
   await setView(driver, 'Grid')
 
-  const tile = `#history-item-${record.outputs[0].id}`
+  const tile = `[data-demo-record="${record.id}"]`
 
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(tile)})`,
@@ -168,6 +168,20 @@ async function pasteCase(context) {
 }
 
 /**
+ * Opens the reference picker and picks one generation tile.
+ */
+async function pickWithReferencePicker(driver) {
+  await openImagePicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.all('[aria-label^="Use "]').length > 0`,
+    20_000,
+    'a generation tile for the reference',
+  )
+  await clickWhenReady(driver, '[aria-label^="Use "]')
+}
+
+/**
  * Covers the reference picker with Cancel, then Replace.
  */
 async function pickerCase(context) {
@@ -177,19 +191,12 @@ async function pickerCase(context) {
   try {
     await resetDraft(context)
     await startMask(driver)
-    await openImagePicker(driver)
-    await pickerTab(driver, 'Generations')
-    await driver.waitFor(
-      `window.__e2e.all('[aria-label^="Use "]').length > 0`,
-      20_000,
-      'a generation tile for the reference',
-    )
 
-    await clickWhenReady(driver, '[aria-label^="Use "]')
+    await pickWithReferencePicker(driver)
     await confirmDialog(driver, CONFIRM_TITLE, 'Cancel')
     await expectKeptMask(driver)
 
-    await clickWhenReady(driver, '[aria-label^="Use "]')
+    await pickWithReferencePicker(driver)
     await confirmDialog(driver, CONFIRM_TITLE, 'Replace')
     await expectReplacedMask(driver)
   } finally {
