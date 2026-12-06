@@ -193,6 +193,12 @@ async function blurVersionPreview(context) {
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
 
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`#history-item-${seeded.outputId} [role="button"]`)})`,
+      WAIT_MS,
+      'the seeded history tile',
+    )
+
     await driver.mouseClick(`#history-item-${seeded.outputId} [role="button"]`)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the details dialog')
     await driver.waitFor(
