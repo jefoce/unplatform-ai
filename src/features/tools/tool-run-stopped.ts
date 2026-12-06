@@ -35,7 +35,11 @@ export function adoptStoppedToolRun(record: ToolRecord): void {
   }
 
   runMeta.set(record.id, meta)
-  useToolRunStore.getState().update(record.id, { record, error: null, isDone: false })
+  useToolRunStore.getState().update(record.id, {
+    record,
+    error: null,
+    isDone: record.status === 'completed',
+  })
 }
 
 /**

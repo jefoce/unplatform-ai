@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 import { mutate } from 'swr'
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
@@ -9,6 +10,7 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import { TOOL_RUN_POLL_MS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
+import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
 import { TOOL_ACTIVE_STATUSES, toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
@@ -54,7 +56,7 @@ export const useToolRunStore = create<ToolRunState>()(
         let didPrune = false
 
         for (const [id, entry] of runEntries) {
-          if (entry.isDone) {
+          if (entry.isDone && entry.record?.outcome !== 'no-faces') {
             runEntries.delete(id)
             runMeta.delete(id)
             didPrune = true
@@ -168,6 +170,10 @@ async function refreshRunStack(record: ToolRecord): Promise<void> {
 }
 
 async function finishRun(id: string, record: ToolRecord): Promise<void> {
+  if (record.status === 'completed' && record.outcome === 'no-faces') {
+    toast.info(RESTORE_NO_FACES_MESSAGE)
+  }
+
   if (record.status === 'completed') {
     await selectCompletedVersion(record)
   }

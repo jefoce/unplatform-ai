@@ -42,4 +42,9 @@ export const RESTORE_COLOR_EXISTS_MESSAGE = 'The image already has color'
 /**
  * Outcome text the panel shows when the faces row finds nothing to restore.
  */
-export const RESTORE_NO_FACES_MESSAGE = 'No faces found'
+export const RESTORE_NO_FACES_MESSAGE = 'No faces found in this image.'
+
+/**
+ * Info row the strip keeps until the user dismisses it.
+ */
+export const RESTORE_NO_FACES_ROW = 'Faces: no faces found'

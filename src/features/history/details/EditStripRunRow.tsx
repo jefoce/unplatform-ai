@@ -1,11 +1,12 @@
 'use client'
 
 import { isNil } from 'lodash-es'
-import { CircleAlert, RotateCcw, X } from 'lucide-react'
+import { CircleAlert, Info, RotateCcw, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { progressPhaseOfRun, type ProgressView, progressView } from '@/core/progress'
 import type { ToolActivity } from '@/core/tools/tool-activity'
+import { RESTORE_NO_FACES_ROW } from '@/core/tools/restore-gate'
 import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { isActiveActivity, useToolActivity } from '@/features/tools/tool-activity-store'
 import { dismissToolRun, type ToolRunView } from '@/features/tools/tool-run-status'
@@ -52,6 +53,10 @@ function detailOf(params: DetailParams): string {
     return TOOL_STOPPED_MESSAGE
   }
 
+  if (run.outcome === 'no-faces') {
+    return RESTORE_NO_FACES_ROW
+  }
+
   if (run.isFailed) {
     return run.error?.message ?? 'Run failed'
   }
@@ -78,10 +83,18 @@ function thumbOf(run: ToolRunView, view: ProgressView): ReactNode {
     return <CircleAlert size={14} className="text-danger" aria-hidden />
   }
 
+  if (run.outcome === 'no-faces') {
+    return <Info size={14} className="text-fg-2" aria-hidden />
+  }
+
   return <ProgressMark view={view} size={18} label={`${run.label} progress`} />
 }
 
 function isDismissableRun(run: ToolRunView): boolean {
+  return run.isInterrupted || run.isFailed || run.outcome === 'no-faces'
+}
+
+function isRerunnableRun(run: ToolRunView): boolean {
   return run.isInterrupted || run.isFailed
 }
 
@@ -128,7 +141,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
   const view = progressView({ phase, progress })
   let detail = detailOf({ run, fromNumber, view })
 
-  if (!isIdle && !run.isInterrupted && !run.isFailed) {
+  if (!isIdle && !run.isInterrupted && !run.isFailed && run.outcome !== 'no-faces') {
     detail = activityDetailOf({ activity, fromNumber, view })
   }
 
@@ -146,7 +159,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
     closeRun(run, props.onCancel)
   }
 
-  const isDismissable = isDismissableRun(run)
+  const isRerunnable = isRerunnableRun(run)
   const cancelLabel = closeLabelOf(run)
   const rerunLabel = rerunLabelOf(run)
 
@@ -180,7 +193,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         </div>
       </button>
 
-      {isDismissable && (
+      {isRerunnable && (
         <Button
           size="sm"
           variant="ghost"

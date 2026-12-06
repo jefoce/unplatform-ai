@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
@@ -29,6 +30,10 @@ vi.mock('swr', () => {
 
 vi.mock('@/lib/api/edits', () => {
   return { getEditStack: vi.fn() }
+})
+
+vi.mock('sonner', () => {
+  return { toast: { info: vi.fn() } }
 })
 
 function toolRecord(status: ToolRecord['status']): ToolRecord {
@@ -89,6 +94,7 @@ describe('trackToolRun', () => {
     useMaskEditorStore.setState({ request: null })
     vi.mocked(getEditStack).mockReset()
     vi.mocked(getEditStack).mockResolvedValue(savedStack())
+    vi.mocked(toast.info).mockReset()
   })
 
   it('calls onComplete once when the run finishes', async () => {
@@ -108,6 +114,17 @@ describe('trackToolRun', () => {
     })
 
     expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+
+  it('toasts when the faces run finds no face', async () => {
+    vi.mocked(createTool).mockResolvedValue(toolRecord('queued'))
+    vi.mocked(getTool).mockResolvedValue({ ...toolRecord('completed'), outcome: 'no-faces' })
+
+    const tool = await startToolRun(body())
+
+    await trackToolRun(tool.id).onComplete()
+
+    expect(toast.info).toHaveBeenCalledWith('No faces found in this image.')
   })
 
   it('selects the new version when the record is open in the stage', async () => {

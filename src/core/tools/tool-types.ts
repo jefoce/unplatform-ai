@@ -76,6 +76,8 @@ export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
  */
 export const TOOL_RECORD_OUTCOMES = ['restored', 'no-faces'] as const
 
+export type ToolRecordOutcome = (typeof TOOL_RECORD_OUTCOMES)[number]
+
 /**
  * Capability an endpoint advertises in its health payload.
  * It gates the custom tool catalog.
