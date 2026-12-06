@@ -55,7 +55,7 @@ export function AboutSection(props: AboutSectionProps) {
       <p className="text-xxs text-fg-2">Unplatform AI {shownVersion}, Copyright (c) 2026 jefoce</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" className={LINK_CLASSES} onClick={handleWebsite}>
-          Unplatform website
+          Short tour
         </button>
         <button type="button" className={LINK_CLASSES} onClick={handleLicense}>
           Licensed under AGPL-3.0
