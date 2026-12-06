@@ -2,12 +2,9 @@
 
 import { useCallback, useState } from 'react'
 import { find, isEmpty, isNil } from 'lodash-es'
-import { useSWRConfig } from 'swr'
 
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { missingModelIdsOf, toolErrorText } from '@/core/tools/tool-types'
-import { editStackKey } from '@/lib/api/swr-keys'
-import { cancelTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
 import {
@@ -17,7 +14,7 @@ import {
   startRemoveBackground,
 } from './matting-action'
 import { finishToolRun } from './tool-run-finish'
-import { runToolRequests } from './tool-run-requests'
+import { cancelToolRuns, refreshToolStack, runToolRequests } from './tool-run-requests'
 import { useToolRunKindState } from './tool-run-status'
 import type { ToolCompleteParams, ToolRunJob } from './tool-run-types'
 import { useMattingEdge } from './use-matting-edge'
@@ -41,7 +38,6 @@ interface MattingJob extends ToolRunJob<MattingRunRequest> {
 function useMattingJob(download: ToolModelDownload): MattingJob {
   const [versionId, setVersionId] = useState<string | null>(null)
   const { edge, stamp, setEdge, applyEdge, resetEdge } = useMattingEdge()
-  const { mutate } = useSWRConfig()
   const runState = useToolRunKindState('remove_background')
 
   const reset = useCallback(() => {
@@ -97,9 +93,7 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
 
       const outcome = await finishToolRun({
         records,
-        refreshStack: (recordId) => {
-          return mutate(editStackKey(recordId))
-        },
+        refreshStack: refreshToolStack,
       })
 
       handleComplete({ outcome, records, requests })
@@ -109,13 +103,7 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
   }
 
   const cancel = async (): Promise<void> => {
-    await Promise.all(
-      runState.activeIds.map((id) => {
-        return cancelTool(id)
-      }),
-    ).catch(() => {
-      return null
-    })
+    cancelToolRuns(runState.activeIds)
   }
 
   return {

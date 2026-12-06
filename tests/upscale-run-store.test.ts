@@ -5,14 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { runEntries, runMeta, startToolRun, useToolRunStore } from '@/features/tools/tool-run'
+import { activeToolRunsFor } from '@/features/tools/tool-run-status'
 import type { ToolModelDownload } from '@/features/tools/use-tool-model-download'
 import { useUpscaleRun } from '@/features/tools/use-upscale-run'
-import { createTool, getTool } from '@/lib/api/tools'
+import { cancelTool, createTool, getTool } from '@/lib/api/tools'
 
 import { required } from './helpers/required'
 
 vi.mock('@/lib/api/tools', () => {
-  return { createTool: vi.fn(), getTool: vi.fn() }
+  return { cancelTool: vi.fn(), createTool: vi.fn(), getTool: vi.fn() }
 })
 
 vi.mock('@/lib/history-feed-refresh', () => {
@@ -89,6 +90,7 @@ beforeEach(() => {
   runEntries.clear()
   runMeta.clear()
   useToolRunStore.setState({ version: 0 })
+  vi.mocked(cancelTool).mockReset()
   vi.mocked(createTool).mockReset()
   vi.mocked(getTool).mockReset()
 })
@@ -133,5 +135,23 @@ describe('useUpscaleRun run state', () => {
     })
 
     expect(result.current.progress).toBe(73)
+  })
+
+  it('dismisses a cancelled run immediately', async () => {
+    vi.mocked(createTool).mockResolvedValue(toolRecord('running', 10))
+    vi.mocked(getTool).mockReturnValue(new Promise(() => {}))
+    vi.mocked(cancelTool).mockResolvedValue(undefined)
+
+    await startToolRun(body())
+
+    const { result } = renderHook(() => {
+      return useUpscaleRun(downloadStub())
+    })
+
+    await act(async () => {
+      await result.current.cancel()
+    })
+
+    expect(activeToolRunsFor('record-one')).toEqual([])
   })
 })

@@ -1,6 +1,10 @@
+import { mutate } from 'swr'
+
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { editStackKey } from '@/lib/api/swr-keys'
 
 import { trackToolRun } from './tool-run'
+import { cancelToolRun } from './tool-run-status'
 
 /**
  * Starts each request through its tool action, then waits for every run.
@@ -20,4 +24,20 @@ export async function runToolRequests<Request>(
       return trackToolRun(record.id).onComplete()
     }),
   )
+}
+
+/**
+ * Refreshes the edit stack SWR entry for one record.
+ */
+export function refreshToolStack(recordId: string): Promise<unknown> {
+  return mutate(editStackKey(recordId))
+}
+
+/**
+ * Cancels every active run and dismisses its row at once.
+ */
+export function cancelToolRuns(ids: readonly string[]): void {
+  for (const id of ids) {
+    cancelToolRun(id)
+  }
 }
