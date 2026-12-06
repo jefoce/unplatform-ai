@@ -1,10 +1,15 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { MaskArea } from '@/core/mask/areas'
+import { MASK_DRAFT_SCHEMA_VERSION, type MaskArea } from '@/core/mask/areas'
+import type { EditStack } from '@/core/schemas/edit-stack'
 import { useMaskRegionsStore } from '@/features/shared/mask-regions-store'
 import { areasFromMasks } from '@/features/tools/mask/mask-area-model'
-import type { MaskEditorRequest } from '@/features/tools/mask/mask-editor-store'
+import { type MaskEditorRequest, useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
+import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'
 import { resolveTarget } from '@/features/tools/mask/use-mask-target'
+
+import { imageItem } from './helpers/image-details-fixture'
 
 const AREA: MaskArea = {
   id: 'area-1',
@@ -54,5 +59,51 @@ describe('resolveTarget for an upload', () => {
     const target = resolveTarget({ request, stack: null })
 
     expect(target?.maskAreas).toEqual([AREA])
+  })
+})
+
+describe('openMaskEditorForImage on a saved masked version', () => {
+  it('keeps each area ref when opening from the viewer', () => {
+    const item = imageItem({
+      maskDoc: {
+        schemaVersion: MASK_DRAFT_SCHEMA_VERSION,
+        primaryImageId: 'image-1',
+        primaryVersionId: null,
+        areas: [AREA],
+      },
+    })
+
+    const stack: EditStack = {
+      recordId: item.recordId,
+      coverId: 'v1',
+      versions: [
+        {
+          id: 'v1',
+          parentId: null,
+          toolId: 'root',
+          file: 'edits/record-1/v1.png',
+          width: 2,
+          height: 2,
+          hasAlpha: false,
+          masks: ['edits/record-1/mask-1.png'],
+          label: 'Original',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          status: 'completed',
+        },
+      ],
+    }
+
+    openMaskEditorForImage(item, 'v1')
+
+    const target = resolveTarget({ request: useMaskEditorStore.getState().request, stack })
+
+    const [area] = areasFromMasks({
+      masks: [new Uint8Array([0, 255, 0, 0])],
+      width: 2,
+      height: 2,
+      sourceAreas: target?.maskAreas,
+    })
+
+    expect(area?.refId).toBe('ref-1')
   })
 })

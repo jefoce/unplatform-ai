@@ -75,7 +75,10 @@ function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorReques
 }
 
 export function openMaskEditor(item: ImageGridItem, versionId?: string): void {
-  useMaskEditorStore.getState().open(maskTargetOf(item, versionId))
+  useMaskEditorStore.getState().open({
+    ...maskTargetOf(item, versionId),
+    maskAreas: item.source.input.maskDoc?.areas ?? [],
+  })
 }
 
 /**
