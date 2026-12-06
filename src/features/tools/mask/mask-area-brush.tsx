@@ -3,12 +3,12 @@
 import { type MouseEvent, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskAreaRect } from '@/core/mask/areas'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import { MaskAreaBadge } from './mask-area-badge'
 import type { MaskPoint } from './mask-area-geometry'
-import type { MaskAreaItem } from './mask-area-model'
+import type { MaskAreaActions, MaskAreaItem, MaskAreaSize } from './mask-area-model'
 import { MaskAreaPopover } from './mask-area-popover'
 import { useAreaBrushDrag } from './use-area-brush-drag'
 
@@ -19,20 +19,11 @@ interface BrushViewProps {
   label: string | null
   centroid: MaskPoint
   isSelected: boolean
-  width: number
-  height: number
-  versions: MaskAreaVersion[]
+  size: MaskAreaSize
+  actions: MaskAreaActions
   onSelect: (id: string) => void
   onMoveArea: (id: string, shift: MaskPoint) => void
-  onSetShape: (id: string, shape: MaskAreaShape) => void
-  onSetVersion: (id: string, versionId: string) => void
-  onDelete: (id: string) => void
   onOutline: (rect: MaskAreaRect | null) => void
-}
-
-interface MaskAreaVersion {
-  id: string
-  label: string
 }
 
 /**
@@ -46,8 +37,8 @@ export function MaskAreaBrush(props: BrushViewProps) {
     areaId: area.id,
     mask: area.mask,
     rect: area.rect,
-    width: props.width,
-    height: props.height,
+    width: props.size.width,
+    height: props.size.height,
     onSelect: props.onSelect,
     onMoveArea: props.onMoveArea,
     onOutline: props.onOutline,
@@ -114,10 +105,10 @@ export function MaskAreaBrush(props: BrushViewProps) {
         <PopoverContent align="start" className="w-60">
           <MaskAreaPopover
             area={area}
-            versions={props.versions}
-            onSetShape={props.onSetShape}
-            onSetVersion={props.onSetVersion}
-            onDelete={props.onDelete}
+            versions={props.actions.versions}
+            onSetShape={props.actions.onSetShape}
+            onSetVersion={props.actions.onSetVersion}
+            onDelete={props.actions.onDelete}
           />
         </PopoverContent>
       </Popover>

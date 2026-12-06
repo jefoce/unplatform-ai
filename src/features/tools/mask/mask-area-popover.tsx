@@ -8,12 +8,7 @@ import { MASK_AREA_SHAPES, type MaskAreaShape } from '@/core/mask/areas'
 import { cn } from '@/lib/cn'
 import { OptionPopover } from '@/ui/OptionPopover'
 
-import type { MaskAreaItem } from './mask-area-model'
-
-interface MaskAreaVersion {
-  id: string
-  label: string
-}
+import type { MaskAreaItem, MaskAreaVersion } from './mask-area-model'
 
 interface MaskAreaPopoverProps {
   area: MaskAreaItem

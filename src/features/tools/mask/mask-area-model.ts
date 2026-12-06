@@ -21,6 +21,23 @@ export interface MaskAreaItem {
   mask: Uint8Array | null
 }
 
+export interface MaskAreaVersion {
+  id: string
+  label: string
+}
+
+export interface MaskAreaSize {
+  width: number
+  height: number
+}
+
+export interface MaskAreaActions {
+  versions: MaskAreaVersion[]
+  onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetVersion: (id: string, versionId: string) => void
+  onDelete: (id: string) => void
+}
+
 export interface NewAreaParams {
   shape: MaskAreaShape
   rect: MaskAreaRect | null
