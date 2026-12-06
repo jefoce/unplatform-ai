@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { MaskAreaRect } from '@/core/mask/areas'
 
 export function clampRect(rect: MaskAreaRect): MaskAreaRect {
@@ -138,6 +140,26 @@ export function maskBoundingRect(params: MaskSizeParams): MaskAreaRect | null {
 export interface MaskPoint {
   x: number
   y: number
+}
+
+export interface MaskBoundsOfParams {
+  mask: Uint8Array | null
+  rect: MaskAreaRect | null
+  width: number
+  height: number
+}
+
+/**
+ * Painted bounds of a layer, its stored rect when no mask is loaded.
+ */
+export function maskBoundsOf(params: MaskBoundsOfParams): MaskAreaRect | null {
+  const { mask, rect, width, height } = params
+
+  if (isNil(mask) || width <= 0 || height <= 0) {
+    return rect
+  }
+
+  return maskBoundingRect({ mask, width, height }) ?? rect
 }
 
 export function maskCentroid(params: MaskSizeParams): MaskPoint | null {

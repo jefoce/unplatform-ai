@@ -3,7 +3,9 @@
 import { type PointerEvent, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import type { MaskPoint } from './mask-area-geometry'
+import type { MaskAreaRect } from '@/core/mask/areas'
+
+import { maskBoundsOf, type MaskPoint } from './mask-area-geometry'
 
 interface BrushDragState {
   startX: number
@@ -15,8 +17,13 @@ interface BrushDragState {
 
 interface UseAreaBrushDragParams {
   areaId: string
+  mask: Uint8Array | null
+  rect: MaskAreaRect | null
+  width: number
+  height: number
   onSelect: (id: string) => void
   onMoveArea: (id: string, shift: MaskPoint) => void
+  onOutline: (rect: MaskAreaRect | null) => void
 }
 
 export interface AreaBrushDragHandlers {
@@ -33,7 +40,7 @@ export interface AreaBrushDragHandlers {
 export function useAreaBrushDrag(params: UseAreaBrushDragParams): AreaBrushDragHandlers {
   const dragRef = useRef<BrushDragState | null>(null)
   const [liveOffset, setLiveOffset] = useState<MaskPoint | null>(null)
-  const { areaId } = params
+  const { areaId, mask, rect } = params
 
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     const box = event.currentTarget.closest('[data-mask-image-box]')
@@ -59,6 +66,8 @@ export function useAreaBrushDrag(params: UseAreaBrushDragParams): AreaBrushDragH
       height: bounds.height,
       next: { x: 0, y: 0 },
     }
+
+    params.onOutline(maskBoundsOf({ mask, rect, width: params.width, height: params.height }))
   }
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
@@ -82,6 +91,7 @@ export function useAreaBrushDrag(params: UseAreaBrushDragParams): AreaBrushDragH
 
     dragRef.current = null
     setLiveOffset(null)
+    params.onOutline(null)
 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)

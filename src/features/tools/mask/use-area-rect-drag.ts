@@ -5,6 +5,9 @@ import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
 
+import { maskBoundsOf } from './mask-area-geometry'
+import type { MaskAreaItem } from './mask-area-model'
+
 const MIN_SIZE = 0.01
 
 interface RectDragState {
@@ -23,11 +26,13 @@ interface ResizedRectParams {
 }
 
 interface UseAreaRectDragParams {
-  areaId: string
-  rect: MaskAreaRect | null
+  area: MaskAreaItem
+  width: number
+  height: number
   layerRef: RefObject<HTMLDivElement | null>
   onSelect: (id: string) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
+  onOutline: (rect: MaskAreaRect | null) => void
 }
 
 export interface AreaRectDragHandlers {
@@ -92,20 +97,24 @@ function resizedRect(params: ResizedRectParams): MaskAreaRect {
 export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHandlers {
   const dragRef = useRef<RectDragState | null>(null)
   const [liveRect, setLiveRect] = useState<MaskAreaRect | null>(null)
-  const { areaId, rect, layerRef } = params
+  const { area, width, height, layerRef } = params
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    const { rect, mask } = area
+
     if (isNil(rect)) {
       return
     }
 
     event.stopPropagation()
-    params.onSelect(areaId)
+    params.onSelect(area.id)
     event.currentTarget.setPointerCapture(event.pointerId)
 
     const handle = event.currentTarget.dataset.handle ?? 'body'
 
     dragRef.current = { handle, startX: event.clientX, startY: event.clientY, rect, nextRect: null }
+
+    params.onOutline(maskBoundsOf({ mask, rect, width, height }))
   }
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -141,14 +150,15 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
 
     dragRef.current = null
     setLiveRect(null)
+    params.onOutline(null)
 
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
 
     // A drag that returns to the start needs no raster, so the mask stays byte for byte.
-    if (!isNil(drag?.nextRect) && !isNil(params.rect) && !sameRect(drag.nextRect, params.rect)) {
-      params.onUpdateRect(areaId, drag.nextRect)
+    if (!isNil(drag?.nextRect) && !isNil(area.rect) && !sameRect(drag.nextRect, area.rect)) {
+      params.onUpdateRect(area.id, drag.nextRect)
     }
   }
 

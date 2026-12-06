@@ -19,12 +19,15 @@ interface RectViewProps {
   src: string | null
   refLabel: string | null
   isSelected: boolean
+  width: number
+  height: number
   versions: MaskAreaVersion[]
   onSelect: (id: string) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
   onSetVersion: (id: string, versionId: string) => void
   onDelete: (id: string) => void
+  onOutline: (rect: MaskAreaRect | null) => void
 }
 
 export interface MaskAreaVersion {
@@ -48,11 +51,13 @@ export function MaskAreaRectView(props: RectViewProps) {
   const [isOpen, setIsOpen] = useState(false)
 
   const drag = useAreaRectDrag({
-    areaId: area.id,
-    rect: area.rect,
+    area,
+    width: props.width,
+    height: props.height,
     layerRef,
     onSelect: props.onSelect,
     onUpdateRect: props.onUpdateRect,
+    onOutline: props.onOutline,
   })
 
   const handleOpenChange = (isOpenNext: boolean) => {
