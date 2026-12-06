@@ -82,7 +82,7 @@ async function clickRun(driver, panel, selector) {
   )
   await driver.click(`${panel} ${selector}`)
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(`${panel} [data-tool-run]`)})`,
+    `window.__e2e.exists('[role="dialog"] [data-edit-run]')`,
     WAIT_MS,
     'the run to start',
   )
@@ -250,7 +250,7 @@ async function queueCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/features/tools/**',
