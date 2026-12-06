@@ -17,6 +17,7 @@
     "test": "vitest run",
     "engines:smoke": "node --expose-gc scripts/engines-smoke.mjs",
     "perf:idle": "node scripts/perf-idle.mjs",
+    "perf:mask-drag": "node scripts/perf-mask-drag.mjs",
     "engines:bench": "node scripts/engines-bench.mjs",
     "knip": "knip",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.workers.json",

@@ -1,4 +1,5 @@
 import { pickerTab } from '../lib/dom.mjs'
+import { dragFrameFailure, p95 } from '../lib/frame-budget.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 import { closeMaskEditor, deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
@@ -46,19 +47,6 @@ async function stopFrameSampler(driver) {
     window.__e2eDragSampling = false
     return window.__e2eDragFrames
   })()`)
-}
-
-function p95(values) {
-  if (values.length === 0) {
-    return Number.POSITIVE_INFINITY
-  }
-
-  const sorted = [...values].sort((left, right) => {
-    return left - right
-  })
-  const index = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))
-
-  return sorted[index]
 }
 
 async function maskDragOutlineCase(context) {
@@ -195,17 +183,15 @@ async function maskDragOutlineCase(context) {
 
     const frames = await stopFrameSampler(driver)
     const steady = frames.slice(2)
-    const slowest = p95(steady)
+    const failure = dragFrameFailure(steady, process.env.E2E_PERF_STRICT === '1')
 
-    if (slowest >= 16) {
-      throw new Error(
-        `The drag p95 frame time is ${slowest.toFixed(2)} ms over ${String(steady.length)} frames`,
-      )
+    if (failure !== null) {
+      throw new Error(failure)
     }
 
     await closeMaskEditor(driver)
     console.log(
-      `mask drag outline ${String(context.width)}: bounds ${JSON.stringify(anchor.box)}, p95 ${slowest.toFixed(2)} ms`,
+      `mask drag outline ${String(context.width)}: bounds ${JSON.stringify(anchor.box)}, p95 ${p95(steady).toFixed(2)} ms over ${String(steady.length)} frames`,
     )
   } finally {
     await deleteRecord(server, record.id)
