@@ -1,4 +1,7 @@
 import {
+  clickGenerate,
+  clickWhenReady,
+  confirmDialog,
   gotoTab,
   openApp,
   pickerTab,
@@ -7,7 +10,6 @@ import {
   setView,
   tileClick,
   waitPicker,
-  clickGenerate,
 } from '../lib/dom.mjs'
 import {
   clickFirstGeneration,
@@ -166,10 +168,47 @@ async function maskModeCase(context) {
     const addState = await driver.evaluate(
       `document.querySelector('[data-add-reference]')?.getAttribute('aria-disabled') ?? null`,
     )
+    const maskState = await driver.evaluate(
+      `document.querySelector('[aria-label="Mask"]')?.getAttribute('aria-disabled') ?? null`,
+    )
 
-    if (addState !== 'true') {
-      throw new Error(`The add reference button disabled state is ${JSON.stringify(addState)}`)
+    if (addState !== null || maskState !== null) {
+      throw new Error(`The mask mode button states are ${JSON.stringify({ addState, maskState })}`)
     }
+
+    await driver.clickLabel('Add references')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('[aria-label^="Use "]').length > 0`,
+      20_000,
+      'a generation tile for the reference replace confirm',
+    )
+    await clickWhenReady(driver, '[aria-label^="Use "]')
+    await confirmDialog(driver, 'Replace the mask with a reference?', 'Cancel')
+    await driver.clickLabel('Close picker')
+    await driver.waitFor(
+      `!window.__e2e.exists('[aria-label="Close picker"]')`,
+      15_000,
+      'the reference picker to close',
+    )
+
+    await driver.clickLabel('Mask')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Generations')
+    await driver.waitFor(
+      `window.__e2e.all('[aria-label^="Use "]').length > 0`,
+      20_000,
+      'a generation tile for the mask replace confirm',
+    )
+    await clickWhenReady(driver, '[aria-label^="Use "]')
+    await confirmDialog(driver, 'Replace the current mask?', 'Cancel')
+    await driver.clickLabel('Close picker')
+    await driver.waitFor(
+      `!window.__e2e.exists('[aria-label="Close picker"]')`,
+      15_000,
+      'the mask picker to close',
+    )
 
     await driver.clickLabel('Open mask')
     await driver.waitFor(

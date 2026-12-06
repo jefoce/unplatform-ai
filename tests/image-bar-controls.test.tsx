@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { ImagePromptControls } from '@/features/image-generator/ImagePromptControls'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
@@ -9,6 +10,18 @@ import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/p
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { Observer } from './helpers/history'
 import { required } from './helpers/required'
+
+const mocks = vi.hoisted(() => {
+  return {
+    confirm: vi.fn(async () => {
+      return true
+    }),
+  }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirm }
+})
 
 vi.hoisted(() => {
   if (typeof window !== 'undefined') {
@@ -38,7 +51,21 @@ const PRESET = SEEDREAM_5_FLASH
 
 function handleSubmit(): void {}
 
+function upload(id: string): UploadItem {
+  return {
+    id,
+    source: 'file',
+    kind: 'image',
+    mime: 'image/png',
+    ext: 'png',
+    originalName: `${id}.png`,
+    sizeBytes: 1,
+    createdAt: new Date(0).toISOString(),
+  }
+}
+
 beforeEach(() => {
+  mocks.confirm.mockClear()
   vi.stubGlobal('ResizeObserver', Observer)
 
   Range.prototype.getBoundingClientRect = () => {
@@ -103,14 +130,35 @@ describe('image bar controls', () => {
     }
   })
 
-  it('opens the single image picker from the mask button', () => {
+  it('opens the mask picker and asks to replace the current mask on pick', async () => {
+    useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
+
     render(
       <ImagePromptControls preset={PRESET} onSubmit={handleSubmit} warnings={[]} generate={null} />,
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Mask' }))
 
-    expect(useMediaPickerStore.getState().request?.mode.kind).toBe('pick')
+    const request = required(useMediaPickerStore.getState().request, 'mask picker request')
+
+    expect(request.openerKey).toBe('image:mask:primary')
+    expect(request.mode.kind).toBe('pick')
+
+    if (request.mode.kind !== 'pick') {
+      throw new Error('expected the mask picker to pick one item')
+    }
+
+    await act(async () => {
+      await request.mode.onPick(upload('next'))
+    })
+
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace the current mask?',
+      message: 'Its areas, references and prompt will be cleared.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
   })
 
   it('marks the mask button active while a primary is chosen', () => {
@@ -125,7 +173,7 @@ describe('image bar controls', () => {
     )
   })
 
-  it('disables the add-reference button while mask mode is active', () => {
+  it('keeps both buttons enabled in mask mode and confirms before replacing the mask', async () => {
     useImageGeneratorStore.setState({ maskPrimaryImageId: 'primary' })
 
     render(
@@ -133,12 +181,33 @@ describe('image bar controls', () => {
     )
 
     const addButton = screen.getByRole('button', { name: 'Add references' })
+    const maskButton = screen.getByRole('button', { name: 'Mask' })
 
-    expect(addButton.getAttribute('aria-disabled')).toBe('true')
+    expect(addButton.getAttribute('aria-disabled')).toBeNull()
+    expect(maskButton.getAttribute('aria-disabled')).toBeNull()
 
     fireEvent.click(addButton)
 
-    expect(useMediaPickerStore.getState().request).toBeNull()
+    const request = required(useMediaPickerStore.getState().request, 'reference picker request')
+
+    expect(request.openerKey).toBe('image:references')
+    expect(request.mode.kind).toBe('toggle')
+
+    if (request.mode.kind !== 'toggle') {
+      throw new Error('expected the reference picker to toggle references')
+    }
+
+    await act(async () => {
+      await request.mode.onAdd(upload('reference'))
+    })
+
+    expect(mocks.confirm).toHaveBeenCalledWith({
+      title: 'Replace the mask with a reference?',
+      message: 'The mask and its areas will be removed.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    })
   })
 
   it('opens the reference picker outside mask mode', () => {
