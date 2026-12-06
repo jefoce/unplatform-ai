@@ -69,19 +69,27 @@ export async function selectMaskToolsImageModel(driver) {
 }
 
 /**
- * Opens the mask media picker once the Mask control can take the click.
+ * Opens the mask media picker and waits for its surface.
+ * The click and the enabled check share one evaluate, so a re-render between
+ * them cannot leave the picker closed.
  */
 export async function openMaskPicker(driver) {
   await driver.waitFor(
     `(() => {
+      if (document.querySelector('[aria-label="Close picker"]') !== null) {
+        return true
+      }
       const nodes = [...document.querySelectorAll('[aria-label="Mask"]')]
       const button = nodes.find((node) => node.getClientRects().length > 0)
-      return button !== undefined && !button.disabled
+      if (button === undefined || button.disabled) {
+        return false
+      }
+      button.click()
+      return false
     })()`,
     MODEL_WAIT_MS,
-    'the enabled Mask control',
+    'the mask media picker',
   )
-  await driver.clickLabel('Mask')
 }
 
 /**
