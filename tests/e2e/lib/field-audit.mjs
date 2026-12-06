@@ -61,6 +61,17 @@ export async function auditField(params) {
   await gotoTab(driver, tab)
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(shell)})`, WAIT_MS, 'the prompt field')
 
+  // The button widens as its price loads, so measure only once fonts and estimates settle.
+  await driver.waitFor(
+    `(() => {
+      if (document.fonts.status !== 'loaded') return false
+      const buttons = window.__e2e.all('[data-landmark="generate-action"] button[aria-busy="true"]')
+      return buttons.every((node) => node.getClientRects().length === 0)
+    })()`,
+    WAIT_MS,
+    'the prompt field to settle',
+  )
+
   const rect = await rectOf(driver, shell)
   const excluded = await driver.evaluate(`(() => {
     const nodes = [
