@@ -42,7 +42,11 @@ export function CleanUpStage(props: CleanUpStageProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="relative min-h-0 flex-1">
-        <MaskEditStage editor={stageEditor} onDropRef={handleDropRef} />
+        <MaskEditStage
+          editor={stageEditor}
+          onDropRef={handleDropRef}
+          onDelete={stageEditor.onDeleteArea}
+        />
 
         {preview.isRunning && (
           <div

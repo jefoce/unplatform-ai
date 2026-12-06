@@ -9,6 +9,7 @@ import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 
 import { MaskActionBar } from './mask-action-bar'
 import { dropRect } from './mask-area-geometry'
+import { deleteMaskLayer } from './mask-delete-layer'
 import { MaskDiscardDialog } from './mask-discard-dialog'
 import { MaskEditFooter } from './mask-edit-footer'
 import { MaskEditStage } from './mask-edit-stage'
@@ -97,24 +98,18 @@ interface DeleteLayerParams {
 }
 
 /**
- * Deletes a layer and drops its reference when no other layer uses it.
+ * Asks first, then deletes a layer and drops a reference it alone used.
  */
 function deleteLayerWithRef(params: DeleteLayerParams): void {
   const { editor, refs, id } = params
 
-  const area = editor.areas.find((entry) => {
-    return entry.id === id
+  void deleteMaskLayer({
+    areas: editor.areas,
+    refUsage: editor.refUsage,
+    refs,
+    id,
+    onDeleteArea: editor.onDeleteArea,
   })
-
-  editor.onDeleteArea(id)
-
-  if (isNil(area?.refId)) {
-    return
-  }
-
-  if ((editor.refUsage[area.refId] ?? 0) <= 1) {
-    refs.remove(area.refId)
-  }
 }
 
 /**
@@ -172,7 +167,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
       <div className="flex min-h-0 flex-1 gap-2">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
           <div className="min-h-0 flex-1">
-            <MaskEditStage editor={editor} onDropRef={handleDropRef} />
+            <MaskEditStage editor={editor} onDropRef={handleDropRef} onDelete={handleDeleteLayer} />
           </div>
 
           <MaskActionBar editor={editor} />
