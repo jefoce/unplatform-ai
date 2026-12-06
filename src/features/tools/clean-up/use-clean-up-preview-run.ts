@@ -75,6 +75,17 @@ function startAbort(params: AbortHandles): AbortController {
 }
 
 /**
+ * Drops the transient preview mask once the request is answered.
+ */
+function discardMask(maskId: string | null): void {
+  if (isNil(maskId)) {
+    return
+  }
+
+  void deleteMaskFiles([maskId]).catch(() => {})
+}
+
+/**
  * Owns the preview request. A newer request always wins over an older
  * response, and an engine change reruns the visible selection.
  */
@@ -111,8 +122,7 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
   const run = useCallback(
     async (request: RunCleanUpPreviewParams): Promise<void> => {
       const latest = latestRef.current
-      const currentTarget = latest.target
-      const currentEngine = latest.engine
+      const { target: currentTarget, engine: currentEngine } = latest
 
       if (isNil(currentTarget) || isNil(currentEngine)) {
         return
@@ -155,10 +165,7 @@ export function useCleanUpPreviewRun(params: UseCleanUpPreviewRunParams): CleanU
           showError(cause)
         }
       } finally {
-        if (!isNil(maskId)) {
-          void deleteMaskFiles([maskId]).catch(() => {})
-        }
-
+        discardMask(maskId)
         controllersRef.current.delete(controller)
 
         if (requestRef.current === id) {

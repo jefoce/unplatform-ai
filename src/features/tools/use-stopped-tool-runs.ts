@@ -25,6 +25,7 @@ export function useStoppedToolRuns(): void {
         for (const record of records) {
           const isStopped =
             record.status === 'cancelled' && record.reason === TOOL_APP_CLOSED_REASON
+
           const isNoFaces = record.status === 'completed' && record.outcome === 'no-faces'
 
           if (isStopped || isNoFaces) {

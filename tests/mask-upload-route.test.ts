@@ -40,6 +40,7 @@ describe('mask upload route', () => {
     const response = await UploadRoute.POST(
       request(new Uint8Array(png), { 'content-type': 'image/png' }),
     )
+
     const body = (await response.json()) as { id: string }
     const stored = await readMaskPng(body.id)
 

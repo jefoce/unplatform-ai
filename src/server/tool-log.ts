@@ -39,7 +39,11 @@ export function logToolStatus(log: ToolStatusLog): void {
 
   lastStatusAt.set(id, now)
 
-  const reason = to === 'failed' && !isNil(error) && error.length > 0 ? ` error=${error}` : ''
+  let reason = ''
+
+  if (to === 'failed' && !isNil(error) && error.length > 0) {
+    reason = ` error=${error}`
+  }
 
   console.log(`[tool] ${id} ${role} ${from} to ${to} ${now - previous}${reason}`)
 }

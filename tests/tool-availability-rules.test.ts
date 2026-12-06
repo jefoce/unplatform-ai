@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { CLEAN_UP_MAX_PIXELS } from '@/core/constants'
 import {
+  CLEAN_UP_MAX_SIZE,
   TOOL_ENCODER_LIMIT_REASON,
   type ToolAvailability,
   toolAvailability,
@@ -174,5 +176,9 @@ describe('toolAvailability reasons', () => {
 
     expect(state.clean_up.enabled).toBe(true)
     expect(state.clean_up.reason).toBe(null)
+  })
+
+  it('keeps the displayed Clean up size inside the pixel cap', () => {
+    expect(CLEAN_UP_MAX_SIZE.width * CLEAN_UP_MAX_SIZE.height).toBe(CLEAN_UP_MAX_PIXELS)
   })
 })

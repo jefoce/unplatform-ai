@@ -20,6 +20,8 @@ import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
 import type * as UploadsModule from '@/server/repos/uploads'
 
+import { solidPng } from './helpers/solid-png'
+
 const SPAWNS: string[] = []
 
 vi.mock('node:child_process', async (importOriginal) => {
@@ -133,12 +135,6 @@ afterAll(async () => {
 
   await fs.rm(ROOT, { recursive: true, force: true })
 })
-
-async function solidPng(size: number): Promise<Buffer> {
-  return sharp({ create: { width: size, height: size, channels: 4, background: '#4488cc' } })
-    .png()
-    .toBuffer()
-}
 
 async function imageUpload(size = 64): Promise<UploadedFixture> {
   const bytes = await solidPng(size)

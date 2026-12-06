@@ -1,11 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import {
-  CLEAN_UP_MAX_PIXELS,
-  CLEAN_UP_MAX_SIZE_PX,
-  MAX_IMAGE_PIXELS,
-  VIDEO_MAX_PIXELS,
-} from '../constants'
+import { CLEAN_UP_MAX_PIXELS, MAX_IMAGE_PIXELS, VIDEO_MAX_PIXELS } from '../constants'
 import type { PixelSize } from '../media/geometry'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
@@ -23,11 +18,13 @@ export const TOOL_ENCODER_LIMIT_REASON = `Too large for the encoder (max ${Strin
 
 export const TOOL_PIXEL_LIMIT_REASON = 'Result would be too large'
 
+export const CLEAN_UP_MAX_SIZE = { width: 5152, height: 2880 } as const
+
 /**
  * Message a menu or panel shows when a source is over the Clean up limit.
  */
 export function cleanUpSizeLimitMessage(): string {
-  const { width, height } = CLEAN_UP_MAX_SIZE_PX
+  const { width, height } = CLEAN_UP_MAX_SIZE
 
   return `Clean up works up to ${width}×${height}. Use a smaller version.`
 }

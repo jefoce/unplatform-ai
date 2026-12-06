@@ -81,13 +81,19 @@ export async function updateTool(
     }
 
     const saved = await saveTool(next)
+    const isFailed = saved.status === 'failed'
+    let logError = ''
+
+    if (isFailed) {
+      logError = toolErrorText(saved.error)
+    }
 
     logToolStatus({
       id: saved.id,
       role: saved.role,
       from: current.status,
       to: saved.status,
-      error: saved.status === 'failed' ? toolErrorText(saved.error) : undefined,
+      error: logError,
     })
 
     return saved

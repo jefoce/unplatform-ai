@@ -36,9 +36,9 @@ async function readBodyBytes(request: Request): Promise<Buffer> {
   const reader = body.getReader()
 
   for (;;) {
-    const { done, value } = await reader.read()
+    const { done: isDone, value } = await reader.read()
 
-    if (done) {
+    if (isDone) {
       break
     }
 

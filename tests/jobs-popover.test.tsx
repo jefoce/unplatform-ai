@@ -12,6 +12,7 @@ import { buildJobEntries } from '../src/features/history/list/jobs-model'
 import { JobsPopover } from '../src/features/history/list/JobsPopover'
 import { JobsTrigger } from '../src/features/history/list/JobsTrigger'
 import { record } from './helpers/history'
+import { toolRunView } from './helpers/tool-run-view'
 
 function video(id: string, overrides: Partial<GenerationRecord> = {}): GenerationRecord {
   return { ...record(id), ...overrides }
@@ -19,25 +20,7 @@ function video(id: string, overrides: Partial<GenerationRecord> = {}): Generatio
 
 function toolSource(overrides: Partial<ToolRunView> = {}): ToolJobSource {
   return {
-    view: {
-      id: 'run-one',
-      recordId: 'record-one',
-      itemId: 'item-one',
-      kind: 'upscale',
-      label: 'Upscale',
-      status: 'queued',
-      progress: null,
-      waitingFor: null,
-      error: null,
-      outcome: null,
-      isDone: false,
-      isFailed: false,
-      isCancelled: false,
-      isInterrupted: false,
-      isWaiting: false,
-      canCancel: true,
-      ...overrides,
-    },
+    view: toolRunView({ status: 'queued', overrides }),
     recordKind: 'video',
     versionId: null,
     createdAt: '2026-01-01T00:00:00.000Z',

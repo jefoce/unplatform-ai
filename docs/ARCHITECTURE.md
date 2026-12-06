@@ -340,8 +340,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `BLUR_WIDTH`                      | 96                                                   | Pre-blurred stage backdrop width                                               |
 | `CARD_COMPACT_HEIGHT`             | 220                                                  | Tiles shorter than this use compact card actions                               |
 | `CLEAN_UP_MAX_PIXELS`             | 14837760                                             | Largest source Clean up accepts                                                |
-| `CLEAN_UP_MAX_SIZE_PX.width`      | 5152                                                 | Largest Clean up source width                                                  |
-| `CLEAN_UP_MAX_SIZE_PX.height`     | 2880                                                 | Largest Clean up source height                                                 |
 | `CREDITS_FOCUS_STALE_MS`          | 30000                                                | Focus refresh when the last credits fetch is older                             |
 | `CREDITS_POLL_MS`                 | 60000                                                | Credit balance refresh interval                                                |
 | `CREDITS_SETTLE_MS`               | 15000                                                | Follow-up credits refresh after a job finishes                                 |
