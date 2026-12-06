@@ -5,6 +5,8 @@ import * as UploadRoute from '@/app/api/masks/upload/route'
 import { MAX_UPLOAD_BYTES } from '@/core/constants'
 import { readMaskPng, removeMaskPng } from '@/server/masks/files'
 
+import { streamOver, type StreamRequestInit } from './helpers/oversized-stream'
+
 vi.mock('@/server/session', () => {
   return {
     hasSession: () => {
@@ -35,6 +37,21 @@ function request(body?: BodyInit, headers: Record<string, string> = {}): Request
   })
 }
 
+function streamRequest(capBytes: number): Request {
+  const init: StreamRequestInit = {
+    method: 'POST',
+    headers: {
+      host: '127.0.0.1:3000',
+      'sec-fetch-site': 'same-origin',
+      'content-type': 'image/png',
+    },
+    body: streamOver(capBytes),
+    duplex: 'half',
+  }
+
+  return new Request('http://127.0.0.1:3000/api/masks/upload', init)
+}
+
 describe('mask upload route', () => {
   it('stores a raw PNG and returns its id', async () => {
     const response = await UploadRoute.POST(
@@ -63,6 +80,16 @@ describe('mask upload route', () => {
         'content-length': String(MAX_UPLOAD_BYTES + 1),
       }),
     )
+
+    expect(response.status).toBe(413)
+  })
+
+  it('rejects a streamed body over the upload cap with no content-length', async () => {
+    const body = streamRequest(MAX_UPLOAD_BYTES)
+
+    expect(body.headers.get('content-length')).toBeNull()
+
+    const response = await UploadRoute.POST(body)
 
     expect(response.status).toBe(413)
   })

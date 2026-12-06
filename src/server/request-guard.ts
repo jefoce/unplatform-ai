@@ -67,18 +67,25 @@ function parseOrigin(origin: string): URL | null {
   }
 }
 
-/** Parses a JSON body, rejecting anything over MAX_JSON_BODY_BYTES. */
-export async function readJsonBody(request: Request): Promise<unknown> {
-  if (request.headers.get('content-type')?.includes('application/json') !== true) {
-    throw new HttpError(415, 'JSON required')
-  }
+interface ReadCappedBytesParams {
+  request: Request
+  capBytes: number
+  missingError: HttpError
+}
 
-  assertBodySize(request.headers.get('content-length'))
+/**
+ * Reads a request body, failing when it grows past capBytes.
+ * A declared content-length over the cap fails before reading.
+ */
+export async function readCappedBytes(params: ReadCappedBytesParams): Promise<Buffer> {
+  const { request, capBytes, missingError } = params
+
+  assertBodySize(request.headers.get('content-length'), capBytes)
 
   const body = request.body
 
   if (isNil(body)) {
-    throw new RequestBodyError()
+    throw missingError
   }
 
   const chunks: Buffer[] = []
@@ -94,7 +101,7 @@ export async function readJsonBody(request: Request): Promise<unknown> {
 
     total += value.byteLength
 
-    if (total > MAX_JSON_BODY_BYTES) {
+    if (total > capBytes) {
       await reader.cancel()
 
       throw new HttpError(413, 'Request body too large')
@@ -103,21 +110,38 @@ export async function readJsonBody(request: Request): Promise<unknown> {
     chunks.push(Buffer.from(value))
   }
 
+  return Buffer.concat(chunks)
+}
+
+/**
+ * Parses a JSON body, rejecting anything over MAX_JSON_BODY_BYTES.
+ */
+export async function readJsonBody(request: Request): Promise<unknown> {
+  if (request.headers.get('content-type')?.includes('application/json') !== true) {
+    throw new HttpError(415, 'JSON required')
+  }
+
+  const bytes = await readCappedBytes({
+    request,
+    capBytes: MAX_JSON_BODY_BYTES,
+    missingError: new RequestBodyError(),
+  })
+
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
+    return JSON.parse(bytes.toString('utf8')) as unknown
   } catch {
     throw new RequestBodyError()
   }
 }
 
-function assertBodySize(header: string | null): void {
+function assertBodySize(header: string | null, capBytes: number): void {
   if (isNil(header)) {
     return
   }
 
   const size = Number(header)
 
-  if (Number.isFinite(size) && size > MAX_JSON_BODY_BYTES) {
+  if (Number.isFinite(size) && size > capBytes) {
     throw new HttpError(413, 'Request body too large')
   }
 }
