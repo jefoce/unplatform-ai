@@ -16,6 +16,7 @@ import { cancelGenerationRequest, revealGeneration } from '@/lib/api/generations
 import { canonicalPrompt, videoItem } from '@/lib/feed/output-items'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { copyText, toastError } from '@/lib/notify'
+import { confirmAction } from '@/ui/confirm'
 
 /** Grabs the first or last frame of a finished video and arms it as the start frame. */
 export async function captureFrame(
@@ -95,11 +96,25 @@ export async function revealRecord(record: GenerationRecord): Promise<void> {
   }
 }
 
-/** Stops a running custom job through the endpoint cancel route. */
+/**
+ * Stops a running custom job through the endpoint cancel route.
+ */
 export async function stopInComfyUI(record: GenerationRecord): Promise<void> {
+  const isConfirmed = await confirmAction({
+    title: 'Stop this job?',
+    message: 'The provider may keep running and still charge it.',
+    confirmLabel: 'Stop job',
+    cancelLabel: 'Keep running',
+    tone: 'danger',
+  })
+
+  if (!isConfirmed) {
+    return
+  }
+
   try {
     await cancelGenerationRequest(record.id)
-    toast.success('Stopping in ComfyUI')
+    toast.success('Stopped here, may still be charged')
     await refreshHistoryFeeds()
   } catch (error) {
     toastError(error)
