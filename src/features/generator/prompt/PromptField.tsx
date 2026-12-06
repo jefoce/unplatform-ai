@@ -50,7 +50,7 @@ function placeholderClassFor(isInline: boolean): string {
 }
 
 function contentClassFor(className?: string): string {
-  return cn(className ?? DEFAULT_EDITOR_CLASS, 'select-text')
+  return cn(className ?? DEFAULT_EDITOR_CLASS, 'cursor-text select-text')
 }
 
 /** Remount key when the editor switches between panel, references and inline. */

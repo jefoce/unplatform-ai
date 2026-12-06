@@ -329,6 +329,7 @@ body {
   overscroll-behavior: none;
   background: var(--color-page);
   color: var(--color-fg);
+  cursor: default;
 }
 
 @layer base {
