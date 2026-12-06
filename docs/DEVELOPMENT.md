@@ -163,6 +163,8 @@ The tools use pinned ONNX packs from Hugging Face. They are not in the installer
 
 Download sizes use one formatter, `formatBytes`, with binary units: 1 MB = 1024 × 1024 bytes, so a MiB is labeled MB. Download progress counts the compressed `archiveBytes` only and never adds the extracted folder.
 
+`pnpm models:verify-release` reads the published `models-v1` asset list and exits 1 when a pinned `archiveBytes` or `archiveSha256` does not match. It is read only and runs in the release build.
+
 The `gfpgan-1-4` weights carry the GFPGAN Apache-2.0 terms and the NVIDIA StyleGAN2 source-code terms, which are non-commercial. `resolved` in `sources.json` is set by `node scripts/models/resolve-sources.mjs`, never by the packer.
 
 To run a tool with real weights:

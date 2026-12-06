@@ -34,7 +34,8 @@
     "size:baseline": "node scripts/size-report.mjs --write-baseline",
     "check:standalone": "node scripts/check-standalone-compiled.mjs",
     "check:names": "node scripts/check-old-names.mjs",
-    "models:pack": "node scripts/models/package-models.mjs --no-upload --only"
+    "models:pack": "node scripts/models/package-models.mjs --no-upload --only",
+    "models:verify-release": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/models/verify-release.mjs"
   },
   "engines": {
     "node": ">=24 <25"
