@@ -50,6 +50,8 @@ describe('run overlay', () => {
     expect(clip?.contains(overlay)).toBe(false)
     expect(overlay?.style.borderRadius).toBe('inherit')
     expect(overlay?.className).toContain('overflow-hidden')
+    // The overlay is outside the padded clip, so it owns the container the pill gap queries.
+    expect(overlay?.className).toContain('@container')
   })
 
   it('keeps no accent edge bar on a stage fill overlay', () => {
