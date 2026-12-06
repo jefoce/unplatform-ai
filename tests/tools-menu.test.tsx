@@ -202,7 +202,16 @@ describe('reference action', () => {
       stop: null,
     })
 
-    expect(video.some((entry) => entry.key === 'add-reference')).toBe(false)
-    expect(image.some((entry) => entry.key === 'add-reference')).toBe(false)
+    expect(
+      video.some((entry) => {
+        return entry.key === 'add-reference'
+      }),
+    ).toBe(false)
+
+    expect(
+      image.some((entry) => {
+        return entry.key === 'add-reference'
+      }),
+    ).toBe(false)
   })
 })
