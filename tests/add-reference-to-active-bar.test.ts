@@ -2,6 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
+import { setRuntimeVideoPresets } from '@/core/presets'
+import type { VideoPreset } from '@/core/presets/video/types'
+import { WAN_30 } from '@/core/presets/video/wan/wan-3.0'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
@@ -86,6 +89,7 @@ function resetStores() {
   useToolModeStore.getState().exit()
   useVideoToolModeStore.getState().exit()
   useHistoryVersionStore.getState().clear()
+  setRuntimeVideoPresets([])
 
   useImageGeneratorStore.setState({
     presetId: SEEDREAM_5_FLASH.id,
@@ -100,7 +104,7 @@ function resetStores() {
   })
 
   useGeneratorStore.setState({
-    presetId: SEEDREAM_5_FLASH.id,
+    presetId: WAN_30.id,
     references: [],
     uploadsById: {},
     tab: 'references',
@@ -177,13 +181,58 @@ describe('addReferenceToActiveBar tool mode', () => {
 })
 
 describe('addReferenceToActiveBar model mode', () => {
-  it('adds a video as a reference with no tool selected', async () => {
+  it('adds a video as a reference at the selected version', async () => {
     mocks.tab.mockReturnValue('video')
     mocks.linkGenerationFile.mockResolvedValue(linkedUpload('linked-video', 'video'))
+    useHistoryVersionStore.getState().openVersion({ recordId: 'record-1', versionId: 'v3' })
 
     expect(await addReferenceToActiveBar(item('record-1'))).toBe(true)
+
+    expect(mocks.linkGenerationFile).toHaveBeenCalledWith({
+      generationId: 'record-1',
+      versionId: 'v3',
+    })
+
     expect(useGeneratorStore.getState().references).toEqual(['linked-video'])
+    expect(mocks.success).toHaveBeenCalledWith('Added as reference')
     expect(useVideoToolModeStore.getState().input).toBeNull()
+  })
+
+  it('rejects a video when the model takes no video references', async () => {
+    mocks.tab.mockReturnValue('video')
+
+    const noVideo: VideoPreset = {
+      ...WAN_30,
+      id: 'test-no-video-refs',
+      references: { ...WAN_30.references, video: 0 },
+    }
+
+    setRuntimeVideoPresets([noVideo])
+    useGeneratorStore.setState({ presetId: noVideo.id })
+
+    expect(await addReferenceToActiveBar(item('record-1'))).toBe(false)
+
+    expect(mocks.error).toHaveBeenCalledWith('This model does not take video references')
+    expect(mocks.linkGenerationFile).not.toHaveBeenCalled()
+  })
+
+  it('stops at the video reference limit without linking', async () => {
+    mocks.tab.mockReturnValue('video')
+    const ids = ['r1', 'r2', 'r3', 'r4', 'r5']
+
+    useGeneratorStore.setState({
+      references: ids,
+      uploadsById: Object.fromEntries(
+        ids.map((id) => {
+          return [id, linkedUpload(id, 'video')]
+        }),
+      ),
+    })
+
+    expect(await addReferenceToActiveBar(item('record-1'))).toBe(false)
+
+    expect(mocks.error).toHaveBeenCalledWith('Reference limit reached')
+    expect(mocks.linkGenerationFile).not.toHaveBeenCalled()
   })
 
   it('adds an image output as a reference with no mask or tool', async () => {

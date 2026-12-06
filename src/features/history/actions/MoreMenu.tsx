@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 
-import { getPreset } from '@/core/presets'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -105,7 +104,6 @@ export function MoreMenu(props: MoreMenuProps) {
   const video = isVideo ? item : null
   const image = isVideo ? null : item
   const isCompleted = video ? video.status === 'completed' : image?.output?.status === 'saved'
-  const hasFullVideoRefs = !isNil(video) && getPreset(video.source.preset.id).references.video === 0
   const stop = stopOf(video)
   const { availability, onTool } = useMenuTools({ item, variant, isOpen })
 
@@ -129,7 +127,6 @@ export function MoreMenu(props: MoreMenuProps) {
     isVideo: !isNil(video),
     isImage: !isNil(image),
     isCompleted,
-    hasFullVideoRefs,
     versionCount: item.versionCount,
     revealLabel: revealLabel(),
     actions,

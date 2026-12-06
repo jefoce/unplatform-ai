@@ -40,7 +40,6 @@ interface MenuEntriesParams {
   isVideo: boolean
   isImage: boolean
   isCompleted: boolean
-  hasFullVideoRefs: boolean
   versionCount: number
   revealLabel: string
   actions: MenuActions
@@ -130,16 +129,7 @@ function toolEntries(params: ToolEntriesParams): MenuEntry[] {
  * Regenerate, reveal, reuse and delete, plus the video frame and clipboard rows.
  */
 export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
-  const {
-    isVideo,
-    isCompleted,
-    hasFullVideoRefs,
-    versionCount,
-    revealLabel,
-    actions,
-    stop,
-    availability,
-  } = params
+  const { isVideo, isCompleted, versionCount, revealLabel, actions, stop, availability } = params
 
   if (!isNil(stop)) {
     return stopEntries(stop)
@@ -198,7 +188,6 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
       key: 'add-reference',
       label: 'Add video as reference',
       icon: <Film size={14} aria-hidden />,
-      isDisabled: hasFullVideoRefs,
       onSelect: actions.onAddReference,
     })
 

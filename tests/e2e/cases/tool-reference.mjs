@@ -268,6 +268,34 @@ async function referenceVideoFromViewer(driver, stack) {
   return readToolInput(driver, '[data-video-tool-mode]')
 }
 
+async function openVideoViewerAtV3(driver, stack) {
+  await driver.mouseClick(`#history-item-${stack.record.id} [role="button"]`)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the video viewer')
+  await waitVersionStrip(driver)
+  await driver.mouseClick('[role="dialog"] [aria-label="View V3 · Mask edit"]')
+}
+
+async function quietTabSwitch(driver, tab) {
+  await driver.evaluate(`(() => {
+    const url = new URL(window.location.href)
+    if (${JSON.stringify(tab)} === 'video') {
+      url.searchParams.delete('tab')
+    } else {
+      url.searchParams.set('tab', ${JSON.stringify(tab)})
+    }
+    window.history.replaceState(null, '', url.toString())
+    window.dispatchEvent(new Event('unplatform-ai:workspace-tab'))
+  })()`)
+
+  const panel = tab === 'image' ? '[data-image-prompt-bar]' : '[data-generator-panel]'
+
+  await driver.waitFor(
+    `window.__e2e.exists('main[data-landmark="studio-main"]:not([hidden]) ${panel}')`,
+    15_000,
+    `the ${tab} tab`,
+  )
+}
+
 async function imageTabCase(context, stacks) {
   const { driver } = context
 
@@ -352,6 +380,107 @@ async function videoTabCase(context, stacks) {
   await captureAtDpr2(context, 'r25-tool-reference-video')
 }
 
+async function videoReferenceCase(context) {
+  const { driver, server } = context
+  const keep = new Set()
+
+  for (const item of (await server.api('/api/generations')).items) {
+    keep.add(item.id)
+  }
+
+  const stack = await seedVideoStack(server)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [
+      STORAGE_KEYS.videoDraft,
+      STORAGE_KEYS.historyView,
+      STORAGE_KEYS.workspaceTab,
+    ])
+    await gotoTab(driver, 'Video')
+    await driver.clickText('References')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-references-box]')`,
+      15_000,
+      'the video references box',
+    )
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists('#history-item-${stack.record.id}')`,
+      WAIT_MS,
+      'the video card',
+    )
+
+    await openVideoViewerAtV3(driver, stack)
+    await mouseClickText(driver, 'Reference')
+    await driver.waitFor(
+      `(() => {
+        const box = document.querySelector('[data-references-box]')
+        if (box === null) return false
+        const hasVideo = box.querySelector('[data-reference-kind="video"]') !== null
+        return hasVideo && box.innerText.includes('1/5')
+      })()`,
+      WAIT_MS,
+      'the video 1/5 reference counter',
+    )
+    await captureAtDpr2(context, 'r25-video-reference-model')
+
+    await openToolPicker(driver, '[data-generator-panel]')
+    await pickTool(driver, 'smooth_motion')
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode]')`,
+      WAIT_MS,
+      'the video tool bar',
+    )
+
+    await openVideoViewerAtV3(driver, stack)
+    await mouseClickText(driver, 'Reference')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode] [data-tool-bar-input] [aria-label^="Version 3"]')`,
+      WAIT_MS,
+      'the V3 video tool input',
+    )
+    await captureAtDpr2(context, 'r25-video-reference-tool')
+
+    await gotoTab(driver, 'Image')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await pickTool(driver, 'upscale')
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+      WAIT_MS,
+      'the image tool bar',
+    )
+
+    await gotoTab(driver, 'Video')
+    await openVideoViewerAtV3(driver, stack)
+    await quietTabSwitch(driver, 'image')
+    await mouseClickText(driver, 'Reference')
+    await driver.waitFor(
+      `(() => {
+        const toast = document.querySelector('[data-sonner-toaster] [data-sonner-toast]')
+        return toast !== null && toast.innerText.includes('This tool takes images')
+      })()`,
+      WAIT_MS,
+      'the image tool rejection toast',
+    )
+    await captureAtDpr2(context, 'r25-video-reference-reject')
+  } finally {
+    await driver.send('Emulation.clearDeviceMetricsOverride').catch(() => null)
+
+    for (const item of (await server.api('/api/generations')).items) {
+      if (keep.has(item.id)) {
+        continue
+      }
+
+      await server.api(`/api/generations/${item.id}`, { method: 'DELETE' }).catch(() => null)
+    }
+  }
+
+  console.log('video reference routing passed')
+}
+
 async function toolReferenceCase(context) {
   const { server } = context
   const keep = new Set()
@@ -401,6 +530,7 @@ export const widths = [1440]
 export const globs = [
   'src/features/generator/add-reference-to-active-bar.ts',
   'src/features/generator/panel/video-tool-mode-store.ts',
+  'src/features/generator/reference-rules.ts',
   'src/features/history/actions/**',
   'src/features/history/selection/**',
   'src/features/image-generator/tool-input-picker.ts',
@@ -412,6 +542,11 @@ export const toolReferenceCases = [
   {
     name: 'references/tool-reference',
     run: toolReferenceCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'references/video-reference',
+    run: videoReferenceCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { MediaKind } from '@/core/media/media-types'
+import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { titleForMedia } from '@/features/image-generator/tool-input-picker'
 import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
@@ -13,13 +14,34 @@ import { toastError } from '@/lib/notify'
 import { applyImageOutputReference } from './media-actions'
 import { useVideoToolModeStore } from './panel/video-tool-mode-store'
 import { linkRecordReference } from './record-input'
-import { REFERENCE_LIMIT_REACHED } from './reference-rules'
+import { addBlockReason, REFERENCE_LIMIT_REACHED, referenceRoom } from './reference-rules'
 import { useGeneratorStore } from './store/store'
+
+function recordBlockReason(): string | null {
+  const store = useGeneratorStore.getState()
+  const preset = getPreset(store.presetId)
+
+  const room = referenceRoom({
+    preset,
+    references: store.references,
+    uploadsById: store.uploadsById,
+  })
+
+  return addBlockReason({ kind: 'video', room, preset })
+}
 
 async function applyRecordReference(
   record: GenerationRecord,
   versionId?: string,
 ): Promise<boolean> {
+  const reason = recordBlockReason()
+
+  if (!isNil(reason)) {
+    toast.error(reason)
+
+    return false
+  }
+
   try {
     const upload = await linkRecordReference(record, versionId)
     const isAdded = useGeneratorStore.getState().references.includes(upload.id)
