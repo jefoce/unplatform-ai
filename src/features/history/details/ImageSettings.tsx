@@ -81,7 +81,7 @@ export function ImageSettings(props: ImageSettingsProps) {
       {maskAreaCount > 0 && (
         <span className={SETTING_CLASSES}>
           <Brush size={14} className="text-fg-2" aria-hidden />
-          Mask {maskAreaCount}
+          Mask
         </span>
       )}
       {!isNil(seed) && (
