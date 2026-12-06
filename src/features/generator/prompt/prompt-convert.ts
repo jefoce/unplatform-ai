@@ -91,11 +91,29 @@ function serializeNode(node: LexicalNode): string {
   return ''
 }
 
-/** Stored prompt string for the current editor state. */
+/**
+ * Stored prompt string for the current editor state.
+ */
 export function serializeEditor(state: EditorState): string {
   return state.read(() => {
     return $getRoot().getChildren().map(serializeNode).join('\n')
   })
+}
+
+interface ShouldApplyPromptParams {
+  serialized: string
+  prompt: string
+  applied: string | null
+}
+
+/**
+ * True when the external prompt is new, not one the editor already applied.
+ * A prompt applied before the user typed must not overwrite the newer draft.
+ */
+export function shouldApplyPrompt(params: ShouldApplyPromptParams): boolean {
+  const { serialized, prompt, applied } = params
+
+  return serialized !== prompt && applied !== prompt
 }
 
 interface MentionItem {

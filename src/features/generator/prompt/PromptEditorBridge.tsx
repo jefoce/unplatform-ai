@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import {
   $createNodeSelection,
@@ -25,6 +25,7 @@ import {
   type PromptMentions,
   type PromptSlotFocuser,
   serializeEditor,
+  shouldApplyPrompt,
 } from './prompt-convert'
 import { usePromptEditorCommands } from './use-prompt-editor-commands'
 
@@ -157,12 +158,26 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
 
   const isActive = isReferences && !isNil(mentions)
 
+  const appliedPrompt = useRef<string | null>(null)
+
   useEffect(() => {
-    if (serializeEditor(editor.getEditorState()) !== prompt) {
-      editor.update(() => {
-        buildEditor({ prompt, isReferences, counts: layout.counts })
-      })
+    const serialized = serializeEditor(editor.getEditorState())
+
+    if (serialized === prompt) {
+      appliedPrompt.current = prompt
+
+      return
     }
+
+    if (!shouldApplyPrompt({ serialized, prompt, applied: appliedPrompt.current })) {
+      return
+    }
+
+    appliedPrompt.current = prompt
+
+    editor.update(() => {
+      buildEditor({ prompt, isReferences, counts: layout.counts })
+    })
   }, [editor, prompt, isReferences, layout])
 
   useEffect(() => {
