@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { setTimeout as delay } from 'node:timers/promises'
+
 import { isNil } from 'lodash-es'
 
 import {
@@ -125,6 +127,17 @@ export interface ProcessRawUpscaleParams {
   onProgress: (progress: number) => Promise<void>
 }
 
+// E2E slows the mock copy so the row shows more than one percent.
+function mockFrameHoldMs(): number {
+  const value = Number(process.env.E2E_TOOL_FRAME_HOLD_MS)
+
+  if (!Number.isFinite(value) || value <= 0) {
+    return 0
+  }
+
+  return value
+}
+
 /**
  * Streams decoded frames through the upscale step and into the encoder.
  * One frame is held at a time, so the decoder back-pressures on the encoder.
@@ -144,6 +157,12 @@ export async function processRawUpscale(params: ProcessRawUpscaleParams): Promis
   } = params
 
   const store = createFrameStore({ dir: spillDir, budgetBytes })
+  let frameHoldMs = 0
+
+  if (mode.isMock) {
+    frameHoldMs = mockFrameHoldMs()
+  }
+
   let decoded = 0
   let encoded = 0
 
@@ -154,6 +173,10 @@ export async function processRawUpscale(params: ProcessRawUpscaleParams): Promis
       encoded += 1
       decoded += 1
       await onProgress(Math.round((encoded / totalFrames) * FRAME_PROGRESS_MAX))
+
+      if (frameHoldMs > 0) {
+        await delay(frameHoldMs)
+      }
     }
 
     assertRawFrameCounts({ decoded, encoded, totalFrames })

@@ -156,13 +156,18 @@ async function progressCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
-export const globs = ['src/features/tools/**', 'src/features/generator/generate/**']
+export const globs = [
+  'src/features/tools/**',
+  'src/features/generator/generate/**',
+  'src/server/tools/video/raw-upscale.ts',
+]
 
 export const progressCases = [
   {
     name: 'tools/progress',
     run: progressCase,
+    serverEnv: { E2E_TOOL_FRAME_HOLD_MS: '30' },
   },
 ]
