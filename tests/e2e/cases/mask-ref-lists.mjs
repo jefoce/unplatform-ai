@@ -121,6 +121,12 @@ async function maskRefListsCase(context) {
     'a generation tile for the mask primary',
   )
   await clickFirstGeneration(driver)
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-reference-card]')`,
+    WAIT_MS,
+    'the mask card after the primary pick',
+  )
+  await driver.clickLabel('Open mask')
   await driver.waitFor(`window.__e2e.exists('[data-mask-editor]')`, WAIT_MS, 'the mask editor')
 
   await pickerTab(driver, 'Generations')
