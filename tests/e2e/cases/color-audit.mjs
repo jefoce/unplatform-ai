@@ -2,6 +2,7 @@ import { formatColorFlags } from '../lib/color-flags.mjs'
 import {
   clickLabelPrefix,
   clickWhenReady,
+  confirmDialog,
   gotoTab,
   openApp,
   pickerTab,
@@ -502,6 +503,7 @@ async function auditToast(context) {
   await gotoTab(driver, 'Video')
   await setPrompt(driver, 'toast surfaces')
   await driver.click('[data-clear-draft]')
+  await confirmDialog(driver, 'Clear prompt and inputs?', 'Clear')
   await driver.waitFor(
     `window.__e2e.exists('[data-sonner-toaster] [data-sonner-toast]')`,
     WAIT_MS,

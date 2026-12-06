@@ -70,7 +70,7 @@ export default async function RootLayout(props: RootLayoutProps) {
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: OS_SCRIPT }} />
       </head>
-      <body>
+      <body className="select-none">
         <svg
           aria-hidden="true"
           focusable="false"

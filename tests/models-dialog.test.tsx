@@ -18,7 +18,12 @@ const mocks = vi.hoisted(() => {
     cancel: vi.fn(),
     remove: vi.fn(),
     remote: vi.fn(),
+    confirmAction: vi.fn(),
   }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirmAction }
 })
 
 vi.mock('@/lib/api/models', async (importOriginal) => {
@@ -94,6 +99,7 @@ afterEach(() => {
   mocks.cancel.mockReset()
   mocks.remove.mockReset()
   mocks.remote.mockReset()
+  mocks.confirmAction.mockReset()
 })
 
 describe('download dialog', () => {
@@ -197,7 +203,8 @@ describe('storage models', () => {
     })
   })
 
-  it('deletes an installed model and refreshes the list', async () => {
+  it('asks before deleting an installed model and then refreshes the list', async () => {
+    mocks.confirmAction.mockResolvedValue(true)
     mocks.remove.mockResolvedValue(undefined)
 
     renderStorage([
@@ -216,11 +223,37 @@ describe('storage models', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
 
     await waitFor(() => {
+      expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    await waitFor(() => {
       expect(mocks.remove).toHaveBeenCalledWith('u2net')
     })
 
     await waitFor(() => {
       expect(mocks.list.mock.calls.length).toBeGreaterThan(1)
     })
+  })
+
+  it('keeps an installed model when the confirm is cancelled', async () => {
+    mocks.confirmAction.mockResolvedValue(false)
+
+    renderStorage([
+      makeModel({
+        id: 'u2net',
+        title: 'u2net',
+        state: 'installed',
+        bytesOnDisk: 176_153_355,
+        totalBytes: 176_153_355,
+      }),
+    ])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => {
+      expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    expect(mocks.remove).not.toHaveBeenCalled()
   })
 })

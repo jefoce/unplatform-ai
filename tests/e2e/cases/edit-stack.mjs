@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { doubleClick, gotoTab, openApp, readSelection, resetLocal, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -225,6 +225,74 @@ async function assertToolInputSize(server, seeded) {
   }
 }
 
+async function confirmVersionDelete(driver) {
+  const hasConfirm = `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes('Delete version?'))`
+
+  await driver.waitFor(hasConfirm, WAIT_MS, 'the version delete confirm')
+
+  const clicked = await driver.evaluate(`(() => {
+    const dialog = window.__e2e.all('[role="dialog"]').find((node) => node.innerText.includes('Delete version?'))
+    const button = dialog === undefined ? undefined : [...dialog.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Delete')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('The version delete confirm has no Delete button')
+  }
+
+  await driver.waitFor(`!${hasConfirm}`, WAIT_MS, 'the delete confirm to close')
+}
+
+async function deleteVersionTwice(context) {
+  const { driver, server } = context
+  const seeded = await seedStack(server)
+  const tile = `#history-item-${seeded.output.id}`
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the edited image tile')
+    await driver.mouseClick(`${tile} [role="button"]`)
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-edit-strip]')`,
+      WAIT_MS,
+      'the version strip',
+    )
+
+    await doubleClick(driver, `[role="dialog"] [data-edit-version="${seeded.secondId}"]`)
+
+    const selected = await readSelection(driver)
+
+    if (selected !== '') {
+      throw new Error(`Double click on the version row selected text: ${JSON.stringify(selected)}`)
+    }
+
+    await driver.mouseClick(
+      `[role="dialog"] [data-edit-version="${seeded.secondId}"] button[aria-label^="Delete "]`,
+    )
+    await confirmVersionDelete(driver)
+
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"] [data-edit-version="${seeded.secondId}"]')`,
+      WAIT_MS,
+      'the first version to go',
+    )
+
+    await driver.mouseClick(
+      `[role="dialog"] [data-edit-version="${seeded.thirdId}"] button[aria-label^="Delete "]`,
+    )
+    await confirmVersionDelete(driver)
+
+    console.log('delete-version-twice: the confirm showed for both deletes')
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 async function editStack(context) {
   const { driver, server, width } = context
   const seeded = await seedStack(server)
@@ -417,6 +485,12 @@ export const editStackCases = [
   {
     name: 'history/edit-stack',
     run: editStack,
+    needsSeed: false,
+    fresh: true,
+  },
+  {
+    name: 'history/delete-version-twice',
+    run: deleteVersionTwice,
     needsSeed: false,
     fresh: true,
   },

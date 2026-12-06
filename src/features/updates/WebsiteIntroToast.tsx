@@ -20,14 +20,18 @@ import {
 const INTRO_TOAST_ID = 'website-intro'
 const INTRO_DURATION_MS = 10_000
 
-function handleFlows(): void {
+function handleShowTour(): void {
   void platform.openExternal(WEBSITE_URL).catch((error: unknown) => {
     toastError(error, 'Could not open the website')
   })
 }
 
+function handleNotNow(): void {
+  toast.dismiss(INTRO_TOAST_ID)
+}
+
 /**
- * Info toast on the first app open, linking to the Flows section.
+ * Info toast on the first app open, inviting the user to a short tour.
  */
 export function WebsiteIntroToast() {
   const { data } = useServerHealth()
@@ -50,10 +54,11 @@ export function WebsiteIntroToast() {
 
     markWebsiteIntroSeen()
 
-    toast.info('See what you can build with Unplatform', {
+    toast.info('New here? Take a short tour of the tools and what the app can do.', {
       id: INTRO_TOAST_ID,
       duration: INTRO_DURATION_MS,
-      action: { label: 'Flows', onClick: handleFlows },
+      action: { label: 'Show me', onClick: handleShowTour },
+      cancel: { label: 'Not now', onClick: handleNotNow },
     })
   }, [data])
 

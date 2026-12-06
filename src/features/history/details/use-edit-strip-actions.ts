@@ -88,13 +88,7 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
       return
     }
 
-    if (rules.requiresConfirm) {
-      setPendingDelete(version)
-
-      return
-    }
-
-    void removeVersion(version, false)
+    setPendingDelete(version)
   }
 
   const handleDetach = async (version: EditVersion) => {
@@ -106,11 +100,13 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
   }
 
   const handleConfirmDelete = async () => {
-    if (isNil(pendingDelete)) {
+    if (isNil(pendingDelete) || isNil(stack)) {
       return
     }
 
-    await removeVersion(pendingDelete, true)
+    const hasChildren = editDeleteRules(stack, pendingDelete.id).childCount > 0
+
+    await removeVersion(pendingDelete, hasChildren)
     setPendingDelete(null)
   }
 

@@ -60,7 +60,7 @@ export function ZoomLayer(props: ZoomLayerProps) {
       onPointerCancel={pan.handlePointerCancel}
       onDragStart={handleDragStart}
       className={cn(
-        'group/zoom absolute inset-0 flex touch-none items-center justify-center overflow-hidden rounded-card select-none',
+        'group/zoom absolute inset-0 flex touch-none items-center justify-center overflow-hidden rounded-card',
         isZoomed && !pan.isDragging && 'cursor-grab',
         pan.isDragging && 'cursor-grabbing',
       )}

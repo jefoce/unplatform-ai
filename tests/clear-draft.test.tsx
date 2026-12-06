@@ -1,7 +1,15 @@
 /* eslint-disable max-lines, max-lines-per-function -- clear and submit cases share one store setup */
 
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useGenerate } from '@/features/generator/generate/use-generate'
@@ -35,7 +43,12 @@ const mocks = vi.hoisted(() => {
     toast: vi.fn(),
     toastSuccess: vi.fn(),
     toastError: vi.fn(),
+    confirmAction: vi.fn(),
   }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirmAction }
 })
 
 vi.mock('@/lib/platform', () => {
@@ -83,6 +96,7 @@ beforeEach(() => {
   mocks.createGeneration.mockReset()
   mocks.createGeneration.mockResolvedValue(record('generated'))
   mocks.toast.mockReset()
+  mocks.confirmAction.mockReset()
   useGeneratorStore.getState().reset()
   useImageGeneratorStore.setState({ prompt: '', references: [], uploadsById: {} })
 })
@@ -313,7 +327,9 @@ describe('image draft clearing', () => {
 })
 
 describe('ClearDraftButton', () => {
-  it('shows one five second Undo toast', () => {
+  it('asks before clearing and shows one five second Undo toast', async () => {
+    mocks.confirmAction.mockResolvedValue(true)
+
     const undo = vi.fn()
 
     const onClear = vi.fn(() => {
@@ -324,7 +340,16 @@ describe('ClearDraftButton', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear prompt and inputs' }))
 
-    expect(mocks.toast).toHaveBeenCalledWith('Cleared', expect.objectContaining({ duration: 5000 }))
+    await waitFor(() => {
+      expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    await waitFor(() => {
+      expect(mocks.toast).toHaveBeenCalledWith(
+        'Cleared',
+        expect.objectContaining({ duration: 5000 }),
+      )
+    })
 
     const options = mocks.toast.mock.calls[0]?.[1] as ToastOptions | undefined
 
@@ -335,6 +360,25 @@ describe('ClearDraftButton', () => {
     })
 
     expect(undo).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the draft when the confirm is cancelled', async () => {
+    mocks.confirmAction.mockResolvedValue(false)
+
+    const onClear = vi.fn(() => {
+      return noopUndo
+    })
+
+    render(<ClearDraftButton isDisabled={false} onClear={onClear} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear prompt and inputs' }))
+
+    await waitFor(() => {
+      expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+    })
+
+    expect(onClear).not.toHaveBeenCalled()
+    expect(mocks.toast).not.toHaveBeenCalled()
   })
 
   it('is disabled when there is nothing to clear', () => {

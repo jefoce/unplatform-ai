@@ -2,7 +2,8 @@ import { openApp } from '../lib/dom.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
-const INTRO_TEXT = 'See what you can build with Unplatform'
+// The invitation replaces the old Flows pitch. The action keeps the #flows-title anchor.
+const INTRO_TEXT = 'New here? Take a short tour of the tools and what the app can do.'
 const APP_READY =
   "window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')"
 const INTRO_TOAST = `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => node.innerText.includes(${JSON.stringify(INTRO_TEXT)}))`

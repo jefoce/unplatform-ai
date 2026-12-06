@@ -4,6 +4,7 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { formatBytes } from '@/lib/format'
 import { useAsyncAction } from '@/lib/use-async-action'
 import { Button } from '@/ui/Button'
+import { confirmAction } from '@/ui/confirm'
 
 import { ModelLicenseLink } from './model-license'
 import { ModelStateLabel } from './model-state-label'
@@ -23,6 +24,20 @@ function ModelRow(props: ModelRowProps) {
 
   const handleDownload = () => {
     props.onDownload(model)
+  }
+
+  const handleDelete = (): void => {
+    void confirmAction({
+      title: `Delete ${model.title}?`,
+      message: 'Frees the model file on disk. You can download it again.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    }).then((isConfirmed) => {
+      if (isConfirmed) {
+        void deletion.run()
+      }
+    })
   }
 
   const isInstalled = model.state === 'installed'
@@ -55,7 +70,7 @@ function ModelRow(props: ModelRowProps) {
         </Button>
       )}
       {isInstalled && (
-        <Button size="sm" variant="danger" loading={deletion.isRunning} onClick={deletion.run}>
+        <Button size="sm" variant="danger" loading={deletion.isRunning} onClick={handleDelete}>
           Delete
         </Button>
       )}

@@ -18,8 +18,10 @@ export function FailedBody(props: FailedBodyProps) {
 
   return (
     <div className="absolute inset-0 hidden flex-col items-center justify-center gap-3 px-6 pt-14 text-center @min-[240px]:flex">
-      <p className="line-clamp-2 text-danger">{error?.title ?? view.help.label}</p>
-      {!isNil(view.line) && <p className="line-clamp-3 text-sm text-fg-2">{view.line}</p>}
+      <p className="line-clamp-2 text-danger select-text">{error?.title ?? view.help.label}</p>
+      {!isNil(view.line) && (
+        <p className="line-clamp-3 text-sm text-fg-2 select-text">{view.line}</p>
+      )}
       <div className="flex flex-wrap items-center justify-center gap-2">
         {!isNil(view.onRetry) && (
           <Button size="sm" variant="outline" onClick={view.onRetry}>

@@ -80,7 +80,7 @@ export function Slider(props: SliderProps) {
       step={step}
       name={name}
       className={cn(
-        'relative flex w-full touch-none items-center select-none',
+        'relative flex w-full touch-none items-center',
         CONTROL_HEIGHT_CLASSES[size],
         className,
       )}
