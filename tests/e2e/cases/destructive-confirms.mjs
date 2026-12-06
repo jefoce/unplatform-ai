@@ -90,6 +90,11 @@ async function modelPackDelete(context) {
   await driver.evaluate(clickRowDelete)
   await waitForDialog(driver, MODEL_MESSAGE)
   await clickDialogButton(driver, MODEL_MESSAGE, 'Cancel')
+  await driver.waitFor(
+    `!window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(MODEL_MESSAGE)}))`,
+    WAIT_MS,
+    'the model confirm to close',
+  )
 
   await driver.waitFor(installedRow, WAIT_MS, 'the model row after cancel')
 
