@@ -439,6 +439,15 @@ async function clickLayer(driver, index) {
   }
 }
 
+async function selectLayer(driver, index) {
+  await clickLayer(driver, index)
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-layer-row]')[${String(index)}]?.getAttribute('data-selected') === 'true'`,
+    15_000,
+    'the selected mask layer',
+  )
+}
+
 async function layerMaskKeptCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, 'e2e mask layer keeps its stroke')
@@ -472,7 +481,7 @@ async function layerMaskKeptCase(context) {
       'the second layer',
     )
 
-    await clickLayer(driver, 0)
+    await selectLayer(driver, 0)
     await paintStroke(driver)
 
     const signature = await driver.evaluate(
@@ -483,7 +492,7 @@ async function layerMaskKeptCase(context) {
       throw new Error(`The first layer has no stroke: ${JSON.stringify(signature)}`)
     }
 
-    await clickLayer(driver, 1)
+    await selectLayer(driver, 1)
 
     const secondId = await driver.evaluate(
       `window.__e2e.all('[data-mask-layer-row]')[1]?.dataset.areaId ?? ''`,
@@ -491,6 +500,17 @@ async function layerMaskKeptCase(context) {
 
     if (secondId === '') {
       throw new Error('The second layer has no area box')
+    }
+
+    const secondBox = await driver.evaluate(`(() => {
+      const box = document.querySelector('[data-mask-area-rect][data-area-id="${secondId}"]')
+      if (box === null) return null
+      const rect = box.getBoundingClientRect()
+      return { left: rect.left, top: rect.top }
+    })()`)
+
+    if (secondBox === null) {
+      throw new Error('The second layer has no area box to move')
     }
 
     await realDragTo(
@@ -501,7 +521,18 @@ async function layerMaskKeptCase(context) {
       0.3,
     )
 
-    await clickLayer(driver, 0)
+    await driver.waitFor(
+      `(() => {
+        const box = document.querySelector('[data-mask-area-rect][data-area-id="${secondId}"]')
+        if (box === null) return false
+        const rect = box.getBoundingClientRect()
+        return Math.abs(rect.left - ${secondBox.left}) > 4 || Math.abs(rect.top - ${secondBox.top}) > 4
+      })()`,
+      15_000,
+      'the second ref box to move',
+    )
+
+    await selectLayer(driver, 0)
     await driver.waitFor(
       `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') === ${JSON.stringify(signature)}`,
       15_000,
