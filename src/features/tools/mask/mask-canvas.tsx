@@ -67,7 +67,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const liveRef = useRef<HTMLCanvasElement>(null)
   const [shapePreview, setShapePreview] = useState<MaskShapePreview | null>(null)
-  const viewScale = useContext(MaskZoomContext)
+  const viewScale = useContext(MaskZoomContext).scale
   const cursorClass = cursorClassOf(props.tool, props.isPanMode)
 
   const rendererRef = useMaskRenderer({
