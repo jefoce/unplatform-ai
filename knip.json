@@ -3,6 +3,7 @@
   "entry": [
     "src/app/**/*.{ts,tsx}",
     "scripts/*.mjs",
+    "scripts/models/*.mjs",
     "tests/**/*.test.ts",
     "src/server/tools/**/session-worker.mjs",
     "src/server/tools/onnx/source-meta-worker.mjs"
@@ -12,8 +13,11 @@
     "src/**/*.css",
     "src/server/tools/**/*.mjs",
     "scripts/*.mjs",
+    "scripts/models/**/*.mjs",
+    "scripts/lib/**/*.mjs",
     "tests/**/*.ts"
   ],
+  "tags": ["-internal"],
   "ignoreBinaries": ["hdiutil", "rustc"],
   "ignoreDependencies": ["detect-libc", "ffmpeg-static"]
 }

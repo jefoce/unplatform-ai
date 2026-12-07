@@ -66,6 +66,7 @@ export function fastRecord(env) {
 
 /**
  * Writes the fast build record into `nextDir`.
+ * @internal Called from the checks workflow through a dynamic import string.
  */
 export async function writeFastRecord(nextDir, env) {
   const file = path.join(nextDir, 'e2e-fast.json')

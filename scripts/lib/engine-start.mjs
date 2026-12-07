@@ -19,7 +19,7 @@ const READY_TIMEOUT_MS = 60_000
  * @param {string} dir
  * @returns {Promise<EngineEntry[]>}
  */
-export async function builtEngineEntries(dir) {
+async function builtEngineEntries(dir) {
   const stable = await engineEntriesUnder(path.join(dir, 'engines'))
 
   if (stable.length > 0) {
