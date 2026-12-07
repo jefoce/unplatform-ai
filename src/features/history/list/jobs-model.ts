@@ -263,8 +263,9 @@ function thumbFor(params: ThumbForParams): string | null {
 }
 
 function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
+  // An interrupted tool run shares the waiting group but is not queued, so it gets no position.
   const waiting = entries.filter((entry) => {
-    return entry.group === 'waiting'
+    return entry.group === 'waiting' && isNil(entry.retry)
   })
 
   const positions = new Map<string, number>()
