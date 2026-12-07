@@ -1,0 +1,196 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+
+import sharp from 'sharp'
+
+import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { seedImage } from '../lib/server.mjs'
+
+const WAIT_MS = 30_000
+const SHOT_PATH = '/Volumes/ram/sandbox-tmp/r29-history-E.png'
+
+function version(params) {
+  const { id, parentId, label, file, width, height } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'upscale',
+    file,
+    width,
+    height,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+}
+
+async function solidPng(file, size, color) {
+  await sharp({
+    create: { width: size.width, height: size.height, channels: 3, background: color },
+  })
+    .png()
+    .toFile(file)
+}
+
+async function seedStack(server) {
+  const record = await seedImage(server, `e2e cover column ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const rootId = randomUUID()
+  const secondId = randomUUID()
+  const thirdId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const secondFile = `${secondId}.png`
+  const thirdFile = `${thirdId}.png`
+  const secondSize = { width: output.width * 2, height: output.height * 2 }
+
+  await fs.mkdir(dir, { recursive: true })
+  await solidPng(path.join(dir, secondFile), secondSize, { r: 255, g: 0, b: 0 })
+  await solidPng(path.join(dir, thirdFile), output, { r: 0, g: 0, b: 255 })
+
+  const stack = {
+    recordId: record.id,
+    coverId: secondId,
+    versions: [
+      version({
+        id: rootId,
+        parentId: null,
+        label: 'Original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+      }),
+      version({
+        id: secondId,
+        parentId: rootId,
+        label: 'Upscale 4x',
+        file: `edits/${record.id}/${secondFile}`,
+        width: secondSize.width,
+        height: secondSize.height,
+      }),
+      version({
+        id: thirdId,
+        parentId: secondId,
+        label: 'Mask edit',
+        file: `edits/${record.id}/${thirdFile}`,
+        width: output.width,
+        height: output.height,
+      }),
+    ],
+  }
+
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: secondId }),
+  })
+
+  return { record, output }
+}
+
+async function captureDpr2(driver, width, height) {
+  await driver.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 2,
+    mobile: false,
+  })
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
+
+  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+  await fs.writeFile(SHOT_PATH, Buffer.from(shot.data, 'base64'))
+
+  console.log(`# screenshot ${SHOT_PATH}`)
+}
+
+async function coverColumn(context) {
+  const { driver, server, width, height } = context
+  const seeded = await seedStack(server)
+  const tile = `#history-item-${seeded.output.id}`
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the stacked image tile')
+
+    await driver.mouseClick(`${tile} [role="button"]`)
+    await driver.waitFor(
+      `window.__e2e.all('[role="dialog"] [data-edit-version]').length >= 3`,
+      WAIT_MS,
+      'the version rows',
+    )
+
+    const order = await driver.evaluate(`(() => {
+      return window.__e2e.all('[role="dialog"] [data-edit-version]').map((row) => {
+        const cover = row.querySelector('button[aria-label^="Set "][aria-label$=" as cover"]')
+        const remove = row.querySelector('button[aria-label^="Delete "]')
+        return {
+          label: row.innerText.trim(),
+          hasDelete: remove !== null,
+          coverLeft: cover === null ? null : Math.round(cover.getBoundingClientRect().left),
+          coverIsLast: row.lastElementChild === cover,
+          deleteBeforeCover:
+            remove === null ||
+            (cover !== null &&
+              (remove.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0),
+        }
+      })
+    })()`)
+
+    if (order.length < 3) {
+      throw new Error(`Only ${String(order.length)} version rows`)
+    }
+
+    for (const row of order) {
+      if (row.coverLeft === null) {
+        throw new Error(`No cover action in ${row.label}`)
+      }
+
+      if (!row.coverIsLast || !row.deleteBeforeCover) {
+        throw new Error(`Wrong action order in ${row.label}`)
+      }
+    }
+
+    const lefts = new Set(
+      order.map((row) => {
+        return row.coverLeft
+      }),
+    )
+
+    if (lefts.size !== 1) {
+      throw new Error(
+        `Cover buttons sit on ${String(lefts.size)} x positions: ${[...lefts].join(', ')}`,
+      )
+    }
+
+    await captureDpr2(driver, width, height)
+
+    console.log(`cover column: ${String(order.length)} rows on x=${String([...lefts][0])}`)
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => {
+      return null
+    })
+  }
+}
+
+export const widths = [1440, 2560]
+
+export const globs = ['src/features/history/details/**', 'src/features/media-picker/references/**']
+
+export const versionCoverColumnCases = [
+  {
+    name: 'history/version-cover-column',
+    run: coverColumn,
+  },
+]
