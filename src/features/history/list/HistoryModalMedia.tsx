@@ -21,12 +21,11 @@ import {
 } from '@/features/tools/tool-run-status'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
-import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
 import { toolRunStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
-import { FocusBandOverlay } from './FocusBandOverlay'
+import { HistoryModalBlurOverlay } from './HistoryModalBlurOverlay'
 import { HistoryModalStage } from './HistoryModalStage'
 import { RunBadge } from './RunBadge'
 import type { HistoryNav } from './use-history-nav'
@@ -66,6 +65,18 @@ function isStageVersion(version: EditVersion | null, stageId: string | null): bo
   }
 
   return version.id === stageId
+}
+
+/**
+ * True when the stage content has an alpha channel.
+ * A null version means the stage shows the record cover.
+ */
+function stageHasAlpha(item: HistoryItem, version: EditVersion | null): boolean {
+  if (isNil(version)) {
+    return item.hasAlpha
+  }
+
+  return version.hasAlpha
 }
 
 /**
@@ -115,31 +126,15 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
   })
 
   const isBlurPreviewVisible = !isNil(blurPreview)
-  const hasStageAlpha = isNil(version) ? item.hasAlpha : version.hasAlpha
-
-  const blurImage = (
-    // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
-    <img
-      src={blurPreview ?? undefined}
-      alt=""
-      data-blur-preview
-      className="pointer-events-none absolute inset-0 size-full object-cover"
-    />
-  )
-
-  let blurContent: ReactNode = blurImage
-
-  if (hasStageAlpha) {
-    blurContent = (
-      <AlphaChecker className="pointer-events-none absolute inset-0">{blurImage}</AlphaChecker>
-    )
-  }
+  const hasStageAlpha = stageHasAlpha(item, version)
 
   const mediaOverlay = (
-    <>
-      {isBlurPreviewVisible && blurContent}
-      <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
-    </>
+    <HistoryModalBlurOverlay
+      recordId={item.recordId}
+      stageId={stageId}
+      blurPreview={blurPreview}
+      hasAlpha={hasStageAlpha}
+    />
   )
 
   let runOverlay: ReactNode = null
