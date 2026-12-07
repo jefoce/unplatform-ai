@@ -9,7 +9,8 @@
 
 `face-16x9.jpg` is the Faces fixture. The smoke must detect at least one face on it and
 the faces restorer must change the face area while leaving the old blank image untouched.
-Its width more than double its height catches a detector that squashes the input to a square.
+Its width more than double its height keeps a 16:9 face in the smoke. The face detect unit
+test feeds a known box to prove the letterbox offset is mapped back to image pixels.
 
 Provenance: `face-16x9.jpg` is a top crop of the project's own generated image supplied
 by the project owner as `p28-2.png`. No third-party content is included.
