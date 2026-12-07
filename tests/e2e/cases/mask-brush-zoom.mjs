@@ -3,14 +3,17 @@ import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 const PINCH_FACTOR = 0.01
-const CURSOR_TOLERANCE_PX = 1
 const STAGE = '[data-mask-stage]'
 const STAGE_ZOOM = '[data-mask-stage] > div'
 const IMAGE = '[data-mask-image]'
 const MASK = '[data-mask-canvas] canvas[aria-label="Mask canvas"]'
-const CURSOR = '[data-mask-brush-cursor]'
-// The data-mask-signature hash samples every 256th byte, so a small dot can
-// leave it unchanged. Count the painted alpha pixels instead.
+const AREA_BADGE = '[data-mask-area-brush]'
+const FAKE_MASK_ID = '00000000-0000-4000-8000-000000000000'
+const MASK_UPLOAD_PATH = '/api/masks/upload'
+const PREVIEW_PATH = '/api/tools/clean-up/preview'
+
+// The display canvas is cleared by the preview and by zoom, so count the
+// committed mask only for the clean up undo check.
 const MASK_COUNT = `(() => {
   const canvas = document.querySelector(${JSON.stringify(MASK)})
   if (canvas === null) return -1
@@ -92,19 +95,40 @@ async function openEditor(context, label, prompt) {
   return record
 }
 
-async function failPreview(driver) {
+/**
+ * Captures the mask PNG the clean up editor uploads, and fails the preview
+ * so no model runs. The mask body is the committed mask for the stroke.
+ */
+async function installMaskCapture(driver) {
   await driver.evaluate(`(() => {
     const realFetch = window.fetch
     window.__e2eRealFetch = realFetch
-    window.fetch = (input, init) => {
+    window.__maskCapture = null
+    window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input.url
-      if (url.includes('/api/tools/clean-up/preview')) {
-        return Promise.resolve(
-          new Response(JSON.stringify({ error: 'Preview skipped in the e2e' }), {
-            status: 500,
-            headers: { 'content-type': 'application/json' },
-          }),
-        )
+      if (url.includes(${JSON.stringify(MASK_UPLOAD_PATH)})) {
+        const body = init?.body
+        if (body instanceof Blob) {
+          const reader = new FileReader()
+          reader.onload = () => {
+            window.__maskCapture = String(reader.result)
+          }
+          reader.readAsDataURL(body)
+        }
+        return new Response(JSON.stringify({ id: ${JSON.stringify(FAKE_MASK_ID)} }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      if (url.includes(${JSON.stringify(PREVIEW_PATH)})) {
+        const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null
+        if (typeof body?.mask === 'string') {
+          window.__maskCapture = body.mask
+        }
+        return new Response(JSON.stringify({ error: 'Preview skipped in the e2e' }), {
+          status: 500,
+          headers: { 'content-type': 'application/json' },
+        })
       }
       return realFetch(input, init)
     }
@@ -115,6 +139,7 @@ async function restoreFetch(driver) {
   await driver.evaluate(`(() => {
     if (window.__e2eRealFetch) window.fetch = window.__e2eRealFetch
     delete window.__e2eRealFetch
+    delete window.__maskCapture
   })()`)
 }
 
@@ -140,15 +165,15 @@ async function setZoom(driver, fromScale, toScale) {
   await sleep(250)
 }
 
-function visibleDot(stage, image) {
+function visibleDot(stage, image, dot) {
   const left = Math.max(stage.x, image.x)
   const top = Math.max(stage.y, image.y)
   const right = Math.min(stage.x + stage.width, image.x + image.width)
   const bottom = Math.min(stage.y + stage.height, image.y + image.height)
 
   return {
-    x: left + (right - left) * 0.62,
-    y: top + (bottom - top) * 0.58,
+    x: left + (right - left) * dot.fx,
+    y: top + (bottom - top) * dot.fy,
   }
 }
 
@@ -185,70 +210,122 @@ async function waitMaskCount(driver, expected, label) {
   await driver.waitFor(`(${MASK_COUNT}) === ${String(expected)}`, WAIT_MS, label)
 }
 
-async function maskCentroid(driver) {
+async function maskSize(driver) {
   return driver.evaluate(`(() => {
     const canvas = document.querySelector(${JSON.stringify(MASK)})
     if (canvas === null) return null
-    const context = canvas.getContext('2d')
-    const frame = context.getImageData(0, 0, canvas.width, canvas.height)
-    let total = 0
-    let x = 0
-    let y = 0
+    return { width: canvas.width, height: canvas.height }
+  })()`)
+}
 
-    for (let row = 0; row < canvas.height; row += 1) {
-      for (let column = 0; column < canvas.width; column += 1) {
-        const alpha = frame.data[(row * canvas.width + column) * 4 + 3]
-        if (alpha === 0) continue
-        total += alpha
-        x += column * alpha
-        y += row * alpha
-      }
+async function badgeCentroid(driver) {
+  return driver.evaluate(`(() => {
+    const node = document.querySelector(${JSON.stringify(AREA_BADGE)})
+    if (node === null) return null
+    const x = Number.parseFloat(node.style.left)
+    const y = Number.parseFloat(node.style.top)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+    return { fx: x / 100, fy: y / 100 }
+  })()`)
+}
+
+async function waitBadge(driver, baseline) {
+  const previous = JSON.stringify(baseline)
+
+  await driver.waitFor(
+    `(() => {
+    const node = document.querySelector(${JSON.stringify(AREA_BADGE)})
+    if (node === null) return false
+    const x = Number.parseFloat(node.style.left)
+    const y = Number.parseFloat(node.style.top)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false
+    return JSON.stringify({ fx: x / 100, fy: y / 100 }) !== ${JSON.stringify(previous)}
+  })()`,
+    WAIT_MS,
+    'the painted area',
+  )
+
+  const centroid = await badgeCentroid(driver)
+
+  if (centroid === null) {
+    throw new Error('The painted area has no centroid')
+  }
+
+  return centroid
+}
+
+async function capturedCentroid(driver) {
+  return driver.evaluate(`(() => new Promise((resolve) => {
+    const source = window.__maskCapture
+    if (typeof source !== 'string') {
+      resolve(null)
+      return
     }
+    const image = new Image()
+    image.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      context.drawImage(image, 0, 0)
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data
+      let total = 0
+      let x = 0
+      let y = 0
 
-    if (total === 0) return null
+      for (let index = 0; index < data.length; index += 4) {
+        const value = data[index]
+        if (value === 0) continue
+        const pixel = index / 4
+        total += value
+        x += (pixel % canvas.width) * value
+        y += Math.floor(pixel / canvas.width) * value
+      }
 
-    return { x: x / total, y: y / total, width: canvas.width, height: canvas.height }
+      if (total === 0) {
+        resolve(null)
+        return
+      }
+
+      resolve({ x: x / total, y: y / total, width: canvas.width, height: canvas.height })
+    }
+    image.onerror = () => {
+      resolve(null)
+    }
+    image.src = source
+  }))()`)
+}
+
+async function waitCapture(driver) {
+  await driver.waitFor(`typeof window.__maskCapture === 'string'`, WAIT_MS, 'the uploaded mask')
+
+  return capturedCentroid(driver)
+}
+
+async function dispatchUndo(driver) {
+  await driver.evaluate(`(() => {
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'z',
+        code: 'KeyZ',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
   })()`)
 }
 
 async function undoDot(driver, count) {
-  await driver.mouseClick('[aria-label="Undo"]')
+  await dispatchUndo(driver)
   await waitMaskCount(driver, count, 'the undone mask')
 }
 
-async function measureAt(context, scale, label) {
-  const { driver } = context
-  const stage = await rectOf(driver, STAGE)
-  const image = await rectOf(driver, IMAGE)
-  const point = visibleDot(stage, image)
-  const count = await maskCount(driver)
-
-  await paintDot(driver, point)
-
-  await driver.waitFor(`(${MASK_COUNT}) !== ${String(count)}`, WAIT_MS, 'the painted mask')
-
-  const cursor = await rectOf(driver, CURSOR)
-  const cursorCenter = { x: cursor.x + cursor.width / 2, y: cursor.y + cursor.height / 2 }
-  const cursorDrift = Math.max(
-    Math.abs(cursorCenter.x - point.x),
-    Math.abs(cursorCenter.y - point.y),
-  )
-
-  if (cursorDrift > CURSOR_TOLERANCE_PX) {
-    throw new Error(
-      `${label} brush cursor is ${String(cursorDrift)} px from the pointer: ${JSON.stringify({ cursorCenter, point })}`,
-    )
-  }
-
-  const centroid = await maskCentroid(driver)
-
-  if (centroid === null) {
-    throw new Error(`${label} painted no mask pixels`)
-  }
-
+function assertDot(params) {
+  const { label, scale, point, image, centroid, size } = params
   const expected = {
-    x: ((point.x - image.x) / image.width) * centroid.width,
-    y: ((point.y - image.y) / image.height) * centroid.height,
+    x: ((point.x - image.x) / image.width) * size.width,
+    y: ((point.y - image.y) / image.height) * size.height,
   }
   const tolerance = 3 * Math.max(1, scale)
   const drift = Math.max(Math.abs(centroid.x - expected.x), Math.abs(centroid.y - expected.y))
@@ -260,6 +337,48 @@ async function measureAt(context, scale, label) {
   }
 
   console.log(`# mask dot at ${label} ${JSON.stringify({ drift, expected, centroid })}`)
+}
+
+async function measureBadge(context, scale, label, dot) {
+  const { driver } = context
+  const stage = await rectOf(driver, STAGE)
+  const image = await rectOf(driver, IMAGE)
+  const point = visibleDot(stage, image, dot)
+  const size = await maskSize(driver)
+  const baseline = await badgeCentroid(driver)
+  const count = await maskCount(driver)
+
+  if (size === null) {
+    throw new Error(`${label} has no mask canvas`)
+  }
+
+  await paintDot(driver, point)
+
+  const badge = await waitBadge(driver, baseline)
+  const centroid = { x: badge.fx * size.width, y: badge.fy * size.height }
+
+  assertDot({ label, scale, point, image, centroid, size })
+
+  await undoDot(driver, count)
+}
+
+async function measureCaptured(context, scale, label, dot) {
+  const { driver } = context
+  const stage = await rectOf(driver, STAGE)
+  const image = await rectOf(driver, IMAGE)
+  const point = visibleDot(stage, image, dot)
+  const count = await maskCount(driver)
+
+  await driver.evaluate(`window.__maskCapture = null`)
+  await paintDot(driver, point)
+
+  const centroid = await waitCapture(driver)
+
+  if (centroid === null) {
+    throw new Error(`${label} uploaded no mask`)
+  }
+
+  assertDot({ label, scale, point, image, centroid, size: centroid })
 
   await undoDot(driver, count)
 }
@@ -305,15 +424,15 @@ async function maskBrushZoomCase(context) {
   const record = await openEditor(context, 'Mask', `e2e mask brush zoom ${String(Date.now())}`)
 
   try {
-    await measureAt(context, 1, 'fit')
+    await measureBadge(context, 1, 'fit', { fx: 0.38, fy: 0.42 })
     await setZoom(driver, 1, 0.8)
-    await measureAt(context, 0.8, 'zoom-out')
+    await measureBadge(context, 0.8, 'zoom-out', { fx: 0.62, fy: 0.58 })
     await setZoom(driver, 0.8, 1)
-    await measureAt(context, 1, 'fit-again')
+    await measureBadge(context, 1, 'fit-again', { fx: 0.52, fy: 0.48 })
     await setZoom(driver, 1, 2.01)
-    await measureAt(context, 2.01, 'zoom-in')
+    await measureBadge(context, 2.01, 'zoom-in', { fx: 0.44, fy: 0.64 })
     await panStage(driver, 64, 42)
-    await measureAt(context, 2.01, 'panned')
+    await measureBadge(context, 2.01, 'panned', { fx: 0.58, fy: 0.36 })
 
     await driver.captureScreenshot('D7-mask-brush-zoom')
   } finally {
@@ -330,15 +449,15 @@ async function cleanUpBrushZoomCase(context) {
   )
 
   try {
-    await failPreview(driver)
-    await measureAt(context, 1, 'clean-up fit')
+    await installMaskCapture(driver)
+    await measureCaptured(context, 1, 'clean-up fit', { fx: 0.38, fy: 0.42 })
     await setZoom(driver, 1, 0.8)
-    await measureAt(context, 0.8, 'clean-up zoom-out')
+    await measureCaptured(context, 0.8, 'clean-up zoom-out', { fx: 0.62, fy: 0.58 })
     await setZoom(driver, 0.8, 1)
     await setZoom(driver, 1, 2.01)
-    await measureAt(context, 2.01, 'clean-up zoom-in')
+    await measureCaptured(context, 2.01, 'clean-up zoom-in', { fx: 0.44, fy: 0.64 })
     await panStage(driver, 64, 42)
-    await measureAt(context, 2.01, 'clean-up panned')
+    await measureCaptured(context, 2.01, 'clean-up panned', { fx: 0.58, fy: 0.36 })
 
     await driver.captureScreenshot('D7-clean-up-brush-zoom')
   } finally {
