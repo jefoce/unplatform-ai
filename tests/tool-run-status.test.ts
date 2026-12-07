@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
@@ -17,9 +17,17 @@ import {
   useToolRunKindState,
 } from '@/features/tools/tool-run-status'
 import { adoptStoppedToolRun } from '@/features/tools/tool-run-stopped'
+import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
+import { listTools, removeTool } from '@/lib/api/tools'
 
 vi.mock('@/lib/api/tools', () => {
-  return { cancelTool: vi.fn(), createTool: vi.fn(), getTool: vi.fn() }
+  return {
+    cancelTool: vi.fn(),
+    createTool: vi.fn(),
+    getTool: vi.fn(),
+    listTools: vi.fn(),
+    removeTool: vi.fn(),
+  }
 })
 
 vi.mock('@/lib/history-feed-refresh', () => {
@@ -183,6 +191,38 @@ describe('tool run views', () => {
 
     expect(toolRunViewsFor('record-one')).toHaveLength(0)
     expect(latestToolRunFor('record-one', 'output-one')).toBeNull()
+  })
+})
+
+describe('dismissed completed run cleanup', () => {
+  beforeEach(() => {
+    runEntries.clear()
+    runMeta.clear()
+    vi.mocked(listTools).mockResolvedValue([])
+    vi.mocked(removeTool).mockResolvedValue()
+  })
+
+  it('deletes a dismissed completed no-faces run so boot adoption skips it', async () => {
+    seedRun({
+      record: { ...toolRecord('completed'), outcome: 'no-faces' },
+      error: null,
+      isDone: true,
+    })
+
+    dismissToolRun('run-one')
+
+    expect(removeTool).toHaveBeenCalledWith('run-one')
+
+    renderHook(() => {
+      useStoppedToolRuns()
+    })
+
+    await waitFor(() => {
+      expect(listTools).toHaveBeenCalled()
+    })
+
+    expect(runMeta.has('run-one')).toBe(false)
+    expect(activeToolRunsFor('record-one')).toHaveLength(0)
   })
 })
 

@@ -14,7 +14,7 @@ import {
   type ToolStatus,
 } from '@/core/tools/tool-types'
 import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
-import { cancelTool } from '@/lib/api/tools'
+import { cancelTool, removeTool } from '@/lib/api/tools'
 
 import { clearToolActivity } from './tool-activity-store'
 import { runEntries, runMeta, useToolRunStore } from './tool-run'
@@ -292,8 +292,14 @@ export function cancelToolRun(id: string): void {
  * Forgets a finished run so the panel and the strip stop showing it.
  */
 export function dismissToolRun(id: string): void {
-  if (!runEntries.has(id) && !runMeta.has(id)) {
+  const entry = runEntries.get(id)
+
+  if (isNil(entry) && !runMeta.has(id)) {
     return
+  }
+
+  if (!isNil(entry) && entry.isDone) {
+    void removeTool(id)
   }
 
   runEntries.delete(id)
