@@ -111,16 +111,16 @@ async function facesResampleCase(context) {
   const region = facePatch(restored)
   const artifact = faceArtifactCheck(region, source, restored)
 
-  console.log(`faces artifact ${artifact.detail}`)
-
-  if (!artifact.pass) {
-    throw new Error(`Periodic face artifact: ${artifact.detail}`)
-  }
-
   let minAlpha = 255
 
   for (let index = 3; index < restored.data.length; index += 4) {
     minAlpha = Math.min(minAlpha, restored.data[index] ?? 255)
+  }
+
+  console.log(`faces artifact ${artifact.detail} alpha ${String(minAlpha)}`)
+
+  if (!artifact.pass) {
+    throw new Error(`Periodic face artifact: ${artifact.detail}`)
   }
 
   if (minAlpha !== 255 || output.hasAlpha === true) {
