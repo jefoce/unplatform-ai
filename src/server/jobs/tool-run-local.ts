@@ -215,7 +215,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
       return 'done'
     }
 
-    const stored = await writeRunOutputs({ record: running, outputs })
+    const stored = await writeRunOutputs({ record: running, outputs, signal })
 
     await saveRun({ id, record: running, outputs: stored, signal })
   } catch (error) {

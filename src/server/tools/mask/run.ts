@@ -27,18 +27,22 @@ interface AppendMaskRunParams {
   width: number
   height: number
   label: string
+  signal?: AbortSignal
 }
 
 interface AppendVersionParams {
   recordId: string
   version: EditVersion
   root: EditVersion | null
+  signal?: AbortSignal
 }
 
 function appendVersion(params: AppendVersionParams): Promise<void> {
-  const { recordId, version, root } = params
+  const { recordId, version, root, signal } = params
 
   return withLock(recordId, async () => {
+    signal?.throwIfAborted()
+
     let base = await readEditStack(recordId)
 
     if (isNil(base)) {
@@ -61,7 +65,7 @@ function appendVersion(params: AppendVersionParams): Promise<void> {
  * Writes one run result and makes it the new cover version.
  */
 async function appendMaskRunVersion(params: AppendMaskRunParams): Promise<EditVersion> {
-  const { record, png, width, height, label } = params
+  const { record, png, width, height, label, signal } = params
   const source = await resolveSource(record.source, 'Run with')
   const versionId = randomUUID()
   const name = editVersionFileName({ versionId, ext: 'png' })
@@ -82,6 +86,8 @@ async function appendMaskRunVersion(params: AppendMaskRunParams): Promise<EditVe
 
   const dir = editRecordDir(source.recordId)
 
+  signal?.throwIfAborted()
+
   await fs.mkdir(dir, { recursive: true })
   await writeFileAtomic(path.join(dir, name), png)
 
@@ -91,7 +97,7 @@ async function appendMaskRunVersion(params: AppendMaskRunParams): Promise<EditVe
     root = rootVersion(source)
   }
 
-  await appendVersion({ recordId: source.recordId, version, root })
+  await appendVersion({ recordId: source.recordId, version, root, signal })
 
   await syncRecordEditSummary(source.recordId)
 
@@ -132,8 +138,13 @@ export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[]
   return uploadMaskRefs({ endpoint, masks, signal })
 }
 
-export async function mockMaskRunOutputs(record: ToolRecord): Promise<ToolRecordOutput[]> {
+export async function mockMaskRunOutputs(
+  record: ToolRecord,
+  signal: AbortSignal,
+): Promise<ToolRecordOutput[]> {
   const source = await resolveSource(record.source, 'Run with')
+
+  signal.throwIfAborted()
 
   const png = await sharpQueue.run(async () => {
     return sharp({
@@ -149,6 +160,7 @@ export async function mockMaskRunOutputs(record: ToolRecord): Promise<ToolRecord
     width: source.width,
     height: source.height,
     label: 'Run with',
+    signal,
   })
 
   return [
@@ -188,5 +200,6 @@ export async function saveMaskRunResult(params: SaveMaskRunResultParams): Promis
     width: metadata.width,
     height: metadata.height,
     label: 'Run with',
+    signal,
   })
 }

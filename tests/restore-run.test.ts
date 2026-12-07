@@ -152,7 +152,11 @@ describe('restore run', () => {
     await tools.saveTool(tool)
     const runOutputs = await run.runRestoreTool({ id: tool.id })
 
-    await outputs.writeRunOutputs({ record: tool, outputs: runOutputs })
+    await outputs.writeRunOutputs({
+      record: tool,
+      outputs: runOutputs,
+      signal: new AbortController().signal,
+    })
 
     const stored = await edits.readEditStack(stack.recordId)
 

@@ -77,8 +77,15 @@ export function previewBlur(
   })
 }
 
-export function applyCleanUpPreview(body: CleanUpApplyRequest): Promise<CleanUpApplyResponse> {
-  return apiPost<CleanUpApplyResponse>('/api/tools/clean-up/apply', body)
+export function applyCleanUpPreview(
+  body: CleanUpApplyRequest,
+  signal?: AbortSignal,
+): Promise<CleanUpApplyResponse> {
+  return apiRequest<CleanUpApplyResponse>('/api/tools/clean-up/apply', {
+    method: 'POST',
+    body: JSON.stringify(body),
+    signal,
+  })
 }
 
 export function cancelCleanUpPreview(body: CleanUpCancelRequest): Promise<void> {

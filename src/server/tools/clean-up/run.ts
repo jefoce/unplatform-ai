@@ -107,6 +107,7 @@ async function runCleanUp(params: RunCleanUpParams): Promise<CleanUpRun> {
 interface AppendCleanUpVersionParams {
   source: SourceImage
   result: CleanUpResult
+  signal?: AbortSignal
 }
 
 /**
@@ -116,7 +117,10 @@ interface AppendCleanUpVersionParams {
 export async function appendCleanUpVersion(
   params: AppendCleanUpVersionParams,
 ): Promise<CleanUpRunResult> {
-  const { source, result } = params
+  const { source, result, signal } = params
+
+  signal?.throwIfAborted()
+
   const stack = await readEditStack(source.recordId)
   let root: EditVersion | null = null
 
@@ -135,6 +139,7 @@ export async function appendCleanUpVersion(
     recordId: source.recordId,
     root,
     parentId: source.parentVersionId,
+    signal,
     version: {
       id: versionId,
       parentId: null,

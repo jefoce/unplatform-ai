@@ -64,6 +64,7 @@ async function copyMasks(params: CopyMasksParams): Promise<string[] | undefined>
 export interface WriteRunOutputsParams {
   record: ToolRecord
   outputs: ToolOutput[]
+  signal: AbortSignal
 }
 
 /**
@@ -214,12 +215,14 @@ async function saveRecordOutput(params: SaveRecordOutputParams): Promise<SavedRe
  * Stores the result of one local run as one edit version under its lock.
  */
 export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
-  const { record, outputs } = params
+  const { record, outputs, signal } = params
   const raw = outputs[0]
 
   if (isNil(raw)) {
     return []
   }
+
+  signal.throwIfAborted()
 
   const output = await checkRunOutput(raw)
 
@@ -261,11 +264,14 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
     status: 'completed',
   }
 
+  signal.throwIfAborted()
+
   await appendEditVersion({
     recordId,
     root: rootVersion(source),
     parentId: source.parentVersionId,
     version,
+    signal,
   })
 
   await removeTempDir(runTempDirPath(recordId))
