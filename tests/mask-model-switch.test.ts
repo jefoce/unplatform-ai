@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset } from '@/core/presets/image'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import { referenceBlockReason } from '@/features/generator/reference-rules'
-import { imageCountBlockReason, maskModelSwitch } from '@/features/image-generator/preset'
+import {
+  imageCountBlockReason,
+  imageMaskRefMax,
+  isImageMaskCapable,
+  maskModelSwitch,
+  maskPresetForRecord,
+} from '@/features/image-generator/preset'
 import { maskRefLimitReason } from '@/features/tools/mask/mask-ref-reason'
 
 import { imagePreset } from './helpers/image-presets'
@@ -57,6 +63,42 @@ describe('image count on a blocked model', () => {
 
     expect(reason).toBe(switchState.reason)
     expect(reason).not.toContain('up to 0')
+  })
+})
+
+describe('all-reserved reference model', () => {
+  const reservedPreset = { ...imagePreset('flux-3-image-klein'), referenceMax: 2 }
+
+  it('is mask capable yet offers a switch because it has no free area ref', () => {
+    expect(isImageMaskCapable(reservedPreset)).toBe(true)
+    expect(imageMaskRefMax(reservedPreset)).toBe(0)
+    expect(maskModelSwitch(reservedPreset)).not.toBeNull()
+  })
+
+  it('reports the switch reason instead of up to zero references', () => {
+    const reason = maskRefLimitReason({
+      count: 0,
+      max: 0,
+      modelSwitch: maskModelSwitch(reservedPreset),
+    })
+
+    expect(reason).toBe(`${reservedPreset.title} can't use reference images for masks.`)
+  })
+})
+
+describe('mask preset from a record', () => {
+  it('prefers the record model when it has free area references', () => {
+    const preset = maskPresetForRecord('flux-3-image-klein', DEFAULT_IMAGE_PRESET_ID)
+
+    expect(preset.id).toBe('flux-3-image-klein')
+  })
+
+  it('falls back to the bar model when the record model has no free slots', () => {
+    expect(maskPresetForRecord('missing-model', 'flux-3-image-klein').id).toBe('flux-3-image-klein')
+  })
+
+  it('falls back to the default when the bar model cannot take references either', () => {
+    expect(maskPresetForRecord(undefined, 'missing-model').id).toBe(DEFAULT_IMAGE_PRESET_ID)
   })
 })
 

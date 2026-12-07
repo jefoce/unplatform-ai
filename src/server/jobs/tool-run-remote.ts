@@ -181,8 +181,8 @@ async function runJob(params: ToolJobParams): Promise<void> {
   }
 }
 
-async function completeMockMaskRun(record: ToolRecord): Promise<void> {
-  const outputs = await mockMaskRunOutputs(record)
+async function completeMockMaskRun(record: ToolRecord, signal: AbortSignal): Promise<void> {
+  const outputs = await mockMaskRunOutputs(record, signal)
 
   const saving = await updateTool(record.id, (current) => {
     if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
@@ -214,7 +214,15 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
   }
 
   if (isMockMaskRun(record)) {
-    await completeMockMaskRun(record)
+    try {
+      await completeMockMaskRun(record, signal)
+    } catch (error) {
+      if (!signal.aborted) {
+        throw error
+      }
+
+      await setStatus({ id, status: 'cancelled' })
+    }
 
     return 'done'
   }

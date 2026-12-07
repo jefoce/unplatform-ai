@@ -24,11 +24,29 @@ export interface MaskRefsBridge {
   getModelReason: () => string | null
   getModelSwitchLabel: () => string
   onSwitchModel: () => void
+  resolveForRecord: (recordPresetId: string) => string
   subscribe: (listener: () => void) => () => void
   getIds: () => string[]
   getUploads: () => UploadsById
   add: (item: UploadItem) => void
   remove: (id: string) => void
+}
+
+let bridgeProvider: (() => MaskRefsBridge) | null = null
+
+/**
+ * Lets the image generator register its live bridge for callers in tools,
+ * which may not import the image generator.
+ */
+export function registerMaskRefsBridgeProvider(provider: () => MaskRefsBridge): void {
+  bridgeProvider = provider
+}
+
+/**
+ * The registered bridge, null until the image generator module has loaded.
+ */
+export function providedMaskRefsBridge(): MaskRefsBridge | null {
+  return bridgeProvider?.() ?? null
 }
 
 export interface MaskEditorOpenRequest {

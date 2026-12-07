@@ -3,11 +3,20 @@ import { isNil } from 'lodash-es'
 import type { UploadsById } from '@/core/api/uploads'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import type { MaskRefsBridge } from '@/features/shared/mask-editor-request'
+import {
+  type MaskRefsBridge,
+  registerMaskRefsBridgeProvider,
+} from '@/features/shared/mask-editor-request'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
 
 import { maskRefIdsOf } from './mask-doc'
-import { currentImagePreset, defaultMaskPreset, imageMaskRefMax, maskModelSwitch } from './preset'
+import {
+  currentImagePreset,
+  defaultMaskPreset,
+  imageMaskRefMax,
+  maskModelSwitch,
+  maskPresetForRecord,
+} from './preset'
 import { useImageGeneratorStore } from './store'
 
 function maskRefsSubscribe(listener: () => void): () => void {
@@ -70,6 +79,28 @@ function switchMaskModel(): void {
   })
 }
 
+function resolveForRecord(recordPresetId: string): string {
+  const state = useImageGeneratorStore.getState()
+  const previousId = state.presetId
+  const target = maskPresetForRecord(recordPresetId, previousId)
+
+  if (target.id === previousId) {
+    return previousId
+  }
+
+  state.setPreset(target.id)
+
+  showReuseSwap({
+    draftKey: 'mask-model',
+    message: modelSwitchNotice(target.title),
+    onUndo: () => {
+      useImageGeneratorStore.getState().setPreset(previousId)
+    },
+  })
+
+  return target.id
+}
+
 /**
  * Live view of the image generator refs for the open mask editor.
  */
@@ -79,6 +110,7 @@ export function maskRefsBridge(): MaskRefsBridge {
     getModelReason: maskModelReason,
     getModelSwitchLabel: maskModelSwitchLabel,
     onSwitchModel: switchMaskModel,
+    resolveForRecord,
     subscribe: maskRefsSubscribe,
     getIds: maskRefIds,
     getUploads: maskRefUploads,
@@ -86,3 +118,6 @@ export function maskRefsBridge(): MaskRefsBridge {
     remove: removeMaskRef,
   }
 }
+
+// The tools tree opens the editor from history and cannot import this module.
+registerMaskRefsBridgeProvider(maskRefsBridge)

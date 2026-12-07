@@ -206,7 +206,11 @@ describe('runUpscaleTool', () => {
 
     const outputs = await runModule.runUpscaleTool({ id: toolId })
 
-    await runOutputs.writeRunOutputs({ record: tool, outputs })
+    await runOutputs.writeRunOutputs({
+      record: tool,
+      outputs,
+      signal: new AbortController().signal,
+    })
     const stack = await readStack(card.recordId)
     const root = stack.versions[0]
     const cover = stack.versions[1]
@@ -236,7 +240,11 @@ describe('runUpscaleTool', () => {
 
     const firstOutputs = await runModule.runUpscaleTool({ id: firstId })
 
-    await runOutputs.writeRunOutputs({ record: firstTool, outputs: firstOutputs })
+    await runOutputs.writeRunOutputs({
+      record: firstTool,
+      outputs: firstOutputs,
+      signal: new AbortController().signal,
+    })
 
     const firstStack = await readStack(card.recordId)
     const firstCover = firstStack.coverId
@@ -246,7 +254,11 @@ describe('runUpscaleTool', () => {
 
     const secondOutputs = await runModule.runUpscaleTool({ id: secondId })
 
-    await runOutputs.writeRunOutputs({ record: secondTool, outputs: secondOutputs })
+    await runOutputs.writeRunOutputs({
+      record: secondTool,
+      outputs: secondOutputs,
+      signal: new AbortController().signal,
+    })
 
     const secondStack = await readStack(card.recordId)
     const cover = secondStack.versions.at(-1)

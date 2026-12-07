@@ -84,22 +84,22 @@ export function imageMaskRefMax(preset: ImagePreset): number {
 export function defaultMaskPreset(): ImagePreset | null {
   const preferred = currentImagePreset(DEFAULT_IMAGE_PRESET_ID)
 
-  if (isImageMaskCapable(preferred)) {
+  if (imageMaskRefMax(preferred) > 0) {
     return preferred
   }
 
   return (
     IMAGE_PRESETS.find((preset) => {
-      return isImageMaskCapable(preset)
+      return imageMaskRefMax(preset) > 0
     }) ?? null
   )
 }
 
 /**
- * The banner that offers a switch when the model cannot take mask references.
+ * The banner that offers a switch when the model has no free area-ref slot.
  */
 export function maskModelSwitch(preset: ImagePreset): MaskModelSwitch | null {
-  if (isImageMaskCapable(preset)) {
+  if (imageMaskRefMax(preset) > 0) {
     return null
   }
 
@@ -113,6 +113,30 @@ export function maskModelSwitch(preset: ImagePreset): MaskModelSwitch | null {
     reason: `${preset.title} can't use reference images for masks.`,
     label: `Switch to ${target.title}`,
   }
+}
+
+/**
+ * Model an editor opened for a record uses, in order of preference:
+ * the record model with free area refs, the bar model with free area refs,
+ * then the default mask model.
+ */
+export function maskPresetForRecord(
+  recordPresetId: string | undefined,
+  barPresetId: string,
+): ImagePreset {
+  const record = isNil(recordPresetId) ? null : findImagePreset(recordPresetId)
+
+  if (!isNil(record) && imageMaskRefMax(record) > 0) {
+    return record
+  }
+
+  const bar = findImagePreset(barPresetId)
+
+  if (!isNil(bar) && imageMaskRefMax(bar) > 0) {
+    return bar
+  }
+
+  return defaultMaskPreset() ?? currentImagePreset(barPresetId)
 }
 
 interface ImageCountBlockParams {

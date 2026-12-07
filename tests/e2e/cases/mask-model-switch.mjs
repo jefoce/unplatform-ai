@@ -1,15 +1,28 @@
+import fs from 'node:fs/promises'
+
 import { gotoTab, openApp, pickerTab, resetLocal, setPrompt, setView } from '../lib/dom.mjs'
-import { selectNoRefsImageModel } from '../lib/mask.mjs'
+import { selectNoRefsImageModel, selectReservedRefsImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 import { closeMaskEditor } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
-const MODEL_REASON = "No Refs Image (local) can't use reference images for masks."
+const SHOT_PATH = '/Volumes/ram/sandbox-tmp/r29-mask-F.png'
+const KLEIN = 'FLUX 3 Klein'
+const RESERVED_REASON = "Reserved Refs Image (local) can't use reference images for masks."
 
 function modelSwitchButton() {
   return `document.querySelector('[data-mask-model-switch]')`
+}
+
+function hasUndoToastFor(title) {
+  return `[...document.querySelectorAll('[data-sonner-toast]')].some((node) => {
+    return node.innerText.includes('${title}') &&
+      [...node.querySelectorAll('button')].some((button) => {
+        return button.innerText.trim() === 'Undo'
+      })
+  })`
 }
 
 async function openMaskFromViewer(driver, outputId) {
@@ -47,12 +60,70 @@ async function openMaskFromViewer(driver, outputId) {
   )
 }
 
+async function addFirstGenerationRef(driver) {
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
+    WAIT_MS,
+    'an enabled picker tile',
+  )
+
+  await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
+  await driver.waitFor(
+    `window.__e2e.all('[data-mask-layer-ref]').length === 1`,
+    WAIT_MS,
+    'the added mask reference',
+  )
+}
+
 /**
- * A zero reference model offers the switch and adds refs after the click.
+ * Opening mask on a Klein record adopts the record model whichever model
+ * the bar started with, shows the swap toast and adds references.
+ */
+async function assertViewerOpenUsesKlein(context, outputId, selectModel) {
+  const { driver } = context
+
+  await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+  await gotoTab(driver, 'Image')
+  await selectModel(driver)
+  await setPrompt(driver, 'paint the subject')
+  await openMaskFromViewer(driver, outputId)
+
+  if (await driver.evaluate(`window.__e2e.exists('[data-mask-model-header]')`)) {
+    throw new Error('The editor showed a dead-end model header on a Klein record')
+  }
+
+  const chip = await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.innerText ?? ''`,
+  )
+
+  if (!chip.includes(KLEIN)) {
+    throw new Error(`The bar model is not Klein: ${chip}`)
+  }
+
+  await driver.waitFor(hasUndoToastFor(KLEIN), WAIT_MS, 'the model swap toast with Undo')
+
+  await addFirstGenerationRef(driver)
+}
+
+async function captureDpr2(driver, width, height) {
+  await driver.setViewport(width, height, 2)
+  await driver.waitFor(`window.devicePixelRatio === 2`, 10_000, 'the DPR 2 viewport')
+  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+
+  await fs.writeFile(SHOT_PATH, Buffer.from(shot.data, 'base64'))
+  console.log(`# screenshot ${SHOT_PATH}`)
+}
+
+/**
+ * The viewer open adopts Klein, and a model with no free area-ref slot still
+ * offers the switch instead of a dead-end tooltip.
  */
 async function maskModelSwitchCase(context) {
-  const { driver, server } = context
-  const record = await seedImage(server, `e2e mask model switch ${String(Date.now())}`)
+  const { driver, server, width, height } = context
+  const record = await seedImage(server, `e2e mask model switch ${String(Date.now())}`, {
+    presetId: 'flux-3-image-klein',
+  })
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -63,14 +134,15 @@ async function maskModelSwitchCase(context) {
 
   try {
     await openApp(context)
-    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
-    await gotoTab(driver, 'Image')
-    await selectNoRefsImageModel(driver)
-    await setPrompt(driver, 'paint the subject')
 
-    await openMaskFromViewer(driver, output.id)
+    await assertViewerOpenUsesKlein(context, output.id, selectNoRefsImageModel)
+    await captureDpr2(driver, width, height)
     await closeMaskEditor(driver)
 
+    await assertViewerOpenUsesKlein(context, output.id, selectReservedRefsImageModel)
+    await closeMaskEditor(driver)
+
+    await selectReservedRefsImageModel(driver)
     await driver.clickLabel('Open mask')
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-model-header]')`,
@@ -87,7 +159,7 @@ async function maskModelSwitchCase(context) {
       }
     })()`)
 
-    if (header.text === null || !header.text.includes(MODEL_REASON)) {
+    if (header.text === null || !header.text.includes(RESERVED_REASON)) {
       throw new Error(`The mask model header is wrong: ${JSON.stringify(header)}`)
     }
 
@@ -102,19 +174,7 @@ async function maskModelSwitchCase(context) {
       'the header to clear after the switch',
     )
 
-    await pickerTab(driver, 'Generations')
-    await driver.waitFor(
-      `window.__e2e.exists('[data-mask-picker] [data-picker-tile] button[aria-pressed]')`,
-      WAIT_MS,
-      'a picker tile after the switch',
-    )
-
-    await driver.click('[data-mask-picker] [data-picker-tile] button[aria-pressed]')
-    await driver.waitFor(
-      `window.__e2e.all('[data-mask-layer-ref]').length === 1`,
-      WAIT_MS,
-      'the added mask reference',
-    )
+    await addFirstGenerationRef(driver)
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }

@@ -164,6 +164,7 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
 
 interface ApplyPreviewParams {
   request: CleanUpApplyRequest
+  signal?: AbortSignal
 }
 
 /**
@@ -173,7 +174,11 @@ interface ApplyPreviewParams {
 export async function applyCleanUpPreview(
   params: ApplyPreviewParams,
 ): Promise<CleanUpApplyResponse> {
-  const working = await readCleanUpWorking(params.request.workingToken)
+  const { request, signal } = params
+
+  signal?.throwIfAborted()
+
+  const working = await readCleanUpWorking(request.workingToken)
 
   if (isNil(working)) {
     throw new HttpError(404, 'Preview not found')
@@ -188,6 +193,7 @@ export async function applyCleanUpPreview(
 
   const result = await appendCleanUpVersion({
     source,
+    signal,
     result: {
       data,
       width: working.result.width,

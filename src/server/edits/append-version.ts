@@ -16,6 +16,7 @@ export interface AppendEditVersionParams {
   root: EditVersion | null
   version: EditVersion
   parentId?: string | null
+  signal?: AbortSignal
 }
 
 interface AppendToStackParams {
@@ -40,9 +41,11 @@ function appendToStack(params: AppendToStackParams): EditStack {
 }
 
 async function createStack(params: AppendEditVersionParams): Promise<void> {
-  const { recordId, root, version, parentId } = params
+  const { recordId, root, version, parentId, signal } = params
 
   await withLock(recordId, async () => {
+    signal?.throwIfAborted()
+
     const existing = await readEditStack(recordId)
 
     if (!isNil(existing)) {
@@ -79,9 +82,13 @@ async function createStack(params: AppendEditVersionParams): Promise<void> {
  * The first append seeds the stack with `root` when it is missing.
  */
 export async function appendEditVersion(params: AppendEditVersionParams): Promise<void> {
-  const { recordId, version, parentId } = params
+  const { recordId, version, parentId, signal } = params
+
+  signal?.throwIfAborted()
 
   const saved = await updateEditStack(recordId, (stack) => {
+    signal?.throwIfAborted()
+
     return appendToStack({ stack, version, parentId })
   })
 

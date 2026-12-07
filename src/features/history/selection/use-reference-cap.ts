@@ -6,7 +6,12 @@ import type { MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import { referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { currentImagePreset, imageReferenceMax } from '@/features/image-generator/preset'
+import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
+import {
+  currentImagePreset,
+  imageMaskRefMax,
+  imageReferenceMax,
+} from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
@@ -41,6 +46,10 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
     return state.maskPrimaryImageId
   })
 
+  const maskDoc = useImageGeneratorStore((state) => {
+    return state.maskDoc
+  })
+
   const videoPresetId = useGeneratorStore((state) => {
     return state.presetId
   })
@@ -59,9 +68,10 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
 
   if (kind === 'image' && tab === 'image') {
     const preset = currentImagePreset(imagePresetId)
-    const max = imageReferenceMax(preset)
-    const free = Math.max(0, max - imageReferences.length)
     const isMask = !isNil(maskPrimaryImageId)
+    const max = isMask ? imageMaskRefMax(preset) : imageReferenceMax(preset)
+    const used = isMask ? maskRefIdsOf(maskDoc).length : imageReferences.length
+    const free = Math.max(0, max - used)
 
     return {
       free,

@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 import { mutate } from 'swr'
 
@@ -40,11 +40,18 @@ export function useCleanUpPreviewActions(
   const { target, stackRef, onError } = params
   const [isApplying, setIsApplying] = useState(false)
   const isApplyingRef = useRef(false)
+  const applyControllerRef = useRef<AbortController | null>(null)
   const targetRef = useRef(target)
 
   useLayoutEffect(() => {
     targetRef.current = target
   })
+
+  useEffect(() => {
+    return () => {
+      applyControllerRef.current?.abort()
+    }
+  }, [])
 
   const apply = useCallback(async (): Promise<void> => {
     const current = currentPreviewResult(stackRef.current)
@@ -53,12 +60,22 @@ export function useCleanUpPreviewActions(
       return
     }
 
+    const controller = new AbortController()
+
+    applyControllerRef.current = controller
     isApplyingRef.current = true
     setIsApplying(true)
 
     try {
-      const { versionId } = await applyCleanUpPreview({ workingToken: current.workingToken })
+      const { versionId } = await applyCleanUpPreview(
+        { workingToken: current.workingToken },
+        controller.signal,
+      )
       const recordId = targetRef.current?.recordId
+
+      if (controller.signal.aborted) {
+        return
+      }
 
       if (!isNil(recordId)) {
         await mutate(editStackKey(recordId))
@@ -68,14 +85,22 @@ export function useCleanUpPreviewActions(
 
       closeMaskEditor()
     } catch (cause) {
-      onError(cause)
+      if (!controller.signal.aborted) {
+        onError(cause)
+      }
     } finally {
+      if (applyControllerRef.current === controller) {
+        applyControllerRef.current = null
+      }
+
       isApplyingRef.current = false
       setIsApplying(false)
     }
   }, [onError, stackRef])
 
   const cancel = useCallback((): void => {
+    applyControllerRef.current?.abort()
+
     const token = lastTokenOf(stackRef.current)
 
     if (!isNil(token)) {
