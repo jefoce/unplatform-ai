@@ -245,7 +245,7 @@ describe('buildJobEntries app closed', () => {
 
     const [entry] = entries
 
-    expect(entry?.group).toBe('running')
+    expect(entry?.group).toBe('waiting')
     expect(entry?.statusText).toBe(TOOL_STOPPED_MESSAGE)
     expect(entry?.retry).toEqual({ kind: 'tool', runId: 'run-one' })
     expect(entry?.cancel).toEqual({ kind: 'tool-dismiss', runId: 'run-one' })

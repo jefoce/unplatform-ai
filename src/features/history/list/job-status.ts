@@ -49,8 +49,9 @@ export function imageGroup(status: ImageRecordStatus): JobGroup | null {
 }
 
 export function toolGroup(view: ToolRunView): JobGroup | null {
+  // An interrupted run is not active, so it sits outside Running with the rest.
   if (view.isInterrupted) {
-    return 'running'
+    return 'waiting'
   }
 
   if (!isRunActive(view.status)) {
