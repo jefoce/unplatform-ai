@@ -92,6 +92,17 @@ async function mixedSelection(context) {
     'the skipped download toast',
   )
 
+  // A finished selection action clears the bar, so the delete run starts fresh.
+  await driver.waitFor(
+    `(() => {
+      const toolbar = document.querySelector('[role="toolbar"]')
+      return toolbar === null || toolbar.inert === true
+    })()`,
+    15_000,
+    'the selection to clear after download',
+  )
+  await selectRecords(driver, [selectedImage.input.prompt, selectedFailed.input.prompt])
+
   await driver.evaluate(`(() => {
     const button = window.__e2e.all('[aria-label]').find((node) => (node.getAttribute('aria-label') ?? '').startsWith('Delete selected'))
     if (button === undefined) return false

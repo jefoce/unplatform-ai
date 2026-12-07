@@ -181,6 +181,7 @@ interface UseUpscalePanelParams {
   item: HistoryItem
   versionId: string | null
   onClose: () => void
+  onStarted?: () => void
   items?: readonly HistoryItem[]
 }
 
@@ -189,7 +190,7 @@ interface UseUpscalePanelParams {
  * With `items`, one run starts for each selected item.
  */
 export function useUpscalePanel(params: UseUpscalePanelParams) {
-  const { item, versionId, onClose, items } = params
+  const { item, versionId, onClose, onStarted, items } = params
   const { upscaleSources, isLoading } = useToolSources(item.recordKind)
   const download = useToolModelDownload({ owner: { toolKind: 'upscale', recordId: item.recordId } })
   const upscale = useUpscaleRun(download)
@@ -233,10 +234,9 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
       }
 
       const isBatch = !isNil(items)
-      const runItems = items ?? [item]
 
       void upscale.run(
-        runItems.map((runItem) => {
+        (items ?? [item]).map((runItem) => {
           return {
             item: runItem,
             scale: selectedScale,
@@ -247,6 +247,8 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
           }
         }),
       )
+
+      onStarted?.()
     },
   })
 
