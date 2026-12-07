@@ -7,7 +7,7 @@ export const FIT_STATE: StageState = { scale: 1, x: 0, y: 0 }
 /**
  * Smallest ring the cursor keeps so the brush stays findable at low zoom.
  */
-export const MIN_CURSOR_DIAMETER_PX = 6
+const MIN_CURSOR_DIAMETER_PX = 6
 
 export interface StageState {
   scale: number

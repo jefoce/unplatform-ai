@@ -7,7 +7,6 @@ import { cn } from '@/lib/cn'
 
 import { EditorDropHighlight } from './editor-drop-highlight'
 import { MaskBrushCursor } from './mask-brush-cursor'
-import { MaskDisplayScaleContext } from './mask-display-scale'
 import { type StageBox, stageDisplayScale } from './mask-stage-box'
 import { MaskStageContent } from './mask-stage-content'
 import { MaskStageZoom } from './mask-stage-zoom'
@@ -87,31 +86,29 @@ export function EditStage(props: EditStageProps) {
           zoom.isPanning && 'cursor-grabbing',
         )}
       >
-        <MaskDisplayScaleContext.Provider value={displayScale}>
-          <MaskZoomContext.Provider value={zoom.state}>
-            {!isNil(box) && !isNil(displayScale) && (
-              <MaskStageContent
-                box={box}
-                imageSrc={props.imageSrc}
-                transform={zoom.transform}
-                displayScale={displayScale}
-                radius={props.brushRadius}
-                hardness={props.brushHardness}
-                hasAlpha={props.hasAlpha}
-                ghost={drop.ghost}
-              >
-                {props.children}
-              </MaskStageContent>
-            )}
-            <MaskBrushCursor
-              radius={props.brushRadius}
+        <MaskZoomContext.Provider value={zoom.state}>
+          {!isNil(box) && !isNil(displayScale) && (
+            <MaskStageContent
+              box={box}
+              imageSrc={props.imageSrc}
+              transform={zoom.transform}
               displayScale={displayScale}
-              scale={zoom.state.scale}
-              stageRef={containerRef}
-              isVisible={props.isBrushCursor}
-            />
-          </MaskZoomContext.Provider>
-        </MaskDisplayScaleContext.Provider>
+              radius={props.brushRadius}
+              hardness={props.brushHardness}
+              hasAlpha={props.hasAlpha}
+              ghost={drop.ghost}
+            >
+              {props.children}
+            </MaskStageContent>
+          )}
+          <MaskBrushCursor
+            radius={props.brushRadius}
+            displayScale={displayScale}
+            scale={zoom.state.scale}
+            stageRef={containerRef}
+            isVisible={props.isBrushCursor}
+          />
+        </MaskZoomContext.Provider>
       </div>
       <MaskStageZoom
         box={box}

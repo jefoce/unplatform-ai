@@ -75,7 +75,7 @@ export interface ImagePoint {
   y: number
 }
 
-export interface ClientPoint {
+interface ClientPoint {
   x: number
   y: number
 }
