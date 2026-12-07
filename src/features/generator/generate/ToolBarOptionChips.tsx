@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import { Activity, Focus, ImageUp, Scissors, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { PixelSize } from '@/core/media/geometry'
 import {
   BlurBackgroundToolInputSchema,
@@ -22,12 +23,7 @@ import { OptionPopover } from '@/ui/OptionPopover'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Slider } from '@/ui/Slider'
 
-import {
-  UPSCALE_LABELS,
-  UPSCALE_VALUES,
-  upscaleTargetOf,
-  upscaleTargetsFor,
-} from './upscale-target-states'
+import { UPSCALE_LABELS, UPSCALE_VALUES, upscaleTargetOf } from './upscale-target-states'
 
 export function isModelShown(toolKind: ToolKind, count: number): boolean {
   if (toolKind === 'blur_background') {
@@ -124,7 +120,7 @@ function upscaleChip(params: UpscaleChipParams): ReactNode {
   const parsed = UpscaleToolInputSchema.safeParse(inputs)
   const scale = parsed.success ? parsed.data.scale : 2
   const value = scale === 4 ? '4' : '2'
-  const targets = upscaleTargetsFor(sourceSize)
+  const targets = upscaleTargetsFor({ size: sourceSize, scales: UPSCALE_SCALES, media: 'image' })
 
   const isOptionDisabled = (option: string): boolean => {
     return upscaleTargetOf(targets, option)?.enabled === false

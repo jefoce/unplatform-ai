@@ -4,10 +4,10 @@ import { createElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { blurLabel, sourcesForTool } from '@/features/generator/generate/ToolBarOptionChips'
 import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
-import { upscaleTargetsFor } from '@/features/generator/generate/upscale-target-states'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
 const CLEAN_UP_ENTRY: ToolAvailabilityEntry = {
@@ -114,7 +114,13 @@ describe('tool bar option chips', () => {
   })
 
   it('blocks 4x when the upscale result passes the pixel cap', () => {
-    expect(upscaleTargetsFor({ width: 16384, height: 4096 })).toEqual([
+    expect(
+      upscaleTargetsFor({
+        size: { width: 16384, height: 4096 },
+        scales: UPSCALE_SCALES,
+        media: 'image',
+      }),
+    ).toEqual([
       { scale: 2, enabled: true, reason: null },
       { scale: 4, enabled: false, reason: 'Result would be too large' },
     ])

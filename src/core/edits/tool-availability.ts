@@ -7,7 +7,7 @@ import type { UpscaleScale } from '../tools/tiling/tile-plan'
 import { isToolKindForMedia } from '../tools/tool-catalog'
 import type { ToolKind } from '../tools/tool-kind'
 
-const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
+export const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
 
 /**
  * JPEG maximum side in libvips, the smallest of the result encoders.
@@ -40,6 +40,12 @@ export interface UpscaleTargetState {
 interface UpscaleTargetParams {
   size: PixelSize
   scale: UpscaleScale
+  media: 'image' | 'video'
+}
+
+export interface UpscaleTargetsParams {
+  size: PixelSize | null
+  scales: readonly UpscaleScale[]
   media: 'image' | 'video'
 }
 
@@ -112,10 +118,25 @@ export function upscaleTargetState(params: UpscaleTargetParams): UpscaleTargetSt
   return { scale, enabled: true, reason: null }
 }
 
-function upscaleTargetStates(params: Omit<UpscaleTargetParams, 'scale'>): UpscaleTargetState[] {
-  return UPSCALE_SCALES.map((scale) => {
-    return upscaleTargetState({ ...params, scale })
+/**
+ * State for each requested scale, enabled while the source is unknown.
+ */
+export function upscaleTargetsFor(params: UpscaleTargetsParams): UpscaleTargetState[] {
+  const { size, scales, media } = params
+
+  if (isNil(size)) {
+    return scales.map((scale) => {
+      return { scale, enabled: true, reason: null }
+    })
+  }
+
+  return scales.map((scale) => {
+    return upscaleTargetState({ size, scale, media })
   })
+}
+
+function upscaleTargetStates(params: Omit<UpscaleTargetParams, 'scale'>): UpscaleTargetState[] {
+  return upscaleTargetsFor({ ...params, scales: UPSCALE_SCALES })
 }
 
 interface AvailabilityContext {

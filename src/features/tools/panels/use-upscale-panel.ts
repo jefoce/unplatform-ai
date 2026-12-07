@@ -3,7 +3,11 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { type UpscaleTargetState, upscaleTargetState } from '@/core/edits/tool-availability'
+import {
+  UPSCALE_SCALES,
+  upscaleTargetsFor,
+  type UpscaleTargetState,
+} from '@/core/edits/tool-availability'
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
@@ -24,8 +28,6 @@ import {
   upscaleScaleOfChoice,
 } from './tool-options'
 import { useToolOptionValues } from './use-tool-option-values'
-
-const DEFAULT_SCALES: readonly UpscaleScale[] = [2, 4]
 
 function scaleFor(value: string): UpscaleScale | null {
   const direct = upscaleScaleOfChoice(value)
@@ -49,7 +51,7 @@ function scalesFor(option: UpaiToolOption | null): readonly UpscaleScale[] {
   const scales = scalesOf(option)
 
   if (scales.length === 0) {
-    return DEFAULT_SCALES
+    return UPSCALE_SCALES
   }
 
   return scales
@@ -71,26 +73,6 @@ function pickScale(targets: readonly UpscaleTargetState[], scale: UpscaleScale):
   return enabled[0]?.scale ?? scale
 }
 
-interface TargetStatesParams {
-  scales: readonly UpscaleScale[]
-  size: UpscaleRunSize | null
-  media: 'image' | 'video'
-}
-
-function targetStatesFor(params: TargetStatesParams): UpscaleTargetState[] {
-  const { scales, size, media } = params
-
-  if (isNil(size)) {
-    return scales.map((scale) => {
-      return { scale, enabled: true, reason: null }
-    })
-  }
-
-  return scales.map((scale) => {
-    return upscaleTargetState({ size, scale, media })
-  })
-}
-
 interface TargetSelectionParams {
   item: HistoryItem
   isVideo: boolean
@@ -107,7 +89,7 @@ function targetSelectionFor(params: TargetSelectionParams): TargetSelection {
   const { item, isVideo, scale, option } = params
   const size = upscaleSourceSize(item)
   const media = isVideo ? 'video' : 'image'
-  const targets = targetStatesFor({ scales: scalesFor(option), size, media })
+  const targets = upscaleTargetsFor({ scales: scalesFor(option), size, media })
 
   return { targets, selectedScale: pickScale(targets, scale) }
 }
