@@ -212,6 +212,7 @@ describe('edit version deletes', () => {
     )
 
     expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: 'The original version cannot be deleted' })
   })
 
   it('deletes the whole stack and its files', async () => {

@@ -142,6 +142,15 @@ describe('edit version strip', () => {
     expect(deleteVersion).not.toHaveBeenCalled()
   })
 
+  it('keeps the original version without a delete button', async () => {
+    renderStrip()
+
+    await screen.findByText('V1 · Original')
+
+    expect(screen.queryByRole('button', { name: 'Delete V1 · Original' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
+  })
+
   it('does not offer saving a version as a new card', async () => {
     renderStrip()
 
@@ -174,6 +183,7 @@ describe('video version actions', () => {
     await screen.findByText('V1 · Original')
 
     expect(screen.getByRole('button', { name: 'Set V1 · Original as cover' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Delete V1 · Original' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
   })
 })

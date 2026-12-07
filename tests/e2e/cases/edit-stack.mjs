@@ -380,6 +380,20 @@ async function editStack(context) {
       throw new Error(`Version row taller than 40px: ${JSON.stringify(rowHeights)}`)
     }
 
+    const deleteButtons = await driver.evaluate(`(() => {
+      const count = (id) => {
+        return window.__e2e.all(
+          '[role="dialog"] [data-edit-version="' + id + '"] button[aria-label^="Delete "]',
+        ).length
+      }
+
+      return { root: count('${seeded.rootId}'), second: count('${seeded.secondId}') }
+    })()`)
+
+    if (deleteButtons.root !== 0 || deleteButtons.second !== 1) {
+      throw new Error(`V1 must have no delete button: ${JSON.stringify(deleteButtons)}`)
+    }
+
     const thumbSources = await driver.evaluate(`(() => {
       const node = (id) => {
         return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-version-thumb] img')
