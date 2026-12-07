@@ -15,6 +15,9 @@ import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const WAIT_MS = 30_000
+const MODEL_CHIP = '[data-image-prompt-bar] [data-model-chip]'
+const MODEL_MENU = '[data-radix-popper-content-wrapper]'
+const MODEL_ROW = `${MODEL_MENU} button[data-demo-model]:not([disabled])`
 
 function delay(ms) {
   return new Promise((resolve) => {
@@ -40,6 +43,41 @@ async function shoot(driver, name) {
 async function closeOverlay(driver) {
   await driver.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' })
   await driver.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape' })
+}
+
+/**
+ * Presses Escape and waits until no popover or dialog remains.
+ */
+async function closeOverlays(driver) {
+  await closeOverlay(driver)
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(MODEL_MENU)}) && !window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the open popovers and dialogs to close',
+  )
+}
+
+/**
+ * Clicks the image model chip until it reports expanded, then waits
+ * for an enabled model row.
+ */
+async function openModelMenu(driver) {
+  await driver.waitFor(
+    `(() => {
+      const chip = window.__e2e.all(${JSON.stringify(MODEL_CHIP)}).find((node) => node.getClientRects().length > 0)
+      if (chip === undefined) return false
+      if (chip.getAttribute('aria-expanded') === 'true') return true
+      chip.click()
+      return false
+    })()`,
+    WAIT_MS,
+    'the image model menu',
+  )
+  await driver.waitFor(
+    `window.__e2e.all(${JSON.stringify(MODEL_ROW)}).some((node) => node.getClientRects().length > 0)`,
+    WAIT_MS,
+    'an enabled model row',
+  )
 }
 
 async function enterTool(driver) {
@@ -108,21 +146,11 @@ async function paletteShots(context) {
   })()`)
     await driver.waitFor(`window.__e2e.exists('[data-jobs-popover]')`, WAIT_MS, 'the jobs popover')
     await shoot(driver, 'pass13-jobs')
-    await closeOverlay(driver)
+    await closeOverlays(driver)
 
-    await driver.waitFor(
-      `!window.__e2e.exists('[data-jobs-popover]')`,
-      WAIT_MS,
-      'the jobs popover to close',
-    )
-    await driver.click('[data-image-prompt-bar] [data-model-chip]')
-    await driver.waitFor(
-      `window.__e2e.exists('[data-radix-popper-content-wrapper] [aria-label="Search models"]')`,
-      WAIT_MS,
-      'the menu',
-    )
+    await openModelMenu(driver)
     await shoot(driver, 'pass13-menu')
-    await closeOverlay(driver)
+    await closeOverlays(driver)
 
     await clickLabelPrefix(driver, 'Settings')
     await driver.waitFor(`window.__e2e.exists('[data-endpoint-row]')`, WAIT_MS, 'the settings rows')
