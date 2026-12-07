@@ -84,12 +84,33 @@ export function describeImageModels(models: readonly UpaiModel[]): readonly Upai
 
   const maskTools = maskToolsModel(labeled)
   const noRefs = noRefsModel(labeled)
+  const reservedRefs = reservedRefsModel(labeled)
 
   if (isNil(maskTools)) {
-    return [labeled, noRefs, ...rest]
+    return [labeled, reservedRefs, noRefs, ...rest]
   }
 
-  return [labeled, maskTools, noRefs, ...rest]
+  return [labeled, maskTools, reservedRefs, noRefs, ...rest]
+}
+
+/**
+ * A ready image model whose reference limit is exactly the guide reservation,
+ * so it can mask but has no free area-ref slot.
+ */
+function reservedRefsModel(model: UpaiModel): UpaiModel {
+  return {
+    ...model,
+    id: 'reserved-refs-image',
+    name: 'Reserved Refs Image (local)',
+    description: '',
+    capabilities: {
+      ...model.capabilities,
+      references: {
+        ...model.capabilities.references,
+        image: { max: 2, required: 0 },
+      },
+    },
+  }
 }
 
 /**

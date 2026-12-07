@@ -6,10 +6,11 @@ import { create } from 'zustand'
 import type { MaskArea } from '@/core/mask/areas'
 import type { ToolDestination } from '@/core/tools/tool-origin'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type {
-  MaskEditorOpenRequest,
-  MaskEditorRef,
-  MaskRefsBridge,
+import {
+  type MaskEditorOpenRequest,
+  type MaskEditorRef,
+  type MaskRefsBridge,
+  providedMaskRefsBridge,
 } from '@/features/shared/mask-editor-request'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
@@ -77,9 +78,15 @@ function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorReques
 }
 
 export function openMaskEditor(item: ImageGridItem, versionId?: string): void {
+  const bridge = providedMaskRefsBridge()
+  const recordPresetId = item.source.input.presetId
+  const presetId = bridge?.resolveForRecord(recordPresetId) ?? recordPresetId
+
   useMaskEditorStore.getState().open({
     ...maskTargetOf(item, versionId),
     maskAreas: item.source.input.maskDoc?.areas ?? [],
+    maskRefsBridge: bridge ?? undefined,
+    presetId,
   })
 }
 

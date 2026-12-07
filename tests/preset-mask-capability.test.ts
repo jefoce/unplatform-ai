@@ -5,6 +5,7 @@ import type { MaskTransport } from '@/core/mask/transport'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import {
+  imageMaskRefMax,
   isImageMaskCapable,
   maskModelSwitch,
   maskTransportForPreset,
@@ -77,5 +78,17 @@ describe('image preset mask capability', () => {
 
     expect(isImageMaskCapable(oneRef)).toBe(false)
     expect(maskModelSwitch(oneRef)).not.toBeNull()
+  })
+
+  it('offers a switch when every reference slot is reserved', () => {
+    const twoRefs = {
+      ...imagePreset('gemini-2.5-flash-image'),
+      id: 'two-ref-guide',
+      referenceMax: 2,
+    }
+
+    expect(isImageMaskCapable(twoRefs)).toBe(true)
+    expect(imageMaskRefMax(twoRefs)).toBe(0)
+    expect(maskModelSwitch(twoRefs)).not.toBeNull()
   })
 })
