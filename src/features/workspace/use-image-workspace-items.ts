@@ -7,6 +7,7 @@ import { HISTORY_POLL_MS } from '@/core/constants'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { useStableItems } from '@/features/history/list/use-stable-items'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import { useToolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { type HistoryItem, imageItems } from '@/lib/feed/output-items'
 import { useImagePages } from '@/lib/use-image-pages'
 
@@ -69,7 +70,16 @@ export function useImageWorkspaceItems(): ImageWorkspaceItems {
     })
   }, [filters.favorite, records])
 
-  const items = useStableItems(loadedItems)
+  const placeholders = useToolPlaceholderItems({
+    recordKind: 'image',
+    loadedRecordIds: new Set(
+      records.map((record) => {
+        return record.id
+      }),
+    ),
+  })
+
+  const items = useStableItems([...placeholders, ...loadedItems])
 
   const activeCount = Math.max(serverActiveCount, records.filter(isImageActive).length)
 

@@ -67,6 +67,7 @@ function downloadTitle(params: DownloadTitleParams): string {
 interface SelectionToolbarActionHandlers {
   onReference: () => void
   onDownload: () => void
+  onClear: () => void
 }
 
 interface SelectionToolbarActionsProps {
@@ -107,6 +108,11 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
     }
 
     props.onTool(tool)
+  }
+
+  const handleUpscaleStarted = () => {
+    handleCloseUpscale()
+    props.actions.onClear()
   }
 
   return (
@@ -152,6 +158,7 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
                   item={primaryUpscaleItem}
                   items={upscaleItems}
                   versionId={null}
+                  onStarted={handleUpscaleStarted}
                   onClose={handleCloseUpscale}
                 />
               )}

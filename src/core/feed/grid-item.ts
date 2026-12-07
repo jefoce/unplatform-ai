@@ -38,4 +38,9 @@ export interface GridItem {
   prompt: string
   costUsd: number | null
   canSelect: boolean
+
+  /**
+   * Id of the tool run this placeholder stands in for, absent on real records.
+   */
+  toolRunId?: string
 }

@@ -31,4 +31,27 @@ describe('original version delete slot', () => {
     expect(screen.queryByRole('button', { name: 'Delete V1 · Original' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
   })
+
+  it('keeps an empty delete slot just before the cover action', async () => {
+    renderStrip()
+
+    const cover = await screen.findByRole('button', { name: 'Set V1 · Original as cover' })
+    const row = cover.closest('[data-edit-version]')
+
+    expect(row?.querySelectorAll('button')).toHaveLength(2)
+    expect(cover.previousElementSibling?.getAttribute('aria-hidden')).toBe('true')
+    expect(row?.lastElementChild).toBe(cover)
+  })
+
+  it('puts the cover action last, after delete', async () => {
+    renderStrip()
+
+    const cover = await screen.findByRole('button', { name: 'Set V2 · Upscale 4x as cover' })
+    const remove = screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })
+    const row = remove.closest('[data-edit-version]')
+    const buttons = row === null ? [] : [...row.querySelectorAll('button')]
+
+    expect(buttons.at(-1)).toBe(cover)
+    expect(remove.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

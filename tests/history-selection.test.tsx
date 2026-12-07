@@ -59,6 +59,62 @@ vi.mock('@/ui/confirm', () => {
   return { confirmAction: platformMock.confirm }
 })
 
+vi.mock('@/features/tools/use-tool-sources', () => {
+  return {
+    useToolSources: () => {
+      return {
+        isLoading: false,
+        upscaleSources: [
+          {
+            role: 'upscale',
+            engine: 'builtin',
+            provider: 'openrouter',
+            modelId: 'upscale-builtin',
+            title: 'Upscale',
+            kind: 'image',
+            maskMax: 0,
+            tier: 'fast',
+            installed: true,
+            minFreeMemoryMb: null,
+            sizeBytes: null,
+            toolOptions: [],
+            restore: null,
+            fps: null,
+          },
+        ],
+        mattingSources: [],
+        segmentSources: [],
+        restoreSources: [],
+        blurSources: [],
+        smoothSources: [],
+        cleanUpSources: [],
+      }
+    },
+  }
+})
+
+vi.mock('@/features/tools/upscale-panel', () => {
+  interface MockPanelProps {
+    onStarted?: () => void
+    onClose: () => void
+  }
+
+  return {
+    UpscalePanel: (props: MockPanelProps) => {
+      return (
+        <div>
+          <button type="button" onClick={props.onStarted}>
+            Confirm test upscale
+          </button>
+          <button type="button" onClick={props.onClose}>
+            Cancel test upscale
+          </button>
+        </div>
+      )
+    },
+  }
+})
+
 const stack = () => {
   return screen.getByTestId('selection-stack').querySelectorAll('img')
 }
@@ -430,5 +486,41 @@ describe('image batch reference', () => {
     render(<SelectionBar items={imageItemsOf(['one'])} isFeedActive />)
 
     expect(screen.getByRole('button', { name: 'Reference' })).toHaveProperty('disabled', true)
+  })
+})
+
+describe('image batch upscale', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/?tab=image')
+    useToolModeStore.getState().exit()
+  })
+
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+    useToolModeStore.getState().exit()
+  })
+
+  it('clears the selection once the run starts', async () => {
+    setOrder(['one', 'two'])
+    setSelection(['one', 'two'])
+
+    render(<SelectionBar items={imageItemsOf(['one', 'two'])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm test upscale' }))
+
+    expect(ids()).toEqual([])
+  })
+
+  it('keeps the selection when the run menu is cancelled', async () => {
+    setOrder(['one', 'two'])
+    setSelection(['one', 'two'])
+
+    render(<SelectionBar items={imageItemsOf(['one', 'two'])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Upscale' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel test upscale' }))
+
+    expect(ids()).toEqual(['one', 'two'])
   })
 })

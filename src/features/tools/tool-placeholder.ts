@@ -1,0 +1,204 @@
+'use client'
+
+import { isNil } from 'lodash-es'
+
+import type { RecordKind } from '@/core/feed/grid-item'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ImageRecord } from '@/core/schemas/image-record'
+import { isRecordSource } from '@/core/schemas/tool-record'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import type { ToolInputs } from '@/core/tools/tool-inputs'
+import type { ToolKind } from '@/core/tools/tool-kind'
+import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
+import { uploadThumbUrl } from '@/lib/api/media-urls'
+import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
+
+import { runMeta } from './tool-run'
+import { allToolRunViews, type ToolRunView, useToolRunTick } from './tool-run-status'
+
+interface ToolPlaceholderRun {
+  view: ToolRunView
+  kind: ToolKind
+  role: ToolRole
+  inputs: ToolInputs
+  uploadId: string
+}
+
+export interface ToolPlaceholderParams {
+  recordKind: RecordKind
+  loadedRecordIds: ReadonlySet<string>
+}
+
+function toolPlaceholderRuns(): ToolPlaceholderRun[] {
+  const runs: ToolPlaceholderRun[] = []
+
+  for (const view of allToolRunViews()) {
+    const meta = runMeta.get(view.id)
+
+    if (isNil(meta)) {
+      continue
+    }
+
+    const { body } = meta
+
+    if (body.destination !== 'new-item' || isRecordSource(body.source)) {
+      continue
+    }
+
+    runs.push({
+      view,
+      kind: meta.kind,
+      role: body.role,
+      inputs: body.inputs,
+      uploadId: body.source.uploadId,
+    })
+  }
+
+  return runs
+}
+
+function toolPlaceholderLabel(run: ToolPlaceholderRun): string {
+  if (run.kind === 'upscale' && 'scale' in run.inputs) {
+    return `${TOOL_CATALOG.upscale.verb} ${String(run.inputs.scale)}x`
+  }
+
+  return run.view.label
+}
+
+function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {
+  const now = new Date().toISOString()
+
+  return {
+    id: run.view.id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'saving',
+    provider: 'openrouter',
+    preset: { id: run.kind, title: label, slug: run.kind },
+    input: {
+      presetId: run.kind,
+      prompt: '',
+      count: 1,
+      aspectRatio: '1:1',
+      resolution: null,
+      quality: null,
+      background: null,
+      references: [],
+      seed: null,
+    },
+    outputs: [],
+    seedUsed: null,
+    origin: { kind: 'tool', tool: run.kind, options: {} },
+    cost: {
+      currency: 'USD',
+      unit: 'image',
+      estimatedUsd: 0,
+      actualUsd: null,
+      priceSource: 'unknown',
+      billed: null,
+    },
+  }
+}
+
+function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): GenerationRecord {
+  const now = new Date().toISOString()
+
+  return {
+    id: run.view.id,
+    createdAt: now,
+    updatedAt: now,
+    status: 'pending',
+    provider: 'openrouter',
+    input: {
+      presetId: run.kind,
+      tab: 'frames',
+      prompt: '',
+      audio: false,
+      duration: 0,
+      aspectRatio: '16:9',
+      resolution: '',
+      frames: { start: null, end: null },
+      references: [],
+      seed: null,
+    },
+    preset: { id: run.kind, title: label, slug: run.kind },
+    inputsSnapshot: {},
+    seedUsed: null,
+    favorite: false,
+    origin: { kind: 'tool', tool: run.kind, options: {} },
+    cost: {
+      currency: 'USD',
+      pricePerSec: 0,
+      priceSource: 'unknown',
+      estimatedUsd: 0,
+      actualUsd: null,
+      isByok: null,
+      billed: null,
+    },
+  }
+}
+
+function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
+  const label = toolPlaceholderLabel(run)
+  const thumbSrc = uploadThumbUrl(run.uploadId, 640)
+
+  if (isVideoToolRole(run.role)) {
+    return {
+      ...videoItem(videoPlaceholderRecord(run, label)),
+      status: 'pending',
+      thumbSrc,
+      canSelect: false,
+      toolRunId: run.view.id,
+    }
+  }
+
+  const [item] = imageItems(imagePlaceholderRecord(run, label))
+
+  if (isNil(item)) {
+    throw new Error(`No placeholder item for tool run ${run.view.id}`)
+  }
+
+  return {
+    ...item,
+    status: 'saving',
+    thumbSrc,
+    canSelect: false,
+    toolRunId: run.view.id,
+  }
+}
+
+/**
+ * New-item tool runs that belong in a feed tile before their record exists.
+ * A completed run leaves the list once its record loads.
+ */
+export function toolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem[] {
+  const { recordKind, loadedRecordIds } = params
+  const items: HistoryItem[] = []
+
+  for (const run of toolPlaceholderRuns()) {
+    if (loadedRecordIds.has(run.view.id) || run.view.outcome === 'no-faces') {
+      continue
+    }
+
+    if (run.view.isCancelled) {
+      continue
+    }
+
+    if (isVideoToolRole(run.role) !== (recordKind === 'video')) {
+      continue
+    }
+
+    items.push(toolPlaceholderItem(run))
+  }
+
+  return items
+}
+
+/**
+ * Placeholder items that re-render as the run status changes.
+ */
+export function useToolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem[] {
+  useToolRunTick()
+
+  return toolPlaceholderItems(params)
+}

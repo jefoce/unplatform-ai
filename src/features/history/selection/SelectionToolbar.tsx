@@ -47,6 +47,7 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
   const actions = {
     onReference: props.onReference,
     onDownload: props.onDownload,
+    onClear: props.onClear,
   }
 
   return (

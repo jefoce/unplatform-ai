@@ -53,16 +53,6 @@ export function EditStripRow(props: EditStripRowProps) {
     >
       <EditStripOpenButton row={row} onOpen={props.onOpen} onPreview={props.onPreview} />
       {!isCompact && isCover && <span className="text-xxs text-fg-2">Cover</span>}
-      <Button
-        size="sm"
-        variant="ghost"
-        className="size-7 px-0"
-        aria-label={`Set ${row.label} as cover`}
-        disabled={!isCompleted || isCover}
-        onClick={handleSetCover}
-      >
-        <ImageIcon size={14} aria-hidden />
-      </Button>
       {isOriginal && <span aria-hidden className="size-7" />}
       {!isOriginal && (
         <Button
@@ -75,6 +65,16 @@ export function EditStripRow(props: EditStripRowProps) {
           <Trash2 size={14} aria-hidden />
         </Button>
       )}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="size-7 px-0"
+        aria-label={`Set ${row.label} as cover`}
+        disabled={!isCompleted || isCover}
+        onClick={handleSetCover}
+      >
+        <ImageIcon size={14} aria-hidden />
+      </Button>
     </li>
   )
 }

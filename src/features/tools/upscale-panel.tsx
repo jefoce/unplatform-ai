@@ -15,6 +15,7 @@ import { useToolPanelKeyDown } from './use-panel-keydown'
 
 interface UpscalePanelProps extends ToolPanelProps {
   items?: readonly HistoryItem[]
+  onStarted?: () => void
 }
 
 /**
@@ -42,7 +43,13 @@ export function UpscalePanel(props: UpscalePanelProps) {
     handleRun,
     handleDownload,
     handleCancel,
-  } = useUpscalePanel({ item, versionId, items, onClose: props.onClose })
+  } = useUpscalePanel({
+    item,
+    versionId,
+    items,
+    onClose: props.onClose,
+    onStarted: props.onStarted,
+  })
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handleRun)
   const optionsKey = `${sourceId ?? ''}|${selectedScale}|${JSON.stringify(optionValues)}`

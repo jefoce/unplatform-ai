@@ -132,6 +132,7 @@ export function SelectionBar(props: SelectionBarProps) {
 
     try {
       await downloadSelected(selectedItems)
+      clearSelection()
     } finally {
       setBusy(null)
     }
