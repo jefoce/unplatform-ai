@@ -12,6 +12,7 @@ const CHECKER_STYLE = {
 
 interface AlphaCheckerProps {
   className?: string
+  as?: 'div' | 'span'
   children: ReactNode
 }
 
@@ -19,8 +20,10 @@ interface AlphaCheckerProps {
  * Transparent-grid backdrop for media that may carry an alpha channel.
  */
 export function AlphaChecker(props: AlphaCheckerProps) {
+  const Tag = props.as ?? 'div'
+
   return (
-    <div className={cn('relative overflow-hidden', props.className)}>
+    <Tag className={cn('relative overflow-hidden', props.className)}>
       <span
         aria-hidden
         data-alpha-checker
@@ -28,6 +31,6 @@ export function AlphaChecker(props: AlphaCheckerProps) {
         style={CHECKER_STYLE}
       />
       {props.children}
-    </div>
+    </Tag>
   )
 }

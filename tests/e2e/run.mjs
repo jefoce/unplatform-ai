@@ -49,6 +49,7 @@ const FAILURE_CONSOLE_BUFFER = 400
 // The suite order is stable across runs. Files missing here run last, in name order.
 const CASE_FILE_ORDER = [
   'tests/e2e/cases/alpha-checker.mjs',
+  'tests/e2e/cases/alpha-surfaces.mjs',
   'tests/e2e/cases/image-first.mjs',
   'tests/e2e/cases/image-reload.mjs',
   'tests/e2e/cases/landmarks.mjs',
@@ -74,6 +75,7 @@ const CASE_FILE_ORDER = [
   'tests/e2e/cases/mask-guide.mjs',
   'tests/e2e/cases/mask-highlight.mjs',
   'tests/e2e/cases/mask-zoom.mjs',
+  'tests/e2e/cases/mask-stage-fit.mjs',
   'tests/e2e/cases/mask-mode.mjs',
   'tests/e2e/cases/mask-ref-lists.mjs',
   'tests/e2e/cases/mask-reuse.mjs',

@@ -53,6 +53,7 @@ describe('resolveTarget for an upload', () => {
       src: '/api/media/uploads/upload-1',
       width: 2,
       height: 2,
+      hasAlpha: false,
       maskAreas: [AREA],
     }
 

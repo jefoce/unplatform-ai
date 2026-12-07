@@ -70,21 +70,6 @@ export function stageDisplayScale(params: StageDisplayScaleParams): number | nul
   return scale
 }
 
-/**
- * Box scaled about its centre, the rect a zoomed canvas really occupies.
- */
-export function zoomedBox(box: StageBox, scale: number): StageBox {
-  const width = box.width * scale
-  const height = box.height * scale
-
-  return {
-    left: box.left - (width - box.width) / 2,
-    top: box.top - (height - box.height) / 2,
-    width,
-    height,
-  }
-}
-
 export interface ImagePoint {
   x: number
   y: number
@@ -154,34 +139,4 @@ export function stageTransformOf(rect: StageBox): StageTransform {
       }
     },
   }
-}
-
-export interface PointerPixelParams {
-  box: StageBox
-  imageWidth: number
-  imageHeight: number
-  clientX: number
-  clientY: number
-}
-
-/**
- * Image pixel under a client point, mapped through the fitted image rect.
- */
-export function pointerPixel(params: PointerPixelParams): ImagePoint | null {
-  const { box, imageWidth, imageHeight, clientX, clientY } = params
-  const transform = stageTransformOf(box)
-
-  return transform.toImage({ x: clientX, y: clientY }, { width: imageWidth, height: imageHeight })
-}
-
-/**
- * Four corners of a box, clockwise from the top left.
- */
-export function maskBoxCorners(box: StageBox): ImagePoint[] {
-  return [
-    { x: box.left, y: box.top },
-    { x: box.left + box.width, y: box.top },
-    { x: box.left, y: box.top + box.height },
-    { x: box.left + box.width, y: box.top + box.height },
-  ]
 }

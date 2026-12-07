@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { maskBoundingRect, maskCentroid } from '@/features/tools/mask/mask-area-geometry'
 import { rasterizeShape, shapeBox, shapeClickBox } from '@/features/tools/mask/mask-shape'
-import {
-  fittedBox,
-  pointerPixel,
-  type StageBox,
-  zoomedBox,
-} from '@/features/tools/mask/mask-stage-box'
+import { fittedBox, type StageBox, stageTransformOf } from '@/features/tools/mask/mask-stage-box'
 
 const IMAGE = { width: 1600, height: 900 }
 
@@ -23,14 +18,20 @@ function clientAt(box: StageBox, pixel: { x: number; y: number }): { x: number; 
   }
 }
 
+function scaledBox(box: StageBox, scale: number): StageBox {
+  const width = box.width * scale
+  const height = box.height * scale
+
+  return {
+    left: box.left - (width - box.width) / 2,
+    top: box.top - (height - box.height) / 2,
+    width,
+    height,
+  }
+}
+
 function mapToImage(box: StageBox, client: { x: number; y: number }) {
-  return pointerPixel({
-    box,
-    imageWidth: IMAGE.width,
-    imageHeight: IMAGE.height,
-    clientX: client.x,
-    clientY: client.y,
-  })
+  return stageTransformOf(box).toImage(client, IMAGE)
 }
 
 describe('shape mask mapping', () => {
@@ -50,7 +51,7 @@ describe('shape mask mapping', () => {
           return
         }
 
-        const box = zoomedBox(fitted, scale)
+        const box = scaledBox(fitted, scale)
         const centre = { x: IMAGE.width / 2, y: IMAGE.height / 2 }
         const radius = Math.min(IMAGE.width, IMAGE.height) * 0.1
         const start = mapToImage(box, clientAt(box, { x: centre.x - radius, y: centre.y - radius }))

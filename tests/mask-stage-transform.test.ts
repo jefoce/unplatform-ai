@@ -5,7 +5,6 @@ import {
   type ImagePoint,
   type StageBox,
   stageTransformOf,
-  zoomedBox,
 } from '@/features/tools/mask/mask-stage-box'
 
 const IMAGE = { width: 10304, height: 5760 }
@@ -44,7 +43,15 @@ function renderedBox(params: RenderedBoxParams): StageBox {
     throw new Error('The stage has no fitted box')
   }
 
-  const zoomed = zoomedBox(fitted, scale)
+  const width = fitted.width * scale
+  const height = fitted.height * scale
+
+  const zoomed = {
+    left: fitted.left - (width - fitted.width) / 2,
+    top: fitted.top - (height - fitted.height) / 2,
+    width,
+    height,
+  }
 
   return { ...zoomed, left: zoomed.left + pan.x, top: zoomed.top + pan.y }
 }

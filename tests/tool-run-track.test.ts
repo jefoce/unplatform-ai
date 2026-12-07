@@ -163,6 +163,7 @@ describe('trackToolRun', () => {
       src: 'uploads/upload-one',
       width: 1024,
       height: 1024,
+      hasAlpha: false,
     })
 
     const tool = await startToolRun(body())

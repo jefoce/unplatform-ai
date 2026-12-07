@@ -57,6 +57,7 @@ export function MaskEditStage(props: MaskEditStageProps) {
           height={editor.height}
           brushRadius={editor.radius}
           brushHardness={editor.hardness}
+          hasAlpha={editor.hasAlpha}
           isBrushCursor={isBrushCursor}
           isPanMode={editor.isPanMode}
           findAreaAt={handleFindArea}

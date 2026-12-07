@@ -6,7 +6,9 @@ import { Film, Image as ImageIcon, Play } from 'lucide-react'
 
 import type { FolderFile } from '@/core/api/folders'
 import type { MediaDragPayload } from '@/core/media/drag-payload'
+import { canCarryAlpha } from '@/core/media/media-kinds'
 import { cn } from '@/lib/cn'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
 import { Spinner } from '@/ui/Spinner'
 import { Tooltip } from '@/ui/Tooltip'
@@ -64,20 +66,37 @@ function folderFileBody(params: FolderFileBodyParams): ReactNode {
     )
   }
 
+  const hasAlpha = canCarryAlpha(file.name)
+
+  let preview = (
+    <RetryImage
+      src={src}
+      loading="lazy"
+      alt=""
+      kind={file.kind}
+      placeholder={
+        <span className="flex size-full items-center justify-center bg-surface-2 text-fg-2">
+          <BrokenIcon size={24} aria-hidden />
+        </span>
+      }
+      className={cn(
+        'pointer-events-none absolute inset-0 size-full rounded-[inherit] object-cover',
+        !hasAlpha && 'bg-vignette-mid',
+      )}
+    />
+  )
+
+  if (hasAlpha) {
+    preview = (
+      <AlphaChecker className="pointer-events-none absolute inset-0 rounded-[inherit]">
+        {preview}
+      </AlphaChecker>
+    )
+  }
+
   return (
     <>
-      <RetryImage
-        src={src}
-        loading="lazy"
-        alt=""
-        kind={file.kind}
-        placeholder={
-          <span className="flex size-full items-center justify-center bg-surface-2 text-fg-2">
-            <BrokenIcon size={24} aria-hidden />
-          </span>
-        }
-        className="pointer-events-none absolute inset-0 size-full rounded-[inherit] bg-vignette-mid object-cover"
-      />
+      {preview}
       {file.kind === 'video' && (
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-vignette-soft">
           <Play className="size-7 fill-current" aria-hidden />

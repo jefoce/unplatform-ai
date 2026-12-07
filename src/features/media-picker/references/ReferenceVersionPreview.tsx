@@ -1,6 +1,7 @@
 'use client'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
 
 import {
@@ -21,6 +22,23 @@ export function ReferenceVersionPreview(props: ReferenceVersionPreviewProps) {
   const { recordId, version } = props
   const size = refVersionPreviewSize(version)
 
+  let image = (
+    <RetryImage
+      key={version.id}
+      src={refVersionThumb({ recordId, version, w: REF_VERSION_PREVIEW_MAX })}
+      alt={version.label}
+      className="size-full object-contain"
+    />
+  )
+
+  if (version.hasAlpha) {
+    image = (
+      <AlphaChecker as="span" className="block size-full rounded-[inherit]">
+        {image}
+      </AlphaChecker>
+    )
+  }
+
   return (
     <span
       data-version-preview
@@ -32,12 +50,7 @@ export function ReferenceVersionPreview(props: ReferenceVersionPreviewProps) {
         maxHeight: `min(${String(REF_VERSION_PREVIEW_MAX)}px, 75vh)`,
       }}
     >
-      <RetryImage
-        key={version.id}
-        src={refVersionThumb({ recordId, version, w: REF_VERSION_PREVIEW_MAX })}
-        alt={version.label}
-        className="size-full object-contain"
-      />
+      {image}
     </span>
   )
 }

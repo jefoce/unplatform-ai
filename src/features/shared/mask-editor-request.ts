@@ -27,6 +27,7 @@ export interface MaskEditorOpenRequest {
   uploadId: string
   src: string
   size: PixelSize
+  hasAlpha: boolean
   maskRefs?: string[]
   maskAreas?: MaskArea[]
   refs?: MaskEditorRef[]

@@ -38,7 +38,7 @@ interface ImagePoint {
   y: number
 }
 
-interface GhostRect {
+export interface GhostRect {
   left: number
   top: number
   width: number

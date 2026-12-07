@@ -32,6 +32,7 @@ export interface MaskEditorState {
   backdropRef: string | null
   width: number
   height: number
+  hasAlpha: boolean
   mask: Uint8Array | null
   masks: Uint8Array[]
   tool: MaskEditTool
@@ -104,6 +105,7 @@ interface MaskView {
   mode: MaskEditorMode
   width: number
   height: number
+  hasAlpha: boolean
   versionId: string | null
   versionLabel: string
   refs: MaskEditorRef[]
@@ -120,6 +122,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
       mode: 'mask',
       width: 0,
       height: 0,
+      hasAlpha: false,
       versionId: null,
       versionLabel: 'saved output',
       refs: [],
@@ -132,6 +135,7 @@ export function maskViewOf(target: MaskEditorTarget | null): MaskView {
     mode: target.mode,
     width: target.width,
     height: target.height,
+    hasAlpha: target.hasAlpha,
     versionId: target.versionId,
     versionLabel: target.label,
     refs: target.refs ?? [],

@@ -64,7 +64,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Every tool stays in the list. A tool the version cannot run shows why instead of disappearing.
 - Tools open from one panel on the stage. The card menu lists the same tools and opens the same panel.
 - A tool opened from the viewer bar renders as one compact row. A video run shows one Generate button and no price, while an image run keeps its own verb.
-- The mask canvas clips at a fixed frame at every zoom, down to 80%.
+- The mask canvas clips at a fixed frame at every zoom, down to 25%.
 - The Video tab puts Tools in the card menu, the Generate button spans the card, and the References box grows with its items.
 - Primary buttons share one accent fill and one focus ring.
 - Glass tints are stronger: Light at 88% and Full at 80%.

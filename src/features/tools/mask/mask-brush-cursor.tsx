@@ -1,88 +1,130 @@
 'use client'
 
-import { useContext, useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { type ClientPoint, stageTransformOf } from './mask-stage-box'
-import { MaskZoomContext } from './mask-zoom'
+import { brushRingOf } from './mask-stage-math'
 
 interface MaskBrushCursorProps {
   radius: number
   displayScale: number | null
+  scale: number
+  stageRef?: RefObject<HTMLDivElement | null>
   isVisible: boolean
 }
 
+interface CursorPosition {
+  left: number
+  top: number
+}
+
+interface StageSize {
+  width: number
+  height: number
+}
+
+interface PointerTrack {
+  position: CursorPosition | null
+  size: StageSize | null
+}
+
+const ZERO_POSITION: CursorPosition = { left: 0, top: 0 }
+
 /**
- * Brush outline that follows the pointer at the brush's on-screen size.
- * Re-placed after every zoom and pan, so it never drifts off the pointer.
+ * Tracks the pointer in stage pixels and the stage size while it is mounted.
  */
-export function MaskBrushCursor(props: MaskBrushCursorProps) {
-  const { radius, displayScale, isVisible } = props
-  const state = useContext(MaskZoomContext)
-  const ref = useRef<HTMLDivElement>(null)
-  const lastClientRef = useRef<ClientPoint | null>(null)
+function usePointerTrack(stageRef: RefObject<HTMLDivElement | null> | undefined): PointerTrack {
+  const [position, setPosition] = useState<CursorPosition | null>(null)
+  const [size, setSize] = useState<StageSize | null>(null)
 
   useEffect(() => {
-    const node = ref.current
-    const parent = node?.parentElement
+    const stage = stageRef?.current
 
-    if (!isVisible || isNil(displayScale) || isNil(node) || isNil(parent)) {
+    if (isNil(stage)) {
       return
     }
 
-    const place = (client: ClientPoint): void => {
-      const rect = parent.getBoundingClientRect()
-      const fraction = stageTransformOf(rect).toFraction(client)
+    const measure = () => {
+      const rect = stage.getBoundingClientRect()
 
-      if (isNil(fraction)) {
-        return
-      }
-
-      node.style.left = `${String(fraction.x * (rect.width / state.scale))}px`
-      node.style.top = `${String(fraction.y * (rect.height / state.scale))}px`
-      node.style.opacity = '1'
+      setSize({ width: rect.width, height: rect.height })
     }
 
-    const handleMove = (event: PointerEvent): void => {
-      lastClientRef.current = { x: event.clientX, y: event.clientY }
-      place(lastClientRef.current)
+    measure()
+
+    let observer: ResizeObserver | null = null
+
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure)
+      observer.observe(stage)
     }
 
-    const handleLeave = (): void => {
-      node.style.opacity = '0'
+    const handleMove = (event: PointerEvent) => {
+      const rect = stage.getBoundingClientRect()
+
+      setPosition({ left: event.clientX - rect.left, top: event.clientY - rect.top })
     }
 
-    if (!isNil(lastClientRef.current)) {
-      place(lastClientRef.current)
+    const handleLeave = () => {
+      setPosition(null)
     }
 
-    parent.addEventListener('pointermove', handleMove)
-    parent.addEventListener('pointerleave', handleLeave)
+    stage.addEventListener('pointermove', handleMove)
+    stage.addEventListener('pointerleave', handleLeave)
 
     return () => {
-      parent.removeEventListener('pointermove', handleMove)
-      parent.removeEventListener('pointerleave', handleLeave)
+      observer?.disconnect()
+      stage.removeEventListener('pointermove', handleMove)
+      stage.removeEventListener('pointerleave', handleLeave)
     }
-  }, [displayScale, isVisible, state])
+  }, [stageRef])
 
-  if (isNil(displayScale)) {
+  return { position, size }
+}
+
+/**
+ * Brush outline drawn in screen space at the pointer.
+ * Stays on the pointer while the stage zooms and pans underneath it.
+ */
+export function MaskBrushCursor(props: MaskBrushCursorProps) {
+  const { radius, displayScale, scale, stageRef, isVisible } = props
+  const { position, size } = usePointerTrack(stageRef)
+
+  if (isNil(displayScale) || !isVisible) {
     return null
   }
 
-  const diameter = Math.max(2, radius * 2 * displayScale)
+  const ring = brushRingOf({
+    radius,
+    displayScale,
+    zoomScale: scale,
+    stageWidth: size?.width ?? 0,
+    stageHeight: size?.height ?? 0,
+  })
+
+  const isPlaced = !isNil(position)
+  const offset = isPlaced ? position : ZERO_POSITION
+  const opacity = isPlaced ? 1 : 0
 
   return (
     <div
-      ref={ref}
       data-mask-brush-cursor
       aria-hidden
-      className="pointer-events-none absolute z-20 rounded-full border border-accent opacity-0"
+      className="pointer-events-none absolute z-20 -translate-1/2 rounded-full border border-accent"
       style={{
-        width: diameter,
-        height: diameter,
-        marginLeft: -diameter / 2,
-        marginTop: -diameter / 2,
+        left: offset.left,
+        top: offset.top,
+        width: ring.diameter,
+        height: ring.diameter,
+        opacity,
       }}
-    />
+    >
+      {ring.isCrosshair && (
+        <>
+          <span className="absolute top-1/2 left-0 h-px w-full -translate-y-1/2 bg-accent" />
+          <span className="absolute top-0 left-1/2 h-full w-px -translate-x-1/2 bg-accent" />
+        </>
+      )}
+    </div>
   )
 }
