@@ -38,4 +38,15 @@ describe('run badge', () => {
 
     expect(screen.queryByText('Upscale')).toBeNull()
   })
+
+  it('stays off a completed run that found no faces', () => {
+    const noFaces = toolRunView({
+      status: 'completed',
+      overrides: { isDone: true, outcome: 'no-faces' },
+    })
+
+    render(<RunBadge run={noFaces} selectedRun={undefined} className="bottom-2 left-2" />)
+
+    expect(screen.queryByText('Upscale')).toBeNull()
+  })
 })

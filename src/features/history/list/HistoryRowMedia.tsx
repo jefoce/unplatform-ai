@@ -7,7 +7,7 @@ import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import {
-  activeToolRunsFor,
+  activeToolRunFor,
   selectedToolRunFor,
   useToolRunTick,
 } from '@/features/tools/tool-run-status'
@@ -55,7 +55,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
 
   useToolRunTick()
 
-  const [run] = activeToolRunsFor(record.id)
+  const run = activeToolRunFor(record.id)
   const selectedRun = selectedToolRunFor(record.id, viewed)
   const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)

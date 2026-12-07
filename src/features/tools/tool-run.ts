@@ -8,11 +8,10 @@ import { subscribeWithSelector } from 'zustand/middleware'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import { TOOL_RUN_POLL_MS } from '@/core/constants'
-import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import { RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
 import { toolKindForRole, toolLabelForRole } from '@/core/tools/tool-catalog'
-import { TOOL_ACTIVE_STATUSES, toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
+import { isRunActive, toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { editStackKey } from '@/lib/api/swr-keys'
@@ -120,7 +119,7 @@ function errorOf(error: unknown): Error {
 }
 
 function isFinished(record: ToolRecord): boolean {
-  return !isOneOf(TOOL_ACTIVE_STATUSES, record.status)
+  return !isRunActive(record.status)
 }
 
 async function selectCompletedVersion(record: ToolRecord): Promise<void> {

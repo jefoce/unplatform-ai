@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
+import { isRunActive } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import { toolRunStatusView } from '../status/status-view'
@@ -20,7 +21,7 @@ interface ToolRunOverlayProps {
 export function ToolRunOverlay(props: ToolRunOverlayProps): ReactNode {
   const { isCompleted, run } = props
 
-  if (!isCompleted || isNil(run)) {
+  if (!isCompleted || isNil(run) || !isRunActive(run.status)) {
     return null
   }
 

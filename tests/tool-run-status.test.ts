@@ -223,4 +223,18 @@ describe('selected tool run', () => {
 
     expect(activeToolRunsFor('record-one')).toHaveLength(1)
   })
+
+  it('keeps a no-faces run in the strip but never selects it as active', () => {
+    seedRun({
+      record: { ...toolRecord('completed'), outcome: 'no-faces' },
+      error: null,
+      isDone: true,
+    })
+
+    expect(
+      selectedToolRunFor('record-one', { recordId: 'record-one', versionId: 'run-one' }),
+    ).toBeUndefined()
+
+    expect(activeToolRunsFor('record-one')).toHaveLength(1)
+  })
 })

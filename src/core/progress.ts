@@ -1,7 +1,7 @@
 import { clamp, isNil } from 'lodash-es'
 
 import { isOneOf } from './guards'
-import { TOOL_ACTIVE_STATUSES, type ToolStatus } from './tools/tool-types'
+import { isRunActive, type ToolStatus } from './tools/tool-types'
 
 const PROGRESS_PHASES = ['running', 'waiting', 'saving'] as const
 
@@ -55,7 +55,7 @@ export function progressPhaseOfRun(entry: RunProgressEntry): ProgressPhase {
     return 'saving'
   }
 
-  if (entry.isWaiting || !isOneOf(TOOL_ACTIVE_STATUSES, entry.status)) {
+  if (entry.isWaiting || !isRunActive(entry.status)) {
     return 'waiting'
   }
 
