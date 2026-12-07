@@ -135,6 +135,23 @@ async function mixedSelection(context) {
 
 const BATCH_WAIT_MS = 30_000
 
+/**
+ * Waits until the grid renders a selectable tile for each seeded prompt.
+ * Grid tiles carry the prompt in the checkbox aria-label, not as text.
+ */
+async function waitForSeededRecords(driver, prompts) {
+  await driver.waitFor(
+    `(() => {
+      const boxes = window.__e2e.all('[role="checkbox"]')
+      return ${JSON.stringify(prompts)}.every((prompt) => {
+        return boxes.some((node) => (node.getAttribute('aria-label') ?? '').includes(prompt))
+      })
+    })()`,
+    BATCH_WAIT_MS,
+    'the seeded images',
+  )
+}
+
 async function clickToolbarButton(driver, label) {
   const clicked = await driver.evaluate(`(() => {
     const button = window.__e2e.all('[role="toolbar"] button').find((node) => node.innerText.trim() === ${JSON.stringify(label)})
@@ -182,11 +199,7 @@ async function batchUpscale(context) {
     await openApp(context)
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
-    await driver.waitFor(
-      `document.body.innerText.includes(${JSON.stringify(prompts[0])})`,
-      BATCH_WAIT_MS,
-      'the seeded images',
-    )
+    await waitForSeededRecords(driver, prompts)
 
     await selectRecords(driver, prompts)
     await clickToolbarButton(driver, 'Upscale')
@@ -269,11 +282,7 @@ async function batchReference(context) {
     await openApp(context)
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
-    await driver.waitFor(
-      `document.body.innerText.includes(${JSON.stringify(prompts[0])})`,
-      BATCH_WAIT_MS,
-      'the seeded images',
-    )
+    await waitForSeededRecords(driver, prompts)
 
     await driver.click('[data-image-prompt-bar] [data-model-chip]')
     await driver.waitFor(
