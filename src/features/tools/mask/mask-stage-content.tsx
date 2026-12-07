@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { MaskBrushPreview } from './mask-brush-preview'
@@ -17,6 +18,7 @@ interface MaskStageContentProps {
   displayScale: number
   radius: number
   hardness: number
+  hasAlpha: boolean
   ghost: GhostRect | null
   children: ReactNode
 }
@@ -26,7 +28,24 @@ interface MaskStageContentProps {
  * The image, the mask layers and the drop ghost share it.
  */
 export function MaskStageContent(props: MaskStageContentProps) {
-  const { box, imageSrc, transform, displayScale, radius, hardness, ghost, children } = props
+  const { box, imageSrc, transform, displayScale, radius, hardness, hasAlpha, ghost, children } =
+    props
+
+  const image = (
+    <RetryImage
+      src={imageSrc}
+      alt=""
+      aria-hidden
+      draggable={false}
+      className="pointer-events-none size-full object-fill"
+    />
+  )
+
+  let content = image
+
+  if (hasAlpha) {
+    content = <AlphaChecker className="pointer-events-none absolute inset-0">{image}</AlphaChecker>
+  }
 
   return (
     <div
@@ -42,13 +61,7 @@ export function MaskStageContent(props: MaskStageContentProps) {
         transform,
       }}
     >
-      <RetryImage
-        src={imageSrc}
-        alt=""
-        aria-hidden
-        draggable={false}
-        className="pointer-events-none size-full object-fill"
-      />
+      {content}
       {children}
       <MaskBrushPreview radius={radius} hardness={hardness} displayScale={displayScale} />
       {!isNil(ghost) && <MaskDropGhost ghost={ghost} />}

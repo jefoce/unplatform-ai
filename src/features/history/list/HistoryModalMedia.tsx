@@ -21,6 +21,7 @@ import {
 } from '@/features/tools/tool-run-status'
 import { thumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaStage, type StageBackdrop } from '@/ui/MediaStage'
 
 import { toolRunStatusView } from '../status/status-view'
@@ -114,18 +115,29 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
   })
 
   const isBlurPreviewVisible = !isNil(blurPreview)
+  const hasStageAlpha = isNil(version) ? item.hasAlpha : version.hasAlpha
+
+  const blurImage = (
+    // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
+    <img
+      src={blurPreview ?? undefined}
+      alt=""
+      data-blur-preview
+      className="pointer-events-none absolute inset-0 size-full object-cover"
+    />
+  )
+
+  let blurContent: ReactNode = blurImage
+
+  if (hasStageAlpha) {
+    blurContent = (
+      <AlphaChecker className="pointer-events-none absolute inset-0">{blurImage}</AlphaChecker>
+    )
+  }
 
   const mediaOverlay = (
     <>
-      {isBlurPreviewVisible && (
-        // eslint-disable-next-line @next/next/no-img-element -- The preview is a data URL sized by the server.
-        <img
-          src={blurPreview}
-          alt=""
-          data-blur-preview
-          className="pointer-events-none absolute inset-0 size-full object-cover"
-        />
-      )}
+      {isBlurPreviewVisible && blurContent}
       <FocusBandOverlay recordId={item.recordId} versionId={stageId} />
     </>
   )

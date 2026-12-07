@@ -4,6 +4,7 @@ import { useId } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MediaDragPayload } from '@/core/media/drag-payload'
+import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
 import { cn } from '@/lib/cn'
@@ -80,7 +81,12 @@ export function MediaTile(props: MediaTileProps) {
             isSelected === true && SELECTED_TILE_CLASSES,
           )}
         >
-          <MediaTilePreview kind={item.kind} thumbSrc={thumbSrc} durationSec={item.durationSec} />
+          <MediaTilePreview
+            kind={item.kind}
+            thumbSrc={thumbSrc}
+            hasAlpha={canCarryAlpha(item.originalName)}
+            durationSec={item.durationSec}
+          />
 
           {isAudio && (
             <MediaTileAudio item={item} audioSrc={mediaSrc} isMissing={isMissing === true} />

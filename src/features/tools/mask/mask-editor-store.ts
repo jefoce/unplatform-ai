@@ -22,6 +22,7 @@ export interface MaskEditorRequest {
   src: string
   width: number
   height: number
+  hasAlpha: boolean
   maskRefs?: string[]
   maskAreas?: MaskArea[]
   refs?: MaskEditorRef[]
@@ -71,6 +72,7 @@ function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorReques
     src: item.mediaSrc,
     width: item.width ?? 1,
     height: item.height ?? 1,
+    hasAlpha: item.hasAlpha,
   }
 }
 
@@ -121,6 +123,7 @@ export function openUploadMaskEditor(request: MaskEditorOpenRequest): void {
     src: request.src,
     width: request.size.width,
     height: request.size.height,
+    hasAlpha: request.hasAlpha,
     maskRefs: request.maskRefs ?? [],
     maskAreas: request.maskAreas ?? [],
     refs: request.refs ?? [],

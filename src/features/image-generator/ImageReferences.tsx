@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskArea } from '@/core/mask/areas'
 import { isMediaDragPayload } from '@/core/media/drag-payload'
+import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { MaskLinkedRefs } from '@/features/generator/references/MaskLinkedRefs'
 import { MaskReferenceCard } from '@/features/generator/references/MaskReferenceCard'
@@ -88,6 +89,7 @@ function openMaskTarget(params: OpenMaskTargetParams): void {
     uploadId,
     src: mediaUrl(`uploads/${uploadId}`),
     size: { width: upload.width ?? 1, height: upload.height ?? 1 },
+    hasAlpha: canCarryAlpha(upload.originalName),
     maskRefs: maskFiles.map(maskFileUrl),
     maskAreas,
     refs,

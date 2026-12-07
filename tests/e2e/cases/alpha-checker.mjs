@@ -36,14 +36,22 @@ async function checkerColors(driver) {
   return { surface: parseHex(tokens.surface), page: parseHex(tokens.page) }
 }
 
-async function readStrip(driver, rect) {
-  const clip = {
-    x: Math.round(rect.x + rect.width * 0.25),
-    y: Math.round(rect.y + Math.max(3, rect.height * 0.08)),
-    width: Math.max(12, Math.round(rect.width * 0.5)),
-    height: 4,
+const SAMPLE_SIDE = 32
+
+function sampleBox(rect) {
+  const inset = Math.min(2, rect.width / 4, rect.height / 4)
+
+  return {
+    x: Math.round(rect.x + inset),
+    y: Math.round(rect.y + inset),
+    width: Math.max(1, Math.min(SAMPLE_SIDE, Math.round(rect.width - inset * 2))),
+    height: Math.max(1, Math.min(SAMPLE_SIDE, Math.round(rect.height - inset * 2))),
     scale: 1,
   }
+}
+
+async function readStrip(driver, rect) {
+  const clip = sampleBox(rect)
   const shot = await driver.send('Page.captureScreenshot', { format: 'png', clip })
   const { data, info } = await sharp(Buffer.from(shot.data, 'base64'))
     .raw()
@@ -57,7 +65,7 @@ async function readStrip(driver, rect) {
   return pixels
 }
 
-async function assertChecker(driver, label, rect) {
+async function sampledColors(driver, rect) {
   const colors = await checkerColors(driver)
   const pixels = await readStrip(driver, rect)
   const hasSurface = pixels.some((pixel) => {
@@ -66,6 +74,12 @@ async function assertChecker(driver, label, rect) {
   const hasPage = pixels.some((pixel) => {
     return matchesTolerance(pixel, colors.page)
   })
+
+  return { hasSurface, hasPage }
+}
+
+export async function assertChecker(driver, label, rect) {
+  const { hasSurface, hasPage } = await sampledColors(driver, rect)
 
   if (!hasSurface || !hasPage) {
     throw new Error(
@@ -76,7 +90,25 @@ async function assertChecker(driver, label, rect) {
   console.log(`# checker ${label} surface ${String(hasSurface)} page ${String(hasPage)}`)
 }
 
-function rectOf(driver, selector) {
+export async function assertNoChecker(driver, label, rect) {
+  const { hasSurface, hasPage } = await sampledColors(driver, rect)
+
+  if (hasSurface && hasPage) {
+    throw new Error(
+      `${label} alternates like a checker at ${String(rect.width)}x${String(rect.height)}`,
+    )
+  }
+}
+
+export async function hasCheckerNode(driver, scope) {
+  return driver.evaluate(`(() => {
+    const node = document.querySelector(${JSON.stringify(scope)})
+    if (node === null) return false
+    return node.querySelector('[data-alpha-checker]') !== null
+  })()`)
+}
+
+export function rectOf(driver, selector) {
   return driver.evaluate(`(() => {
     const node = document.querySelector(${JSON.stringify(selector)})
     if (node === null) return null
@@ -85,7 +117,7 @@ function rectOf(driver, selector) {
   })()`)
 }
 
-async function seedAlpha(context) {
+export async function seedAlpha(context) {
   const { server } = context
   const record = await seedImage(server, `e2e alpha ${String(Date.now())}`)
   const output = record.outputs.find((entry) => {
@@ -171,7 +203,7 @@ async function seedAlpha(context) {
     body: JSON.stringify({ coverId: editedId }),
   })
 
-  return { record, output }
+  return { record, output, rootId, editedId }
 }
 
 async function checkerEverywhere(context) {

@@ -51,6 +51,7 @@ const target: MaskEditorTarget = {
   mode: 'mask',
   width: 8,
   height: 4,
+  hasAlpha: false,
   maskRefs: [],
   backdropRef: 'edits/record-one/version-one',
   label: 'saved output',

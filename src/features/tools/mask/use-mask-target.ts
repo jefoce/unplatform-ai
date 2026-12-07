@@ -27,6 +27,7 @@ export interface MaskEditorTarget {
   src: string
   width: number
   height: number
+  hasAlpha: boolean
   maskRefs: string[]
   maskAreas?: MaskArea[]
   refs?: MaskEditorRef[]
@@ -65,6 +66,7 @@ function uploadTargetOf(request: MaskEditorRequest): MaskEditorTarget {
     src: request.src,
     width: request.width,
     height: request.height,
+    hasAlpha: request.hasAlpha,
     maskRefs: request.maskRefs ?? [],
     maskAreas: request.maskAreas ?? [],
     refs: request.refs ?? [],
@@ -97,6 +99,7 @@ function savedOutputTargetOf(recordId: string, request: MaskEditorRequest): Mask
     src: request.src,
     width: request.width,
     height: request.height,
+    hasAlpha: request.hasAlpha,
     maskRefs: [],
     maskAreas: request.maskAreas ?? [],
     refs: [],
@@ -134,6 +137,7 @@ function versionTargetOf(params: VersionTargetParams): MaskEditorTarget {
     src: mediaUrl(editCoverRef({ recordId, versionId: version.id })),
     width: version.width,
     height: version.height,
+    hasAlpha: version.hasAlpha,
     maskRefs,
     maskAreas: params.request.maskAreas ?? [],
     refs: [],

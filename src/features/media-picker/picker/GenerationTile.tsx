@@ -195,7 +195,11 @@ export function GenerationTile(props: GenerationTileProps) {
             isSelected && SELECTED_TILE_CLASSES,
           )}
         >
-          <MediaTilePreview kind={item.recordKind} thumbSrc={thumbSrcOf(item, version.versionId)} />
+          <MediaTilePreview
+            kind={item.recordKind}
+            thumbSrc={thumbSrcOf(item, version.versionId)}
+            hasAlpha={item.hasAlpha}
+          />
 
           <MediaTileControls
             label={`${item.modelTitle} generation`}

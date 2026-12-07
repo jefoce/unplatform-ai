@@ -54,6 +54,7 @@ function openEditor(versionId: string | null): void {
     src: '/api/media/images/source.png',
     width: 8,
     height: 4,
+    hasAlpha: false,
   })
 }
 

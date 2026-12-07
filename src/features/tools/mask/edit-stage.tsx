@@ -25,6 +25,7 @@ interface EditStageProps {
   height: number
   brushRadius: number
   brushHardness: number
+  hasAlpha: boolean
   isBrushCursor: boolean
   isPanMode: boolean
   findAreaAt: (fractionX: number, fractionY: number) => string | null
@@ -96,6 +97,7 @@ export function EditStage(props: EditStageProps) {
                 displayScale={displayScale}
                 radius={props.brushRadius}
                 hardness={props.brushHardness}
+                hasAlpha={props.hasAlpha}
                 ghost={drop.ghost}
               >
                 {props.children}

@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
+import { AlphaChecker } from '@/ui/AlphaChecker'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { type RefVersionRow, refVersionSize, refVersionThumb } from './reference-versions'
@@ -33,6 +34,23 @@ export function ReferenceVersionRow(props: ReferenceVersionRowProps) {
     props.onSelect(row.version.id)
   }
 
+  let thumb = (
+    <RetryImage
+      src={refVersionThumb({ recordId, version: row.version, w: 80 })}
+      alt=""
+      aria-hidden
+      className="size-full object-cover"
+    />
+  )
+
+  if (row.version.hasAlpha) {
+    thumb = (
+      <AlphaChecker as="span" className="block size-full rounded-[inherit]">
+        {thumb}
+      </AlphaChecker>
+    )
+  }
+
   return (
     <button
       type="button"
@@ -48,12 +66,7 @@ export function ReferenceVersionRow(props: ReferenceVersionRowProps) {
       )}
     >
       <span className="relative size-8 shrink-0 overflow-hidden rounded-chip bg-vignette-mid">
-        <RetryImage
-          src={refVersionThumb({ recordId, version: row.version, w: 80 })}
-          alt=""
-          aria-hidden
-          className="size-full object-cover"
-        />
+        {thumb}
       </span>
 
       <span className="flex min-w-0 flex-col">

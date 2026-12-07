@@ -33,6 +33,7 @@ function request(overrides: Partial<MaskEditorRequest>): MaskEditorRequest {
     src: '/api/media/source.png',
     width: 240,
     height: 160,
+    hasAlpha: false,
     ...overrides,
   }
 }
