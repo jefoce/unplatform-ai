@@ -25,14 +25,14 @@ async function openMaskFromViewer(driver, outputId) {
   await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
 
   const opened = await driver.evaluate(`(() => {
-    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === 'Mask edit')
+    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === 'Mask')
     if (item === undefined || item.disabled) return false
     item.click()
     return true
   })()`)
 
   if (!opened) {
-    throw new Error('The Mask edit menu item is not usable')
+    throw new Error('The Mask menu item is not usable')
   }
 
   await driver.waitFor(
@@ -120,7 +120,7 @@ async function maskModelSwitchCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const maskModelSwitchCases = [
   {

@@ -142,7 +142,7 @@ async function maskButtonStatesCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = ['src/features/image-generator/ImagePromptAddButtons.tsx']
 
