@@ -79,10 +79,7 @@ export function useMattingPanel(params: UseMattingPanelParams) {
   }
 
   const handleCancel = () => {
-    if (matting.isRunning) {
-      void matting.cancel()
-    }
-
+    void matting.cancel()
     onClose()
   }
 

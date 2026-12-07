@@ -11,7 +11,7 @@ import { ToolDownloadSection } from './tool-download-section'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
-import { useToolPanelKeyDown } from './use-panel-keydown'
+import { useEscapeCancel, useToolPanelKeyDown } from './use-panel-keydown'
 
 interface UpscalePanelProps extends ToolPanelProps {
   items?: readonly HistoryItem[]
@@ -39,6 +39,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
     handleOptionChange,
     resultSize,
     isDisabled,
+    isRunning,
     handleSelectScale,
     handleRun,
     handleDownload,
@@ -51,7 +52,8 @@ export function UpscalePanel(props: UpscalePanelProps) {
     onStarted: props.onStarted,
   })
 
-  const handleKeyDown = useToolPanelKeyDown(props.onClose, handleRun)
+  useEscapeCancel(handleCancel, isRunning)
+  const handleKeyDown = useToolPanelKeyDown(handleCancel, handleRun)
   const optionsKey = `${sourceId ?? ''}|${selectedScale}|${JSON.stringify(optionValues)}`
 
   return (

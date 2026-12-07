@@ -15,7 +15,7 @@ import {
 } from './matting-action'
 import { finishToolRun } from './tool-run-finish'
 import { cancelToolRuns, refreshToolStack, runToolRequests } from './tool-run-requests'
-import { useToolRunKindState } from './tool-run-status'
+import { activeToolRunIdsOfKind, useToolRunKindState } from './tool-run-status'
 import type { ToolCompleteParams, ToolRunJob } from './tool-run-types'
 import { useMattingEdge } from './use-matting-edge'
 import type { ToolModelDownload } from './use-tool-model-download'
@@ -102,15 +102,11 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
     }
   }
 
-  const cancel = async (): Promise<void> => {
-    cancelToolRuns(runState.activeIds)
-  }
-
   return {
     isRunning: runState.isRunning,
     progress: runState.progress,
     run,
-    cancel,
+    cancel: cancelMattingRuns,
     versionId,
     edge,
     stamp,
@@ -118,6 +114,10 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
     applyEdge,
     reset,
   }
+}
+
+async function cancelMattingRuns(): Promise<void> {
+  cancelToolRuns(activeToolRunIdsOfKind('remove_background'))
 }
 
 /**

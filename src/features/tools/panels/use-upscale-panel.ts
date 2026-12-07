@@ -253,10 +253,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   })
 
   const handleCancel = () => {
-    if (upscale.isRunning) {
-      void upscale.cancel()
-    }
-
+    void upscale.cancel()
     onClose()
   }
 
@@ -276,6 +273,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
     handleOptionChange: optionValues.onChange,
     resultSize,
     isDisabled,
+    isRunning: upscale.isRunning,
     handleSelectScale,
     handleRun: gate.handleRun,
     handleDownload: gate.handleDownload,

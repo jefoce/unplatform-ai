@@ -8,7 +8,7 @@ import { toastError } from '@/lib/notify'
 
 import { finishToolRun } from './tool-run-finish'
 import { cancelToolRuns, refreshToolStack, runToolRequests } from './tool-run-requests'
-import { useToolRunKindState } from './tool-run-status'
+import { activeToolRunIdsOfKind, useToolRunKindState } from './tool-run-status'
 import type { ToolRunJob } from './tool-run-types'
 import { isModelMissing, startUpscale, type UpscaleRunRequest } from './upscale-action'
 import type { ToolModelDownload } from './use-tool-model-download'
@@ -33,6 +33,10 @@ function reportUpscale(records: ToolRecord[], download: ToolModelDownload): void
   const message = hasErrorText ? errorText : 'Upscale failed'
 
   toastError(null, message)
+}
+
+async function cancelUpscaleRuns(): Promise<void> {
+  cancelToolRuns(activeToolRunIdsOfKind('upscale'))
 }
 
 /**
@@ -62,9 +66,10 @@ export function useUpscaleRun(download: ToolModelDownload): ToolRunJob<UpscaleRu
     }
   }
 
-  const cancel = async (): Promise<void> => {
-    cancelToolRuns(runState.activeIds)
+  return {
+    isRunning: runState.isRunning,
+    progress: runState.progress,
+    run,
+    cancel: cancelUpscaleRuns,
   }
-
-  return { isRunning: runState.isRunning, progress: runState.progress, run, cancel }
 }

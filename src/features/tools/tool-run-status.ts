@@ -218,6 +218,19 @@ export function activeToolRunsFor(recordId: string): ToolRunView[] {
 }
 
 /**
+ * Live ids of the runs still in progress for one tool kind.
+ */
+export function activeToolRunIdsOfKind(kind: ToolKind): string[] {
+  return allToolRunViews()
+    .filter((view) => {
+      return view.kind === kind && isRunActive(view.status)
+    })
+    .map((view) => {
+      return view.id
+    })
+}
+
+/**
  * First run still in progress for a record, or undefined once it finishes.
  */
 export function activeToolRunFor(recordId: string): ToolRunView | undefined {

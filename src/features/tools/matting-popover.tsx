@@ -14,6 +14,7 @@ import { useMattingPanel } from './panels/use-matting-panel'
 import { ToolDownloadSection } from './tool-download-section'
 import { ToolPanelFooter } from './tool-panel-footer'
 import { handleToolPanelKey } from './tool-panel-keys'
+import { useEscapeCancel } from './use-panel-keydown'
 
 /**
  * Source, edge and result preview for one background removal.
@@ -22,12 +23,15 @@ export function MattingPopover(props: ToolPanelProps) {
   const { item, versionId } = props
   const panel = useMattingPanel({ item, versionId, onClose: props.onClose })
   const { matting } = panel
+
+  useEscapeCancel(panel.onCancel, matting.isRunning)
+
   const isDone = !isNil(matting.versionId)
   const cancelLabel = isDone ? 'Close' : 'Cancel'
   const optionsKey = `${panel.source?.endpointId ?? ''}|${panel.source?.modelId ?? ''}|${matting.edge}`
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    handleToolPanelKey({ event, onClose: props.onClose, onPrimary: panel.onRun })
+    handleToolPanelKey({ event, onClose: panel.onCancel, onPrimary: panel.onRun })
   }
 
   const refineButton = panel.canRefine && (

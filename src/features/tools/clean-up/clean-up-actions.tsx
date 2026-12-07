@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import type { MaskEditorState } from '../mask/mask-editor-state'
+import { useEscapeCancel } from '../use-panel-keydown'
 import type { ToolModelDownload } from '../use-tool-model-download'
 import { CleanUpFooter } from './clean-up-footer'
 import type { CleanUpEnginesState } from './use-clean-up-engines'
@@ -46,6 +47,9 @@ export function CleanUpActions(props: CleanUpActionsProps) {
   const isBusy = preview.isApplying || run.isRunning
   const hasResult = isBuiltin ? preview.hasResult : editor.hasContent
   const canApply = hasResult && !isBusy
+
+  useEscapeCancel(preview.cancel, preview.isApplying)
+  useEscapeCancel(run.onCancel, run.isRunning)
 
   const handleRun = (): void => {
     checkSelectedModel({ selected: engines.selected, download, onReady: run.onRun })
