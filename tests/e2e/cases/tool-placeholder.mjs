@@ -1,0 +1,248 @@
+import fs from 'node:fs/promises'
+
+import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+
+const WAIT_MS = 60_000
+const POLL_MS = 250
+const SHOT_PATH = '/Volumes/ram/sandbox-tmp/r29-history-H.png'
+
+const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
+const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
+
+const sleep = (ms) => {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(message)
+  }
+}
+
+async function uploadFile(params) {
+  const { server, name, type, bytes } = params
+  const form = new FormData()
+  form.append('file', new Blob([bytes], { type }), name)
+
+  const response = await fetch(`${server.baseUrl}/api/uploads`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}` },
+    body: form,
+  })
+
+  if (!response.ok) {
+    throw new Error(`Upload ${name}: ${String(response.status)} ${await response.text()}`)
+  }
+
+  const items = await response.json()
+  const upload = items[0]
+
+  if (upload === undefined) {
+    throw new Error(`Upload ${name}: no item returned`)
+  }
+
+  return upload
+}
+
+async function clickVisible(driver, selector) {
+  const clicked = await driver.evaluate(`(() => {
+    const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No visible ${selector}`)
+  }
+}
+
+async function openToolPicker(driver, panel) {
+  await clickVisible(driver, `${panel} [data-model-chip]`)
+  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the Tools group')
+}
+
+async function pickTool(driver, tool) {
+  await clickVisible(driver, `[data-tool-picker-row="${tool}"]`)
+}
+
+async function idsOf(server, route) {
+  const page = await server.api(route)
+  const items = Array.isArray(page.items) ? page.items : []
+
+  return new Set(
+    items.map((item) => {
+      return item.id
+    }),
+  )
+}
+
+async function waitForNewItem(server, route, before) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const page = await server.api(route)
+    const items = Array.isArray(page.items) ? page.items : []
+    const created = items.find((item) => {
+      return !before.has(item.id)
+    })
+
+    if (created !== undefined) {
+      return created
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`No new item on ${route}`)
+}
+
+async function captureDpr2(driver, width, height) {
+  await driver.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 2,
+    mobile: false,
+  })
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
+
+  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
+  await fs.writeFile(SHOT_PATH, Buffer.from(shot.data, 'base64'))
+
+  console.log(`# screenshot ${SHOT_PATH}`)
+}
+
+async function placeholderCase(context, params) {
+  const { driver, server, width, height } = context
+  const { tab, panel, tool, toolMode, route, fixture, kind } = params
+  const upload = await uploadFile({ server, ...fixture })
+  const createdIds = []
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, tab)
+    await setView(driver, 'Grid')
+    await openToolPicker(driver, panel)
+    await pickTool(driver, tool)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(toolMode)})`,
+      WAIT_MS,
+      'the tool mode',
+    )
+
+    await clickVisible(driver, `${toolMode} [data-tool-bar-input]`)
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+
+    const before = await idsOf(server, route)
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    const runId = await driver.waitFor(
+      `(() => {
+        const node = document.querySelector('[data-tool-placeholder]')
+        return node === null ? null : node.getAttribute('data-tool-placeholder')
+      })()`,
+      15_000,
+      'the placeholder card at queue time',
+    )
+
+    const record = await server.api(`/api/tools/${runId}`)
+
+    assert(record.status !== 'completed', 'the run completed before the card was checked')
+    assert(
+      typeof record.progress !== 'number' || record.progress < 10,
+      `the run progress is already ${String(record.progress)}`,
+    )
+
+    const info = await driver.evaluate(`(() => {
+      const node = document.querySelector(${JSON.stringify(`[data-tool-placeholder="${runId}"]`)})
+      const pill = node === null ? null : node.querySelector('[data-status-pill]')
+      const image = node === null ? null : node.querySelector('img')
+      return {
+        label: pill === null ? '' : pill.innerText,
+        src: image === null ? '' : (image.getAttribute('src') ?? ''),
+        count: window.__e2e.all('[data-tool-placeholder]').length,
+      }
+    })()`)
+
+    assert(info.count === 1, `the feed shows ${String(info.count)} placeholder cards`)
+    assert(info.label.includes(params.label), `the card label is ${info.label}`)
+    assert(!info.label.includes(upload.originalName), 'the card shows the upload name')
+    assert(info.src.includes('/api/thumbs/uploads/'), `the card thumb is ${info.src}`)
+
+    await captureDpr2(driver, width, height)
+
+    const created = await waitForNewItem(server, route, before)
+
+    createdIds.push(created.id)
+
+    assert(created.id === runId, `the new item id ${created.id} differs from the run ${runId}`)
+
+    await driver.waitFor(
+      `(() => {
+        const tiles = window.__e2e.all('[data-demo-record="${created.id}"]')
+        return tiles.length === 1 && !window.__e2e.exists('[data-tool-placeholder="${runId}"]')
+      })()`,
+      WAIT_MS,
+      'one completed card without the placeholder',
+    )
+
+    console.log(`${kind} placeholder: card at queue time, one item after the run`)
+  } finally {
+    for (const id of createdIds) {
+      await server.api(`${route.replace(/\?.*$/, '')}/${id}`, { method: 'DELETE' }).catch(() => {
+        return null
+      })
+    }
+  }
+}
+
+async function imagePlaceholderCase(context) {
+  await placeholderCase(context, {
+    tab: 'Image',
+    panel: '[data-image-prompt-bar]',
+    tool: 'upscale',
+    toolMode: '[data-image-prompt-bar][data-tool-mode="upscale"]',
+    route: '/api/images?limit=100',
+    label: 'Upscale',
+    kind: 'image',
+    fixture: { name: 'r29-placeholder.png', type: 'image/png', bytes: IMAGE },
+  })
+}
+
+async function videoPlaceholderCase(context) {
+  await placeholderCase(context, {
+    tab: 'Video',
+    panel: '[data-generator-panel]',
+    tool: 'smooth_motion',
+    toolMode: '[data-video-tool-mode]',
+    route: '/api/generations?limit=100',
+    label: 'Smooth motion',
+    kind: 'video',
+    fixture: { name: 'r29-placeholder.mp4', type: 'video/mp4', bytes: VIDEO },
+  })
+}
+
+export const widths = [1440, 2560]
+
+export const globs = [
+  'src/features/tools/**',
+  'src/features/history/**',
+  'src/features/workspace/**',
+  'src/lib/feed/**',
+]
+
+export const toolPlaceholderCases = [
+  {
+    name: 'tools/placeholder-image',
+    run: imagePlaceholderCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '6000' },
+  },
+  {
+    name: 'tools/placeholder-video',
+    run: videoPlaceholderCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '6000' },
+  },
+]

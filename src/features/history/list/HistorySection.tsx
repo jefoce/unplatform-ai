@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { useToolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { ToolsPill } from '@/features/tools/tools-pill'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
 import { type HistoryItem, isVideoItem, videoItem } from '@/lib/feed/output-items'
@@ -55,7 +56,16 @@ export function HistorySection() {
     return records.map(videoItem)
   }, [records])
 
-  const items = useStableItems(loadedItems)
+  const placeholders = useToolPlaceholderItems({
+    recordKind: 'video',
+    loadedRecordIds: new Set(
+      records.map((record) => {
+        return record.id
+      }),
+    ),
+  })
+
+  const items = useStableItems([...placeholders, ...loadedItems])
 
   useEffect(() => {
     setActiveCount(activeCount)

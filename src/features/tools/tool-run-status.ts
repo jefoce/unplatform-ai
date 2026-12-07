@@ -190,6 +190,20 @@ export function allToolRunViews(): ToolRunView[] {
 }
 
 /**
+ * One tracked run by id, undefined once it leaves the store.
+ */
+export function toolRunById(id: string): ToolRunView | undefined {
+  const meta = runMeta.get(id)
+  const entry = runEntries.get(id)
+
+  if (isNil(meta) || isNil(entry)) {
+    return undefined
+  }
+
+  return viewOf({ id, meta, entry })
+}
+
+/**
  * Runs that still belong in the Versions strip: active, waiting, interrupted
  * or failed ones. A failed or no-faces run stays until the user dismisses it.
  */

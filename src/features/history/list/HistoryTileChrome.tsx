@@ -73,6 +73,10 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
     return state.viewed
   })
 
+  if (!isNil(item.toolRunId)) {
+    return null
+  }
+
   if (isSelecting) {
     return null
   }

@@ -259,6 +259,32 @@ export function toolRunStatusView(run: ToolRunView): StatusView {
   }
 }
 
+interface ToolPlaceholderViewParams {
+  run: ToolRunView
+  label: string
+}
+
+/**
+ * Ring while the run is active, red card once it fails.
+ */
+export function toolPlaceholderStatusView(params: ToolPlaceholderViewParams): StatusView {
+  const { run, label } = params
+
+  if (run.isFailed || run.isInterrupted) {
+    const message = run.error?.message ?? STATUS_HELP.failed.label
+
+    return {
+      label: STATUS_HELP.failed.label,
+      tone: 'red',
+      help: STATUS_HELP.failed,
+      error: { title: message, kind: 'app', retry: false, raw: message },
+      line: null,
+    }
+  }
+
+  return { ...toolRunStatusView(run), label }
+}
+
 /**
  * Replaces an active view with the offline label while the endpoint is down.
  */
