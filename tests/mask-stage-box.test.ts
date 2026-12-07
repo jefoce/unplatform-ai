@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { fittedBox, type StageBox, stageTransformOf } from '@/features/tools/mask/mask-stage-box'
+import {
+  fittedBox,
+  pointerPixel,
+  type StageBox,
+  stageTransformOf,
+} from '@/features/tools/mask/mask-stage-box'
 
 const IMAGE = { width: 1360, height: 768 }
 const WIDE = { width: 1600, height: 900 }
@@ -108,5 +113,17 @@ describe('mask stage box', () => {
 
       expect(tightest).toBeCloseTo(24, 1)
     }
+  })
+
+  it('picks the image pixel under the pointer, not the next one', () => {
+    const box: StageBox = { left: 0, top: 0, width: 100, height: 100 }
+
+    const at = (clientX: number) => {
+      return pointerPixel({ box, imageWidth: 100, imageHeight: 100, clientX, clientY: 0.5 })
+    }
+
+    expect(at(4.1)?.x).toBe(4)
+    expect(at(4.9)?.x).toBe(4)
+    expect(at(5.1)?.x).toBe(5)
   })
 })
