@@ -153,7 +153,7 @@ export function sampleChannel(params) {
   }
 
   const topValue = sample(clampedLeft, clampedTop) * (1 - fx) + sample(right, clampedTop) * fx
-  const bottomValue = sample(clampedLeft, bottom) * (1 - fy) + sample(right, bottom) * fx
+  const bottomValue = sample(clampedLeft, bottom) * (1 - fx) + sample(right, bottom) * fx
 
   return topValue * (1 - fy) + bottomValue * fy
 }

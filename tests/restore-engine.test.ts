@@ -7,6 +7,7 @@ import { restoreFaces } from '../src/server/tools/restore/faces'
 import {
   applySimilarity,
   FFHQ_TEMPLATE,
+  sampleChannel,
   solveSimilarity,
 } from '../src/server/tools/restore/geometry'
 import { joinLab } from '../src/server/tools/restore/lab'
@@ -128,6 +129,19 @@ describe('restore geometry', () => {
       expect(mapped.x).toBeCloseTo(point.x, 6)
       expect(mapped.y).toBeCloseTo(point.y, 6)
     }
+  })
+
+  it('interpolates a bilinear sample at a fractional point', () => {
+    // Corner values, top row 0/100, bottom row 100/200, sampled at (0.25, 0.5).
+    const image = {
+      width: 2,
+      height: 2,
+      data: new Uint8ClampedArray([
+        0, 0, 0, 255, 100, 100, 100, 255, 100, 100, 100, 255, 200, 200, 200, 255,
+      ]),
+    }
+
+    expect(sampleChannel({ image, x: 0.25, y: 0.5, channel: 0 })).toBeCloseTo(75, 6)
   })
 })
 
