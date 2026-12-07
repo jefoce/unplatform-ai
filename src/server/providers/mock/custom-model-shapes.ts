@@ -105,6 +105,7 @@ function reservedRefsModel(model: UpaiModel): UpaiModel {
     description: '',
     capabilities: {
       ...model.capabilities,
+      masks: undefined,
       references: {
         ...model.capabilities.references,
         image: { max: 2, required: 0 },
