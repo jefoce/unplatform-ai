@@ -43,7 +43,7 @@ export interface RestoreResult extends EncodedImage {
 }
 
 async function restoreFacesImage(params: RestoreImageParams): Promise<RestoreResult> {
-  const { sourceFile, engines, hasAlpha, signal } = params
+  const { sourceFile, engines, signal } = params
 
   if (isNil(engines.detector) || isNil(engines.faceGenerator)) {
     throw new Error('The faces engine needs a detector and a generator')
@@ -58,7 +58,8 @@ async function restoreFacesImage(params: RestoreImageParams): Promise<RestoreRes
     signal,
   })
 
-  const encoded = await encodeRgba({ ...restored.image, hasAlpha })
+  // A restored face is an opaque edit, so it never keeps a source alpha channel.
+  const encoded = await encodeRgba({ ...restored.image, hasAlpha: false })
 
   return { ...encoded, isNoFaces: hasNoFaces(restored) }
 }

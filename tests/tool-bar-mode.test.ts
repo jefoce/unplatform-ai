@@ -23,7 +23,7 @@ function toolInput(recordId: string): ToolModeInput {
 }
 
 describe('tool picker rows', () => {
-  it('lists the image tools in catalog order without Mask', () => {
+  it('lists the image tools in catalog order', () => {
     const kinds = toolRows('image').map((row) => {
       return row.toolKind
     })
@@ -34,6 +34,7 @@ describe('tool picker rows', () => {
       'clean_up',
       'restore',
       'blur_background',
+      'mask',
     ])
   })
 
@@ -146,7 +147,7 @@ describe('tool mode state', () => {
     expect(useToolModeStore.getState().input).toBeNull()
   })
 
-  it('restores the saved settings of each tool', () => {
+  it('resets the options of a tool every time it is entered', () => {
     useToolModeStore.getState().enter('upscale')
     useToolModeStore.getState().setInputs({ scale: 4 })
 
@@ -154,10 +155,10 @@ describe('tool mode state', () => {
     useToolModeStore.getState().setInputs({ kind: 'denoise' })
 
     useToolModeStore.getState().enter('upscale')
-    expect(useToolModeStore.getState().inputs).toEqual({ scale: 4 })
+    expect(useToolModeStore.getState().inputs).toEqual({ scale: 2 })
 
     useToolModeStore.getState().enter('restore')
-    expect(useToolModeStore.getState().inputs).toEqual({ kind: 'denoise' })
+    expect(useToolModeStore.getState().inputs).toEqual({ kind: 'faces' })
   })
 
   it('remembers one engine per tool and keeps the others', () => {
@@ -172,6 +173,7 @@ describe('tool bar options', () => {
   it('patches one parameter and drops keys the tool does not take', () => {
     expect(withToolInputs({ scale: 2 }, { scale: 4 })).toEqual({ scale: 4 })
     expect(withToolInputs({ scale: 2 }, { scale: 4, kind: 'faces' })).toEqual({ scale: 4 })
+    expect(withToolInputs({ scale: 2 }, { maskId: 'mask-1', engine: 'fast' })).toEqual({ scale: 2 })
   })
 
   it('binds a custom source and leaves a builtin source alone', () => {

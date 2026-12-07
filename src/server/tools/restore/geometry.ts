@@ -167,6 +167,54 @@ export function sampleChannel(params: SampleChannelParams): number {
   return topValue * (1 - fy) + bottomValue * fy
 }
 
+export interface SampleChannelAreaParams extends SampleChannelParams {
+  footprint: number
+}
+
+/**
+ * Average bilinear samples over a square footprint.
+ * A downscale folds high frequencies into a visible grid, the box removes them.
+ */
+export function sampleChannelArea(params: SampleChannelAreaParams): number {
+  const { image, x, y, channel, footprint } = params
+
+  if (footprint <= 1) {
+    return sampleChannel({ image, x, y, channel })
+  }
+
+  const steps = Math.min(8, Math.ceil(footprint))
+  const step = footprint / steps
+  const start = -footprint / 2 + step / 2
+  let total = 0
+
+  for (let row = 0; row < steps; row += 1) {
+    for (let column = 0; column < steps; column += 1) {
+      total += sampleChannel({
+        image,
+        x: x + start + column * step,
+        y: y + start + row * step,
+        channel,
+      })
+    }
+  }
+
+  return total / (steps * steps)
+}
+
+/**
+ * Footprint in source pixels for one target pixel.
+ * Doubled when the map shrinks, so the box null sits at the target Nyquist.
+ */
+export function samplingFootprint(transform: Similarity): number {
+  const scale = Math.hypot(transform.a, transform.b)
+
+  if (scale <= 1) {
+    return 1
+  }
+
+  return 2 * scale
+}
+
 /**
  * Warp an image into a fixed box through a source-coordinate map.
  * Every output pixel asks the map where it came from in the source.
@@ -174,6 +222,7 @@ export function sampleChannel(params: SampleChannelParams): number {
 export function warpSimilarity(params: WarpParams): RgbaImage {
   const { image, width, height, transform } = params
   const data = new Uint8ClampedArray(width * height * 4)
+  const footprint = samplingFootprint(transform)
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -191,7 +240,7 @@ export function warpSimilarity(params: WarpParams): RgbaImage {
 
       for (let channel = 0; channel < 4; channel += 1) {
         data[index + channel] = Math.round(
-          sampleChannel({ image, x: source.x, y: source.y, channel }),
+          sampleChannelArea({ image, x: source.x, y: source.y, channel, footprint }),
         )
       }
     }

@@ -11,14 +11,23 @@ export interface ToolMenuItem {
   icon: ReactNode
 }
 
-const TOOL_ICONS: Record<ToolKind, ReactNode> = {
-  upscale: <Sparkles size={14} aria-hidden />,
-  remove_background: <Scissors size={14} aria-hidden />,
-  clean_up: <Eraser size={14} aria-hidden />,
-  restore: <Wand2 size={14} aria-hidden />,
-  blur_background: <Aperture size={14} aria-hidden />,
-  smooth_motion: <Gauge size={14} aria-hidden />,
-  mask: <Paintbrush size={14} aria-hidden />,
+const TOOL_ICON_COMPONENTS = {
+  upscale: Sparkles,
+  remove_background: Scissors,
+  clean_up: Eraser,
+  restore: Wand2,
+  blur_background: Aperture,
+  smooth_motion: Gauge,
+  mask: Paintbrush,
+} satisfies Record<ToolKind, typeof Sparkles>
+
+/**
+ * One icon per tool, shared by every menu that lists tools.
+ */
+export function toolIcon(kind: ToolKind, size: number): ReactNode {
+  const Icon = TOOL_ICON_COMPONENTS[kind]
+
+  return <Icon size={size} aria-hidden />
 }
 
 interface ToolMenuItemsParams {
@@ -34,7 +43,7 @@ export function toolMenuItems(params: ToolMenuItemsParams): ToolMenuItem[] {
   const kinds = toolKindsForMedia(media)
 
   return kinds.map((kind) => {
-    return { kind, label: TOOL_CATALOG[kind].verb, icon: TOOL_ICONS[kind] }
+    return { kind, label: TOOL_CATALOG[kind].verb, icon: toolIcon(kind, 14) }
   })
 }
 

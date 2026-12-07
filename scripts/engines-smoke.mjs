@@ -14,7 +14,12 @@ import sharp from 'sharp'
 
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
-import { FACE_FIXTURE, FACE_FIXTURE_16X9, faceCountCheck } from './lib/engine-faces.mjs'
+import {
+  FACE_FIXTURE,
+  FACE_FIXTURE_16X9,
+  faceArtifactCheck,
+  faceCountCheck,
+} from './lib/engine-faces.mjs'
 import { checkEngineStarts, isolatedEnv, withIsolatedServer } from './lib/engine-start.mjs'
 
 const runFile = promisify(execFile)
@@ -683,6 +688,28 @@ async function runFacesModel(model) {
   const image = await rgbaOf(FACE_PHOTO)
   const blank = smallImage(640)
 
+  /**
+   * Square patch centred on one face, clamped to the image.
+   * @param {{ box: { x: number, y: number, width: number, height: number } } | undefined} face
+   * @returns {{ x: number, y: number, size: number }}
+   */
+  const facePatch = (face) => {
+    const size = Math.min(96, image.width, image.height)
+
+    if (face === undefined) {
+      return { x: 0, y: 0, size }
+    }
+
+    const centerX = face.box.x + face.box.width / 2 - size / 2
+    const centerY = face.box.y + face.box.height / 2 - size / 2
+
+    return {
+      x: Math.max(0, Math.min(image.width - size, Math.round(centerX))),
+      y: Math.max(0, Math.min(image.height - size, Math.round(centerY))),
+      size,
+    }
+  }
+
   await outputImage('blank-640.png', await pngOfRaw(blank.data, blank.width, blank.height, 4))
 
   return measure(async () => {
@@ -699,6 +726,7 @@ async function runFacesModel(model) {
     const restored = await rgbaOf(file)
     const changed = changedStats(image, restored)
     const area = regionArea(changed, image.width, image.height)
+    const artifact = faceArtifactCheck(facePatch(faces[0]), image, restored)
     const noFaces = await restoreEngineModule.restoreImageJob({
       sourceFile: path.join(OUT_ROOT, 'blank-640.png'),
       kind: 'faces',
@@ -714,14 +742,14 @@ async function runFacesModel(model) {
       output: `${faces.length} faces`,
       bytes: fileBytes(result.data),
       check:
-        headCheck.pass && isChanged && isNoFaces
+        headCheck.pass && isChanged && isNoFaces && artifact.pass
           ? {
               pass: true,
-              detail: `${faces.length} faces, changed ${(area * 100).toFixed(1)}% no-faces ok`,
+              detail: `${faces.length} faces, changed ${(area * 100).toFixed(1)}% ${artifact.detail} no-faces ok`,
             }
           : {
               pass: false,
-              detail: `${headCheck.detail}, changed ${changed.changed} px area ${(area * 100).toFixed(1)}% no-faces ${isNoFaces}`,
+              detail: `${headCheck.detail}, changed ${changed.changed} px area ${(area * 100).toFixed(1)}% ${artifact.detail} no-faces ${isNoFaces}`,
             },
     }
   })

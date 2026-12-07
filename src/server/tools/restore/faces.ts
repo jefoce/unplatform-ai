@@ -15,6 +15,8 @@ import {
   invertSimilarity,
   type Point,
   sampleChannel,
+  sampleChannelArea,
+  samplingFootprint,
   type Similarity,
   solveSimilarity,
   warpSimilarity,
@@ -155,9 +157,11 @@ function pasteFace(params: PasteFaceParams): void {
     height: restored.height,
   })
 
+  const footprint = samplingFootprint(inverse)
+
   for (let y = bounds.top; y < bounds.bottom; y += 1) {
     for (let x = bounds.left; x < bounds.right; x += 1) {
-      const point = applySimilarity({ x: x + 0.5, y: y + 0.5 }, inverse)
+      const point = applySimilarity({ x, y }, inverse)
 
       if (
         point.x < 0 ||
@@ -178,7 +182,14 @@ function pasteFace(params: PasteFaceParams): void {
       const index = (y * target.width + x) * 4
 
       for (let channel = 0; channel < 3; channel += 1) {
-        const source = sampleChannel({ image: restored, x: point.x, y: point.y, channel })
+        const source = sampleChannelArea({
+          image: restored,
+          x: point.x,
+          y: point.y,
+          channel,
+          footprint,
+        })
+
         const current = target.data[index + channel] ?? 0
 
         target.data[index + channel] = Math.round(source * maskValue + current * (1 - maskValue))
@@ -253,6 +264,11 @@ export async function restoreFaces(params: RestoreFacesParams): Promise<RestoreF
     const bounds = faceBounds({ transform, side, image })
 
     pasteFace({ target: output, restored, mask, inverse, bounds })
+  }
+
+  // A restored face result is fully opaque, so the viewer never draws a checker behind it.
+  for (let index = 3; index < output.data.length; index += 4) {
+    output.data[index] = 255
   }
 
   return { image: output, faces }

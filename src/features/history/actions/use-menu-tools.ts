@@ -1,11 +1,9 @@
 import { type ToolAvailability } from '@/core/edits/tool-availability'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { openCleanUpEditor } from '@/features/tools/mask/mask-editor-store'
-import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'
-import { openToolPanel } from '@/features/tools/open-tool-panel'
+import { openToolForItem } from '@/features/tools/open-tool-for-item'
 import { toolAvailabilityOf } from '@/features/tools/tool-availability-view'
-import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { useEditStack } from '../details/use-edit-stack'
 
@@ -42,25 +40,7 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
   const availability = toolAvailabilityOf({ stack, versionId, isVideo: isVideoItem(item) })
 
   const handleTool = (tool: ToolKind) => {
-    if (tool === 'mask' && isImageItem(item)) {
-      openMaskEditorForImage(item, versionId ?? undefined)
-
-      return
-    }
-
-    if (tool === 'clean_up' && !isVideoItem(item)) {
-      openCleanUpEditor(item, versionId)
-
-      return
-    }
-
-    openToolPanel({
-      itemId: item.id,
-      kind: item.recordKind,
-      recordId: item.recordId,
-      versionId,
-      tool,
-    })
+    openToolForItem({ item, versionId, tool })
   }
 
   return { availability, onTool: handleTool }

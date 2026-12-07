@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { isNil } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { type ToolAvailability } from '@/core/edits/tool-availability'
+import { toolKindsForMedia } from '@/core/tools/tool-catalog'
+import { toolRows } from '@/features/generator/model/picker-groups'
 import { type MenuActions, menuEntries } from '@/features/history/actions/menu-entries'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
@@ -46,6 +49,53 @@ describe('tool menu source list', () => {
 
     expect(videoKinds).toEqual(['upscale', 'remove_background', 'smooth_motion'])
   })
+})
+
+describe('tool registry surfaces', () => {
+  for (const media of ['image', 'video'] as const) {
+    it(`lists every ${media} tool in each menu that offers tools`, () => {
+      const expected = toolKindsForMedia(media)
+      const isVideo = media === 'video'
+      const availability: ToolAvailability = { ...ALL_ENABLED_TOOLS }
+
+      expect(
+        toolMenuItems({ isVideo }).map((item) => {
+          return item.kind
+        }),
+      ).toEqual(expected)
+
+      expect(
+        toolRows(media).map((row) => {
+          return row.toolKind
+        }),
+      ).toEqual(expected)
+
+      const entries = menuEntries({
+        isVideo,
+        isImage: !isVideo,
+        isCompleted: true,
+        versionCount: 1,
+        revealLabel: 'Reveal',
+        actions: actions(),
+        stop: null,
+        availability,
+      })
+
+      const tools = entries.find((entry) => {
+        return entry.key === 'tools'
+      })
+
+      if (isNil(tools) || !('entries' in tools)) {
+        throw new Error(`The ${media} Tools submenu is missing`)
+      }
+
+      expect(
+        tools.entries.map((entry) => {
+          return entry.key
+        }),
+      ).toEqual(expected)
+    })
+  }
 })
 
 describe('ToolsMenu', () => {
