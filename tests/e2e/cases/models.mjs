@@ -29,10 +29,10 @@ async function readRows(driver) {
   })()`)
 }
 
-async function openDownloadDialog(driver, id) {
+async function openDownloadDialog(driver, title) {
   const clicked = await driver.evaluate(`(() => {
     const row = window.__e2e.all('[data-storage-section] [data-model-row]').find((node) => {
-      return node.innerText.includes(${JSON.stringify(id)})
+      return node.innerText.includes(${JSON.stringify(title)})
     })
     if (row === undefined) return false
     const button = Array.from(row.querySelectorAll('button')).find((node) => {
@@ -44,23 +44,23 @@ async function openDownloadDialog(driver, id) {
   })()`)
 
   if (!clicked) {
-    throw new Error(`No Download button for ${id}`)
+    throw new Error(`No Download button for ${title}`)
   }
 
   await driver.waitFor(
-    `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(id)}))`,
+    `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes(${JSON.stringify(title)}))`,
     WAIT_MS,
     'the download dialog',
   )
 }
 
 async function assertDialog(driver, expected) {
-  const { id, license, size } = expected
+  const { id, title, license, size } = expected
   const result = await driver.evaluate(`(() => {
     const dialog = window.__e2e
       .all('[role="dialog"]')
       .filter((node) => {
-        return node.innerText.includes(${JSON.stringify(id)})
+        return node.innerText.includes(${JSON.stringify(title)})
       })
       .at(-1)
     if (dialog === undefined) return null
@@ -94,12 +94,16 @@ async function assertDialog(driver, expected) {
   if (!result.text.includes(size) || !result.text.includes(license)) {
     throw new Error(`Dialog details missing: ${result.text}`)
   }
+
+  if (result.text.includes(id)) {
+    throw new Error(`The storage dialog shows the pack id: ${result.text}`)
+  }
 }
 
-async function closeDialog(driver, id) {
+async function closeDialog(driver, title) {
   await driver.evaluate(`(() => {
     const dialog = window.__e2e.all('[role="dialog"]').find((node) => {
-      return node.innerText.includes(${JSON.stringify(id)})
+      return node.innerText.includes(${JSON.stringify(title)})
     })
     if (dialog === undefined) return false
     const button = Array.from(dialog.querySelectorAll('button')).find((node) => {
@@ -132,17 +136,23 @@ async function modelsStorage(context) {
 
   const model = builtin[0]
   const firstRow = rows[0]
+  const title = model.title
 
-  await openDownloadDialog(driver, model.id)
+  if (firstRow.title.includes(model.id)) {
+    throw new Error(`The storage row shows the pack id: ${firstRow.title}`)
+  }
+
+  await openDownloadDialog(driver, title)
   await assertDialog(driver, {
     id: model.id,
+    title,
     license: model.license.id,
     size: firstRow.size,
   })
   await shoot(driver, 'models-download-dialog')
-  await closeDialog(driver, model.id)
+  await closeDialog(driver, title)
   await driver.waitFor(
-    `window.__e2e.all('[role="dialog"]').every((node) => !node.innerText.includes(${JSON.stringify(model.id)}))`,
+    `window.__e2e.all('[role="dialog"]').every((node) => !node.innerText.includes(${JSON.stringify(title)}))`,
     WAIT_MS,
     'the download dialog to close',
   )
