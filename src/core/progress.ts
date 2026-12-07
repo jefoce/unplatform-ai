@@ -1,11 +1,13 @@
 import { clamp, isNil } from 'lodash-es'
 
-import { isOneOf } from './guards'
 import { isRunActive, type ToolStatus } from './tools/tool-types'
 
 const PROGRESS_PHASES = ['running', 'waiting', 'saving'] as const
 
 export type ProgressPhase = (typeof PROGRESS_PHASES)[number]
+
+// Only the running phase has a real percent, so it owns the ring view.
+const RING_PHASE: ProgressPhase = PROGRESS_PHASES[0]
 
 export interface ProgressEntry {
   phase: ProgressPhase
@@ -34,13 +36,7 @@ interface RunProgressEntry {
 export function progressView(entry: ProgressEntry): ProgressView {
   const { phase, progress } = entry
 
-  if (
-    !isOneOf(PROGRESS_PHASES, phase) ||
-    phase !== 'running' ||
-    isNil(progress) ||
-    !Number.isFinite(progress) ||
-    progress <= 0
-  ) {
+  if (phase !== RING_PHASE || isNil(progress) || !Number.isFinite(progress) || progress <= 0) {
     return { kind: 'spinner' }
   }
 
