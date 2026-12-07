@@ -103,10 +103,6 @@ function setToolInput(item: HistoryItem, mediaKind: MediaKind): void {
   useToolModeStore.getState().setInput(input)
 }
 
-/**
- * Routes a reference into the active prompt bar: the tool input when a tool
- * is selected, otherwise the model references or the mask area flow.
- */
 interface AddReferenceOptions {
   isQuiet?: boolean
 }
