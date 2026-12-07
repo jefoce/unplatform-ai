@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { resetReuseSwaps, showReuseSwap } from '@/features/history/actions/reuse-swap'
+import { resetReuseSwaps, showReuseSwap } from '@/features/shared/reuse-swap'
 
 vi.mock('sonner', () => {
   return { toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }

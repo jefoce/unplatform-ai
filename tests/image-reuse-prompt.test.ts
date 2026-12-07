@@ -3,9 +3,9 @@ import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
-import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
+import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'

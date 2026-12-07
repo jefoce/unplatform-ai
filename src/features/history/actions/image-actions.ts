@@ -13,6 +13,7 @@ import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
+import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { fetchUploadsByIds } from '@/lib/api/generations'
@@ -32,7 +33,6 @@ import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
-import { showReuseSwap } from './reuse-swap'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()

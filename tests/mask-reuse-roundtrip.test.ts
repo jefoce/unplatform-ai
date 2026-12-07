@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
-import { resetReuseSwaps } from '@/features/history/actions/reuse-swap'
 import { imageInputFromState } from '@/features/image-generator/image-submit-input'
 import { restoreMaskDraft } from '@/features/image-generator/mask-draft'
 import { startMaskPrompt } from '@/features/image-generator/mask-prompt'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { imageItemsOf } from './helpers/image-history'

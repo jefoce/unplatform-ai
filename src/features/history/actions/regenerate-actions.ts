@@ -9,6 +9,7 @@ import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { closeViewers } from '@/features/viewers/close-viewers'
 import { refreshCredits } from '@/lib/api/credits'
 import { createGeneration } from '@/lib/api/generations'
@@ -21,7 +22,6 @@ import { toastError } from '@/lib/notify'
 
 import { reuseImagePrompt } from './image-actions'
 import { rerunRecord } from './record-actions'
-import { showReuseSwap } from './reuse-swap'
 
 function generatingMessage(count: number): string {
   if (count > 1) {

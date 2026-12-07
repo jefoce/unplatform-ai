@@ -1,10 +1,10 @@
 import { isNil } from 'lodash-es'
-import { toast } from 'sonner'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { MaskRefsBridge } from '@/features/shared/mask-editor-request'
+import { showReuseSwap } from '@/features/shared/reuse-swap'
 
 import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset, defaultMaskPreset, imageMaskRefMax, maskModelSwitch } from './preset'
@@ -57,8 +57,17 @@ function switchMaskModel(): void {
     return
   }
 
+  const previousId = useImageGeneratorStore.getState().presetId
+
   useImageGeneratorStore.getState().setPreset(target.id)
-  toast(modelSwitchNotice(target.title))
+
+  showReuseSwap({
+    draftKey: 'mask-model',
+    message: modelSwitchNotice(target.title),
+    onUndo: () => {
+      useImageGeneratorStore.getState().setPreset(previousId)
+    },
+  })
 }
 
 /**

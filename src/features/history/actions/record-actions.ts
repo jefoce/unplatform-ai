@@ -16,6 +16,7 @@ import {
   favoriteFromHistoryPages,
   patchHistoryFavorite,
 } from '@/features/history/list/history-pages'
+import { showReuseSwap } from '@/features/shared/reuse-swap'
 import {
   deleteGeneration,
   fetchUploadsByIds,
@@ -32,8 +33,6 @@ import {
 import { createKeyedQueue } from '@/lib/keyed-queue'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
-
-import { showReuseSwap } from './reuse-swap'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
