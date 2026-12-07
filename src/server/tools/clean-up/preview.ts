@@ -168,6 +168,25 @@ interface ApplyPreviewParams {
 }
 
 /**
+ * E2E hook that keeps an apply in flight long enough to cancel it.
+ */
+async function holdApplyForE2e(): Promise<void> {
+  if (process.env.E2E !== '1') {
+    return
+  }
+
+  const holdMs = Number(process.env.E2E_CLEAN_UP_APPLY_HOLD_MS)
+
+  if (!Number.isFinite(holdMs) || holdMs <= 0) {
+    return
+  }
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, holdMs)
+  })
+}
+
+/**
  * Stores the visible preview result as one version, then drops its
  * working folder.
  */
@@ -190,6 +209,9 @@ export async function applyCleanUpPreview(
 
   const source = cleanUpSourceOfSession(working.session)
   const data = await fs.readFile(working.file)
+
+  await holdApplyForE2e()
+  signal?.throwIfAborted()
 
   const result = await appendCleanUpVersion({
     source,
