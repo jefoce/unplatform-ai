@@ -53,7 +53,8 @@ async function toolRegistryCase(context) {
   const image = await seedImage(server, `e2e tool registry ${String(Date.now())}`)
   const video = await seedVideo(server, `e2e tool registry video ${String(Date.now())}`)
   const imageOutput = image.outputs.find((entry) => entry.status === 'saved')
-  const videoOutput = video.outputs.find((entry) => entry.status === 'saved')
+  // A video record exposes a single `output`, and its tile is keyed by the record id.
+  const videoOutput = video.output
 
   if (imageOutput === undefined || videoOutput === undefined) {
     throw new Error('The seeded items have no saved outputs')
@@ -77,7 +78,7 @@ async function toolRegistryCase(context) {
     await gotoTab(driver, 'Video')
     await setView(driver, 'Grid')
 
-    const videoLabels = await openViewerMenu(driver, videoOutput.id)
+    const videoLabels = await openViewerMenu(driver, video.id)
     const videoKinds = await availableKinds(server, 'video')
 
     if (videoLabels.length < videoKinds.length) {

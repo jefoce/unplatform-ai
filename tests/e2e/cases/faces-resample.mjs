@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
 import sharp from 'sharp'
 
@@ -7,7 +8,7 @@ import { installBuiltinModel } from '../lib/server.mjs'
 
 const WAIT_MS = 90_000
 const SCREENSHOT = '/Volumes/ram/sandbox-tmp/r29-tools-c.png'
-const FIXTURE = new URL('../../fixtures/engines/face-16x9.jpg', import.meta.url)
+const FIXTURE = fileURLToPath(new URL('../../fixtures/engines/face-16x9.jpg', import.meta.url))
 
 function headers(server) {
   return { cookie: `upai_session=${server.token}`, 'content-type': 'application/json' }
