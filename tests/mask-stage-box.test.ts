@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  fittedBox,
-  maskBoxCorners,
-  pointerPixel,
-  zoomedBox,
-} from '@/features/tools/mask/mask-stage-box'
+import { fittedBox, type StageBox, stageTransformOf } from '@/features/tools/mask/mask-stage-box'
 
 const IMAGE = { width: 1360, height: 768 }
 const WIDE = { width: 1600, height: 900 }
@@ -29,6 +24,18 @@ function fitted(stage: { width: number; height: number }) {
   })
 }
 
+function scaledBox(box: StageBox, scale: number): StageBox {
+  const width = box.width * scale
+  const height = box.height * scale
+
+  return {
+    left: box.left - (width - box.width) / 2,
+    top: box.top - (height - box.height) / 2,
+    width,
+    height,
+  }
+}
+
 describe('mask stage box', () => {
   for (const stage of STAGES) {
     for (const scale of [1, 3]) {
@@ -41,7 +48,8 @@ describe('mask stage box', () => {
           return
         }
 
-        const zoomed = zoomedBox(box, scale)
+        const zoomed = scaledBox(box, scale)
+        const transform = stageTransformOf(zoomed)
 
         for (const pixel of CORNERS) {
           const fraction = { x: pixel.x / IMAGE.width, y: pixel.y / IMAGE.height }
@@ -51,13 +59,7 @@ describe('mask stage box', () => {
             y: zoomed.top + fraction.y * zoomed.height,
           }
 
-          const back = pointerPixel({
-            box: zoomed,
-            imageWidth: IMAGE.width,
-            imageHeight: IMAGE.height,
-            clientX: point.x,
-            clientY: point.y,
-          })
+          const back = transform.toImage(point, IMAGE)
 
           expect(back).not.toBeNull()
 
@@ -106,13 +108,5 @@ describe('mask stage box', () => {
 
       expect(tightest).toBeCloseTo(24, 1)
     }
-  })
-
-  it('lists the four corners of a box', () => {
-    const corners = maskBoxCorners({ left: 10, top: 20, width: 100, height: 50 })
-
-    expect(corners).toHaveLength(4)
-    expect(corners[0]).toEqual({ x: 10, y: 20 })
-    expect(corners[3]).toEqual({ x: 110, y: 70 })
   })
 })

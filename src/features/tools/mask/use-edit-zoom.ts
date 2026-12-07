@@ -53,13 +53,13 @@ export function useEditZoom(params: UseEditZoomParams): EditZoomState {
   const pan = useEditPan({ state, setState, setIsPanning, isPanMode })
 
   interface ZoomAtParams {
-    nextScale: number
+    factor: number
     clientX: number
     clientY: number
   }
 
   const zoomAt = (params: ZoomAtParams) => {
-    const { nextScale, clientX, clientY } = params
+    const { factor, clientX, clientY } = params
 
     const rect = containerRef.current?.getBoundingClientRect()
 
@@ -68,7 +68,7 @@ export function useEditZoom(params: UseEditZoomParams): EditZoomState {
     }
 
     setState((current) => {
-      const scale = clamp(nextScale, MIN_SCALE, MAX_SCALE)
+      const scale = clamp(current.scale * factor, MIN_SCALE, MAX_SCALE)
       const ratio = scale / current.scale
       const pointX = clientX - rect.left - rect.width / 2
       const pointY = clientY - rect.top - rect.height / 2
@@ -90,7 +90,7 @@ export function useEditZoom(params: UseEditZoomParams): EditZoomState {
       factor = Math.exp(-event.deltaY * PINCH_FACTOR)
     }
 
-    zoomAt({ nextScale: state.scale * factor, clientX: event.clientX, clientY: event.clientY })
+    zoomAt({ factor, clientX: event.clientX, clientY: event.clientY })
   }
 
   const handleZoomIn = () => {
