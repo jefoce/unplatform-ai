@@ -184,7 +184,7 @@ async function load(relative) {
 
 const manifest = await load('src/server/models/manifest.ts')
 const store = await load('src/server/models/store.ts')
-const modelTypes = await load('src/core/models/model-types.ts')
+const modelConstants = await load('src/core/models/model-constants.ts')
 const upscale = await load('src/server/tools/upscale/engine.ts')
 const upscaleSession = await load('src/server/tools/upscale/realesr.ts')
 const matting = await load('src/server/tools/matting/engine.ts')
@@ -474,9 +474,9 @@ async function runMattingModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const executor = mattingSession.createMattingSessionExecutor({
     modelPath,
-    normalization: model.mattingNormalization ?? modelTypes.DEFAULT_MATTING_NORMALIZATION,
-    fit: model.mattingFit ?? modelTypes.DEFAULT_MATTING_FIT,
-    kernel: model.mattingKernel ?? modelTypes.DEFAULT_MATTING_KERNEL,
+    normalization: model.mattingNormalization ?? modelConstants.DEFAULT_MATTING_NORMALIZATION,
+    fit: model.mattingFit ?? modelConstants.DEFAULT_MATTING_FIT,
+    kernel: model.mattingKernel ?? modelConstants.DEFAULT_MATTING_KERNEL,
   })
 
   return measure(async () => {
@@ -1226,9 +1226,9 @@ async function firstInstalledModel(role, match) {
 function mattingExecutorOf(model, modelPath) {
   return mattingSession.createMattingSessionExecutor({
     modelPath,
-    normalization: model.mattingNormalization ?? modelTypes.DEFAULT_MATTING_NORMALIZATION,
-    fit: model.mattingFit ?? modelTypes.DEFAULT_MATTING_FIT,
-    kernel: model.mattingKernel ?? modelTypes.DEFAULT_MATTING_KERNEL,
+    normalization: model.mattingNormalization ?? modelConstants.DEFAULT_MATTING_NORMALIZATION,
+    fit: model.mattingFit ?? modelConstants.DEFAULT_MATTING_FIT,
+    kernel: model.mattingKernel ?? modelConstants.DEFAULT_MATTING_KERNEL,
   })
 }
 
