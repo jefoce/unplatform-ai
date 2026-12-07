@@ -1,5 +1,6 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { Image as ImageIcon, Trash2 } from 'lucide-react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
@@ -30,6 +31,7 @@ export function EditStripRow(props: EditStripRowProps) {
   const { row, isCover, isCurrent, isCompact } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
+  const isOriginal = isNil(version.parentId)
 
   const handleSetCover = () => {
     props.onSetCover(version)
@@ -63,15 +65,18 @@ export function EditStripRow(props: EditStripRowProps) {
       >
         <ImageIcon size={14} aria-hidden />
       </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        className="size-7 px-0 text-danger hover:bg-danger/10"
-        aria-label={`Delete ${row.label}`}
-        onClick={handleDelete}
-      >
-        <Trash2 size={14} aria-hidden />
-      </Button>
+      {isOriginal && <span aria-hidden className="size-7" />}
+      {!isOriginal && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="size-7 px-0 text-danger hover:bg-danger/10"
+          aria-label={`Delete ${row.label}`}
+          onClick={handleDelete}
+        >
+          <Trash2 size={14} aria-hidden />
+        </Button>
+      )}
     </li>
   )
 }

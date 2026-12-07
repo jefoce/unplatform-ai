@@ -15,7 +15,7 @@ import {
 } from '@/features/shared/history-version-store'
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
 import {
-  activeToolRunsFor,
+  activeToolRunFor,
   selectedToolRunFor,
   useToolRunTick,
 } from '@/features/tools/tool-run-status'
@@ -85,7 +85,7 @@ export function HistoryModalMedia(props: HistoryModalMediaProps) {
 
   useToolRunTick()
 
-  const [run] = activeToolRunsFor(item.recordId)
+  const run = activeToolRunFor(item.recordId)
   const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isRunSelected = !isNil(selectedRun)
 

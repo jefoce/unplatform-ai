@@ -6,7 +6,7 @@ import { isOneOf } from '@/core/guards'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import {
-  activeToolRunsFor,
+  activeToolRunFor,
   selectedToolRunFor,
   useToolRunTick,
 } from '@/features/tools/tool-run-status'
@@ -77,7 +77,7 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
     return null
   }
 
-  const [run] = activeToolRunsFor(item.recordId)
+  const run = activeToolRunFor(item.recordId)
   const selectedRun = selectedToolRunFor(item.recordId, viewed)
   const isTerminalItem = isTerminal(item, isCompleted)
   const actions = actionList(item, isTerminalItem)

@@ -11,6 +11,7 @@ import { modelPool, withModel } from '../onnx/model-pool'
 import type { AbPlane, ColorizeExecutor } from './colorize'
 import type { DenoiseExecutor } from './denoise'
 import type { RestoreImageExecutor, RestoreJobMessage, RestoreJobReply } from './engine'
+import { faceDetectLayout, letterboxImage } from './face-detect-layout.mjs'
 import type { DetectedFace, FaceDetector, FaceGenerator } from './faces'
 import { resizeRgba, type RgbaImage } from './image'
 
@@ -184,44 +185,32 @@ function decodeFace(params: DecodeFaceParams): DetectedFace {
 
 const FACE_DETECT_SIDE_PX = 640
 
-interface FaceScale {
-  x: number
-  y: number
-}
-
-function scaledFace(face: DetectedFace, scale: FaceScale): DetectedFace {
-  return {
-    box: {
-      x: face.box.x * scale.x,
-      y: face.box.y * scale.y,
-      width: face.box.width * scale.x,
-      height: face.box.height * scale.y,
-    },
-    landmarks: face.landmarks.map((point) => {
-      return { x: point.x * scale.x, y: point.y * scale.y }
-    }),
-  }
-}
-
-/** @public */
+/**
+ * Face detector shared by the engine smoke and its focused test.
+ * @public
+ */
 export function createFaceDetector(params: RestoreExecutorParams): FaceDetector {
   const modelId = register(params)
 
   return {
     async detect(image, signal) {
       return withModel(modelId, async (client: InferClient) => {
-        const square = await resizeRgba({
+        const layout = faceDetectLayout(image.width, image.height, FACE_DETECT_SIDE_PX)
+
+        const fitted = await resizeRgba({
           image,
-          width: FACE_DETECT_SIDE_PX,
-          height: FACE_DETECT_SIDE_PX,
+          width: layout.fitWidth,
+          height: layout.fitHeight,
         })
+
+        const input = letterboxImage(fitted, FACE_DETECT_SIDE_PX, layout)
 
         const output = await client.run(
           {
             kind: 'yunet',
             width: FACE_DETECT_SIDE_PX,
             height: FACE_DETECT_SIDE_PX,
-            data: rgbBytes(square),
+            data: rgbBytes(input),
             size: FACE_DETECT_SIDE_PX,
           },
           signal,
@@ -232,14 +221,31 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
         const count = Math.round(data[0] ?? 0)
 
         const scale = {
-          x: image.width / FACE_DETECT_SIDE_PX,
-          y: image.height / FACE_DETECT_SIDE_PX,
+          x: image.width / layout.fitWidth,
+          y: image.height / layout.fitHeight,
         }
 
         const faces: DetectedFace[] = []
 
         for (let index = 0; index < count; index += 1) {
-          faces.push(scaledFace(decodeFace({ data, index }), scale))
+          const face = decodeFace({ data, index })
+
+          const boxed = {
+            box: {
+              x: (face.box.x - layout.offsetX) * scale.x,
+              y: (face.box.y - layout.offsetY) * scale.y,
+              width: face.box.width * scale.x,
+              height: face.box.height * scale.y,
+            },
+            landmarks: face.landmarks.map((point) => {
+              return {
+                x: (point.x - layout.offsetX) * scale.x,
+                y: (point.y - layout.offsetY) * scale.y,
+              }
+            }),
+          }
+
+          faces.push(boxed)
         }
 
         return faces

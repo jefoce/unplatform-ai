@@ -2,6 +2,7 @@ import { isNil, isString } from 'lodash-es'
 import { z } from 'zod'
 
 import { CUSTOM_IMAGE_MAX_WAIT_MS, CUSTOM_VIDEO_MAX_WAIT_MS } from '../constants'
+import { isOneOf } from '../guards'
 import type { MediaKind } from '../media/media-types'
 import type { ModelTier } from '../models/model-constants'
 import { builtinModelName } from '../models/model-names'
@@ -52,6 +53,13 @@ export const TOOL_ACTIVE_STATUSES = [
   'downloading',
   'saving',
 ] as const
+
+/**
+ * A run still in progress. A completed run with any outcome is finished.
+ */
+export function isRunActive(status: ToolStatus): boolean {
+  return isOneOf(TOOL_ACTIVE_STATUSES, status)
+}
 
 /**
  * Statuses the engine can still abort.

@@ -174,6 +174,7 @@ describe('video version actions', () => {
     await screen.findByText('V1 · Original')
 
     expect(screen.getByRole('button', { name: 'Set V1 · Original as cover' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Delete V1 · Original' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
   })
 })

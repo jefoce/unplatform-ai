@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { isOneOf } from '@/core/guards'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import {
+  isRunActive,
   TOOL_APP_CLOSED_REASON,
   TOOL_CANCELLABLE_STATUSES,
   TOOL_STOPPED_MESSAGE,
@@ -198,7 +199,16 @@ export function activeToolRunsFor(recordId: string): ToolRunView[] {
       return true
     }
 
-    return !view.isDone && !view.isCancelled
+    return isRunActive(view.status)
+  })
+}
+
+/**
+ * First run still in progress for a record, or undefined once it finishes.
+ */
+export function activeToolRunFor(recordId: string): ToolRunView | undefined {
+  return activeToolRunsFor(recordId).find((run) => {
+    return isRunActive(run.status)
   })
 }
 
@@ -259,7 +269,7 @@ export function selectedToolRunFor(
   }
 
   return activeToolRunsFor(recordId).find((run) => {
-    return run.id === viewedId && !run.isFailed && !run.isCancelled
+    return run.id === viewedId && isRunActive(run.status)
   })
 }
 

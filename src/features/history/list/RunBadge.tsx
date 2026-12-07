@@ -2,6 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
+import { isRunActive } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 import { cn } from '@/lib/cn'
 
@@ -21,7 +22,7 @@ interface RunBadgeProps {
 export function RunBadge(props: RunBadgeProps) {
   const { run, selectedRun, className } = props
 
-  if (isNil(run) || !isNil(selectedRun) || run.isFailed || run.isCancelled) {
+  if (isNil(run) || !isNil(selectedRun) || !isRunActive(run.status)) {
     return null
   }
 

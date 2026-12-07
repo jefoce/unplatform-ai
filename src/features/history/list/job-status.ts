@@ -1,14 +1,9 @@
 import { isNil } from 'lodash-es'
 
-import { isOneOf } from '@/core/guards'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import type { ImageRecordStatus } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
-import {
-  TOOL_ACTIVE_STATUSES,
-  TOOL_STOPPED_MESSAGE,
-  type ToolStatus,
-} from '@/core/tools/tool-types'
+import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
 
 import type { JobGroup } from './job-types'
@@ -58,7 +53,7 @@ export function toolGroup(view: ToolRunView): JobGroup | null {
     return 'running'
   }
 
-  if (!isOneOf(TOOL_ACTIVE_STATUSES, view.status)) {
+  if (!isRunActive(view.status)) {
     return null
   }
 

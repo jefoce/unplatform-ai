@@ -14,7 +14,7 @@ import sharp from 'sharp'
 
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
-import { FACE_FIXTURE, faceCountCheck } from './lib/engine-faces.mjs'
+import { FACE_FIXTURE, FACE_FIXTURE_16X9, faceCountCheck } from './lib/engine-faces.mjs'
 import { checkEngineStarts, isolatedEnv, withIsolatedServer } from './lib/engine-start.mjs'
 
 const runFile = promisify(execFile)
@@ -35,6 +35,7 @@ sharp.cache(false)
 const ROOT = new URL('..', import.meta.url).pathname
 const FIXTURES = path.join(ROOT, 'tests/fixtures/engines')
 const PHOTO = FACE_FIXTURE
+const FACE_PHOTO = FACE_FIXTURE_16X9
 const GRAY = path.join(FIXTURES, 'gray.jpg')
 const CLIP = path.join(FIXTURES, 'clip.mp4')
 const SEGMENT_IMAGE = path.join(ROOT, 'tests/fixtures/sam2/segment-1360x768.png')
@@ -656,16 +657,16 @@ async function restorePaths() {
 async function runFaceDetectModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const detector = restoreSession.createFaceDetector({ modelPath })
-  const image = await rgbaOf(PHOTO)
+  const image = await rgbaOf(FACE_PHOTO)
 
   return measure(async () => {
     const faces = await detector.detect(image)
 
     return {
       file: '',
-      output: `${faces.length} faces`,
+      output: ` faces`,
       bytes: 0,
-      check: faceCountCheck(faces.length),
+      check: faceCountCheck(faces.length, FACE_PHOTO),
     }
   })
 }
@@ -679,16 +680,16 @@ async function runFacesModel(model) {
 
   const executor = restoreSession.createRestoreImageExecutor({ modelPath: paths.faceDetectorPath })
   const detector = restoreSession.createFaceDetector({ modelPath: paths.faceDetectorPath })
-  const image = await rgbaOf(PHOTO)
+  const image = await rgbaOf(FACE_PHOTO)
   const blank = smallImage(640)
 
   await outputImage('blank-640.png', await pngOfRaw(blank.data, blank.width, blank.height, 4))
 
   return measure(async () => {
     const faces = await detector.detect(image)
-    const headCheck = faceCountCheck(faces.length)
+    const headCheck = faceCountCheck(faces.length, FACE_PHOTO)
     const result = await restoreEngineModule.restoreImageJob({
-      sourceFile: PHOTO,
+      sourceFile: FACE_PHOTO,
       kind: 'faces',
       executor,
       hasAlpha: true,

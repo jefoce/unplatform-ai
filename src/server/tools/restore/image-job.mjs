@@ -12,6 +12,7 @@ import {
   warpSimilarity,
 } from './face-geometry.mjs'
 import { joinLab, labToRgba, rgbaToLab } from './color-lab.mjs'
+import { faceDetectLayout, letterboxImage } from './face-detect-layout.mjs'
 
 /**
  * @typedef {object} RgbaImage
@@ -237,19 +238,29 @@ function faceMask(params) {
  * @param {number} side
  * @returns {Promise<{ box: { x: number, y: number, width: number, height: number }, landmarks: { x: number, y: number }[] }[]>}
  */
-async function detectFaces(runInfer, modelPath, image, side) {
-  const square = await resizeRaw(image.data, image.width, image.height, 4, side, side)
+export async function detectFaces(runInfer, modelPath, image, side) {
+  // YuNet takes only a fixed square. Letterbox it so a 16:9 face keeps its shape.
+  const layout = faceDetectLayout(image.width, image.height, side)
+  const fitted = await resizeRaw(
+    image.data,
+    image.width,
+    image.height,
+    4,
+    layout.fitWidth,
+    layout.fitHeight,
+  )
+  const input = letterboxImage(fitted, side, layout)
   const reply = await runInfer({
     kind: 'yunet',
     modelPath,
     width: side,
     height: side,
-    data: rgbBytes(square).buffer,
+    data: rgbBytes(input).buffer,
     size: side,
   })
   const data = new Float32Array(reply.result.data)
   const count = Math.round(data[0] ?? 0)
-  const scale = { x: image.width / side, y: image.height / side }
+  const scale = { x: image.width / layout.fitWidth, y: image.height / layout.fitHeight }
   const faces = []
 
   for (let index = 0; index < count; index += 1) {
@@ -276,13 +287,16 @@ async function detectFaces(runInfer, modelPath, image, side) {
   return faces.map((face) => {
     return {
       box: {
-        x: face.box.x * scale.x,
-        y: face.box.y * scale.y,
+        x: (face.box.x - layout.offsetX) * scale.x,
+        y: (face.box.y - layout.offsetY) * scale.y,
         width: face.box.width * scale.x,
         height: face.box.height * scale.y,
       },
       landmarks: face.landmarks.map((point) => {
-        return { x: point.x * scale.x, y: point.y * scale.y }
+        return {
+          x: (point.x - layout.offsetX) * scale.x,
+          y: (point.y - layout.offsetY) * scale.y,
+        }
       }),
     }
   })
