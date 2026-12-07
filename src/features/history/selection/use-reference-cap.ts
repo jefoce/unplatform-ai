@@ -37,6 +37,10 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
     return state.references
   })
 
+  const maskPrimaryImageId = useImageGeneratorStore((state) => {
+    return state.maskPrimaryImageId
+  })
+
   const videoPresetId = useGeneratorStore((state) => {
     return state.presetId
   })
@@ -57,8 +61,14 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
     const preset = currentImagePreset(imagePresetId)
     const max = imageReferenceMax(preset)
     const free = Math.max(0, max - imageReferences.length)
+    const isMask = !isNil(maskPrimaryImageId)
 
-    return { free, max, title: preset.title, reason: referenceCapReason({ kind, max, free }) }
+    return {
+      free,
+      max,
+      title: preset.title,
+      reason: referenceCapReason({ kind, max, free, isMask }),
+    }
   }
 
   const preset = getPreset(videoPresetId)
@@ -66,5 +76,10 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
   const room = referenceRoom({ preset, references: videoReferences, uploadsById: videoUploads })
   const free = room[kind]
 
-  return { free, max, title: preset.title, reason: referenceCapReason({ kind, max, free }) }
+  return {
+    free,
+    max,
+    title: preset.title,
+    reason: referenceCapReason({ kind, max, free, isMask: false }),
+  }
 }

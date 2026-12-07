@@ -6,6 +6,7 @@ import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { MaskModelSwitch } from '@/features/shared/mask-editor-request'
+import { referenceLimitText } from '@/features/shared/reference-text'
 
 /**
  * Preset for a stored id, falling back to the default for display only.
@@ -22,10 +23,25 @@ export function imageReferenceMax(preset: ImagePreset): number {
 }
 
 /**
- * A mask is an input reference, so the model must accept references.
+ * Image slots a mask transport always reserves for the source and the guide.
+ */
+function maskReservedSlots(transport: MaskTransport): number {
+  const reserved = transport === 'guide' ? 2 : 1
+
+  return reserved
+}
+
+/**
+ * A mask is an input reference, so the model must accept the reserved slots.
  */
 export function isImageMaskCapable(preset: ImagePreset): boolean {
-  return imageReferenceMax(preset) > 0 && preset.params.includes('input_references')
+  if (!preset.params.includes('input_references')) {
+    return false
+  }
+
+  const reserved = maskReservedSlots(maskTransportForPreset(preset, 0))
+
+  return imageReferenceMax(preset) >= reserved
 }
 
 /**
@@ -57,7 +73,7 @@ export function imageMaskRefMax(preset: ImagePreset): number {
 
   const transport = maskTransportForPreset(preset, 0)
 
-  const reserved = transport === 'guide' ? 2 : 1
+  const reserved = maskReservedSlots(transport)
 
   return Math.max(0, imageReferenceMax(preset) - reserved)
 }
@@ -111,6 +127,11 @@ interface ImageCountBlockParams {
  */
 export function imageCountBlockReason(params: ImageCountBlockParams): string | null {
   const { preset, refCount, areaCount } = params
+
+  if (!isImageMaskCapable(preset)) {
+    return maskModelSwitch(preset)?.reason ?? DISABLED_MASK_WARNING
+  }
+
   const limit = imageReferenceMax(preset)
 
   const { isAllowed } = maskImageCount({
@@ -123,7 +144,7 @@ export function imageCountBlockReason(params: ImageCountBlockParams): string | n
     return null
   }
 
-  return `This model takes up to ${String(limit)} images. Remove a reference or an area.`
+  return `${referenceLimitText(limit)} Remove a reference or an area.`
 }
 
 export const DISABLED_MASK_WARNING = "This model can't use masks"

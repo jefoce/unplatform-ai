@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   REFERENCE_ALREADY_ATTACHED,
-  REFERENCE_LIMIT_REACHED,
   REFERENCE_ONLY_IMAGES,
 } from '@/features/generator/reference-rules'
 import { imageCanAdd, openReferencePicker } from '@/features/image-generator/image-picker'
@@ -45,7 +44,7 @@ describe('image reference cap', () => {
     const foreign = upload('video-cap-extra', 'video')
 
     expect(imageCanAdd(required(existing[0], 'existing image'))).toBe(REFERENCE_ALREADY_ATTACHED)
-    expect(imageCanAdd(extra)).toBe(REFERENCE_LIMIT_REACHED)
+    expect(imageCanAdd(extra)).toBe('This model takes up to 14 references.')
     expect(imageCanAdd(foreign)).toBe(REFERENCE_ONLY_IMAGES)
   })
 
@@ -66,6 +65,6 @@ describe('image reference cap', () => {
 
     expect(useImageGeneratorStore.getState().references).not.toContain(extra.id)
 
-    expect(toast).toHaveBeenCalledWith('Skipped 1 file (Reference limit reached)')
+    expect(toast).toHaveBeenCalledWith('Skipped 1 file (This model takes up to 14 references.)')
   })
 })

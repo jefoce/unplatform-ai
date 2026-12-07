@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest'
 import type { MaskTransport } from '@/core/mask/transport'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
-import { isImageMaskCapable, maskTransportForPreset } from '@/features/image-generator/preset'
+import {
+  isImageMaskCapable,
+  maskModelSwitch,
+  maskTransportForPreset,
+} from '@/features/image-generator/preset'
+
+import { imagePreset } from './helpers/image-presets'
 
 interface MaskCapability {
   capable: boolean
@@ -60,5 +66,16 @@ describe('image preset mask capability', () => {
       expect(isNil(preset.maskMax), preset.id).toBe(true)
       expect(isNil(preset.maskPrompts), preset.id).toBe(true)
     }
+  })
+
+  it('turns a guide model with one reference slot off masks', () => {
+    const oneRef = {
+      ...imagePreset('gemini-2.5-flash-image'),
+      id: 'one-ref-guide',
+      referenceMax: 1,
+    }
+
+    expect(isImageMaskCapable(oneRef)).toBe(false)
+    expect(maskModelSwitch(oneRef)).not.toBeNull()
   })
 })

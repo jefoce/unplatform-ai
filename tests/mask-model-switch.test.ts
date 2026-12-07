@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset } from '@/core/presets/image'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import { referenceBlockReason } from '@/features/generator/reference-rules'
-import { maskModelSwitch } from '@/features/image-generator/preset'
+import { imageCountBlockReason, maskModelSwitch } from '@/features/image-generator/preset'
 import { maskRefLimitReason } from '@/features/tools/mask/mask-ref-reason'
 
 import { imagePreset } from './helpers/image-presets'
@@ -48,6 +48,15 @@ describe('mask reference limit reason', () => {
     )
 
     expect(maskRefLimitReason({ count: 1, max: 2, modelSwitch: null })).toBeNull()
+  })
+})
+
+describe('image count on a blocked model', () => {
+  it('offers the model switch instead of up to zero images', () => {
+    const reason = imageCountBlockReason({ preset: blockedPreset, refCount: 0, areaCount: 1 })
+
+    expect(reason).toBe(switchState.reason)
+    expect(reason).not.toContain('up to 0')
   })
 })
 

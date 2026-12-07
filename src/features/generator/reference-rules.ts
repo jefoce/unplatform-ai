@@ -1,6 +1,7 @@
 import type { UploadsById } from '@/core/api/uploads'
 import { MEDIA_KINDS, type MediaKind, type MediaKindCounts } from '@/core/media/media-types'
 import type { VideoPreset } from '@/core/presets/video/types'
+import { referenceLimitText, referenceNoneText } from '@/features/shared/reference-text'
 
 import { slotCounts } from './store/store-helpers'
 
@@ -27,10 +28,6 @@ export function referenceRoom(params: ReferenceRoomParams): MediaKindCounts {
   return room
 }
 
-function referenceNotTaken(kind: MediaKind): string {
-  return `This model does not take ${kind} references`
-}
-
 interface ReferenceBlockReasonParams {
   kind: MediaKind
   max: number
@@ -48,7 +45,7 @@ export function referenceBlockReason(params: ReferenceBlockReasonParams): string
       return REFERENCE_ONLY_IMAGES
     }
 
-    return referenceNotTaken(kind)
+    return referenceNoneText(kind)
   }
 
   if (isAttached) {
@@ -56,7 +53,7 @@ export function referenceBlockReason(params: ReferenceBlockReasonParams): string
   }
 
   if (room <= 0) {
-    return REFERENCE_LIMIT_REACHED
+    return referenceLimitText(max)
   }
 
   return null

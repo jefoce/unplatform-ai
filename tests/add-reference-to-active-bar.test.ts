@@ -231,7 +231,7 @@ describe('addReferenceToActiveBar model mode', () => {
 
     expect(await addReferenceToActiveBar(item('record-1'))).toBe(false)
 
-    expect(mocks.error).toHaveBeenCalledWith('Reference limit reached')
+    expect(mocks.error).toHaveBeenCalledWith('This model takes up to 5 references.')
     expect(mocks.linkGenerationFile).not.toHaveBeenCalled()
   })
 

@@ -128,7 +128,11 @@ const cases: UseCase[] = [
       }),
       uploadsById: uploads(...videoRefs),
     }),
-    expected: { label: 'Reference', isDisabled: true, reason: 'Reference limit reached' },
+    expected: {
+      label: 'Reference',
+      isDisabled: true,
+      reason: 'This model takes up to 10 references.',
+    },
   },
   {
     name: 'references image upload enabled',
@@ -175,7 +179,11 @@ const cases: UseCase[] = [
       references: [imageOne.id],
       uploadsById: uploads(imageOne),
     }),
-    expected: { label: 'Reference', isDisabled: true, reason: 'Reference limit reached' },
+    expected: {
+      label: 'Reference',
+      isDisabled: true,
+      reason: 'This model takes up to 1 references.',
+    },
   },
   {
     name: 'references folder preview already attached',

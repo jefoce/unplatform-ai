@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  REFERENCE_MASK_UNAVAILABLE,
-  referenceCapReason,
-  referencePlan,
-} from '@/features/history/selection/reference-plan'
+import { referenceCapReason, referencePlan } from '@/features/history/selection/reference-plan'
 
 import { imageItemsOf } from './helpers/image-history'
 
@@ -50,16 +46,24 @@ describe('reference plan', () => {
   })
 
   it('reports a model that takes no references', () => {
-    expect(referenceCapReason({ kind: 'image', max: 0, free: 0 })).toBe(REFERENCE_MASK_UNAVAILABLE)
+    expect(referenceCapReason({ kind: 'image', max: 0, free: 0, isMask: false })).toBe(
+      'This model does not take image references',
+    )
+  })
+
+  it('uses the mask wording only while a mask is the surface', () => {
+    expect(referenceCapReason({ kind: 'image', max: 0, free: 0, isMask: true })).toBe(
+      "This model can't use reference images for masks",
+    )
   })
 
   it('reports the cap when every reference slot is taken', () => {
-    expect(referenceCapReason({ kind: 'image', max: 4, free: 0 })).toBe(
+    expect(referenceCapReason({ kind: 'image', max: 4, free: 0, isMask: false })).toBe(
       'This model takes up to 4 references.',
     )
   })
 
   it('has no reason while a slot is free', () => {
-    expect(referenceCapReason({ kind: 'image', max: 4, free: 1 })).toBeNull()
+    expect(referenceCapReason({ kind: 'image', max: 4, free: 1, isMask: false })).toBeNull()
   })
 })

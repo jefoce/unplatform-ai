@@ -91,7 +91,10 @@ describe('routeFiles by workspace', () => {
 
     expect(useImageGeneratorStore.getState().references).toHaveLength(3)
     expect(useImageGeneratorStore.getState().references).not.toContain(added.id)
-    expect(toast.skipped).toHaveBeenCalledWith('Skipped 1 file (Reference limit reached)')
+
+    expect(toast.skipped).toHaveBeenCalledWith(
+      'Skipped 1 file (This model takes up to 3 references.)',
+    )
   })
 
   it('rejects a video file in the image workspace before upload', async () => {

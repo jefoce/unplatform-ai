@@ -37,7 +37,7 @@ describe('image count block', () => {
   it('blocks a guide transport that needs one image more than the model takes', () => {
     // Gemini takes 3 images, so source plus guide plus two refs is one too many.
     expect(blockFor(GEMINI_25_FLASH_IMAGE, 2, 1)).toBe(
-      'This model takes up to 3 images. Remove a reference or an area.',
+      'This model takes up to 3 references. Remove a reference or an area.',
     )
   })
 
@@ -47,7 +47,7 @@ describe('image count block', () => {
 
   it('uses the model reference cap as the limit', () => {
     expect(blockFor(SEEDREAM_5_FLASH, 13, 1)).toBe(
-      'This model takes up to 14 images. Remove a reference or an area.',
+      'This model takes up to 14 references. Remove a reference or an area.',
     )
 
     expect(blockFor(SEEDREAM_5_FLASH, 12, 1)).toBeNull()

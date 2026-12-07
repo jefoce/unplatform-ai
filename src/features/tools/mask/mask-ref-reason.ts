@@ -1,8 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { MaskModelSwitch } from '@/features/shared/mask-editor-request'
-
-const MASK_REF_NONE = "This model can't add mask references."
+import { referenceLimitText, referenceNoneText } from '@/features/shared/reference-text'
 
 interface MaskRefLimitReasonParams {
   count: number
@@ -22,11 +21,11 @@ export function maskRefLimitReason(params: MaskRefLimitReasonParams): string | n
   }
 
   if (max <= 0) {
-    return MASK_REF_NONE
+    return referenceNoneText('image', true)
   }
 
   if (count >= max) {
-    return `This model takes up to ${String(max)} references.`
+    return referenceLimitText(max)
   }
 
   return null

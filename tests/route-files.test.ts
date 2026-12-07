@@ -18,7 +18,7 @@ import type { UploadItem } from '../src/core/schemas/upload-item'
 import { upload, uploadsOf } from './helpers/validation-fixtures'
 
 const toast = vi.hoisted(() => {
-  return { skipped: vi.fn(), error: vi.fn() }
+  return { skipped: vi.fn(), error: vi.fn(), limitText: 'This model takes up to 9 references.' }
 })
 
 vi.mock('sonner', () => {
@@ -136,7 +136,7 @@ describe('routeFiles', () => {
 
     expect(useGeneratorStore.getState().references).toHaveLength(9)
     expect(toast.skipped).toHaveBeenCalledTimes(1)
-    expect(toast.skipped).toHaveBeenCalledWith('Skipped 3 files (Reference limit reached)')
+    expect(toast.skipped).toHaveBeenCalledWith(`Skipped 3 files (${toast.limitText})`)
   })
 
   it('does not count an already attached id as skipped', async () => {
@@ -215,7 +215,7 @@ describe('routeFiles with a picker request', () => {
     expect(useGeneratorStore.getState().references).not.toContain(second.id)
     expect(useMediaPickerStore.getState().request).not.toBeNull()
     expect(toast.skipped).toHaveBeenCalledTimes(1)
-    expect(toast.skipped).toHaveBeenCalledWith('Skipped 1 file (Reference limit reached)')
+    expect(toast.skipped).toHaveBeenCalledWith(`Skipped 1 file (${toast.limitText})`)
   })
 
   it('picks the first upload and closes the picker', async () => {

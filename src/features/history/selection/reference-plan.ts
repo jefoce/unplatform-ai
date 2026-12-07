@@ -1,30 +1,30 @@
 import type { MediaKind } from '@/core/media/media-types'
+import {
+  referenceLimitClause,
+  referenceLimitText,
+  referenceNoneText,
+} from '@/features/shared/reference-text'
 import type { HistoryItem } from '@/lib/feed/output-items'
-
-export const REFERENCE_MASK_UNAVAILABLE = "This model can't use reference images for masks"
 
 interface ReferenceCapReasonParams {
   kind: MediaKind
   max: number
   free: number
+  isMask: boolean
 }
 
 /**
  * Why the Reference action is blocked, or null when a slot is free.
  */
 export function referenceCapReason(params: ReferenceCapReasonParams): string | null {
-  const { kind, max, free } = params
+  const { kind, max, free, isMask } = params
 
   if (max <= 0) {
-    if (kind === 'image') {
-      return REFERENCE_MASK_UNAVAILABLE
-    }
-
-    return `This model does not take ${kind} references`
+    return referenceNoneText(kind, isMask)
   }
 
   if (free <= 0) {
-    return `This model takes up to ${max} references.`
+    return referenceLimitText(max)
   }
 
   return null
@@ -56,6 +56,6 @@ export function referencePlan(params: ReferencePlanParams): ReferencePlan {
 
   return {
     targets,
-    toast: `Added ${count} of ${items.length}. ${modelTitle} takes up to ${max} references.`,
+    toast: `Added ${count} of ${items.length}. ${modelTitle} ${referenceLimitClause(max)}.`,
   }
 }
