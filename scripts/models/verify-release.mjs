@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Compares the pinned built-in model archives with the published release assets.
 // Read only. Exits 1 on any mismatch or when the list cannot be read.
+import { register } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
 import { z } from 'zod'
@@ -132,6 +133,7 @@ export async function fetchReleaseAssets(params) {
 }
 
 async function main() {
+  register(new URL('./ts-resolve-hook.mjs', import.meta.url))
   const modelsUrl = new URL('../../src/core/models/builtin-models.ts', import.meta.url)
   const { BUILTIN_MODELS } = await import(modelsUrl.href)
   const ref = releaseRefFromArchives(BUILTIN_MODELS)
