@@ -23,25 +23,20 @@ const RESTORE_TITLES = {
   colorize: 'Colorize',
 } as const satisfies Record<RestoreKind, string>
 
-const RESTORE_KIND_BY_MODEL_ID: Record<string, RestoreKind> = {
-  yunet: 'faces',
-  'gfpgan-1-4': 'faces',
-  'nafnet-sidd': 'denoise',
-  'ddcolor-tiny': 'colorize',
-}
-
 /**
  * Restore option that owns any of the given packs.
  * Null when no pack belongs to a Restore option.
  */
 function restoreKindForModels(modelIds: readonly string[]): RestoreKind | null {
   for (const modelId of modelIds) {
-    if (Object.hasOwn(RESTORE_KIND_BY_MODEL_ID, modelId)) {
-      const kind = RESTORE_KIND_BY_MODEL_ID[modelId]
+    const kind = RESTORE_KINDS.find((candidate) => {
+      return RESTORE_MODEL_IDS[candidate].some((id) => {
+        return id === modelId
+      })
+    })
 
-      if (!isNil(kind)) {
-        return kind
-      }
+    if (!isNil(kind)) {
+      return kind
     }
   }
 

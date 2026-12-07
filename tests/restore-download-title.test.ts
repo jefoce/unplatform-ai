@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { restoreDownloadTitle, restoreTitleForKind } from '@/core/tools/restore'
+import {
+  RESTORE_KINDS,
+  RESTORE_MODEL_IDS,
+  restoreDownloadTitle,
+  restoreTitleForKind,
+} from '@/core/tools/restore'
 
 describe('restore download title', () => {
   it('names the Faces option for the restorer pack', () => {
@@ -25,5 +30,13 @@ describe('restore download title', () => {
 
   it('names one Restore option without model ids', () => {
     expect(restoreTitleForKind('faces')).toBe('Download Faces model?')
+  })
+
+  it('derives the kind for every listed restore model id', () => {
+    for (const kind of RESTORE_KINDS) {
+      for (const id of RESTORE_MODEL_IDS[kind]) {
+        expect(restoreDownloadTitle([id])).toBe(restoreTitleForKind(kind))
+      }
+    }
   })
 })
