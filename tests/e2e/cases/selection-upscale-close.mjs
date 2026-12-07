@@ -150,8 +150,6 @@ async function upscaleClosesBar(context) {
     )
     await pickUpscaleTarget(driver)
 
-    await captureDpr2(driver, width, height)
-
     await driver.click('[data-upscale-run]')
     await driver.waitFor(
       `(() => {
@@ -163,6 +161,8 @@ async function upscaleClosesBar(context) {
       WAIT_MS,
       'the bar to close and the selection to clear on run',
     )
+
+    await captureDpr2(driver, width, height)
 
     console.log('upscale confirm closed the bar and cleared the selection')
   } finally {
