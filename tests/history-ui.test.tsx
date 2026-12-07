@@ -1,13 +1,21 @@
+/* eslint-disable max-lines -- placeholder row cases share the history UI suite */
+
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
 import { HistoryGrid } from '@/features/history/list/HistoryGrid'
+import { HistoryRow } from '@/features/history/list/HistoryRow'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
+import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
+import { runEntries, runMeta } from '@/features/tools/tool-run'
 
+import type { ToolCreateBody } from '../src/core/api/tools'
 import { ZOOM_DEFAULT } from '../src/core/constants'
+import type { ToolRecord } from '../src/core/schemas/tool-record'
+import { isVideoItem } from '../src/lib/feed/output-items'
 import {
   handleNoop,
   ids,
@@ -66,11 +74,57 @@ vi.mock('sonner', () => {
 })
 
 const RAW_ERROR = 'Provider said no.'
+const PLACEHOLDER_RUN = 'placeholder-run'
+
+function videoPlaceholderBody(): ToolCreateBody {
+  return {
+    role: 'upscale_video',
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    fromVersionId: null,
+    inputs: { scale: 4, modelId: 'realesrgan' },
+    origin: { kind: 'tool', tool: 'upscale', options: {} },
+    destination: 'new-item',
+  }
+}
+
+function videoPlaceholderRecord(status: ToolRecord['status']): ToolRecord {
+  const now = new Date().toISOString()
+
+  return {
+    id: PLACEHOLDER_RUN,
+    createdAt: now,
+    updatedAt: now,
+    role: 'upscale_video',
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    fromVersionId: null,
+    inputs: { scale: 4 },
+    outputs: [],
+    status,
+    cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'mock' },
+  }
+}
+
+function renderPlaceholder(): HTMLElement {
+  const item = toolPlaceholderItems({
+    recordKind: 'video',
+    loadedRecordIds: new Set(),
+  }).find(isVideoItem)
+
+  if (item === undefined) {
+    throw new Error('missing placeholder')
+  }
+
+  return render(<HistoryRow item={item} onMeasuredHeight={handleNoop} />).container
+}
 
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', Observer)
   vi.stubGlobal('ResizeObserver', Observer)
   useSelectionStore.getState().clear()
+  runEntries.clear()
+  runMeta.clear()
   apiPost.mockReset()
   apiDelete.mockReset()
   confirm.mockReset()
@@ -80,6 +134,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   useSelectionStore.getState().clear()
+  runEntries.clear()
+  runMeta.clear()
   vi.unstubAllGlobals()
 })
 
@@ -271,5 +327,44 @@ describe('mixed selection bar', () => {
         ids: ['a', 'b'],
       })
     })
+  })
+})
+
+describe('upload placeholder row', () => {
+  beforeEach(() => {
+    runMeta.set(PLACEHOLDER_RUN, {
+      recordId: '',
+      itemId: '',
+      kind: 'upscale',
+      label: 'Upscale',
+      body: videoPlaceholderBody(),
+    })
+  })
+
+  it('shows the placeholder media without detail actions', () => {
+    runEntries.set(PLACEHOLDER_RUN, {
+      record: videoPlaceholderRecord('queued'),
+      error: null,
+      isDone: false,
+    })
+
+    const container = renderPlaceholder()
+
+    expect(container.querySelectorAll('[data-tool-placeholder]')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
+    expect(screen.queryByText('Reuse')).toBeNull()
+  })
+
+  it('shows the failed card when the run fails', () => {
+    runEntries.set(PLACEHOLDER_RUN, {
+      record: null,
+      error: new Error('The tool run failed'),
+      isDone: true,
+    })
+
+    const container = renderPlaceholder()
+
+    expect(container.querySelectorAll('[data-tool-placeholder]')).toHaveLength(1)
+    expect(screen.getByText('The tool run failed')).not.toBeNull()
   })
 })

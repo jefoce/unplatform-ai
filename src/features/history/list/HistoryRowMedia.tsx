@@ -20,6 +20,7 @@ import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { CardVignette } from './CardVignette'
 import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
 import { HistoryRowActions } from './HistoryRowActions'
+import { HistoryRowPlaceholderMedia } from './HistoryRowPlaceholderMedia'
 import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
 import { RunBadge } from './RunBadge'
@@ -72,6 +73,16 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
   })
 
   const shouldShowCard = isCompleted && !isSelecting
+
+  if (!isNil(item.toolRunId)) {
+    return (
+      <HistoryRowPlaceholderMedia
+        item={item}
+        toolRunId={item.toolRunId}
+        onSelect={props.onSelect}
+      />
+    )
+  }
 
   return (
     <div

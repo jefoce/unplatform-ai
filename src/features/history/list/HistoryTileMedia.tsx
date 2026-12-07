@@ -34,7 +34,7 @@ export function HistoryTileMedia(props: HistoryTileMediaProps) {
   useToolRunTick()
 
   if (!isNil(item.toolRunId)) {
-    return <ToolRunPlaceholderMedia item={item} radius={radius} />
+    return <ToolRunPlaceholderMedia item={item} toolRunId={item.toolRunId} radius={radius} />
   }
 
   const selectedRun = selectedToolRunFor(item.recordId, viewed)

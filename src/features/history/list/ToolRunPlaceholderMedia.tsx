@@ -15,6 +15,7 @@ import { StatusPill } from '../status/StatusPill'
 
 interface ToolRunPlaceholderMediaProps {
   item: HistoryItem
+  toolRunId: string
   radius: string
 }
 
@@ -22,14 +23,10 @@ interface ToolRunPlaceholderMediaProps {
  * Source thumb with the run ring, or the failed card once the run ends.
  */
 export function ToolRunPlaceholderMedia(props: ToolRunPlaceholderMediaProps): ReactNode {
-  const { item, radius } = props
+  const { item, toolRunId, radius } = props
   const fallback = <div className={cn('size-full rounded-[inherit] bg-surface', radius)} />
 
-  if (isNil(item.toolRunId)) {
-    return fallback
-  }
-
-  const run = toolRunById(item.toolRunId)
+  const run = toolRunById(toolRunId)
 
   if (isNil(run)) {
     return fallback

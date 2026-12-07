@@ -112,9 +112,11 @@ export function HistoryRow(props: HistoryRowProps) {
         onSelect={handleSelect}
       />
 
-      <div className="flex flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
-        <DetailsPanel item={item} isCompact />
-      </div>
+      {isNil(item.toolRunId) && (
+        <div className="flex flex-1 self-stretch" style={{ minWidth: DETAILS_MIN_WIDTH }}>
+          <DetailsPanel item={item} isCompact />
+        </div>
+      )}
     </div>
   )
 }
