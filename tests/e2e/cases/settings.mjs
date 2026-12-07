@@ -81,11 +81,26 @@ async function editFirstRow(driver) {
 async function removeFirstRow(driver) {
   await clickLabelPrefix(driver, 'Endpoint menu')
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"], button').some((node) => node.innerText.trim() === 'Delete')`,
+    `[...document.querySelectorAll('[data-radix-popper-content-wrapper]')].some((node) => {
+      return node.getClientRects().length > 0 && [...node.querySelectorAll('button')].some((button) => button.innerText.trim() === 'Delete')
+    })`,
     WAIT_MS,
     'the endpoint menu',
   )
-  await driver.clickText('Delete')
+  const clicked = await driver.evaluate(`(() => {
+    const menu = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].find((node) => {
+      return node.getClientRects().length > 0 && [...node.querySelectorAll('button')].some((button) => button.innerText.trim() === 'Delete')
+    })
+    const button = menu === undefined ? undefined : [...menu.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Delete')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('The endpoint menu has no Delete item')
+  }
+
   await driver.waitFor(
     `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes('Delete endpoint?'))`,
     WAIT_MS,

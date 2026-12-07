@@ -145,6 +145,67 @@ async function openTool(driver, label) {
   await sleep(300)
 }
 
+async function dismissReplaceMaskConfirm(driver) {
+  const hasConfirm = `document.body.innerText.includes('Replace the current mask?')`
+
+  // The prompt appears only when the mask primary resolves to a new upload.
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (await driver.evaluate(hasConfirm)) {
+      break
+    }
+
+    await sleep(100)
+  }
+
+  if (!(await driver.evaluate(hasConfirm))) {
+    return
+  }
+
+  const cancelled = await driver.evaluate(`(() => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+      return node.innerText.includes('Replace the current mask?')
+    })
+    const button = [...(dialog?.querySelectorAll('button') ?? [])].find((node) => {
+      return node.innerText.trim() === 'Cancel'
+    })
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!cancelled) {
+    throw new Error('The replace mask confirm has no Cancel button')
+  }
+
+  await driver.waitFor(
+    `!document.body.innerText.includes('Replace the current mask?')`,
+    WAIT_MS,
+    'the replace mask confirm to close',
+  )
+}
+
+async function waitPickerSettled(driver) {
+  let previous = -1
+  let stable = 0
+
+  // The uploads list arrives asynchronously, so a tile added late shifts the grid.
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const count = await driver.evaluate(`window.__e2e.all('[data-picker-tile]').length`)
+
+    if (count === previous && count > 0) {
+      stable += 1
+      if (stable >= 4) {
+        return
+      }
+    } else {
+      stable = 0
+      previous = count
+    }
+
+    await sleep(150)
+  }
+}
+
 async function closeTool(driver) {
   const hasFooter = await driver.evaluate(`window.__e2e.exists(${JSON.stringify(TOOL_FOOTER)})`)
 
@@ -333,6 +394,7 @@ async function checkerSurfacesCase(context) {
   await reopenViewer(driver, alpha.output.id, alpha.rootId)
   await openTool(driver, 'Mask')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(STAGE)})`, WAIT_MS, 'the mask stage')
+  await dismissReplaceMaskConfirm(driver)
   await assertSurface(driver, 'mask editor opaque', STAGE_CONTENT, false)
   await closeTool(driver)
 
@@ -343,6 +405,7 @@ async function checkerSurfacesCase(context) {
     WAIT_MS,
     'the clean up stage',
   )
+  await dismissReplaceMaskConfirm(driver)
   await assertSurface(driver, 'clean up alpha', STAGE_CONTENT, true)
   await closeTool(driver)
 
@@ -416,6 +479,7 @@ async function checkerSurfacesCase(context) {
     WAIT_MS,
     'the references picker',
   )
+  await waitPickerSettled(driver)
 
   await assertSurface(
     driver,

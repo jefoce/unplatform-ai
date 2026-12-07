@@ -347,6 +347,26 @@ async function imagePixelScale(driver, image) {
 }
 
 /**
+ * Waits for a running clean up preview to finish and its image to load.
+ * The mask surface has no preview, so both checks pass at once there.
+ */
+async function settleCleanUpPreview(driver) {
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-clean-up-progress]')`,
+    WAIT_MS,
+    'the clean up preview to settle',
+  )
+  await driver.waitFor(
+    `(() => {
+      const img = document.querySelector('[data-mask-image] img')
+      return img === null || (img.complete && img.naturalWidth > 0)
+    })()`,
+    WAIT_MS,
+    'the clean up preview image',
+  )
+}
+
+/**
  * Paints one dot and reads the painted centroid back from a screenshot.
  */
 async function paintAndCheck(driver, label, dot) {
@@ -355,6 +375,7 @@ async function paintAndCheck(driver, label, dot) {
   const point = visibleDot(stage, image, dot)
   await moveTo(driver, point)
   await waitRingAt(driver, point)
+  await settleCleanUpPreview(driver)
   const before = await captureClip(driver, point, 60)
 
   await paintDot(driver, point)

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -73,7 +73,7 @@ async function assertFinishedDisplay(context, seeded) {
     throw new Error(`The card media is hidden after a ${seeded.name} run`)
   }
 
-  await driver.mouseClick(`${row} [role="button"]`)
+  await tileClick(driver, 'Open video details')
   await driver.waitFor(exists('[role="dialog"]'), WAIT_MS, 'the details dialog')
 
   if (await driver.evaluate(exists(viewerRun))) {
