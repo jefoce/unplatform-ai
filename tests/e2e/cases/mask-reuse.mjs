@@ -135,6 +135,11 @@ async function maskReuseCase(context) {
       WAIT_MS,
       'the mask editor to close after apply',
     )
+
+    // The prompt bar stores the applied masks after the editor closes, once the
+    // mask files POST returns. Edit the area line only after that refresh lands.
+    await driver.waitForIdle()
+
     await setAreaPromptText(driver, 'keep the face')
 
     const known = await knownMaskedIds(server)
