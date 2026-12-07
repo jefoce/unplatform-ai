@@ -216,10 +216,12 @@ export async function resolveToolSource(
 
   const stack = await readEditStack(source.recordId)
 
-  // A stale selection without a stack names a version that no longer exists.
+  // A run id is a version toolId, so a selection can name the run that wrote it.
   if (!isNil(fromVersionId) && !isNil(stack)) {
     const version = stack.versions.find((entry) => {
-      return entry.id === fromVersionId && entry.status === 'completed'
+      const isSelected = entry.id === fromVersionId || entry.toolId === fromVersionId
+
+      return isSelected && entry.status === 'completed'
     })
 
     if (isNil(version)) {

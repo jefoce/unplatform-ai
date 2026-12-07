@@ -38,6 +38,13 @@ export interface ThreeVersionStack {
   removed: EditVersion
 }
 
+export interface RunVersionStack {
+  card: Card
+  original: EditVersion
+  upscaleRun: EditVersion
+  runId: string
+}
+
 function imageRecord(params: CardParams & Card): ImageRecord {
   const { recordId, outputId, width, height } = params
   const now = new Date().toISOString()
@@ -176,6 +183,40 @@ export async function createThreeVersionStack(root: string): Promise<ThreeVersio
   await stacks.saveEditStack(stack)
 
   return { card, original, upscaled, removed }
+}
+
+/**
+ * Stack whose upscale version keeps its run id as the tool id, as a real run does.
+ */
+export async function createRunVersionStack(root: string): Promise<RunVersionStack> {
+  const card = await createCard({ root, width: 60, height: 40 })
+  const runId = randomUUID()
+
+  const original = await storeVersion({
+    recordId: card.recordId,
+    parentId: null,
+    toolId: 'original',
+    label: 'Original',
+    width: 60,
+    height: 40,
+  })
+
+  const upscaleRun = await storeVersion({
+    recordId: card.recordId,
+    parentId: original.id,
+    toolId: runId,
+    label: 'Upscale 2x',
+    width: 120,
+    height: 80,
+  })
+
+  await stacks.saveEditStack({
+    recordId: card.recordId,
+    coverId: upscaleRun.id,
+    versions: [original, upscaleRun],
+  })
+
+  return { card, original, upscaleRun, runId }
 }
 
 interface ToolRecordParams {

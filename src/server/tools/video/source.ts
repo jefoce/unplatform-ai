@@ -101,9 +101,10 @@ interface ResolveSourceParams {
   fromVersionId: string | null
 }
 
+// A run id is a version toolId, so a selection can name the run that wrote it.
 function completedVersion(versions: EditVersion[], versionId: string): EditVersion | undefined {
   return versions.find((entry) => {
-    return entry.id === versionId && entry.status === 'completed'
+    return (entry.id === versionId || entry.toolId === versionId) && entry.status === 'completed'
   })
 }
 

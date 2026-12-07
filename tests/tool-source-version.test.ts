@@ -156,3 +156,27 @@ describe('resolveSource', () => {
     expect(resolved.width).toBe(60)
   })
 })
+
+describe('resolveToolSource run id', () => {
+  // A run id arrives as the selection when the client stack has not loaded yet.
+  it('reads the version a selected run wrote', async () => {
+    const { card, upscaleRun, runId } = await fixtures.createRunVersionStack(ROOT)
+
+    const record = fixtures.toolRecord({
+      card,
+      role: 'remove_background',
+      fromVersionId: runId,
+      inputs: { edge: 'soft' },
+    })
+
+    const resolved = await source.resolveToolSource({
+      record,
+      kind: 'image',
+      fromVersionId: runId,
+    })
+
+    expect(resolved.parentVersionId).toBe(upscaleRun.id)
+    expect(resolved.width).toBe(120)
+    expect(resolved.height).toBe(80)
+  })
+})
