@@ -76,7 +76,7 @@ function applyUploadFrame(upload: UploadItem): boolean {
   return true
 }
 
-function applyUploadReference(upload: UploadItem): boolean {
+function applyUploadReference(upload: UploadItem, isQuiet = false): boolean {
   const store = useGeneratorStore.getState()
   const preset = getPreset(store.presetId)
 
@@ -100,7 +100,10 @@ function applyUploadReference(upload: UploadItem): boolean {
   }
 
   store.addReferences([upload])
-  toast.success('Added as reference')
+
+  if (!isQuiet) {
+    toast.success('Added as reference')
+  }
 
   return true
 }
@@ -227,7 +230,7 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
 /**
  * Adds a copied output to the image draft, reporting the rule that blocked it.
  */
-async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
+async function applyImageDraftReference(upload: UploadItem, isQuiet = false): Promise<boolean> {
   const store = useImageGeneratorStore.getState()
   const blocked = imageCanAdd(upload)
 
@@ -246,11 +249,14 @@ async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
   store.addReferences([upload])
 
   if (isNil(snapshot)) {
-    toast.success('Added as reference')
+    if (!isQuiet) {
+      toast.success('Added as reference')
+    }
 
     return true
   }
 
+  // A replaced mask keeps its undo toast even in a quiet batch.
   toast.success('Added as reference', {
     action: {
       label: 'Undo',
@@ -264,7 +270,10 @@ async function applyImageDraftReference(upload: UploadItem): Promise<boolean> {
 }
 
 /** Copies an image output into uploads and adds it to the active workspace draft. */
-export async function applyImageOutputReference(params: ImageOutputParams): Promise<boolean> {
+export async function applyImageOutputReference(
+  params: ImageOutputParams,
+  isQuiet = false,
+): Promise<boolean> {
   const upload = await imageOutputUpload(params)
 
   if (isNil(upload)) {
@@ -272,10 +281,10 @@ export async function applyImageOutputReference(params: ImageOutputParams): Prom
   }
 
   if (currentWorkspaceTab() === 'image') {
-    return applyImageDraftReference(upload)
+    return applyImageDraftReference(upload, isQuiet)
   }
 
-  return applyUploadReference(upload)
+  return applyUploadReference(upload, isQuiet)
 }
 
 type PickerOutputTarget = 'reference' | 'start' | 'end'

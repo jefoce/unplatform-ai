@@ -8,11 +8,13 @@ import { HistoryGrid } from '@/features/history/list/HistoryGrid'
 import { HistoryTile } from '@/features/history/list/HistoryTile'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
 import type { HistoryItem } from '../src/lib/feed/output-items'
 import { handleNoop, ids, items, Observer, record, setOrder, setSelection } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
+import { upload } from './helpers/normalize-fixtures'
 import { required } from './helpers/required'
 
 const apiPost = vi.hoisted(() => {
@@ -386,5 +388,47 @@ describe('video mixed selection', () => {
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('Saved 1, 1 already in the folder')
     })
+  })
+})
+
+describe('image batch reference', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/?tab=image')
+    useToolModeStore.getState().exit()
+  })
+
+  afterEach(() => {
+    window.history.replaceState({}, '', '/')
+    useToolModeStore.getState().exit()
+  })
+
+  it('adds two images with one toast', async () => {
+    setOrder(['one', 'two'])
+    setSelection(['one', 'two'])
+
+    apiPost
+      .mockResolvedValueOnce(upload('upload-one', 'image'))
+      .mockResolvedValueOnce(upload('upload-two', 'image'))
+
+    render(<SelectionBar items={imageItemsOf(['one', 'two'])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reference' }))
+
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledTimes(1)
+    })
+
+    expect(toastMock).toHaveBeenCalledWith('Added 2 as references.')
+    expect(toastMock.success).not.toHaveBeenCalled()
+  })
+
+  it('blocks reference while a tool media input is active', () => {
+    useToolModeStore.getState().enter('upscale')
+    setOrder(['one'])
+    setSelection(['one'])
+
+    render(<SelectionBar items={imageItemsOf(['one'])} isFeedActive />)
+
+    expect(screen.getByRole('button', { name: 'Reference' })).toHaveProperty('disabled', true)
   })
 })

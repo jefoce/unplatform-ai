@@ -19,7 +19,7 @@ describe('reference plan', () => {
     expect(plan.toast).toBe('Added 1 of 3. Nano Banana takes up to 3 references.')
   })
 
-  it('adds both images when a 4-slot model has room', () => {
+  it('adds both images with one success toast when a 4-slot model has room', () => {
     const pair = imageItemsOf(['one', 'two'])
     const plan = referencePlan({ items: pair, free: 4, max: 4, modelTitle: 'Wan 2.5' })
 
@@ -29,7 +29,7 @@ describe('reference plan', () => {
       }),
     ).toEqual(['one', 'two'])
 
-    expect(plan.toast).toBeNull()
+    expect(plan.toast).toBe('Added 2 as references.')
   })
 
   it('shows the cap toast when one free slot meets two images', () => {

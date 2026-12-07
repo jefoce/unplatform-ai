@@ -30,10 +30,14 @@ function recordBlockReason(): string | null {
   return addBlockReason({ kind: 'video', room, preset })
 }
 
-async function applyRecordReference(
-  record: GenerationRecord,
-  versionId?: string,
-): Promise<boolean> {
+interface ApplyRecordReferenceParams {
+  record: GenerationRecord
+  versionId: string | undefined
+  isQuiet: boolean
+}
+
+async function applyRecordReference(params: ApplyRecordReferenceParams): Promise<boolean> {
+  const { record, versionId, isQuiet } = params
   const reason = recordBlockReason()
 
   if (!isNil(reason)) {
@@ -52,7 +56,9 @@ async function applyRecordReference(
       return false
     }
 
-    toast.success('Added as reference')
+    if (!isQuiet) {
+      toast.success('Added as reference')
+    }
 
     return true
   } catch (error) {
@@ -101,7 +107,19 @@ function setToolInput(item: HistoryItem, mediaKind: MediaKind): void {
  * Routes a reference into the active prompt bar: the tool input when a tool
  * is selected, otherwise the model references or the mask area flow.
  */
-export async function addReferenceToActiveBar(item: HistoryItem): Promise<boolean> {
+interface AddReferenceOptions {
+  isQuiet?: boolean
+}
+
+/**
+ * Routes a reference into the active prompt bar: the tool input when a tool
+ * is selected, otherwise the model references or the mask area flow.
+ */
+export async function addReferenceToActiveBar(
+  item: HistoryItem,
+  options: AddReferenceOptions = {},
+): Promise<boolean> {
+  const { isQuiet = false } = options
   const mediaKind = activeToolMediaKind()
 
   if (!isNil(mediaKind)) {
@@ -117,14 +135,21 @@ export async function addReferenceToActiveBar(item: HistoryItem): Promise<boolea
   }
 
   if (isVideoItem(item)) {
-    return applyRecordReference(item.source, referenceSourceFor(item).versionId)
+    return applyRecordReference({
+      record: item.source,
+      versionId: referenceSourceFor(item).versionId,
+      isQuiet,
+    })
   }
 
   const source = referenceSourceFor(item)
 
-  return applyImageOutputReference({
-    recordId: source.recordId,
-    outputId: item.id,
-    versionId: source.versionId,
-  })
+  return applyImageOutputReference(
+    {
+      recordId: source.recordId,
+      outputId: item.id,
+      versionId: source.versionId,
+    },
+    isQuiet,
+  )
 }

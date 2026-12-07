@@ -7,14 +7,20 @@ import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { MediaKind } from '@/core/media/media-types'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
+import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useToolRunKindState } from '@/features/tools/tool-run-status'
 import { pickToolSource } from '@/features/tools/tool-sources'
+import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { useToolSources } from '@/features/tools/use-tool-sources'
 import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
 
 import { referencePlan } from './reference-plan'
 import { useSelectionStore } from './selection-store'
 import { useReferenceCap } from './use-reference-cap'
+
+const TOOL_REFERENCE_REASON = 'Clear the tool input to add references'
 
 export interface BatchToolsState {
   canReference: boolean
@@ -54,13 +60,9 @@ function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
     return []
   }
 
-  const images = items.filter(isImageItem)
-
-  if (images.length !== items.length) {
-    return []
-  }
-
-  return images
+  return items.filter((item): item is ImageGridItem => {
+    return isImageItem(item) && !isNil(upscaleSourceSize(item))
+  })
 }
 
 /**
@@ -82,8 +84,28 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
 
   const kind = selectionKind(items)
   const cap = useReferenceCap(kind)
-  const canReference = !isNil(kind) && cap.free > 0
-  const referenceReason = canReference ? null : cap.reason
+  const tab = useWorkspaceTab()
+
+  const imageToolKind = useToolModeStore((state) => {
+    return state.toolKind
+  })
+
+  const videoToolKind = useVideoToolModeStore((state) => {
+    return state.toolKind
+  })
+
+  const toolKind = tab === 'video' ? videoToolKind : imageToolKind
+  const isToolMode = !isNil(toolKind)
+  const canReference = !isNil(kind) && cap.free > 0 && !isToolMode
+  let referenceReason = cap.reason
+
+  if (canReference) {
+    referenceReason = null
+  }
+
+  if (isToolMode) {
+    referenceReason = TOOL_REFERENCE_REASON
+  }
 
   const targets = upscaleTargets(items)
   const canUpscale = targets.length > 0 && !isNil(upscaleSource)
@@ -101,12 +123,10 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     })
 
     for (const item of plan.targets) {
-      await addReferenceToActiveBar(item)
+      await addReferenceToActiveBar(item, { isQuiet: true })
     }
 
-    if (!isNil(plan.toast)) {
-      toast(plan.toast)
-    }
+    toast(plan.toast)
 
     clearSelection()
   }

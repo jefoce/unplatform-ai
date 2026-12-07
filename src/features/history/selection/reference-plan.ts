@@ -39,11 +39,11 @@ interface ReferencePlanParams {
 
 export interface ReferencePlan {
   targets: HistoryItem[]
-  toast: string | null
+  toast: string
 }
 
 /**
- * First M selected items that fill the free slots, plus the overflow toast.
+ * First M selected items that fill the free slots, plus one toast for the batch.
  */
 export function referencePlan(params: ReferencePlanParams): ReferencePlan {
   const { items, free, max, modelTitle } = params
@@ -51,7 +51,9 @@ export function referencePlan(params: ReferencePlanParams): ReferencePlan {
   const targets = items.slice(0, count)
 
   if (count === items.length) {
-    return { targets, toast: null }
+    const noun = count === 1 ? 'reference' : 'references'
+
+    return { targets, toast: `Added ${count} as ${noun}.` }
   }
 
   return {
