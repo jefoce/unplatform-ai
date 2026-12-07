@@ -9,7 +9,7 @@ import { rasterizeMaskStroke } from './mask-op-worker'
 import type { PointerContext } from './mask-pointer-context'
 import { segmentBoxPreview, segmentPrompt } from './mask-segment-preview'
 import { beginShape, endShape, moveShape } from './mask-shape-pointer'
-import { stageTransformOf } from './mask-stage-box'
+import { pointerPixel } from './mask-stage-box'
 
 const PAINT_MEASURE = 'mask-paint'
 
@@ -30,9 +30,14 @@ interface PointOfParams {
  */
 function pointOf(params: PointOfParams): MaskPoint | null {
   const { event, canvas, width, height } = params
-  const transform = stageTransformOf(canvas.getBoundingClientRect())
 
-  return transform.toImage({ x: event.clientX, y: event.clientY }, { width, height })
+  return pointerPixel({
+    box: canvas.getBoundingClientRect(),
+    imageWidth: width,
+    imageHeight: height,
+    clientX: event.clientX,
+    clientY: event.clientY,
+  })
 }
 
 function recordPaint(started: number): void {

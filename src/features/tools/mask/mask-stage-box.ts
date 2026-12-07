@@ -140,3 +140,31 @@ export function stageTransformOf(rect: StageBox): StageTransform {
     },
   }
 }
+
+export interface PointerPixelParams {
+  box: StageBox
+  imageWidth: number
+  imageHeight: number
+  clientX: number
+  clientY: number
+}
+
+/**
+ * Image pixel under a client point, one mapping for brush, shapes and segment.
+ * The floor picks the containing pixel, whose centre sits at x + 0.5, so a
+ * stamp centred on the index is not biased half a pixel past the pointer.
+ */
+export function pointerPixel(params: PointerPixelParams): ImagePoint | null {
+  const { box, imageWidth, imageHeight, clientX, clientY } = params
+
+  const point = stageTransformOf(box).toImage(
+    { x: clientX, y: clientY },
+    { width: imageWidth, height: imageHeight },
+  )
+
+  if (isNil(point)) {
+    return null
+  }
+
+  return { x: Math.floor(point.x), y: Math.floor(point.y) }
+}
