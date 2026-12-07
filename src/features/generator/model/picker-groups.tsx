@@ -1,5 +1,4 @@
 import { isNil } from 'lodash-es'
-import { Activity, Brush, Eraser, Focus, ImageUp, Scissors, WandSparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { CatalogEntry, ModelStatus } from '@/core/catalog'
@@ -16,6 +15,7 @@ import { showPrice } from '@/core/pricing/visibility'
 import type { ProviderKindId } from '@/core/providers/types'
 import { TOOL_CATALOG, type ToolCatalogEntry, toolKindsForMedia } from '@/core/tools/tool-catalog'
 import { TOOL_KINDS, type ToolKind } from '@/core/tools/tool-kind'
+import { toolIcon } from '@/features/tools/tool-menu-items'
 
 export type PickerKind = 'video' | 'image'
 
@@ -65,16 +65,6 @@ export function toolKindOfId(id: string): ToolKind | null {
   return raw
 }
 
-const TOOL_ICONS = {
-  upscale: <ImageUp size={18} aria-hidden />,
-  remove_background: <Scissors size={18} aria-hidden />,
-  clean_up: <Eraser size={18} aria-hidden />,
-  restore: <WandSparkles size={18} aria-hidden />,
-  blur_background: <Focus size={18} aria-hidden />,
-  smooth_motion: <Activity size={18} aria-hidden />,
-  mask: <Brush size={18} aria-hidden />,
-} satisfies Record<ToolKind, ReactNode>
-
 export function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
   const entry: ToolCatalogEntry = TOOL_CATALOG[tool]
 
@@ -93,21 +83,17 @@ export function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
     hasAudio: false,
     mediaKind: kind,
     toolKind: tool,
-    toolIcon: TOOL_ICONS[tool],
+    toolIcon: toolIcon(tool, 18),
   }
 }
 
 /**
- * Tools for one media, in catalog order, without Mask.
+ * Tools for one media, in catalog order.
  */
 export function toolRows(kind: PickerKind): PickerRow[] {
-  return toolKindsForMedia(kind)
-    .filter((tool) => {
-      return tool !== 'mask'
-    })
-    .map((tool) => {
-      return toolRow(tool, kind)
-    })
+  return toolKindsForMedia(kind).map((tool) => {
+    return toolRow(tool, kind)
+  })
 }
 
 function staticRow(model: PickerModel, kind: PickerKind): PickerRow {

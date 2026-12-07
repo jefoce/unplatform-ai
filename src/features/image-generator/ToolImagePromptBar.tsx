@@ -11,6 +11,7 @@ import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-u
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
+import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { LiquidGenerate } from './LiquidGenerate'
@@ -42,18 +43,25 @@ function imageItemSize(item: ImageGridItem | null): PixelSize | null {
 interface RunToolParams {
   tool: ToolBarState
   isCleanUpReady: boolean
-  cleanUpItem: ImageGridItem | null
+  isMaskReady: boolean
+  editorItem: ImageGridItem | null
 }
 
 function runTool(params: RunToolParams): void {
-  const { tool, isCleanUpReady, cleanUpItem } = params
+  const { tool, isCleanUpReady, isMaskReady, editorItem } = params
 
-  if (isCleanUpReady && !isNil(cleanUpItem)) {
+  if (isCleanUpReady && !isNil(editorItem)) {
     openToolCleanUp({
-      item: cleanUpItem,
+      item: editorItem,
       versionId: tool.input?.versionId ?? null,
       source: tool.source,
     })
+
+    return
+  }
+
+  if (isMaskReady && !isNil(editorItem)) {
+    openMaskEditorForImage(editorItem, tool.input?.versionId ?? null)
 
     return
   }
@@ -85,6 +93,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   usePickerAnchor(barRef)
 
   const isCleanUpReady = toolKind === 'clean_up' && !isNil(display.imageItem)
+  const isMaskReady = toolKind === 'mask' && !isNil(display.imageItem)
 
   const run = useToolRunState({
     toolKind,
@@ -93,7 +102,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
   })
 
   const handleRun = (): void => {
-    runTool({ tool, isCleanUpReady, cleanUpItem: display.imageItem })
+    runTool({ tool, isCleanUpReady, isMaskReady, editorItem: display.imageItem })
   }
 
   return (
@@ -141,7 +150,7 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
                 onGenerate={handleRun}
                 isGenerating={false}
                 isPriceLoading={false}
-                disabled={tool.isDisabled && !isCleanUpReady}
+                disabled={tool.isDisabled && !isCleanUpReady && !isMaskReady}
                 error={inputReason(isNil(tool.input))}
                 price={null}
                 isPriceVisible={false}
