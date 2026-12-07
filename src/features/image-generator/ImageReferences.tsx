@@ -13,7 +13,6 @@ import { MaskReferenceCard } from '@/features/generator/references/MaskReference
 import {
   type MaskEditorOpenRequest,
   type MaskEditorRef,
-  type MaskRefsBridge,
   requestMaskEditor,
 } from '@/features/shared/mask-editor-request'
 import { syncMaskRegionCount } from '@/features/shared/mask-regions-store'
@@ -26,7 +25,7 @@ import { dropImageReference } from './drop-image-reference'
 import { ImageReferenceItem } from './ImageReferenceItem'
 import { maskCardState } from './mask-card-state'
 import { maskDocFiles, maskRefIdsOf } from './mask-doc'
-import { currentImagePreset, imageMaskRefMax } from './preset'
+import { maskRefsBridge } from './mask-refs-bridge'
 import { useImageGeneratorStore } from './store'
 import { useImageReferencesDnd } from './use-image-references-dnd'
 import { type ReferenceTile, visibleTiles } from './visible-reference-tiles'
@@ -47,39 +46,6 @@ interface OpenMaskFromBarParams {
   uploadId: string
   upload: UploadItem
   order: string[]
-}
-
-function maskRefsSubscribe(listener: () => void): () => void {
-  return useImageGeneratorStore.subscribe(listener)
-}
-
-function maskRefIds(): string[] {
-  return maskRefIdsOf(useImageGeneratorStore.getState().maskDoc)
-}
-
-function maskRefUploads(): UploadsById {
-  return useImageGeneratorStore.getState().uploadsById
-}
-
-function addMaskRef(item: UploadItem): void {
-  useImageGeneratorStore.getState().addMaskRefs([item])
-}
-
-function removeMaskRef(id: string): void {
-  useImageGeneratorStore.getState().removeMaskRef(id)
-}
-
-function maskRefsBridge(): MaskRefsBridge {
-  const preset = currentImagePreset(useImageGeneratorStore.getState().presetId)
-
-  return {
-    max: imageMaskRefMax(preset),
-    subscribe: maskRefsSubscribe,
-    getIds: maskRefIds,
-    getUploads: maskRefUploads,
-    add: addMaskRef,
-    remove: removeMaskRef,
-  }
 }
 
 function openMaskTarget(params: OpenMaskTargetParams): void {

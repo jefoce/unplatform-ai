@@ -69,6 +69,40 @@ export async function selectMaskToolsImageModel(driver) {
 }
 
 /**
+ * Picks the local image model that takes no references.
+ */
+export async function selectNoRefsImageModel(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    MODEL_WAIT_MS,
+    'the image model picker',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.includes('CU1') && node.innerText.includes('No Refs Image (local)'))`,
+    MODEL_WAIT_MS,
+    'the zero reference custom image model row',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('CU1') && node.innerText.includes('No Refs Image (local)'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No zero reference custom image model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    MODEL_WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+/**
  * Opens the mask media picker and waits for its surface.
  * The click and the enabled check share one evaluate, so a re-render between
  * them cannot leave the picker closed.

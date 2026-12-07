@@ -111,7 +111,7 @@ describe('custom mock fixtures', () => {
       ready.image.map((model) => {
         return model.id
       }),
-    ).toEqual(['sdxl-image', 'mask-tools-image'])
+    ).toEqual(['sdxl-image', 'mask-tools-image', 'no-refs-image'])
 
     expect(ready.isReachable).toBe(true)
   })

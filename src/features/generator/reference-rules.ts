@@ -44,7 +44,7 @@ export function referenceBlockReason(params: ReferenceBlockReasonParams): string
   const { kind, max, room, isAttached = false, isImageOnly = false } = params
 
   if (max === 0) {
-    if (isImageOnly) {
+    if (isImageOnly && kind !== 'image') {
       return REFERENCE_ONLY_IMAGES
     }
 

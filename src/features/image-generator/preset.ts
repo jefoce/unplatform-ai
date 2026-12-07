@@ -1,8 +1,11 @@
+import { isNil } from 'lodash-es'
+
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
 import { maskImageCount } from '@/core/mask/images'
 import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
+import type { MaskModelSwitch } from '@/features/shared/mask-editor-request'
 
 /**
  * Preset for a stored id, falling back to the default for display only.
@@ -57,6 +60,43 @@ export function imageMaskRefMax(preset: ImagePreset): number {
   const reserved = transport === 'guide' ? 2 : 1
 
   return Math.max(0, imageReferenceMax(preset) - reserved)
+}
+
+/**
+ * The default model a mask flow switches to, the first that takes references.
+ */
+export function defaultMaskPreset(): ImagePreset | null {
+  const preferred = currentImagePreset(DEFAULT_IMAGE_PRESET_ID)
+
+  if (isImageMaskCapable(preferred)) {
+    return preferred
+  }
+
+  return (
+    IMAGE_PRESETS.find((preset) => {
+      return isImageMaskCapable(preset)
+    }) ?? null
+  )
+}
+
+/**
+ * The banner that offers a switch when the model cannot take mask references.
+ */
+export function maskModelSwitch(preset: ImagePreset): MaskModelSwitch | null {
+  if (isImageMaskCapable(preset)) {
+    return null
+  }
+
+  const target = defaultMaskPreset()
+
+  if (isNil(target) || target.id === preset.id) {
+    return null
+  }
+
+  return {
+    reason: `${preset.title} can't use reference images for masks.`,
+    label: `Switch to ${target.title}`,
+  }
 }
 
 interface ImageCountBlockParams {

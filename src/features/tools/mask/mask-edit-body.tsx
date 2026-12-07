@@ -15,6 +15,7 @@ import { MaskEditStage } from './mask-edit-stage'
 import type { MaskEditorState } from './mask-editor-state'
 import { useMaskEditorStore } from './mask-editor-store'
 import { MaskLayersList } from './mask-layers-list'
+import { MaskModelHeader } from './mask-model-header'
 import { useMaskEditorPicker } from './use-mask-editor-picker'
 import { type MaskEditorRefs, useMaskEditorRefs } from './use-mask-editor-refs'
 import type { MaskDropRefParams } from './use-stage-drop'
@@ -133,6 +134,12 @@ export function MaskEditBody(props: MaskEditBodyProps) {
     onUnassign: editor.onUnassignRef,
   })
 
+  const switchState = refs.modelSwitch
+
+  const modelHeader = !isNil(switchState) && (
+    <MaskModelHeader switchState={switchState} onSwitch={refs.switchModel} />
+  )
+
   const handleDropRef = (drop: MaskDropRefParams): void => {
     dropRefOnImage({ editor, refs, drop })
   }
@@ -177,7 +184,7 @@ export function MaskEditBody(props: MaskEditBodyProps) {
             data-mask-picker
             className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-control border border-line bg-surface-2"
           >
-            <PickerBody variant="embedded" request={pickerRequest} />
+            <PickerBody variant="embedded" request={pickerRequest} header={modelHeader} />
           </div>
 
           <MaskLayersList

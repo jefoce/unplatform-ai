@@ -40,6 +40,13 @@ function swapText(result: ReuseModelResult, fromId: string): string {
 }
 
 /**
+ * Toast text after the mask flow moves to the default mask-capable model.
+ */
+export function modelSwitchNotice(title: string): string {
+  return `Switched to ${title}.`
+}
+
+/**
  * Toast text when a reuse moved to a newer model, with the changed options.
  * Returns null when the model did not change.
  */

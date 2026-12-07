@@ -12,6 +12,7 @@ import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
 import { maskPickerRequest } from './mask-picker-request'
+import { maskRefLimitReason } from './mask-ref-reason'
 import type { MaskEditorRefs } from './use-mask-editor-refs'
 
 interface UseMaskEditorPickerParams {
@@ -39,11 +40,11 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
       return null
     }
 
-    if (refs.max <= 0 || refs.items.length >= refs.max) {
-      return `This model takes up to ${String(refs.max)} references.`
-    }
-
-    return null
+    return maskRefLimitReason({
+      count: refs.items.length,
+      max: refs.max,
+      modelSwitch: refs.modelSwitch,
+    })
   }
 
   const onToggle = (item: UploadItem): void => {
@@ -66,11 +67,11 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
   }
 
   const canAddOutput = (): string | null => {
-    if (refs.max <= 0 || refs.items.length >= refs.max) {
-      return `This model takes up to ${String(refs.max)} references.`
-    }
-
-    return null
+    return maskRefLimitReason({
+      count: refs.items.length,
+      max: refs.max,
+      modelSwitch: refs.modelSwitch,
+    })
   }
 
   const onAddOutput = (item: PickerOutputCandidate): void => {
