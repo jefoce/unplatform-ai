@@ -10,6 +10,15 @@ import type { ToolRunMeta } from '@/features/tools/tool-run-types'
 
 import { makeTool } from './helpers/tools-fixture'
 
+vi.mock('@/lib/api/tools', () => {
+  return {
+    cancelTool: vi.fn(),
+    createTool: vi.fn(),
+    getTool: vi.fn(),
+    removeTool: vi.fn(),
+  }
+})
+
 const META: ToolRunMeta = {
   recordId: 'record-1',
   itemId: 'item-1',

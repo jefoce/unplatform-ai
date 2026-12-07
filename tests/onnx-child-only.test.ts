@@ -12,6 +12,7 @@ const PARENT_SHARED = new Set([
   'onnx/image-bytes.mjs',
   'onnx/tiling.mjs',
   'onnx/upscale-pixels.mjs',
+  'restore/face-detect-layout.mjs',
 ])
 
 const SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/gu

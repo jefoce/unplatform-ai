@@ -8,12 +8,12 @@ import { useToolRunState } from '@/features/generator/generate/use-tool-run-stat
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 
-const { cancelTool } = vi.hoisted(() => {
-  return { cancelTool: vi.fn() }
+const { cancelTool, removeTool } = vi.hoisted(() => {
+  return { cancelTool: vi.fn(), removeTool: vi.fn() }
 })
 
 vi.mock('@/lib/api/tools', () => {
-  return { cancelTool, createTool: vi.fn(), getTool: vi.fn() }
+  return { cancelTool, createTool: vi.fn(), getTool: vi.fn(), removeTool }
 })
 
 function body(): ToolCreateBody {
@@ -54,6 +54,7 @@ beforeEach(() => {
   runEntries.clear()
   runMeta.clear()
   cancelTool.mockClear()
+  removeTool.mockClear()
   useToolActivityStore.setState({ byKey: {} })
 })
 
@@ -117,5 +118,6 @@ describe('tool run state', () => {
     result.current.dismiss()
 
     expect(runEntries.size).toBe(0)
+    expect(removeTool).toHaveBeenCalledWith('run-one')
   })
 })
