@@ -1,5 +1,5 @@
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { type HistoryItem , isImageItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { openCleanUpEditor } from './mask/mask-editor-store'
 import { openMaskEditorForImage } from './mask/open-mask-editor-for-image'
