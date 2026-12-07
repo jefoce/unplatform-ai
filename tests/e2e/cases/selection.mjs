@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { createImageRecord } from '../lib/server.mjs'
+import { createImageRecord, installBuiltinModel, seedImage } from '../lib/server.mjs'
 
 async function selectRecords(driver, prompts) {
   const clicked = await driver.evaluate(`(() => {
@@ -61,7 +61,7 @@ async function mixedSelection(context) {
       if (document.fonts.status !== 'loaded') return false
       const button = window.__e2e
         .all('button')
-        .find((node) => /^Download \\d+$/.test(node.innerText.trim()) && node.getClientRects().length > 0)
+        .find((node) => node.innerText.trim() === 'Download' && node.getClientRects().length > 0)
       return button !== undefined && !button.disabled
     })()`,
     15_000,
@@ -69,15 +69,23 @@ async function mixedSelection(context) {
   )
 
   const downloadLabel = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => /^Download \\d+$/.test(node.innerText.trim()))
+    const button = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Download')
     return button?.innerText.trim() ?? null
   })()`)
 
-  if (downloadLabel !== 'Download 1') {
+  if (downloadLabel !== 'Download') {
     throw new Error(`Selection bar shows ${String(downloadLabel)} for two selected records`)
   }
 
-  await driver.clickText(downloadLabel)
+  const hasRemoveBackground = await driver.evaluate(
+    `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Remove BG')`,
+  )
+
+  if (hasRemoveBackground) {
+    throw new Error('The selection bar still offers Remove BG')
+  }
+
+  await clickToolbarButton(driver, 'Download')
   await driver.waitFor(
     `document.body.innerText.includes('not finished, skipped')`,
     15_000,
@@ -125,6 +133,203 @@ async function mixedSelection(context) {
   }
 }
 
+const BATCH_WAIT_MS = 30_000
+
+async function clickToolbarButton(driver, label) {
+  const clicked = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('[role="toolbar"] button').find((node) => node.innerText.trim() === ${JSON.stringify(label)})
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error(`No ${label} action in the selection bar`)
+  }
+}
+
+async function waitForUpscaleVersion(server, recordId) {
+  const deadline = Date.now() + BATCH_WAIT_MS
+
+  while (Date.now() < deadline) {
+    const stack = await server.api(`/api/edits/${recordId}`)
+    const version = stack.versions.find((entry) => entry.label.startsWith('Upscale '))
+
+    if (version !== undefined) {
+      return version
+    }
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400)
+    })
+  }
+
+  throw new Error(`No upscale version on ${recordId}`)
+}
+
+async function batchUpscale(context) {
+  const { driver, server } = context
+  const stamp = String(Date.now())
+  const prompts = [`e2e batch upscale ${stamp} a`, `e2e batch upscale ${stamp} b`]
+  const records = []
+
+  try {
+    for (const prompt of prompts) {
+      records.push(await seedImage(server, prompt))
+    }
+
+    await installBuiltinModel(server, 'realesr-x4v3')
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(prompts[0])})`,
+      BATCH_WAIT_MS,
+      'the seeded images',
+    )
+
+    await selectRecords(driver, prompts)
+    await clickToolbarButton(driver, 'Upscale')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover]')`,
+      BATCH_WAIT_MS,
+      'the upscale panel',
+    )
+
+    await driver.waitFor(
+      `(() => {
+        const button = window.__e2e.all('[data-upscale-popover] [aria-label="Upscale model"]')[0]
+        return button !== undefined && !button.disabled
+      })()`,
+      BATCH_WAIT_MS,
+      'the upscale model trigger',
+    )
+    await driver.click('[data-upscale-popover] [aria-label="Upscale model"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-model-option]')`,
+      BATCH_WAIT_MS,
+      'the upscale model list',
+    )
+    await driver.evaluate(`(() => {
+      const row = window.__e2e.all('[data-model-option]')[0]
+      if (row === undefined) return false
+      row.click()
+      return true
+    })()`)
+
+    await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover] [role="radio"]')`,
+      BATCH_WAIT_MS,
+      'the upscale targets',
+    )
+    await driver.evaluate(`(() => {
+      const radio = window.__e2e.all('[data-upscale-popover] [role="radio"]').find((node) => node.innerText.trim().startsWith('2x'))
+      if (radio === undefined) return false
+      radio.click()
+      return true
+    })()`)
+
+    await driver.waitFor(
+      `(() => {
+        const button = window.__e2e.all('[data-upscale-run]')[0]
+        return button !== undefined && !button.disabled
+      })()`,
+      BATCH_WAIT_MS,
+      'the upscale run button',
+    )
+    await driver.click('[data-upscale-run]')
+
+    for (const record of records) {
+      const version = await waitForUpscaleVersion(server, record.id)
+
+      if (!version.label.startsWith('Upscale 2x')) {
+        throw new Error(`The batch run used ${version.label}`)
+      }
+    }
+  } finally {
+    for (const record of records) {
+      await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+    }
+  }
+}
+
+async function batchReference(context) {
+  const { driver, server } = context
+  const stamp = String(Date.now())
+  const prompts = ['a', 'b', 'c', 'd'].map((suffix) => {
+    return `e2e batch reference ${stamp} ${suffix}`
+  })
+  const records = []
+
+  try {
+    for (const prompt of prompts) {
+      records.push(await seedImage(server, prompt))
+    }
+
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `document.body.innerText.includes(${JSON.stringify(prompts[0])})`,
+      BATCH_WAIT_MS,
+      'the seeded images',
+    )
+
+    await driver.click('[data-image-prompt-bar] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Search models"]')`,
+      BATCH_WAIT_MS,
+      'the image model picker',
+    )
+    const picked = await driver.evaluate(`(() => {
+      const row = window.__e2e.all('button').find((node) => {
+        if (node.closest('[data-model-chip]') !== null) return false
+        return node.innerText.trim().split('\\n')[0].trim() === 'Nano Banana'
+      })
+      if (row === undefined) return false
+      row.click()
+      return true
+    })()`)
+
+    if (!picked) {
+      throw new Error('No Nano Banana model row')
+    }
+
+    await driver.waitFor(
+      `!window.__e2e.exists('[aria-label="Search models"]')`,
+      BATCH_WAIT_MS,
+      'the image model picker to close',
+    )
+
+    for (const [index, prompt] of prompts.slice(0, 2).entries()) {
+      await selectRecords(driver, [prompt])
+      await clickToolbarButton(driver, 'Reference')
+      await driver.waitFor(
+        `window.__e2e.all('[data-image-references] [data-reference-id]').length === ${String(index + 1)}`,
+        BATCH_WAIT_MS,
+        'the reference tile',
+      )
+    }
+
+    await selectRecords(driver, prompts.slice(2))
+    await clickToolbarButton(driver, 'Reference')
+    await driver.waitFor(
+      `document.body.innerText.includes('Added 1 of 2. Nano Banana takes up to 3 references.')`,
+      BATCH_WAIT_MS,
+      'the reference cap toast',
+    )
+    await driver.waitFor(
+      `window.__e2e.all('[data-image-references] [data-reference-id]').length === 3`,
+      BATCH_WAIT_MS,
+      'the third reference tile',
+    )
+  } finally {
+    for (const record of records) {
+      await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+    }
+  }
+}
+
 export const widths = [1440]
 
 export const globs = ['src/features/history/**']
@@ -133,5 +338,13 @@ export const selectionCases = [
   {
     name: 'selection/mixed-download-delete',
     run: mixedSelection,
+  },
+  {
+    name: 'selection/batch-upscale',
+    run: batchUpscale,
+  },
+  {
+    name: 'selection/batch-reference',
+    run: batchReference,
   },
 ]

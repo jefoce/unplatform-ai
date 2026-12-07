@@ -240,7 +240,7 @@ describe.each(KINDS)('$kind selection bar', (kind) => {
 
     expect(countClass).toContain('w-24')
 
-    expect(screen.getByRole('button', { name: 'Download 1' }).className).toContain('px-3.5')
+    expect(screen.getByRole('button', { name: 'Download' }).className).toContain('px-3.5')
 
     setSelection(list.slice(0, 3))
     expect(screen.getByText('3 selected').className).toBe(countClass)
@@ -350,7 +350,7 @@ describe('video mixed selection', () => {
     platformMock.saveVideos.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 0 })
     render(<SelectionBar items={items(records)} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(platformMock.saveVideos).toHaveBeenCalledTimes(1)
@@ -368,7 +368,7 @@ describe('video mixed selection', () => {
     platformMock.saveVideos.mockResolvedValue({ saved: 0, skipped: 0, duplicates: 2 })
     render(<SelectionBar items={items([record('one'), record('two')])} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('All files are already in the folder.')
@@ -381,7 +381,7 @@ describe('video mixed selection', () => {
     platformMock.saveVideos.mockResolvedValue({ saved: 1, skipped: 0, duplicates: 1 })
     render(<SelectionBar items={items([record('one'), record('two')])} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('Saved 1, 1 already in the folder')

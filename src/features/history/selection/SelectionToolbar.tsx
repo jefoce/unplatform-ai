@@ -4,7 +4,7 @@ import { Trash2, X } from 'lucide-react'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import { cn } from '@/lib/cn'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem, ImageGridItem } from '@/lib/feed/output-items'
 
 import { SelectionStack } from './SelectionStack'
 import { ACTION_BUTTON_CLASSES, SelectionToolbarActions } from './SelectionToolbarActions'
@@ -23,13 +23,10 @@ interface SelectionToolbarProps {
   completedCount: number
   isBusy: boolean
   canReference: boolean
+  referenceReason: string | null
   canUpscale: boolean
-  isUpscaling: boolean
-  canRemoveBackground: boolean
-  isRemovingBackground: boolean
+  upscaleItems: ImageGridItem[]
   onReference: () => void
-  onUpscale: () => void
-  onRemoveBackground: () => void
   onDownload: () => void
   onDelete: () => void
   onClear: () => void
@@ -44,8 +41,6 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
 
   const actions = {
     onReference: props.onReference,
-    onUpscale: props.onUpscale,
-    onRemoveBackground: props.onRemoveBackground,
     onDownload: props.onDownload,
   }
 
@@ -77,10 +72,9 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
         completedCount={props.completedCount}
         isBusy={isBusy}
         canReference={props.canReference}
+        referenceReason={props.referenceReason}
         canUpscale={props.canUpscale}
-        isUpscaling={props.isUpscaling}
-        canRemoveBackground={props.canRemoveBackground}
-        isRemovingBackground={props.isRemovingBackground}
+        upscaleItems={props.upscaleItems}
         actions={actions}
       />
 

@@ -11,7 +11,7 @@ import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { pickToolSource } from '../tool-sources'
-import { type UpscaleRunSize, upscaleSourceSize } from '../upscale-action'
+import { type UpscaleRunSize, upscaleSourceSize, upscaleVersionFor } from '../upscale-action'
 import { useToolModelDownload } from '../use-tool-model-download'
 import { useToolRunGate } from '../use-tool-run-gate'
 import { useToolSources } from '../use-tool-sources'
@@ -199,13 +199,15 @@ interface UseUpscalePanelParams {
   item: HistoryItem
   versionId: string | null
   onClose: () => void
+  items?: readonly HistoryItem[]
 }
 
 /**
  * Sources, selection, run controller and close action for the Upscale panel.
+ * With `items`, one run starts for each selected item.
  */
 export function useUpscalePanel(params: UseUpscalePanelParams) {
-  const { item, versionId, onClose } = params
+  const { item, versionId, onClose, items } = params
   const { upscaleSources, isLoading } = useToolSources(item.recordKind)
   const download = useToolModelDownload({ owner: { toolKind: 'upscale', recordId: item.recordId } })
   const upscale = useUpscaleRun(download)
@@ -248,16 +250,21 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
         return
       }
 
-      void upscale.run([
-        {
-          item,
-          scale: selectedScale,
-          modelId: selectedSource.modelId,
-          source: selectedSource,
-          fromVersionId: versionId,
-          toolOptions: optionValues.values,
-        },
-      ])
+      const isBatch = !isNil(items)
+      const runItems = items ?? [item]
+
+      void upscale.run(
+        runItems.map((runItem) => {
+          return {
+            item: runItem,
+            scale: selectedScale,
+            modelId: selectedSource.modelId,
+            source: selectedSource,
+            fromVersionId: upscaleVersionFor({ item: runItem, isBatch, versionId }),
+            toolOptions: optionValues.values,
+          }
+        }),
+      )
     },
   })
 

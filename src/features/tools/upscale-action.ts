@@ -11,6 +11,7 @@ import {
   toolErrorText,
   type ToolRole,
 } from '@/core/tools/tool-types'
+import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
 
 import { startToolRun } from './tool-run'
@@ -28,6 +29,25 @@ export interface UpscaleRunRequest {
 export interface UpscaleRunSize {
   width: number
   height: number
+}
+
+interface UpscaleVersionParams {
+  item: HistoryItem
+  isBatch: boolean
+  versionId: string | null
+}
+
+/**
+ * Version a run starts from, one per selected item in a batch.
+ */
+export function upscaleVersionFor(params: UpscaleVersionParams): string | null {
+  const { item, isBatch, versionId } = params
+
+  if (!isBatch) {
+    return versionId
+  }
+
+  return stageVersionIdOf({ item })
 }
 
 /**

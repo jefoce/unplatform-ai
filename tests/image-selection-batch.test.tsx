@@ -114,7 +114,7 @@ describe('image selection rules', () => {
     select(ALL_IDS)
     render(<SelectionBar items={items} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(platformMock.saveImages).toHaveBeenCalledWith([
@@ -136,7 +136,7 @@ describe('image selection rules', () => {
     select(ALL_IDS)
     render(<SelectionBar items={items} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Download 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }))
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith('All files are already in the folder.')

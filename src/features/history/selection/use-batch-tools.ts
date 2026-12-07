@@ -1,38 +1,52 @@
 'use client'
 
 import { isEmpty, isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { DEFAULT_MODEL_ID_BY_ROLE, defaultModelIdForToolRole } from '@/core/models/model-types'
-import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
+import type { MediaKind } from '@/core/media/media-types'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
-import { stageVersionIdOf } from '@/features/shared/history-version-store'
-import { type MattingRunRequest } from '@/features/tools/matting-action'
+import { useToolRunKindState } from '@/features/tools/tool-run-status'
 import { pickToolSource } from '@/features/tools/tool-sources'
-import { type UpscaleRunRequest } from '@/features/tools/upscale-action'
-import { useMattingRun } from '@/features/tools/use-matting-run'
-import {
-  type ToolModelDownload,
-  useToolModelDownload,
-} from '@/features/tools/use-tool-model-download'
 import { useToolSources } from '@/features/tools/use-tool-sources'
-import { useUpscaleRun } from '@/features/tools/use-upscale-run'
 import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
 
+import { referencePlan } from './reference-plan'
 import { useSelectionStore } from './selection-store'
+import { useReferenceCap } from './use-reference-cap'
 
 export interface BatchToolsState {
   canReference: boolean
+  referenceReason: string | null
   canUpscale: boolean
-  isUpscaling: boolean
-  canRemoveBackground: boolean
-  isRemovingBackground: boolean
+  upscaleItems: ImageGridItem[]
   isRunning: boolean
-  upscaleDownload: ToolModelDownload
-  mattingDownload: ToolModelDownload
   onReference: () => void
-  onUpscale: () => void
-  onRemoveBackground: () => void
+}
+
+function selectionKind(items: HistoryItem[]): MediaKind | null {
+  if (isEmpty(items)) {
+    return null
+  }
+
+  const first = items[0]
+
+  if (isNil(first)) {
+    return null
+  }
+
+  const kind = first.recordKind
+
+  const isSameKind = items.every((item) => {
+    return item.recordKind === kind
+  })
+
+  if (!isSameKind) {
+    return null
+  }
+
+  return kind
 }
 
 function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
@@ -49,29 +63,12 @@ function upscaleTargets(items: HistoryItem[]): ImageGridItem[] {
   return images
 }
 
-function toUpscaleRequest(item: ImageGridItem, source: ToolAvailabilityEntry): UpscaleRunRequest {
-  return {
-    item,
-    scale: 4,
-    modelId: source.modelId,
-    source,
-    fromVersionId: stageVersionIdOf({ item }),
-  }
-}
-
-function toMattingRequest(item: ImageGridItem, source: ToolAvailabilityEntry): MattingRunRequest {
-  return { item, source, edge: 'soft', fromVersionId: stageVersionIdOf({ item }) }
-}
-
 /**
- * Batch upscale and background removal for the current image selection.
+ * Batch reference and the upscale panel entry for the current selection.
  */
 export function useBatchTools(items: HistoryItem[]): BatchToolsState {
-  const upscaleDownload = useToolModelDownload()
-  const mattingDownload = useToolModelDownload()
-  const upscale = useUpscaleRun(upscaleDownload)
-  const matting = useMattingRun(mattingDownload)
-  const { mattingSources, upscaleSources } = useToolSources('image')
+  const { upscaleSources } = useToolSources('image')
+  const upscaleState = useToolRunKindState('upscale')
 
   const upscaleSource = pickToolSource({
     sources: upscaleSources,
@@ -79,72 +76,49 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     defaultModelId: DEFAULT_MODEL_ID_BY_ROLE.upscale,
   })
 
-  const mattingSource = pickToolSource({
-    sources: mattingSources,
-    sourceKey: null,
-    defaultModelId: defaultModelIdForToolRole('remove_background'),
-  })
-
   const clearSelection = useSelectionStore((state) => {
     return state.clear
   })
 
+  const kind = selectionKind(items)
+  const cap = useReferenceCap(kind)
+  const canReference = !isNil(kind) && cap.free > 0
+  const referenceReason = canReference ? null : cap.reason
+
   const targets = upscaleTargets(items)
   const canUpscale = targets.length > 0 && !isNil(upscaleSource)
-  const canRemoveBackground = canUpscale && !isNil(mattingSource)
 
-  // A reference is one version, so the action stays a single pick.
-  const single = items.length === 1 ? items[0] : null
-  const canReference = !isNil(single)
-
-  const handleReference = () => {
-    if (isNil(single)) {
+  const handleReference = async (): Promise<void> => {
+    if (!canReference) {
       return
     }
 
-    void addReferenceToActiveBar(single)
-    clearSelection()
-  }
+    const plan = referencePlan({
+      items,
+      free: cap.free,
+      max: cap.max,
+      modelTitle: cap.title,
+    })
 
-  const handleUpscale = () => {
-    if (targets.length === 0 || isNil(upscaleSource)) {
-      return
+    for (const item of plan.targets) {
+      await addReferenceToActiveBar(item)
     }
 
-    void upscale.run(
-      targets.map((item) => {
-        return toUpscaleRequest(item, upscaleSource)
-      }),
-    )
-
-    clearSelection()
-  }
-
-  const handleRemoveBackground = () => {
-    if (targets.length === 0 || isNil(mattingSource)) {
-      return
+    if (!isNil(plan.toast)) {
+      toast(plan.toast)
     }
-
-    void matting.run(
-      targets.map((item) => {
-        return toMattingRequest(item, mattingSource)
-      }),
-    )
 
     clearSelection()
   }
 
   return {
     canReference,
+    referenceReason,
     canUpscale,
-    isUpscaling: upscale.isRunning,
-    canRemoveBackground,
-    isRemovingBackground: matting.isRunning,
-    isRunning: upscale.isRunning || matting.isRunning,
-    upscaleDownload,
-    mattingDownload,
-    onReference: handleReference,
-    onUpscale: handleUpscale,
-    onRemoveBackground: handleRemoveBackground,
+    upscaleItems: targets,
+    isRunning: upscaleState.isRunning,
+    onReference: () => {
+      void handleReference()
+    },
   }
 }
