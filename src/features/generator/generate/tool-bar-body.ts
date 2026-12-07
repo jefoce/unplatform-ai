@@ -4,7 +4,7 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
 import { isRecordSource, type ToolBinding, type ToolSource } from '@/core/schemas/tool-record'
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
-import { type ToolInputs, ToolInputsSchema } from '@/core/tools/tool-inputs'
+import { type ToolInputs, ToolInputSchemaByRole, ToolInputsSchema } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import {
   isVideoToolRole,
@@ -64,12 +64,32 @@ export interface ToolBarRunParams {
 }
 
 /**
+ * Finds the input schema that already accepts the stored inputs, so the patch
+ * allowlist comes from the tool schema instead of the keys currently stored.
+ */
+function inputSchemaFor(inputs: ToolInputs) {
+  for (const schema of Object.values(ToolInputSchemaByRole)) {
+    if (schema.safeParse(inputs).success) {
+      return schema
+    }
+  }
+
+  return null
+}
+
+/**
  * Replaces tool inputs with a validated patch. Keys the tool does not take,
  * such as a mask on upscale, are dropped before the patch is applied.
  */
 export function withToolInputs(inputs: ToolInputs, patch: Record<string, unknown>): ToolInputs {
-  const known = pick(patch, [...Object.keys(inputs), 'modelId'])
-  const parsed = ToolInputsSchema.safeParse({ ...inputs, ...known })
+  const schema = inputSchemaFor(inputs)
+
+  if (isNil(schema)) {
+    return inputs
+  }
+
+  const known = pick(patch, Object.keys(schema.shape))
+  const parsed = schema.safeParse({ ...inputs, ...known })
 
   if (!parsed.success) {
     return inputs

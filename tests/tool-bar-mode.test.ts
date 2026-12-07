@@ -176,6 +176,17 @@ describe('tool bar options', () => {
     expect(withToolInputs({ scale: 2 }, { maskId: 'mask-1', engine: 'fast' })).toEqual({ scale: 2 })
   })
 
+  it('patches blur focus that the stored inputs lack and removes it again', () => {
+    const withFocus = withToolInputs({ strength: 50 }, { focus: 30 })
+
+    expect(withFocus).toEqual({ strength: 50, focus: 30 })
+    expect(withToolInputs(withFocus, { focus: undefined })).toEqual({ strength: 50 })
+  })
+
+  it('keeps a mask key off an upscale inputs patch', () => {
+    expect(withToolInputs({ scale: 2 }, { maskId: 'mask-1' })).toEqual({ scale: 2 })
+  })
+
   it('binds a custom source and leaves a builtin source alone', () => {
     const custom = {
       role: 'upscale' as const,
