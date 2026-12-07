@@ -159,12 +159,57 @@ export function sampleChannel(params) {
 }
 
 /**
+ * Average bilinear samples over a square footprint.
+ * A downscale folds high frequencies into a visible grid, the box removes them.
+ * @param {{ image: RgbaImage, x: number, y: number, channel: number, footprint: number }} params
+ * @returns {number}
+ */
+export function sampleChannelArea(params) {
+  const { image, x, y, channel, footprint } = params
+
+  if (footprint <= 1) {
+    return sampleChannel({ image, x, y, channel })
+  }
+
+  const steps = Math.min(8, Math.ceil(footprint))
+  const step = footprint / steps
+  const start = -footprint / 2 + step / 2
+  let total = 0
+
+  for (let row = 0; row < steps; row += 1) {
+    for (let column = 0; column < steps; column += 1) {
+      total += sampleChannel({
+        image,
+        x: x + start + column * step,
+        y: y + start + row * step,
+        channel,
+      })
+    }
+  }
+
+  return total / (steps * steps)
+}
+
+/**
+ * Footprint in source pixels for one target pixel.
+ * Doubled when the map shrinks, so the box null sits at the target Nyquist.
+ * @param {Similarity} transform
+ * @returns {number}
+ */
+export function samplingFootprint(transform) {
+  const scale = Math.hypot(transform.a, transform.b)
+
+  return scale > 1 ? 2 * scale : 1
+}
+
+/**
  * @param {{ image: RgbaImage, width: number, height: number, transform: Similarity }} params
  * @returns {RgbaImage}
  */
 export function warpSimilarity(params) {
   const { image, width, height, transform } = params
   const data = new Uint8ClampedArray(width * height * 4)
+  const footprint = samplingFootprint(transform)
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -182,7 +227,7 @@ export function warpSimilarity(params) {
 
       for (let channel = 0; channel < 4; channel += 1) {
         data[index + channel] = Math.round(
-          sampleChannel({ image, x: source.x, y: source.y, channel }),
+          sampleChannelArea({ image, x: source.x, y: source.y, channel, footprint }),
         )
       }
     }

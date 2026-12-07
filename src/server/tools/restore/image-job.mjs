@@ -8,6 +8,8 @@ import {
   FFHQ_TEMPLATE,
   invertSimilarity,
   sampleChannel,
+  sampleChannelArea,
+  samplingFootprint,
   solveSimilarity,
   warpSimilarity,
 } from './face-geometry.mjs'
@@ -186,10 +188,11 @@ function grayToRgba(params) {
 function pasteFace(params) {
   const { target, restored, mask, inverse, bounds } = params
   const maskImage = grayToRgba({ gray: mask, width: restored.width, height: restored.height })
+  const footprint = samplingFootprint(inverse)
 
   for (let y = bounds.top; y < bounds.bottom; y += 1) {
     for (let x = bounds.left; x < bounds.right; x += 1) {
-      const point = applySimilarity({ x: x + 0.5, y: y + 0.5 }, inverse)
+      const point = applySimilarity({ x, y }, inverse)
 
       if (
         point.x < 0 ||
@@ -210,7 +213,13 @@ function pasteFace(params) {
       const index = (y * target.width + x) * 4
 
       for (let channel = 0; channel < 3; channel += 1) {
-        const source = sampleChannel({ image: restored, x: point.x, y: point.y, channel })
+        const source = sampleChannelArea({
+          image: restored,
+          x: point.x,
+          y: point.y,
+          channel,
+          footprint,
+        })
         const current = target.data[index + channel] ?? 0
 
         target.data[index + channel] = Math.round(source * maskValue + current * (1 - maskValue))
@@ -372,6 +381,11 @@ async function restoreFaces(params) {
 
     doneFaces += 1
     onProgress?.(Math.round((doneFaces / eligible.length) * 100))
+  }
+
+  // A restored face result is fully opaque, so the viewer never draws a checker behind it.
+  for (let index = 3; index < output.data.length; index += 4) {
+    output.data[index] = 255
   }
 
   return { image: output, faces }
@@ -683,12 +697,14 @@ export async function runRestoreImageJob(core, job, runInfer) {
     epUsed = reply.epUsed
   }
 
+  // A restored face is an opaque edit, so it never keeps a source alpha channel.
+  const hasAlpha = job.kind === 'faces' ? false : job.hasAlpha
   const encoded = await encodeRaw(
     restored.data,
     restored.width,
     restored.height,
     4,
-    job.hasAlpha ? 'png' : 'jpeg',
+    hasAlpha ? 'png' : 'jpeg',
   )
   const bytes = /** @type {ArrayBuffer} */ (
     encoded.data.buffer.slice(
@@ -704,7 +720,7 @@ export async function runRestoreImageJob(core, job, runInfer) {
       width: restored.width,
       height: restored.height,
       ext: encoded.ext,
-      hasAlpha: job.hasAlpha,
+      hasAlpha,
       data: bytes,
       epUsed,
       isNoFaces,

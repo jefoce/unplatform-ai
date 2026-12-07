@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import {
+  FACE_ARTIFACT_RATIO_LIMIT,
   FACE_FIXTURE,
   FACE_FIXTURE_16X9,
   FACE_MIN_COUNT,
+  faceArtifactCheck,
   faceCountCheck,
 } from '../scripts/lib/engine-faces.mjs'
 
@@ -25,6 +27,32 @@ const YUNET_MODEL = path.join(
 
 const hasYunet = fs.existsSync(YUNET_MODEL)
 
+/**
+ * 64 px test image with one 0.2 cyc/px grating at the given amplitude.
+ */
+function gratingImage(amplitude: number): {
+  width: number
+  height: number
+  data: Uint8ClampedArray
+} {
+  const side = 64
+  const data = new Uint8ClampedArray(side * side * 4)
+
+  for (let y = 0; y < side; y += 1) {
+    for (let x = 0; x < side; x += 1) {
+      const value = Math.round(128 + amplitude * Math.sin(2 * Math.PI * 0.2 * x))
+      const index = (y * side + x) * 4
+
+      data[index] = value
+      data[index + 1] = value
+      data[index + 2] = value
+      data[index + 3] = 255
+    }
+  }
+
+  return { width: side, height: side, data }
+}
+
 describe('engines smoke face fixture', () => {
   it('points the Faces entry at the documented photo', () => {
     expect(FACE_FIXTURE).toBe(path.join(ROOT, 'tests/fixtures/engines/photo.jpg'))
@@ -37,6 +65,7 @@ describe('engines smoke face fixture', () => {
     expect(SMOKE).toContain('FACE_FIXTURE')
     expect(SMOKE).toContain('FACE_PHOTO')
     expect(SMOKE).toContain('faceCountCheck')
+    expect(SMOKE).toContain('faceArtifactCheck')
     expect(SMOKE).toContain('runFacesModel')
     expect(SMOKE).toContain('detector.detect(image)')
 
@@ -58,6 +87,15 @@ describe('engines smoke face fixture', () => {
     })
 
     expect(faceCountCheck(1)).toEqual({ pass: true, detail: '1 faces' })
+  })
+
+  it('flags a periodic restored face and passes an unchanged one', () => {
+    const source = gratingImage(20)
+    const noisy = gratingImage(80)
+
+    expect(FACE_ARTIFACT_RATIO_LIMIT).toBeGreaterThan(1)
+    expect(faceArtifactCheck({ x: 0, y: 0, size: 32 }, source, source).pass).toBe(true)
+    expect(faceArtifactCheck({ x: 0, y: 0, size: 32 }, source, noisy).pass).toBe(false)
   })
 })
 

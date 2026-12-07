@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { restoreFaces } from '../src/server/tools/restore/faces'
+import { FFHQ_TEMPLATE } from '../src/server/tools/restore/geometry'
 import { detectFaces } from '../src/server/tools/restore/image-job.mjs'
+import {
+  FACE_ARTIFACT_LIMIT,
+  flatImage,
+  gratingCrop,
+  minAlpha,
+  spectralPeak,
+} from './lib/face-spectrum'
 
 interface DetectRequest {
   width: number
@@ -107,5 +116,41 @@ describe('face detection input', () => {
 
     expect(detectedFace.box.x).toBeCloseTo(face.x, 0)
     expect(detectedFace.box.width).toBeCloseTo(face.width, 0)
+  })
+})
+
+describe('face restore sampling', () => {
+  it('does not fold fine restored detail into a periodic grid', async () => {
+    const side = 256
+    const image = flatImage({ side, value: 128 })
+    const scale = 0.3
+    const offset = 50
+
+    const face = {
+      box: { x: offset, y: offset, width: 38, height: 38 },
+      landmarks: FFHQ_TEMPLATE.map((point) => {
+        return { x: point.x * scale + offset, y: point.y * scale + offset }
+      }),
+    }
+
+    const result = await restoreFaces({
+      image,
+      detector: {
+        async detect() {
+          return [face]
+        },
+      },
+      generator: {
+        async run(crop) {
+          return gratingCrop(crop)
+        },
+      },
+    })
+
+    const peak = spectralPeak(result.image, { left: 95, top: 95, size: 64 })
+
+    console.log('face spectral peak', peak.toFixed(4))
+    expect(peak).toBeLessThan(FACE_ARTIFACT_LIMIT)
+    expect(minAlpha(result.image)).toBe(255)
   })
 })
