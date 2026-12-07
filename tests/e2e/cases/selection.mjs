@@ -27,6 +27,42 @@ async function selectRecords(driver, prompts) {
   return clicked
 }
 
+async function clickReadyToolbarButton(driver, label) {
+  await driver.waitFor(
+    `(() => {
+      const button = window.__e2e.all('[role="toolbar"] button').find((node) => {
+        return node.innerText.trim() === ${JSON.stringify(label)} && node.getClientRects().length > 0
+      })
+      if (button === undefined || button.disabled) return false
+      button.click()
+      return true
+    })()`,
+    15_000,
+    `the ${label} action`,
+  )
+}
+
+async function recordToasts(driver) {
+  await driver.evaluate(`(() => {
+    window.__e2eToasts = []
+    const record = () => {
+      for (const node of document.querySelectorAll('[data-sonner-toast]')) {
+        const text = (node.textContent ?? '').trim()
+        if (text !== '' && window.__e2eToasts.indexOf(text) === -1) {
+          window.__e2eToasts.push(text)
+        }
+      }
+    }
+    record()
+    window.__e2eToastObserver = new MutationObserver(record)
+    window.__e2eToastObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+  })()`)
+}
+
 async function mixedSelection(context) {
   const { driver, server, fixture } = context
 
@@ -85,9 +121,13 @@ async function mixedSelection(context) {
     throw new Error('The selection bar still offers Remove BG')
   }
 
-  await clickToolbarButton(driver, 'Download')
+  await recordToasts(driver)
+  await clickReadyToolbarButton(driver, 'Download')
+
+  // The download clears the selection and the feed re-renders, so a live text
+  // poll can miss this short toast. The observer keeps every toast it mounts.
   await driver.waitFor(
-    `document.body.innerText.includes('not finished, skipped')`,
+    `window.__e2eToasts.some((text) => text.includes('not finished, skipped'))`,
     15_000,
     'the skipped download toast',
   )
