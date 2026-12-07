@@ -43,10 +43,12 @@ describe('mask editor picker', () => {
     const refs: MaskEditorRefs = {
       items: [],
       max: 4,
+      modelSwitch: null,
       hasBridge: false,
       add: vi.fn(),
       remove: vi.fn(),
       replace: vi.fn(),
+      switchModel: vi.fn(),
     }
 
     const { result } = renderHook(() => {

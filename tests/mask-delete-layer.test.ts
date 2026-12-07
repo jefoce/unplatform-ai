@@ -29,6 +29,7 @@ function editorRefs(): MaskEditorRefs {
   return {
     items: [],
     max: 4,
+    modelSwitch: null,
     hasBridge: false,
     add: vi.fn(() => {
       return null
@@ -37,6 +38,7 @@ function editorRefs(): MaskEditorRefs {
     replace: vi.fn(() => {
       return null
     }),
+    switchModel: vi.fn(),
   }
 }
 

@@ -14,8 +14,16 @@ export interface MaskEditorRef {
   upload: UploadItem
 }
 
+export interface MaskModelSwitch {
+  reason: string
+  label: string
+}
+
 export interface MaskRefsBridge {
-  max: number
+  getMax: () => number
+  getModelReason: () => string | null
+  getModelSwitchLabel: () => string
+  onSwitchModel: () => void
   subscribe: (listener: () => void) => () => void
   getIds: () => string[]
   getUploads: () => UploadsById

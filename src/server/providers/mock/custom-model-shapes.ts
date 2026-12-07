@@ -83,12 +83,33 @@ export function describeImageModels(models: readonly UpaiModel[]): readonly Upai
   }
 
   const maskTools = maskToolsModel(labeled)
+  const noRefs = noRefsModel(labeled)
 
   if (isNil(maskTools)) {
-    return [labeled, ...rest]
+    return [labeled, noRefs, ...rest]
   }
 
-  return [labeled, maskTools, ...rest]
+  return [labeled, maskTools, noRefs, ...rest]
+}
+
+/**
+ * A ready image model with no references, so the mask flow offers a switch.
+ */
+function noRefsModel(model: UpaiModel): UpaiModel {
+  return {
+    ...model,
+    id: 'no-refs-image',
+    name: 'No Refs Image (local)',
+    description: '',
+    capabilities: {
+      ...model.capabilities,
+      masks: undefined,
+      references: {
+        ...model.capabilities.references,
+        image: { max: 0, required: 0 },
+      },
+    },
+  }
 }
 
 /**

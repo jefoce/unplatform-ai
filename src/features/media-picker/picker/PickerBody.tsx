@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import useSWR from 'swr'
 
 import { fetchFolders } from '@/lib/api/folders'
@@ -20,6 +20,7 @@ import { usePickerUpload } from './use-picker-upload'
 interface PickerBodyProps {
   request: PickerRequest
   variant?: 'docked' | 'embedded'
+  header?: ReactNode
 }
 
 /**
@@ -65,6 +66,8 @@ export function PickerBody(props: PickerBodyProps) {
   return (
     <>
       <div className="flex size-full min-h-0 flex-col">
+        {props.header}
+
         <PickerTabs
           tabs={pickerTabList(request)}
           folders={folders}
