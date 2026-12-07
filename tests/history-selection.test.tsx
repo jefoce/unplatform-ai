@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- selection cases stay in one suite */
 
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { HistoryGrid } from '@/features/history/list/HistoryGrid'
@@ -11,6 +11,7 @@ import { SelectionBar } from '@/features/history/selection/SelectionBar'
 import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
+import { cleanUpSizeLimitMessage } from '../src/core/edits/tool-availability'
 import type { HistoryItem } from '../src/lib/feed/output-items'
 import { handleNoop, ids, items, Observer, record, setOrder, setSelection } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
@@ -522,5 +523,42 @@ describe('image batch upscale', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel test upscale' }))
 
     expect(ids()).toEqual(['one', 'two'])
+  })
+})
+
+describe('selection tool availability', () => {
+  it('disables clean up for an oversized image with the size message', () => {
+    const [base] = imageItemsOf(['big'])
+
+    if (base === undefined) {
+      throw new Error('missing image')
+    }
+
+    const { output } = base
+
+    if (output === null) {
+      throw new Error('missing output')
+    }
+
+    const oversized = { ...base, output: { ...output, width: 6000, height: 6000 } }
+
+    setOrder(['big'])
+    setSelection(['big'])
+    render(<SelectionBar items={[oversized]} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+
+    expect(screen.getByText(cleanUpSizeLimitMessage())).not.toBeNull()
+  })
+
+  it('gives a single video a video reason, not the images reason', () => {
+    setOrder(['v'])
+    setSelection(['v'])
+    render(<SelectionBar items={items([record('v')])} isFeedActive />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+
+    expect(screen.queryByText('Select up to 12 images')).toBeNull()
+    expect(within(screen.getByRole('menu')).getByText(/video/i).textContent).not.toContain('images')
   })
 })

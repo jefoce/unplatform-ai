@@ -4,12 +4,18 @@ import { useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import type { ToolAvailability } from '@/core/edits/tool-availability'
+import {
+  cleanUpSizeLimitMessage,
+  isCleanUpSizeAllowed,
+  type ToolAvailability,
+} from '@/core/edits/tool-availability'
 import type { RecordKind } from '@/core/feed/grid-item'
+import type { PixelSize } from '@/core/media/geometry'
 import { toolKindsForMedia } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { openToolForItem } from '@/features/tools/open-tool-for-item'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
@@ -44,17 +50,34 @@ interface SelectionToolAvailabilityParams {
   singleItem: HistoryItem | undefined
 }
 
+const UPSCALE_VIDEO_REASON = 'Upscale is not available for a video selection'
+
+function upscaleReasonFor(params: SelectionToolAvailabilityParams): string | null {
+  const { kind, canUpscale } = params
+
+  if (canUpscale) {
+    return null
+  }
+
+  if (kind === 'video') {
+    return UPSCALE_VIDEO_REASON
+  }
+
+  return `Select up to ${HISTORY_BATCH_MAX} images`
+}
+
 /**
  * Tool state for a batch: upscale runs on many, every other tool on one item.
  */
 function selectionToolAvailability(params: SelectionToolAvailabilityParams): ToolAvailability {
   const { kind, canUpscale, singleItem } = params
   const availability: ToolAvailability = { ...ALL_ENABLED_TOOLS }
-  let upscaleReason: string | null = null
+  const upscaleReason = upscaleReasonFor(params)
+  let size: PixelSize | null = null
   let singleReason: string | null = null
 
-  if (!canUpscale) {
-    upscaleReason = `Select up to ${HISTORY_BATCH_MAX} images`
+  if (!isNil(singleItem)) {
+    size = upscaleSourceSize(singleItem)
   }
 
   if (isNil(singleItem)) {
@@ -64,6 +87,12 @@ function selectionToolAvailability(params: SelectionToolAvailabilityParams): Too
   for (const tool of toolKindsForMedia(kind)) {
     if (tool === 'upscale') {
       availability[tool] = { enabled: canUpscale, reason: upscaleReason }
+
+      continue
+    }
+
+    if (tool === 'clean_up' && !isNil(size) && !isCleanUpSizeAllowed(size)) {
+      availability[tool] = { enabled: false, reason: cleanUpSizeLimitMessage() }
 
       continue
     }
