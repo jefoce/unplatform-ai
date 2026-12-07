@@ -4,7 +4,6 @@ import { type PointerEvent, type RefObject, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { MaskAreaRect } from '@/core/mask/areas'
-import type { PixelSize } from '@/core/media/geometry'
 
 import { maskBoundsOf } from './mask-area-geometry'
 import type { MaskAreaItem } from './mask-area-model'
@@ -15,7 +14,6 @@ interface RectDragState {
   handle: string
   startX: number
   startY: number
-  bounds: PixelSize
   rect: MaskAreaRect
   nextRect: MaskAreaRect | null
 }
@@ -108,7 +106,6 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
       return
     }
 
-    // The stage box is fixed for the whole drag, so read it once and skip a reflow per move.
     const bounds = layerRef.current?.parentElement?.getBoundingClientRect()
 
     if (isNil(bounds) || bounds.width <= 0 || bounds.height <= 0) {
@@ -125,7 +122,6 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
       handle,
       startX: event.clientX,
       startY: event.clientY,
-      bounds: { width: bounds.width, height: bounds.height },
       rect,
       nextRect: null,
     }
@@ -140,8 +136,15 @@ export function useAreaRectDrag(params: UseAreaRectDragParams): AreaRectDragHand
       return
     }
 
-    const dx = (event.clientX - drag.startX) / drag.bounds.width
-    const dy = (event.clientY - drag.startY) / drag.bounds.height
+    // A resize or refit during the drag changes the box, so read it at move time.
+    const bounds = layerRef.current?.parentElement?.getBoundingClientRect()
+
+    if (isNil(bounds) || bounds.width <= 0 || bounds.height <= 0) {
+      return
+    }
+
+    const dx = (event.clientX - drag.startX) / bounds.width
+    const dy = (event.clientY - drag.startY) / bounds.height
 
     let next: MaskAreaRect
 

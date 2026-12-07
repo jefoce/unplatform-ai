@@ -10,8 +10,6 @@ import { maskBoundsOf, type MaskPoint } from './mask-area-geometry'
 interface BrushDragState {
   startX: number
   startY: number
-  width: number
-  height: number
   next: MaskPoint
 }
 
@@ -62,8 +60,6 @@ export function useAreaBrushDrag(params: UseAreaBrushDragParams): AreaBrushDragH
     dragRef.current = {
       startX: event.clientX,
       startY: event.clientY,
-      width: bounds.width,
-      height: bounds.height,
       next: { x: 0, y: 0 },
     }
 
@@ -77,9 +73,22 @@ export function useAreaBrushDrag(params: UseAreaBrushDragParams): AreaBrushDragH
       return
     }
 
+    // A resize or refit during the drag changes the box, so read it at move time.
+    const box = event.currentTarget.closest('[data-mask-image-box]')
+
+    if (!(box instanceof HTMLElement)) {
+      return
+    }
+
+    const bounds = box.getBoundingClientRect()
+
+    if (bounds.width <= 0 || bounds.height <= 0) {
+      return
+    }
+
     const next = {
-      x: (event.clientX - drag.startX) / drag.width,
-      y: (event.clientY - drag.startY) / drag.height,
+      x: (event.clientX - drag.startX) / bounds.width,
+      y: (event.clientY - drag.startY) / bounds.height,
     }
 
     drag.next = next
