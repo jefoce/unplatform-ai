@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isNil, pick } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
@@ -64,10 +64,12 @@ export interface ToolBarRunParams {
 }
 
 /**
- * Replaces tool inputs with a validated patch. Unknown values keep the inputs.
+ * Replaces tool inputs with a validated patch. Keys the tool does not take,
+ * such as a mask on upscale, are dropped before the patch is applied.
  */
 export function withToolInputs(inputs: ToolInputs, patch: Record<string, unknown>): ToolInputs {
-  const parsed = ToolInputsSchema.safeParse({ ...inputs, ...patch })
+  const known = pick(patch, [...Object.keys(inputs), 'modelId'])
+  const parsed = ToolInputsSchema.safeParse({ ...inputs, ...known })
 
   if (!parsed.success) {
     return inputs

@@ -23,7 +23,6 @@ export interface ToolModeState {
   input: ToolModeInput | null
   inputs: ToolInputs | null
   source: ToolAvailabilityEntry | null
-  inputsByTool: Partial<Record<ToolKind, ToolInputs>>
   sourceByTool: Partial<Record<ToolKind, ToolAvailabilityEntry>>
   enter: (tool: ToolKind) => void
   exit: () => void
@@ -35,6 +34,7 @@ export interface ToolModeState {
 /**
  * Bar tool mode. The prompt lives in the draft store and stays untouched,
  * so leaving tool mode returns the text the user typed.
+ * Options belong to one run, so entering a tool always starts at its defaults.
  */
 export function createToolModeStore() {
   return create<ToolModeState>((set) => {
@@ -43,14 +43,13 @@ export function createToolModeStore() {
       input: null,
       inputs: null,
       source: null,
-      inputsByTool: {},
       sourceByTool: {},
       enter: (tool) => {
         set((state) => {
           return {
             toolKind: tool,
             input: null,
-            inputs: state.inputsByTool[tool] ?? defaultToolInputs(tool),
+            inputs: defaultToolInputs(tool),
             source: state.sourceByTool[tool] ?? null,
           }
         })
@@ -62,13 +61,7 @@ export function createToolModeStore() {
         set({ input })
       },
       setInputs: (inputs) => {
-        set((state) => {
-          if (isNil(state.toolKind)) {
-            return { inputs }
-          }
-
-          return { inputs, inputsByTool: { ...state.inputsByTool, [state.toolKind]: inputs } }
-        })
+        set({ inputs })
       },
       setSource: (source) => {
         set((state) => {

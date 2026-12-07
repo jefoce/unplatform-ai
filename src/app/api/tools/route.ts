@@ -6,7 +6,11 @@ import { ToolCreateSchema } from '@/core/api/tools'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
-import { type ToolInputs, UpscaleToolInputSchema } from '@/core/tools/tool-inputs'
+import {
+  type ToolInputs,
+  ToolInputSchemaByRole,
+  UpscaleToolInputSchema,
+} from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 import { HttpError } from '@/server/errors'
@@ -55,6 +59,12 @@ export async function POST(request: Request) {
 
     const { role, engine, source, fromVersionId, inputs, toolOptions, binding, sessionId } =
       body.data
+
+    const roleInputs = ToolInputSchemaByRole[role].safeParse(inputs)
+
+    if (!roleInputs.success) {
+      return zodError(roleInputs.error)
+    }
 
     const { origin, destination } = body.data
 
