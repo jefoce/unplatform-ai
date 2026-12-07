@@ -115,4 +115,13 @@ describe('SelectionToolbar', () => {
 
     expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
   })
+
+  it('closes the Tools menu after a pick', () => {
+    renderToolbar({ isActive: true })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Smooth motion' }))
+
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
+  })
 })

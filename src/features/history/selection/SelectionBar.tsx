@@ -121,17 +121,13 @@ export function SelectionBar(props: SelectionBarProps) {
     return state.ids
   })
 
-  const clearSelection = useSelectionStore((state) => {
-    return state.clear
-  })
-
   const [busy, setBusy] = useState<'delete' | 'download' | null>(null)
 
   const { selectedItems, byId } = useSelectedItems(items, ids)
   const tools = useBatchTools(selectedItems)
   const isActive = ids.size > 0
 
-  useSelectionEscape(clearSelection)
+  useSelectionEscape(tools.close)
 
   if (!isFeedActive) {
     return null
@@ -161,7 +157,7 @@ export function SelectionBar(props: SelectionBarProps) {
 
     try {
       await downloadSelected(selectedItems)
-      clearSelection()
+      tools.close()
     } finally {
       setBusy(null)
     }
@@ -178,7 +174,7 @@ export function SelectionBar(props: SelectionBarProps) {
 
     try {
       await deleteSelected(selectedItems)
-      clearSelection()
+      tools.close()
     } catch (error) {
       toastError(error)
     } finally {
@@ -204,7 +200,7 @@ export function SelectionBar(props: SelectionBarProps) {
       onReference={tools.onReference}
       onDownload={handleDownload}
       onDelete={handleDelete}
-      onClear={clearSelection}
+      onClear={tools.close}
     />
   )
 }

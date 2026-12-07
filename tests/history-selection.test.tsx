@@ -419,6 +419,7 @@ describe('video mixed selection', () => {
 
     expect(platformMock.saveVideo).not.toHaveBeenCalled()
     expect(toastMock).toHaveBeenCalledWith('1 not finished, skipped')
+    expect(ids()).toEqual([])
   })
 
   it('says when every file is already in the folder', async () => {
@@ -477,6 +478,7 @@ describe('image batch reference', () => {
 
     expect(toastMock).toHaveBeenCalledWith('Added 2 as references.')
     expect(toastMock.success).not.toHaveBeenCalled()
+    expect(ids()).toEqual([])
   })
 
   it('blocks reference while a tool media input is active', () => {

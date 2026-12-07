@@ -28,6 +28,7 @@ export interface BatchToolsState {
   canUpscale: boolean
   upscaleItems: ImageGridItem[]
   isRunning: boolean
+  close: () => void
   onReference: () => void
 }
 
@@ -82,6 +83,8 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     return state.clear
   })
 
+  const closeSelection = clearSelection
+
   const kind = selectionKind(items)
   const cap = useReferenceCap(kind)
   const tab = useWorkspaceTab()
@@ -128,7 +131,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
 
     toast(plan.toast)
 
-    clearSelection()
+    closeSelection()
   }
 
   return {
@@ -137,6 +140,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     canUpscale,
     upscaleItems: targets,
     isRunning: upscaleState.isRunning,
+    close: closeSelection,
     onReference: () => {
       void handleReference()
     },

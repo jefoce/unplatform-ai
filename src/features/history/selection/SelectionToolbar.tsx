@@ -7,6 +7,7 @@ import type { RecordKind } from '@/core/feed/grid-item'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { cn } from '@/lib/cn'
 import type { HistoryItem, ImageGridItem } from '@/lib/feed/output-items'
+import { Tooltip } from '@/ui/Tooltip'
 
 import { ACTION_BUTTON_CLASSES } from './selection-action-classes'
 import { SelectionStack } from './SelectionStack'
@@ -87,26 +88,32 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
         actions={actions}
       />
 
-      <button
-        type="button"
-        className={cn(ACTION_BUTTON_CLASSES, 'w-10')}
-        disabled={isBusy}
-        onClick={props.onDelete}
-        aria-label={`Delete selected ${noun}`}
-        title={`Delete selected ${noun}`}
-      >
-        <Trash2 size={15} aria-hidden />
-      </button>
+      <Tooltip content={`Delete selected ${noun}`}>
+        <span className="inline-flex">
+          <button
+            type="button"
+            className={cn(ACTION_BUTTON_CLASSES, 'w-10')}
+            disabled={isBusy}
+            onClick={props.onDelete}
+            aria-label={`Delete selected ${noun}`}
+          >
+            <Trash2 size={15} aria-hidden />
+          </button>
+        </span>
+      </Tooltip>
 
-      <button
-        type="button"
-        aria-label="Clear selection"
-        title="Clear selection"
-        onClick={props.onClear}
-        className={cn(ACTION_BUTTON_CLASSES, 'w-10')}
-      >
-        <X size={16} aria-hidden />
-      </button>
+      <Tooltip content="Clear selection">
+        <span className="inline-flex">
+          <button
+            type="button"
+            aria-label="Clear selection"
+            onClick={props.onClear}
+            className={cn(ACTION_BUTTON_CLASSES, 'w-10')}
+          >
+            <X size={16} aria-hidden />
+          </button>
+        </span>
+      </Tooltip>
     </div>
   )
 }

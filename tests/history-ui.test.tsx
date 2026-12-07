@@ -328,6 +328,8 @@ describe('mixed selection bar', () => {
         ids: ['a', 'b'],
       })
     })
+
+    expect(ids()).toEqual([])
   })
 })
 

@@ -26,6 +26,11 @@ export function SelectionToolsMenu(props: SelectionToolsMenuProps) {
   const { isVideo, availability, isBusy } = props
   const [isOpen, setIsOpen] = useState(false)
 
+  const handleSelect = (tool: ToolKind) => {
+    setIsOpen(false)
+    props.onSelect(tool)
+  }
+
   return (
     <Tooltip content="Tools">
       <span className="inline-flex">
@@ -42,7 +47,7 @@ export function SelectionToolsMenu(props: SelectionToolsMenuProps) {
             </button>
           </PopoverTrigger>
           <PopoverContent side="top" align="center" className="w-auto p-2">
-            <ToolsMenu isVideo={isVideo} availability={availability} onSelect={props.onSelect} />
+            <ToolsMenu isVideo={isVideo} availability={availability} onSelect={handleSelect} />
           </PopoverContent>
         </Popover>
       </span>
