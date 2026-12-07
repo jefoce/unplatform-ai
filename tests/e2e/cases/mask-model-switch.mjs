@@ -33,8 +33,12 @@ async function openMaskFromViewer(driver, outputId) {
     'the seeded image tile',
   )
   await driver.click(`#history-item-${outputId} [role="button"]`)
-  await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
-  await driver.clickLabel('Tools')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [aria-label="Tools"]')`,
+    WAIT_MS,
+    'the Tools pill',
+  )
+  await driver.click('[role="dialog"] [aria-label="Tools"]')
   await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
 
   const opened = await driver.evaluate(`(() => {

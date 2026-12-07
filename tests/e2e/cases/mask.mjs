@@ -447,7 +447,7 @@ async function maskViewerEntry(context) {
 
   await tileClick(driver, 'Open image details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
-  await driver.clickLabel('Tools')
+  await driver.click('[role="dialog"] [aria-label="Tools"]')
   await driver.waitFor(
     `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Mask')`,
     WAIT_MS,
