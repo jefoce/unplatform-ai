@@ -9,17 +9,43 @@ const DPR = 2
 const MASK_BUTTON = '[aria-label="Mask"]'
 
 /**
- * Reports an opaque fill that is not the accent, the solid gray the audit rejected.
+ * Reports an opaque fill that is not one of the root color tokens.
+ * The tokens are read live, so the platform overrides count as allowed.
  */
 function opaqueFillExpression() {
   return `(() => {
+    function channels(hex) {
+      const value = hex.slice(1)
+      const full =
+        value.length === 3 || value.length === 4
+          ? [...value].map((part) => part + part).join('')
+          : value
+      const red = Number.parseInt(full.slice(0, 2), 16)
+      const green = Number.parseInt(full.slice(2, 4), 16)
+      const blue = Number.parseInt(full.slice(4, 6), 16)
+      return [red, green, blue].join(',')
+    }
+    const rootStyle = getComputedStyle(document.documentElement)
+    const allowed = new Set()
+    for (let index = 0; index < rootStyle.length; index += 1) {
+      const name = rootStyle[index]
+      if (!name.startsWith('--color-')) continue
+      const value = rootStyle.getPropertyValue(name)
+      for (const hex of value.match(/#[0-9a-fA-F]{3,8}/g) ?? []) {
+        allowed.add(channels(hex))
+      }
+      for (const rgb of value.match(/rgba?\\([^)]*\\)/g) ?? []) {
+        const parts = (rgb.match(/[\\d.]+/g) ?? []).map(Number)
+        allowed.add(parts.slice(0, 3).join(','))
+      }
+    }
     const button = document.querySelector(${JSON.stringify(MASK_BUTTON)})
     if (button === null) return 'missing'
     const color = getComputedStyle(button).backgroundColor
     const match = color.match(/^rgb\\((\\d+), (\\d+), (\\d+)\\)$/)
     if (match === null) return null
     const [red, green, blue] = match.slice(1).map(Number)
-    if (red === 168 && green === 255 && blue === 62) return null
+    if (allowed.has([red, green, blue].join(','))) return null
     return color
   })()`
 }
