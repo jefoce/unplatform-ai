@@ -25,13 +25,10 @@ function renderToolbar(params: ToolbarParams): HTMLElement {
       completedCount={1}
       isBusy={false}
       canReference={false}
+      referenceReason={null}
       canUpscale={false}
-      isUpscaling={false}
-      canRemoveBackground={false}
-      isRemovingBackground={false}
+      upscaleItems={[]}
       onReference={vi.fn()}
-      onUpscale={vi.fn()}
-      onRemoveBackground={vi.fn()}
       onDownload={vi.fn()}
       onDelete={vi.fn()}
       onClear={vi.fn()}
@@ -73,8 +70,7 @@ describe('SelectionToolbar', () => {
     renderToolbar({ isActive: true })
 
     expect(screen.getByRole('button', { name: 'Upscale' })).toHaveProperty('disabled', true)
-
-    expect(screen.getByRole('button', { name: 'Remove BG' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Reference' })).toHaveProperty('disabled', true)
   })
 
   it('keeps the visible toolbar tabbable', () => {
@@ -96,5 +92,12 @@ describe('SelectionToolbar', () => {
     for (const button of toolbar.querySelectorAll('button')) {
       expect(button.className).toContain('whitespace-nowrap')
     }
+  })
+
+  it('shows Download without a count and no Remove BG button', () => {
+    renderToolbar({ isActive: true })
+
+    expect(screen.queryByRole('button', { name: 'Remove BG' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeDefined()
   })
 })

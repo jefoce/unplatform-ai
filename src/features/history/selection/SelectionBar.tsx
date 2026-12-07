@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
-import { ToolDownloadSection } from '@/features/tools/tool-download-section'
 import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
@@ -98,32 +97,22 @@ export function SelectionBar(props: SelectionBarProps) {
   }
 
   return (
-    <>
-      <SelectionToolbar
-        isActive={isActive}
-        count={ids.size}
-        kind={kind}
-        stack={stack}
-        byId={byId}
-        completedCount={completedCount}
-        isBusy={!isNil(busy) || tools.isRunning}
-        canReference={tools.canReference}
-        canUpscale={tools.canUpscale}
-        isUpscaling={tools.isUpscaling}
-        canRemoveBackground={tools.canRemoveBackground}
-        isRemovingBackground={tools.isRemovingBackground}
-        onReference={tools.onReference}
-        onUpscale={tools.onUpscale}
-        onRemoveBackground={tools.onRemoveBackground}
-        onDownload={handleDownload}
-        onDelete={handleDelete}
-        onClear={clearSelection}
-      />
-      <ToolDownloadSection title="Download upscale model?" download={tools.upscaleDownload} />
-      <ToolDownloadSection
-        title="Download Remove background model?"
-        download={tools.mattingDownload}
-      />
-    </>
+    <SelectionToolbar
+      isActive={isActive}
+      count={ids.size}
+      kind={kind}
+      stack={stack}
+      byId={byId}
+      completedCount={completedCount}
+      isBusy={!isNil(busy) || tools.isRunning}
+      canReference={tools.canReference}
+      referenceReason={tools.referenceReason}
+      canUpscale={tools.canUpscale}
+      upscaleItems={tools.upscaleItems}
+      onReference={tools.onReference}
+      onDownload={handleDownload}
+      onDelete={handleDelete}
+      onClear={clearSelection}
+    />
   )
 }

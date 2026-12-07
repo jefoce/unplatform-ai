@@ -1,5 +1,7 @@
 'use client'
 
+import { type HistoryItem } from '@/lib/feed/output-items'
+
 import { ModelSelect } from './model-select'
 import { TOOL_PANEL_CLASSES, toolPanelClass, toolRunLabel } from './panel-layout'
 import { PanelToolOptions } from './panel-tool-options'
@@ -11,11 +13,15 @@ import { UpscaleSummary } from './upscale-summary'
 import { UpscaleTargets } from './upscale-targets'
 import { useToolPanelKeyDown } from './use-panel-keydown'
 
+interface UpscalePanelProps extends ToolPanelProps {
+  items?: readonly HistoryItem[]
+}
+
 /**
  * Target scale and source picker body in the stage Tools panel.
  */
-export function UpscalePanel(props: ToolPanelProps) {
-  const { item, versionId } = props
+export function UpscalePanel(props: UpscalePanelProps) {
+  const { item, versionId, items } = props
 
   const {
     sources,
@@ -36,7 +42,7 @@ export function UpscalePanel(props: ToolPanelProps) {
     handleRun,
     handleDownload,
     handleCancel,
-  } = useUpscalePanel({ item, versionId, onClose: props.onClose })
+  } = useUpscalePanel({ item, versionId, items, onClose: props.onClose })
 
   const handleKeyDown = useToolPanelKeyDown(props.onClose, handleRun)
   const optionsKey = `${sourceId ?? ''}|${selectedScale}|${JSON.stringify(optionValues)}`

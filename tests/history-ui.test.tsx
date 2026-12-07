@@ -255,7 +255,7 @@ describe('mixed selection bar', () => {
     apiPost.mockResolvedValue({ done: ['a', 'b'], skipped: [] })
     render(<SelectionBar items={items(records)} isFeedActive />)
 
-    const download = screen.getByRole('button', { name: 'Download 1' })
+    const download = screen.getByRole('button', { name: 'Download' })
     const remove = screen.getByRole('button', { name: 'Delete selected videos' })
 
     expect(screen.queryByRole('button', { name: /Like selected/ })).toBeNull()
