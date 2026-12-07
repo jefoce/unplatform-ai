@@ -1,10 +1,9 @@
 import { isNil } from 'lodash-es'
 
-import { isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolActivity } from '@/core/tools/tool-activity'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { TOOL_ACTIVE_STATUSES, toolErrorText } from '@/core/tools/tool-types'
+import { isRunActive, toolErrorText } from '@/core/tools/tool-types'
 
 import { clearToolActivity, setToolActivity } from './tool-activity-store'
 
@@ -45,7 +44,7 @@ function runActivityOf(entry: RunActivityEntry): ToolActivity {
     }
   }
 
-  if (isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+  if (isRunActive(record.status)) {
     // Saving writes the output, so its 100 is not progress the user can watch.
     const percent = record.status === 'saving' ? undefined : record.progress
 

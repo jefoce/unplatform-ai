@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import { isRunActive } from '@/core/tools/tool-types'
 import { InlineErrorSlot } from '@/features/shared/InlineErrorSlot'
 import { Button } from '@/ui/Button'
 
@@ -106,7 +107,7 @@ function useDismissDoneRun(run: ToolRunView | null, closePanel: (() => void) | n
       return
     }
 
-    if (!run.isDone && !run.isFailed && !run.isCancelled) {
+    if (isRunActive(run.status)) {
       didSeeActive.current = true
 
       return

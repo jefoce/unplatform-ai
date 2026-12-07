@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
+import type { ToolStatus } from '@/core/tools/tool-types'
 import { activeRunRecordOf } from '@/features/tools/tool-run-guard'
 import type { ToolRunEntry, ToolRunMeta } from '@/features/tools/tool-run-types'
 
@@ -46,8 +47,8 @@ function recordOf(id: string): ToolRecord {
   }
 }
 
-function entryOf(id: string, isDone = false): ToolRunEntry {
-  return { record: recordOf(id), error: null, isDone }
+function entryOf(id: string, isDone = false, status: ToolStatus = 'queued'): ToolRunEntry {
+  return { record: { ...recordOf(id), status }, error: null, isDone }
 }
 
 function mapsOf(
@@ -89,7 +90,21 @@ describe('activeRunRecordOf', () => {
 
   it('ignores a finished run', () => {
     const meta = metaFor(body({ scale: 2 }))
-    const maps = mapsOf([meta], [['run-one', entryOf('run-one', true)]])
+    const maps = mapsOf([meta], [['run-one', entryOf('run-one', true, 'completed')]])
+
+    expect(activeRunRecordOf({ ...maps, meta })).toBeNull()
+  })
+
+  it('ignores a completed run whose selection has not finished', () => {
+    const meta = metaFor(body({ scale: 2 }))
+    const maps = mapsOf([meta], [['run-one', entryOf('run-one', false, 'completed')]])
+
+    expect(activeRunRecordOf({ ...maps, meta })).toBeNull()
+  })
+
+  it.each(['failed', 'cancelled'] as const)('ignores a %s run', (status) => {
+    const meta = metaFor(body({ scale: 2 }))
+    const maps = mapsOf([meta], [['run-one', entryOf('run-one', false, status)]])
 
     expect(activeRunRecordOf({ ...maps, meta })).toBeNull()
   })

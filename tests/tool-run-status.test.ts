@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
@@ -12,6 +14,7 @@ import {
   latestToolRunFor,
   selectedToolRunFor,
   toolRunViewsFor,
+  useToolRunKindState,
 } from '@/features/tools/tool-run-status'
 import { adoptStoppedToolRun } from '@/features/tools/tool-run-stopped'
 
@@ -236,5 +239,34 @@ describe('selected tool run', () => {
     ).toBeUndefined()
 
     expect(activeToolRunsFor('record-one')).toHaveLength(1)
+  })
+})
+
+describe('tool run kind state', () => {
+  beforeEach(() => {
+    runEntries.clear()
+    runMeta.clear()
+  })
+
+  it('stays idle for a completed record until its selection finishes', () => {
+    seedRun({ record: toolRecord('completed'), error: null, isDone: false })
+
+    const { result } = renderHook(() => {
+      return useToolRunKindState('upscale')
+    })
+
+    expect(result.current.isRunning).toBe(false)
+    expect(result.current.activeIds).toEqual([])
+  })
+
+  it('reports an active record as running', () => {
+    seedRun({ record: toolRecord('running'), error: null, isDone: false })
+
+    const { result } = renderHook(() => {
+      return useToolRunKindState('upscale')
+    })
+
+    expect(result.current.isRunning).toBe(true)
+    expect(result.current.activeIds).toEqual(['run-one'])
   })
 })

@@ -39,6 +39,17 @@ describe('run badge', () => {
     expect(screen.queryByText('Upscale')).toBeNull()
   })
 
+  it('stays off a cancelled run', () => {
+    const cancelled = toolRunView({
+      status: 'cancelled',
+      overrides: { isCancelled: true, isFailed: true, isDone: true },
+    })
+
+    render(<RunBadge run={cancelled} selectedRun={undefined} className="bottom-2 left-2" />)
+
+    expect(screen.queryByText('Upscale')).toBeNull()
+  })
+
   it('stays off a completed run that found no faces', () => {
     const noFaces = toolRunView({
       status: 'completed',

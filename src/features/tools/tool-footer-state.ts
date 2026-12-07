@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 
 import type { ToolActivity } from '@/core/tools/tool-activity'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { isRunActive } from '@/core/tools/tool-types'
 
 import { isActiveActivity, toolActivityTextOf, useToolActivity } from './tool-activity-store'
 import { latestToolRunOfKind, type ToolRunView, useToolRunTick } from './tool-run-status'
@@ -42,8 +43,8 @@ function activityOfRun(run: ToolRunView): ToolActivity {
   return { phase: 'running', percent, updatedAt: Date.now() }
 }
 
-function isRunActive(run: ToolRunView | null): run is ToolRunView {
-  return !isNil(run) && !run.isDone && !run.isFailed && !run.isCancelled
+function hasActiveRun(run: ToolRunView | null): run is ToolRunView {
+  return !isNil(run) && isRunActive(run.status)
 }
 
 /**
@@ -54,7 +55,7 @@ function footerActivityOf(storeActivity: ToolActivity, run: ToolRunView | null):
     return storeActivity
   }
 
-  if (isRunActive(run)) {
+  if (hasActiveRun(run)) {
     return activityOfRun(run)
   }
 

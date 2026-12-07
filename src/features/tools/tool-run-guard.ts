@@ -4,6 +4,7 @@ import { isEqual, isNil } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { isRunActive } from '@/core/tools/tool-types'
 
 import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
 
@@ -47,7 +48,11 @@ export function activeRunRecordOf(params: ActiveRunRecordParams): ToolRecord | n
 
     const entry = entries.get(id)
 
-    if (isNil(entry) || entry.isDone || !isNil(entry.error) || isNil(entry.record)) {
+    if (isNil(entry) || !isNil(entry.error) || isNil(entry.record)) {
+      continue
+    }
+
+    if (!isRunActive(entry.record.status)) {
       continue
     }
 

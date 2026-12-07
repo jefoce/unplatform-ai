@@ -243,7 +243,7 @@ export function useToolRunKindState(kind: ToolKind): ToolRunKindState {
 
     const entry = runEntries.get(id)
 
-    if (isNil(entry) || entry.isDone) {
+    if (isNil(entry) || entry.isDone || !isRunActive(statusOf(entry))) {
       continue
     }
 
