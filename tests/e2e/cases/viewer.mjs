@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 
 import { clickWhenReady, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const PROMPT_SELECTOR = 'main[data-landmark="studio-main"]:not([hidden]) [aria-label="Prompt"]'
 
@@ -697,41 +697,55 @@ async function stageSharpness(context) {
 }
 
 async function viewerReuseCloses(context) {
-  const { driver, fixture } = context
-  const image = await fixture('savedImage')
-  const video = await fixture('savedVideo')
+  const { driver, server } = context
+  const stamp = String(Date.now())
+  const image = await seedImage(server, `e2e reuse viewer image ${stamp}`)
+  const imageOutput = image.outputs.find((output) => {
+    return output.status === 'saved'
+  })
 
-  await openApp(context)
+  if (imageOutput === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
 
-  await gotoTab(driver, 'Image')
-  await setView(driver, 'Grid')
-  await openRecordTile(driver, image.id, 'Open image details')
-  await driver.clickText('Reuse')
-  await driver.waitFor(
-    `!window.__e2e.exists('[role="dialog"]')`,
-    15_000,
-    'the image viewer to close after reuse',
-  )
-  await driver.waitFor(
-    `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(image.input.prompt)})`,
-    15_000,
-    'the reused image prompt',
-  )
+  const video = await seedVideo(server, `e2e reuse viewer video ${stamp}`, { resolution: '480p' })
 
-  await gotoTab(driver, 'Video')
-  await setView(driver, 'Grid')
-  await openRecordTile(driver, video.id, 'Open video details')
-  await driver.clickText('Reuse')
-  await driver.waitFor(
-    `!window.__e2e.exists('[role="dialog"]')`,
-    15_000,
-    'the video viewer to close after reuse',
-  )
-  await driver.waitFor(
-    `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(video.input.prompt)})`,
-    15_000,
-    'the reused video prompt',
-  )
+  try {
+    await openApp(context)
+
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await openRecordTile(driver, imageOutput.id, 'Open image details')
+    await driver.clickText('Reuse')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"]')`,
+      15_000,
+      'the image viewer to close after reuse',
+    )
+    await driver.waitFor(
+      `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(image.input.prompt)})`,
+      15_000,
+      'the reused image prompt',
+    )
+
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'Grid')
+    await openRecordTile(driver, video.id, 'Open video details')
+    await driver.clickText('Reuse')
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"]')`,
+      15_000,
+      'the video viewer to close after reuse',
+    )
+    await driver.waitFor(
+      `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(video.input.prompt)})`,
+      15_000,
+      'the reused video prompt',
+    )
+  } finally {
+    await server.api(`/api/images/${image.id}`, { method: 'DELETE' }).catch(() => null)
+    await server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null)
+  }
 }
 
 export const widths = [1440, 2560]
