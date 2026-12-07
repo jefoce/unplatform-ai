@@ -169,8 +169,20 @@ async function waitForUpscaleVersion(server, recordId) {
   const deadline = Date.now() + BATCH_WAIT_MS
 
   while (Date.now() < deadline) {
-    const stack = await server.api(`/api/edits/${recordId}`)
-    const version = stack.versions.find((entry) => entry.label.startsWith('Upscale '))
+    let stack = null
+
+    try {
+      stack = await server.api(`/api/edits/${recordId}`)
+    } catch (error) {
+      // An image with no edits yet answers 404 until the upscale writes its stack.
+      if (!String(error).includes(': 404 ')) {
+        throw error
+      }
+    }
+
+    const version = stack?.versions.find((entry) => {
+      return entry.label.startsWith('Upscale ')
+    })
 
     if (version !== undefined) {
       return version
