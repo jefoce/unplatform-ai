@@ -74,10 +74,21 @@ export const MaskApplyToolInputSchema = z.object({
 
 export type MaskApplyToolInput = z.infer<typeof MaskApplyToolInputSchema>
 
-export const CleanUpToolInputSchema = z.object({
-  engine: CleanUpEngineSchema,
-  maskId: z.uuid(),
-})
+export const CleanUpToolInputSchema = z
+  .object({
+    engine: CleanUpEngineSchema,
+    maskId: z.uuid().optional(),
+    // Legacy records stored the mask as a PNG data URL.
+    mask: z.string().min(1).optional(),
+  })
+  .refine(
+    (inputs) => {
+      return !isNil(inputs.maskId) || !isNil(inputs.mask)
+    },
+    { message: 'A mask is required', path: ['mask'] },
+  )
+
+export type CleanUpToolInput = z.infer<typeof CleanUpToolInputSchema>
 
 export const RestoreToolInputSchema = z.object({
   kind: RestoreKindSchema,

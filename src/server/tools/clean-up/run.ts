@@ -11,14 +11,14 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { CLEAN_UP_ENGINES, type CleanUpRequest } from '@/core/tools/clean-up'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
-import { CleanUpToolInputSchema } from '@/core/tools/tool-inputs'
+import { type CleanUpToolInput, CleanUpToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
-import { readMaskPng } from '../../masks/files'
+import { readMaskPng, writeMaskPng } from '../../masks/files'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
 import { readMaskRaw } from '../mask/pixels'
@@ -159,6 +159,23 @@ export interface RunCleanUpToolParams {
 }
 
 /**
+ * Current mask id, writing a legacy data URL into the mask store first.
+ */
+async function maskIdOf(inputs: CleanUpToolInput): Promise<string> {
+  const { maskId, mask } = inputs
+
+  if (!isNil(maskId)) {
+    return maskId
+  }
+
+  if (isNil(mask)) {
+    throw new HttpError(400, 'Clean up needs a mask')
+  }
+
+  return writeMaskPng(mask)
+}
+
+/**
  * Clean up runner for the tool queue.
  */
 export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<ToolOutput[]> {
@@ -174,6 +191,7 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
   }
 
   const inputs = CleanUpToolInputSchema.parse(record.inputs)
+  const maskId = await maskIdOf(inputs)
 
   signal?.throwIfAborted()
 
@@ -186,7 +204,7 @@ export async function runCleanUpTool(params: RunCleanUpToolParams): Promise<Tool
   })
 
   const { result } = await runCleanUp({
-    request: { engine: inputs.engine, maskId: inputs.maskId },
+    request: { engine: inputs.engine, maskId },
     source,
     signal,
   })
