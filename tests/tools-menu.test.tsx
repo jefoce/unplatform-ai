@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type ToolAvailability } from '@/core/edits/tool-availability'
 import { toolKindsForMedia } from '@/core/tools/tool-catalog'
+import { TOOL_KINDS, type ToolKind } from '@/core/tools/tool-kind'
 import { toolRows } from '@/features/generator/model/picker-groups'
 import { type MenuActions, menuEntries } from '@/features/history/actions/menu-entries'
+import { TOOL_PANELS } from '@/features/tools/panels/registry'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
 
@@ -96,6 +98,19 @@ describe('tool registry surfaces', () => {
       ).toEqual(expected)
     })
   }
+})
+
+describe('tool panel registry', () => {
+  it('registers a panel or an editor for every tool kind', () => {
+    const editorKinds: ToolKind[] = ['clean_up', 'mask']
+
+    for (const kind of TOOL_KINDS) {
+      const hasPanel = !isNil(TOOL_PANELS[kind])
+      const isEditor = editorKinds.includes(kind)
+
+      expect(hasPanel || isEditor).toBe(true)
+    }
+  })
 })
 
 describe('ToolsMenu', () => {

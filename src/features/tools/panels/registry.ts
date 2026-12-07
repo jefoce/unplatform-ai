@@ -40,12 +40,14 @@ const SmoothPanel = dynamic(() => {
 })
 
 /**
- * Tool panel per kind. Mask and Clean up open editors and have no panel.
+ * Tool panel per kind. Mask and Clean up open editors, so their entry is null.
  */
-export const TOOL_PANELS: Partial<Record<ToolKind, ToolPanelEntry>> = {
+export const TOOL_PANELS: Record<ToolKind, ToolPanelEntry | null> = {
   upscale: { Panel: UpscalePanel },
   remove_background: { Panel: MattingPopover },
+  clean_up: null,
   restore: { Panel: RestorePanel },
   blur_background: { Panel: BlurPanel },
   smooth_motion: { Panel: SmoothPanel },
+  mask: null,
 }
