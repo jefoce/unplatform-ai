@@ -12,6 +12,30 @@ const WAIT_MS = 20_000
 // Two 20 s export reads plus the downloads must fit before the toast dump.
 const EXPORT_WAIT_MS = 50_000
 
+/**
+ * Records each sonner toast text as it mounts.
+ * A live text poll can miss a short toast while the renderer is busy.
+ */
+async function recordToasts(driver) {
+  await driver.evaluate(`(() => {
+    window.__e2eToasts = []
+    const record = () => {
+      for (const node of document.querySelectorAll('[data-sonner-toast]')) {
+        const text = (node.textContent ?? '').trim()
+        if (text !== '' && window.__e2eToasts.indexOf(text) === -1) {
+          window.__e2eToasts.push(text)
+        }
+      }
+    }
+    window.__e2eToastObserver = new MutationObserver(record)
+    window.__e2eToastObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
+  })()`)
+}
+
 function version(params) {
   const { id, parentId, label, file, width, height, hasAlpha = false } = params
 
@@ -417,6 +441,7 @@ async function editStack(context) {
       'the card thumb on the new cover',
     )
 
+    await recordToasts(driver)
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
     await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, WAIT_MS, 'the more menu')
 
@@ -439,14 +464,12 @@ async function editStack(context) {
 
     try {
       await driver.waitFor(
-        `document.body.innerText.includes('Exporting 3 versions')`,
+        `window.__e2eToasts.some((text) => text.includes('Exporting 3 versions'))`,
         EXPORT_WAIT_MS,
         'the export count toast',
       )
     } catch (error) {
-      const toasts = await driver.evaluate(`(() => {
-        return window.__e2e.all('[data-sonner-toast]').map((node) => node.innerText)
-      })()`)
+      const toasts = await driver.evaluate(`window.__e2eToasts ?? []`)
 
       throw new Error(`The export count toast is missing. Toasts: ${JSON.stringify(toasts)}`, {
         cause: error,
