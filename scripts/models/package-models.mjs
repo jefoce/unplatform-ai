@@ -1498,17 +1498,40 @@ async function packageSources(params) {
 }
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
-const BUILTIN_MODELS_FILE = path.join(REPO_ROOT, 'src/core/models/builtin-models.ts')
+const BUILTIN_MODELS_FILES = [
+  path.join(REPO_ROOT, 'src/core/models/builtin-models.ts'),
+  path.join(REPO_ROOT, 'src/core/models/builtin-models-extra.ts'),
+]
 const SOURCES_FILE = fileURLToPath(new URL('./sources.json', import.meta.url))
 
 /**
  * Rewrites one pack row in the app and its license url in sources.json.
  */
 export async function updateAppFiles(params) {
-  const { source, manifest, builtinFile = BUILTIN_MODELS_FILE, sourcesFile = SOURCES_FILE } = params
+  const { source, manifest, builtinFile, sourcesFile = SOURCES_FILE } = params
+  const files = params.builtinFiles ?? BUILTIN_MODELS_FILES
+  const target = builtinFile ?? (await builtinFileFor({ id: source.id, files }))
 
-  await updateBuiltinFile({ id: source.id, manifest, file: builtinFile })
+  await updateBuiltinFile({ id: source.id, manifest, file: target })
   await updateSourcesFile({ id: source.id, license: manifest.license, file: sourcesFile })
+}
+
+/**
+ * Builtin list that holds the pack, since the lists are split by size.
+ */
+async function builtinFileFor(params) {
+  const { id, files } = params
+  const marker = `    id: '${id}',`
+
+  for (const file of files) {
+    const text = await fs.readFile(file, 'utf8')
+
+    if (text.includes(marker)) {
+      return file
+    }
+  }
+
+  throw new Error(`No builtin models file has ${id}`)
 }
 
 function formatBytesLiteral(value) {
@@ -1522,14 +1545,14 @@ async function updateBuiltinFile(params) {
   const markerIndex = text.indexOf(marker)
 
   if (markerIndex === -1) {
-    throw new Error(`builtin-models.ts has no ${id}`)
+    throw new Error(`${path.basename(file)} has no ${id}`)
   }
 
   const start = text.lastIndexOf('\n  {', markerIndex)
   const end = text.indexOf('\n  },', markerIndex) + '\n  },'.length
 
   if (start === -1 || end < markerIndex) {
-    throw new Error(`builtin-models.ts has no block for ${id}`)
+    throw new Error(`${path.basename(file)} has no block for ${id}`)
   }
 
   let block = text.slice(start, end)

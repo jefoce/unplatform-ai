@@ -89,6 +89,62 @@ describe('licenseTextFor', () => {
   })
 })
 
+function builtinBlock(id: string): string {
+  return [
+    'export const BUILTIN_MODELS = [',
+    '  {',
+    `    id: '${id}',`,
+    '    archiveUrl:',
+    `      'https://example.com/${id}.tar.zst',`,
+    '    archiveBytes: 1,',
+    '    extractedBytes: 2,',
+    `    archiveSha256: '${'b'.repeat(64)}',`,
+    "    license: 'apache-2.0',",
+    '  },',
+    '] satisfies readonly BuiltinModel[]',
+    '',
+  ].join('\n')
+}
+
+describe('updateAppFiles builtin list', () => {
+  it('resolves the builtin file by id across the split lists', async () => {
+    const root = tempDir()
+    const mainFile = path.join(root, 'builtin-models.ts')
+    const extraFile = path.join(root, 'builtin-models-extra.ts')
+    const sourcesFile = path.join(root, 'sources.json')
+    const sha256 = 'c'.repeat(64)
+
+    fs.writeFileSync(mainFile, builtinBlock('demo'))
+    fs.writeFileSync(extraFile, builtinBlock('sam2-tiny'))
+
+    fs.writeFileSync(
+      sourcesFile,
+      `${JSON.stringify(
+        {
+          models: [
+            {
+              id: 'sam2-tiny',
+              license: { id: 'mit', url: 'https://spdx.org/licenses/mit.html' },
+            },
+          ],
+        },
+        null,
+        2,
+      )}\n`,
+    )
+
+    await updateAppFiles({
+      source: { id: 'sam2-tiny' },
+      manifest: { bytes: 205654, extractedBytes: 242869, sha256, license: 'MIT' },
+      builtinFiles: [mainFile, extraFile],
+      sourcesFile,
+    })
+
+    expect(fs.readFileSync(mainFile, 'utf8')).toBe(builtinBlock('demo'))
+    expect(fs.readFileSync(extraFile, 'utf8')).toContain('archiveBytes: 205_654,')
+  })
+})
+
 describe('updateAppFiles', () => {
   it('rewrites the builtin archive fields and the source license url', async () => {
     const root = tempDir()
