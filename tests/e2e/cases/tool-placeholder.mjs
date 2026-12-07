@@ -97,6 +97,18 @@ async function waitForNewItem(server, route, before) {
   throw new Error(`No new item on ${route}`)
 }
 
+async function waitForSourceThumb(driver, runId) {
+  await driver.waitFor(
+    `(() => {
+      const node = document.querySelector(${JSON.stringify(`[data-tool-placeholder="${runId}"]`)})
+      const image = node === null ? null : node.querySelector('img')
+      return image !== null && image.complete && image.naturalWidth > 0
+    })()`,
+    15_000,
+    'the placeholder source thumb',
+  )
+}
+
 async function captureDpr2(driver, width, height) {
   await driver.send('Emulation.setDeviceMetricsOverride', {
     width,
@@ -171,6 +183,9 @@ async function placeholderCase(context, params) {
     assert(info.label.includes(params.label), `the card label is ${info.label}`)
     assert(!info.label.includes(upload.originalName), 'the card shows the upload name')
     assert(info.src.includes('/api/thumbs/uploads/'), `the card thumb is ${info.src}`)
+
+    // The upload thumb is rendered on demand, so the poster lands after the card.
+    await waitForSourceThumb(driver, runId)
 
     await captureDpr2(driver, width, height)
 
