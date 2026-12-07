@@ -73,7 +73,7 @@ async function optionIsolationCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = ['src/core/tools/**', 'src/app/api/tools/**', 'src/features/tools/**']
 

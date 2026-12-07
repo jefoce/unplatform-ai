@@ -134,7 +134,7 @@ async function facesResampleCase(context) {
     .toFile(SCREENSHOT)
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = ['src/server/tools/restore/**', 'scripts/lib/engine-faces.mjs']
 
