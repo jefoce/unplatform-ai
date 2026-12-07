@@ -248,6 +248,7 @@ describe('buildJobEntries app closed', () => {
     expect(entry?.group).toBe('waiting')
     expect(entry?.statusText).toBe(TOOL_STOPPED_MESSAGE)
     expect(entry?.queuePosition).toBeNull()
+    expect(entry?.isActive).toBe(false)
     expect(entry?.retry).toEqual({ kind: 'tool', runId: 'run-one' })
     expect(entry?.cancel).toEqual({ kind: 'tool-dismiss', runId: 'run-one' })
   })
@@ -262,6 +263,7 @@ describe('buildJobEntries tool status coverage', () => {
       if (isActive) {
         expect(entries, `active ${status}`).toHaveLength(1)
         expect(entries[0]?.category).toBe('tools')
+        expect(entries[0]?.isActive).toBe(true)
       } else {
         expect(entries, `terminal ${status}`).toHaveLength(0)
       }

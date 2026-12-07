@@ -59,7 +59,11 @@ interface DownloadJobCancel {
 }
 
 export type JobCancel =
-  VideoJobCancel | ImageJobCancel | ToolJobCancel | ToolJobDismiss | DownloadJobCancel
+  | VideoJobCancel
+  | ImageJobCancel
+  | ToolJobCancel
+  | ToolJobDismiss
+  | DownloadJobCancel
 
 export interface ToolJobRetry {
   kind: 'tool'
@@ -75,6 +79,7 @@ export interface JobEntry {
   thumbSrc: string | null
   progress: number | null
   phase: ProgressPhase
+  isActive: boolean
   queuePosition: number | null
   createdAt: string
   finishedAt: string | null

@@ -4,6 +4,7 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { type ProgressPhase, progressPhaseOfRun } from '@/core/progress'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
+import { isRunActive } from '@/core/tools/tool-types'
 import { imageItems, videoItem } from '@/lib/feed/output-items'
 
 import { isCustomActiveRecord, isGraceRecord } from '../status/status-tone'
@@ -96,6 +97,7 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
     thumbSrc,
     progress: videoProgress(record),
     phase,
+    isActive: true,
     queuePosition: null,
     createdAt: record.createdAt,
     finishedAt: record.updatedAt,
@@ -141,6 +143,7 @@ function imageEntry(record: ImageRecord): JobEntry | null {
     thumbSrc,
     progress: imageProgress(record),
     phase,
+    isActive: true,
     queuePosition: null,
     createdAt: record.createdAt,
     finishedAt: record.updatedAt,
@@ -191,6 +194,7 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | n
     thumbSrc,
     progress: view.progress,
     phase: progressPhaseOfRun({ status: view.status, isWaiting: view.isWaiting }),
+    isActive: isRunActive(view.status),
     queuePosition: null,
     createdAt,
     finishedAt: updatedAt,
@@ -221,6 +225,7 @@ function downloadEntry(model: ModelInstallView): JobEntry {
     thumbSrc: null,
     progress,
     phase: 'running',
+    isActive: true,
     queuePosition: null,
     createdAt: '',
     finishedAt: null,

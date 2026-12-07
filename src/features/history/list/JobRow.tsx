@@ -5,10 +5,10 @@ import { Boxes, Film, Image as ImageIcon, type LucideIcon, RotateCcw, Wand2, X }
 
 import { progressView } from '@/core/progress'
 import { IconButton } from '@/ui/IconButton'
-import { ProgressMark } from '@/ui/ProgressMark'
 
 import { ordinalOf } from './job-status'
 import { type JobCategory, type JobEntry } from './job-types'
+import { JobProgressMark } from './JobProgressMark'
 
 const THUMB_CLASSES =
   'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface-2 text-fg-3'
@@ -33,8 +33,6 @@ interface JobRowProps {
 export function JobRow(props: JobRowProps) {
   const { entry } = props
   const Fallback = FALLBACK_ICONS[entry.category]
-  const ringTone = entry.group === 'running' ? 'accent' : 'gray'
-  const spinnerTone = entry.group === 'running' ? 'accent' : 'muted'
   let queueText: string | null = null
 
   if (!isNil(entry.queuePosition)) {
@@ -88,16 +86,12 @@ export function JobRow(props: JobRowProps) {
         </span>
       </button>
 
-      <span className="flex shrink-0 items-center gap-1 text-xxs text-fg-3 tabular-nums">
-        <ProgressMark
-          view={progress}
-          size={16}
-          label={entry.title}
-          ringTone={ringTone}
-          spinnerTone={spinnerTone}
-        />
-        {progress.kind === 'ring' && <span>{Math.round(progress.value)}%</span>}
-      </span>
+      <JobProgressMark
+        isActive={entry.isActive}
+        group={entry.group}
+        view={progress}
+        label={entry.title}
+      />
 
       {!isNil(entry.retry) && (
         <IconButton label={`Run again ${entry.title}`} size="sm" onClick={handleRetry}>
