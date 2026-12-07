@@ -188,20 +188,24 @@ async function captureClip(driver, center, radius) {
     y: Math.round(center.y - radius),
     width: radius * 2,
     height: radius * 2,
+    // A scale of one lets Chrome render the clip at the device DPR without resampling it.
     scale: 1,
   }
   const shot = await driver.send('Page.captureScreenshot', { format: 'png', clip })
   const { data, info } = await sharp(Buffer.from(shot.data, 'base64'))
     .raw()
     .toBuffer({ resolveWithObject: true })
+  // The output width is the real pixels per CSS pixel, DPR included.
+  const scale = info.width / clip.width
 
   return {
     data,
     channels: info.channels,
     width: info.width,
     height: info.height,
-    left: clip.x,
-    top: clip.y,
+    left: clip.x * scale,
+    top: clip.y * scale,
+    scale,
   }
 }
 
@@ -372,7 +376,9 @@ async function settleCleanUpPreview(driver) {
 async function paintAndCheck(driver, label, dot) {
   const stage = await rectOf(driver, STAGE)
   const image = await rectOf(driver, IMAGE)
-  const point = visibleDot(stage, image, dot)
+  const raw = visibleDot(stage, image, dot)
+  // Integer CSS coordinates keep Chrome's pointer rounding out of the paint, which low zoom amplifies.
+  const point = { x: Math.round(raw.x), y: Math.round(raw.y) }
   await moveTo(driver, point)
   await waitRingAt(driver, point)
   await settleCleanUpPreview(driver)
@@ -397,18 +403,21 @@ async function paintAndCheck(driver, label, dot) {
     throw new Error(`${label} painted nothing at ${JSON.stringify(point)}`)
   }
 
-  const drift = Math.max(Math.abs(centroid.x - point.x), Math.abs(centroid.y - point.y))
+  const dpr = before.scale
+  const drift = Math.max(Math.abs(centroid.x - point.x * dpr), Math.abs(centroid.y - point.y * dpr))
   const imageScale = await imagePixelScale(driver, image)
-  const driftImage = drift / imageScale
+  const driftCss = drift / dpr
+  const driftImage = drift / (imageScale * dpr)
+  // One CSS pixel covers pointer and centroid rounding, and half an image pixel covers snapping.
+  const allowed = (1 + 0.5 * imageScale) * dpr
 
-  // The stamp lands on whole image pixels, so the screen drift grows with zoom.
-  if (driftImage > 1.5) {
+  if (drift > allowed) {
     throw new Error(
-      `${label} painted ${drift.toFixed(2)} px (${driftImage.toFixed(2)} image px) away from the pointer: ${JSON.stringify({ point, centroid })}`,
+      `${label} painted ${driftCss.toFixed(2)} px (${driftImage.toFixed(2)} image px) away from the pointer: ${JSON.stringify({ point, centroid })}`,
     )
   }
 
-  console.log(`# ${label} drift ${drift.toFixed(2)} px (${driftImage.toFixed(2)} image px)`)
+  console.log(`# ${label} drift ${driftCss.toFixed(2)} px (${driftImage.toFixed(2)} image px)`)
 }
 
 async function dragBy(driver, dx, dy) {
