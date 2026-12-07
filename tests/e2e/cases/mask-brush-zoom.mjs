@@ -9,6 +9,21 @@ const STAGE_ZOOM = '[data-mask-stage] > div'
 const IMAGE = '[data-mask-image]'
 const MASK = '[data-mask-canvas] canvas[aria-label="Mask canvas"]'
 const CURSOR = '[data-mask-brush-cursor]'
+// The data-mask-signature hash samples every 256th byte, so a small dot can
+// leave it unchanged. Count the painted alpha pixels instead.
+const MASK_COUNT = `(() => {
+  const canvas = document.querySelector(${JSON.stringify(MASK)})
+  if (canvas === null) return -1
+  const context = canvas.getContext('2d')
+  const frame = context.getImageData(0, 0, canvas.width, canvas.height)
+  let count = 0
+
+  for (let index = 3; index < frame.data.length; index += 4) {
+    if (frame.data[index] !== 0) count += 1
+  }
+
+  return count
+})()`
 
 function sleep(ms) {
   return new Promise((resolve) => {
@@ -162,18 +177,12 @@ async function paintDot(driver, point) {
   await sleep(120)
 }
 
-async function signatureOf(driver) {
-  return driver.evaluate(
-    `document.querySelector('[data-mask-canvas]')?.dataset.maskSignature ?? ''`,
-  )
+async function maskCount(driver) {
+  return driver.evaluate(MASK_COUNT)
 }
 
-async function waitSignature(driver, expected) {
-  await driver.waitFor(
-    `(document.querySelector('[data-mask-canvas]')?.dataset.maskSignature ?? '') === ${JSON.stringify(expected)}`,
-    WAIT_MS,
-    'the mask signature',
-  )
+async function waitMaskCount(driver, expected, label) {
+  await driver.waitFor(`(${MASK_COUNT}) === ${String(expected)}`, WAIT_MS, label)
 }
 
 async function maskCentroid(driver) {
@@ -202,9 +211,9 @@ async function maskCentroid(driver) {
   })()`)
 }
 
-async function undoDot(driver, signature) {
+async function undoDot(driver, count) {
   await driver.mouseClick('[aria-label="Undo"]')
-  await waitSignature(driver, signature)
+  await waitMaskCount(driver, count, 'the undone mask')
 }
 
 async function measureAt(context, scale, label) {
@@ -212,15 +221,11 @@ async function measureAt(context, scale, label) {
   const stage = await rectOf(driver, STAGE)
   const image = await rectOf(driver, IMAGE)
   const point = visibleDot(stage, image)
-  const signature = await signatureOf(driver)
+  const count = await maskCount(driver)
 
   await paintDot(driver, point)
 
-  await driver.waitFor(
-    `(document.querySelector('[data-mask-canvas]')?.dataset.maskSignature ?? '') !== ${JSON.stringify(signature)}`,
-    WAIT_MS,
-    'the painted mask',
-  )
+  await driver.waitFor(`(${MASK_COUNT}) !== ${String(count)}`, WAIT_MS, 'the painted mask')
 
   const cursor = await rectOf(driver, CURSOR)
   const cursorCenter = { x: cursor.x + cursor.width / 2, y: cursor.y + cursor.height / 2 }
@@ -256,7 +261,7 @@ async function measureAt(context, scale, label) {
 
   console.log(`# mask dot at ${label} ${JSON.stringify({ drift, expected, centroid })}`)
 
-  await undoDot(driver, signature)
+  await undoDot(driver, count)
 }
 
 async function panStage(driver, dx, dy) {
