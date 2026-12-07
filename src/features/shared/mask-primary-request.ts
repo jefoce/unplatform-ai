@@ -4,9 +4,17 @@ import { create } from 'zustand'
 
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
+/**
+ * One history image and the version the picker selected.
+ */
+export interface MaskPrimaryRequest {
+  item: ImageGridItem
+  versionId?: string
+}
+
 interface MaskPrimaryRequestStore {
-  request: ImageGridItem | null
-  open: (item: ImageGridItem) => void
+  request: MaskPrimaryRequest | null
+  open: (request: MaskPrimaryRequest) => void
   clear: () => void
 }
 
@@ -16,8 +24,8 @@ interface MaskPrimaryRequestStore {
 export const useMaskPrimaryRequestStore = create<MaskPrimaryRequestStore>((set) => {
   return {
     request: null,
-    open: (item) => {
-      set({ request: item })
+    open: (request) => {
+      set({ request })
     },
     clear: () => {
       set({ request: null })
@@ -28,8 +36,8 @@ export const useMaskPrimaryRequestStore = create<MaskPrimaryRequestStore>((set) 
 /**
  * Queues one history image as the next mask primary.
  */
-export function requestMaskPrimary(item: ImageGridItem): void {
-  useMaskPrimaryRequestStore.getState().open(item)
+export function requestMaskPrimary(item: ImageGridItem, versionId?: string): void {
+  useMaskPrimaryRequestStore.getState().open({ item, versionId })
 }
 
 /**

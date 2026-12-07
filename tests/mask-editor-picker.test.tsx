@@ -3,8 +3,13 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { openMaskPrimaryPicker } from '@/features/image-generator/mask-picker'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
 import { useMaskEditorPicker } from '@/features/tools/mask/use-mask-editor-picker'
 import type { MaskEditorRefs } from '@/features/tools/mask/use-mask-editor-refs'
+
+import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 
 const mocks = vi.hoisted(() => {
   return {
@@ -34,6 +39,7 @@ function upload(id: string): UploadItem {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.createUpload.mockResolvedValue(upload('v3-upload'))
+  closeMediaPicker()
 })
 
 describe('mask editor picker', () => {
@@ -71,6 +77,35 @@ describe('mask editor picker', () => {
       recordId: 'r1',
       outputId: 'cover-output',
       versionId: 'v3',
+    })
+  })
+})
+
+describe('mask primary picker', () => {
+  it('uploads the selected version, not the cover', async () => {
+    useImageGeneratorStore.setState({
+      presetId: SEEDREAM_5_FLASH.id,
+      maskPrimaryImageId: null,
+    })
+
+    openMaskPrimaryPicker()
+
+    useMediaPickerStore.getState().request?.output?.onPick?.({
+      recordId: 'r1',
+      outputId: 'cover-output',
+      recordKind: 'image',
+      favorite: false,
+      versionId: 'v2',
+    })
+
+    await vi.waitFor(() => {
+      expect(mocks.createUpload).toHaveBeenCalled()
+    })
+
+    expect(mocks.createUpload).toHaveBeenCalledWith({
+      recordId: 'r1',
+      outputId: 'cover-output',
+      versionId: 'v2',
     })
   })
 })

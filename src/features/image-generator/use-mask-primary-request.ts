@@ -5,11 +5,11 @@ import { isNil } from 'lodash-es'
 
 import {
   clearMaskPrimaryRequest,
+  type MaskPrimaryRequest,
   useMaskPrimaryRequestStore,
 } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { createImageOutputUpload } from '@/lib/api/images'
-import type { ImageGridItem } from '@/lib/feed/output-items'
 import { toastError } from '@/lib/notify'
 
 import { chooseMaskPrimary } from './mask-picker'
@@ -17,7 +17,8 @@ import { chooseMaskPrimary } from './mask-picker'
 /**
  * Copies one history image into uploads, then uses it as the mask primary.
  */
-async function applyMaskPrimaryRequest(item: ImageGridItem): Promise<void> {
+async function applyMaskPrimaryRequest(request: MaskPrimaryRequest): Promise<void> {
+  const { item, versionId } = request
   const outputId = item.output?.id
 
   clearMaskPrimaryRequest()
@@ -27,7 +28,11 @@ async function applyMaskPrimaryRequest(item: ImageGridItem): Promise<void> {
   }
 
   try {
-    const upload = await createImageOutputUpload({ recordId: item.recordId, outputId })
+    const upload = await createImageOutputUpload({
+      recordId: item.recordId,
+      outputId,
+      versionId,
+    })
 
     await chooseMaskPrimary(upload, item.recordId)
     setWorkspaceTab('image')

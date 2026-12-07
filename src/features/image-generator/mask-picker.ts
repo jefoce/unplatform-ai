@@ -70,6 +70,7 @@ async function addMaskPrimaryOutput(candidate: PickerOutputCandidate): Promise<v
     const upload = await createImageOutputUpload({
       recordId: candidate.recordId,
       outputId: candidate.outputId,
+      versionId: candidate.versionId,
     })
 
     const isChosen = await chooseMaskPrimary(upload, candidate.recordId)
