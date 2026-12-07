@@ -6,7 +6,7 @@ import type { RecordKind } from '@/core/feed/grid-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
-import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import { toolRunLabel } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
@@ -58,11 +58,7 @@ function toolPlaceholderRuns(): ToolPlaceholderRun[] {
 }
 
 function toolPlaceholderLabel(run: ToolPlaceholderRun): string {
-  if (run.kind === 'upscale' && 'scale' in run.inputs) {
-    return `${TOOL_CATALOG.upscale.verb} ${String(run.inputs.scale)}x`
-  }
-
-  return run.view.label
+  return toolRunLabel(run.role, run.inputs)
 }
 
 function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {

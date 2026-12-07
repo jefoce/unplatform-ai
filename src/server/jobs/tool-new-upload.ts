@@ -6,7 +6,7 @@ import { isNil } from 'lodash-es'
 
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { toolLabelForRole } from '@/core/tools/tool-catalog'
+import { toolRunLabel } from '@/core/tools/tool-catalog'
 
 import { getUpload } from '../repos/uploads'
 import { resolveToolSource, type SourceImage } from '../tools/source'
@@ -51,7 +51,7 @@ function uploadVersion(params: UploadVersionParams): SourceVersionResult {
       height: output.height ?? source.height,
       hasAlpha: output.hasAlpha ?? source.hasAlpha,
       durationSec: output.durationSec ?? durationOf(source),
-      label: toolLabelForRole(record.role),
+      label: toolRunLabel(record.role, record.inputs),
       createdAt: new Date().toISOString(),
       status: 'completed',
     },

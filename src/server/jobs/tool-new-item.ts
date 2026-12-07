@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
-import { toolLabelForRole } from '@/core/tools/tool-catalog'
+import { toolRunLabel } from '@/core/tools/tool-catalog'
 
 import { removeEditVersionFiles } from '../edits/edit-files'
 import { syncRecordEditSummary } from '../edits/record-summary'
@@ -156,7 +156,7 @@ async function remoteVersion(params: RemoteVersionParams): Promise<SourceVersion
       height: downloaded.height,
       hasAlpha: downloaded.hasAlpha,
       durationSec: downloaded.durationSec,
-      label: toolLabelForRole(record.role),
+      label: toolRunLabel(record.role, record.inputs),
       createdAt: new Date().toISOString(),
       status: 'completed',
     },

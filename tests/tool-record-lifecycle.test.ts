@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import { toolItemPreset } from '@/core/tools/tool-item-preset'
 import { toolPlaceholderStatusView } from '@/features/history/status/status-view'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
@@ -128,5 +129,15 @@ describe('tool placeholder lifecycle', () => {
 
     expect(placeholders('video', [])).toHaveLength(1)
     expect(placeholders('image', [])).toHaveLength(0)
+  })
+
+  it('titles the new record like its placeholder, never Upload', () => {
+    setRun('queued', false)
+
+    const [item] = placeholders('image', [])
+    const preset = toolItemPreset(uploadRecord('queued'))
+
+    expect(preset.title).toBe(item?.modelTitle)
+    expect(preset.title).not.toBe('Upload')
   })
 })

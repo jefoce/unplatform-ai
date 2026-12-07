@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import type { MediaKind } from '../media/media-types'
+import type { ToolInputs } from './tool-inputs'
 import type { ToolKind } from './tool-kind'
 import type { ToolRole } from './tool-types'
 
@@ -42,6 +43,20 @@ export function toolLabelForRole(role: ToolRole): string {
   }
 
   return TOOL_CATALOG[kind].label
+}
+
+/**
+ * Card label for one tool run, including the upscale scale.
+ * The placeholder and the saved record both use it.
+ */
+export function toolRunLabel(role: ToolRole, inputs: ToolInputs): string {
+  const kind = toolKindForRole(role)
+
+  if (kind === 'upscale' && 'scale' in inputs) {
+    return `${TOOL_CATALOG.upscale.verb} ${String(inputs.scale)}x`
+  }
+
+  return toolLabelForRole(role)
 }
 
 type ToolMedia = 'image' | 'video'

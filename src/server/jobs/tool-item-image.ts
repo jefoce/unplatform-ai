@@ -14,6 +14,7 @@ import type {
 } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { toolItemPreset } from '@/core/tools/tool-item-preset'
 
 import { copyAtomic } from '../fs/export-files'
 import { IMAGES_DIR } from '../paths'
@@ -76,7 +77,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
     status: 'completed',
     provider: source?.provider ?? 'openrouter',
     source: source?.source,
-    preset: source?.preset ?? UPLOAD_PRESET,
+    preset: source?.preset ?? toolItemPreset(record),
     presetSnapshot: source?.presetSnapshot,
     input: source?.input ?? uploadImageInput({ upload, result }),
     outputs: [

@@ -9,6 +9,7 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { toolItemPreset } from '@/core/tools/tool-item-preset'
 
 import { copyAtomic } from '../fs/export-files'
 import { VIDEOS_DIR } from '../paths'
@@ -56,7 +57,7 @@ function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
       references: [upload.id],
       seed: null,
     },
-    preset: UPLOAD_PRESET,
+    preset: toolItemPreset(record),
     inputsSnapshot: {},
     seedUsed: null,
     favorite: false,
