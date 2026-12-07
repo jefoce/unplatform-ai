@@ -664,7 +664,7 @@ async function runFaceDetectModel(model) {
 
     return {
       file: '',
-      output: ` faces`,
+      output: `${faces.length} faces`,
       bytes: 0,
       check: faceCountCheck(faces.length, FACE_PHOTO),
     }

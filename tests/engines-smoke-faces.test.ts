@@ -39,6 +39,13 @@ describe('engines smoke face fixture', () => {
     expect(SMOKE).toContain('faceCountCheck')
     expect(SMOKE).toContain('runFacesModel')
     expect(SMOKE).toContain('detector.detect(image)')
+
+    const faceDetect = SMOKE.slice(
+      SMOKE.indexOf('async function runFaceDetectModel'),
+      SMOKE.indexOf('async function runFacesModel'),
+    )
+
+    expect(faceDetect).toContain('output: `${faces.length} faces`')
   })
 
   it('requires at least one face', () => {
