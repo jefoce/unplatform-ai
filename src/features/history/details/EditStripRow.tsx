@@ -4,7 +4,6 @@ import { isNil } from 'lodash-es'
 import { Image as ImageIcon, Trash2 } from 'lucide-react'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
-import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/Button'
@@ -13,7 +12,6 @@ import { EditStripOpenButton } from './EditStripOpenButton'
 
 interface EditStripRowProps {
   row: EditTreeRow
-  recordKind: RecordKind
   isCover: boolean
   isCurrent: boolean
   isCompact: boolean

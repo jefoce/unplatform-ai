@@ -185,7 +185,6 @@ export function VersionList(props: VersionListProps) {
       <EditStripList
         rows={rows}
         runs={runs}
-        recordKind={recordKind}
         fromNumber={stack.versions.length}
         coverId={stack.coverId}
         currentIds={currentIds}

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
-import type { RecordKind } from '@/core/feed/grid-item'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { CurrentIds } from '@/features/shared/history-version-store'
 import type { ToolRunView } from '@/features/tools/tool-run-status'
@@ -36,7 +35,6 @@ function viewportStyle(isCompact: boolean) {
 interface EditStripListProps {
   rows: EditTreeRow[]
   runs: ToolRunView[]
-  recordKind: RecordKind
   fromNumber: number
   coverId: string
   currentIds: CurrentIds
@@ -101,7 +99,6 @@ export function EditStripList(props: EditStripListProps) {
             <EditStripRow
               key={row.version.id}
               row={row}
-              recordKind={props.recordKind}
               isCover={row.version.id === coverId}
               isCurrent={row.version.id === props.currentIds.currentVersionId}
               isCompact={isCompact}
