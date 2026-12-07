@@ -7,6 +7,8 @@ import sharp from 'sharp'
 import { clickWhenReady, gotoTab, openApp, setView, tileClick } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
+const PROMPT_SELECTOR = 'main[data-landmark="studio-main"]:not([hidden]) [aria-label="Prompt"]'
+
 async function openFirstTile(driver, label) {
   await driver.waitFor(
     `window.__e2e.all('[role="button"]').some((node) => node.getAttribute('aria-label') === ${JSON.stringify(label)})`,
@@ -14,6 +16,18 @@ async function openFirstTile(driver, label) {
     `the ${label} tile`,
   )
   await tileClick(driver, label)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer')
+}
+
+async function openRecordTile(driver, id, label) {
+  const selector = `#history-item-${id} [aria-label="${label}"]`
+
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(selector)})`,
+    20_000,
+    `the ${label} tile`,
+  )
+  await driver.click(selector)
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, 15_000, 'the viewer')
 }
 
@@ -691,7 +705,7 @@ async function viewerReuseCloses(context) {
 
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
-  await openFirstTile(driver, 'Open image details')
+  await openRecordTile(driver, image.id, 'Open image details')
   await driver.clickText('Reuse')
   await driver.waitFor(
     `!window.__e2e.exists('[role="dialog"]')`,
@@ -699,14 +713,14 @@ async function viewerReuseCloses(context) {
     'the image viewer to close after reuse',
   )
   await driver.waitFor(
-    `(window.__e2e.promptText('[aria-label="Prompt"]') ?? '').includes(${JSON.stringify(image.input.prompt)})`,
+    `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(image.input.prompt)})`,
     15_000,
     'the reused image prompt',
   )
 
   await gotoTab(driver, 'Video')
   await setView(driver, 'Grid')
-  await openFirstTile(driver, 'Open video details')
+  await openRecordTile(driver, video.id, 'Open video details')
   await driver.clickText('Reuse')
   await driver.waitFor(
     `!window.__e2e.exists('[role="dialog"]')`,
@@ -714,7 +728,7 @@ async function viewerReuseCloses(context) {
     'the video viewer to close after reuse',
   )
   await driver.waitFor(
-    `(window.__e2e.promptText('[aria-label="Prompt"]') ?? '').includes(${JSON.stringify(video.input.prompt)})`,
+    `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(video.input.prompt)})`,
     15_000,
     'the reused video prompt',
   )
