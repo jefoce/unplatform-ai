@@ -53,11 +53,7 @@ async function openSurface(context, menuLabel, prompt) {
     'the preview zoom layer',
   )
   await driver.clickLabel('Tools')
-  await driver.waitFor(
-    `window.__e2e.exists('[data-tools-menu]')`,
-    WAIT_MS,
-    'the Tools menu',
-  )
+  await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
   await driver.waitFor(
     `[...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].some((node) => node.innerText.trim() === ${JSON.stringify(menuLabel)})`,
     WAIT_MS,
@@ -114,6 +110,16 @@ async function zoomPercent(driver) {
 }
 
 async function wheel(driver, point, deltaY, modifiers) {
+  await driver.evaluate(`(() => {
+    window.__e2eWheelDelta = null
+    window.addEventListener(
+      'wheel',
+      (event) => {
+        window.__e2eWheelDelta = event.deltaY
+      },
+      { once: true, capture: true },
+    )
+  })()`)
   await driver.send('Input.dispatchMouseEvent', {
     type: 'mouseWheel',
     x: point.x,
@@ -123,6 +129,10 @@ async function wheel(driver, point, deltaY, modifiers) {
     modifiers,
   })
   await sleep(140)
+
+  const seen = await driver.evaluate('window.__e2eWheelDelta')
+
+  return Number.isFinite(seen) ? seen : null
 }
 
 /**
@@ -130,6 +140,8 @@ async function wheel(driver, point, deltaY, modifiers) {
  * A pinch is a ctrl wheel, the same event a trackpad sends.
  */
 async function wheelTo(driver, point, target, mode) {
+  let deltaScale = 1
+
   for (let attempt = 0; attempt < 80; attempt += 1) {
     const percent = await zoomPercent(driver)
 
@@ -138,13 +150,18 @@ async function wheelTo(driver, point, target, mode) {
     }
 
     if (mode === 'pinch') {
-      const delta = -Math.log(target / percent) / PINCH_FACTOR
+      const delta = -Math.log(target / percent) / (PINCH_FACTOR * deltaScale)
 
       if (Math.abs(delta) < 0.5) {
         return percent
       }
 
-      await wheel(driver, point, delta, 2)
+      const seen = await wheel(driver, point, delta, 2)
+
+      // Chrome multiplies the dispatched wheel delta by the display scale factor.
+      if (Number.isFinite(seen) && seen !== 0) {
+        deltaScale = Math.abs(seen / delta)
+      }
     } else {
       await wheel(driver, point, percent < target ? -120 : 120, 0)
     }
@@ -315,6 +332,20 @@ async function paintDot(driver, point) {
   })
 }
 
+async function imagePixelScale(driver, image) {
+  const natural = await driver.evaluate(`(() => {
+    const node = document.querySelector('[data-mask-image] img')
+    if (node === null) return null
+    return { width: node.naturalWidth, height: node.naturalHeight }
+  })()`)
+
+  if (natural === null) {
+    throw new Error('The stage image is missing')
+  }
+
+  return image.width / natural.width
+}
+
 /**
  * Paints one dot and reads the painted centroid back from a screenshot.
  */
@@ -346,14 +377,17 @@ async function paintAndCheck(driver, label, dot) {
   }
 
   const drift = Math.max(Math.abs(centroid.x - point.x), Math.abs(centroid.y - point.y))
+  const imageScale = await imagePixelScale(driver, image)
+  const driftImage = drift / imageScale
 
-  if (drift > 2) {
+  // The stamp lands on whole image pixels, so the screen drift grows with zoom.
+  if (driftImage > 1.5) {
     throw new Error(
-      `${label} painted ${drift.toFixed(2)} px away from the pointer: ${JSON.stringify({ point, centroid })}`,
+      `${label} painted ${drift.toFixed(2)} px (${driftImage.toFixed(2)} image px) away from the pointer: ${JSON.stringify({ point, centroid })}`,
     )
   }
 
-  console.log(`# ${label} drift ${drift.toFixed(2)} px from the pointer`)
+  console.log(`# ${label} drift ${drift.toFixed(2)} px (${driftImage.toFixed(2)} image px)`)
 }
 
 async function dragBy(driver, dx, dy) {
@@ -472,6 +506,13 @@ async function runSurface(context, menuLabel, label, prompt) {
   const record = await openSurface(context, menuLabel, prompt)
 
   try {
+    // Area markers sit over the stage and move whenever the painted area grows.
+    await driver.evaluate(`(() => {
+      const style = document.createElement('style')
+      style.textContent = '[data-mask-area-brush] { display: none !important }'
+      document.head.append(style)
+    })()`)
+
     const stage = await rectOf(driver, STAGE)
     const center = { x: stage.x + stage.width / 2, y: stage.y + stage.height / 2 }
 

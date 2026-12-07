@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 
-import { dropFile, gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { dropFile, gotoTab, openApp, setPrompt, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { assertChecker, assertNoChecker, seedAlpha } from './alpha-checker.mjs'
 
@@ -10,6 +10,7 @@ const STAGE_CONTENT = '[data-mask-stage-content]'
 const TOOL_FOOTER = '[data-tool-panel-footer]'
 const VIEWER = '[role="dialog"]'
 const BLUR_PREVIEW = '[data-blur-preview]'
+const BLUR_SURFACE = '[role="dialog"] div:has(> [data-blur-preview])'
 const PROMPT_CHIP =
   'main[data-landmark="studio-main"]:not([hidden]) [data-prompt-editor] [data-beautiful-mention]'
 
@@ -125,13 +126,13 @@ async function assertSurface(driver, label, scope, shouldHaveChecker) {
 async function openTool(driver, label) {
   await driver.clickLabel('Tools')
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === ${JSON.stringify(label)})`,
+    `window.__e2e.all('[data-tools-menu] [role="menuitem"]').some((node) => node.innerText.trim() === ${JSON.stringify(label)})`,
     WAIT_MS,
     `the ${label} tool item`,
   )
 
   const clicked = await driver.evaluate(`(() => {
-    const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === ${JSON.stringify(label)})
+    const item = window.__e2e.all('[data-tools-menu] [role="menuitem"]').find((node) => node.innerText.trim() === ${JSON.stringify(label)})
     if (item === undefined) return false
     item.click()
     return true
@@ -145,6 +146,19 @@ async function openTool(driver, label) {
 }
 
 async function closeTool(driver) {
+  const hasFooter = await driver.evaluate(`window.__e2e.exists(${JSON.stringify(TOOL_FOOTER)})`)
+
+  if (!hasFooter) {
+    await driver.clickText('Cancel')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(STAGE)})`,
+      WAIT_MS,
+      'the mask editor to close',
+    )
+
+    return
+  }
+
   const closed = await driver.evaluate(`(() => {
     const footer = document.querySelector(${JSON.stringify(TOOL_FOOTER)})
     if (footer === null) return false
@@ -173,6 +187,11 @@ async function selectVersion(driver, versionId) {
     `version ${versionId} on stage`,
   )
   await sleep(200)
+}
+
+async function reopenViewer(driver, outputId, versionId) {
+  await openAlphaViewer(driver, outputId)
+  await selectVersion(driver, versionId)
 }
 
 async function waitViewerImage(driver) {
@@ -288,7 +307,7 @@ async function checkerSurfacesCase(context) {
 
   await openAlphaViewer(driver, alpha.output.id)
 
-  await assertSurface(driver, 'viewer alpha', `[data-version-stage="${alpha.editedId}"]`, true)
+  await assertSurface(driver, 'viewer alpha', '[role="dialog"] [data-zoom-content]', true)
   await assertSurface(
     driver,
     'version list row alpha',
@@ -311,13 +330,13 @@ async function checkerSurfacesCase(context) {
   await assertSurface(driver, 'mask editor alpha', STAGE_CONTENT, true)
   await closeTool(driver)
 
-  await selectVersion(driver, alpha.rootId)
+  await reopenViewer(driver, alpha.output.id, alpha.rootId)
   await openTool(driver, 'Mask')
   await driver.waitFor(`window.__e2e.exists(${JSON.stringify(STAGE)})`, WAIT_MS, 'the mask stage')
   await assertSurface(driver, 'mask editor opaque', STAGE_CONTENT, false)
   await closeTool(driver)
 
-  await selectVersion(driver, alpha.editedId)
+  await reopenViewer(driver, alpha.output.id, alpha.editedId)
   await openTool(driver, 'Clean up')
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(STAGE)})`,
@@ -334,7 +353,7 @@ async function checkerSurfacesCase(context) {
     WAIT_MS,
     'the blur preview',
   )
-  await assertSurface(driver, 'blur preview alpha', BLUR_PREVIEW, true)
+  await assertSurface(driver, 'blur preview alpha', BLUR_SURFACE, true)
   await closeTool(driver)
 
   await selectVersion(driver, alpha.rootId)
@@ -344,26 +363,40 @@ async function checkerSurfacesCase(context) {
     WAIT_MS,
     'the blur preview',
   )
-  await assertSurface(driver, 'blur preview opaque', BLUR_PREVIEW, false)
+  await assertSurface(driver, 'blur preview opaque', BLUR_SURFACE, false)
   await closeTool(driver)
 
   await closeViewer(driver)
 
-  await dropFile(driver, 'chip-alpha.png', 'image/png', alphaUploadBytes.toString('base64'))
+  // The mask tool made the prompt box mask primary, so clear it before references.
+  const hasPromptMask = await driver.evaluate(`window.__e2e.exists('[aria-label="Remove mask"]')`)
+
+  if (hasPromptMask) {
+    await driver.clickLabel('Remove mask')
+    await driver.waitFor(
+      `!window.__e2e.exists('[aria-label="Remove mask"]')`,
+      WAIT_MS,
+      'the prompt mask to clear',
+    )
+  }
+
+  await dropFile(driver, 'checker-alpha.png', 'image/png', alphaUploadBytes.toString('base64'))
+  await setPrompt(driver, '@Image 1')
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(chipSelector('chip-alpha.png'))})`,
+    `window.__e2e.exists(${JSON.stringify(chipSelector('checker-alpha.png'))})`,
     WAIT_MS,
     'the alpha reference chip',
   )
-  await assertChip(driver, 'chip-alpha.png', true)
+  await assertChip(driver, 'checker-alpha.png', true)
 
-  await dropFile(driver, 'chip-opaque.jpg', 'image/jpeg', opaqueUploadBytes.toString('base64'))
+  await dropFile(driver, 'checker-opaque.jpg', 'image/jpeg', opaqueUploadBytes.toString('base64'))
+  await setPrompt(driver, '@Image 2')
   await driver.waitFor(
-    `window.__e2e.exists(${JSON.stringify(chipSelector('chip-opaque.jpg'))})`,
+    `window.__e2e.exists(${JSON.stringify(chipSelector('checker-opaque.jpg'))})`,
     WAIT_MS,
     'the opaque reference chip',
   )
-  await assertChip(driver, 'chip-opaque.jpg', false)
+  await assertChip(driver, 'checker-opaque.jpg', false)
 
   const openedPicker = await driver.evaluate(`(() => {
     const button = window.__e2e.all('button').find((node) => {
@@ -384,8 +417,18 @@ async function checkerSurfacesCase(context) {
     'the references picker',
   )
 
-  await assertSurface(driver, 'picker checker-alpha.png', '[data-picker-tile]:has([aria-label="checker-alpha.png"])', true)
-  await assertSurface(driver, 'picker checker-opaque.jpg', '[data-picker-tile]:has([aria-label="checker-opaque.jpg"])', false)
+  await assertSurface(
+    driver,
+    'picker checker-alpha.png',
+    '[data-picker-tile]:has([aria-label="checker-alpha.png"])',
+    true,
+  )
+  await assertSurface(
+    driver,
+    'picker checker-opaque.jpg',
+    '[data-picker-tile]:has([aria-label="checker-opaque.jpg"])',
+    false,
+  )
 
   await driver.clickLabel('Close picker')
   await driver.waitFor(`!window.__e2e.exists('[data-picker-tile]')`, WAIT_MS, 'the picker to close')
