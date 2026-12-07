@@ -176,7 +176,7 @@ export function toolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem
       continue
     }
 
-    if (run.view.isCancelled) {
+    if (run.view.isCancelled && !run.view.isInterrupted) {
       continue
     }
 

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { toolItemPreset } from '@/core/tools/tool-item-preset'
+import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { toolPlaceholderStatusView } from '@/features/history/status/status-view'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
@@ -139,5 +140,26 @@ describe('tool placeholder lifecycle', () => {
 
     expect(preset.title).toBe(item?.modelTitle)
     expect(preset.title).not.toBe('Upload')
+  })
+
+  it('keeps one stopped placeholder for an interrupted run', () => {
+    runEntries.set(RUN_ID, {
+      record: { ...uploadRecord('cancelled'), reason: TOOL_APP_CLOSED_REASON },
+      error: null,
+      isDone: true,
+    })
+
+    expect(placeholders('image', [])).toHaveLength(1)
+
+    const run = toolRunById(RUN_ID)
+
+    if (run === undefined) {
+      throw new Error('missing run')
+    }
+
+    const view = toolPlaceholderStatusView({ run, label: 'Upscale 4x' })
+
+    expect(view.tone).toBe('red')
+    expect(view.error?.title).toBe(TOOL_STOPPED_MESSAGE)
   })
 })
