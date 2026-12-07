@@ -7,7 +7,9 @@ import { editCoverRef } from '@/core/edits/edit-stack-types'
 import type { GridItem } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
 import type { MediaDragPayload } from '@/core/media/drag-payload'
+import type { EditStack } from '@/core/schemas/edit-stack'
 import { ReferenceVersionChip } from '@/features/media-picker/references/ReferenceVersionChip'
+import { useRecordVersions } from '@/features/media-picker/references/use-record-versions'
 import { MediaTileControls } from '@/features/media-picker/tiles/MediaTileControls'
 import { MediaTilePreview } from '@/features/media-picker/tiles/MediaTilePreview'
 import {
@@ -70,6 +72,29 @@ function blockedReason(params: BlockedReasonParams): string | null {
   }
 
   return output.canAdd?.(candidateOf(item, versionId)) ?? null
+}
+
+interface ShownAlphaParams {
+  item: GridItem
+  versionId: string | null
+  stack: EditStack | null
+}
+
+/**
+ * Alpha of the version the tile shows, else the cover.
+ */
+function shownAlphaOf(params: ShownAlphaParams): boolean {
+  const { item, versionId, stack } = params
+
+  if (isNil(versionId) || isNil(stack)) {
+    return item.hasAlpha
+  }
+
+  const shown = stack.versions.find((version) => {
+    return version.id === versionId
+  })
+
+  return shown?.hasAlpha ?? item.hasAlpha
 }
 
 function thumbSrcOf(item: GridItem, versionId: string | null): string {
@@ -140,6 +165,8 @@ function previewGeneration(params: PreviewGenerationParams): void {
 export function GenerationTile(props: GenerationTileProps) {
   const { item, modeKind, output } = props
   const version = useGenerationVersion(item.recordId)
+  const stack = useRecordVersions(item.recordId, !isNil(version.versionId))
+  const hasAlpha = shownAlphaOf({ item, versionId: version.versionId, stack })
   const reason = blockedReason({ item, output, versionId: version.versionId })
   const isDisabled = !isNil(reason)
   const reasonId = useId()
@@ -198,7 +225,7 @@ export function GenerationTile(props: GenerationTileProps) {
           <MediaTilePreview
             kind={item.recordKind}
             thumbSrc={thumbSrcOf(item, version.versionId)}
-            hasAlpha={item.hasAlpha}
+            hasAlpha={hasAlpha}
           />
 
           <MediaTileControls
