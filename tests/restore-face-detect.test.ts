@@ -2,9 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { detectFaces } from '../src/server/tools/restore/image-job.mjs'
 
-interface Detection {
+interface DetectRequest {
   width: number
   height: number
+}
+
+interface DetectionReply {
+  result: { data: ArrayBuffer }
 }
 
 interface LayoutCase {
@@ -58,7 +62,8 @@ async function detectOn(params: LayoutCase) {
   const face = { x: 400, y: 180, width: 160, height: 120 }
   const scaleX = fitWidth / width
   const scaleY = fitHeight / height
-  const runInfer = vi.fn(async (request: Detection) => {
+
+  const runInfer = vi.fn(async (_request: DetectRequest): Promise<DetectionReply> => {
     return faceReply({
       x: offsetX + face.x * scaleX,
       y: offsetY + face.y * scaleY,

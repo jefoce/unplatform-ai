@@ -44,10 +44,12 @@ describe('engines smoke face fixture', () => {
   it('requires at least one face', () => {
     expect(FACE_MIN_COUNT).toBe(1)
     expect(faceCountCheck(0)).toEqual({ pass: false, detail: 'no face found on photo.jpg' })
+
     expect(faceCountCheck(0, FACE_FIXTURE_16X9)).toEqual({
       pass: false,
       detail: 'no face found on face-16x9.jpg',
     })
+
     expect(faceCountCheck(1)).toEqual({ pass: true, detail: '1 faces' })
   })
 })

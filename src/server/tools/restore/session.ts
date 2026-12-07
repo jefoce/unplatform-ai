@@ -196,11 +196,13 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
     async detect(image, signal) {
       return withModel(modelId, async (client: InferClient) => {
         const layout = faceDetectLayout(image.width, image.height, FACE_DETECT_SIDE_PX)
+
         const fitted = await resizeRgba({
           image,
           width: layout.fitWidth,
           height: layout.fitHeight,
         })
+
         const input = letterboxImage(fitted, FACE_DETECT_SIDE_PX, layout)
 
         const output = await client.run(
@@ -227,6 +229,7 @@ export function createFaceDetector(params: RestoreExecutorParams): FaceDetector 
 
         for (let index = 0; index < count; index += 1) {
           const face = decodeFace({ data, index })
+
           const boxed = {
             box: {
               x: (face.box.x - layout.offsetX) * scale.x,
