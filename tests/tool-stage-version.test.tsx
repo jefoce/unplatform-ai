@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { useMenuTools } from '@/features/history/actions/use-menu-tools'
-import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
+import {
+  rememberEditVersions,
+  stageVersionIdOf,
+  useHistoryVersionStore,
+} from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { useMaskEditorStore } from '@/features/tools/mask/mask-editor-store'
 import { openToolPanel } from '@/features/tools/open-tool-panel'
@@ -18,6 +22,7 @@ import { imageItemsFor, savedOutput } from './helpers/image-details-fixture'
 
 const COVER_VERSION = 'version-3'
 const VIEWED_VERSION = 'version-2'
+const RUN_ID = 'run-1'
 const OUTPUT_COUNT = 4
 
 vi.mock('@/features/history/details/use-edit-stack', () => {
@@ -131,6 +136,25 @@ describe('stage version', () => {
     expect(stageVersionIdOf({ item, viewed, versions: [editVersion('version-original')] })).toBe(
       'version-original',
     )
+  })
+
+  it('maps a viewed run id through the remembered stack', () => {
+    const item = multiOutputItem(0)
+    const runVersion = { ...editVersion('version-run'), toolId: RUN_ID }
+
+    rememberEditVersions(item.recordId, [editVersion(COVER_VERSION), runVersion])
+    useHistoryVersionStore.getState().openVersion({ recordId: item.recordId, versionId: RUN_ID })
+
+    expect(stageVersionIdOf({ item })).toBe('version-run')
+  })
+
+  it('falls back to the cover when the seen run has no version yet', () => {
+    const item = multiOutputItem(0)
+
+    rememberEditVersions(item.recordId, [editVersion(COVER_VERSION)])
+    useHistoryVersionStore.getState().openVersion({ recordId: item.recordId, versionId: RUN_ID })
+
+    expect(stageVersionIdOf({ item })).toBe(COVER_VERSION)
   })
 })
 

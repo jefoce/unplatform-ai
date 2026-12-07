@@ -77,12 +77,14 @@ interface StageVersionParams {
 
 /**
  * Version a tool runs on: the viewed one when it belongs to the item, else the cover.
- * With `versions`, a viewed run id maps to the version it wrote, else the cover, then the original.
+ * With a known stack, a viewed run id maps to the version it wrote, else the cover, then the original.
+ * Without an explicit stack, the remembered one resolves a run id before the panel loads.
  */
 export function stageVersionIdOf(params: StageVersionParams): string | null {
-  const { item, versions } = params
+  const { item } = params
   const viewed = params.viewed ?? useHistoryVersionStore.getState().viewed
   const viewedId = viewedVersionIdOf(item.recordId, viewed)
+  const versions = params.versions ?? editVersionsByRecord.get(item.recordId)
 
   if (isNil(versions)) {
     return viewedId ?? recordCoverVersion(item)
