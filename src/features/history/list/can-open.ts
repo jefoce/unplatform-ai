@@ -16,3 +16,16 @@ export function canOpenItem(item: HistoryItem): boolean {
 
   return item.output?.status === 'saved'
 }
+
+/**
+ * Ids the viewer can step through, placeholders left out.
+ */
+export function openableViewOrder(items: HistoryItem[]): string[] {
+  return items
+    .filter((item) => {
+      return canOpenItem(item)
+    })
+    .map((item) => {
+      return item.id
+    })
+}

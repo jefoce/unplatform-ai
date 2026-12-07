@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode, useMemo } from 'react'
-import { forEach, isNil, map } from 'lodash-es'
+import { forEach, isNil } from 'lodash-es'
 
 import { IMAGE_ISLAND_TOP_PX } from '@/core/constants'
 import type { RecordKind } from '@/core/feed/grid-item'
@@ -13,7 +13,7 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 import { useScrollSentinel } from '@/lib/use-scroll-sentinel'
 
 import { SelectionBar } from '../selection/SelectionBar'
-import { canOpenItem } from './can-open'
+import { canOpenItem, openableViewOrder } from './can-open'
 import { FeedScrollContext, useFeedScrolled } from './feed-scroll'
 import { FeedContent } from './FeedContent'
 import { HistoryModal } from './HistoryModal'
@@ -205,7 +205,7 @@ export function FeedSection(props: FeedSectionProps) {
   const selected = selectedFeedItem(itemsById, selectedId)
 
   const viewOrder = useMemo(() => {
-    return map(viewItems, 'id')
+    return openableViewOrder(viewItems)
   }, [viewItems])
 
   const selectedKind = useHistoryViewerStore((state) => {

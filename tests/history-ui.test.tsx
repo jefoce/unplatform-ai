@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
+import { openableViewOrder } from '@/features/history/list/can-open'
 import { HistoryGrid } from '@/features/history/list/HistoryGrid'
 import { HistoryRow } from '@/features/history/list/HistoryRow'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
@@ -366,5 +367,17 @@ describe('upload placeholder row', () => {
 
     expect(container.querySelectorAll('[data-tool-placeholder]')).toHaveLength(1)
     expect(screen.getByText('The tool run failed')).not.toBeNull()
+  })
+})
+
+describe('view order', () => {
+  it('skips a tool placeholder on previous and next', () => {
+    const order = openableViewOrder([
+      item('a'),
+      { ...item('run-one'), toolRunId: 'run-one' },
+      item('c'),
+    ])
+
+    expect(order).toEqual(['a', 'c'])
   })
 })
