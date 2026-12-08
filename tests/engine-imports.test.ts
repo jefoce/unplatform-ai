@@ -10,6 +10,10 @@ import {
   enginePackageFailures,
   enginePackageNames,
 } from '../scripts/check-engine-imports.mjs'
+import {
+  assertBundledRuntime,
+  assertNativeVersion,
+} from '../src/server/tools/onnx/runtime-guard.mjs'
 
 const ROOTS: string[] = []
 
@@ -106,5 +110,31 @@ describe('engine imports', () => {
 
     expect(failures).toContain('onnxruntime-node')
     expect(failures).not.toContain('sharp')
+  })
+})
+
+describe('onnx runtime guard', () => {
+  it('rejects a Windows binding folder missing onnxruntime.dll', () => {
+    const dir = path.join(toolsRoot(), 'win32')
+
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'onnxruntime_binding.node'), '')
+    fs.writeFileSync(path.join(dir, 'DirectML.dll'), '')
+    fs.writeFileSync(path.join(dir, 'dxcompiler.dll'), '')
+
+    expect(() => {
+      assertBundledRuntime({ dir, platform: 'win32' })
+    }).toThrow(`The bundled onnxruntime.dll is missing at ${dir}. Reinstall Unplatform AI.`)
+  })
+
+  it('rejects a native runtime with the wrong version', () => {
+    const dir = path.join(toolsRoot(), 'runtime')
+
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'onnxruntime.dll'), 'onnxruntime 1.17.1')
+
+    expect(() => {
+      assertNativeVersion({ dir, expected: '1.31.1' })
+    }).toThrow('The bundled onnxruntime.dll reports 1.17.1')
   })
 })

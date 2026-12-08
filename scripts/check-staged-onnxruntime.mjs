@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import { WINDOWS_RUNTIME_FILES } from './lib/onnxruntime-dylib.mjs'
 import { unpackArchive } from './lib/server-archive.mjs'
 
 const ROOT = path.join(import.meta.dirname, '..')
@@ -50,6 +51,51 @@ export async function countPhysicalRuntimes(params) {
 }
 
 /**
+ * Requires the Windows runtime DLLs beside every extracted binding.
+ * Hard links count as real files. A symlink or junction is rejected.
+ */
+export async function assertRuntimesBesideBindings(dir) {
+  let bindings = 0
+
+  async function walk(current) {
+    for (const entry of await fs.readdir(current, { withFileTypes: true })) {
+      const target = path.join(current, entry.name)
+
+      if (entry.isSymbolicLink()) {
+        continue
+      }
+
+      if (entry.isDirectory()) {
+        await walk(target)
+        continue
+      }
+
+      if (entry.name !== 'onnxruntime_binding.node') {
+        continue
+      }
+
+      bindings += 1
+
+      for (const name of WINDOWS_RUNTIME_FILES) {
+        const stats = await fs.lstat(path.join(path.dirname(target), name)).catch(() => null)
+
+        if (stats?.isFile()) {
+          continue
+        }
+
+        throw new Error(
+          `Missing ${name} beside ${path.relative(dir, target)} in the staged archive`,
+        )
+      }
+    }
+  }
+
+  await walk(dir)
+
+  return bindings
+}
+
+/**
  * Unpacks the staged server archive and requires one physical runtime dll.
  * Throws with the counts when a duplicate copy would ship twice.
  */
@@ -64,6 +110,14 @@ export async function assertStagedRuntime(archive = ARCHIVE) {
     if (result.entries === 0 || result.physical !== 1) {
       throw new Error(
         `Expected one ${RUNTIME_NAME} in the staged archive, found ${String(result.entries)} entries sharing ${String(result.physical)} files`,
+      )
+    }
+
+    const bindings = await assertRuntimesBesideBindings(dir)
+
+    if (bindings > 0) {
+      console.log(
+        `[staged-onnxruntime] ${String(bindings)} bindings carry the Windows runtime DLLs`,
       )
     }
 

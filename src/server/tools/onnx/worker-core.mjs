@@ -1,10 +1,13 @@
 // @ts-check
 import { parentPort } from 'node:worker_threads'
 
-import * as ort from 'onnxruntime-node'
-
+import { assertLoadedRuntime } from './runtime-guard.mjs'
 import { messageOf, runWithFallback } from './session.mjs'
 import { createOnnxSessionServer } from './session-server.mjs'
+
+const ort = await import('onnxruntime-node')
+
+assertLoadedRuntime()
 
 /**
  * A worker thread talks over parentPort. A forked engine process talks over

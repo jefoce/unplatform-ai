@@ -158,14 +158,27 @@ describe('e2e-windows image case', () => {
 })
 
 describe('windows staged runtime', () => {
-  const step = stepBlock(
-    jobBlock('build', '.github/workflows/release.yml'),
-    'Staged server has one onnxruntime.dll',
-  )
+  const build = jobBlock('build', '.github/workflows/release.yml')
+  const step = stepBlock(build, 'Staged server has one onnxruntime.dll')
+  const extract = stepBlock(build, 'Unpack the staged server with the app extractor')
+  const smoke = stepBlock(build, 'Engines start from the extracted server')
 
   it('checks the staged archive after desktop:prepare on Windows', () => {
     expect(step).toContain("if: runner.os == 'Windows'")
     expect(step).toContain('node scripts/check-staged-onnxruntime.mjs')
+  })
+
+  it('unpacks the archive with the Rust extractor', () => {
+    expect(extract).toContain("if: runner.os == 'Windows'")
+    expect(extract).toContain('UPAI_STAGED_ARCHIVE')
+    expect(extract).toContain('UPAI_EXTRACT_DIR')
+    expect(extract).toContain('extracts_the_staged_archive')
+  })
+
+  it('runs the isolated engine smoke against the extracted server', () => {
+    expect(smoke).toContain("if: runner.os == 'Windows'")
+    expect(smoke).toContain('scripts/engines-smoke.mjs --built')
+    expect(smoke).toContain('${{ runner.temp }}/staged-runtime')
   })
 })
 
