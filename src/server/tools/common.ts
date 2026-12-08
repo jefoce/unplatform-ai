@@ -8,6 +8,7 @@ import { TOOL_MODEL_MISSING_ERROR, type ToolMissingModel } from '@/core/tools/to
 
 import { errorResponse, jsonResponse } from '../http'
 import { updateTool } from '../repos/tools'
+import { createProgressThrottle } from './progress-throttle'
 
 /**
  * 409 response for a typed tool error, or the plain error response otherwise.
@@ -34,12 +35,21 @@ export function toolRunId(record: ToolRecord): string {
   return record.id
 }
 
+const progressThrottle = createProgressThrottle()
+
 /**
  * Writes a real percent while the tool run is still running.
+ * At most ten writes a second reach the record, so a tick never floods the UI.
  */
 export async function setProgress(id: string, progress: number): Promise<void> {
+  if (!progressThrottle.shouldWrite(id, Date.now())) {
+    return
+  }
+
   await updateTool(id, (current) => {
     if (current.status !== 'running') {
+      progressThrottle.forget(id)
+
       return null
     }
 
