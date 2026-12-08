@@ -507,6 +507,17 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: node scripts/check-staged-onnxruntime.mjs
+      - name: Unpack the staged server with the app extractor
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          UPAI_STAGED_ARCHIVE: src-tauri/resources/server-archive/server.tar.zst
+          UPAI_EXTRACT_DIR: ${{ runner.temp }}/staged-runtime
+        run: cargo test --manifest-path src-tauri/Cargo.toml extracts_the_staged_archive -- --ignored --nocapture
+      - name: Engines start from the extracted server
+        if: runner.os == 'Windows'
+        shell: bash
+        run: node scripts/engines-smoke.mjs --built "${{ runner.temp }}/staged-runtime"
       - name: Check macOS sidecar linkage
         if: runner.os == 'macOS'
         shell: bash

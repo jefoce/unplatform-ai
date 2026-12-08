@@ -5,6 +5,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { targetFromArgs } from '../scripts/bundle-paths.mjs'
+import { packArchive } from '../scripts/lib/server-archive.mjs'
 import {
   appDropped,
   collect,
@@ -49,6 +50,26 @@ function writeBundle(bundle: string, offset: number): void {
   fs.writeFileSync(path.join(bundle, 'macos', 'Test.app.tar.gz'), Buffer.alloc(7 + offset))
   fs.mkdirSync(path.join(bundle, 'dmg'), { recursive: true })
   fs.writeFileSync(path.join(bundle, 'dmg', 'Test.dmg'), Buffer.alloc(9 + offset))
+}
+
+/**
+ * Bundle whose Resources hold only a real packed server archive.
+ */
+async function writeArchiveBundle(bundle: string, entries: Record<string, number>): Promise<void> {
+  writeBundle(bundle, 0)
+  const resources = path.join(bundle, 'macos', 'Test.app', 'Contents', 'Resources')
+  const stage = tempDir()
+
+  fs.writeFileSync(path.join(stage, 'server.js'), Buffer.alloc(40))
+
+  for (const [name, size] of Object.entries(entries)) {
+    const file = path.join(stage, name)
+
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, Buffer.alloc(size))
+  }
+
+  await packArchive(stage, path.join(resources, 'server.tar.zst'))
 }
 
 describe('size-report', () => {
@@ -102,6 +123,7 @@ describe('size-report', () => {
 
     fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.4.0' }))
     writeBundle(bundle, 100)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const runtime = path.join(root, 'runtime')
     const report = await collect({ root, target, runtimeDir: runtime, env: {} })
@@ -162,6 +184,61 @@ describe('size guards', () => {
     expect(appDropped(89, 100)).toBe(true)
     expect(appDropped(90, 100)).toBe(false)
     expect(appDropped(110, 100)).toBe(false)
+  })
+})
+
+describe('archive-only layout', () => {
+  it('measures onnxruntime from the packed server', async () => {
+    const root = tempDir()
+    const bundle = path.join(root, 'src-tauri', 'target', 'release', 'bundle')
+
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.4.0' }))
+
+    await writeArchiveBundle(bundle, {
+      'node_modules/onnxruntime-node/package.json': 8,
+      'node_modules/onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib': 64,
+    })
+
+    const report = await collect({ root, runtimeDir: path.join(root, 'absent'), env: {} })
+
+    expect(report.inspectError).toBeNull()
+    expect(report.parts.onnxRuntime).toBe(72)
+    expect(report.top[0]?.name).toBe('onnxruntime-node')
+    expect(missingOnnxRuntime(report.parts)).toBe(false)
+  })
+
+  it('finds no package when the archive really lacks it', async () => {
+    const root = tempDir()
+    const bundle = path.join(root, 'src-tauri', 'target', 'release', 'bundle')
+
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.4.0' }))
+
+    await writeArchiveBundle(bundle, { 'node_modules/next/index.js': 10 })
+
+    const report = await collect({ root, runtimeDir: path.join(root, 'absent'), env: {} })
+
+    expect(report.inspectError).toBeNull()
+    expect(report.parts.onnxRuntime).toBe(0)
+
+    expect(
+      report.top.map((entry: { name: string }) => {
+        return entry.name
+      }),
+    ).not.toContain('onnxruntime-node')
+  })
+
+  it('reports an unreadable archive distinctly', async () => {
+    const root = tempDir()
+    const bundle = path.join(root, 'src-tauri', 'target', 'release', 'bundle')
+
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '0.4.0' }))
+    writeBundle(bundle, 0)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const report = await collect({ root, runtimeDir: path.join(root, 'absent'), env: {} })
+
+    expect(report.inspectError).toContain("couldn't inspect server.tar.zst")
+    expect(report.parts.onnxRuntime).toBe(0)
   })
 })
 

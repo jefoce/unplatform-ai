@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { familySync } from 'detect-libc'
 
 import { enginePackageNames } from './check-engine-imports.mjs'
-import { collapseVersionedDylib } from './lib/onnxruntime-dylib.mjs'
+import { collapseVersionedDylib, WINDOWS_RUNTIME_FILES } from './lib/onnxruntime-dylib.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 
@@ -343,9 +343,11 @@ async function copyOnnxRuntime(standalone, root, target) {
   const destination = path.join(packageRoot, relative)
   const isTarget = await fs.readdir(destination).then(
     (names) => {
-      return names.some((name) => {
-        return name.startsWith('libonnxruntime') || name.endsWith('.dll')
-      })
+      if (target.platform === 'win32') {
+        return WINDOWS_RUNTIME_FILES.every((name) => names.includes(name))
+      }
+
+      return names.some((name) => name.startsWith('libonnxruntime'))
     },
     () => false,
   )

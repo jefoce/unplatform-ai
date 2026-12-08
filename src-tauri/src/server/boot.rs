@@ -750,8 +750,13 @@ fn extract_archive(archive: &Path, staging: &Path) -> io::Result<u64> {
                 fs::create_dir_all(parent)?;
             }
         }
-        // unpack_in canonicalizes every parent; the paths are validated above.
-        entry.unpack(&dest)?;
+        // unpack_in resolves a hard link source against staging, not the CWD.
+        if !entry.unpack_in(staging)? {
+            return Err(invalid_data(format!(
+                "archive path was skipped: {}",
+                path.display()
+            )));
+        }
         bytes += size;
     }
     if !staging.join("server.js").is_file() {
@@ -981,8 +986,9 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 #[cfg(test)]
 mod tests {
     use super::{
-        clamp_bounds, env_name_allowed, extract_failure, ffmpeg_sidecar, free_port, is_current,
-        is_ours, next_port, session_url, sidecar_env, stage_runtime, Health, LockInfo, MonitorRect,
+        clamp_bounds, env_name_allowed, extract_archive, extract_failure, ffmpeg_sidecar,
+        free_port, is_current, is_ours, next_port, session_url, sidecar_env, stage_runtime, Health,
+        LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
@@ -1588,6 +1594,108 @@ mod tests {
         header.set_mode(0o777);
         builder.append_link(&mut header, name, target).unwrap();
         builder.finish().unwrap();
+    }
+
+    fn append_file<W: io::Write>(builder: &mut Builder<W>, name: &str, data: &[u8]) {
+        let mut header = Header::new_gnu();
+        header.set_size(data.len() as u64);
+        header.set_mode(0o644);
+        header.set_cksum();
+        builder.append_data(&mut header, name, data).unwrap();
+    }
+
+    fn append_hard_link<W: io::Write>(builder: &mut Builder<W>, name: &str, target: &str) {
+        use tar::EntryType;
+
+        let mut header = Header::new_gnu();
+        header.set_entry_type(EntryType::Link);
+        header.set_size(0);
+        header.set_mode(0o644);
+        builder.append_link(&mut header, name, target).unwrap();
+    }
+
+    fn assert_runtime_beside_bindings(root: &Path) {
+        fn walk(dir: &Path, bindings: &mut usize) {
+            for entry in fs::read_dir(dir).unwrap().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, bindings);
+                    continue;
+                }
+                if path.file_name().and_then(|name| name.to_str())
+                    != Some("onnxruntime_binding.node")
+                {
+                    continue;
+                }
+                *bindings += 1;
+                let parent = path.parent().unwrap();
+                for name in ["onnxruntime.dll", "DirectML.dll", "dxcompiler.dll"] {
+                    let dll = parent.join(name);
+                    assert!(dll.is_file(), "missing {name} beside {}", path.display());
+                }
+            }
+        }
+
+        let mut bindings = 0;
+        walk(root, &mut bindings);
+        assert!(bindings > 0, "archive held no onnxruntime binding");
+    }
+
+    #[test]
+    fn extracts_hard_links_next_to_their_target() {
+        let root = unique_root();
+        let archive = root.join("server.tar.zst");
+        let staging = root.join("runtime");
+        let canonical = "node_modules/onnxruntime-node/bin/napi-v6/win32/x64";
+        let hashed = ".next/node_modules/onnxruntime-node-abc/bin/napi-v6/win32/x64";
+        let files = [
+            ("onnxruntime_binding.node", b"binding".as_slice()),
+            ("onnxruntime.dll", b"runtime".as_slice()),
+            ("DirectML.dll", b"directml".as_slice()),
+            ("dxcompiler.dll", b"dxcompiler".as_slice()),
+        ];
+
+        fs::create_dir_all(&root).unwrap();
+        let file = fs::File::create(&archive).unwrap();
+        let encoder = zstd::stream::write::Encoder::new(file, 0).unwrap();
+        let mut builder = Builder::new(encoder);
+        append_file(&mut builder, "server.js", b"server");
+        for (name, data) in files {
+            append_file(&mut builder, &format!("{canonical}/{name}"), data);
+        }
+        for (name, _) in files {
+            append_hard_link(
+                &mut builder,
+                &format!("{hashed}/{name}"),
+                &format!("{canonical}/{name}"),
+            );
+        }
+        builder.into_inner().unwrap().finish().unwrap();
+
+        extract_archive(&archive, &staging).unwrap();
+
+        assert_runtime_beside_bindings(&staging);
+        assert_eq!(
+            fs::read(staging.join(hashed).join("onnxruntime.dll")).unwrap(),
+            b"runtime"
+        );
+        remove_root(&root);
+    }
+
+    #[test]
+    #[ignore = "CI unpacks the staged Windows archive when UPAI_STAGED_ARCHIVE is set"]
+    fn extracts_the_staged_archive() {
+        let Some(archive) = std::env::var_os("UPAI_STAGED_ARCHIVE") else {
+            return;
+        };
+        let Some(dest) = std::env::var_os("UPAI_EXTRACT_DIR") else {
+            return;
+        };
+        let dest = std::path::PathBuf::from(dest);
+
+        let _ = fs::remove_dir_all(&dest);
+        extract_archive(Path::new(&archive), &dest).unwrap();
+        assert_runtime_beside_bindings(&dest);
     }
 }
 

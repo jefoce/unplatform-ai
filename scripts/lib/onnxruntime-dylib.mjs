@@ -5,6 +5,8 @@ const VERSIONED = /^(libonnxruntime\.\d+)\.\d+\.\d+\.dylib$/
 const PACKAGE = 'onnxruntime-node'
 const HASHED_PREFIX = `${PACKAGE}-`
 
+export const WINDOWS_RUNTIME_FILES = ['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll']
+
 /**
  * pnpm unpacks the versioned dylib symlink as a second full copy. The binding
  * loads the plain name, so the versioned name becomes a link to the real file.
@@ -55,6 +57,34 @@ async function hardLinkTree(source, target) {
     }
 
     await fs.link(from, to)
+  }
+}
+
+/**
+ * Copies every Windows runtime DLL missing beside a staged binding.
+ * Hard links count as real files. A symlink or junction is replaced.
+ */
+export async function ensureWindowsRuntime(params) {
+  const { packageRoot, binRelative, sourceBin } = params
+  const bin = path.join(packageRoot, binRelative)
+  const hasBinding = await fs.access(path.join(bin, 'onnxruntime_binding.node')).then(
+    () => true,
+    () => false,
+  )
+
+  if (!hasBinding) return
+
+  for (const name of WINDOWS_RUNTIME_FILES) {
+    const target = path.join(bin, name)
+    const isReal = await fs.lstat(target).then(
+      (stats) => stats.isFile(),
+      () => false,
+    )
+
+    if (isReal) continue
+
+    await fs.rm(target, { recursive: true, force: true })
+    await fs.copyFile(path.join(sourceBin, name), target)
   }
 }
 
@@ -113,5 +143,11 @@ export async function canonicalizeOnnxRuntime(params) {
     const linkTarget = path.relative(path.dirname(root), canonicalPackage)
 
     await fs.symlink(linkTarget, root, 'dir')
+  }
+
+  if (!windows) return
+
+  for (const root of candidates) {
+    await ensureWindowsRuntime({ packageRoot: root, binRelative, sourceBin })
   }
 }

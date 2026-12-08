@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { assertStagedRuntime, countPhysicalRuntimes } from '../scripts/check-staged-onnxruntime.mjs'
-import { packArchive } from '../scripts/prepare-desktop.mjs'
+import { packArchive } from '../scripts/lib/server-archive.mjs'
 
 const roots: string[] = []
 

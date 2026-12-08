@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   canonicalizeOnnxRuntime,
   collapseVersionedDylib,
+  ensureWindowsRuntime,
 } from '../scripts/lib/onnxruntime-dylib.mjs'
-import { packArchive, unpackArchive } from '../scripts/prepare-desktop.mjs'
+import { packArchive, unpackArchive } from '../scripts/lib/server-archive.mjs'
 
 const roots: string[] = []
 
@@ -70,6 +71,31 @@ describe('collapseVersionedDylib', () => {
   })
 })
 
+describe('ensureWindowsRuntime', () => {
+  it('copies a missing DLL beside a staged binding', async () => {
+    const root = await tempDir()
+    const binRelative = path.join('bin', 'napi-v6', 'win32', 'x64')
+    const packageRoot = path.join(root, 'package')
+    const sourceBin = path.join(root, 'source')
+    const bin = path.join(packageRoot, binRelative)
+
+    await fs.mkdir(bin, { recursive: true })
+    await fs.mkdir(sourceBin, { recursive: true })
+    await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
+    await fs.writeFile(path.join(bin, 'onnxruntime.dll'), 'runtime-bytes')
+
+    for (const name of ['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll']) {
+      await fs.writeFile(path.join(sourceBin, name), `${name}-bytes`)
+    }
+
+    await ensureWindowsRuntime({ packageRoot, binRelative, sourceBin })
+
+    expect(await fs.readFile(path.join(bin, 'DirectML.dll'), 'utf8')).toBe('DirectML.dll-bytes')
+    expect(await fs.readFile(path.join(bin, 'dxcompiler.dll'), 'utf8')).toBe('dxcompiler.dll-bytes')
+    expect(await fs.readFile(path.join(bin, 'onnxruntime.dll'), 'utf8')).toBe('runtime-bytes')
+  })
+})
+
 describe('canonicalizeOnnxRuntime on Windows', () => {
   it('hard links the traced copy so the packer stores one file', async () => {
     const root = await tempDir()
@@ -89,11 +115,15 @@ describe('canonicalizeOnnxRuntime on Windows', () => {
       await fs.writeFile(path.join(packageRoot, 'dist', 'index.js'), '')
       await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
       await fs.writeFile(path.join(bin, 'onnxruntime.dll'), 'runtime-bytes')
+      await fs.writeFile(path.join(bin, 'DirectML.dll'), 'directml-bytes')
+      await fs.writeFile(path.join(bin, 'dxcompiler.dll'), 'dxcompiler-bytes')
     }
 
     await fs.mkdir(sourceBin, { recursive: true })
     await fs.writeFile(path.join(sourceBin, 'onnxruntime_binding.node'), 'binding')
     await fs.writeFile(path.join(sourceBin, 'onnxruntime.dll'), 'runtime-bytes')
+    await fs.writeFile(path.join(sourceBin, 'DirectML.dll'), 'directml-bytes')
+    await fs.writeFile(path.join(sourceBin, 'dxcompiler.dll'), 'dxcompiler-bytes')
     await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
     await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
 
