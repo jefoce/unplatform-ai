@@ -38,7 +38,7 @@ export function SelectionToolsMenu(props: SelectionToolsMenuProps) {
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label="Tools"
+              aria-label="Selection tools"
               className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
               disabled={isBusy}
             >
