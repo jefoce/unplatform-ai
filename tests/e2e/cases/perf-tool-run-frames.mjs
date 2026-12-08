@@ -1,57 +1,147 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { gotoTab, openApp, pickerTab, resetLocal, setView, waitPicker } from '../lib/dom.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
-const WAIT_MS = 60_000
+const IMAGE_RECORDS = 24
+const VIDEO_RECORDS = 8
+const IMAGE_BATCH = 4
+const VIDEO_BATCH = 8
+const MIN_VISIBLE_TILES = 6
+const WAIT_MS = 240_000
+const POLL_MS = 40
 const P95_BUDGET_MS = 20
-const UPSCALE_LABEL = 'Upscale 4x'
+const TERMINAL = ['completed', 'failed', 'cancelled']
 
-function tileOf(outputId) {
-  return `#history-item-${outputId}`
+const sleep = (ms) => {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms)
+  })
 }
 
-function assert(condition, message) {
-  if (!condition) {
-    throw new Error(message)
+const TILE_STATS = `(() => {
+  const tiles = window.__e2e.all('[id^="history-item-"]')
+  const height = window.innerHeight
+  let visible = 0
+  let black = 0
+  for (const tile of tiles) {
+    const rect = tile.getBoundingClientRect()
+    if (rect.width === 0 || rect.bottom <= 0 || rect.top >= height) {
+      continue
+    }
+    visible += 1
+    const image = tile.querySelector('img[src*="/api/thumbs/"]')
+    if (image === null || !image.complete || image.naturalWidth === 0) {
+      black += 1
+    }
   }
+  return { visible, black, total: tiles.length }
+})()`
+
+async function seedImages(server, prefix, count) {
+  const records = []
+
+  for (let start = 0; start < count; start += IMAGE_BATCH) {
+    const size = Math.min(IMAGE_BATCH, count - start)
+    const batch = Array.from({ length: size }, (_, offset) => {
+      return seedImage(server, `${prefix} image ${String(start + offset)}`)
+    })
+
+    records.push(...(await Promise.all(batch)))
+  }
+
+  return records
 }
 
-async function chooseUpscale(driver) {
-  const clicked = await driver.evaluate(`(() => {
-    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => node.innerText.trim() === 'Upscale')
-    if (item === undefined || item.disabled) return false
-    item.click()
-    return true
-  })()`)
+async function seedVideos(server, prefix, count) {
+  const records = []
 
-  assert(clicked, 'The Upscale menu item is not usable')
+  for (let start = 0; start < count; start += VIDEO_BATCH) {
+    const size = Math.min(VIDEO_BATCH, count - start)
+    const batch = Array.from({ length: size }, (_, offset) => {
+      return seedVideo(server, `${prefix} video ${String(start + offset)}`, { resolution: '480p' })
+    })
+
+    records.push(...(await Promise.all(batch)))
+  }
+
+  return records
 }
 
-function pickTargetScript(target) {
-  return `(() => {
-    const node = [...document.querySelectorAll('[data-upscale-popover] [role="radio"]')].find((entry) => entry.innerText.trim().startsWith(${JSON.stringify(target)}))
-    if (node === undefined) return false
-    node.click()
-    return true
-  })()`
+async function waitVisibleTiles(driver, minVisible, label) {
+  await driver.waitFor(
+    `(() => {
+      const stats = ${TILE_STATS}
+      return stats.total >= ${String(minVisible)} && stats.visible >= ${String(minVisible)}
+    })()`,
+    WAIT_MS,
+    `the populated ${label}`,
+  )
+}
+
+async function waitImageThumbs(driver) {
+  await driver.waitFor(
+    `(() => {
+      const stats = ${TILE_STATS}
+      return stats.total >= ${String(MIN_VISIBLE_TILES)} && stats.visible >= ${String(MIN_VISIBLE_TILES)} && stats.black === 0
+    })()`,
+    WAIT_MS,
+    'the populated image grid with thumbs',
+  )
+}
+
+async function openImageGrid(context) {
+  const { driver } = context
+
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  await waitImageThumbs(driver)
+}
+
+async function openVideoList(context) {
+  const { driver } = context
+
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'List')
+  await waitVisibleTiles(driver, 2, 'video list')
+}
+
+async function showVideoList(context) {
+  const { driver } = context
+
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'List')
 }
 
 function startSamplerScript() {
   return `(() => {
-    const perf = { frames: [], longTasks: [], last: performance.now(), running: true, handle: 0, observer: null }
+    const perf = {
+      frames: [],
+      longTasks: [],
+      last: performance.now(),
+      running: true,
+      progressAt: null,
+      handle: 0,
+      taskObserver: null,
+      buttonObserver: null,
+    }
     const tick = (now) => {
-      if (!perf.running) return
-      perf.frames.push(now - perf.last)
+      if (!perf.running) {
+        return
+      }
+      perf.frames.push({ at: now, ms: now - perf.last })
       perf.last = now
       perf.handle = requestAnimationFrame(tick)
     }
     perf.handle = requestAnimationFrame(tick)
     try {
-      perf.observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) perf.longTasks.push(Math.round(entry.duration))
+      perf.taskObserver = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          perf.longTasks.push(Math.round(entry.duration))
+        }
       })
-      perf.observer.observe({ entryTypes: ['longtask'] })
+      perf.taskObserver.observe({ entryTypes: ['longtask'] })
     } catch {
-      perf.observer = null
+      perf.taskObserver = null
     }
     window.__toolRunPerf = perf
     return true
@@ -61,12 +151,19 @@ function startSamplerScript() {
 function stopSamplerScript() {
   return `(() => {
     const perf = window.__toolRunPerf
-    if (perf === undefined) return null
+    if (perf === undefined) {
+      return null
+    }
     perf.running = false
     cancelAnimationFrame(perf.handle)
-    if (perf.observer !== null) perf.observer.disconnect()
-    const frames = perf.frames.slice(1).sort((left, right) => left - right)
-    const at = (share) => frames[Math.min(frames.length - 1, Math.floor(frames.length * share))] ?? 0
+    if (perf.taskObserver !== null) {
+      perf.taskObserver.disconnect()
+    }
+    const frames = perf.frames
+      .slice(1)
+      .map((frame) => frame.ms)
+      .sort((left, right) => left - right)
+    const at = (rank) => frames[Math.min(frames.length - 1, Math.floor(frames.length * rank))] ?? 0
     return {
       count: frames.length,
       p50: Number(at(0.5).toFixed(2)),
@@ -78,88 +175,299 @@ function stopSamplerScript() {
   })()`
 }
 
-async function toolRunFramesCase(context) {
-  const { driver, server, width } = context
-  const record = await seedImage(server, `e2e 4k upscale ${String(Date.now())}`)
-  const output = record.outputs.find((entry) => {
-    return entry.status === 'saved'
+async function enterUpscaleTool(driver) {
+  const alreadyOpen = await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar][data-tool-mode="upscale"]') !== null`,
+  )
+
+  if (alreadyOpen) {
+    return
+  }
+
+  await driver.evaluate(`(() => {
+    const chip = document.querySelector('[data-image-prompt-bar] [data-model-chip]')
+    if (chip !== null) {
+      chip.click()
+    }
+    return chip !== null
+  })()`)
+  await driver.waitFor(
+    `document.querySelector('[data-tool-picker-row="upscale"]') !== null`,
+    15_000,
+    'the upscale tool row',
+  )
+  await driver.evaluate(`document.querySelector('[data-tool-picker-row="upscale"]').click()`)
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar][data-tool-mode="upscale"]') !== null`,
+    15_000,
+    'the upscale tool mode',
+  )
+}
+
+async function pickGeneration(driver, index) {
+  const opened = await driver.evaluate(`(() => {
+    const bar = document.querySelector('[data-image-prompt-bar]')
+    if (bar === null) {
+      return false
+    }
+    const replace = [...bar.querySelectorAll('button')].find((node) => {
+      return node.innerText.trim() === 'Replace'
+    })
+    if (replace !== undefined) {
+      replace.click()
+      return true
+    }
+    const slot = bar.querySelector('[data-tool-bar-input]')
+    if (slot !== null && slot.tagName === 'BUTTON') {
+      slot.click()
+      return true
+    }
+    return false
+  })()`)
+
+  if (!opened) {
+    throw new Error('The tool input slot does not open the media picker')
+  }
+
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await driver.waitFor(
+    `document.querySelectorAll('[data-picker-tile]').length > ${String(index)}`,
+    30_000,
+    'the generation tiles',
+  )
+
+  const picked = await driver.evaluate(`(() => {
+    const controls = [...document.querySelectorAll('[aria-label^="Use "]')].filter((node) => !node.disabled)
+    const control = controls[${String(index)}]
+    if (control === undefined) {
+      return false
+    }
+    control.click()
+    return true
+  })()`)
+
+  if (!picked) {
+    throw new Error(`No usable generation at index ${String(index)}`)
+  }
+
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar][data-tool-mode="upscale"] [data-tool-bar-input]') !== null`,
+    15_000,
+    'the picked source',
+  )
+}
+
+async function setFourX(driver) {
+  await driver.waitFor(
+    `document.querySelector('[data-image-prompt-bar] [aria-label^="Target"]') !== null`,
+    15_000,
+    'the target chip',
+  )
+  await driver.evaluate(
+    `document.querySelector('[data-image-prompt-bar] [aria-label^="Target"]').click()`,
+  )
+  await driver.waitFor(
+    `document.querySelector('[role="radiogroup"][aria-label="Target"]') !== null`,
+    10_000,
+    'the target options',
+  )
+
+  const picked = await driver.evaluate(`(() => {
+    const radio = [...document.querySelectorAll('[role="radiogroup"][aria-label="Target"] [role="radio"]')]
+      .find((node) => node.innerText.trim() === '4x')
+    if (radio === undefined || radio.disabled) {
+      return false
+    }
+    radio.click()
+    return true
+  })()`)
+
+  if (!picked) {
+    throw new Error('The 4x upscale target is not available')
+  }
+
+  await driver.pressKey('Escape')
+  await driver.waitFor(
+    `document.querySelector('[role="radiogroup"][aria-label="Target"]') === null`,
+    10_000,
+    'the target picker to close',
+  )
+}
+
+async function toolIds(server) {
+  const tools = await server.api('/api/tools')
+
+  return new Set(
+    tools.map((entry) => {
+      return entry.id
+    }),
+  )
+}
+
+async function waitRun(server, predicate, excludeIds) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const tools = await server.api('/api/tools')
+    const run = tools.find((entry) => {
+      return entry.role === 'upscale' && !excludeIds.has(entry.id) && predicate(entry)
+    })
+
+    if (run !== undefined) {
+      return run
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error('The upscale run never reached the expected state')
+}
+
+async function taskSeconds(driver) {
+  const { metrics } = await driver.send('Performance.getMetrics')
+  const metric = metrics.find((entry) => {
+    return entry.name === 'TaskDuration'
   })
 
-  assert(output !== undefined, 'The seeded image has no saved output')
+  return metric === undefined ? 0 : metric.value
+}
 
-  const tile = tileOf(output.id)
-  let isSampling = false
+function hasProgress(entry) {
+  return typeof entry.progress === 'number' && entry.progress > 0
+}
+
+function isTerminal(entry) {
+  return TERMINAL.includes(entry.status)
+}
+
+async function prepareUpscale(context, sourceIndex) {
+  const { driver } = context
+
+  await openImageGrid(context)
+  await enterUpscaleTool(driver)
+  await pickGeneration(driver, sourceIndex)
+  await setFourX(driver)
+  await driver.waitFor(
+    `(() => {
+      const button = document.querySelector('[data-image-prompt-bar] [data-tool-bar-primary]')
+      return button !== null && button.disabled === false
+    })()`,
+    15_000,
+    'the upscale run button',
+  )
+}
+
+async function measureRun(context, params) {
+  const { driver, server, width } = context
+  const { label, sourceIndex, switchToVideo, layoutName } = params
+
+  await prepareUpscale(context, sourceIndex)
+  await driver.send('Performance.enable')
+
+  const excludeIds = await toolIds(server)
+  await driver.click('[data-image-prompt-bar] [data-tool-bar-primary]')
+
+  if (switchToVideo) {
+    await showVideoList(context)
+  }
+
+  const run = await waitRun(server, hasProgress, excludeIds)
+  const taskStart = await taskSeconds(driver)
+  const progressAt = Date.now()
+  await driver.evaluate(startSamplerScript())
+
+  await waitRun(
+    server,
+    (entry) => {
+      return entry.id === run.id && isTerminal(entry)
+    },
+    excludeIds,
+  )
+  const taskEnd = await taskSeconds(driver)
+  const finishedAt = Date.now()
+
+  const stats = await driver.evaluate(stopSamplerScript())
+
+  if (stats.count === 0) {
+    throw new Error(`${label}: no frames were sampled after the first progress event`)
+  }
+
+  const wallSeconds = (finishedAt - progressAt) / 1000
+  const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
+
+  console.log(
+    `perf/tool-run-frames ${layoutName} ${String(width)}: p50=${stats.p50}ms p95=${stats.p95}ms max=${stats.max}ms frames=${String(stats.count)} longTasks=${String(stats.longTasks)} worstLongTask=${stats.worstLongTask}ms cpu=${cpuPercent.toFixed(1)}%`,
+  )
+
+  if (stats.p95 > P95_BUDGET_MS) {
+    throw new Error(
+      `perf/tool-run-frames ${layoutName}: p95 ${String(stats.p95)}ms over ${String(stats.count)} frames exceeds ${String(P95_BUDGET_MS)}ms`,
+    )
+  }
+
+  return { ...stats, cpuPercent, layoutName }
+}
+
+async function toolRunFramesCase(context) {
+  const { driver, server } = context
+  const suffix = String(Date.now())
+  const images = await seedImages(server, `e2e perf image ${suffix}`, IMAGE_RECORDS)
+  const videos = await seedVideos(server, `e2e perf video ${suffix}`, VIDEO_RECORDS)
 
   try {
     await openApp(context)
-    await gotoTab(driver, 'Image')
-    await setView(driver, 'Grid')
-    await driver.waitFor(
-      `window.__e2e.exists(${JSON.stringify(tile)})`,
-      WAIT_MS,
-      'the seeded image tile',
-    )
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
 
-    await driver.click(`${tile} [role="button"]`)
-    await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
-    await driver.clickLabel('Tools')
-    await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
-    await chooseUpscale(driver)
-    await driver.waitFor(
-      `window.__e2e.exists('[data-upscale-popover]')`,
-      WAIT_MS,
-      'the upscale popover',
-    )
+    await openVideoList(context)
+    await openImageGrid(context)
 
-    const picked = await driver.evaluate(pickTargetScript('4x'))
-
-    assert(picked, 'The 4x target is missing')
-    await driver.waitFor(
-      `(() => {
-        const button = [...document.querySelectorAll('[data-upscale-popover] button')].find((node) => node.innerText.trim() === 'Upscale')
-        return button !== undefined && !button.disabled
-      })()`,
-      WAIT_MS,
-      'an enabled Upscale button',
-    )
-
-    await driver.evaluate(startSamplerScript())
-    isSampling = true
-    await driver.click('[data-upscale-popover] [data-upscale-run]')
-
-    await driver.waitFor(
-      `(() => {
-        const row = document.querySelector('[data-edit-version][data-edit-cover="true"]')
-        return row !== null && row.innerText.includes(${JSON.stringify(UPSCALE_LABEL)})
-      })()`,
-      WAIT_MS,
-      'the 4x cover row in the edit strip',
-    )
-
-    const stats = await driver.evaluate(stopSamplerScript())
-    isSampling = false
-
-    assert(stats !== null, 'The frame sampler collected nothing')
-    assert(stats.count > 0, 'The frame sampler collected no frames')
-    assert(
-      stats.p95 <= P95_BUDGET_MS,
-      `The tool run p95 frame time is ${String(stats.p95)} ms over ${String(stats.count)} frames`,
-    )
+    const gridRun = await measureRun(context, {
+      label: 'image grid',
+      layoutName: 'ImageGrid',
+      sourceIndex: 0,
+      switchToVideo: false,
+    })
+    const listRun = await measureRun(context, {
+      label: 'video list',
+      layoutName: 'VideoList',
+      sourceIndex: 1,
+      switchToVideo: true,
+    })
 
     console.log(
-      `perf/tool-run-frames: width=${String(width)} frames=${String(stats.count)} p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms longTasks=${String(stats.longTasks)} worstLongTask=${String(stats.worstLongTask)}ms`,
+      `perf/tool-run-frames seed: images=${String(images.length)} videos=${String(videos.length)} layouts=ImageGrid,VideoList`,
+    )
+    console.log(
+      `perf/tool-run-frames summary: ImageGrid p95=${String(gridRun.p95)}ms cpu=${gridRun.cpuPercent.toFixed(1)}% VideoList p95=${String(listRun.p95)}ms cpu=${listRun.cpuPercent.toFixed(1)}%`,
     )
   } finally {
-    if (isSampling) {
-      await driver.evaluate(stopSamplerScript()).catch(() => null)
-    }
+    await Promise.all(
+      [...images, ...videos].map((record) => {
+        const path = videos.includes(record)
+          ? `/api/generations/${record.id}`
+          : `/api/images/${record.id}`
 
-    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+        return server.api(path, { method: 'DELETE' }).catch(() => {
+          return null
+        })
+      }),
+    )
   }
 }
 
 export const widths = [1440]
 
-export const globs = ['src/features/tools/**', 'src/features/history/**']
+export const globs = [
+  'src/features/history/**',
+  'src/features/tools/**',
+  'src/features/image-generator/**',
+]
 
-export const perfToolRunCases = [{ name: 'perf/tool-run-frames', run: toolRunFramesCase }]
+export const perfToolRunCases = [
+  {
+    name: 'perf/tool-run-frames',
+    run: toolRunFramesCase,
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '3500' },
+  },
+]
