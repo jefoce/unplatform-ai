@@ -18,12 +18,7 @@ import { resolveImageReuse } from '@/core/presets/reuse-input'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { docTrimmedToRefs } from './mask-doc'
-import {
-  currentImagePreset,
-  imageMaskRefMax,
-  imageReferenceMax,
-  isImageMaskCapable,
-} from './preset'
+import { canTakeMask, currentImagePreset, imageMaskRefMax, imageReferenceMax } from './preset'
 
 export interface ImageDefaults {
   count: number
@@ -139,7 +134,7 @@ export function imageDraftForPreset(
 ): ImageDraftValues {
   const hasAspectRatio = preset.aspectRatios.includes(draft.aspectRatio)
   const aspectRatio = hasAspectRatio ? draft.aspectRatio : preset.defaultAspectRatio
-  const isMaskCapable = isImageMaskCapable(preset)
+  const isMaskCapable = canTakeMask(preset)
 
   const seed = preset.seed ? draft.seed : null
 

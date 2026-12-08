@@ -23,27 +23,24 @@ export function imageReferenceMax(preset: ImagePreset): number {
 }
 
 /**
- * A mask is an input reference, so the model must accept the reserved slots.
+ * A model takes a mask through a native mask, the API mask, or the guide
+ * image, which needs the source and the guide slots.
  */
-export function isImageMaskCapable(preset: ImagePreset): boolean {
-  if (!preset.params.includes('input_references')) {
-    return false
+export function canTakeMask(preset: ImagePreset): boolean {
+  const transport = maskTransportForPreset(preset, 0)
+
+  if (transport !== 'guide') {
+    return true
   }
 
-  const reserved = maskReservedSlots(maskTransportForPreset(preset, 0))
-
-  return imageReferenceMax(preset) >= reserved
+  return imageReferenceMax(preset) >= maskReservedSlots('guide')
 }
 
 /**
  * The one place that reads a preset's mask fields.
- * A mask is an input reference, so a model without them stays on the guide.
+ * A native mask needs no reference slots, so it wins over the guide fallback.
  */
 export function maskTransportForPreset(preset: ImagePreset, areaCount: number): MaskTransport {
-  if (!preset.params.includes('input_references')) {
-    return 'guide'
-  }
-
   return maskTransportFor({
     maskMax: preset.maskMax,
     maskPrompts: preset.maskPrompts,
@@ -58,7 +55,7 @@ export function maskTransportForPreset(preset: ImagePreset, areaCount: number): 
  * image takes one more slot.
  */
 export function imageMaskRefMax(preset: ImagePreset): number {
-  if (!isImageMaskCapable(preset)) {
+  if (!canTakeMask(preset)) {
     return 0
   }
 
@@ -69,18 +66,25 @@ export function imageMaskRefMax(preset: ImagePreset): number {
 }
 
 /**
+ * Whether the ref picker inside the mask editor has a free area-ref slot.
+ */
+export function canTakeAreaRefs(preset: ImagePreset): boolean {
+  return imageMaskRefMax(preset) > 0
+}
+
+/**
  * The default model a mask flow switches to, the first that takes references.
  */
 export function defaultMaskPreset(): ImagePreset | null {
   const preferred = currentImagePreset(DEFAULT_IMAGE_PRESET_ID)
 
-  if (imageMaskRefMax(preferred) > 0) {
+  if (canTakeAreaRefs(preferred)) {
     return preferred
   }
 
   return (
     IMAGE_PRESETS.find((preset) => {
-      return imageMaskRefMax(preset) > 0
+      return canTakeAreaRefs(preset)
     }) ?? null
   )
 }
@@ -89,7 +93,12 @@ export function defaultMaskPreset(): ImagePreset | null {
  * The banner that offers a switch when the model has no free area-ref slot.
  */
 export function maskModelSwitch(preset: ImagePreset): MaskModelSwitch | null {
-  if (imageMaskRefMax(preset) > 0) {
+  if (canTakeAreaRefs(preset)) {
+    return null
+  }
+
+  // A native mask needs no area reference, so it is not a dead end.
+  if (maskTransportForPreset(preset, 0) !== 'guide') {
     return null
   }
 
@@ -120,13 +129,13 @@ export function maskPresetForRecord(
     record = findImagePreset(recordPresetId)
   }
 
-  if (!isNil(record) && imageMaskRefMax(record) > 0) {
+  if (!isNil(record) && canTakeAreaRefs(record)) {
     return record
   }
 
   const bar = findImagePreset(barPresetId)
 
-  if (!isNil(bar) && imageMaskRefMax(bar) > 0) {
+  if (!isNil(bar) && canTakeAreaRefs(bar)) {
     return bar
   }
 
@@ -146,7 +155,7 @@ interface ImageCountBlockParams {
 export function imageCountBlockReason(params: ImageCountBlockParams): string | null {
   const { preset, refCount, areaCount } = params
 
-  if (!isImageMaskCapable(preset)) {
+  if (!canTakeMask(preset)) {
     return maskModelSwitch(preset)?.reason ?? DISABLED_MASK_WARNING
   }
 
@@ -176,7 +185,7 @@ const UNION_MASK_WARNING = 'This model takes one mask. Your areas are merged int
  * Why the MASK card warns, from the transport and the number of areas.
  */
 export function maskCardWarning(preset: ImagePreset, areaCount: number): string | null {
-  if (!isImageMaskCapable(preset)) {
+  if (!canTakeMask(preset)) {
     return DISABLED_MASK_WARNING
   }
 

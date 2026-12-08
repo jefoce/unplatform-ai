@@ -15,7 +15,7 @@ import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 import { confirmAction } from '@/ui/confirm'
 
-import { currentImagePreset, isImageMaskCapable } from './preset'
+import { canTakeMask, currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
 
 /**
@@ -92,7 +92,7 @@ export function openMaskPrimaryPicker(): void {
   const state = useImageGeneratorStore.getState()
   const preset = currentImagePreset(state.presetId)
 
-  if (!isImageMaskCapable(preset)) {
+  if (!canTakeMask(preset)) {
     return
   }
 
