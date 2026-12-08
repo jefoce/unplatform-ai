@@ -54,6 +54,7 @@ describe('mask apply cancel', () => {
   it('does not append a version when the run was aborted', async () => {
     const stack = await stackWithRoot()
     const controller = new AbortController()
+
     controller.abort()
 
     await expect(
@@ -89,6 +90,7 @@ describe('mask apply cancel', () => {
 
 function abortOnCheck(limit: number): AbortSignal {
   let calls = 0
+
   const signal = {
     aborted: false,
     reason: undefined,
@@ -107,7 +109,7 @@ function abortOnCheck(limit: number): AbortSignal {
     },
   }
 
-  return signal as unknown as AbortSignal
+  return signal
 }
 
 function sourceOf(stack: EditStack): SourceImage {

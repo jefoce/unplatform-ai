@@ -211,6 +211,7 @@ describe('runUpscaleTool', () => {
       outputs,
       signal: new AbortController().signal,
     })
+
     const stack = await readStack(card.recordId)
     const root = stack.versions[0]
     const cover = stack.versions[1]
@@ -228,7 +229,9 @@ describe('runUpscaleTool', () => {
     expect(cover.toolId).toBe(toolId)
     expect(cover.label).toBe('Upscale 2x')
   })
+})
 
+describe('runUpscaleTool cover chain', () => {
   it('sets the previous cover as parent of the next version', async () => {
     const card = await createCard({ width: 60, height: 40 })
     const firstId = randomUUID()
