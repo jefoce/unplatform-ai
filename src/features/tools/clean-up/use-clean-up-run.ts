@@ -41,10 +41,11 @@ interface RunBuiltinParams {
   target: MaskEditorTarget
   selected: ToolAvailabilityEntry
   masks: Uint8Array[]
+  onJobId: (jobId: string) => void
 }
 
 async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> {
-  const { target, selected, masks } = params
+  const { target, selected, masks, onJobId } = params
 
   if (isNil(target.recordId)) {
     return null
@@ -69,6 +70,8 @@ async function runBuiltin(params: RunBuiltinParams): Promise<ToolRecord | null> 
     inputs: { engine, maskId },
     destination: target.destination,
   })
+
+  onJobId(started.id)
 
   const record = await trackToolRun(started.id).onComplete()
   const versionId = await findToolVersion(record)
@@ -141,7 +144,7 @@ export function useCleanUpRun(params: UseCleanUpRunParams): CleanUpRunState {
       let record: ToolRecord | null = null
 
       if (selected.engine === 'builtin') {
-        record = await runBuiltin({ target, selected, masks })
+        record = await runBuiltin({ target, selected, masks, onJobId: setJobId })
       } else {
         record = await runCustom({ target, selected, masks, onJobId: setJobId })
       }
