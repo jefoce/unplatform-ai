@@ -53,7 +53,19 @@ describe('tool menu source list', () => {
   })
 })
 
+/**
+ * Menus that list every tool kind. The selection bar is a fixed batch action
+ * set, not a tool menu, so the every-tool-in-every-menu check skips it.
+ */
+const TOOL_MENU_SURFACES = ['picker', 'card-menu', 'viewer-menu'] as const
+
+const SELECTION_BAR_EXEMPT_REASON = 'The selection bar is a fixed batch action set, not a tool menu'
+
 describe('tool registry surfaces', () => {
+  it(SELECTION_BAR_EXEMPT_REASON, () => {
+    expect(TOOL_MENU_SURFACES).not.toContain('selection-bar')
+  })
+
   for (const media of ['image', 'video'] as const) {
     it(`lists every ${media} tool in each menu that offers tools`, () => {
       const expected = toolKindsForMedia(media)

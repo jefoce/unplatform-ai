@@ -5,14 +5,11 @@ import { isNil } from 'lodash-es'
 import { Download, ImagePlus } from 'lucide-react'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import type { ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { ACTION_BUTTON_CLASSES } from './selection-action-classes'
-import { SelectionToolsMenu } from './SelectionToolsMenu'
 import { SelectionUpscaleAction } from './SelectionUpscaleAction'
 
 function upscaleTitle(canUpscale: boolean, count: number): string {
@@ -72,24 +69,21 @@ interface SelectionToolbarActionHandlers {
 interface SelectionToolbarActionsProps {
   count: number
   noun: string
-  isVideo: boolean
   completedCount: number
   isBusy: boolean
   canReference: boolean
   referenceReason: string | null
   canUpscale: boolean
   upscaleItems: ImageGridItem[]
-  toolAvailability: ToolAvailability
-  onTool: (tool: ToolKind) => void
   actions: SelectionToolbarActionHandlers
 }
 
 /**
- * Tool menu, reference, upscale and download for the current selection.
+ * Reference, upscale and download for the current selection.
  */
 export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
-  const { count, noun, isVideo, completedCount, isBusy, canReference, canUpscale } = props
-  const { upscaleItems, toolAvailability } = props
+  const { count, noun, completedCount, isBusy, canReference, canUpscale } = props
+  const { upscaleItems } = props
   const [isUpscaleOpen, setIsUpscaleOpen] = useState(false)
 
   const canDownload = completedCount > 0
@@ -99,16 +93,6 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
     setIsUpscaleOpen(false)
   }
 
-  const handleTool = (tool: ToolKind) => {
-    if (tool === 'upscale') {
-      setIsUpscaleOpen(true)
-
-      return
-    }
-
-    props.onTool(tool)
-  }
-
   const handleUpscaleStarted = () => {
     handleCloseUpscale()
     props.actions.onClear()
@@ -116,13 +100,6 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
 
   return (
     <>
-      <SelectionToolsMenu
-        isVideo={isVideo}
-        availability={toolAvailability}
-        isBusy={isBusy}
-        onSelect={handleTool}
-      />
-
       <Tooltip content={referenceTitle({ canReference, reason: props.referenceReason, count })}>
         <span className="inline-flex">
           <button

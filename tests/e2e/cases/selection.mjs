@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { createImageRecord, installBuiltinModel, seedImage } from '../lib/server.mjs'
+import { createImageRecord, installBuiltinModel, seedImage, seedVideo } from '../lib/server.mjs'
 
 async function selectRecords(driver, prompts) {
   const clicked = await driver.evaluate(`(() => {
@@ -402,6 +402,107 @@ async function batchReference(context) {
   }
 }
 
+async function toolbarLabels(driver) {
+  return driver.waitFor(
+    `(() => {
+      const toolbar = document.querySelector('[role="toolbar"]')
+      if (toolbar === null || toolbar.inert === true) return null
+      const labels = [...toolbar.querySelectorAll('button')].map((node) => {
+        return (node.getAttribute('aria-label') ?? node.innerText.trim()).trim()
+      })
+      return labels.length === 5 ? labels : null
+    })()`,
+    BATCH_WAIT_MS,
+    'the selection bar actions',
+  )
+}
+
+async function clearSelection(driver) {
+  await driver.evaluate(`(() => {
+    const button = window.__e2e.all('[aria-label]').find((node) => node.getAttribute('aria-label') === 'Clear selection')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+  await driver.waitFor(
+    `(() => {
+      const toolbar = document.querySelector('[role="toolbar"]')
+      return toolbar === null || toolbar.inert === true
+    })()`,
+    BATCH_WAIT_MS,
+    'the selection to clear',
+  )
+}
+
+async function exactActions(context) {
+  const { driver, server } = context
+  const stamp = String(Date.now())
+  const imagePrompts = [`e2e exact image ${stamp} a`, `e2e exact image ${stamp} b`]
+  const videoPrompts = [`e2e exact video ${stamp} a`, `e2e exact video ${stamp} b`]
+  const images = []
+  const videos = []
+
+  try {
+    for (const prompt of imagePrompts) {
+      images.push(await seedImage(server, prompt))
+    }
+
+    for (const prompt of videoPrompts) {
+      videos.push(await seedVideo(server, prompt, { duration: 5 }))
+    }
+
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await waitForSeededRecords(driver, imagePrompts)
+    await selectRecords(driver, imagePrompts)
+
+    const imageLabels = await toolbarLabels(driver)
+
+    if (
+      JSON.stringify(imageLabels) !==
+      JSON.stringify([
+        'Reference',
+        'Upscale',
+        'Download',
+        'Delete selected images',
+        'Clear selection',
+      ])
+    ) {
+      throw new Error(`The image selection bar shows ${JSON.stringify(imageLabels)}`)
+    }
+
+    await clearSelection(driver)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'List')
+    await waitForSeededRecords(driver, videoPrompts)
+    await selectRecords(driver, videoPrompts)
+
+    const videoLabels = await toolbarLabels(driver)
+
+    if (
+      JSON.stringify(videoLabels) !==
+      JSON.stringify([
+        'Reference',
+        'Upscale',
+        'Download',
+        'Delete selected videos',
+        'Clear selection',
+      ])
+    ) {
+      throw new Error(`The video selection bar shows ${JSON.stringify(videoLabels)}`)
+    }
+  } finally {
+    for (const record of images) {
+      await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+    }
+
+    for (const record of videos) {
+      await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+    }
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/history/**']
@@ -418,5 +519,9 @@ export const selectionCases = [
   {
     name: 'selection/batch-reference',
     run: batchReference,
+  },
+  {
+    name: 'selection/exact-actions',
+    run: exactActions,
   },
 ]
