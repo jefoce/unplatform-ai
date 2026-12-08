@@ -4,7 +4,6 @@ import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
-const SHOT_PATH = '/Volumes/ram/sandbox-tmp/r29-history-H.png'
 
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
@@ -109,19 +108,10 @@ async function waitForSourceThumb(driver, runId) {
   )
 }
 
-async function captureDpr2(driver, width, height) {
-  await driver.send('Emulation.setDeviceMetricsOverride', {
-    width,
-    height,
-    deviceScaleFactor: 2,
-    mobile: false,
-  })
+async function captureDpr2(driver, width, height, name) {
+  await driver.setViewport(width, height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
-
-  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
-  await fs.writeFile(SHOT_PATH, Buffer.from(shot.data, 'base64'))
-
-  console.log(`# screenshot ${SHOT_PATH}`)
+  console.log(`# screenshot ${await driver.captureScreenshot(name)}`)
 }
 
 async function placeholderCase(context, params) {
@@ -187,7 +177,7 @@ async function placeholderCase(context, params) {
     // The upload thumb is rendered on demand, so the poster lands after the card.
     await waitForSourceThumb(driver, runId)
 
-    await captureDpr2(driver, width, height)
+    await captureDpr2(driver, width, height, `tool-placeholder-${kind}`)
 
     const created = await waitForNewItem(server, route, before)
 

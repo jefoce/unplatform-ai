@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import sharp from 'sharp'
 
 import { faceArtifactCheck } from '../../../scripts/lib/engine-faces.mjs'
+import { TEMP_BASE } from '../lib/cdp.mjs'
 import { installBuiltinModel } from '../lib/server.mjs'
 
 const WAIT_MS = 90_000
-const SCREENSHOT = '/Volumes/ram/sandbox-tmp/r29-tools-c.png'
+const SCREENSHOT = path.join(TEMP_BASE, 'r29-tools-c.png')
 const FIXTURE = fileURLToPath(new URL('../../fixtures/engines/face-16x9.jpg', import.meta.url))
 
 function headers(server) {

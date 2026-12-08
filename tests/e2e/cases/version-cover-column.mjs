@@ -8,7 +8,6 @@ import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
-const SHOT_PATH = '/Volumes/ram/sandbox-tmp/r29-history-E.png'
 
 function version(params) {
   const { id, parentId, label, file, width, height } = params
@@ -99,18 +98,11 @@ async function seedStack(server) {
 }
 
 async function captureDpr2(driver, width, height) {
-  await driver.send('Emulation.setDeviceMetricsOverride', {
-    width,
-    height,
-    deviceScaleFactor: 2,
-    mobile: false,
-  })
+  await driver.setViewport(width, height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
-
-  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
-  await fs.writeFile(SHOT_PATH, Buffer.from(shot.data, 'base64'))
-
-  console.log(`# screenshot ${SHOT_PATH}`)
+  console.log(
+    `# screenshot ${await driver.captureScreenshot(`version-cover-column-${String(width)}`)}`,
+  )
 }
 
 async function coverColumn(context) {

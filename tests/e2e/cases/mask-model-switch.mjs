@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises'
-
 import { gotoTab, openApp, pickerTab, resetLocal, setPrompt, setView } from '../lib/dom.mjs'
 import { selectNoRefsImageModel, selectReservedRefsImageModel } from '../lib/mask.mjs'
 import { seedImage } from '../lib/server.mjs'
@@ -8,7 +6,6 @@ import { closeMaskEditor } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
-const SHOT_PATH = '/Volumes/ram/sandbox-tmp/r29-mask-F.png'
 const KLEIN = 'FLUX 3 Klein'
 const RESERVED_REASON = "Reserved Refs Image (local) can't use reference images for masks."
 
@@ -113,10 +110,9 @@ async function assertViewerOpenUsesKlein(context, outputId, selectModel) {
 async function captureDpr2(driver, width, height) {
   await driver.setViewport(width, height, 2)
   await driver.waitFor(`window.devicePixelRatio === 2`, 10_000, 'the DPR 2 viewport')
-  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
-
-  await fs.writeFile(SHOT_PATH, Buffer.from(shot.data, 'base64'))
-  console.log(`# screenshot ${SHOT_PATH}`)
+  console.log(
+    `# screenshot ${await driver.captureScreenshot(`mask-model-switch-${String(width)}`)}`,
+  )
 }
 
 /**

@@ -9,9 +9,9 @@ const WAIT_MS = 30_000
 
 const OUTCOMES = [
   { name: 'output', status: 'completed' },
-  { name: 'no-faces', status: 'completed', outcome: 'no-faces' },
+  { name: 'no-faces', status: 'completed', outcome: 'no-faces', hasRow: true },
   { name: 'failed', status: 'failed', error: 'Upscale failed' },
-  { name: 'cancelled', status: 'cancelled', reason: 'app-closed' },
+  { name: 'cancelled', status: 'cancelled', reason: 'app-closed', hasRow: true },
 ]
 
 function tileOf(recordId) {
@@ -76,6 +76,12 @@ async function assertFinishedDisplay(context, seeded) {
   await tileClick(driver, 'Open video details')
   await driver.waitFor(exists('[role="dialog"]'), WAIT_MS, 'the details dialog')
 
+  // Only an adopted no-faces or stopped run keeps a run row after a restart.
+  // A completed success and a failed run are not adopted, so they have no row to select.
+  if (seeded.hasRow) {
+    await driver.waitFor(exists(viewerRun), WAIT_MS, `the ${seeded.name} run row`)
+  }
+
   if (await driver.evaluate(exists(viewerRun))) {
     await driver.mouseClick(`${viewerRun} [data-run-open]`)
     await driver.waitFor(
@@ -128,6 +134,7 @@ async function runOutcome(context, outcome) {
       name: outcome.name,
       recordId: record.id,
       toolId,
+      hasRow: outcome.hasRow,
     })
   } finally {
     await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)

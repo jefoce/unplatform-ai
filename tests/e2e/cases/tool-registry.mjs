@@ -1,10 +1,7 @@
-import fs from 'node:fs/promises'
-
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
-const SHOT = '/Volumes/ram/sandbox-tmp/r29-tools-i.png'
 
 function tileOf(outputId) {
   return `#history-item-${outputId}`
@@ -33,15 +30,11 @@ async function openViewerMenu(driver, outputId) {
 }
 
 async function saveShot(driver, viewport) {
-  await driver.send('Emulation.setDeviceMetricsOverride', {
-    width: viewport,
-    height: 900,
-    deviceScaleFactor: 2,
-    mobile: false,
-  })
-  const shot = await driver.send('Page.captureScreenshot', { format: 'png' })
-
-  await fs.writeFile(SHOT, Buffer.from(shot.data, 'base64'))
+  await driver.setViewport(viewport, 900, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 viewport')
+  console.log(
+    `# screenshot ${await driver.captureScreenshot(`tools-registry-${String(viewport)}`)}`,
+  )
   await driver.send('Emulation.clearDeviceMetricsOverride')
 }
 
