@@ -1,4 +1,4 @@
-import { isNil, uniqBy } from 'lodash-es'
+import { isEqual, isNil, omit, uniqBy } from 'lodash-es'
 
 import type { GenerationListResult } from '@/core/api/video'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -22,7 +22,21 @@ interface PatchPageParams {
   epoch: number
 }
 
-/** Replaces matching records in one page, keeping order, cursors and the polled count. */
+/**
+ * Progress lives in the ring, not the card.
+ * A tick that only moved the percent must not churn the page.
+ */
+function isProgressOnlyChange(local: GenerationRecord, polled: GenerationRecord): boolean {
+  return isEqual(
+    omit(local, ['progress', 'updatedAt', 'submit.progress']),
+    omit(polled, ['progress', 'updatedAt', 'submit.progress']),
+  )
+}
+
+/**
+ * Replaces matching records in one page.
+ * Keeps order, cursors and the polled count.
+ */
 export function patchPage(params: PatchPageParams): GenerationListResult {
   const { page, byId, activeCount, epoch } = params
 
@@ -34,6 +48,10 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
     const polled = byId.get(item.id)
 
     if (isNil(polled) || !canReplace(item.id) || isNewerRecord(item, polled)) {
+      return undefined
+    }
+
+    if (isProgressOnlyChange(item, polled)) {
       return undefined
     }
 
@@ -61,6 +79,43 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
     activeCount,
     items,
   }
+}
+
+export interface PatchPagesParams {
+  pages?: GenerationListResult[]
+  byId: Map<string, GenerationRecord>
+  activeCount: number
+  epoch: number
+}
+
+/**
+ * Applies a poll across loaded pages.
+ * Returns the same array when no page changed, so React skips the grid.
+ */
+export function patchPages(params: PatchPagesParams): GenerationListResult[] | undefined {
+  const { pages, byId, activeCount, epoch } = params
+
+  if (isNil(pages)) {
+    return pages
+  }
+
+  let didChange = false
+
+  const next = pages.map((page) => {
+    const patched = patchPage({ page, byId, activeCount, epoch })
+
+    if (patched !== page) {
+      didChange = true
+    }
+
+    return patched
+  })
+
+  if (didChange) {
+    return next
+  }
+
+  return pages
 }
 
 interface FavoriteFromHistoryPagesParams {

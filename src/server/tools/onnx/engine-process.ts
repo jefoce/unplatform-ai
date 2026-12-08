@@ -15,6 +15,7 @@ import { readEngineDevice } from '@/server/settings/store'
 import { HttpError } from '../../errors'
 import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
+import { lowerEnginePriority } from './process-priority'
 
 /**
  * A pooled engine host. A child process, not a worker thread, so evicting a
@@ -284,6 +285,11 @@ export function spawnEngine(entry: string, recordId?: string): EngineWorker {
     silent: true,
     env: engineDeviceEnv(),
   })
+
+  // The engine saturates its cores, so a below-normal child keeps the UI smooth.
+  if (!isNil(child.pid)) {
+    lowerEnginePriority(child.pid)
+  }
 
   return new EngineProcess({ child, tool, recordId: recordId ?? engineRecordId() })
 }

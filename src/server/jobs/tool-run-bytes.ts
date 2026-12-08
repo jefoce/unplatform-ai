@@ -25,6 +25,7 @@ export async function assertImageBytes(output: BytesToolOutput): Promise<void> {
     return
   }
 
+  // Header-only metadata on the bounded queue, never a decode of the pixels.
   const meta = await sharpQueue.run(() => {
     return sharp(Buffer.from(output.data), SHARP_INPUT_OPTIONS).metadata()
   })
