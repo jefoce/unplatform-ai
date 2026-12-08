@@ -42,5 +42,5 @@ export interface ToolRunJob<Request extends ToolRunRequestBase> {
   isRunning: boolean
   progress: number | null
   run: (requests: Request[]) => Promise<void>
-  cancel: () => Promise<void>
+  cancel: (recordIds: readonly string[]) => Promise<void>
 }

@@ -155,6 +155,12 @@ function toolDefaultsOf(item: HistoryItem): ToolDefaults {
   return { isVideo, role, defaultModelId: defaultModelIdForToolRole(role) }
 }
 
+function recordIdsOf(item: HistoryItem, items: readonly HistoryItem[] | undefined): string[] {
+  return (items ?? [item]).map((runItem) => {
+    return runItem.recordId
+  })
+}
+
 interface ResultSizeParams {
   item: HistoryItem
   source: ToolAvailabilityEntry | null
@@ -253,7 +259,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   })
 
   const handleCancel = () => {
-    void upscale.cancel()
+    void upscale.cancel(recordIdsOf(item, items))
     onClose()
   }
 

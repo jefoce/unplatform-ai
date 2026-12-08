@@ -35,8 +35,8 @@ function reportUpscale(records: ToolRecord[], download: ToolModelDownload): void
   toastError(null, message)
 }
 
-async function cancelUpscaleRuns(): Promise<void> {
-  cancelToolRuns(activeToolRunIdsOfKind('upscale'))
+async function cancelUpscaleRuns(recordIds: readonly string[]): Promise<void> {
+  cancelToolRuns(activeToolRunIdsOfKind('upscale', recordIds))
 }
 
 /**

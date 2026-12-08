@@ -7,6 +7,8 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
+import { cancelToolRuns } from '@/features/tools/tool-run-requests'
+import { activeToolRunIdsOfKind } from '@/features/tools/tool-run-status'
 
 const { cancelTool, removeTool } = vi.hoisted(() => {
   return { cancelTool: vi.fn(), removeTool: vi.fn() }
@@ -119,5 +121,38 @@ describe('tool run state', () => {
 
     expect(runEntries.size).toBe(0)
     expect(removeTool).toHaveBeenCalledWith('run-one')
+  })
+})
+
+function seedRun(id: string, recordId: string) {
+  runMeta.set(id, {
+    recordId,
+    itemId: `item-${recordId}`,
+    kind: 'upscale',
+    label: 'Upscale',
+    body: body(),
+  })
+
+  runEntries.set(id, {
+    record: { ...runningRecord(), id },
+    error: null,
+    isDone: false,
+  })
+}
+
+describe('scoped run cancel', () => {
+  it('cancels only the runs of the requested records', () => {
+    seedRun('run-a', 'record-a')
+    seedRun('run-b', 'record-b')
+
+    const ids = activeToolRunIdsOfKind('upscale', ['record-b'])
+
+    cancelToolRuns(ids)
+
+    expect(ids).toEqual(['run-b'])
+    expect(cancelTool).toHaveBeenCalledWith('run-b')
+    expect(cancelTool).not.toHaveBeenCalledWith('run-a')
+    expect(runMeta.has('run-a')).toBe(true)
+    expect(runMeta.has('run-b')).toBe(false)
   })
 })

@@ -218,12 +218,12 @@ export function activeToolRunsFor(recordId: string): ToolRunView[] {
 }
 
 /**
- * Live ids of the runs still in progress for one tool kind.
+ * Live ids of the runs still in progress for one tool kind on the given records.
  */
-export function activeToolRunIdsOfKind(kind: ToolKind): string[] {
+export function activeToolRunIdsOfKind(kind: ToolKind, recordIds: readonly string[]): string[] {
   return allToolRunViews()
     .filter((view) => {
-      return view.kind === kind && isRunActive(view.status)
+      return view.kind === kind && isRunActive(view.status) && recordIds.includes(view.recordId)
     })
     .map((view) => {
       return view.id

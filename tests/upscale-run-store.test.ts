@@ -149,7 +149,7 @@ describe('useUpscaleRun run state', () => {
     })
 
     await act(async () => {
-      await result.current.cancel()
+      await result.current.cancel(['record-one'])
     })
 
     expect(activeToolRunsFor('record-one')).toEqual([])

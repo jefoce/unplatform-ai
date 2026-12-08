@@ -116,8 +116,8 @@ function useMattingJob(download: ToolModelDownload): MattingJob {
   }
 }
 
-async function cancelMattingRuns(): Promise<void> {
-  cancelToolRuns(activeToolRunIdsOfKind('remove_background'))
+async function cancelMattingRuns(recordIds: readonly string[]): Promise<void> {
+  cancelToolRuns(activeToolRunIdsOfKind('remove_background', recordIds))
 }
 
 /**
