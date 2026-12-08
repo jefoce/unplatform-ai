@@ -27,7 +27,7 @@ export function FailedBody(props: FailedBodyProps) {
       <div className="flex flex-wrap items-center justify-center gap-2">
         {!isNil(view.onRetry) && (
           <Button size="sm" variant="outline" onClick={view.onRetry}>
-            Retry download
+            {view.retryLabel ?? 'Retry download'}
           </Button>
         )}
         {!isNil(view.onRerun) && (

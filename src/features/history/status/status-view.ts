@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 import type { GridItemStatus } from '@/core/feed/grid-item'
 import { isNonEmptyString, isOneOf } from '@/core/guards'
 import { videoRecordAspect } from '@/core/media/aspect'
@@ -62,6 +64,11 @@ export interface StatusView {
 
   onRetry?: () => void
   onRerun?: () => void
+
+  /**
+   * Retry button text when the recovery is not a download.
+   */
+  retryLabel?: string
 }
 
 const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusHelpKey> = {
@@ -262,23 +269,28 @@ export function toolRunStatusView(run: ToolRunView): StatusView {
 interface ToolPlaceholderViewParams {
   run: ToolRunView
   label: string
+  onRetry?: () => void
 }
 
 /**
  * Ring while the run is active, red card once it fails.
  */
 export function toolPlaceholderStatusView(params: ToolPlaceholderViewParams): StatusView {
-  const { run, label } = params
+  const { run, label, onRetry } = params
 
   if (run.isFailed || run.isInterrupted) {
     const message = run.error?.message ?? STATUS_HELP.failed.label
+    const hasRetry = !isNil(onRetry)
+    const retryLabel = hasRetry ? 'Retry' : undefined
 
     return {
       label: STATUS_HELP.failed.label,
       tone: 'red',
       help: STATUS_HELP.failed,
-      error: { title: message, kind: 'app', retry: false, raw: message },
+      error: { title: message, kind: 'app', retry: hasRetry, raw: message },
       line: null,
+      onRetry,
+      retryLabel,
     }
   }
 

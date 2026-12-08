@@ -369,6 +369,7 @@ describe('upload placeholder row', () => {
 
     expect(container.querySelectorAll('[data-tool-placeholder]')).toHaveLength(1)
     expect(screen.getByText('The tool run failed')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Retry' })).not.toBeNull()
   })
 })
 

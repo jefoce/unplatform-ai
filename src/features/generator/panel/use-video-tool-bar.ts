@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { sourceBinding, toolInputsWithSource } from '@/features/generator/generate/tool-bar-body'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
+import { useGeneratorStore } from '@/features/generator/store/store'
 import {
   readToolEngines,
   rememberToolEngine,
@@ -68,6 +69,7 @@ export function useVideoToolBar(): VideoToolBar {
       fromVersionId: input.versionId,
       inputs: toolInputsWithSource(inputs, source),
       engine,
+      tab: useGeneratorStore.getState().tab,
       binding: sourceBinding(source),
     })
       .then(({ isDuplicate }) => {

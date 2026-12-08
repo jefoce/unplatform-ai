@@ -1,5 +1,7 @@
 import fs from 'node:fs/promises'
 
+import { isNil } from 'lodash-es'
+
 import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
 
 const WAIT_MS = 60_000
@@ -114,16 +116,34 @@ async function captureDpr2(driver, width, height, name) {
   console.log(`# screenshot ${await driver.captureScreenshot(name)}`)
 }
 
+async function startPlaceholderRun(context, params) {
+  const { driver, server } = context
+  const { route } = params
+  const before = await idsOf(server, route)
+
+  await clickVisible(driver, '[data-tool-bar-primary]')
+
+  const runId = await driver.waitFor(
+    `(() => {
+      const node = document.querySelector('[data-tool-placeholder]')
+      return node === null ? null : node.getAttribute('data-tool-placeholder')
+    })()`,
+    15_000,
+    'the placeholder card at queue time',
+  )
+
+  return { before, runId }
+}
+
 async function placeholderCase(context, params) {
   const { driver, server, width, height } = context
-  const { tab, panel, tool, toolMode, route, fixture, kind } = params
+  const { tab, panel, tool, toolMode, route, fixture, kind, label, layouts, expectedTab } = params
   const upload = await uploadFile({ server, ...fixture })
   const createdIds = []
 
   try {
     await openApp(context)
     await gotoTab(driver, tab)
-    await setView(driver, 'Grid')
     await openToolPicker(driver, panel)
     await pickTool(driver, tool)
     await driver.waitFor(
@@ -138,66 +158,129 @@ async function placeholderCase(context, params) {
     await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
 
-    const before = await idsOf(server, route)
-    await clickVisible(driver, '[data-tool-bar-primary]')
+    for (const layout of layouts) {
+      await setView(driver, layout)
 
-    const runId = await driver.waitFor(
-      `(() => {
-        const node = document.querySelector('[data-tool-placeholder]')
-        return node === null ? null : node.getAttribute('data-tool-placeholder')
-      })()`,
-      15_000,
-      'the placeholder card at queue time',
-    )
+      const { before, runId } = await startPlaceholderRun(context, params)
+      const record = await server.api(`/api/tools/${runId}`)
 
-    const record = await server.api(`/api/tools/${runId}`)
+      assert(record.status !== 'completed', 'the run completed before the card was checked')
+      assert(
+        typeof record.progress !== 'number' || record.progress < 10,
+        `the run progress is already ${String(record.progress)}`,
+      )
 
-    assert(record.status !== 'completed', 'the run completed before the card was checked')
-    assert(
-      typeof record.progress !== 'number' || record.progress < 10,
-      `the run progress is already ${String(record.progress)}`,
-    )
+      const info = await driver.evaluate(`(() => {
+        const node = document.querySelector(${JSON.stringify(`[data-tool-placeholder="${runId}"]`)})
+        const pill = node === null ? null : node.querySelector('[data-status-pill]')
+        const image = node === null ? null : node.querySelector('img')
+        return {
+          label: pill === null ? '' : pill.innerText,
+          src: image === null ? '' : (image.getAttribute('src') ?? ''),
+          count: window.__e2e.all('[data-tool-placeholder]').length,
+        }
+      })()`)
 
-    const info = await driver.evaluate(`(() => {
-      const node = document.querySelector(${JSON.stringify(`[data-tool-placeholder="${runId}"]`)})
-      const pill = node === null ? null : node.querySelector('[data-status-pill]')
-      const image = node === null ? null : node.querySelector('img')
-      return {
-        label: pill === null ? '' : pill.innerText,
-        src: image === null ? '' : (image.getAttribute('src') ?? ''),
-        count: window.__e2e.all('[data-tool-placeholder]').length,
+      assert(info.count === 1, `the ${layout} feed shows ${String(info.count)} placeholder cards`)
+      assert(info.label.includes(label), `the ${layout} card label is ${info.label}`)
+      assert(!info.label.includes(upload.originalName), 'the card shows the upload name')
+      assert(info.src.includes('/api/thumbs/uploads/'), `the card thumb is ${info.src}`)
+
+      // The upload thumb is rendered on demand, so the poster lands after the card.
+      await waitForSourceThumb(driver, runId)
+
+      await captureDpr2(driver, width, height, `tool-placeholder-${kind}-${layout.toLowerCase()}`)
+
+      const created = await waitForNewItem(server, route, before)
+
+      createdIds.push(created.id)
+
+      assert(created.id === runId, `the new item id ${created.id} differs from the run ${runId}`)
+
+      if (!isNil(expectedTab)) {
+        assert(
+          created.input?.tab === expectedTab,
+          `the ${kind} record is in the ${String(created.input?.tab)} tab, not ${expectedTab}`,
+        )
       }
-    })()`)
 
-    assert(info.count === 1, `the feed shows ${String(info.count)} placeholder cards`)
-    assert(info.label.includes(params.label), `the card label is ${info.label}`)
-    assert(!info.label.includes(upload.originalName), 'the card shows the upload name')
-    assert(info.src.includes('/api/thumbs/uploads/'), `the card thumb is ${info.src}`)
+      await driver.waitFor(
+        `(() => {
+          const tiles = window.__e2e.all('[data-demo-record="${created.id}"]')
+          return tiles.length === 1 && !window.__e2e.exists('[data-tool-placeholder="${runId}"]')
+        })()`,
+        WAIT_MS,
+        `one completed card without the placeholder in ${layout}`,
+      )
 
-    // The upload thumb is rendered on demand, so the poster lands after the card.
-    await waitForSourceThumb(driver, runId)
-
-    await captureDpr2(driver, width, height, `tool-placeholder-${kind}`)
-
-    const created = await waitForNewItem(server, route, before)
-
-    createdIds.push(created.id)
-
-    assert(created.id === runId, `the new item id ${created.id} differs from the run ${runId}`)
-
-    await driver.waitFor(
-      `(() => {
-        const tiles = window.__e2e.all('[data-demo-record="${created.id}"]')
-        return tiles.length === 1 && !window.__e2e.exists('[data-tool-placeholder="${runId}"]')
-      })()`,
-      WAIT_MS,
-      'one completed card without the placeholder',
-    )
-
-    console.log(`${kind} placeholder: card at queue time, one item after the run`)
+      console.log(`${kind} ${layout} placeholder: card at queue time, one item after the run`)
+    }
   } finally {
     for (const id of createdIds) {
       await server.api(`${route.replace(/\?.*$/, '')}/${id}`, { method: 'DELETE' }).catch(() => {
+        return null
+      })
+    }
+  }
+}
+
+async function failPlaceholderCase(context, params) {
+  const { driver, server, width, height } = context
+  const { tab, panel, tool, toolMode, fixture, kind } = params
+  const upload = await uploadFile({ server, ...fixture })
+  const runIds = []
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, tab)
+    await setView(driver, 'List')
+    await openToolPicker(driver, panel)
+    await pickTool(driver, tool)
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(toolMode)})`,
+      WAIT_MS,
+      'the tool mode',
+    )
+
+    await clickVisible(driver, `${toolMode} [data-tool-bar-input]`)
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+
+    const { runId } = await startPlaceholderRun(context, params)
+    runIds.push(runId)
+
+    await driver.waitFor(
+      `(() => {
+        const node = document.querySelector(${JSON.stringify(`[data-tool-placeholder="${runId}"]`)})
+        if (node === null) return false
+        return [...node.querySelectorAll('button')].some((button) => button.innerText.trim() === 'Retry')
+      })()`,
+      WAIT_MS,
+      'the failed card with a retry',
+    )
+
+    await captureDpr2(driver, width, height, `tool-placeholder-${kind}-failed`)
+
+    await clickVisible(driver, `[data-tool-placeholder="${runId}"] button`)
+
+    const nextId = await driver.waitFor(
+      `(() => {
+        const node = document.querySelector('[data-tool-placeholder]')
+        if (node === null) return null
+        const id = node.getAttribute('data-tool-placeholder')
+        return id === null || id === ${JSON.stringify(runId)} ? null : id
+      })()`,
+      WAIT_MS,
+      'the retried run card',
+    )
+
+    runIds.push(nextId)
+    console.log(`${kind} failed placeholder: retry starts a new card`)
+  } finally {
+    for (const id of runIds) {
+      await server.api(`/api/tools/${id}`, { method: 'DELETE' }).catch(() => {
         return null
       })
     }
@@ -213,7 +296,8 @@ async function imagePlaceholderCase(context) {
     route: '/api/images?limit=100',
     label: 'Upscale',
     kind: 'image',
-    fixture: { name: 'r29-placeholder.png', type: 'image/png', bytes: IMAGE },
+    layouts: ['List', 'Grid', 'Masonry'],
+    fixture: { name: 'r30-placeholder.png', type: 'image/png', bytes: IMAGE },
   })
 }
 
@@ -221,12 +305,38 @@ async function videoPlaceholderCase(context) {
   await placeholderCase(context, {
     tab: 'Video',
     panel: '[data-generator-panel]',
-    tool: 'smooth_motion',
+    tool: 'upscale',
     toolMode: '[data-video-tool-mode]',
     route: '/api/generations?limit=100',
-    label: 'Smooth motion',
+    label: 'Upscale',
     kind: 'video',
-    fixture: { name: 'r29-placeholder.mp4', type: 'video/mp4', bytes: VIDEO },
+    layouts: ['List', 'Grid', 'Masonry'],
+    expectedTab: 'frames',
+    fixture: { name: 'r30-placeholder.mp4', type: 'video/mp4', bytes: VIDEO },
+  })
+}
+
+async function imageFailPlaceholderCase(context) {
+  await failPlaceholderCase(context, {
+    tab: 'Image',
+    panel: '[data-image-prompt-bar]',
+    tool: 'upscale',
+    toolMode: '[data-image-prompt-bar][data-tool-mode="upscale"]',
+    route: '/api/images?limit=100',
+    kind: 'image',
+    fixture: { name: 'r30-placeholder-fail.png', type: 'image/png', bytes: IMAGE },
+  })
+}
+
+async function videoFailPlaceholderCase(context) {
+  await failPlaceholderCase(context, {
+    tab: 'Video',
+    panel: '[data-generator-panel]',
+    tool: 'upscale',
+    toolMode: '[data-video-tool-mode]',
+    route: '/api/generations?limit=100',
+    kind: 'video',
+    fixture: { name: 'r30-placeholder-fail.mp4', type: 'video/mp4', bytes: VIDEO },
   })
 }
 
@@ -249,5 +359,15 @@ export const toolPlaceholderCases = [
     name: 'tools/placeholder-video',
     run: videoPlaceholderCase,
     serverEnv: { E2E_TOOL_RUN_HOLD_MS: '6000' },
+  },
+  {
+    name: 'tools/placeholder-fail-image',
+    run: imageFailPlaceholderCase,
+    serverEnv: { E2E_TOOL_FAIL: '1' },
+  },
+  {
+    name: 'tools/placeholder-fail-video',
+    run: videoFailPlaceholderCase,
+    serverEnv: { E2E_TOOL_FAIL: '1' },
   },
 ]
