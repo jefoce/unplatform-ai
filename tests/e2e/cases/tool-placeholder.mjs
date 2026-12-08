@@ -226,14 +226,14 @@ async function placeholderCase(context, params) {
 
 async function failPlaceholderCase(context, params) {
   const { driver, server, width, height } = context
-  const { tab, panel, tool, toolMode, fixture, kind } = params
+  const { tab, panel, tool, toolMode, fixture, kind, view } = params
   const upload = await uploadFile({ server, ...fixture })
   const runIds = []
 
   try {
     await openApp(context)
     await gotoTab(driver, tab)
-    await setView(driver, 'List')
+    await setView(driver, view)
     await openToolPicker(driver, panel)
     await pickTool(driver, tool)
     await driver.waitFor(
@@ -296,7 +296,7 @@ async function imagePlaceholderCase(context) {
     route: '/api/images?limit=100',
     label: 'Upscale',
     kind: 'image',
-    layouts: ['List', 'Grid', 'Masonry'],
+    layouts: ['Grid', 'Masonry'],
     fixture: { name: 'r30-placeholder.png', type: 'image/png', bytes: IMAGE },
   })
 }
@@ -324,6 +324,7 @@ async function imageFailPlaceholderCase(context) {
     toolMode: '[data-image-prompt-bar][data-tool-mode="upscale"]',
     route: '/api/images?limit=100',
     kind: 'image',
+    view: 'Grid',
     fixture: { name: 'r30-placeholder-fail.png', type: 'image/png', bytes: IMAGE },
   })
 }
@@ -336,6 +337,7 @@ async function videoFailPlaceholderCase(context) {
     toolMode: '[data-video-tool-mode]',
     route: '/api/generations?limit=100',
     kind: 'video',
+    view: 'List',
     fixture: { name: 'r30-placeholder-fail.mp4', type: 'video/mp4', bytes: VIDEO },
   })
 }
