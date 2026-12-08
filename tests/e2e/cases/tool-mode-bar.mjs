@@ -388,6 +388,20 @@ async function imageBarCase(context) {
 
   const createdIds = []
 
+  // Seed the queue records before the app loads, so the picker's first fetch
+  // already lists them. The picker does not refetch an out-of-band seed.
+  const recordB = await seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
+    presetId: 'gemini-3.1-flash-lite-image',
+  })
+  const recordC = await seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
+    presetId: 'gemini-nano-banana-2.1',
+  })
+  const recordD = await seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
+    presetId: 'gemini-3-pro-image',
+  })
+
+  createdIds.push(recordB.id, recordC.id, recordD.id)
+
   try {
     await openApp(context)
     await gotoTab(driver, 'Image')
@@ -468,18 +482,6 @@ async function imageBarCase(context) {
     if (inserted.length > 0) {
       throw new Error(`The record input created a new item: ${inserted.join(', ')}`)
     }
-
-    const recordB = await seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
-      presetId: 'gemini-3.1-flash-lite-image',
-    })
-    const recordC = await seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
-      presetId: 'gemini-nano-banana-2.1',
-    })
-    const recordD = await seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
-      presetId: 'gemini-3-pro-image',
-    })
-
-    createdIds.push(recordB.id, recordC.id, recordD.id)
 
     const queue = [
       { record: recordD, title: recordD.preset.title },
