@@ -572,8 +572,8 @@ serde-untagged                            | 0.1.9            |    8
 serde-untagged                            | 0.1.9            |   23
 serde_core                                | 1.0.229          |    8
 serde_core                                | 1.0.229          |   23
-serde_json                                | 1.0.154          |    8
-serde_json                                | 1.0.154          |   23
+serde_json                                | 1.0.157          |    8
+serde_json                                | 1.0.157          |   23
 serde_spanned                             | 1.1.2            |    8
 serde_spanned                             | 1.1.2            |   60
 serde_with                                | 3.24.0           |    8
@@ -1786,7 +1786,7 @@ Packages:
   serde 1.0.229
   serde-untagged 0.1.9
   serde_core 1.0.229
-  serde_json 1.0.154
+  serde_json 1.0.157
   serde_spanned 1.1.2
     Copyright (c) Individual contributors
   serde_with 3.24.0
@@ -3802,7 +3802,7 @@ Packages:
   serde 1.0.229
   serde-untagged 0.1.9
   serde_core 1.0.229
-  serde_json 1.0.154
+  serde_json 1.0.157
   simdutf8 0.1.5
   syn 3.0.9
   sync_wrapper 1.0.2
