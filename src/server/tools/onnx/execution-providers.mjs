@@ -174,11 +174,13 @@ export function executionProvidersFor(modelPath, override, job) {
 }
 
 /**
- * Half the logical CPUs matches the physical core count the bench used.
+ * Half the logical CPUs matches the physical core count the bench used,
+ * capped so at least two cores stay free for the server and the web view.
+ * @param {number} [cores]
  * @returns {number}
  */
-export function defaultIntraOpThreads() {
-  return Math.max(1, Math.floor(os.availableParallelism() / 2))
+export function defaultIntraOpThreads(cores = os.availableParallelism()) {
+  return Math.max(1, Math.min(Math.floor(cores / 2), cores - 2))
 }
 
 /**
