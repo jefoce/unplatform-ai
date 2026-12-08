@@ -102,7 +102,11 @@ async function switchCase(context, view) {
       `localStorage.setItem('unplatform-ai:image-view', JSON.stringify({ state: { view: 'grid' }, version: 1 }))`,
     )
     await driver.reload()
-    await driver.waitFor(`window.__e2e.exists('[data-island]')`, WAIT_MS, 'the app shell')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
+      WAIT_MS,
+      'the app shell',
+    )
   }
 
   await gotoTab(driver, 'Video')

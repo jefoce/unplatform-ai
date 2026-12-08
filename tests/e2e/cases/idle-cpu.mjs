@@ -176,7 +176,7 @@ async function idleCpuCase(context) {
 
   await gotoTab(driver, 'Video')
   await driver.waitFor(
-    `window.__e2e.exists('[data-landmark="prompt-input"]')`,
+    `window.__e2e.exists('[data-generator-panel] [data-landmark="prompt-editor"]')`,
     WAIT_MS,
     'the video prompt',
   )

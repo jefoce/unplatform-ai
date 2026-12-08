@@ -269,7 +269,12 @@ async function videoToolsCase(context) {
       throw new Error(`No matting progress: ${JSON.stringify(matting.progressing)}`)
     }
 
-    await driver.pressKey('Escape')
+    const isMattingOpen = await driver.evaluate(`window.__e2e.exists('[data-matting-popover]')`)
+
+    if (isMattingOpen) {
+      await driver.clickLabel('Tools')
+    }
+
     await driver.waitFor(
       `!window.__e2e.exists('[data-matting-popover]')`,
       WAIT_MS,

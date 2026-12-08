@@ -31,10 +31,19 @@ async function openStage(context, tab, itemId) {
     'the record tile',
   )
   await driver.click(`${tileOf(itemId)} [role="button"]`)
-  await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [aria-label="Tools"]')`,
+    WAIT_MS,
+    'the viewer Tools pill after open',
+  )
 }
 
 async function startUpscale(driver) {
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"] [aria-label="Tools"]')`,
+    WAIT_MS,
+    'the viewer Tools pill before the menu',
+  )
   await driver.clickLabel('Tools')
   await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
 
@@ -140,7 +149,7 @@ async function assertCardRunOverlay(context, itemId, kind) {
 }
 
 async function closeUpscalePanel(driver) {
-  await driver.pressKey('Escape')
+  await driver.clickLabel('Tools')
   await driver.waitFor(
     `!window.__e2e.exists('[data-upscale-popover]')`,
     WAIT_MS,

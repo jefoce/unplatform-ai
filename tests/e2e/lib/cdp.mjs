@@ -227,7 +227,10 @@ window.__e2e = {
     return document.querySelector(selector)?.innerText ?? null
   },
   exists(selector) {
-    return document.querySelector(selector) !== null
+    // An inert element cannot be reached by input, so a hidden duplicate must not count.
+    return [...document.querySelectorAll(selector)].some((node) => {
+      return node.closest('[inert]') === null
+    })
   },
   click(selector) {
     const element = document.querySelector(selector)
@@ -245,7 +248,11 @@ window.__e2e = {
   },
   clickLabel(label) {
     const nodes = [...document.querySelectorAll('[aria-label="' + label.replaceAll('"', '\\\\"') + '"]')]
-    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
+    // An inert control is hidden from input, so a duplicate label there must not answer.
+    const usable = nodes.filter((node) => {
+      return node.closest('[inert]') === null
+    })
+    const element = usable.find((node) => node.getClientRects().length > 0) ?? usable[0]
     if (element === undefined) return false
     element.click()
     return true

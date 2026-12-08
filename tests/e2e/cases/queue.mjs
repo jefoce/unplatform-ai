@@ -89,7 +89,13 @@ async function clickRun(driver, panel, selector) {
 }
 
 async function closePanel(driver, panel) {
-  await driver.pressKey('Escape')
+  // Escape cancels a running tool, so close the popover through its trigger instead.
+  const isOpen = await driver.evaluate(`window.__e2e.exists(${JSON.stringify(panel)})`)
+
+  if (isOpen) {
+    await driver.clickLabel('Tools')
+  }
+
   await driver.waitFor(
     `!window.__e2e.exists(${JSON.stringify(panel)})`,
     WAIT_MS,

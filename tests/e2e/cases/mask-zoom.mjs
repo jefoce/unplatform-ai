@@ -193,7 +193,7 @@ async function previewClip(context) {
 }
 
 async function openEditorTool(driver, label) {
-  await driver.evaluate(`document.querySelector('[aria-label="Tools"]')?.click()`)
+  await driver.clickLabel('Tools')
   await driver.waitFor(
     `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === ${JSON.stringify(label)})`,
     WAIT_MS,
