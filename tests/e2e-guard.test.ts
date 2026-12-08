@@ -30,10 +30,12 @@ describe('e2e release guard', () => {
     }
   })
 
-  it('refuses the tool run hold env', () => {
-    expect(() => {
-      assertNoE2eEnv({ E2E_TOOL_RUN_HOLD_MS: '7000' })
-    }).toThrow('E2E_TOOL_RUN_HOLD_MS')
+  it('refuses the tool run hold and failure env', () => {
+    for (const name of ['E2E_TOOL_RUN_HOLD_MS', 'E2E_TOOL_FAIL']) {
+      expect(() => {
+        assertNoE2eEnv({ [name]: '1' })
+      }).toThrow(name)
+    }
   })
 
   it('refuses the media delay and frame hold env', () => {

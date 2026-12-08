@@ -3,7 +3,12 @@
 import { isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { isOneOf } from '@/core/guards'
+import {
+  type GenerationRecord,
+  GENERATOR_TABS,
+  type GeneratorTab,
+} from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
@@ -22,6 +27,17 @@ interface ToolPlaceholderRun {
   role: ToolRole
   inputs: ToolInputs
   uploadId: string
+  tab: GeneratorTab
+}
+
+function tabOf(options: Record<string, string | number> | undefined): GeneratorTab {
+  const tab = options?.tab
+
+  if (isOneOf(GENERATOR_TABS, tab)) {
+    return tab
+  }
+
+  return 'frames'
 }
 
 export interface ToolPlaceholderParams {
@@ -51,6 +67,7 @@ function toolPlaceholderRuns(): ToolPlaceholderRun[] {
       role: body.role,
       inputs: body.inputs,
       uploadId: body.source.uploadId,
+      tab: tabOf(body.origin?.options),
     })
   }
 
@@ -107,7 +124,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
     provider: 'openrouter',
     input: {
       presetId: run.kind,
-      tab: 'frames',
+      tab: run.tab,
       prompt: '',
       audio: false,
       duration: 0,
@@ -121,7 +138,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
     inputsSnapshot: {},
     seedUsed: null,
     favorite: false,
-    origin: { kind: 'tool', tool: run.kind, options: {} },
+    origin: { kind: 'tool', tool: run.kind, options: { tab: run.tab } },
     cost: {
       currency: 'USD',
       pricePerSec: 0,

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import { isRunActive } from '@/core/tools/tool-types'
-import { toolRunById } from '@/features/tools/tool-run-status'
+import { retryToolRun, toolRunById } from '@/features/tools/tool-run-status'
 import { cn } from '@/lib/cn'
 import type { HistoryItem } from '@/lib/feed/output-items'
 import { RetryImage } from '@/ui/RetryImage'
@@ -32,7 +32,11 @@ export function ToolRunPlaceholderMedia(props: ToolRunPlaceholderMediaProps): Re
     return fallback
   }
 
-  const view = toolPlaceholderStatusView({ run, label: item.modelTitle })
+  const handleRetry = (): void => {
+    retryToolRun(run.id)
+  }
+
+  const view = toolPlaceholderStatusView({ run, label: item.modelTitle, onRetry: handleRetry })
   const isFailed = run.isFailed || run.isInterrupted
 
   return (

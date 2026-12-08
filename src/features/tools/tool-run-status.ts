@@ -15,9 +15,10 @@ import {
 } from '@/core/tools/tool-types'
 import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
 import { cancelTool, removeTool } from '@/lib/api/tools'
+import { toastError } from '@/lib/notify'
 
 import { clearToolActivity } from './tool-activity-store'
-import { runEntries, runMeta, useToolRunStore } from './tool-run'
+import { runEntries, runMeta, startToolRun, useToolRunStore } from './tool-run'
 import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
 
 /**
@@ -332,4 +333,21 @@ export function dismissToolRun(id: string): void {
   runEntries.delete(id)
   runMeta.delete(id)
   useToolRunStore.getState().bump()
+}
+
+/**
+ * Starts the same request again and replaces the failed card with the new run.
+ */
+export function retryToolRun(id: string): void {
+  const meta = runMeta.get(id)
+
+  if (isNil(meta)) {
+    return
+  }
+
+  void startToolRun(meta.body)
+    .then(() => {
+      dismissToolRun(id)
+    })
+    .catch(toastError)
 }

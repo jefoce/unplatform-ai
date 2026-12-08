@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SelectionToolbar } from '@/features/history/selection/SelectionToolbar'
-import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 
 class Observer {
   observe() {}
@@ -29,8 +28,6 @@ function renderToolbar(params: ToolbarParams): HTMLElement {
       referenceReason={null}
       canUpscale={false}
       upscaleItems={[]}
-      toolAvailability={ALL_ENABLED_TOOLS}
-      onTool={vi.fn()}
       onReference={vi.fn()}
       onDownload={vi.fn()}
       onDelete={vi.fn()}
@@ -104,24 +101,19 @@ describe('SelectionToolbar', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeDefined()
   })
 
-  it('builds the Tools menu from the video registry', () => {
-    renderToolbar({ isActive: true })
+  it('shows the fixed batch actions in order', () => {
+    const toolbar = renderToolbar({ isActive: true })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Selection tools' }))
-
-    const labels = screen.getAllByRole('menuitem').map((item) => {
-      return item.textContent
+    const labels = [...toolbar.querySelectorAll('button')].map((button) => {
+      return button.getAttribute('aria-label') ?? (button.textContent ?? '').trim()
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
-  })
-
-  it('closes the Tools menu after a pick', () => {
-    renderToolbar({ isActive: true })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Selection tools' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Smooth motion' }))
-
-    expect(screen.queryAllByRole('menuitem')).toHaveLength(0)
+    expect(labels).toEqual([
+      'Reference',
+      'Upscale',
+      'Download',
+      'Delete selected videos',
+      'Clear selection',
+    ])
   })
 })

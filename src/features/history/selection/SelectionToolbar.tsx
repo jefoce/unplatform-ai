@@ -2,9 +2,7 @@
 
 import { Trash2, X } from 'lucide-react'
 
-import type { ToolAvailability } from '@/core/edits/tool-availability'
 import type { RecordKind } from '@/core/feed/grid-item'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { cn } from '@/lib/cn'
 import type { HistoryItem, ImageGridItem } from '@/lib/feed/output-items'
 import { Tooltip } from '@/ui/Tooltip'
@@ -30,8 +28,6 @@ interface SelectionToolbarProps {
   referenceReason: string | null
   canUpscale: boolean
   upscaleItems: ImageGridItem[]
-  toolAvailability: ToolAvailability
-  onTool: (tool: ToolKind) => void
   onReference: () => void
   onDownload: () => void
   onDelete: () => void
@@ -76,15 +72,12 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
       <SelectionToolbarActions
         count={count}
         noun={noun}
-        isVideo={kind === 'video'}
         completedCount={props.completedCount}
         isBusy={isBusy}
         canReference={props.canReference}
         referenceReason={props.referenceReason}
         canUpscale={props.canUpscale}
         upscaleItems={props.upscaleItems}
-        toolAvailability={props.toolAvailability}
-        onTool={props.onTool}
         actions={actions}
       />
 

@@ -5,8 +5,13 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { isOneOf } from '@/core/guards'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import {
+  type GenerationRecord,
+  GENERATOR_TABS,
+  type GeneratorTab,
+} from '@/core/schemas/generation-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { toolItemPreset } from '@/core/tools/tool-item-preset'
@@ -30,6 +35,19 @@ interface UploadGenerationParams {
   result: EditVersion
 }
 
+/**
+ * Tab the run started from, carried on the tool origin.
+ */
+function originTab(record: ToolRecord): GeneratorTab | null {
+  const tab = record.origin?.options?.tab
+
+  if (isOneOf(GENERATOR_TABS, tab)) {
+    return tab
+  }
+
+  return null
+}
+
 function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
   const { record, upload, result } = params
 
@@ -47,7 +65,7 @@ function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
     provider: 'openrouter',
     input: {
       presetId: UPLOAD_PRESET.id,
-      tab: 'references',
+      tab: originTab(record) ?? 'frames',
       prompt: '',
       audio: false,
       duration: result.durationSec ?? upload.durationSec ?? 0,
@@ -96,6 +114,7 @@ export async function buildGeneration(params: BuildItemParams): Promise<NewItem>
     updatedAt: now,
     status: 'completed',
     origin: record.origin,
+    input: { ...base.input, tab: originTab(record) ?? base.input.tab },
     cost: ZERO_GENERATION_COST,
     progress: { percent: 100, queuePosition: null, waitingOn: null },
     submit: undefined,

@@ -2,6 +2,7 @@ import { isNil, pick } from 'lodash-es'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { MediaKind } from '@/core/media/media-types'
+import type { GeneratorTab } from '@/core/schemas/generation-record'
 import { isRecordSource, type ToolBinding, type ToolSource } from '@/core/schemas/tool-record'
 import { TOOL_CATALOG, type ToolCatalogEntry } from '@/core/tools/tool-catalog'
 import { type ToolInputs, ToolInputSchemaByRole, ToolInputsSchema } from '@/core/tools/tool-inputs'
@@ -60,6 +61,7 @@ export interface ToolBarRunParams {
   fromVersionId: string | null
   inputs: ToolInputs
   engine: (typeof TOOL_ENGINES)[number]
+  tab?: GeneratorTab
   binding?: ToolBinding
 }
 
@@ -139,9 +141,14 @@ export function sourceBinding(source: ToolAvailabilityEntry | null): ToolBinding
  * and keeps the tool and its options for the picker trace.
  */
 export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
-  const { kind, media, source, fromVersionId, inputs, engine, binding } = params
+  const { kind, media, source, fromVersionId, inputs, engine, binding, tab } = params
   const isRecord = isRecordSource(source)
   const destination = isRecord ? 'version' : 'new-item'
+  const options: Record<string, string | number> = {}
+
+  if (!isNil(tab)) {
+    options.tab = tab
+  }
 
   const body: ToolCreateBody = {
     role: roleFor(kind, media),
@@ -149,7 +156,7 @@ export function toolBarRunBody(params: ToolBarRunParams): ToolCreateBody {
     source,
     fromVersionId,
     inputs,
-    origin: { kind: 'tool', tool: kind, options: {} },
+    origin: { kind: 'tool', tool: kind, options },
     destination,
   }
 
