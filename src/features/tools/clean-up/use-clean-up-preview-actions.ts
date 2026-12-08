@@ -71,6 +71,7 @@ export function useCleanUpPreviewActions(
         { workingToken: current.workingToken },
         controller.signal,
       )
+
       const recordId = targetRef.current?.recordId
 
       if (controller.signal.aborted) {
