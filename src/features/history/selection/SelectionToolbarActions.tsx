@@ -2,19 +2,18 @@
 
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
-import { Download, ImagePlus, Sparkles } from 'lucide-react'
+import { Download, ImagePlus } from 'lucide-react'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { ToolAvailability } from '@/core/edits/tool-availability'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { UpscalePanel } from '@/features/tools/upscale-panel'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
-import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { ACTION_BUTTON_CLASSES } from './selection-action-classes'
 import { SelectionToolsMenu } from './SelectionToolsMenu'
+import { SelectionUpscaleAction } from './SelectionUpscaleAction'
 
 function upscaleTitle(canUpscale: boolean, count: number): string {
   if (canUpscale) {
@@ -139,33 +138,16 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
         </span>
       </Tooltip>
 
-      <Tooltip content={upscaleTitle(canUpscale, count)}>
-        <span className="inline-flex">
-          <Popover open={isUpscaleOpen} onOpenChange={setIsUpscaleOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
-                disabled={!canUpscale}
-              >
-                <Sparkles size={15} aria-hidden />
-                Upscale
-              </button>
-            </PopoverTrigger>
-            <PopoverContent side="top" align="center" className="w-auto p-2">
-              {!isNil(primaryUpscaleItem) && (
-                <UpscalePanel
-                  item={primaryUpscaleItem}
-                  items={upscaleItems}
-                  versionId={null}
-                  onStarted={handleUpscaleStarted}
-                  onClose={handleCloseUpscale}
-                />
-              )}
-            </PopoverContent>
-          </Popover>
-        </span>
-      </Tooltip>
+      <SelectionUpscaleAction
+        title={upscaleTitle(canUpscale, count)}
+        canUpscale={canUpscale}
+        isOpen={isUpscaleOpen}
+        items={upscaleItems}
+        primaryItem={primaryUpscaleItem}
+        onOpenChange={setIsUpscaleOpen}
+        onStarted={handleUpscaleStarted}
+        onClose={handleCloseUpscale}
+      />
 
       <Tooltip content={downloadTitle({ canDownload, completedCount, noun })}>
         <span className="inline-flex">

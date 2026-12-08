@@ -69,7 +69,9 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
   if (kind === 'image' && tab === 'image') {
     const preset = currentImagePreset(imagePresetId)
     const isMask = !isNil(maskPrimaryImageId)
-    const max = isMask ? imageMaskRefMax(preset) : imageReferenceMax(preset)
+    const imageCap = imageReferenceMax(preset)
+    const maskCap = imageMaskRefMax(preset)
+    const max = isMask ? maskCap : imageCap
     const used = isMask ? maskRefIdsOf(maskDoc).length : imageReferences.length
     const free = Math.max(0, max - used)
 

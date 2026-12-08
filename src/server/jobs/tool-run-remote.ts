@@ -198,6 +198,54 @@ async function completeMockMaskRun(record: ToolRecord, signal: AbortSignal): Pro
 }
 
 /**
+ * Runs the mock mask path and turns an abort into a cancelled status.
+ */
+async function settleMockMaskRun(record: ToolRecord, signal: AbortSignal): Promise<void> {
+  try {
+    await completeMockMaskRun(record, signal)
+  } catch (error) {
+    if (!signal.aborted) {
+      throw error
+    }
+
+    await setStatus({ id: record.id, status: 'cancelled' })
+  }
+}
+
+/**
+ * Moves an active record to running, or returns null once it is no longer active.
+ */
+async function markRunning(record: ToolRecord, signal: AbortSignal): Promise<ToolRecord | null> {
+  return updateTool(record.id, (current) => {
+    if (signal.aborted || !isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+      return null
+    }
+
+    return { ...current, status: 'running', error: undefined }
+  })
+}
+
+/**
+ * Runs the provider job and records the cancelled or failed outcome.
+ */
+async function runRemoteJob(params: ToolJobParams): Promise<void> {
+  const { record, endpoint, signal } = params
+
+  try {
+    await runJob({ record, endpoint, signal })
+  } catch (error) {
+    if (signal.aborted) {
+      await cancelRun(record.id, endpoint)
+      await setStatus({ id: record.id, status: 'cancelled' })
+
+      return
+    }
+
+    await setStatus({ id: record.id, status: 'failed', error: messageOf(error, 'Tool failed') })
+  }
+}
+
+/**
  * Submits a custom tool job, or resumes polling one left by the last process.
  */
 export async function runRemoteTool(id: string, signal: AbortSignal): Promise<ToolOutcome> {
@@ -214,15 +262,7 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
   }
 
   if (isMockMaskRun(record)) {
-    try {
-      await completeMockMaskRun(record, signal)
-    } catch (error) {
-      if (!signal.aborted) {
-        throw error
-      }
-
-      await setStatus({ id, status: 'cancelled' })
-    }
+    await settleMockMaskRun(record, signal)
 
     return 'done'
   }
@@ -241,30 +281,13 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
     return 'done'
   }
 
-  const running = await updateTool(id, (current) => {
-    if (signal.aborted || !isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
-      return null
-    }
-
-    return { ...current, status: 'running', error: undefined }
-  })
+  const running = await markRunning(record, signal)
 
   if (isNil(running)) {
     return 'done'
   }
 
-  try {
-    await runJob({ record: running, endpoint, signal })
-  } catch (error) {
-    if (signal.aborted) {
-      await cancelRun(id, endpoint)
-      await setStatus({ id, status: 'cancelled' })
-
-      return 'done'
-    }
-
-    await setStatus({ id, status: 'failed', error: messageOf(error, 'Tool failed') })
-  }
+  await runRemoteJob({ record: running, endpoint, signal })
 
   return 'done'
 }
