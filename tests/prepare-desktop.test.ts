@@ -5,13 +5,8 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isKeptSrcPath } from '../scripts/kept-src.mjs'
-import {
-  ffmpegCacheDir,
-  packArchive,
-  RUNTIME_ROOT,
-  stageSidecar,
-  unpackArchive,
-} from '../scripts/prepare-desktop.mjs'
+import { packArchive, unpackArchive } from '../scripts/lib/server-archive.mjs'
+import { ffmpegCacheDir, RUNTIME_ROOT, stageSidecar } from '../scripts/prepare-desktop.mjs'
 
 const roots: string[] = []
 

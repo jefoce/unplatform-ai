@@ -6,6 +6,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { bundleDir, targetFromArgs } from './bundle-paths.mjs'
+import { withExtractedArchive } from './lib/server-archive.mjs'
 
 const MIB = 1024 * 1024
 const TOP_LIMIT = 40
@@ -116,7 +117,10 @@ export async function topNodeModules(dir, limit = TOP_LIMIT) {
 
 /** Uncompressed size from `zstd -l`, zero when the frame stores no size. */
 function listedSize(archive) {
-  const output = execFileSync('zstd', ['-l', archive], { encoding: 'utf8' })
+  const output = execFileSync('zstd', ['-l', archive], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
   const row = output.split('\n').find((line) => /^\s*\d+\s+\d+\s/.test(line))
   if (!row) return 0
   const columns = row.trim().split(/\s+/)
@@ -160,6 +164,35 @@ async function runtimeSize(params) {
   }
   if (listed > 0) return listed
   return streamedSize(archive)
+}
+
+/**
+ * Measures the packed server when only the archive was shipped.
+ * Returns a distinct error text when the archive cannot be read.
+ */
+async function inspectServerArchive(archive) {
+  try {
+    return await withExtractedArchive({
+      archive,
+      run: async (dir) => ({
+        onnxRuntime: await diskSize(path.join(dir, 'node_modules', 'onnxruntime-node')),
+        breakdown: await topFolders(dir),
+        top: await topNodeModules(path.join(dir, 'node_modules')),
+        error: null,
+      }),
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+
+    console.error(`[size-report] couldn't inspect ${path.basename(archive)}: ${message}`)
+
+    return {
+      onnxRuntime: 0,
+      breakdown: [],
+      top: [],
+      error: `couldn't inspect ${path.basename(archive)}: ${message}`,
+    }
+  }
 }
 
 async function readBaseline() {
@@ -228,6 +261,7 @@ export async function collect(params = {}) {
   )
   const source = hasRuntime ? extracted : hasServerDir ? serverDir : null
   const shipped = hasServerDir ? serverDir : source
+  const inspected = shipped || !hasArchive ? null : await inspectServerArchive(serverArchive)
 
   const parts = {
     serverBinary: await pathSize(path.join(macos, 'unplatform-ai-server')),
@@ -236,7 +270,7 @@ export async function collect(params = {}) {
     serverResources: await pathSize(serverPath),
     onnxRuntime: shipped
       ? await diskSize(path.join(shipped, 'node_modules', 'onnxruntime-node'))
-      : 0,
+      : (inspected?.onnxRuntime ?? 0),
     appTotal,
     runtimeTotal,
     installTotal: appTotal + runtimeTotal,
@@ -248,8 +282,11 @@ export async function collect(params = {}) {
     version,
     app: path.relative(root, app),
     parts,
-    breakdown: source ? await topFolders(source) : [],
-    top: hasArchive ? [] : await topNodeModules(path.join(serverDir, 'node_modules')),
+    breakdown: source ? await topFolders(source) : (inspected?.breakdown ?? []),
+    top: shipped
+      ? await topNodeModules(path.join(shipped, 'node_modules'))
+      : (inspected?.top ?? []),
+    inspectError: inspected?.error ?? null,
   }
 }
 
@@ -319,7 +356,9 @@ export async function main() {
       lines.push('within budget')
     }
 
-    if (missingOnnxRuntime(report.parts)) {
+    if (report.inspectError) {
+      lines.push(report.inspectError)
+    } else if (missingOnnxRuntime(report.parts)) {
       lines.push('the staged runtime has no onnxruntime-node package')
     }
 
@@ -340,10 +379,10 @@ export async function main() {
   if (args.includes('--check')) {
     const baseline = await readBaseline()
     const over = overBudget(report.parts.installTotal, baseline.installTotal)
-    const missing = missingOnnxRuntime(report.parts)
+    const missing = !report.inspectError && missingOnnxRuntime(report.parts)
     const dropped = appDropped(report.parts.appTotal, baseline.appTotal) && !isBaselineUpdated()
 
-    if (over || missing || dropped) {
+    if (over || missing || report.inspectError || dropped) {
       process.exit(1)
     }
   }

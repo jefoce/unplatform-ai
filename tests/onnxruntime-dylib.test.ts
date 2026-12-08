@@ -8,7 +8,7 @@ import {
   canonicalizeOnnxRuntime,
   collapseVersionedDylib,
 } from '../scripts/lib/onnxruntime-dylib.mjs'
-import { packArchive, unpackArchive } from '../scripts/prepare-desktop.mjs'
+import { packArchive, unpackArchive } from '../scripts/lib/server-archive.mjs'
 
 const roots: string[] = []
 
@@ -89,11 +89,15 @@ describe('canonicalizeOnnxRuntime on Windows', () => {
       await fs.writeFile(path.join(packageRoot, 'dist', 'index.js'), '')
       await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
       await fs.writeFile(path.join(bin, 'onnxruntime.dll'), 'runtime-bytes')
+      await fs.writeFile(path.join(bin, 'DirectML.dll'), 'directml-bytes')
+      await fs.writeFile(path.join(bin, 'dxcompiler.dll'), 'dxcompiler-bytes')
     }
 
     await fs.mkdir(sourceBin, { recursive: true })
     await fs.writeFile(path.join(sourceBin, 'onnxruntime_binding.node'), 'binding')
     await fs.writeFile(path.join(sourceBin, 'onnxruntime.dll'), 'runtime-bytes')
+    await fs.writeFile(path.join(sourceBin, 'DirectML.dll'), 'directml-bytes')
+    await fs.writeFile(path.join(sourceBin, 'dxcompiler.dll'), 'dxcompiler-bytes')
     await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
     await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
 

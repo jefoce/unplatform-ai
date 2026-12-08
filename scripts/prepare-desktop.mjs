@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { constants as z, zstdCompressSync, zstdDecompressSync } from 'node:zlib'
 
 import { copyEngines, engineTargetFromTriple } from './copy-engines.mjs'
 import { isKeptSrcPath } from './kept-src.mjs'
 import { assertNoE2eEnv, assertNoFastMarker } from './lib/e2e-guard.mjs'
 import { runEngineStartCheck } from './lib/engine-start.mjs'
 import { canonicalizeOnnxRuntime } from './lib/onnxruntime-dylib.mjs'
+import { packArchive, unpackArchive } from './lib/server-archive.mjs'
 
 const MIB = 1024 * 1024
 
@@ -582,69 +582,9 @@ async function signMachOFiles(platform) {
   console.log(`[prepare-desktop] signed ${count} Mach-O file(s)`)
 }
 
-/** Resolves the exit code of a spawned process. */
-function exitCode(child) {
-  return new Promise((resolve, reject) => {
-    child.once('close', resolve)
-    child.once('error', reject)
-  })
-}
-
-/** Level 19 zstd with up to 8 workers, falling back when built single-threaded. */
-function zstdCompress(data) {
-  const params = {
-    [z.ZSTD_c_compressionLevel]: 19,
-    [z.ZSTD_c_nbWorkers]: Math.min(os.availableParallelism(), 8),
-    [z.ZSTD_c_checksumFlag]: 1,
-  }
-
-  try {
-    return zstdCompressSync(data, { params })
-  } catch {
-    console.warn('[prepare-desktop] zstd built without multithreading, packing on one thread')
-
-    return zstdCompressSync(data, { params: { ...params, [z.ZSTD_c_nbWorkers]: 0 } })
-  }
-}
-
 /**
- * Packs `dir` as a zstd tar archive through a temp file.
- * ponytail: buffers the tar until Node fixes multithreaded zstd streams.
+ * Packs the staged server as a zstd tar archive and writes its build id.
  */
-async function packArchive(dir, archive) {
-  const temp = `${archive}.tmp`
-  const tar = spawn('tar', ['-cf', '-', '-C', dir, '.'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    // macOS tar otherwise writes an AppleDouble `._` file for every entry.
-    env: { ...process.env, COPYFILE_DISABLE: '1' },
-  })
-  const chunks = []
-  let stderr = ''
-  tar.stderr.on('data', (chunk) => {
-    stderr += chunk
-  })
-  const tarDone = exitCode(tar)
-
-  try {
-    for await (const chunk of tar.stdout) {
-      chunks.push(chunk)
-    }
-    const tarCode = await tarDone
-    if (tarCode !== 0) fail(`tar exited with ${tarCode} while packing ${dir}: ${stderr.trim()}`)
-    await fs.writeFile(temp, zstdCompress(Buffer.concat(chunks)))
-    await fs.rename(temp, archive)
-  } catch (error) {
-    await tarDone.catch(() => {})
-    await fs.rm(temp, { force: true })
-    throw error
-  }
-
-  const { size } = await fs.stat(archive)
-
-  return size
-}
-
-/** Packs the staged server as a zstd tar archive and writes its build id. */
 async function packServer() {
   await fs.mkdir(BUNDLE_DIR, { recursive: true })
   const size = await packArchive(RESOURCES_DIR, SERVER_ARCHIVE)
@@ -661,20 +601,9 @@ async function packServer() {
   return size
 }
 
-/** Unpacks a zstd tar through tar stdin, so tar needs no zstd support. */
-async function unpackArchive(archive, dir) {
-  const tar = spawn('tar', ['-xf', '-', '-C', dir], { stdio: ['pipe', 'pipe', 'pipe'] })
-  let stderr = ''
-  tar.stderr.on('data', (chunk) => {
-    stderr += chunk
-  })
-  const tarDone = exitCode(tar)
-  tar.stdin.end(zstdDecompressSync(await fs.readFile(archive)))
-  const tarCode = await tarDone
-  if (tarCode !== 0) fail(`tar exited with ${tarCode} while unpacking ${archive}: ${stderr.trim()}`)
-}
-
-/** Extracts the archive and checks every signed native file on macOS. */
+/**
+ * Extracts the archive and checks every signed native file on macOS.
+ */
 async function verifyPackedServer(platform) {
   if (!platform.name.startsWith('darwin')) return
 
@@ -1280,7 +1209,5 @@ export {
   compareStagedServer,
   ffmpegCacheDir,
   missingRouteChunks,
-  packArchive,
   stageSidecar,
-  unpackArchive,
 }

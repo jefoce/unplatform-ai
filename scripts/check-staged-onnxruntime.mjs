@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { unpackArchive } from './prepare-desktop.mjs'
+import { unpackArchive } from './lib/server-archive.mjs'
 
 const ROOT = path.join(import.meta.dirname, '..')
 const ARCHIVE = path.join(ROOT, 'src-tauri', 'resources', 'server-archive', 'server.tar.zst')
