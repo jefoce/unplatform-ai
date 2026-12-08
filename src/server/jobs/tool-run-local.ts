@@ -29,6 +29,13 @@ import {
   syncWaiting,
 } from './tool-waiting'
 
+/**
+ * E2E only: the failed card and its retry need a deterministic tool failure.
+ */
+function e2eFailure(): boolean {
+  return process.env.E2E === '1' && process.env.E2E_TOOL_FAIL === '1'
+}
+
 export function e2eHoldMs(): number {
   if (process.env.E2E !== '1') {
     return 0
@@ -155,6 +162,10 @@ export async function runLocalTool(id: string, signal: AbortSignal): Promise<Too
 }
 
 async function runToolOutputs(record: ToolRecord, signal: AbortSignal): Promise<ToolOutput[]> {
+  if (e2eFailure()) {
+    throw new Error('E2E tool failure')
+  }
+
   if (isDemoMode()) {
     const demo = await runDemoTool({ record, signal })
 
