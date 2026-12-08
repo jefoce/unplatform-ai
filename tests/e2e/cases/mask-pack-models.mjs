@@ -93,7 +93,7 @@ async function maskPackModelCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const maskPackModelCases = [
   {
