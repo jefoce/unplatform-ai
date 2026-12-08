@@ -240,6 +240,20 @@ export function activeToolRunFor(recordId: string): ToolRunView | undefined {
 }
 
 /**
+ * True while any tool run is still active.
+ * The glass probe waits for an idle app before it samples frames.
+ */
+export function hasActiveToolRun(): boolean {
+  for (const entry of runEntries.values()) {
+    if (!entry.isDone && isRunActive(statusOf(entry))) {
+      return true
+    }
+  }
+
+  return false
+}
+
+/**
  * Re-renders the caller whenever any run entry changes.
  */
 export function useToolRunTick(): void {

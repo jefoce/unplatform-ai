@@ -4,8 +4,10 @@ import { useEffect } from 'react'
 
 import { FALLBACK_PROBE_MS } from '@/core/constants'
 
-import { p95, shouldFallback } from './glass-fallback'
+import { p95, shouldFallback, shouldProbeGlass } from './glass-fallback'
 import { useGlassStore } from './glass-store'
+
+const SETTLE_FRAMES = 2
 
 /**
  * Collects a probe window of frame times and reports their p95 once.
@@ -41,13 +43,23 @@ function startProbe(onFinish: (p95Ms: number) => void): () => void {
   }
 }
 
+export interface UseGlassProbeParams {
+  hasActiveToolRun: () => boolean
+}
+
 /**
- * Probes frame time at startup and on focus.
- * Keeps Full only when the p95 stays under the bound for the session.
+ * Probes frame time once at idle startup.
+ * A running tool or an applied fallback never changes the glass level.
  */
-export function useGlassProbe(): void {
-  const shouldProbe = useGlassStore((state) => {
-    return state.level === 'full' && !state.isFallback
+export function useGlassProbe(params: UseGlassProbeParams): void {
+  const { hasActiveToolRun } = params
+
+  const level = useGlassStore((state) => {
+    return state.level
+  })
+
+  const isFallback = useGlassStore((state) => {
+    return state.isFallback
   })
 
   const applyFallback = useGlassStore((state) => {
@@ -55,28 +67,60 @@ export function useGlassProbe(): void {
   })
 
   useEffect(() => {
-    if (!shouldProbe) {
+    const gate = {
+      isFull: level === 'full',
+      isFallback,
+      hasActiveToolRun: hasActiveToolRun(),
+    }
+
+    if (!shouldProbeGlass(gate)) {
       return
     }
 
-    const handleResult = (p95Ms: number) => {
-      if (shouldFallback(p95Ms)) {
-        applyFallback()
+    let isCancelled = false
+    let cancelProbe: (() => void) | null = null
+    let settleId = 0
+    let settled = 0
+
+    const probe = () => {
+      if (isCancelled || hasActiveToolRun()) {
+        return
       }
+
+      cancelProbe = startProbe((p95Ms) => {
+        if (isCancelled || hasActiveToolRun()) {
+          return
+        }
+
+        if (shouldFallback(p95Ms)) {
+          applyFallback()
+        }
+      })
     }
 
-    let cancel = startProbe(handleResult)
+    // Skip the first frames, so a startup paint is not read as slow glass.
+    const settle = () => {
+      if (isCancelled) {
+        return
+      }
 
-    const handleFocus = () => {
-      cancel()
-      cancel = startProbe(handleResult)
+      settled += 1
+
+      if (settled >= SETTLE_FRAMES) {
+        probe()
+
+        return
+      }
+
+      settleId = requestAnimationFrame(settle)
     }
 
-    window.addEventListener('focus', handleFocus)
+    settleId = requestAnimationFrame(settle)
 
     return () => {
-      cancel()
-      window.removeEventListener('focus', handleFocus)
+      isCancelled = true
+      cancelAnimationFrame(settleId)
+      cancelProbe?.()
     }
-  }, [shouldProbe, applyFallback])
+  }, [level, isFallback, applyFallback, hasActiveToolRun])
 }

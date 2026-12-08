@@ -12,6 +12,11 @@ import { LEGACY_STORAGE_KEYS, STORAGE_KEYS } from '@/lib/storage-keys'
 export const DEFAULT_GLASS_LEVEL: GlassLevel = 'full'
 
 /**
+ * Shown in Settings while a session fallback is active.
+ */
+export const GLASS_FALLBACK_REASON = 'Reduced because of slow frames'
+
+/**
  * Level used when Full is not allowed
  * or the probe reports slow frames.
  */

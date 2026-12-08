@@ -25,3 +25,19 @@ export function p95(samples: readonly number[]): number {
 export function shouldFallback(p95Ms: number): boolean {
   return p95Ms > FALLBACK_P95_MS
 }
+
+export interface GlassProbeGate {
+  isFull: boolean
+  isFallback: boolean
+  hasActiveToolRun: boolean
+}
+
+/**
+ * True only when a Full probe is safe to start.
+ * A running tool or an applied fallback keeps the current decision.
+ */
+export function shouldProbeGlass(gate: GlassProbeGate): boolean {
+  const { isFull, isFallback, hasActiveToolRun } = gate
+
+  return isFull && !isFallback && !hasActiveToolRun
+}

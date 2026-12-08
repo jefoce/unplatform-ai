@@ -2,7 +2,7 @@
 
 import { GLASS_LEVELS, type GlassLevel, levelsForOs } from '@/core/glass'
 import { isOneOf } from '@/core/guards'
-import { selectGlassLevel, useGlassStore } from '@/lib/glass-store'
+import { GLASS_FALLBACK_REASON, selectGlassLevel, useGlassStore } from '@/lib/glass-store'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 
 const GLASS_LABELS = {
@@ -32,6 +32,10 @@ function handleGlassChange(value: string): void {
 export function GlassSection() {
   const level = useGlassStore(selectGlassLevel)
 
+  const isFallback = useGlassStore((state) => {
+    return state.isFallback
+  })
+
   const options = levelsForOs(isLinuxOs()).map((value) => {
     return { value, label: GLASS_LABELS[value] }
   })
@@ -40,6 +44,7 @@ export function GlassSection() {
     <div className="space-y-1">
       <p className="text-xs font-medium text-fg">Glass</p>
       <SegmentedControl options={options} value={level} onChange={handleGlassChange} size="sm" />
+      {isFallback && <p className="text-xxs text-fg-2">{GLASS_FALLBACK_REASON}</p>}
     </div>
   )
 }

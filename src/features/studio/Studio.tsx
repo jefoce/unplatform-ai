@@ -16,6 +16,7 @@ import { EndpointsStatusProvider } from '@/features/shared/endpoints-status-cont
 import { ServerReconnect } from '@/features/shared/ServerReconnect'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { MaskEditMode } from '@/features/tools/mask/edit-mode'
+import { hasActiveToolRun } from '@/features/tools/tool-run-status'
 import { AppSection } from '@/features/updates/AppSection'
 import { UpdateToast } from '@/features/updates/UpdateToast'
 import { useUpdateCheck } from '@/features/updates/use-update-check'
@@ -50,7 +51,7 @@ export function Studio() {
 
   usePointerBlur()
   useGlassLevel()
-  useGlassProbe()
+  useGlassProbe({ hasActiveToolRun })
   useUpdateCheck()
 
   const { isDragging, hint } = useWindowFileInput({
