@@ -67,7 +67,7 @@ export function cancelledResponse(): Response {
   return new Response(null, { status: 204 })
 }
 
-function isAbortError(error: unknown): boolean {
+export function isAbortError(error: unknown): boolean {
   if (error instanceof Error) {
     return error.name === 'AbortError'
   }

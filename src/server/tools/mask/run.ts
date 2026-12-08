@@ -14,6 +14,7 @@ import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { resolveMediaRef } from '../../fs/media-ref'
+import { isAbortError } from '../../http'
 import sharp, { sharpQueue } from '../../media/sharp'
 import { fetchCustomResultBuffer } from '../../providers/custom/result'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
@@ -85,11 +86,12 @@ async function appendMaskRunVersion(params: AppendMaskRunParams): Promise<EditVe
   }
 
   const dir = editRecordDir(source.recordId)
+  const filePath = path.join(dir, name)
 
   signal?.throwIfAborted()
 
   await fs.mkdir(dir, { recursive: true })
-  await writeFileAtomic(path.join(dir, name), png)
+  await writeFileAtomic(filePath, png)
 
   let root: EditVersion | null = null
 
@@ -97,7 +99,15 @@ async function appendMaskRunVersion(params: AppendMaskRunParams): Promise<EditVe
     root = rootVersion(source)
   }
 
-  await appendVersion({ recordId: source.recordId, version, root, signal })
+  try {
+    await appendVersion({ recordId: source.recordId, version, root, signal })
+  } catch (error) {
+    if (isAbortError(error)) {
+      await fs.rm(filePath, { force: true }).catch(() => {})
+    }
+
+    throw error
+  }
 
   await syncRecordEditSummary(source.recordId)
 

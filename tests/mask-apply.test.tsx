@@ -5,14 +5,19 @@ import path from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
+import { EDIT_STACK_FILE_NAME } from '../src/core/edits/edit-stack-types'
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
+import type { CleanUpResult } from '../src/server/tools/clean-up/engine'
+import type { SourceImage } from '../src/server/tools/source'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-mask-apply-cancel-'))
 
 process.env.STORAGE_ROOT = root
 
 const append = await import('../src/server/edits/append-version')
+const editFiles = await import('../src/server/edits/edit-files')
 const edits = await import('../src/server/repos/edit-stacks')
+const cleanUpRun = await import('../src/server/tools/clean-up/run')
 
 afterAll(async () => {
   await fs.rm(root, { recursive: true, force: true })
@@ -79,5 +84,71 @@ describe('mask apply cancel', () => {
     const stored = await edits.readEditStack(stack.recordId)
 
     expect(stored?.versions).toHaveLength(2)
+  })
+})
+
+function abortOnCheck(limit: number): AbortSignal {
+  let calls = 0
+  const signal = {
+    aborted: false,
+    reason: undefined,
+    onabort: null,
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() {
+      return true
+    },
+    throwIfAborted() {
+      calls += 1
+
+      if (calls >= limit) {
+        throw new DOMException('The operation was aborted', 'AbortError')
+      }
+    },
+  }
+
+  return signal as unknown as AbortSignal
+}
+
+function sourceOf(stack: EditStack): SourceImage {
+  const root = stack.versions[0]
+
+  if (root === undefined) {
+    throw new Error('stack has no root version')
+  }
+
+  return {
+    recordId: stack.recordId,
+    file: root.file,
+    ref: root.file,
+    width: root.width,
+    height: root.height,
+    hasAlpha: root.hasAlpha,
+    parentVersionId: null,
+  }
+}
+
+function cleanUpResult(): CleanUpResult {
+  return { data: Buffer.from('preview'), width: 64, height: 64, ext: 'png', hasAlpha: false }
+}
+
+describe('clean up version abort', () => {
+  it('removes the orphan file and leaves the stack unchanged', async () => {
+    const stack = await stackWithRoot()
+    const dir = editFiles.editRecordDir(stack.recordId)
+
+    await expect(
+      cleanUpRun.appendCleanUpVersion({
+        source: sourceOf(stack),
+        result: cleanUpResult(),
+        signal: abortOnCheck(2),
+      }),
+    ).rejects.toThrow()
+
+    const stored = await edits.readEditStack(stack.recordId)
+    const files = await fs.readdir(dir)
+
+    expect(stored?.versions).toHaveLength(1)
+    expect(files).toEqual([EDIT_STACK_FILE_NAME])
   })
 })

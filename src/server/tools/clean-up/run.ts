@@ -18,6 +18,7 @@ import { appendEditVersion } from '../../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { HttpError } from '../../errors'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import { isAbortError } from '../../http'
 import { readMaskPng, writeMaskPng } from '../../masks/files'
 import { readEditStack } from '../../repos/edit-stacks'
 import { loadTool } from '../../repos/tools'
@@ -131,29 +132,38 @@ export async function appendCleanUpVersion(
   const versionId = randomUUID()
   const name = editVersionFileName({ versionId, ext: result.ext })
   const dir = editRecordDir(source.recordId)
+  const filePath = path.join(dir, name)
 
   await fs.mkdir(dir, { recursive: true })
-  await writeFileAtomic(path.join(dir, name), result.data)
+  await writeFileAtomic(filePath, result.data)
 
-  await appendEditVersion({
-    recordId: source.recordId,
-    root,
-    parentId: source.parentVersionId,
-    signal,
-    version: {
-      id: versionId,
-      parentId: null,
-      toolId: 'clean-up',
-      file: editVersionRef({ recordId: source.recordId, name }),
-      width: result.width,
-      height: result.height,
-      hasAlpha: result.hasAlpha,
-      masks: [],
-      label: TOOL_CATALOG.clean_up.label,
-      createdAt: new Date().toISOString(),
-      status: 'completed',
-    },
-  })
+  try {
+    await appendEditVersion({
+      recordId: source.recordId,
+      root,
+      parentId: source.parentVersionId,
+      signal,
+      version: {
+        id: versionId,
+        parentId: null,
+        toolId: 'clean-up',
+        file: editVersionRef({ recordId: source.recordId, name }),
+        width: result.width,
+        height: result.height,
+        hasAlpha: result.hasAlpha,
+        masks: [],
+        label: TOOL_CATALOG.clean_up.label,
+        createdAt: new Date().toISOString(),
+        status: 'completed',
+      },
+    })
+  } catch (error) {
+    if (isAbortError(error)) {
+      await fs.rm(filePath, { force: true }).catch(() => {})
+    }
+
+    throw error
+  }
 
   return { versionId }
 }
