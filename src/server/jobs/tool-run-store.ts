@@ -152,6 +152,7 @@ export async function checkRunOutput(output: ToolOutput): Promise<ToolOutput> {
       }
     }
 
+    // Header-only metadata on the bounded queue, never a decode of the pixels.
     const meta = await sharpQueue.run(() => {
       return sharp(output.file, SHARP_INPUT_OPTIONS).metadata()
     })
