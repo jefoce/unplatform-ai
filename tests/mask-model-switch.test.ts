@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { IMAGE_REFERENCE_MAX } from '@/core/constants'
+import { maskReferenceIdsOf } from '@/core/mask/input-images'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset } from '@/core/presets/image'
+import type { ImagePreset } from '@/core/presets/image/types'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
+import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { referenceBlockReason } from '@/features/generator/reference-rules'
 import {
   imageCountBlockReason,
@@ -113,5 +117,48 @@ describe('zero reference image models', () => {
     expect(referenceBlockReason({ kind: 'image', max: 0, room: 0, isImageOnly: true })).toBe(
       'This model does not take image references',
     )
+  })
+})
+
+describe('free mask reference slots', () => {
+  const guidePreset = imagePreset('gemini-3-pro-image')
+
+  const nativePreset: ImagePreset = {
+    ...guidePreset,
+    maskTransport: undefined,
+    maskMax: 4,
+    maskPrompts: true,
+  }
+
+  const aboveCapPreset: ImagePreset = { ...guidePreset, referenceMax: IMAGE_REFERENCE_MAX + 4 }
+
+  function freeSlotsFromIds(preset: ImagePreset): number {
+    const references = Array.from({ length: 40 }, (_, index) => {
+      return `ref-${index}`
+    })
+
+    const maskRefIds = Array.from({ length: 40 }, (_, index) => {
+      return `mask-${index}`
+    })
+
+    const input = {
+      references,
+      maskPrimaryImageId: 'primary',
+      maskRefIds,
+    } as unknown as ImageGenerationInput
+
+    return maskReferenceIdsOf(input, preset).length - 1
+  }
+
+  it('agrees on a guide preset', () => {
+    expect(freeSlotsFromIds(guidePreset)).toBe(imageMaskRefMax(guidePreset))
+  })
+
+  it('agrees on a native preset', () => {
+    expect(freeSlotsFromIds(nativePreset)).toBe(imageMaskRefMax(nativePreset))
+  })
+
+  it('agrees on a preset above the shared reference cap', () => {
+    expect(freeSlotsFromIds(aboveCapPreset)).toBe(imageMaskRefMax(aboveCapPreset))
   })
 })

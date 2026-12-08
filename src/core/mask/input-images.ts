@@ -2,6 +2,7 @@ import { isNil, uniq } from 'lodash-es'
 
 import type { ImagePreset } from '../presets/image/types'
 import type { ImageGenerationInput } from '../schemas/image-record'
+import { maskFreeReferenceSlots } from './images'
 import { type MaskTransport, maskTransportFor } from './transport'
 
 interface MaskTransportOfParams {
@@ -39,15 +40,8 @@ export function maskReferenceIdsOf(input: ImageGenerationInput, preset: ImagePre
   }
 
   const extras = [...input.references, ...(input.maskRefIds ?? [])]
-
-  if (maskTransportOf({ preset, input }) === 'guide') {
-    // The guide takes one reference slot right after the source.
-    const limit = Math.max(0, preset.referenceMax - 2)
-
-    return uniq([primaryId, ...extras.slice(0, limit)])
-  }
-
-  const limit = Math.max(0, preset.referenceMax - 1)
+  const transport = maskTransportOf({ preset, input })
+  const limit = maskFreeReferenceSlots({ referenceMax: preset.referenceMax, transport })
 
   return uniq([primaryId, ...extras.slice(0, limit)])
 }

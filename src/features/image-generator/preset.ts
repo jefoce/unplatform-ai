@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
-import { maskImageCount } from '@/core/mask/images'
+import { maskFreeReferenceSlots, maskImageCount, maskReservedSlots } from '@/core/mask/images'
 import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
@@ -20,15 +20,6 @@ export function currentImagePreset(id: string): ImagePreset {
  */
 export function imageReferenceMax(preset: ImagePreset): number {
   return Math.min(preset.referenceMax, IMAGE_REFERENCE_MAX)
-}
-
-/**
- * Image slots a mask transport always reserves for the source and the guide.
- */
-function maskReservedSlots(transport: MaskTransport): number {
-  const reserved = transport === 'guide' ? 2 : 1
-
-  return reserved
 }
 
 /**
@@ -71,11 +62,10 @@ export function imageMaskRefMax(preset: ImagePreset): number {
     return 0
   }
 
-  const transport = maskTransportForPreset(preset, 0)
-
-  const reserved = maskReservedSlots(transport)
-
-  return Math.max(0, imageReferenceMax(preset) - reserved)
+  return maskFreeReferenceSlots({
+    referenceMax: preset.referenceMax,
+    transport: maskTransportForPreset(preset, 0),
+  })
 }
 
 /**
@@ -124,7 +114,11 @@ export function maskPresetForRecord(
   recordPresetId: string | undefined,
   barPresetId: string,
 ): ImagePreset {
-  const record = isNil(recordPresetId) ? null : findImagePreset(recordPresetId)
+  let record: ImagePreset | null = null
+
+  if (!isNil(recordPresetId)) {
+    record = findImagePreset(recordPresetId)
+  }
 
   if (!isNil(record) && imageMaskRefMax(record) > 0) {
     return record
