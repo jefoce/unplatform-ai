@@ -111,7 +111,11 @@ export function patchPages(params: PatchPagesParams): GenerationListResult[] | u
     return patched
   })
 
-  return didChange ? next : pages
+  if (didChange) {
+    return next
+  }
+
+  return pages
 }
 
 interface FavoriteFromHistoryPagesParams {

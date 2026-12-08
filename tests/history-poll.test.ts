@@ -28,11 +28,13 @@ describe('patchPage', () => {
 
   it('replaces the record when its status changed', () => {
     const page = pageOf([running(10, '2026-01-01T00:00:10.000Z')])
+
     const polled = storedRecord('run', {
       status: 'completed',
       updatedAt: '2026-01-01T00:00:11.000Z',
       progress: { percent: 100, queuePosition: null, waitingOn: null },
     })
+
     const byId = new Map([[polled.id, polled]])
 
     const result = patchPage({ page, byId, activeCount: 1, epoch: 0 })
@@ -53,10 +55,12 @@ describe('patchPages', () => {
 
   it('returns new pages when a record status changed', () => {
     const pages = [pageOf([running(10, '2026-01-01T00:00:10.000Z')])]
+
     const polled = storedRecord('run', {
       status: 'failed',
       updatedAt: '2026-01-01T00:00:11.000Z',
     })
+
     const byId = new Map([[polled.id, polled]])
 
     expect(patchPages({ pages, byId, activeCount: 1, epoch: 0 })).not.toBe(pages)
