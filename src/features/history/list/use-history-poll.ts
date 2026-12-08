@@ -12,7 +12,7 @@ import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 
-import { patchPage } from './history-pages'
+import { patchPages } from './history-pages'
 
 interface HistoryPagesMutator {
   (
@@ -127,9 +127,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
         )
 
         await mutate((pages) => {
-          return pages?.map((page) => {
-            return patchPage({ page, byId, activeCount: result.activeCount, epoch })
-          })
+          return patchPages({ pages, byId, activeCount: result.activeCount, epoch })
         }, false)
       } catch {
         // Next tick retries, polling does not surface transient errors.
