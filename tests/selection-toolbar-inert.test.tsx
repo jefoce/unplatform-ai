@@ -107,7 +107,7 @@ describe('SelectionToolbar', () => {
   it('builds the Tools menu from the video registry', () => {
     renderToolbar({ isActive: true })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Selection tools' }))
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
@@ -119,7 +119,7 @@ describe('SelectionToolbar', () => {
   it('closes the Tools menu after a pick', () => {
     renderToolbar({ isActive: true })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Selection tools' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'Smooth motion' }))
 
     expect(screen.queryAllByRole('menuitem')).toHaveLength(0)

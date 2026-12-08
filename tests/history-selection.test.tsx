@@ -548,7 +548,7 @@ describe('selection tool availability', () => {
     setSelection(['big'])
     render(<SelectionBar items={[oversized]} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Selection tools' }))
 
     expect(screen.getByText(cleanUpSizeLimitMessage())).not.toBeNull()
   })
@@ -558,7 +558,7 @@ describe('selection tool availability', () => {
     setSelection(['v'])
     render(<SelectionBar items={items([record('v')])} isFeedActive />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tools' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Selection tools' }))
 
     expect(screen.queryByText('Select up to 12 images')).toBeNull()
     expect(within(screen.getByRole('menu')).getByText(/video/i).textContent).not.toContain('images')
