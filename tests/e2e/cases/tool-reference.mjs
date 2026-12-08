@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
+import { clickWhenReady, gotoTab, openApp, resetLocal, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -212,12 +212,14 @@ async function waitVersionStrip(driver) {
 }
 
 async function openToolPicker(driver, panel) {
-  await driver.mouseClick(`${panel} [data-model-chip]`)
+  await clickWhenReady(driver, `${panel} [data-model-chip]`)
   await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the tool picker')
 }
 
 async function pickTool(driver, tool) {
-  await driver.mouseClick(`[data-tool-picker-row="${tool}"]`)
+  // A just-opened picker row can move while the popover settles. Clicking the
+  // row in place avoids a pointer that lands outside and silently closes it.
+  await clickWhenReady(driver, `[data-tool-picker-row="${tool}"]`)
 }
 
 async function readToolInput(driver, panel) {
