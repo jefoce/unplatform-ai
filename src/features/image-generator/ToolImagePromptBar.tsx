@@ -8,10 +8,10 @@ import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { GenerateButton } from '@/features/generator/generate/GenerateButton'
 import { openToolCleanUp } from '@/features/generator/generate/open-tool-clean-up'
+import { openToolMask } from '@/features/generator/generate/open-tool-mask'
 import { useToolRunState } from '@/features/generator/generate/use-tool-run-state'
 import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
-import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
 import { LiquidGenerate } from './LiquidGenerate'
@@ -61,7 +61,7 @@ function runTool(params: RunToolParams): void {
   }
 
   if (isMaskReady && !isNil(editorItem)) {
-    openMaskEditorForImage(editorItem, tool.input?.versionId ?? null)
+    openToolMask(editorItem, tool.input?.versionId ?? null)
 
     return
   }

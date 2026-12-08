@@ -45,7 +45,7 @@ export const FACE_ARTIFACT_RATIO_LIMIT = 1.5
  * @param {{ x: number, y: number, size: number }} region
  * @returns {number}
  */
-export function faceArtifactPeak(image, region) {
+function faceArtifactPeak(image, region) {
   const { x, y, size } = region
   const patch = new Float64Array(size * size)
   let mean = 0

@@ -67,7 +67,7 @@ export const SegmentToolInputSchema = z
 
 export type SegmentToolInput = z.infer<typeof SegmentToolInputSchema>
 
-export const InpaintToolInputSchema = z
+const InpaintToolInputSchema = z
   .object({
     prompt: z.string().max(2000),
   })
