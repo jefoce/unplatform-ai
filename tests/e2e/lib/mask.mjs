@@ -71,7 +71,7 @@ export async function selectMaskToolsImageModel(driver) {
 /**
  * Picks a ready custom image model by its visible name.
  */
-async function selectCustomImageModel(driver, name) {
+export async function selectCustomImageModel(driver, name) {
   const match = `node.innerText.includes('CU1') && node.innerText.includes(${JSON.stringify(name)})`
 
   await driver.click('[data-image-prompt-bar] [data-model-chip]')

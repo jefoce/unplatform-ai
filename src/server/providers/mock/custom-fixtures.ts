@@ -25,6 +25,7 @@ import jobInProgressFixture from '../../../../docs/protocol/upai-1/fixtures/job-
 import jobPendingFixture from '../../../../docs/protocol/upai-1/fixtures/job-pending.json'
 import imageModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-image.json'
 import invalidModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-invalid.json'
+import packMaskModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-qwen-mask-pack.json'
 import videoModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-video.json'
 
 interface CustomMockJobs {
@@ -68,7 +69,7 @@ function loadFixtures(): CustomMockFixtures {
   return {
     health: readFixture(UpaiHealthSchema, healthFixture),
     videoModels: readModels(videoModelsFixture),
-    imageModels: readImageModels(imageModelsFixture),
+    imageModels: [...readImageModels(imageModelsFixture), ...readModels(packMaskModelsFixture)],
     invalidModels: readModels(invalidModelsFixture),
     jobs: {
       pending: readJob(jobPendingFixture),

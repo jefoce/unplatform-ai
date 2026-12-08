@@ -62,10 +62,21 @@ describe('preset mask transport', () => {
     expect(maskTransportForPreset({ ...masked, maskPrompts: false }, 2)).toBe('native-union')
   })
 
-  it('stays on the guide without input references', () => {
+  it('keeps the native transport without input references', () => {
     const preset = {
       ...masked,
       params: masked.params.filter((param) => {
+        return param !== 'input_references'
+      }),
+    }
+
+    expect(maskTransportForPreset(preset, 2)).toBe('native-areas')
+  })
+
+  it('stays on the guide without input references when the model has no native mask', () => {
+    const preset = {
+      ...GEMINI_31_FLASH_IMAGE,
+      params: GEMINI_31_FLASH_IMAGE.params.filter((param) => {
         return param !== 'input_references'
       }),
     }
@@ -76,12 +87,7 @@ describe('preset mask transport', () => {
 
 describe('mask slot maths', () => {
   it('counts zero slots and names the disabled transport', () => {
-    const preset = {
-      ...GEMINI_31_FLASH_IMAGE,
-      params: GEMINI_31_FLASH_IMAGE.params.filter((param) => {
-        return param !== 'input_references'
-      }),
-    }
+    const preset = { ...GEMINI_31_FLASH_IMAGE, referenceMax: 0 }
 
     expect(imageMaskRefMax(preset)).toBe(0)
     expect(maskCardWarning(preset, 0)).toBe(DISABLED_MASK_WARNING)

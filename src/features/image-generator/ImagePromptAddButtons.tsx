@@ -10,7 +10,7 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import { openReferencePicker } from './image-picker'
 import { openMaskPrimaryPicker } from './mask-picker'
-import { isImageMaskCapable } from './preset'
+import { canTakeMask } from './preset'
 import { useImageGeneratorStore } from './store'
 
 interface ImagePromptAddButtonsProps {
@@ -36,7 +36,7 @@ export function ImagePromptAddButtons(props: ImagePromptAddButtonsProps) {
   })
 
   const isMaskActive = !isNil(maskPrimaryImageId)
-  const isMaskCapable = isImageMaskCapable(preset)
+  const isMaskCapable = canTakeMask(preset)
   const maskActiveAttr = isMaskActive ? 'true' : undefined
 
   return (

@@ -8,9 +8,9 @@ import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { referenceBlockReason } from '@/features/generator/reference-rules'
 import {
+  canTakeMask,
   imageCountBlockReason,
   imageMaskRefMax,
-  isImageMaskCapable,
   maskModelSwitch,
   maskPresetForRecord,
 } from '@/features/image-generator/preset'
@@ -74,7 +74,7 @@ describe('all-reserved reference model', () => {
   const reservedPreset = { ...imagePreset('flux-3-image-klein'), referenceMax: 2 }
 
   it('is mask capable yet offers a switch because it has no free area ref', () => {
-    expect(isImageMaskCapable(reservedPreset)).toBe(true)
+    expect(canTakeMask(reservedPreset)).toBe(true)
     expect(imageMaskRefMax(reservedPreset)).toBe(0)
     expect(maskModelSwitch(reservedPreset)).not.toBeNull()
   })

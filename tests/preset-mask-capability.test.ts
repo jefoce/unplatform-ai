@@ -5,13 +5,15 @@ import type { MaskTransport } from '@/core/mask/transport'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import {
+  canTakeAreaRefs,
+  canTakeMask,
   imageMaskRefMax,
-  isImageMaskCapable,
   maskModelSwitch,
   maskTransportForPreset,
 } from '@/features/image-generator/preset'
 
 import { imagePreset } from './helpers/image-presets'
+import { packPreset } from './helpers/pack-mask-presets'
 
 interface MaskCapability {
   capable: boolean
@@ -40,7 +42,7 @@ const EXPECTED: Record<string, MaskCapability> = {
 }
 
 const capabilityOf = (preset: ImagePreset): MaskCapability => {
-  return { capable: isImageMaskCapable(preset), transport: maskTransportForPreset(preset, 0) }
+  return { capable: canTakeMask(preset), transport: maskTransportForPreset(preset, 0) }
 }
 
 describe('image preset mask capability', () => {
@@ -76,7 +78,7 @@ describe('image preset mask capability', () => {
       referenceMax: 1,
     }
 
-    expect(isImageMaskCapable(oneRef)).toBe(false)
+    expect(canTakeMask(oneRef)).toBe(false)
     expect(maskModelSwitch(oneRef)).not.toBeNull()
   })
 
@@ -87,8 +89,60 @@ describe('image preset mask capability', () => {
       referenceMax: 2,
     }
 
-    expect(isImageMaskCapable(twoRefs)).toBe(true)
+    expect(canTakeMask(twoRefs)).toBe(true)
     expect(imageMaskRefMax(twoRefs)).toBe(0)
     expect(maskModelSwitch(twoRefs)).not.toBeNull()
+  })
+})
+
+/**
+ * Expected transport per mask model in the real Qwen 2.1 pack.
+ * The pack declares native masks for the first three and guides Head Swap.
+ */
+const PACK_TRANSPORTS: Record<string, MaskTransport> = {
+  'qwen-2-1-mask-areas': 'native-areas',
+  'qwen-2-1-object-mover': 'native-areas',
+  'qwen-2-1-object-remover': 'native-union',
+  'qwen-2-1-head-swap': 'guide',
+}
+
+describe('pack mask models', () => {
+  it('marks every pack mask model mask capable with its transport', () => {
+    for (const [id, transport] of Object.entries(PACK_TRANSPORTS)) {
+      const preset = packPreset(id)
+
+      expect(canTakeMask(preset), id).toBe(true)
+      expect(maskTransportForPreset(preset, 0), id).toBe(transport)
+    }
+  })
+
+  it('leaves Z-Image text-to-image without a mask', () => {
+    const preset = packPreset('z-image')
+
+    expect(canTakeMask(preset)).toBe(false)
+    expect(imageMaskRefMax(preset)).toBe(0)
+  })
+
+  it('keeps a native mask capable with no reference slot', () => {
+    const preset = packPreset('qwen-2-1-object-remover')
+
+    const noRefs = {
+      ...preset,
+      referenceMax: 0,
+      params: preset.params.filter((param) => {
+        return param !== 'input_references'
+      }),
+    }
+
+    expect(canTakeMask(noRefs)).toBe(true)
+    expect(maskTransportForPreset(noRefs, 0)).toBe('native-union')
+  })
+
+  it('opens a native model with refs disabled and no dead-end switch', () => {
+    const preset = packPreset('qwen-2-1-object-remover')
+
+    expect(canTakeMask(preset)).toBe(true)
+    expect(canTakeAreaRefs(preset)).toBe(false)
+    expect(maskModelSwitch(preset)).toBeNull()
   })
 })

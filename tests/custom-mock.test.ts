@@ -111,7 +111,17 @@ describe('custom mock fixtures', () => {
       ready.image.map((model) => {
         return model.id
       }),
-    ).toEqual(['sdxl-image', 'mask-tools-image', 'reserved-refs-image', 'no-refs-image'])
+    ).toEqual([
+      'sdxl-image',
+      'mask-tools-image',
+      'reserved-refs-image',
+      'no-refs-image',
+      'qwen-2-1-mask-areas',
+      'qwen-2-1-object-mover',
+      'qwen-2-1-object-remover',
+      'qwen-2-1-head-swap',
+      'z-image',
+    ])
 
     expect(ready.isReachable).toBe(true)
   })
@@ -200,7 +210,7 @@ describe('custom mock fixtures', () => {
       return model.id === 'broken-image'
     })
 
-    expect(catalog.image).toHaveLength(2)
+    expect(catalog.image).toHaveLength(customMockFixtures().imageModels.length + 1)
 
     expect(invalid).toMatchObject({
       status: 'invalid',

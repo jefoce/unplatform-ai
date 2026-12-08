@@ -9,7 +9,7 @@ import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { maskRefIdsOf } from './mask-doc'
-import { isImageMaskCapable, maskTransportForPreset } from './preset'
+import { canTakeMask, maskTransportForPreset } from './preset'
 
 interface MaskInputState extends ImageGenerationInput {
   maskDoc?: MaskDoc | null
@@ -70,7 +70,7 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
  */
 export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
   const preset = findImagePreset(state.presetId)
-  const hasMask = !isNil(preset) && isImageMaskCapable(preset)
+  const hasMask = !isNil(preset) && canTakeMask(preset)
 
   const body: ImageSubmitBody = {
     presetId: state.presetId,
