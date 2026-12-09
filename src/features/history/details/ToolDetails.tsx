@@ -33,7 +33,7 @@ export function ToolDetails(props: ToolDetailsProps) {
           <RetryImage
             src={tool.sourceThumbSrc}
             alt=""
-            className="size-10 shrink-0 rounded-lg object-cover"
+            className="size-10 shrink-0 rounded-control object-cover"
           />
         )}
         <span className="truncate text-xxs text-fg-2">{tool.sourceLabel}</span>
