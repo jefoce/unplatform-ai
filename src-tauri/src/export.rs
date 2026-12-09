@@ -130,7 +130,7 @@ pub async fn choose_export_folder(
 mod tests {
     use super::{
         export_filter, export_handshake, usable_path, ExportHandshake, PARENT_HEADER,
-        SESSION_COOKIE, UNUSABLE_PATH,
+        SESSION_COOKIE,
     };
     use std::path::Path;
 
@@ -176,6 +176,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn rejects_a_path_that_is_not_utf8() {
+        use super::UNUSABLE_PATH;
         use std::os::unix::ffi::OsStrExt;
         let path = Path::new(std::ffi::OsStr::from_bytes(b"/tmp/bad\xff.mp4"));
 
