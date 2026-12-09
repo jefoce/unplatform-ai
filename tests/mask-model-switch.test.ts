@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
 import { maskReferenceIdsOf } from '@/core/mask/input-images'
-import { DEFAULT_IMAGE_PRESET_ID, findImagePreset } from '@/core/presets/image'
+import {
+  DEFAULT_IMAGE_PRESET_ID,
+  findImagePreset,
+  setRuntimeImagePresets,
+} from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -17,6 +21,7 @@ import {
 import { maskRefLimitReason } from '@/features/tools/mask/mask-ref-reason'
 
 import { imagePreset } from './helpers/image-presets'
+import { packPreset } from './helpers/pack-mask-presets'
 import { required } from './helpers/required'
 
 const defaultPreset = required(findImagePreset(DEFAULT_IMAGE_PRESET_ID), 'the default image preset')
@@ -104,6 +109,19 @@ describe('mask preset from a record', () => {
   it('falls back to the default when the bar model cannot take references either', () => {
     expect(maskPresetForRecord(undefined, 'missing-model').id).toBe(DEFAULT_IMAGE_PRESET_ID)
   })
+
+  it('keeps a native record model with no free area references and no switch', () => {
+    const native = packPreset('qwen-2-1-object-remover')
+
+    setRuntimeImagePresets([native])
+
+    expect(maskPresetForRecord(native.id, DEFAULT_IMAGE_PRESET_ID).id).toBe(native.id)
+    expect(maskModelSwitch(native)).toBeNull()
+  })
+})
+
+afterEach(() => {
+  setRuntimeImagePresets([])
 })
 
 describe('mask switch toast', () => {

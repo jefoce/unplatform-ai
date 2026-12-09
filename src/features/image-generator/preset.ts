@@ -116,8 +116,8 @@ export function maskModelSwitch(preset: ImagePreset): MaskModelSwitch | null {
 
 /**
  * Model an editor opened for a record uses, in order of preference:
- * the record model with free area refs, the bar model with free area refs,
- * then the default mask model.
+ * the record model when its transport is native, the record or bar model with
+ * free area refs, then the default mask model.
  */
 export function maskPresetForRecord(
   recordPresetId: string | undefined,
@@ -127,6 +127,10 @@ export function maskPresetForRecord(
 
   if (!isNil(recordPresetId)) {
     record = findImagePreset(recordPresetId)
+  }
+
+  if (!isNil(record) && maskTransportForPreset(record, 0) !== 'guide') {
+    return record
   }
 
   if (!isNil(record) && canTakeAreaRefs(record)) {
