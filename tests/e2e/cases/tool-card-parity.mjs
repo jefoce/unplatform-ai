@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises'
 
 import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
+const RECORD_ROUTE = { image: 'images', video: 'generations' }
 
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
@@ -54,45 +56,88 @@ async function clickVisible(driver, selector) {
 async function captureDpr2(driver, width, height, name) {
   await driver.setViewport(width, height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
-  console.log(`# screenshot ${await driver.captureScreenshot(name)}`)
+  console.log(`# screenshot ${await driver.captureScreenshot(`${name}-${String(width)}`)}`)
 }
 
-async function startRun(driver, panel, tool, toolMode) {
-  await clickVisible(driver, `${panel} [data-model-chip]`)
-  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the Tools group')
-  await clickVisible(driver, `[data-tool-picker-row="${tool}"]`)
-  await driver.waitFor(`window.__e2e.exists(${JSON.stringify(toolMode)})`, WAIT_MS, 'the tool mode')
-  await clickVisible(driver, `${toolMode} [data-tool-bar-input]`)
-  await waitPicker(driver)
-  await pickerTab(driver, 'Uploads')
-  await waitForLabel(driver, 'r31-parity.mp4', WAIT_MS)
-  await driver.clickLabel('r31-parity.mp4')
-  await clickVisible(driver, '[data-tool-bar-primary]')
-
+async function waitForRunId(driver, message) {
   return driver.waitFor(
     `(() => {
       const node = document.querySelector('[data-tool-placeholder]')
       return node === null ? null : node.getAttribute('data-tool-placeholder')
     })()`,
     15_000,
-    'the placeholder card',
+    message,
   )
 }
 
-function placeholderShape(runId) {
+function cardShape(runId) {
   return `(() => {
     const node = document.querySelector('[data-demo-record="${runId}"], [data-tool-placeholder="${runId}"]')
     if (node === null) return null
     const panel = node.querySelector('[data-details-panel]')
-    const prompt = [...node.querySelectorAll('*')].some((entry) => entry.textContent === 'Prompt')
+    const text = panel === null ? '' : panel.textContent
     return {
       hasMedia: node.querySelector('[data-row-media], img') !== null,
       hasPanel: panel !== null,
       hasToolDetails: panel === null ? false : panel.querySelector('[data-tool-details]') !== null,
       settings: panel === null ? 0 : panel.querySelectorAll('[data-tool-setting]').length,
-      hasPrompt: prompt,
+      hasPrompt: node.querySelector('[data-details-prompt], [data-details-prompt-box], [aria-label="Copy prompt"]') !== null,
+      hasCost: text.includes('$0.00'),
+      hasSource: text.includes('from '),
+      hasDate: /\\d{4}, \\d{2}:\\d{2}/.test(text),
     }
   })()`
+}
+
+function modalPanelShape() {
+  return `(() => {
+    const panel = document.querySelector('[role="dialog"] [data-details-panel]')
+    if (panel === null) return null
+    const text = panel.textContent
+    return {
+      hasPanel: true,
+      hasToolDetails: panel.querySelector('[data-tool-details]') !== null,
+      settings: panel.querySelectorAll('[data-tool-setting]').length,
+      hasPrompt: panel.querySelector('[data-details-prompt], [data-details-prompt-box], [aria-label="Copy prompt"]') !== null,
+      hasCost: text.includes('$0.00'),
+      hasSource: text.includes('from '),
+      hasDate: /\\d{4}, \\d{2}:\\d{2}/.test(text),
+    }
+  })()`
+}
+
+function assertToolPanel(shape, label) {
+  assert(shape !== null, `${label} is missing`)
+  assert(shape.hasPanel, `${label} has no details panel`)
+  assert(shape.hasToolDetails, `${label} has no tool details`)
+  assert(shape.settings > 0, `${label} has no tool settings badges`)
+  assert(!shape.hasPrompt, `${label} shows a Prompt block`)
+  assert(shape.hasCost, `${label} has no $0.00 price chip`)
+  assert(shape.hasSource, `${label} has no source line`)
+  assert(shape.hasDate, `${label} has no date`)
+}
+
+async function waitForFinish(driver, runId, message) {
+  await driver.waitFor(
+    `(() => {
+      const node = document.querySelector('[data-demo-record="${runId}"]')
+      return node !== null && node.querySelector('[data-tool-placeholder]') === null
+    })()`,
+    WAIT_MS,
+    message,
+  )
+}
+
+async function cleanupRun(server, kind, runId, upload) {
+  await server.api(`/api/tools/${runId}`, { method: 'DELETE' }).catch(() => {
+    return null
+  })
+  await server.api(`/api/${RECORD_ROUTE[kind]}/${runId}`, { method: 'DELETE' }).catch(() => {
+    return null
+  })
+  await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => {
+    return null
+  })
 }
 
 async function videoCase(context, view) {
@@ -103,62 +148,71 @@ async function videoCase(context, view) {
     type: 'video/mp4',
     bytes: VIDEO,
   })
-
-  await openApp(context)
-  await gotoTab(driver, 'Video')
-  await setView(driver, view)
-
-  const runId = await startRun(
-    driver,
-    '[data-generator-panel]',
-    'upscale',
-    '[data-video-tool-mode]',
-  )
-
-  const running = await driver.evaluate(placeholderShape(runId))
-  assert(running !== null, `the ${view} placeholder card is missing`)
-  assert(running.hasMedia, `the ${view} placeholder has no media`)
-  assert(!running.hasPrompt, `the ${view} placeholder shows a Prompt block`)
-
-  if (view === 'List') {
-    assert(running.hasPanel, 'the List placeholder has no details panel')
-    assert(running.hasToolDetails, 'the List placeholder has no tool details')
-    assert(running.settings > 0, 'the List placeholder has no tool settings badges')
-  }
-
-  await captureDpr2(driver, width, height, `tool-card-parity-${view.toLowerCase()}-running`)
-
-  await driver.waitFor(
-    `(() => {
-      const node = document.querySelector('[data-demo-record="${runId}"]')
-      return node !== null && node.querySelector('[data-tool-placeholder]') === null
-    })()`,
-    WAIT_MS,
-    'the finished tool card',
-  )
-
-  const finished = await driver.evaluate(placeholderShape(runId))
-  assert(finished !== null, `the ${view} finished card is missing`)
-  assert(!finished.hasPrompt, `the ${view} finished card shows a Prompt block`)
-
-  if (view === 'List') {
-    assert(finished.hasPanel, 'the finished List card has no details panel')
-    assert(finished.hasToolDetails, 'the finished List card has no tool details')
-    assert(finished.settings > 0, 'the finished List card has no tool settings badges')
-  }
-
-  await captureDpr2(driver, width, height, `tool-card-parity-${view.toLowerCase()}-finished`)
-
-  await server.api(`/api/generations/${runId}`, { method: 'DELETE' }).catch(() => {
-    return null
+  const seeded = await seedVideo(server, `e2e parity ${String(Date.now())}`, {
+    resolution: '480p',
   })
+  let runId = null
 
-  return upload
-}
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, view)
 
-async function runViews(context, views) {
-  for (const view of views) {
-    await videoCase(context, view)
+    await clickVisible(driver, '[data-generator-panel] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-picker-row]')`,
+      WAIT_MS,
+      'the Tools group',
+    )
+    await clickVisible(driver, '[data-tool-picker-row="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode]')`,
+      WAIT_MS,
+      'the video tool mode',
+    )
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    runId = await waitForRunId(driver, 'the video placeholder card')
+
+    const running = await driver.evaluate(cardShape(runId))
+    assert(running !== null, `the ${view} running card is missing`)
+    assert(running.hasMedia, `the ${view} running card has no media`)
+    assert(!running.hasPrompt, `the ${view} running card shows a Prompt block`)
+
+    if (view === 'List') {
+      assertToolPanel(running, `the List running tool card`)
+    }
+
+    await captureDpr2(driver, width, height, `tool-card-parity-${view.toLowerCase()}-running`)
+
+    await waitForFinish(driver, runId, `the ${view} finished tool card`)
+
+    const finished = await driver.evaluate(cardShape(runId))
+    assert(finished !== null, `the ${view} finished card is missing`)
+    assert(!finished.hasPrompt, `the ${view} finished card shows a Prompt block`)
+
+    if (view === 'List') {
+      assertToolPanel(finished, `the List finished tool card`)
+    }
+
+    await captureDpr2(driver, width, height, `tool-card-parity-${view.toLowerCase()}-finished`)
+  } finally {
+    if (runId !== null) {
+      await cleanupRun(server, 'video', runId, upload)
+    } else {
+      await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => {
+        return null
+      })
+    }
+
+    await server.api(`/api/generations/${seeded.id}`, { method: 'DELETE' }).catch(() => {
+      return null
+    })
   }
 }
 
@@ -170,63 +224,97 @@ async function imageCase(context) {
     type: 'image/png',
     bytes: IMAGE,
   })
-
-  await openApp(context)
-  await gotoTab(driver, 'Image')
-  await setView(driver, 'Grid')
-  await clickVisible(driver, '[data-image-prompt-bar] [data-model-chip]')
-  await driver.waitFor(`window.__e2e.exists('[data-tool-picker-row]')`, WAIT_MS, 'the Tools group')
-  await clickVisible(driver, '[data-tool-picker-row="upscale"]')
-  await driver.waitFor(
-    `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
-    WAIT_MS,
-    'the image tool mode',
-  )
-  await clickVisible(
-    driver,
-    '[data-image-prompt-bar][data-tool-mode="upscale"] [data-tool-bar-input]',
-  )
-  await waitPicker(driver)
-  await pickerTab(driver, 'Uploads')
-  await waitForLabel(driver, upload.originalName, WAIT_MS)
-  await driver.clickLabel(upload.originalName)
-  await clickVisible(driver, '[data-tool-bar-primary]')
-
-  const runId = await driver.waitFor(
-    `(() => {
-      const node = document.querySelector('[data-tool-placeholder]')
-      return node === null ? null : node.getAttribute('data-tool-placeholder')
-    })()`,
-    15_000,
-    'the image placeholder card',
-  )
-
-  const shape = await driver.evaluate(placeholderShape(runId))
-  assert(shape !== null, 'the image placeholder card is missing')
-  assert(!shape.hasPrompt, 'the image placeholder shows a Prompt block')
-
-  await captureDpr2(driver, width, height, 'tool-card-parity-image-grid')
-
-  await server.api(`/api/images/${runId}`, { method: 'DELETE' }).catch(() => {
-    return null
+  const seeded = await seedImage(server, `e2e parity ${String(Date.now())}`, {
+    aspectRatio: '16:9',
   })
+  let runId = null
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+
+    await clickVisible(driver, '[data-image-prompt-bar] [data-model-chip]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-tool-picker-row]')`,
+      WAIT_MS,
+      'the Tools group',
+    )
+    await clickVisible(driver, '[data-tool-picker-row="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="upscale"]')`,
+      WAIT_MS,
+      'the image tool mode',
+    )
+    await clickVisible(
+      driver,
+      '[data-image-prompt-bar][data-tool-mode="upscale"] [data-tool-bar-input]',
+    )
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    runId = await waitForRunId(driver, 'the image placeholder card')
+
+    const running = await driver.evaluate(cardShape(runId))
+    assert(running !== null, 'the image running card is missing')
+    assert(running.hasMedia, 'the image running card has no media')
+    assert(!running.hasPrompt, 'the image running card shows a Prompt block')
+
+    await captureDpr2(driver, width, height, 'tool-card-parity-image-running')
+
+    await waitForFinish(driver, runId, 'the finished image tool card')
+
+    const finished = await driver.evaluate(cardShape(runId))
+    assert(finished !== null, 'the finished image card is missing')
+    assert(!finished.hasPrompt, 'the finished image card shows a Prompt block')
+
+    await captureDpr2(driver, width, height, 'tool-card-parity-image-finished')
+
+    await driver.evaluate(`document.querySelector('[data-demo-record="${runId}"]')?.click()`)
+
+    const panel = await driver.waitFor(modalPanelShape(), WAIT_MS, 'the image tool details modal')
+    assertToolPanel(panel, 'the image tool modal panel')
+
+    await captureDpr2(driver, width, height, 'tool-card-parity-image-panel')
+  } finally {
+    if (runId !== null) {
+      await cleanupRun(server, 'image', runId, upload)
+    } else {
+      await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => {
+        return null
+      })
+    }
+
+    await server.api(`/api/images/${seeded.id}`, { method: 'DELETE' }).catch(() => {
+      return null
+    })
+  }
 }
 
 async function listCase(context) {
-  await runViews(context, ['List'])
+  await videoCase(context, 'List')
 }
 
 async function gridCase(context) {
-  await runViews(context, ['Grid'])
+  await videoCase(context, 'Grid')
 }
 
 async function masonryCase(context) {
-  await runViews(context, ['Masonry'])
+  await videoCase(context, 'Masonry')
 }
 
 export const widths = [1440, 2560]
 
-export const globs = ['src/features/tools/**', 'src/features/history/**', 'src/lib/feed/**']
+export const globs = [
+  'src/features/tools/**',
+  'src/features/history/**',
+  'src/features/workspace/**',
+  'src/core/tools/**',
+  'src/lib/feed/**',
+]
 
 export const toolCardParityCases = [
   {
