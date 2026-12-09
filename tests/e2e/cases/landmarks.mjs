@@ -7,12 +7,15 @@ const FIXTURE_URL = new URL('../../fixtures/landmarks.json', import.meta.url)
 const IMAGE_VIEW_STORE = STORAGE_KEYS.imageView
 const TOLERANCE = 2
 /**
- * generate-action and image-controls widen with the bundled Inter advance, so
- * their boxes drift between platforms. Bound those two by their own width, far
- * below a layout move. Every other landmark stays at 2 px.
+ * The two landmarks whose box width follows the bundled Inter advance. Anchor
+ * each to its text-free edge so font subpixel width stays out of the check.
+ * generate-action sits at the right of the row, image-controls at the left.
  */
-const FONT_DRIVEN = new Set(['generate-action', 'image-controls'])
-const FONT_DRIFT = 0.02
+const ANCHOR_FIELDS = new Map([
+  ['generate-action', ['right', 'y', 'height']],
+  ['image-controls', ['x', 'y', 'height']],
+])
+const ALL_FIELDS = ['x', 'y', 'width', 'height']
 const SETTLE_TIMEOUT = 20_000
 
 let recorded = null
@@ -51,19 +54,33 @@ async function recordBoxes(width, entries) {
 }
 
 /**
- * Tolerance for one entry: a recorded `tolerance`, else a fraction of the
- * entry's own width for the text-driven boxes, else the 2 px default.
+ * Fields compared for one entry. Anchored entries drop the width, and the
+ * right-anchored button measures its fixed right edge instead of the left.
+ */
+function fieldsOf(name) {
+  return ANCHOR_FIELDS.get(name) ?? ALL_FIELDS
+}
+
+/**
+ * A plain field, or the right edge for the anchored generate button.
+ */
+function edgeOf(entry, field) {
+  if (field === 'right') {
+    return entry.x + entry.width
+  }
+
+  return entry[field]
+}
+
+/**
+ * Tolerance for one entry: a recorded `tolerance`, else the 2 px default.
  */
 function toleranceOf(entry) {
   if (typeof entry.tolerance === 'number') {
     return entry.tolerance
   }
 
-  if (!FONT_DRIVEN.has(entry.name)) {
-    return TOLERANCE
-  }
-
-  return Math.max(TOLERANCE, Math.ceil(entry.width * FONT_DRIFT))
+  return TOLERANCE
 }
 
 /**
@@ -89,10 +106,13 @@ export function compareBoxes(actual, expected, width) {
 
     const tolerance = toleranceOf(target)
 
-    for (const field of ['x', 'y', 'width', 'height']) {
-      if (Math.abs(observed[field] - target[field]) > tolerance) {
+    for (const field of fieldsOf(target.name)) {
+      const expectedValue = edgeOf(target, field)
+      const observedValue = edgeOf(observed, field)
+
+      if (Math.abs(observedValue - expectedValue) > tolerance) {
         lines.push(
-          `${key} ${field}: expected ${String(target[field])} actual ${String(observed[field])}`,
+          `${key} ${field}: expected ${String(expectedValue)} actual ${String(observedValue)}`,
         )
       }
     }
