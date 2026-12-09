@@ -55,7 +55,8 @@ function choiceRate(params: ChoiceRateParams): ChoiceRate {
 
 /** Local models hide a zero per-run price, API models always show. */
 function showsResolutionRates(preset: VideoPreset, entry: CatalogEntry | null): boolean {
-  const usd = entry?.pricing?.skus.per_run ?? primaryBinding(preset).pricing.fallback.per_run ?? 0
+  const usd =
+    entry?.pricing?.skus.per_run ?? primaryBinding(preset).pricing.fallback.per_run ?? null
 
   return isPriceVisibleFor(entry, usd)
 }

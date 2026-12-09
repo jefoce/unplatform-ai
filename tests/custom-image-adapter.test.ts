@@ -238,6 +238,37 @@ describe('custom image cost', () => {
     expect(result.costUsd).toBe(2.5)
   })
 
+  it('keeps an unpriced model as unknown, never zero', async () => {
+    const created = await fixture('create-job-image.json')
+    const done = UpaiJobSchema.parse(await fixture('job-completed.json'))
+    const completed = { ...done, kind: 'image', model: 'sdxl', usage: { cost: 0 } }
+
+    const unpriced: ImagePreset = {
+      ...PRESET,
+      bindings: [
+        {
+          ...PRESET.bindings[0],
+          pricing: { formula: 'perRun', skuRules: [], fallback: {} },
+        },
+      ],
+    }
+
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify(created), { status: 202 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(completed), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([1]), {
+          status: 200,
+          headers: { 'content-type': 'image/png' },
+        }),
+      )
+
+    const provider = createCustomImageProvider(ENDPOINT)
+    const result = await provider.generate({ preset: unpriced, input: INPUT, references: REFERENCES })
+
+    expect(result.costUsd).toBeNull()
+  })
+
   it('keeps a reported non-zero cost', async () => {
     const created = await fixture('create-job-image.json')
     const done = UpaiJobSchema.parse(await fixture('job-completed.json'))

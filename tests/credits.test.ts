@@ -145,6 +145,7 @@ describe('local spend', () => {
       { cost: { actualUsd: null, priceSource: 'local' } },
       { cost: { actualUsd: 0, priceSource: 'local' } },
     ])
+
     listImages.mockResolvedValue([])
 
     listTools.mockResolvedValue([

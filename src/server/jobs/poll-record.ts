@@ -209,10 +209,15 @@ async function finishFinal(params: FinishFinalParams): Promise<void> {
 
       if (isUnreportedCustomCost({ record: next, job })) {
         const actual = next.cost.estimatedUsd
+        let isBilled: boolean | null = null
+
+        if (!isNil(actual)) {
+          isBilled = actual > 0
+        }
 
         costed = {
           ...next,
-          cost: { ...next.cost, actualUsd: actual, billed: actual > 0 },
+          cost: { ...next.cost, actualUsd: actual, billed: isBilled },
         }
       }
 
@@ -250,8 +255,16 @@ function finalizeCost(record: GenerationRecord, job: JobSnapshot): GenerationRec
 
   // A local run is never billed by the pack, so the resolved price is the actual cost.
   const actual = record.provider === 'custom' ? record.cost.estimatedUsd : 0
+  let isBilled: boolean | null = null
 
-  return { ...record, cost: { ...record.cost, actualUsd: actual, billed: actual > 0 } }
+  if (!isNil(actual)) {
+    isBilled = actual > 0
+  }
+
+  return {
+    ...record,
+    cost: { ...record.cost, actualUsd: actual, billed: isBilled },
+  }
 }
 
 /** Returns true when the error was handled and this tick should stop. */

@@ -106,7 +106,7 @@ export type ImageGenerationInput = z.infer<typeof ImageInputSchema>
 const ImageCostSchema = z.object({
   currency: z.literal('USD'),
   unit: z.enum(PRICE_UNITS),
-  estimatedUsd: z.number(),
+  estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
   priceSource: z.enum(PRICE_SOURCES),
   billed: z.boolean().nullable(),

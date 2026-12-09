@@ -127,6 +127,10 @@ export function costInfo(record: GenerationRecord): CostInfo {
     return actual
   }
 
+  if (isNil(estimatedUsd) || isNil(pricePerSec)) {
+    return actual
+  }
+
   return {
     text: actual.text,
     note: `${formatEstimate(estimatedUsd)} / ${formatUsd(pricePerSec)}/s`,
@@ -151,11 +155,16 @@ function chargeNote(record: ImageRecord, note: string): string {
  */
 function reportedImageCost(item: ImageGridItem, suffix: string): CostInfo | null {
   const actual = finiteActual(item.source.cost.actualUsd)
+  let costText = ''
+
+  if (!isNil(item.costUsd)) {
+    costText = `${formatUsd(item.costUsd)}${suffix}`
+  }
 
   const result = actualCostText({
     actualUsd: actual,
     priceSource: recordPriceSource(item.source),
-    text: `${formatUsd(item.costUsd)}${suffix}`,
+    text: costText,
   })
 
   if (isNil(result)) {

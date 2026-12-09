@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { showPrice } from '../src/core/pricing/visibility'
+import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolItemMeta } from '../src/core/schemas/tool-item-meta'
 import { costInfo, imageCostInfo } from '../src/features/history/details/details-info'
 import { ZERO_IMAGE_COST } from '../src/server/jobs/tool-item-build'
-
-import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import { record } from './helpers/history'
 import { imageItem } from './helpers/image-details-fixture'
 
@@ -58,6 +58,7 @@ describe('local tool price', () => {
 describe('sub-cent estimate', () => {
   it('keeps three significant decimals on an active estimate', () => {
     const base = record('price-display')
+
     const pending = {
       ...base,
       status: 'pending' as const,
@@ -65,5 +66,24 @@ describe('sub-cent estimate', () => {
     }
 
     expect(costInfo(pending).text).toBe('\u2248 $0.008')
+  })
+
+  it('keeps an unknown active estimate as Unknown, never zero', () => {
+    const base = record('price-display')
+
+    const pending = {
+      ...base,
+      status: 'pending' as const,
+      cost: { ...base.cost, actualUsd: null, estimatedUsd: null, priceSource: 'unknown' as const },
+    }
+
+    expect(costInfo(pending).text).toBe('Unknown')
+  })
+})
+
+describe('unknown price visibility', () => {
+  it('hides a null price for a local model and keeps it visible for an API model', () => {
+    expect(showPrice({ local: true }, null)).toBe(false)
+    expect(showPrice({ local: false }, null)).toBe(true)
   })
 })

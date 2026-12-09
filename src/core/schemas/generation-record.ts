@@ -136,9 +136,9 @@ export type InputSnapshot = z.infer<typeof InputSnapshotSchema>
 
 const GenerationCostSchema = z.object({
   currency: z.literal('USD'),
-  pricePerSec: z.number(),
+  pricePerSec: z.number().nullable(),
   priceSource: PriceSourceSchema,
-  estimatedUsd: z.number(),
+  estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
 
   /** Reference video seconds billed with this run. Missing on old records. */

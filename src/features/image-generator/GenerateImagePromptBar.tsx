@@ -138,8 +138,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
   })
 
   const estimate = useImageEstimate(isSettingsValid && !provider.isEndpointChecking)
-  const priceUsd = estimate.usd ?? 0
-  const isPriceVisible = isPriceVisibleFor(entry, priceUsd)
+  const isPriceVisible = isPriceVisibleFor(entry, estimate.usd)
 
   const gate = useSubmitGate({
     isValid: !isBlocked,

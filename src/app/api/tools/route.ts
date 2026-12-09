@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { isNil } from 'lodash-es'
 
 import { ToolCreateSchema } from '@/core/api/tools'
-import { newToolPriceSource } from '@/core/pricing/source'
+import { newToolCostFields } from '@/core/pricing/source'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
@@ -104,9 +104,7 @@ export async function POST(request: Request) {
       status: 'queued',
       cost: {
         currency: 'USD',
-        estimatedUsd: engine === 'builtin' ? 0 : estimate,
-        actualUsd: engine === 'builtin' ? 0 : null,
-        priceSource: newToolPriceSource(engine, estimate),
+        ...newToolCostFields({ engine, estimate }),
       },
       outputs: [],
       sessionId,

@@ -66,7 +66,7 @@ interface PanelHeader {
   costNote: string
 }
 
-function isLocalFree(record: GenerationRecord | ImageRecord, usd: number): boolean {
+function isLocalFree(record: GenerationRecord | ImageRecord, usd: number | null): boolean {
   return !showPrice(recordSource(record), usd)
 }
 

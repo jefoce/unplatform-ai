@@ -30,3 +30,32 @@ export function newToolPriceSource(engine: ToolEngine, price: number | null): Pr
 
   return 'fallback'
 }
+
+export interface NewToolCostFields {
+  estimatedUsd: number | null
+  actualUsd: number | null
+  priceSource: PriceSource
+}
+
+interface NewToolCostParams {
+  engine: ToolEngine
+  estimate: number | null
+}
+
+/**
+ * Cost fields for a queued tool run.
+ * A builtin run is free, a custom run carries its estimate or unknown.
+ */
+export function newToolCostFields(params: NewToolCostParams): NewToolCostFields {
+  const { engine, estimate } = params
+
+  if (engine === 'builtin') {
+    return { estimatedUsd: 0, actualUsd: 0, priceSource: 'local' }
+  }
+
+  return {
+    estimatedUsd: estimate,
+    actualUsd: null,
+    priceSource: newToolPriceSource(engine, estimate),
+  }
+}

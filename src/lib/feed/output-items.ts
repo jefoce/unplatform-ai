@@ -31,7 +31,7 @@ export interface ImageGridItem extends GridItem {
   recordKind: 'image'
   source: ImageRecord
   output: ImageOutput | null
-  costUsd: number
+  costUsd: number | null
 }
 
 /** One view item plus the record it came from, so actions keep their data. */
@@ -262,8 +262,12 @@ export function imageShareCount(record: ImageRecord): number {
   return Math.max(1, record.input.count)
 }
 
-const costOf = (record: ImageRecord): number => {
+const costOf = (record: ImageRecord): number | null => {
   const total = record.cost.actualUsd ?? record.cost.estimatedUsd
+
+  if (isNil(total)) {
+    return null
+  }
 
   return total / imageShareCount(record)
 }
