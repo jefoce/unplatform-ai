@@ -6,9 +6,9 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { zstdDecompressSync } from 'node:zlib'
 
 import { runEngineStartCheck } from './lib/engine-start.mjs'
+import { unpackArchive } from './lib/server-archive.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const TAURI_DIR = path.join(ROOT, 'src-tauri')
@@ -219,13 +219,10 @@ async function findApp() {
 /**
  * Extracts the zstd server archive of an app into `dir`.
  */
-async function extractServer(app, dir) {
+export async function extractServer(app, dir) {
   const archive = path.join(app, 'Contents', 'Resources', 'server.tar.zst')
-  const tarFile = path.join(dir, 'server.tar')
 
-  await fs.writeFile(tarFile, zstdDecompressSync(await fs.readFile(archive)))
-  execFileSync('/usr/bin/tar', ['-xf', tarFile, '-C', dir], { stdio: 'pipe' })
-  await fs.rm(tarFile, { force: true })
+  await unpackArchive(archive, dir)
 }
 
 /**

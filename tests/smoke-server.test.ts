@@ -4,7 +4,8 @@ import path from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { bundleChunkRefs, missingBundleChunks } from '../scripts/smoke-server.mjs'
+import { packArchive } from '../scripts/lib/server-archive.mjs'
+import { bundleChunkRefs, extractServer, missingBundleChunks } from '../scripts/smoke-server.mjs'
 
 const roots: string[] = []
 
@@ -67,5 +68,23 @@ describe('smoke server preflight', () => {
     await writeRoute(root, 'health', ['gone.js'])
 
     expect(await missingBundleChunks(root)).toEqual(['server/chunks/gone.js'])
+  })
+
+  it('extracts the server archive from an app bundle', async () => {
+    const root = await tempDir()
+    const app = path.join(root, 'Test.app')
+    const resources = path.join(app, 'Contents', 'Resources')
+    const source = path.join(root, 'source')
+    const out = path.join(root, 'out')
+
+    await fs.mkdir(resources, { recursive: true })
+    await fs.mkdir(source, { recursive: true })
+    await fs.writeFile(path.join(source, 'server.js'), 'server')
+    await packArchive(source, path.join(resources, 'server.tar.zst'))
+    await fs.mkdir(out, { recursive: true })
+
+    await extractServer(app, out)
+
+    expect(await fs.readFile(path.join(out, 'server.js'), 'utf8')).toBe('server')
   })
 })
