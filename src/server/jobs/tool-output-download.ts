@@ -9,7 +9,7 @@ import { isNil } from 'lodash-es'
 import { CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES } from '@/core/constants'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 
-import sharp, { sharpQueue } from '../media/sharp'
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
 import { STORAGE_TMP_DIR } from '../paths'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { fetchCustomResultBuffer } from '../providers/custom/result'
@@ -63,7 +63,7 @@ async function imageInfo(params: ImageInfoParams): Promise<ToolOutputFile> {
   const { buffer, file } = params
 
   const metadata = await sharpQueue.run(() => {
-    return sharp(buffer).metadata()
+    return sharp(buffer, SHARP_INPUT_OPTIONS).metadata()
   })
 
   const format = metadata.format ?? ''
