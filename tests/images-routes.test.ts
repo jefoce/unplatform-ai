@@ -520,7 +520,7 @@ async function addCustomImagePreset(isPromptOptional: boolean): Promise<string> 
       {
         provider: 'custom',
         modelId: 'sdxl',
-        pricing: { formula: 'perRun', skuRules: [], fallback: { run: 0 } },
+        pricing: { formula: 'perRun', skuRules: [], fallback: { per_run: 0 } },
       },
     ],
   }
