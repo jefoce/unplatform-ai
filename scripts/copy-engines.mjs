@@ -354,14 +354,14 @@ async function copyOnnxRuntime(standalone, root, target) {
   )
 
   if (isTarget) {
-    await collapseVersionedDylib(destination)
+    await collapseVersionedDylib(destination, target)
     return
   }
 
   await fs.rm(destination, { recursive: true, force: true })
   await fs.mkdir(destination, { recursive: true })
   await fs.cp(source, destination, { recursive: true, dereference: true })
-  await collapseVersionedDylib(destination)
+  await collapseVersionedDylib(destination, target)
 }
 
 /**

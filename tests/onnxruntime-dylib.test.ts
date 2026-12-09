@@ -34,7 +34,7 @@ afterEach(async () => {
 })
 
 describe('collapseVersionedDylib', () => {
-  it('turns an identical versioned copy into a link to the plain file', async () => {
+  it('symlinks an identical versioned copy on a darwin target', async () => {
     const dir = await tempDir()
     const plain = path.join(dir, 'libonnxruntime.1.dylib')
     const versioned = path.join(dir, 'libonnxruntime.1.31.1.dylib')
@@ -42,20 +42,29 @@ describe('collapseVersionedDylib', () => {
     await fs.writeFile(plain, 'runtime-bytes')
     await fs.writeFile(versioned, 'runtime-bytes')
 
-    await collapseVersionedDylib(dir)
+    await collapseVersionedDylib(dir, { platform: 'darwin', arch: 'arm64' })
 
     const stat = await fs.lstat(versioned)
-    const content = await fs.readFile(versioned, 'utf8')
 
-    if (process.platform === 'win32') {
-      expect(stat.isSymbolicLink()).toBe(false)
-      expect(stat.nlink).toBeGreaterThanOrEqual(2)
-    } else {
-      expect(stat.isSymbolicLink()).toBe(true)
-      expect(await fs.readlink(versioned)).toBe('libonnxruntime.1.dylib')
-    }
+    expect(stat.isSymbolicLink()).toBe(true)
+    expect(await fs.readlink(versioned)).toBe('libonnxruntime.1.dylib')
+    expect(await fs.readFile(versioned, 'utf8')).toBe('runtime-bytes')
+  })
 
-    expect(content).toBe('runtime-bytes')
+  it('hard links on a win32 target whatever the host', async () => {
+    const dir = await tempDir()
+    const versioned = path.join(dir, 'libonnxruntime.1.31.1.dylib')
+
+    await fs.writeFile(path.join(dir, 'libonnxruntime.1.dylib'), 'runtime-bytes')
+    await fs.writeFile(versioned, 'runtime-bytes')
+
+    await collapseVersionedDylib(dir, { platform: 'win32', arch: 'x64' })
+
+    const stat = await fs.lstat(versioned)
+
+    expect(stat.isSymbolicLink()).toBe(false)
+    expect(stat.nlink).toBeGreaterThanOrEqual(2)
+    expect(await fs.readFile(versioned, 'utf8')).toBe('runtime-bytes')
   })
 
   it('leaves copies alone when their sizes differ', async () => {
@@ -65,7 +74,7 @@ describe('collapseVersionedDylib', () => {
     await fs.writeFile(path.join(dir, 'libonnxruntime.1.dylib'), 'short')
     await fs.writeFile(versioned, 'a different length')
 
-    await collapseVersionedDylib(dir)
+    await collapseVersionedDylib(dir, { platform: 'darwin', arch: 'arm64' })
 
     const stat = await fs.lstat(versioned)
 
@@ -114,7 +123,12 @@ describe('ensureWindowsRuntime', () => {
       await fs.writeFile(path.join(sourceBin, name), `${name}-bytes`)
     }
 
-    await ensureWindowsRuntime({ packageRoot, binRelative, sourceBin })
+    await ensureWindowsRuntime({
+      packageRoot,
+      binRelative,
+      sourceBin,
+      target: { platform: 'win32', arch: 'x64' },
+    })
 
     expect(await fs.readFile(path.join(bin, 'DirectML.dll'), 'utf8')).toBe('DirectML.dll-bytes')
     expect(await fs.readFile(path.join(bin, 'dxcompiler.dll'), 'utf8')).toBe('dxcompiler.dll-bytes')
@@ -122,8 +136,8 @@ describe('ensureWindowsRuntime', () => {
   })
 })
 
-describe('canonicalizeOnnxRuntime on Windows', () => {
-  it('hard links the traced copy so the packer stores one file', async () => {
+describe('canonicalizeOnnxRuntime on a win32 target', () => {
+  it('hard links the traced copy and copies every DLL beside each binding', async () => {
     const root = await tempDir()
     const resources = path.join(root, 'resources')
     const binRelative = path.join('bin', 'napi-v6', 'win32', 'x64')
@@ -140,9 +154,6 @@ describe('canonicalizeOnnxRuntime on Windows', () => {
       await fs.mkdir(bin, { recursive: true })
       await fs.writeFile(path.join(packageRoot, 'dist', 'index.js'), '')
       await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
-      await fs.writeFile(path.join(bin, 'onnxruntime.dll'), 'runtime-bytes')
-      await fs.writeFile(path.join(bin, 'DirectML.dll'), 'directml-bytes')
-      await fs.writeFile(path.join(bin, 'dxcompiler.dll'), 'dxcompiler-bytes')
     }
 
     await fs.mkdir(sourceBin, { recursive: true })
@@ -157,7 +168,7 @@ describe('canonicalizeOnnxRuntime on Windows', () => {
       resourcesDir: resources,
       sourceBin,
       binRelative,
-      windows: true,
+      target: { platform: 'win32', arch: 'x64' },
     })
 
     const canonicalBin = path.join(canonical, binRelative)
@@ -171,6 +182,11 @@ describe('canonicalizeOnnxRuntime on Windows', () => {
     expect(versioned.isSymbolicLink()).toBe(false)
     expect(hashedDll.ino).toBe(canonicalDll.ino)
     expect(hashedDll.nlink).toBeGreaterThanOrEqual(2)
+
+    for (const name of WINDOWS_RUNTIME_FILES) {
+      expect(await fs.readFile(path.join(canonicalBin, name), 'utf8')).not.toBe('')
+      expect(await fs.readFile(path.join(hashedBin, name), 'utf8')).not.toBe('')
+    }
 
     await packArchive(resources, archive)
     await fs.mkdir(out)
@@ -241,49 +257,71 @@ async function countPhysicalLibs(dir: string): Promise<number> {
   return seen.size
 }
 
-describe('canonicalizeOnnxRuntime on the default platform', () => {
-  it('keeps one physical lib and links the traced copy to it', async () => {
-    const root = await tempDir()
-    const resources = path.join(root, 'resources')
-    const binRelative = path.join('bin', 'napi-v6', 'darwin', 'arm64')
-    const canonical = path.join(resources, 'node_modules', 'onnxruntime-node')
-    const hashed = path.join(resources, '.next', 'node_modules', 'onnxruntime-node-abc123')
-    const sourceBin = path.join(root, 'source', 'onnxruntime-node', binRelative)
-    const archive = path.join(root, 'server.tar.zst')
-    const out = path.join(root, 'out')
+/**
+ * Stages a darwin-shaped binding for the target and asserts the non-Windows
+ * layout: the versioned name and the traced copy are symlinks to one file.
+ */
+async function expectSymlinkedTarget(platform: string): Promise<void> {
+  const arch = platform === 'darwin' ? 'arm64' : 'x64'
+  const root = await tempDir()
+  const resources = path.join(root, 'resources')
+  const binRelative = path.join('bin', 'napi-v6', platform, arch)
+  const canonical = path.join(resources, 'node_modules', 'onnxruntime-node')
+  const hashed = path.join(resources, '.next', 'node_modules', 'onnxruntime-node-abc123')
+  const sourceBin = path.join(root, 'source', 'onnxruntime-node', binRelative)
+  const archive = path.join(root, 'server.tar.zst')
+  const out = path.join(root, 'out')
 
-    await writeDylibPackage(canonical, binRelative)
-    await writeDylibPackage(hashed, binRelative)
-    await fs.mkdir(sourceBin, { recursive: true })
-    await fs.writeFile(path.join(sourceBin, 'onnxruntime_binding.node'), 'binding')
-    await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
-    await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
+  await writeDylibPackage(canonical, binRelative)
+  await writeDylibPackage(hashed, binRelative)
+  await fs.mkdir(sourceBin, { recursive: true })
+  await fs.writeFile(path.join(sourceBin, 'onnxruntime_binding.node'), 'binding')
+  await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.dylib'), 'runtime-bytes')
+  await fs.writeFile(path.join(sourceBin, 'libonnxruntime.1.31.1.dylib'), 'runtime-bytes')
 
-    await canonicalizeOnnxRuntime({ resourcesDir: resources, sourceBin, binRelative })
+  await canonicalizeOnnxRuntime({
+    resourcesDir: resources,
+    sourceBin,
+    binRelative,
+    target: { platform, arch },
+  })
 
-    const canonicalBin = path.join(canonical, binRelative)
-    const versioned = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.31.1.dylib'))
-    const hashedLink = await fs.lstat(hashed)
+  const canonicalBin = path.join(canonical, binRelative)
+  const versioned = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.31.1.dylib'))
 
-    if (process.platform === 'win32') {
-      const plain = await fs.lstat(path.join(canonicalBin, 'libonnxruntime.1.dylib'))
+  expect(versioned.isSymbolicLink()).toBe(true)
+  expect((await fs.lstat(hashed)).isSymbolicLink()).toBe(true)
+  expect(await countPhysicalLibs(resources)).toBe(1)
 
-      const hasSharedFile =
-        (versioned.ino === plain.ino && versioned.dev === plain.dev) || versioned.nlink >= 2
+  await packArchive(resources, archive)
+  await fs.mkdir(out)
+  await unpackArchive(archive, out)
 
-      expect(hashedLink.isSymbolicLink()).toBe(false)
-      expect(hasSharedFile).toBe(true)
-    } else {
-      expect(versioned.isSymbolicLink()).toBe(true)
-      expect(hashedLink.isSymbolicLink()).toBe(true)
+  expect(await countPhysicalLibs(out)).toBe(1)
+}
+
+describe('canonicalizeOnnxRuntime by target', () => {
+  it('symlinks the traced copy on a darwin target', async () => {
+    await expectSymlinkedTarget('darwin')
+  })
+
+  it('symlinks the traced copy on a linux target', async () => {
+    await expectSymlinkedTarget('linux')
+  })
+
+  it('keeps the darwin layout when the host is win32', async () => {
+    const original = Object.getOwnPropertyDescriptor(process, 'platform')
+
+    if (!original) {
+      throw new Error('process.platform has no descriptor')
     }
 
-    expect(await countPhysicalLibs(resources)).toBe(1)
+    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
 
-    await packArchive(resources, archive)
-    await fs.mkdir(out)
-    await unpackArchive(archive, out)
-
-    expect(await countPhysicalLibs(out)).toBe(1)
+    try {
+      await expectSymlinkedTarget('darwin')
+    } finally {
+      Object.defineProperty(process, 'platform', original)
+    }
   })
 })
