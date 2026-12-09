@@ -8,7 +8,7 @@ import { selectedToolRunFor, useToolRunTick } from '@/features/tools/tool-run-st
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { ImageTileMedia } from './ImageTileMedia'
-import { ToolRunPlaceholderMedia } from './ToolRunPlaceholderMedia'
+import { ToolRunSourceStatus } from './ToolRunSourceStatus'
 import { VideoTileMedia } from './VideoTileMedia'
 
 const HIDDEN_MEDIA_STYLE: CSSProperties = { visibility: 'hidden' }
@@ -34,7 +34,7 @@ export function HistoryTileMedia(props: HistoryTileMediaProps) {
   useToolRunTick()
 
   if (!isNil(item.toolRunId)) {
-    return <ToolRunPlaceholderMedia item={item} toolRunId={item.toolRunId} radius={radius} />
+    return <ToolRunSourceStatus item={item} toolRunId={item.toolRunId} radius={radius} />
   }
 
   const selectedRun = selectedToolRunFor(item.recordId, viewed)

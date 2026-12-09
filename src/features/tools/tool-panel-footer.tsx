@@ -10,8 +10,9 @@ import { Button } from '@/ui/Button'
 import { clearToolActivity } from './tool-activity-store'
 import { ToolCancelButton } from './tool-cancel-button'
 import { useToolFooterState } from './tool-footer-state'
-import { dismissToolRun, type ToolRunView } from './tool-run-status'
+import { dismissToolRun } from './tool-run-status'
 import { type ToolRunTarget, useToolRunTarget } from './tool-run-target'
+import type { ToolRunView } from './tool-run-types'
 
 type ToolPrimaryDataAttr = 'data-upscale-run' | 'data-matting-run'
 

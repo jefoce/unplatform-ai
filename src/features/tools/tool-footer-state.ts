@@ -7,7 +7,8 @@ import type { ToolKind } from '@/core/tools/tool-kind'
 import { isRunActive } from '@/core/tools/tool-types'
 
 import { isActiveActivity, toolActivityTextOf, useToolActivity } from './tool-activity-store'
-import { latestToolRunOfKind, type ToolRunView, useToolRunTick } from './tool-run-status'
+import { latestToolRunOfKind, useToolRunTick } from './tool-run-status'
+import type { ToolRunView } from './tool-run-types'
 
 interface UseToolFooterStateParams {
   toolKind: ToolKind | null

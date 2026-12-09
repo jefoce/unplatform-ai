@@ -1,7 +1,7 @@
 'use client'
 
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 import { EditStripRunRow } from './EditStripRunRow'
 

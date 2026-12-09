@@ -4,7 +4,7 @@ import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-reco
 import type { ImageRecordStatus } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
 import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 import type { JobGroup } from './job-types'
 

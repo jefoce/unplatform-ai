@@ -6,7 +6,7 @@ import { isNil } from 'lodash-es'
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { CurrentIds } from '@/features/shared/history-version-store'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
 
 import { EditStripRow } from './EditStripRow'

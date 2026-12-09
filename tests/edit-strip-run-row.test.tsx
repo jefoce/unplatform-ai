@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { EditStripRunRow } from '@/features/history/details/EditStripRunRow'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 function view(overrides: Partial<ToolRunView>): ToolRunView {
   return {
@@ -18,6 +18,10 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     waitingFor: null,
     error: null,
     outcome: null,
+    role: 'upscale',
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    inputs: { scale: 2, modelId: 'realesr-x4v3' },
     isDone: false,
     isFailed: false,
     isCancelled: false,

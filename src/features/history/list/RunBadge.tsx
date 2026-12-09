@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import { isRunActive } from '@/core/tools/tool-types'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
 
 import { toolRunStatusView } from '../status/status-view'

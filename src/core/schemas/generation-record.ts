@@ -8,6 +8,7 @@ import { ToolOriginSchema } from '../tools/tool-origin'
 import { EditsSummarySchema } from './edit-stack'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
+import { ToolItemMetaSchema } from './tool-item-meta'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
 
 export const GENERATOR_TABS = ['frames', 'references'] as const
@@ -182,6 +183,7 @@ export const GenerationRecordSchema = z.object({
    */
   edits: EditsSummarySchema.optional(),
   origin: ToolOriginSchema.optional(),
+  tool: ToolItemMetaSchema.optional(),
   error: z.string().optional(),
   errorStatus: z.number().optional(),
 })

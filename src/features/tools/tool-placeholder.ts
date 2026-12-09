@@ -2,7 +2,8 @@
 
 import { isEmpty, isNil } from 'lodash-es'
 
-import type { RecordKind } from '@/core/feed/grid-item'
+import type { ToolCreateBody } from '@/core/api/tools'
+import type { RecordKind, ToolItemView } from '@/core/feed/grid-item'
 import { applyFilters } from '@/core/feed/history-filters'
 import { isOneOf } from '@/core/guards'
 import {
@@ -15,13 +16,15 @@ import { isRecordSource } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { toolEngineLine, toolSettingChips } from '@/core/tools/tool-settings'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
 import type { HistoryFilters } from '@/core/types'
 import { uploadThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
 import { runMeta } from './tool-run'
-import { allToolRunViews, type ToolRunView, useToolRunTick } from './tool-run-status'
+import { allToolRunViews, useToolRunTick } from './tool-run-status'
+import type { ToolRunView } from './tool-run-types'
 
 interface ToolPlaceholderRun {
   view: ToolRunView
@@ -30,6 +33,7 @@ interface ToolPlaceholderRun {
   inputs: ToolInputs
   uploadId: string
   tab: GeneratorTab
+  body: ToolCreateBody
 }
 
 function tabOf(options: Record<string, string | number> | undefined): GeneratorTab {
@@ -71,6 +75,7 @@ function toolPlaceholderRuns(): ToolPlaceholderRun[] {
       inputs: body.inputs,
       uploadId: body.source.uploadId,
       tab: tabOf(body.origin?.options),
+      body,
     })
   }
 
@@ -79,6 +84,40 @@ function toolPlaceholderRuns(): ToolPlaceholderRun[] {
 
 function toolPlaceholderLabel(run: ToolPlaceholderRun): string {
   return toolRunLabel(run.role, run.inputs)
+}
+
+function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
+  const { body } = run
+  let modelId = body.binding?.modelId ?? null
+
+  if (isNil(modelId) && 'modelId' in body.inputs) {
+    modelId = body.inputs.modelId ?? null
+  }
+
+  const line = toolEngineLine({
+    engine: body.engine,
+    modelId,
+    endpointId: body.binding?.endpointId ?? null,
+  })
+
+  const thumbSrc = uploadThumbUrl(run.uploadId, 640)
+
+  return {
+    label: toolPlaceholderLabel(run),
+    engineLine: line.model,
+    endpointLabel: line.endpoint,
+    sourceThumbSrc: thumbSrc,
+    sourceLabel: 'from upload',
+    settings: toolSettingChips({
+      role: run.role,
+      inputs: run.inputs,
+      engineLabel: line.engine,
+      fps: null,
+      resultSize: null,
+    }),
+    costUsd: 0,
+    createdAt: new Date().toISOString(),
+  }
 }
 
 function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {
@@ -167,6 +206,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
 function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
   const label = toolPlaceholderLabel(run)
   const thumbSrc = uploadThumbUrl(run.uploadId, 640)
+  const tool = toolPlaceholderView(run)
 
   if (isVideoToolRole(run.role)) {
     return {
@@ -175,6 +215,7 @@ function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
       thumbSrc,
       canSelect: false,
       toolRunId: run.view.id,
+      tool,
     }
   }
 
@@ -190,6 +231,7 @@ function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
     thumbSrc,
     canSelect: false,
     toolRunId: run.view.id,
+    tool,
   }
 }
 

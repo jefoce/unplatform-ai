@@ -6,10 +6,14 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { recordSource, sourceTitle } from '@/core/record-source'
 import type { EditVersion } from '@/core/schemas/edit-stack'
-import type { ImageOutputMediaType } from '@/core/schemas/image-record'
-import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { ImageOutputMediaType, ImageRecord } from '@/core/schemas/image-record'
+import type { ToolItemMeta } from '@/core/schemas/tool-item-meta'
+import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { toolRunLabel } from '@/core/tools/tool-catalog'
 
 import { appendEditVersion } from '../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../edits/edit-files'
@@ -182,5 +186,49 @@ export function originalVersion(params: OriginalVersionParams): EditVersion {
     label: 'Original',
     createdAt: new Date().toISOString(),
     status: 'completed',
+  }
+}
+
+interface ToolItemMetaParams {
+  record: ToolRecord
+  source: ImageRecord | GenerationRecord | null
+  upload: UploadItem | undefined
+}
+
+function sourceUploadIdOf(record: ToolRecord): string | null {
+  if (isRecordSource(record.source)) {
+    return null
+  }
+
+  return record.source.uploadId
+}
+
+function sourceTitleOf(
+  source: ImageRecord | GenerationRecord | null,
+  upload: UploadItem | undefined,
+): string | null {
+  if (isNil(source)) {
+    return upload?.originalName ?? null
+  }
+
+  return sourceTitle(recordSource(source))
+}
+
+/**
+ * Tool settings the finished record keeps, copied off the live tool record.
+ */
+export function toolItemMeta(params: ToolItemMetaParams): ToolItemMeta {
+  const { record, source, upload } = params
+
+  return {
+    role: record.role,
+    engine: record.engine,
+    label: toolRunLabel(record.role, record.inputs),
+    modelId: record.binding?.modelId ?? null,
+    endpointId: record.binding?.endpointId ?? null,
+    inputs: record.inputs,
+    sourceTitle: sourceTitleOf(source, upload),
+    sourceUploadId: sourceUploadIdOf(record),
+    fps: record.outputs[0]?.fps ?? null,
   }
 }

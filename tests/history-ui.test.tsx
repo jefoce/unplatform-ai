@@ -376,6 +376,23 @@ describe('upload placeholder row', () => {
     expect(screen.getByText('The tool run failed')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Retry' })).not.toBeNull()
   })
+
+  it('renders a running tool item through the generation details panel', () => {
+    runEntries.set(PLACEHOLDER_RUN, {
+      record: videoPlaceholderRecord('running'),
+      error: null,
+      isDone: false,
+    })
+
+    const container = renderPlaceholder()
+    const panel = container.querySelector<HTMLElement>('[data-details-panel]')
+
+    expect(panel).not.toBeNull()
+    expect(panel?.querySelector('[data-tool-details]')).not.toBeNull()
+    expect(panel?.querySelectorAll('[data-tool-setting]').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Prompt')).toBeNull()
+    expect(screen.getByText('$0.00')).not.toBeNull()
+  })
 })
 
 describe('view order', () => {

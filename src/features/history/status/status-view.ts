@@ -18,7 +18,7 @@ import {
   statusHelpKey,
 } from '@/core/status-help'
 import { ACTIVE_STATUSES } from '@/core/types'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { type ImageGridItem } from '@/lib/feed/output-items'
 
 import { rerunRecord, retryDownload } from '../actions/record-actions'

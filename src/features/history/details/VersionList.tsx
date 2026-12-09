@@ -12,12 +12,8 @@ import {
   viewedVersionIdOf,
   viewedVersionOf,
 } from '@/features/shared/history-version-store'
-import {
-  activeToolRunsFor,
-  cancelToolRun,
-  type ToolRunView,
-  useToolRunTick,
-} from '@/features/tools/tool-run-status'
+import { activeToolRunsFor, cancelToolRun, useToolRunTick } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { useStoppedToolRuns } from '@/features/tools/use-stopped-tool-runs'
 import { useBoolean } from '@/lib/use-boolean'
 import { useHoverPreview } from '@/lib/use-hover-preview'

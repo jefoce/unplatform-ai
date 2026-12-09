@@ -18,6 +18,7 @@ import {
 } from './generation-record'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
+import { ToolItemMetaSchema } from './tool-item-meta'
 
 export const IMAGE_RECORD_STATUSES = [
   'submitting',
@@ -152,6 +153,7 @@ export const ImageRecordSchema = z.object({
    */
   derivedFrom: z.string().optional(),
   origin: ToolOriginSchema.optional(),
+  tool: ToolItemMetaSchema.optional(),
   cost: ImageCostSchema,
   error: z.string().optional(),
   errorStatus: z.number().optional(),

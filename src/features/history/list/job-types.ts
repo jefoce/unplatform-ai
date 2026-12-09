@@ -4,7 +4,7 @@ import type { ProgressPhase } from '@/core/progress'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 export const JOB_CATEGORIES = ['video', 'image', 'tools', 'downloads'] as const
 
@@ -59,7 +59,11 @@ interface DownloadJobCancel {
 }
 
 export type JobCancel =
-  VideoJobCancel | ImageJobCancel | ToolJobCancel | ToolJobDismiss | DownloadJobCancel
+  | VideoJobCancel
+  | ImageJobCancel
+  | ToolJobCancel
+  | ToolJobDismiss
+  | DownloadJobCancel
 
 export interface ToolJobRetry {
   kind: 'tool'

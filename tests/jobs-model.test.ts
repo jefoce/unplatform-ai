@@ -5,7 +5,7 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { TOOL_ACTIVE_STATUSES, TOOL_STATUSES, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 import type { JobEntry, JobSources, ToolJobSource } from '../src/features/history/list/job-types'
 import { buildJobEntries } from '../src/features/history/list/jobs-model'

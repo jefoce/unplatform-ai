@@ -2,6 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
+import { formatUsd } from '@/core/pricing/format'
 import { showPrice } from '@/core/pricing/visibility'
 import { canonicalizePrompt } from '@/core/prompt-tokens'
 import { recordSource } from '@/core/record-source'
@@ -29,6 +30,7 @@ import { ImageActions } from './ImageActions'
 import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
+import { ToolDetails } from './ToolDetails'
 import { VersionList } from './VersionList'
 
 interface DetailsPanelProps {
@@ -211,11 +213,38 @@ function body(params: BodyParams) {
   })
 }
 
-/** Details for one grid item, video or image. */
+/**
+ * Details for one grid item, video or image.
+ */
 export function DetailsPanel(props: DetailsPanelProps) {
   const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
   const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
   const now = useNow(isActive)
+
+  if (!isNil(item.tool)) {
+    return (
+      <div data-details-panel="" className={panelClasses(isCompact)}>
+        <div
+          className={cn(
+            'flex shrink-0 items-center justify-between gap-2',
+            hasTopRightInset && 'pr-10',
+          )}
+        >
+          <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
+            {item.tool.label}
+          </span>
+          <Tooltip content="Tool runs are free">
+            <span className="inline-flex h-6 min-w-0 items-center truncate rounded-control border border-divider bg-transparent pr-2 pl-1.5 text-xxs font-semibold text-fg">
+              {formatUsd(item.tool.costUsd)}
+            </span>
+          </Tooltip>
+        </div>
+
+        <ToolDetails tool={item.tool} />
+      </div>
+    )
+  }
+
   const header = panelHeader(item)
 
   return (
