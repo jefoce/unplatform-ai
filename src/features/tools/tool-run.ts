@@ -223,11 +223,37 @@ async function pollRun(id: string, role: ToolRole): Promise<void> {
   }
 }
 
+const pendingStarts = new Map<string, Promise<ToolRecord>>()
+
+function startKeyOf(body: ToolCreateBody): string {
+  return JSON.stringify(body)
+}
+
 /**
  * Posts one tool run, refreshes both feeds and starts its poll.
  * A second start for the same record and tool returns the active run instead.
+ * A double click while the post is in flight shares the first request.
  */
 export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
+  const key = startKeyOf(body)
+  const pending = pendingStarts.get(key)
+
+  if (!isNil(pending)) {
+    return pending
+  }
+
+  const request = postToolRun(body)
+
+  pendingStarts.set(key, request)
+
+  try {
+    return await request
+  } finally {
+    pendingStarts.delete(key)
+  }
+}
+
+async function postToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   const meta = metaOf(body)
 
   // Only a record run reuses an active one. Upload runs may stack.
