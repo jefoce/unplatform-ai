@@ -1690,6 +1690,15 @@ mod tests {
                     continue;
                 }
                 *bindings += 1;
+                // Only the Windows archive hard-links the native runtime beside each
+                // binding. A correctly staged macOS or Linux archive ships its own
+                // runtime name, so the Windows DLLs are absent there.
+                let is_windows = path
+                    .components()
+                    .any(|part| part.as_os_str() == std::ffi::OsStr::new("win32"));
+                if !is_windows {
+                    continue;
+                }
                 let parent = path.parent().unwrap();
                 for name in ["onnxruntime.dll", "DirectML.dll", "dxcompiler.dll"] {
                     let dll = parent.join(name);
