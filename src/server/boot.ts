@@ -16,6 +16,7 @@ import { runSubmit } from './jobs/run-submit'
 import { configureSubmitQueue } from './jobs/submit-queue'
 import { configureToolQueue, type ToolOutcome } from './jobs/tool-queue'
 import { resumeTools } from './jobs/tool-reconcile'
+import { sweepStaleToolRecords } from './jobs/tool-retention'
 import { runLocalTool } from './jobs/tool-run-local'
 import { runRemoteTool } from './jobs/tool-run-remote'
 import { installLogTimestamps } from './log-timestamps'
@@ -128,6 +129,7 @@ export async function bootServer(): Promise<void> {
   onJobSent(startPoller)
 
   await sweepInterruptedTemps()
+  await sweepStaleToolRecords()
   await sweepCleanUpTemps()
   await sweepModels()
   await flushCleanupQueue()
