@@ -36,4 +36,18 @@ describe('createProgressThrottle', () => {
 
     expect(throttle.shouldWrite('run-a', 50)).toBe(true)
   })
+
+  it('prunes finished runs so the map stays bounded', () => {
+    const throttle = createProgressThrottle(100, 1000)
+
+    for (let index = 0; index < 100; index += 1) {
+      throttle.shouldWrite(`run-${String(index)}`, 0)
+    }
+
+    expect(throttle.size()).toBe(100)
+
+    throttle.shouldWrite('run-live', 5000)
+
+    expect(throttle.size()).toBe(1)
+  })
 })
