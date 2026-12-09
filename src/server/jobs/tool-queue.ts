@@ -5,7 +5,11 @@ import { isNil } from 'lodash-es'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/tool-types'
+import {
+  TOOL_ACTIVE_STATUSES,
+  TOOL_CANCELLABLE_STATUSES,
+  TOOL_USER_REASON,
+} from '@/core/tools/tool-types'
 
 import { globalState } from '../global-state'
 import { getTool, listTools, updateTool } from '../repos/tools'
@@ -88,6 +92,26 @@ function enroll(params: EnrollParams): AbortController | null {
   return controller
 }
 
+function cancelRecord(record: ToolRecord): ToolRecord | null {
+  if (record.status === 'cancelled') {
+    return { ...record, reason: TOOL_USER_REASON }
+  }
+
+  if (!isOneOf(TOOL_CANCELLABLE_STATUSES, record.status)) {
+    return null
+  }
+
+  return {
+    ...record,
+    status: 'cancelled',
+    reason: TOOL_USER_REASON,
+    progress: undefined,
+    etaSeconds: undefined,
+    waitingFor: undefined,
+    queuePosition: undefined,
+  }
+}
+
 export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   const state = globalState<ToolQueueState>(`toolQueue:${options.key}`, createState)
 
@@ -150,19 +174,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   async function cancel(id: string): Promise<void> {
     state.controllers.get(id)?.abort()
 
-    await updateTool(id, (record) => {
-      if (!isOneOf(TOOL_CANCELLABLE_STATUSES, record.status)) {
-        return null
-      }
-
-      return {
-        ...record,
-        status: 'cancelled',
-        progress: undefined,
-        waitingFor: undefined,
-        queuePosition: undefined,
-      }
-    })
+    await updateTool(id, cancelRecord)
 
     await dropWaitingTool(id)
   }

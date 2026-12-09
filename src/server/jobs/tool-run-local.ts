@@ -60,6 +60,7 @@ async function markCancelled(id: string): Promise<void> {
       ...record,
       status: 'cancelled',
       progress: undefined,
+      etaSeconds: undefined,
       waitingFor: undefined,
       queuePosition: undefined,
     }
@@ -204,6 +205,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
     return {
       ...current,
       status: 'running',
+      startedAt: new Date().toISOString(),
       progress: 0,
       error: undefined,
       outputs: [],

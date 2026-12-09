@@ -37,11 +37,19 @@ export function toolRunId(record: ToolRecord): string {
 
 const progressThrottle = createProgressThrottle()
 
+export interface SetProgressParams {
+  id: string
+  progress: number
+  etaSeconds?: number | null
+}
+
 /**
- * Writes a real percent while the tool run is still running.
+ * Writes a real percent and its ETA while the tool run is still running.
  * At most ten writes a second reach the record, so a tick never floods the UI.
  */
-export async function setProgress(id: string, progress: number): Promise<void> {
+export async function setProgress(params: SetProgressParams): Promise<void> {
+  const { id, progress, etaSeconds } = params
+
   if (!progressThrottle.shouldWrite(id, Date.now())) {
     return
   }
@@ -53,7 +61,7 @@ export async function setProgress(id: string, progress: number): Promise<void> {
       return null
     }
 
-    return { ...current, progress }
+    return { ...current, progress, etaSeconds: etaSeconds ?? undefined }
   })
 }
 

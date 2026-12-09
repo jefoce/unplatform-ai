@@ -74,6 +74,11 @@ export const TOOL_CANCELLABLE_STATUSES = ['queued', 'running', 'waiting', 'savin
 export const TOOL_APP_CLOSED_REASON = 'app-closed'
 
 /**
+ * Reason a run the user stopped carries, so it never reads as a queue or app cancel.
+ */
+export const TOOL_USER_REASON = 'user'
+
+/**
  * Text shown when a run stopped because the app closed.
  */
 export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed.'

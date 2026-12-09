@@ -26,6 +26,7 @@ const runFile = promisify(execFile)
 const ONCE = process.argv.includes('--once')
 const VERBOSE = process.argv.includes('--verbose')
 const CANCEL = process.argv.includes('--cancel')
+const VIDEO_UPSCALE = process.argv.includes('--video-upscale')
 const SLIM = process.argv.includes('--slim')
 const WARM_CACHE = process.argv.includes('--warm-cache')
 const SELF = fileURLToPath(import.meta.url)
@@ -211,6 +212,9 @@ const smoothFramesModule = await load('src/server/tools/smooth-motion/smooth-fra
 const smoothSession = await load('src/server/tools/smooth-motion/session.ts')
 const smoothModels = await load('src/server/tools/smooth-motion/models.ts')
 const videoPipeline = await load('src/server/tools/video/pipeline.ts')
+const videoRaw = await load('src/server/tools/video/raw-video.ts')
+const videoFrames = await load('src/server/tools/video/frames.ts')
+const tilePlanModule = await load('src/core/tools/tiling/tile-plan.ts')
 const poolModule = await load('src/server/tools/onnx/model-pool.ts')
 const toolTypes = await load('src/core/tools/tool-types.ts')
 
@@ -1533,6 +1537,145 @@ async function framesOfVideo(clip, dir) {
   })
 }
 
+async function makeVideoUpscaleClip() {
+  const file = path.join(OUT_ROOT, 'video-upscale-5s-720p.mp4')
+
+  await fs.mkdir(OUT_ROOT, { recursive: true })
+
+  await runFile(FFMPEG, [
+    '-y',
+    '-loop',
+    '1',
+    '-i',
+    PHOTO,
+    '-t',
+    '5',
+    '-r',
+    '5',
+    '-vf',
+    'scale=1280:720',
+    '-pix_fmt',
+    'yuv420p',
+    file,
+  ])
+
+  return file
+}
+
+/**
+ * Real 2x video upscale probe. Run alone with --video-upscale.
+ * Reports total time, ms per frame, peak RAM and the ETA error at the midpoint.
+ */
+async function runVideoUpscaleProbe() {
+  process.env.FFMPEG_PATH = FFMPEG
+
+  const model = await firstInstalledModel('upscale', (entry) => {
+    return entry.id === 'realesr-x4v3'
+  })
+
+  if (isNil(model)) {
+    console.log('[video] skipped: no realesr-x4v3 pack installed')
+
+    return 1
+  }
+
+  const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
+  const clip = await makeVideoUpscaleClip()
+  const info = await videoFrames.probeVideo(clip)
+  const totalFrames = videoFrames.expectedFrameCount(info)
+
+  videoFrames.assertFrameLimit(totalFrames)
+
+  const executor = upscaleSession.createRealEsrExecutor({ modelPath })
+  const tileSize = await upscale.executorTileSize(executor)
+  const plan = tilePlanModule.planTiles({
+    width: info.width,
+    height: info.height,
+    scale: 2,
+    tileSize,
+  })
+  const outPath = path.join(OUT_ROOT, 'video-upscale-2x.mp4')
+  const spillDir = path.join(OUT_ROOT, 'video-upscale-spill')
+  const progress = []
+
+  await fs.rm(spillDir, { recursive: true, force: true })
+  await fs.mkdir(spillDir, { recursive: true })
+
+  let peakRss = 0
+  let peakChild = 0
+  const sample = setInterval(() => {
+    peakRss = Math.max(peakRss, process.memoryUsage().rss)
+    peakChild = Math.max(peakChild, childRssMb())
+  }, 50)
+  const startedAt = performance.now()
+  let totalMs = 0
+
+  try {
+    await videoRaw.runRawUpscaleVideo({
+      sourcePath: clip,
+      outPath,
+      width: info.width,
+      height: info.height,
+      outWidth: info.width * 2,
+      outHeight: info.height * 2,
+      fps: info.fps,
+      audioCodec: null,
+      mode: {
+        isMock: false,
+        mattingMock: false,
+        isUpscale: true,
+        isMatting: false,
+        scale: 2,
+        edge: 'soft',
+        tilePlan: plan,
+        tileSize,
+        upscaleExecutor: executor,
+        mattingExecutor: null,
+      },
+      totalFrames,
+      budgetBytes: 256 * MB,
+      spillDir,
+      signal: new AbortController().signal,
+      onProgress: async (percent, etaSeconds) => {
+        progress.push({ at: performance.now(), percent, etaSeconds })
+      },
+    })
+  } finally {
+    clearInterval(sample)
+    totalMs = performance.now() - startedAt
+  }
+
+  const midpoint = progress.find((entry) => {
+    return (entry.percent / 80) * totalFrames >= totalFrames / 2
+  })
+  let etaError = 'n/a'
+
+  if (!isNil(midpoint) && !isNil(midpoint.etaSeconds)) {
+    const actual = (totalMs - midpoint.at) / 1000
+    const error = Math.abs(midpoint.etaSeconds - actual)
+    const percent = Math.round((error / Math.max(actual, 1)) * 100)
+
+    etaError = `${Math.round(error)}s (${String(percent)}%)`
+  }
+
+  console.table([
+    {
+      model: model.id,
+      frames: totalFrames,
+      size: `${String(info.width)}x${String(info.height)}`,
+      'total ms': Math.round(totalMs),
+      'ms/frame': Math.round(totalMs / totalFrames),
+      'main MB': Math.round(peakRss / MB),
+      'child MB': Math.round(peakChild),
+      eta: etaError,
+    },
+  ])
+
+  console.log(`[video] clip ${clip} out ${outPath}`)
+
+  return 0
+}
+
 async function smoothCancelCase(clip) {
   const model = manifest.findBuiltinModel('rife-4')
 
@@ -1756,6 +1899,10 @@ async function main() {
     throw new Error(
       `ffmpeg is not executable at ${FFMPEG}. Run pnpm ffmpeg:build or set FFMPEG_PATH`,
     )
+  }
+
+  if (VIDEO_UPSCALE) {
+    return runVideoUpscaleProbe()
   }
 
   if (CANCEL) {

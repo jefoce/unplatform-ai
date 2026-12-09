@@ -13,6 +13,7 @@ import { dismissToolRun } from '@/features/tools/tool-run-status'
 import { rerunToolRun } from '@/features/tools/tool-run-stopped'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
+import { formatEtaShort } from '@/lib/format'
 import { toastError } from '@/lib/notify'
 import { Button } from '@/ui/Button'
 import { ProgressMark } from '@/ui/ProgressMark'
@@ -39,14 +40,25 @@ interface ActivityDetailParams {
   view: ProgressView
 }
 
-function detailWithPercent(fromNumber: number, view: ProgressView): string {
+interface DetailPercentParams {
+  fromNumber: number
+  view: ProgressView
+  etaSeconds: number | null | undefined
+}
+
+function detailWithPercent(params: DetailPercentParams): string {
+  const { fromNumber, view, etaSeconds } = params
   const source = `from V${String(fromNumber)}`
 
   if (view.kind === 'spinner') {
     return source
   }
 
-  return `${source} · ${String(Math.round(view.value))}%`
+  if (isNil(etaSeconds)) {
+    return `${source} · ${String(Math.round(view.value))}%`
+  }
+
+  return `${source} · ${String(Math.round(view.value))}% · ${formatEtaShort(etaSeconds)}`
 }
 
 function detailOf(params: DetailParams): string {
@@ -68,7 +80,7 @@ function detailOf(params: DetailParams): string {
     return `Waiting for ${run.waitingFor ?? 'the running tool'}`
   }
 
-  return detailWithPercent(fromNumber, view)
+  return detailWithPercent({ fromNumber, view, etaSeconds: run.etaSeconds })
 }
 
 function activityDetailOf(params: ActivityDetailParams): string {
@@ -78,7 +90,7 @@ function activityDetailOf(params: ActivityDetailParams): string {
     return `Waiting · from V${String(fromNumber)}`
   }
 
-  return detailWithPercent(fromNumber, view)
+  return detailWithPercent({ fromNumber, view, etaSeconds: activity.etaSeconds })
 }
 
 function thumbOf(run: ToolRunView, view: ProgressView): ReactNode {

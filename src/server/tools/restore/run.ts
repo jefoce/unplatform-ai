@@ -201,7 +201,7 @@ export async function runRestoreTool(params: RunRestoreToolParams): Promise<Tool
     source,
     signal,
     onProgress: (percent) => {
-      void setProgress(id, percent)
+      void setProgress({ id, progress: percent })
     },
   })
 

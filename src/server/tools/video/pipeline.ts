@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
+import { etaSecondsOf } from '@/core/progress'
 import type { TilePlan, UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 
@@ -17,6 +18,8 @@ import { type SourceVideo } from './source'
 
 // Frame work ends below 100 so encode and publish still move the bar.
 const FRAME_PROGRESS_MAX = 80
+
+export type FrameProgress = (progress: number, etaSeconds: number | null) => Promise<void>
 
 export interface ToolPlan {
   isUpscale: boolean
@@ -44,7 +47,7 @@ interface ProcessFramesParams {
   outputDir: string
   mode: FrameMode
   signal: AbortSignal
-  onProgress: (progress: number) => Promise<void>
+  onProgress: FrameProgress
 }
 
 interface ProcessFrameParams {
@@ -143,6 +146,7 @@ async function processFrame(params: ProcessFrameParams): Promise<void> {
 export async function processFrames(params: ProcessFramesParams): Promise<void> {
   const { frames, outputDir, mode, signal, onProgress } = params
   const total = frames.length
+  const startedAt = Date.now()
   let done = 0
 
   for (const frame of frames) {
@@ -158,7 +162,9 @@ export async function processFrames(params: ProcessFramesParams): Promise<void> 
       return null
     })
 
-    await onProgress(Math.round((done / total) * FRAME_PROGRESS_MAX))
+    const etaSeconds = etaSecondsOf({ done, total, elapsedMs: Date.now() - startedAt })
+
+    await onProgress(Math.round((done / total) * FRAME_PROGRESS_MAX), etaSeconds)
   }
 }
 

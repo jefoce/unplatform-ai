@@ -32,6 +32,7 @@ export interface ToolRunView {
   label: string
   status: ToolStatus
   progress: number | null
+  etaSeconds: number | null
   waitingFor: string | null
   error: Error | null
   outcome: ToolRecordOutcome | null

@@ -251,7 +251,12 @@ async function markRunning(record: ToolRecord, signal: AbortSignal): Promise<Too
       return null
     }
 
-    return { ...current, status: 'running', error: undefined }
+    return {
+      ...current,
+      status: 'running',
+      startedAt: new Date().toISOString(),
+      error: undefined,
+    }
   })
 }
 

@@ -123,6 +123,16 @@ describe('buildJobEntries with a queued run', () => {
   })
 })
 
+describe('buildJobEntries with a running run', () => {
+  it('shows the frame ETA next to the running status', () => {
+    const entries = build({
+      toolRuns: [toolSource({ id: 'run-e', status: 'running', progress: 40, etaSeconds: 45 })],
+    })
+
+    expect(entries[0]?.statusText).toBe('Running · ~45s')
+  })
+})
+
 describe('buildJobEntries', () => {
   it('counts video, image, tool and download jobs', () => {
     const entries = build({

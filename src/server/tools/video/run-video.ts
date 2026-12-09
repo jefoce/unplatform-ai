@@ -70,8 +70,8 @@ interface RunFramesParams {
 async function runFrames(params: RunFramesParams): Promise<string | undefined> {
   const { id, sourcePath, meta, plan, mode, size, tempDir, tempOut, signal } = params
 
-  const onProgress = (progress: number) => {
-    return setProgress(id, progress)
+  const onProgress = (progress: number, etaSeconds: number | null) => {
+    return setProgress({ id, progress, etaSeconds })
   }
 
   const totalFrames = expectedFrameCount(meta)

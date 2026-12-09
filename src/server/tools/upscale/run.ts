@@ -84,7 +84,7 @@ export async function runUpscaleTool(params: RunUpscaleParams): Promise<ToolOutp
       tileSize,
       signal,
       onProgress: (percent) => {
-        void setProgress(id, percent)
+        void setProgress({ id, progress: percent })
       },
     })
 

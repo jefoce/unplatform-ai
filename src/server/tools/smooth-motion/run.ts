@@ -155,7 +155,7 @@ export async function runSmoothMotionTool(
     tempId: toolRunId(record),
     signal,
     onProgress: ({ done, total }) => {
-      void setProgress(id, Math.round((done / Math.max(total, 1)) * 100))
+      void setProgress({ id, progress: Math.round((done / Math.max(total, 1)) * 100) })
     },
   })
 

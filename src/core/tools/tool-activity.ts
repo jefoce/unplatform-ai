@@ -7,6 +7,7 @@ export type ToolActivityPhase = (typeof TOOL_ACTIVITY_PHASES)[number]
 export interface ToolActivity {
   phase: ToolActivityPhase
   percent?: number
+  etaSeconds?: number
   position?: number
   message?: string
   updatedAt: number

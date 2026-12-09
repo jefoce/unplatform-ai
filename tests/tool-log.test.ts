@@ -72,6 +72,27 @@ describe('tool status log', () => {
 
     expect(failed).toContain('This version no longer exists.')
   })
+
+  it('logs the real running time when a run is cancelled', async () => {
+    vi.useFakeTimers()
+
+    try {
+      vi.setSystemTime(1000)
+
+      const tool = makeTool({ status: 'running', startedAt: new Date(1000).toISOString() })
+
+      await repo.saveTool(tool)
+      vi.setSystemTime(23000)
+
+      await repo.updateTool(tool.id, (record) => {
+        return { ...record, status: 'cancelled' }
+      })
+
+      expect(lines).toContain(`[tool] ${tool.id} upscale running to cancelled 22000`)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('tool engine log', () => {

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { FrameMode } from './pipeline'
+import type { FrameMode, FrameProgress } from './pipeline'
 import { openRawEncoder, readRawFrames } from './raw-frames'
 import { processRawFrames } from './raw-matting'
 import { processRawUpscale } from './raw-upscale'
@@ -15,7 +15,7 @@ export interface RunRawMattingParams {
   mode: FrameMode
   totalFrames: number
   signal: AbortSignal
-  onProgress: (progress: number) => Promise<void>
+  onProgress: FrameProgress
 }
 
 /**
@@ -81,7 +81,7 @@ export interface RunRawUpscaleParams {
   budgetBytes: number
   spillDir: string
   signal: AbortSignal
-  onProgress: (progress: number) => Promise<void>
+  onProgress: FrameProgress
 }
 
 /**

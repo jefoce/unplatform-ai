@@ -46,9 +46,11 @@ function runActivityOf(entry: RunActivityEntry): ToolActivity {
 
   if (isRunActive(record.status)) {
     // Saving writes the output, so its 100 is not progress the user can watch.
-    const percent = record.status === 'saving' ? undefined : record.progress
+    if (record.status === 'saving') {
+      return { phase: 'running', percent: undefined, updatedAt }
+    }
 
-    return { phase: 'running', percent, updatedAt }
+    return { phase: 'running', percent: record.progress, etaSeconds: record.etaSeconds, updatedAt }
   }
 
   return { phase: 'idle', updatedAt }

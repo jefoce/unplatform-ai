@@ -15,6 +15,7 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     label: 'Upscale 2x',
     status: 'running',
     progress: null,
+    etaSeconds: null,
     waitingFor: null,
     error: null,
     outcome: null,
