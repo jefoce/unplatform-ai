@@ -1,8 +1,11 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { ModelOptionRow } from './model-option-row'
+import { modelOptionLabel } from './tool-sources'
 
 interface PanelSourceRowProps {
   source: ToolAvailabilityEntry
@@ -16,8 +19,15 @@ interface PanelSourceRowProps {
  * One selectable engine row with a protocol label when present.
  */
 export function PanelSourceRow(props: PanelSourceRowProps) {
-  const title = props.title ?? props.source.title
-  const detail = props.source.engine === 'custom' ? props.source.title : ''
+  const title = props.title ?? modelOptionLabel(props.source)
+  const isUnavailable = !isNil(props.source.reason)
+  let detail = ''
+
+  if (isUnavailable) {
+    detail = props.source.reason ?? ''
+  } else if (props.source.engine === 'custom') {
+    detail = 'Custom engine'
+  }
 
   const handleSelect = () => {
     props.onSelect(props.source)
@@ -29,7 +39,8 @@ export function PanelSourceRow(props: PanelSourceRowProps) {
       description={props.description}
       detail={detail}
       isSelected={props.isSelected}
-      isDisabled={false}
+      isDisabled={isUnavailable}
+      disabledReason={props.source.reason ?? undefined}
       isDownloadable={false}
       onSelect={handleSelect}
       onDownload={null}

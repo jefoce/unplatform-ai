@@ -13,6 +13,7 @@ interface ModelOptionRowProps {
   detail: ReactNode
   isSelected: boolean
   isDisabled: boolean
+  disabledReason?: string
   isDownloadable: boolean
   onSelect: () => void
   onDownload: (() => void) | null
@@ -22,7 +23,9 @@ interface ModelOptionRowProps {
  * One full-width model row with an optional download control.
  */
 export function ModelOptionRow(props: ModelOptionRowProps) {
-  const { title, description, detail, isSelected, isDisabled, isDownloadable } = props
+  const { title, description, detail, isSelected, isDisabled, disabledReason, isDownloadable } =
+    props
+
   const isReady = isDownloadable && !isNil(props.onDownload)
 
   const handleDownload = () => {
@@ -44,6 +47,7 @@ export function ModelOptionRow(props: ModelOptionRowProps) {
     <OptionRow
       selected={isSelected}
       disabled={isDisabled}
+      disabledReason={disabledReason}
       title={title}
       subtitle={description ?? undefined}
       badge={<span className="block truncate text-xxs text-fg-3">{detail}</span>}

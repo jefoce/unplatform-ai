@@ -47,6 +47,7 @@ export function ModelOption(props: ModelOptionProps) {
       detail={optionDetail(source)}
       isSelected={isSelected}
       isDisabled={isUnavailable(source)}
+      disabledReason={source.reason ?? undefined}
       isDownloadable={source.engine === 'builtin' && !source.installed}
       onSelect={handleSelect}
       onDownload={handleDownload}
