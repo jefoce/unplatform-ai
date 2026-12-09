@@ -5,10 +5,10 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { isToolModel } from '@/core/tools/tool-types'
+import pack from '@/server/providers/mock/models-core-tools-pack.json'
 import { derivedToolEntries } from '@/server/services/custom-tool-availability'
 import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
 
-import pack from './fixtures/custom/core-tools-models.json'
 import qwen from './fixtures/custom/qwen-image-models.json'
 
 const ENDPOINT = CustomEndpointSchema.parse({

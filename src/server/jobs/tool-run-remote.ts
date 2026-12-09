@@ -7,8 +7,8 @@ import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
 import { UpaiCreatedJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
+import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
+import { isVideoToolRole, TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -28,6 +28,36 @@ import { waitForToolJob } from './tool-run-poll'
 
 function isMockMaskRun(record: ToolRecord): boolean {
   return isCustomEndpointMockMode() && record.role === 'inpaint'
+}
+
+/**
+ * Stand-in output for a mock tool run, a remote URL keeps the save check remote.
+ */
+function mockToolOutputs(record: ToolRecord): ToolRecordOutput[] {
+  const isVideo = isVideoToolRole(record.role)
+  const kind = isVideo ? 'video' : 'image'
+  const ext = isVideo ? 'mp4' : 'png'
+
+  return [
+    {
+      index: 0,
+      kind,
+      file: `https://mock.invalid/${record.id}/output.${ext}`,
+      role: 'primary',
+    },
+  ]
+}
+
+async function completeMockToolRun(record: ToolRecord): Promise<void> {
+  await updateTool(record.id, (current) => {
+    if (!isOneOf(TOOL_ACTIVE_STATUSES, current.status)) {
+      return null
+    }
+
+    return { ...current, status: 'saving', progress: 100, outputs: mockToolOutputs(current) }
+  })
+
+  await completeSaving(record.id)
 }
 
 async function toolEndpoint(record: ToolRecord): Promise<CustomEndpoint | null> {
@@ -263,6 +293,12 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
 
   if (isMockMaskRun(record)) {
     await settleMockMaskRun(record, signal)
+
+    return 'done'
+  }
+
+  if (isCustomEndpointMockMode()) {
+    await completeMockToolRun(record)
 
     return 'done'
   }

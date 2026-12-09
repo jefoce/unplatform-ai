@@ -17,6 +17,7 @@ import { isModelInstalled } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
 import { runHealthProbe } from '../providers/custom/health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
+import { customMockCatalogForInstance } from '../providers/mock/custom-mock'
 import { customToolEntries, derivedToolEntries, hasToolFeature } from './custom-tool-availability'
 import { recordHealthFromError } from './endpoint-health'
 import { readEndpointModels } from './endpoint-model-cache'
@@ -203,9 +204,40 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
   })
 }
 
+function mockToolEntries(): ToolAvailabilityEntry[] {
+  const entries = getEndpointsSync()
+    .filter((endpoint) => {
+      return endpoint.enabled
+    })
+    .flatMap((endpoint) => {
+      const catalog = customMockCatalogForInstance(endpoint.id)
+      const reason = catalog.isReachable ? null : CATALOG_UNREACHABLE_REASON
+
+      return derivedToolEntries({
+        endpointId: endpoint.id,
+        features: [],
+        models: [...catalog.video, ...catalog.image],
+        reason,
+      })
+    })
+
+  const reachable = entries.filter((entry) => {
+    return isNil(entry.reason)
+  })
+
+  const unreachable = entries.filter((entry) => {
+    return !isNil(entry.reason)
+  })
+
+  return uniqBy([...reachable, ...unreachable], (entry) => {
+    return `${entry.modelId}:${entry.role}`
+  })
+}
+
 async function customTools(): Promise<ToolAvailabilityEntry[]> {
   if (isCustomEndpointMockMode()) {
     return [
+      ...mockToolEntries(),
       {
         role: 'inpaint',
         engine: 'custom',

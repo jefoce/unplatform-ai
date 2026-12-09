@@ -26,6 +26,7 @@ import jobPendingFixture from '../../../../docs/protocol/upai-1/fixtures/job-pen
 import imageModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-image.json'
 import invalidModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-invalid.json'
 import videoModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-video.json'
+import coreToolsModelsFixture from './models-core-tools-pack.json'
 import packMaskModelsFixture from './models-qwen-mask-pack.json'
 
 interface CustomMockJobs {
@@ -66,10 +67,16 @@ export function customMockFixtures(): CustomMockFixtures {
 }
 
 function loadFixtures(): CustomMockFixtures {
+  const coreTools = readModels(coreToolsModelsFixture)
+
   return {
     health: readFixture(UpaiHealthSchema, healthFixture),
-    videoModels: readModels(videoModelsFixture),
-    imageModels: [...readImageModels(imageModelsFixture), ...readModels(packMaskModelsFixture)],
+    videoModels: [...readModels(videoModelsFixture), ...coreTools.filter(isVideoModel)],
+    imageModels: [
+      ...readImageModels(imageModelsFixture),
+      ...readModels(packMaskModelsFixture),
+      ...coreTools.filter(isImageModel),
+    ],
     invalidModels: readModels(invalidModelsFixture),
     jobs: {
       pending: readJob(jobPendingFixture),
@@ -85,6 +92,14 @@ function loadFixtures(): CustomMockFixtures {
       jobFailed: readError(errorJobFailedFixture),
     },
   }
+}
+
+function isVideoModel(model: UpaiModel): boolean {
+  return model.kind === 'video'
+}
+
+function isImageModel(model: UpaiModel): boolean {
+  return model.kind === 'image'
 }
 
 function readFixture<T>(schema: ZodType<T>, data: unknown): T {
