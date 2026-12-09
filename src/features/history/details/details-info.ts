@@ -5,7 +5,7 @@ import { imageResolutionDisplay } from '@/core/presets/common/display'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImageOption, ImagePreset } from '@/core/presets/image/types'
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { GenerationRecord, PriceSource } from '@/core/schemas/generation-record'
 import {
   type ImageGenerationInput,
   type ImageRecord,
@@ -21,7 +21,59 @@ export interface CostInfo {
   note: string
 }
 
-/** Cost text and its estimate or rate note for one record. */
+interface ActualCostParams {
+  actualUsd: number | null
+  priceSource: PriceSource
+  text: string
+}
+
+/**
+ * Text for a reported actual cost.
+ * Not billed at zero, unknown without a price, null when unreported.
+ */
+function actualCostText(params: ActualCostParams): CostInfo | null {
+  const { actualUsd, priceSource, text } = params
+
+  if (actualUsd === 0) {
+    return { text: 'Not billed', note: '' }
+  }
+
+  if (isNil(actualUsd)) {
+    if (priceSource === 'unknown') {
+      return { text: 'Unknown', note: 'Price not reported' }
+    }
+
+    return null
+  }
+
+  return { text, note: '' }
+}
+
+/**
+ * Actual amount text, empty when the provider reported no amount.
+ */
+function actualAmountText(actualUsd: number | null): string {
+  if (isNil(actualUsd)) {
+    return ''
+  }
+
+  return formatUsd(actualUsd)
+}
+
+/**
+ * The actual amount when it is a finite number, null otherwise.
+ */
+function finiteActual(actualUsd: number | null): number | null {
+  if (isNil(actualUsd) || !Number.isFinite(actualUsd)) {
+    return null
+  }
+
+  return actualUsd
+}
+
+/**
+ * Cost text and its estimate or rate note for one record.
+ */
 export function costInfo(record: GenerationRecord): CostInfo {
   if (ACTIVE_STATUSES.includes(record.status)) {
     return { text: formatEstimate(record.cost.estimatedUsd), note: '' }
@@ -32,17 +84,26 @@ export function costInfo(record: GenerationRecord): CostInfo {
     return { text: 'Not billed', note: '' }
   }
 
-  if (isNil(record.cost.actualUsd)) {
-    return { text: formatEstimate(record.cost.estimatedUsd), note: 'Cost not reported' }
+  const { actualUsd, priceSource, estimatedUsd, pricePerSec } = record.cost
+
+  const actual = actualCostText({
+    actualUsd,
+    priceSource,
+    text: actualAmountText(actualUsd),
+  })
+
+  if (isNil(actual)) {
+    return { text: formatEstimate(estimatedUsd), note: 'Cost not reported' }
   }
 
-  if (record.status !== 'completed') {
-    return { text: formatUsd(record.cost.actualUsd), note: '' }
+  if (isNil(actualUsd) || record.status !== 'completed' || actualUsd === 0) {
+    return actual
   }
 
-  const note = `${formatEstimate(record.cost.estimatedUsd)} / ${formatUsd(record.cost.pricePerSec)}/s`
-
-  return { text: formatUsd(record.cost.actualUsd), note }
+  return {
+    text: actual.text,
+    note: `${formatEstimate(estimatedUsd)} / ${formatUsd(pricePerSec)}/s`,
+  }
 }
 
 /** Appends the charge warning when an uncertain call may have billed. */
@@ -58,35 +119,40 @@ function chargeNote(record: ImageRecord, note: string): string {
   return `${note}. May have been charged`
 }
 
-/** Actual cost text when reported, null when the provider did not report one. */
+/**
+ * Actual cost text when reported, null when the provider did not report one.
+ */
 function reportedImageCost(item: ImageGridItem, suffix: string): CostInfo | null {
-  const actual = item.source.cost.actualUsd
+  const actual = finiteActual(item.source.cost.actualUsd)
 
-  if (isNil(actual) || !Number.isFinite(actual)) {
+  const result = actualCostText({
+    actualUsd: actual,
+    priceSource: item.source.cost.priceSource,
+    text: `${formatUsd(item.costUsd)}${suffix}`,
+  })
+
+  if (isNil(result)) {
     return null
   }
 
-  if (actual === 0) {
-    return { text: 'Not billed', note: '' }
-  }
-
-  return { text: `${formatUsd(item.costUsd)}${suffix}`, note: chargeNote(item.source, '') }
+  return { text: result.text, note: chargeNote(item.source, result.note) }
 }
 
-/** Cost text for one image share, following the video rule. */
+/**
+ * Cost text for one image share, following the video rule.
+ */
 export function imageCostInfo(item: ImageGridItem): CostInfo {
   const record = item.source
   const count = imageShareCount(record)
   const suffix = count > 1 ? ' each' : ''
   const estimate = `${formatEstimate(item.costUsd)}${suffix}`
+  const reported = reportedImageCost(item, suffix)
 
   if (isImageActive(record)) {
     return { text: estimate, note: chargeNote(record, '') }
   }
 
   if (record.status !== 'completed' && record.status !== 'partial') {
-    const reported = reportedImageCost(item, suffix)
-
     if (!isNil(reported)) {
       return reported
     }
@@ -98,11 +164,11 @@ export function imageCostInfo(item: ImageGridItem): CostInfo {
     return { text: 'Not billed', note: '' }
   }
 
-  if (isNil(record.cost.actualUsd)) {
-    return { text: estimate, note: chargeNote(record, 'Cost not reported') }
+  if (!isNil(reported)) {
+    return reported
   }
 
-  return { text: `${formatUsd(item.costUsd)}${suffix}`, note: chargeNote(record, '') }
+  return { text: estimate, note: chargeNote(record, 'Cost not reported') }
 }
 
 /** Wall time createdAt to the final timestamp or the live clock, as m:ss. */

@@ -41,9 +41,9 @@ describe('video cost info', () => {
     })
   })
 
-  it('shows a reported zero on a failed record', () => {
+  it('shows not billed for a reported zero on a failed record', () => {
     expect(costInfo(withCost({ status: 'failed', cost: { ...REPORTED, actualUsd: 0 } }))).toEqual({
-      text: '$0.00',
+      text: 'Not billed',
       note: '',
     })
   })
