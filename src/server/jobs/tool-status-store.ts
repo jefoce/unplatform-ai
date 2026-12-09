@@ -1,8 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-
-import type { ToolCancelledReason, ToolStatus } from '@/core/tools/tool-types'
+import { isRunActive, type ToolCancelledReason, type ToolStatus } from '@/core/tools/tool-types'
 
 import { updateTool } from '../repos/tools'
 
@@ -15,16 +13,24 @@ export interface SetStatusParams {
 
 /**
  * Writes a terminal or intermediate tool status.
- * A missing reason keeps the one the queue already stored.
+ * A terminal status drops the progress, ETA and queue wait.
  */
 export async function setStatus(params: SetStatusParams): Promise<void> {
   const { id, status, error, reason } = params
 
   await updateTool(id, (record) => {
-    if (isNil(reason)) {
-      return { ...record, status, error }
+    const next = { ...record, status, error, reason: reason ?? record.reason }
+
+    if (isRunActive(status)) {
+      return next
     }
 
-    return { ...record, status, error, reason }
+    return {
+      ...next,
+      progress: undefined,
+      etaSeconds: undefined,
+      waitingFor: undefined,
+      queuePosition: undefined,
+    }
   })
 }
