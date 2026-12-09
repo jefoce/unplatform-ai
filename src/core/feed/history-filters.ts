@@ -72,7 +72,13 @@ const matchesQuery = (record: GenerationRecord, filters: HistoryFilters): boolea
 }
 
 const matchesModel = (record: GenerationRecord, filters: HistoryFilters): boolean => {
-  return !isNonEmptyString(filters.model) || record.input.presetId === filters.model
+  const model = filters.model
+
+  if (isNil(model) || model === 'all') {
+    return true
+  }
+
+  return record.input.presetId === model
 }
 
 const matchesFavorite = (record: GenerationRecord, filters: HistoryFilters): boolean => {

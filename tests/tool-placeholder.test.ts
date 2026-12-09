@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
+import { DEFAULT_FILTERS } from '@/core/feed/history-filters'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { HistoryFilters } from '@/core/types'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
@@ -93,6 +94,12 @@ describe('video tool placeholder', () => {
     }
 
     expect(placeholder.source.input.tab).toBe('references')
+  })
+
+  it('keeps the card under the default filters', () => {
+    const placeholders = videoPlaceholder({ filters: { ...DEFAULT_FILTERS } })
+
+    expect(placeholders).toHaveLength(1)
   })
 
   it('uses the video tab when the run did not carry one', () => {
