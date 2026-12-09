@@ -1,9 +1,8 @@
 'use client'
 
-import { KIND_PLURAL } from '@/core/media/media-kinds'
-import { MEDIA_KINDS } from '@/core/media/media-types'
+import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { joinWords } from '@/core/text'
+import { joinWords, plural } from '@/core/text'
 import { cn } from '@/lib/cn'
 
 import { REFERENCE_ICONS } from './reference-icons'
@@ -13,7 +12,20 @@ interface ReferencesEmptyProps {
   onPick: () => void
 }
 
-/** Empty state shown when no references are attached. */
+/**
+ * Audio is uncountable, image and video take a plain plural.
+ */
+function kindCount(kind: MediaKind, count: number): string {
+  if (kind === 'audio') {
+    return `${String(count)} audio`
+  }
+
+  return plural(count, kind)
+}
+
+/**
+ * Empty state shown when no references are attached.
+ */
 export function ReferencesEmpty(props: ReferencesEmptyProps) {
   const { preset } = props
 
@@ -49,7 +61,7 @@ export function ReferencesEmpty(props: ReferencesEmptyProps) {
         Up to{' '}
         {joinWords(
           kinds.map((kind) => {
-            return `${preset.references[kind]} ${KIND_PLURAL[kind]}`
+            return kindCount(kind, preset.references[kind])
           }),
           'and',
         )}

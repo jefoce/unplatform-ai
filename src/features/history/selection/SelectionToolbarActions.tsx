@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { Download, ImagePlus } from 'lucide-react'
 
+import { plural } from '@/core/text'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Tooltip } from '@/ui/Tooltip'
@@ -21,7 +22,7 @@ export function upscaleTitle(params: UpscaleTitleParams): string {
   const { canUpscale, upscaleCount, reason } = params
 
   if (canUpscale) {
-    return `Upscale ${upscaleCount} selected images`
+    return `Upscale ${plural(upscaleCount, 'selected image')}`
   }
 
   return reason ?? 'Select images to upscale'

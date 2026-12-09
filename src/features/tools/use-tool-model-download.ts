@@ -6,6 +6,7 @@ import useSWR from 'swr'
 
 import type { ModelInstallView } from '@/core/models/model-types'
 import { useModelDownload } from '@/features/models/use-model-download'
+import { SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
 import { fetchSystemCapabilities } from '@/lib/api/system'
 import { toastError } from '@/lib/notify'
 
@@ -141,7 +142,7 @@ function useDownloadActivity(params: DownloadActivityParams): void {
 export function useToolModelDownload(params: UseToolModelDownloadParams = {}): ToolModelDownload {
   const { owner } = params
   const controller = useModelDownload()
-  const { data: capabilities } = useSWR('system-capabilities', fetchSystemCapabilities)
+  const { data: capabilities } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities)
   const [neededIds, setNeededIds] = useState<string[]>([])
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isStarted, setIsStarted] = useState(false)

@@ -22,6 +22,7 @@ import { THUMBS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { posterFrameFor } from './poster-cache'
 import { posterWidthFor } from './poster-width'
+import { thumbCachePath } from './thumb-ref'
 import { encodeWebpUnderCap } from './webp-cap'
 
 export class ThumbUnavailableError extends HttpError {
@@ -81,7 +82,7 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
   const width = posterWidthFor(input.width)
 
   const hash = thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })
-  const filePath = path.join(THUMBS_DIR, `${hash}.webp`)
+  const filePath = thumbCachePath({ dir: THUMBS_DIR, ref: input.ref, hash, ext: 'webp' })
 
   await fs.mkdir(THUMBS_DIR, { recursive: true })
 

@@ -182,7 +182,7 @@ const cases: UseCase[] = [
     expected: {
       label: 'Reference',
       isDisabled: true,
-      reason: 'This model takes up to 1 references.',
+      reason: 'This model takes up to 1 reference.',
     },
   },
   {

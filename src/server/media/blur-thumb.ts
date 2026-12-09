@@ -2,7 +2,6 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import {
   BLUR_SATURATION,
@@ -17,6 +16,7 @@ import type { MediaKind } from '@/core/media/media-types'
 import { isFileBusy, writeFileAtomic } from '../fs/atomic-file'
 import { THUMBS_DIR } from '../paths'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from './sharp'
+import { thumbCachePath } from './thumb-ref'
 import {
   getThumbnail,
   thumbCacheKey,
@@ -60,7 +60,7 @@ export async function getBlurredThumbnail(input: BlurInput): Promise<ThumbResult
   }
 
   const hash = blurCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs })
-  const filePath = path.join(THUMBS_DIR, `${hash}.webp`)
+  const filePath = thumbCachePath({ dir: THUMBS_DIR, ref: input.ref, hash, ext: 'webp' })
 
   await fs.mkdir(THUMBS_DIR, { recursive: true })
 
@@ -131,10 +131,8 @@ async function createBlurredThumb(params: CreateBlurredThumbParams): Promise<Thu
 /** The narrowest cache file this source already has, if any. */
 async function smallestCachedThumb(input: BlurInput): Promise<string | null> {
   for (let width = 80; width <= MAX_WIDTH; width += 80) {
-    const filePath = path.join(
-      THUMBS_DIR,
-      `${thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })}.webp`,
-    )
+    const hash = thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })
+    const filePath = thumbCachePath({ dir: THUMBS_DIR, ref: input.ref, hash, ext: 'webp' })
 
     const stats = await fs.stat(filePath).catch(() => {
       return null

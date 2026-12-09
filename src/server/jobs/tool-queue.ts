@@ -7,6 +7,7 @@ import { isOneOf } from '@/core/guards'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import {
   TOOL_ACTIVE_STATUSES,
+  TOOL_APP_CLOSED_REASON,
   TOOL_CANCELLABLE_STATUSES,
   TOOL_SOURCE_DELETED_REASON,
   TOOL_USER_REASON,
@@ -173,7 +174,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   }
 
   async function cancel(id: string, reason = TOOL_USER_REASON): Promise<void> {
-    state.controllers.get(id)?.abort()
+    state.controllers.get(id)?.abort(reason)
 
     await updateTool(id, (record) => {
       return cancelRecord(record, reason)
@@ -186,7 +187,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     state.stopped = true
 
     for (const controller of state.controllers.values()) {
-      controller.abort()
+      controller.abort(TOOL_APP_CLOSED_REASON)
     }
 
     state.controllers.clear()

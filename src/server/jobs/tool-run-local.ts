@@ -8,7 +8,12 @@ import { type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-reco
 import { toolLabelForRole } from '@/core/tools/tool-catalog'
 import { toolErrorBody } from '@/core/tools/tool-errors'
 import type { ToolOutput } from '@/core/tools/tool-output'
-import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/tool-types'
+import {
+  TOOL_ACTIVE_STATUSES,
+  TOOL_CANCELLABLE_STATUSES,
+  type ToolCancelledReason,
+  toolCancelledReasonOf,
+} from '@/core/tools/tool-types'
 
 import { isDemoMode } from '../config/mock-mode'
 import { removeTempDir } from '../fs/temp-dir'
@@ -50,15 +55,16 @@ export function e2eHoldMs(): number {
   return value
 }
 
-async function markCancelled(id: string): Promise<void> {
+async function markCancelled(id: string, reason: ToolCancelledReason): Promise<void> {
   await updateTool(id, (record) => {
-    if (record.status === 'cancelled') {
+    if (record.status === 'cancelled' && !isNil(record.reason)) {
       return null
     }
 
     return {
       ...record,
       status: 'cancelled',
+      reason,
       progress: undefined,
       etaSeconds: undefined,
       waitingFor: undefined,
@@ -192,7 +198,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
   }
 
   if (signal.aborted) {
-    await markCancelled(id)
+    await markCancelled(id, toolCancelledReasonOf(signal.reason))
 
     return 'done'
   }
@@ -223,7 +229,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
 
     if (signal.aborted) {
       await removeRunArtifacts(running)
-      await markCancelled(id)
+      await markCancelled(id, toolCancelledReasonOf(signal.reason))
 
       return 'done'
     }
@@ -234,7 +240,7 @@ async function runLoaded(id: string, signal: AbortSignal): Promise<ToolOutcome> 
   } catch (error) {
     if (signal.aborted) {
       await removeRunArtifacts(running)
-      await markCancelled(id)
+      await markCancelled(id, toolCancelledReasonOf(signal.reason))
 
       return 'done'
     }

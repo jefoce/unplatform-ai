@@ -5,7 +5,7 @@ import { isNil, isString } from 'lodash-es'
 import { isDownloadFailure } from '@/core/download-failure'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, RecordJob } from '@/core/schemas/generation-record'
-import { canCancelInGrace } from '@/core/submit-state'
+import { canCancelInGrace, inputIds } from '@/core/submit-state'
 import { isGenerationActiveStatus } from '@/core/types'
 
 import { exists } from '../fs/stat'
@@ -17,6 +17,7 @@ import type { JobSnapshot } from '../providers/types'
 import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
+import { deleteRecordCascade, videoMediaRefs } from './record-cascade'
 import { cancelScheduledSubmit } from './submit-queue'
 import { cancelToolsForSource } from './tool-queue'
 
@@ -79,6 +80,12 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
 
     await deleteGenerationFiles(id)
     await cancelToolsForSource({ recordId: id })
+
+    await deleteRecordCascade({
+      recordId: id,
+      refs: videoMediaRefs(id),
+      uploadIds: inputIds(record.input),
+    })
 
     forgetDownload(id)
 

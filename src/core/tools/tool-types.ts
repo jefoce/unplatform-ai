@@ -83,6 +83,24 @@ export const TOOL_USER_REASON = 'user'
  */
 export const TOOL_SOURCE_DELETED_REASON = 'source-deleted'
 
+const TOOL_CANCELLED_REASONS = [
+  TOOL_USER_REASON,
+  TOOL_APP_CLOSED_REASON,
+  TOOL_SOURCE_DELETED_REASON,
+] as const
+
+export type ToolCancelledReason = (typeof TOOL_CANCELLED_REASONS)[number]
+
+/**
+ * Reason carried by an abort signal, or the user reason when it has none.
+ */
+export function toolCancelledReasonOf(reason: unknown): ToolCancelledReason {
+  const isKnown = isOneOf(TOOL_CANCELLED_REASONS, reason)
+  const value = isKnown ? reason : TOOL_USER_REASON
+
+  return value
+}
+
 /**
  * Text shown when a run stopped because the app closed.
  */

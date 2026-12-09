@@ -2,7 +2,6 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
@@ -11,6 +10,7 @@ import { POSTER_WIDTHS, THUMB_ENCODER_VERSION } from '@/core/constants'
 import { renameOrKeepExisting } from '../fs/atomic-file'
 import { tempSuffix, THUMBS_DIR } from '../paths'
 import { extractPosterFrame } from './poster-frame'
+import { thumbCachePath } from './thumb-ref'
 
 const FRAME_WIDTH = Math.max(...POSTER_WIDTHS)
 const inFlight = new Map<string, Promise<string>>()
@@ -33,7 +33,7 @@ function framePathFor(params: PosterFrameParams): string {
     .update(`poster:${ref}:${mtimeMs}:${THUMB_ENCODER_VERSION}`)
     .digest('hex')
 
-  return path.join(THUMBS_DIR, `${hash}.png`)
+  return thumbCachePath({ dir: THUMBS_DIR, ref, hash, ext: 'png' })
 }
 
 async function buildFrame(params: BuildFrameParams): Promise<string> {

@@ -50,6 +50,22 @@ export class ModelMissingError extends Error {
   }
 }
 
+interface EngineExitTextParams {
+  isReady: boolean
+}
+
+/**
+ * Sentence shown when an engine process exits.
+ * The exit code belongs in the log, never in the user-facing text.
+ */
+export function engineExitText(params: EngineExitTextParams): string {
+  if (params.isReady) {
+    return 'The engine crashed. Try again or reinstall.'
+  }
+
+  return 'The engine failed to start. Try again or reinstall.'
+}
+
 /**
  * Typed body for a caught tool error, or null for an unrelated error.
  */

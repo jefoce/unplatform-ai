@@ -8,10 +8,13 @@ import { isOneOf } from '@/core/guards'
 import { UpaiCreatedJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
-import { isVideoToolRole, TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
+import {
+  isVideoToolRole,
+  TOOL_ACTIVE_STATUSES,
+  toolCancelledReasonOf,
+} from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
-import { getEndpoint } from '../providers/custom/endpoint-source'
 import { chargedUnknownError, jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { cancelRemoteJobQuietly } from '../providers/custom/job-client'
@@ -22,9 +25,11 @@ import { sourceReferenceFor } from '../tools/source-ref'
 import { toolBody, toolJobPaths } from './tool-job-payload'
 import type { ToolOutcome } from './tool-queue'
 import { completeSaving } from './tool-reconcile'
+import { recordEndpoint } from './tool-record-endpoint'
 import { createToolProgressWriter } from './tool-remote-progress'
 import { outputsOf } from './tool-run-outputs'
 import { waitForToolJob } from './tool-run-poll'
+import { setStatus } from './tool-status-store'
 
 function isMockMaskRun(record: ToolRecord): boolean {
   return isCustomEndpointMockMode() && record.role === 'inpaint'
@@ -58,16 +63,6 @@ async function completeMockToolRun(record: ToolRecord): Promise<void> {
   })
 
   await completeSaving(record.id)
-}
-
-async function toolEndpoint(record: ToolRecord): Promise<CustomEndpoint | null> {
-  const endpointId = record.binding?.endpointId
-
-  if (isNil(endpointId)) {
-    return null
-  }
-
-  return getEndpoint(endpointId)
 }
 
 interface ToolJobParams {
@@ -130,20 +125,6 @@ async function submitJob(params: ToolJobParams): Promise<string> {
   return parsed.data.id
 }
 
-interface SetStatusParams {
-  id: string
-  status: ToolStatus
-  error?: string
-}
-
-async function setStatus(params: SetStatusParams): Promise<void> {
-  const { id, status, error } = params
-
-  await updateTool(id, (record) => {
-    return { ...record, status, error }
-  })
-}
-
 async function runJob(params: ToolJobParams): Promise<void> {
   const { record, endpoint, signal } = params
   const jobId = record.sessionId ?? (await submitJob(params))
@@ -156,7 +137,12 @@ async function runJob(params: ToolJobParams): Promise<void> {
 
   if (signal.aborted) {
     await cancelRun(record.id, endpoint)
-    await setStatus({ id: record.id, status: 'cancelled' })
+
+    await setStatus({
+      id: record.id,
+      status: 'cancelled',
+      reason: toolCancelledReasonOf(signal.reason),
+    })
 
     return
   }
@@ -173,7 +159,11 @@ async function runJob(params: ToolJobParams): Promise<void> {
   })
 
   if (job.status === 'cancelled') {
-    await setStatus({ id: record.id, status: 'cancelled' })
+    await setStatus({
+      id: record.id,
+      status: 'cancelled',
+      reason: toolCancelledReasonOf(signal.reason),
+    })
 
     return
   }
@@ -238,7 +228,11 @@ async function settleMockMaskRun(record: ToolRecord, signal: AbortSignal): Promi
       throw error
     }
 
-    await setStatus({ id: record.id, status: 'cancelled' })
+    await setStatus({
+      id: record.id,
+      status: 'cancelled',
+      reason: toolCancelledReasonOf(signal.reason),
+    })
   }
 }
 
@@ -271,7 +265,12 @@ async function runRemoteJob(params: ToolJobParams): Promise<void> {
   } catch (error) {
     if (signal.aborted) {
       await cancelRun(record.id, endpoint)
-      await setStatus({ id: record.id, status: 'cancelled' })
+
+      await setStatus({
+        id: record.id,
+        status: 'cancelled',
+        reason: toolCancelledReasonOf(signal.reason),
+      })
 
       return
     }
@@ -308,7 +307,7 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
     return 'done'
   }
 
-  const endpoint = await toolEndpoint(record)
+  const endpoint = await recordEndpoint(record)
 
   if (isNil(endpoint)) {
     await setStatus({ id, status: 'failed', error: 'Tool endpoint is not available' })
@@ -317,7 +316,7 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
   }
 
   if (signal.aborted) {
-    await setStatus({ id, status: 'cancelled' })
+    await setStatus({ id, status: 'cancelled', reason: toolCancelledReasonOf(signal.reason) })
 
     return 'done'
   }

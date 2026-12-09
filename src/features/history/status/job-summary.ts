@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { ACTIVE_GENERATIONS_WRITE_MS } from '@/core/constants'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
+import { plural } from '@/core/text'
 import { isGenerationActiveStatus } from '@/core/types'
 import { readLocal, writeLocal } from '@/lib/local-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
@@ -84,9 +85,7 @@ export function useActiveIdsPersistence(activeIds: string[]): void {
 }
 
 function pluralVideos(count: number): string {
-  const word = count === 1 ? 'video' : 'videos'
-
-  return `${count} ${word}`
+  return plural(count, 'video')
 }
 
 function readyText(count: number): string | null {

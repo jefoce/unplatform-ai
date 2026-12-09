@@ -10,11 +10,13 @@ import { isNil } from 'lodash-es'
 
 import { ENGINE_START_STDERR_CHARS, ENGINE_START_STDERR_LINES } from '@/core/constants'
 import { isRecord } from '@/core/guards'
+import { engineExitText } from '@/core/tools/tool-errors'
 import { readEngineDevice } from '@/server/settings/store'
 
 import { HttpError } from '../../errors'
 import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
+import { ENGINE_TELEMETRY_ENV } from './engine-telemetry'
 import { lowerEnginePriority } from './process-priority'
 
 /**
@@ -236,23 +238,15 @@ export function engineEntry(tool: string): string {
 }
 
 interface EngineExitParams {
-  tool: string
   isReady: boolean
-  code: number | null
 }
 
 /**
  * User-facing reason for an engine process that exited.
- * A start failure hides the exit code, a later crash keeps it.
+ * The exit code stays in the engine log, the text offers a next step.
  */
 export function exitError(params: EngineExitParams): HttpError {
-  const { tool, isReady, code } = params
-
-  if (isReady) {
-    return new HttpError(500, `The ${tool} worker exited with code ${code}`)
-  }
-
-  return new HttpError(500, `The ${tool} engine failed to start`)
+  return new HttpError(500, engineExitText(params))
 }
 
 function isReadyMessage(message: unknown): boolean {
@@ -283,7 +277,7 @@ export function spawnEngine(entry: string, recordId?: string): EngineWorker {
   const child = fork(entry, [], {
     serialization: 'advanced',
     silent: true,
-    env: engineDeviceEnv(),
+    env: { ...engineDeviceEnv(), ...ENGINE_TELEMETRY_ENV },
   })
 
   // The engine saturates its cores, so a below-normal child keeps the UI smooth.
