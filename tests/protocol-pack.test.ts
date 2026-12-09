@@ -11,7 +11,7 @@ import { toolRoleForModel, toolRoleFromProtocol } from '@/core/tools/tool-types'
 const REPO_FIXTURES = path.join(process.cwd(), 'docs/protocol/upai-1/fixtures')
 
 const PACK_ROOT =
-  process.env.UPAI_PACK_DIR ?? '/Users/jefoce/Documents/AI/unplatform-ai-provider-node'
+  process.env.UPAI_PACK_ROOT ?? path.resolve(process.cwd(), '..', 'unplatform-ai-provider-node')
 
 const PACK_FIXTURES = path.join(PACK_ROOT, 'protocol/fixtures')
 const PACK_WORKFLOW = path.join(PACK_ROOT, 'workflows/core-tools-upai.json')

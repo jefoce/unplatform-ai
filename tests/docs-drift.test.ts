@@ -72,6 +72,7 @@ const INTERNAL = new Set([
   'E2E_TOOL_FAIL',
   'E2E_TOOL_FRAME_HOLD_MS',
   'E2E_TOOL_RUN_HOLD_MS',
+  'TOOL_RETENTION_BENCH',
   'PATH',
   'TMPDIR',
 ])
