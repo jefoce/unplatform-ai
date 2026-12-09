@@ -9,7 +9,7 @@ import { priceImage } from '@/server/services/image-create'
 import { formatUsd } from '../src/core/pricing/format'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { RecordSource } from '../src/core/schemas/record-source'
-import { imageItem,REFERENCE_ID } from './helpers/image-details-fixture'
+import { imageItem, REFERENCE_ID } from './helpers/image-details-fixture'
 import { imagePreset } from './helpers/image-presets'
 
 const CUSTOM_SOURCE: RecordSource = {

@@ -2,7 +2,7 @@ import { maskInputImageCount } from '../mask/input-images'
 import type { ImagePreset } from '../presets/image/types'
 import { renderPromptForApi } from '../prompt-tokens'
 import type { ImageGenerationInput } from '../schemas/image-record'
-import { type ImageQuoteContext,imageQuoteContext } from './quote'
+import { type ImageQuoteContext, imageQuoteContext } from './quote'
 
 interface ImagePriceContextParams {
   preset: ImagePreset
