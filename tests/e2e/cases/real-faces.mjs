@@ -38,7 +38,7 @@ function startSamplerScript() {
     try {
       perf.taskObserver = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
-          perf.longTasks.push(Math.round(entry.duration))
+          perf.longTasks.push({ at: entry.startTime, ms: Math.round(entry.duration) })
         }
       })
       perf.taskObserver.observe({ entryTypes: ['longtask'] })
@@ -46,8 +46,91 @@ function startSamplerScript() {
       perf.taskObserver = null
     }
     window.__toolRunPerf = perf
-    return true
+    return { pageStart: performance.now(), nodeStart: Date.now() }
   })()`
+}
+
+function pageMarksOf(anchor, marks) {
+  return marks.map((mark) => {
+    return { name: mark.name, at: anchor.pageStart + (mark.at - anchor.nodeStart) }
+  })
+}
+
+function phaseOf(frame, marks) {
+  let phase = 'before-run'
+
+  for (const mark of marks) {
+    if (frame.at >= mark.at) {
+      phase = mark.name
+    } else {
+      break
+    }
+  }
+
+  return phase
+}
+
+/**
+ * Buckets frame intervals by the phase marks recorded in the page so a
+ * regression names the phase instead of only the percentile.
+ */
+function summarizeClusters(stats) {
+  const marks = [...stats.marks].sort((left, right) => {
+    return left.at - right.at
+  })
+  const buckets = new Map()
+
+  for (const frame of stats.frames) {
+    const phase = phaseOf(frame, marks)
+    const list = buckets.get(phase) ?? []
+    list.push(frame.ms)
+    buckets.set(phase, list)
+  }
+
+  const order = ['before-run', ...marks.map((mark) => mark.name)]
+
+  return order
+    .filter((phase) => buckets.has(phase))
+    .map((phase) => {
+      const list = [...(buckets.get(phase) ?? [])].sort((left, right) => {
+        return left - right
+      })
+      const at = (rank) => {
+        return list[Math.min(list.length - 1, Math.floor(list.length * rank))] ?? 0
+      }
+
+      return `${phase}=n${String(list.length)}/p95 ${at(0.95).toFixed(1)}/max ${(list[list.length - 1] ?? 0).toFixed(1)}`
+    })
+    .join(' ')
+}
+
+/**
+ * Lists the frames over budget with their offset from the first sample.
+ */
+function spikeList(stats) {
+  const marks = [...stats.marks].sort((left, right) => {
+    return left.at - right.at
+  })
+  const start = stats.frames[0]?.at ?? 0
+  const spikes = stats.frames.filter((frame) => {
+    return frame.ms > 20
+  })
+
+  if (spikes.length === 0) {
+    return 'none'
+  }
+
+  const worst = [...spikes]
+    .sort((left, right) => {
+      return right.ms - left.ms
+    })
+    .slice(0, 12)
+    .map((frame) => {
+      return `${frame.ms.toFixed(0)}ms@${(frame.at - start).toFixed(0)}:${phaseOf(frame, marks)}`
+    })
+    .join(' ')
+
+  return `${String(spikes.length)} over budget: ${worst}`
 }
 
 function stopSamplerScript() {
@@ -61,18 +144,21 @@ function stopSamplerScript() {
     if (perf.taskObserver !== null) {
       perf.taskObserver.disconnect()
     }
-    const frames = perf.frames
-      .slice(1)
+    const frames = perf.frames.slice(1)
+    const sorted = frames
       .map((frame) => frame.ms)
       .sort((left, right) => left - right)
-    const at = (rank) => frames[Math.min(frames.length - 1, Math.floor(frames.length * rank))] ?? 0
+    const at = (rank) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * rank))] ?? 0
     return {
-      count: frames.length,
+      count: sorted.length,
       p50: Number(at(0.5).toFixed(2)),
       p95: Number(at(0.95).toFixed(2)),
-      max: Number((frames[frames.length - 1] ?? 0).toFixed(2)),
+      max: Number((sorted[sorted.length - 1] ?? 0).toFixed(2)),
       longTasks: perf.longTasks.length,
-      worstLongTask: perf.longTasks.length > 0 ? Math.max(...perf.longTasks) : 0,
+      worstLongTask: perf.longTasks.length > 0
+        ? Math.max(...perf.longTasks.map((task) => task.ms))
+        : 0,
+      frames,
     }
   })()`
 }
@@ -91,17 +177,21 @@ function isTerminal(entry) {
 }
 
 async function waitToolRun(params) {
-  const { server, role, predicate, excludeIds } = params
+  const { server, role, predicate, excludeIds, onChange } = params
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
     const tools = await server.api('/api/tools')
     const run = tools.find((entry) => {
-      return entry.role === role && !excludeIds.has(entry.id) && predicate(entry)
+      return entry.role === role && !excludeIds.has(entry.id)
     })
 
     if (run !== undefined) {
-      return run
+      await onChange?.(run)
+
+      if (predicate(run)) {
+        return run
+      }
     }
 
     await sleep(POLL_MS)
@@ -210,12 +300,48 @@ async function realFacesCase(context) {
     const taskStart = await taskSeconds(driver)
     const startedAt = Date.now()
 
-    await driver.evaluate(startSamplerScript())
+    const anchor = await driver.evaluate(startSamplerScript())
+    const marks = []
+
+    const mark = (name) => {
+      marks.push({ name, at: Date.now() })
+    }
+
+    mark('run-start')
     await clickRestore(driver)
-    const run = await waitToolRun({ server, role: 'restore', predicate: isTerminal, excludeIds })
+
+    const seen = { running: false, progress: false, saving: false }
+    const onChange = (entry) => {
+      if (!seen.running && entry.status === 'running') {
+        seen.running = true
+        mark('engine-start')
+      }
+
+      if (!seen.progress && typeof entry.progress === 'number' && entry.progress > 0) {
+        seen.progress = true
+        mark('first-progress')
+      }
+
+      if (!seen.saving && entry.status === 'saving') {
+        seen.saving = true
+        mark('saving')
+      }
+    }
+
+    const run = await waitToolRun({
+      server,
+      role: 'restore',
+      predicate: isTerminal,
+      excludeIds,
+      onChange,
+    })
+    mark('completed')
+
     const health = await server.api('/api/health')
+    mark('health')
 
     const taskEnd = await taskSeconds(driver)
+    mark('metrics')
     const finishedAt = Date.now()
     const stats = await driver.evaluate(stopSamplerScript())
 
@@ -223,12 +349,15 @@ async function realFacesCase(context) {
       throw new Error('No frames were sampled during the real Faces run')
     }
 
+    const phaseStats = { frames: stats.frames, marks: pageMarksOf(anchor, marks) }
     const wallSeconds = (finishedAt - startedAt) / 1000
     const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
 
     console.log(
       `real faces ${String(width)}: p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms frames=${String(stats.count)} longTasks=${String(stats.longTasks)} cpu=${cpuPercent.toFixed(1)}% rss=${String(health.rssMb)}MB childRss=${String(health.childRssMb)}MB status=${String(run.status)}`,
     )
+    console.log(`real faces ${String(width)} phases: ${summarizeClusters(phaseStats)}`)
+    console.log(`real faces ${String(width)} spikes: ${spikeList(phaseStats)}`)
 
     if (run.status !== 'completed') {
       throw new Error(`The real Faces run ended ${String(run.status)}`)
