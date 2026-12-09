@@ -987,8 +987,8 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 mod tests {
     use super::{
         clamp_bounds, env_name_allowed, extract_archive, extract_failure, ffmpeg_sidecar,
-        free_port, is_current, is_ours, next_port, session_url, sidecar_env, stage_runtime, Health,
-        LockInfo, MonitorRect,
+        free_port, is_current, is_ours, next_port, prune_runtime, session_url, sidecar_env,
+        stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
     use std::{
@@ -1323,6 +1323,31 @@ mod tests {
             fs::read(runtime.join("engines/upscale/session-worker.mjs")).unwrap(),
             b"worker"
         );
+        remove_root(&root);
+    }
+
+    #[test]
+    fn prunes_runtime_left_by_the_previous_version() {
+        let root = unique_root();
+        let previous_home = std::env::var_os("HOME");
+        std::env::set_var("HOME", &root);
+
+        let runtime = root.join(".unplatform-ai/runtime");
+        fs::create_dir_all(runtime.join("0.5.2")).unwrap();
+        fs::write(runtime.join("0.5.2/server.js"), b"old").unwrap();
+        fs::create_dir_all(runtime.join("0.6.0")).unwrap();
+        fs::write(runtime.join("0.6.0/server.js"), b"new").unwrap();
+
+        prune_runtime("0.6.0");
+
+        assert!(!runtime.join("0.5.2").exists());
+        assert!(runtime.join("0.6.0/server.js").is_file());
+
+        match previous_home {
+            Some(home) => std::env::set_var("HOME", home),
+            None => std::env::remove_var("HOME"),
+        }
+
         remove_root(&root);
     }
 
