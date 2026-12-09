@@ -13,7 +13,7 @@ import { toolPlaceholderStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { StatusPill } from '../status/StatusPill'
 
-interface ToolRunPlaceholderMediaProps {
+interface ToolRunSourceStatusProps {
   item: HistoryItem
   toolRunId: string
   radius: string
@@ -21,8 +21,9 @@ interface ToolRunPlaceholderMediaProps {
 
 /**
  * Source thumb with the run ring, or the failed card once the run ends.
+ * Shared by the list row and the grid tile media.
  */
-export function ToolRunPlaceholderMedia(props: ToolRunPlaceholderMediaProps): ReactNode {
+export function ToolRunSourceStatus(props: ToolRunSourceStatusProps): ReactNode {
   const { item, toolRunId, radius } = props
   const fallback = <div className={cn('size-full rounded-[inherit] bg-surface', radius)} />
 

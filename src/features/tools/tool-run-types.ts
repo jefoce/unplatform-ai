@@ -1,6 +1,13 @@
 import type { ToolCreateBody } from '@/core/api/tools'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { ToolRecord, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import {
+  type ToolEngine,
+  type ToolRecordOutcome,
+  type ToolRole,
+  type ToolStatus,
+} from '@/core/tools/tool-types'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
 export interface ToolRunOutcome {
@@ -12,6 +19,32 @@ export interface ToolRunEntry {
   record: ToolRecord | null
   error: Error | null
   isDone: boolean
+}
+
+/**
+ * One run as the tool UI reads it. Built from the live entry on every read.
+ */
+export interface ToolRunView {
+  id: string
+  recordId: string
+  itemId: string
+  kind: ToolKind
+  label: string
+  status: ToolStatus
+  progress: number | null
+  waitingFor: string | null
+  error: Error | null
+  outcome: ToolRecordOutcome | null
+  role: ToolRole
+  engine: ToolEngine
+  source: ToolSource
+  inputs: ToolInputs
+  isDone: boolean
+  isFailed: boolean
+  isCancelled: boolean
+  isWaiting: boolean
+  isInterrupted: boolean
+  canCancel: boolean
 }
 
 /**

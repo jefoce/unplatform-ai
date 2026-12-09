@@ -25,6 +25,7 @@ import {
   type NewItem,
   resultAbsolutePath,
   saveStack,
+  toolItemMeta,
   UPLOAD_PRESET,
   versionPair,
   ZERO_IMAGE_COST,
@@ -97,6 +98,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
     seedUsed: null,
     derivedFrom: source?.id,
     origin: record.origin,
+    tool: toolItemMeta({ record, source, upload }),
     cost: ZERO_IMAGE_COST,
   }
 }

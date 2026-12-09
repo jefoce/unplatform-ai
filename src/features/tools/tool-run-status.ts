@@ -10,7 +10,6 @@ import {
   TOOL_CANCELLABLE_STATUSES,
   TOOL_STOPPED_MESSAGE,
   toolErrorText,
-  type ToolRecordOutcome,
   type ToolStatus,
 } from '@/core/tools/tool-types'
 import { type ViewedVersion, viewedVersionIdOf } from '@/features/shared/history-version-store'
@@ -19,29 +18,7 @@ import { toastError } from '@/lib/notify'
 
 import { clearToolActivity } from './tool-activity-store'
 import { runEntries, runMeta, startToolRun, useToolRunStore } from './tool-run'
-import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
-
-/**
- * One run as the tool UI reads it. Built from the live entry on every read.
- */
-export interface ToolRunView {
-  id: string
-  recordId: string
-  itemId: string
-  kind: ToolKind
-  label: string
-  status: ToolStatus
-  progress: number | null
-  waitingFor: string | null
-  error: Error | null
-  outcome: ToolRecordOutcome | null
-  isDone: boolean
-  isFailed: boolean
-  isCancelled: boolean
-  isWaiting: boolean
-  isInterrupted: boolean
-  canCancel: boolean
-}
+import type { ToolRunEntry, ToolRunMeta, ToolRunView } from './tool-run-types'
 
 interface ViewParams {
   id: string
@@ -98,6 +75,10 @@ function viewOf(params: ViewParams): ToolRunView {
     waitingFor,
     error,
     outcome,
+    role: meta.body.role,
+    engine: meta.body.engine,
+    source: meta.body.source,
+    inputs: meta.body.inputs,
     isDone: entry.isDone,
     isFailed: !isNil(error),
     isCancelled: status === 'cancelled',

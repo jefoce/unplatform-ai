@@ -1,5 +1,5 @@
 import type { ToolStatus } from '@/core/tools/tool-types'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 interface ToolRunViewParams {
   status?: ToolStatus
@@ -23,6 +23,10 @@ export function toolRunView(params: ToolRunViewParams = {}): ToolRunView {
     waitingFor: null,
     error: null,
     outcome: null,
+    role: 'upscale',
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    inputs: { scale: 2 },
     isDone: false,
     isFailed: false,
     isCancelled: false,

@@ -3,9 +3,9 @@ import { isNil } from 'lodash-es'
 
 import { IMAGE_COUNT_MAX, POSTER_WIDTHS, PREVIEW_WIDTH, THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
-import type { GridItem, GridItemStatus } from '@/core/feed/grid-item'
+import type { GridItem, GridItemStatus, ToolItemView } from '@/core/feed/grid-item'
 import { videoRecordAspect } from '@/core/media/aspect'
-import { aspectSize, parseAspect } from '@/core/media/geometry'
+import { aspectSize, parseAspect, type PixelSize } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
 import type { GenerationRecord, RecordOutput } from '@/core/schemas/generation-record'
@@ -16,9 +16,11 @@ import type {
   ImageRecordStatus,
   ImageSavedOutput,
 } from '@/core/schemas/image-record'
+import type { ToolItemMeta } from '@/core/schemas/tool-item-meta'
 import type { ToolRecordSource } from '@/core/schemas/tool-record'
+import { toolEngineLine, toolSettingChips } from '@/core/tools/tool-settings'
 import { TERMINAL_STATUSES } from '@/core/types'
-import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
+import { mediaUrl, thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
 
 export interface VideoGridItem extends GridItem {
   recordKind: 'video'
@@ -286,6 +288,80 @@ function itemHasAlpha(params: ItemAlphaParams): boolean {
   return output?.hasAlpha ?? false
 }
 
+interface SizeOutput {
+  width?: number | null
+  height?: number | null
+}
+
+function pixelSizeOf(output: SizeOutput | null): PixelSize | null {
+  if (isNil(output) || isNil(output.width) || isNil(output.height)) {
+    return null
+  }
+
+  return { width: output.width, height: output.height }
+}
+
+function imageOutputSize(output: ImageOutput): PixelSize | null {
+  if (output.status !== 'saved') {
+    return null
+  }
+
+  return { width: output.width, height: output.height }
+}
+
+function sourceThumbOf(tool: ToolItemMeta): string {
+  if (isNil(tool.sourceUploadId)) {
+    return ''
+  }
+
+  return uploadThumbUrl(tool.sourceUploadId)
+}
+
+function sourceLabelOf(tool: ToolItemMeta): string {
+  if (isNil(tool.sourceTitle)) {
+    return 'from the source'
+  }
+
+  return `from ${tool.sourceTitle}`
+}
+
+function toolViewOf(
+  record: GenerationRecord | ImageRecord,
+  resultSize: PixelSize | null,
+): ToolItemView | undefined {
+  const tool = record.tool
+
+  if (isNil(tool)) {
+    return undefined
+  }
+
+  const line = toolEngineLine({
+    engine: tool.engine,
+    modelId: tool.modelId ?? null,
+    endpointId: tool.endpointId ?? null,
+  })
+
+  const sourceThumbSrc = sourceThumbOf(tool)
+  const sourceLabel = sourceLabelOf(tool)
+
+  return {
+    label: tool.label,
+    engineLine: line.model,
+    endpointLabel: line.endpoint,
+    sourceThumbSrc,
+    sourceLabel,
+    settings: toolSettingChips({
+      role: tool.role,
+      inputs: tool.inputs,
+      engineLabel: line.engine,
+      fps: tool.fps ?? null,
+      resultSize,
+    }),
+    costUsd: 0,
+    createdAt: record.createdAt,
+  }
+}
+
 function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridItem {
   const base = {
     id: output.id,
@@ -298,6 +374,7 @@ function outputImageItem(record: ImageRecord, output: ImageOutput): ImageGridIte
     canSelect: isSelectableOutput(output.status),
     source: record,
     output,
+    tool: toolViewOf(record, imageOutputSize(output)),
   }
 
   if (output.status === 'pending') {
@@ -401,6 +478,7 @@ export function videoItem(record: GenerationRecord): VideoGridItem {
     costUsd: record.cost.actualUsd ?? record.cost.estimatedUsd,
     canSelect: isSelectable(record),
     source: record,
+    tool: toolViewOf(record, pixelSizeOf(record.output ?? null)),
   }
 }
 

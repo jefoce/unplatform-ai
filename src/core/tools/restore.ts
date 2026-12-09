@@ -44,10 +44,17 @@ function restoreKindForModels(modelIds: readonly string[]): RestoreKind | null {
 }
 
 /**
+ * Plain label of one Restore option.
+ */
+export function restoreKindLabel(kind: RestoreKind): string {
+  return RESTORE_TITLES[kind]
+}
+
+/**
  * Dialog title for one Restore option.
  */
 export function restoreTitleForKind(kind: RestoreKind): string {
-  return `Download ${RESTORE_TITLES[kind]} model?`
+  return `Download ${restoreKindLabel(kind)} model?`
 }
 
 /**

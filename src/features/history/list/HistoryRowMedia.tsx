@@ -4,7 +4,6 @@ import { type MouseEvent, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
-import { LazyVideo } from '@/features/player/LazyVideo'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
 import {
   activeToolRunFor,
@@ -17,15 +16,12 @@ import { useMediaWidth } from '@/lib/use-media-width'
 
 import { useEditStack } from '../details/use-edit-stack'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
-import { CardVignette } from './CardVignette'
 import { DETAILS_GUTTER, MEDIA_ASPECT_CSS } from './feed-layout'
+import { FinishedRowMedia } from './FinishedRowMedia'
 import { HistoryRowActions } from './HistoryRowActions'
-import { HistoryRowPlaceholderMedia } from './HistoryRowPlaceholderMedia'
-import { HistoryRowStatus } from './HistoryRowStatus'
 import { rowVersionMedia } from './HistoryRowVersion'
-import { RunBadge } from './RunBadge'
 import { TILE_RADIUS } from './tile-radius'
-import { ToolRunOverlay } from './ToolRunOverlay'
+import { ToolRunSourceStatus } from './ToolRunSourceStatus'
 import { listVideoShare, useHistoryViewStore } from './view-store'
 
 interface HistoryRowMediaProps {
@@ -74,17 +70,6 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
 
   const shouldShowCard = isCompleted && !isSelecting
 
-  if (!isNil(item.toolRunId)) {
-    return (
-      <HistoryRowPlaceholderMedia
-        item={item}
-        toolRunId={item.toolRunId}
-        videoShare={videoShare}
-        onSelect={props.onSelect}
-      />
-    )
-  }
-
   return (
     <div
       ref={mediaRef}
@@ -102,21 +87,27 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     >
       {item.canSelect && <SelectionCheckbox id={item.id} label={selectionLabel(item)} />}
 
-      {isCompleted && (
-        <LazyVideo
-          id={item.id}
+      {isNil(item.toolRunId) && (
+        <FinishedRowMedia
+          item={item}
+          record={record}
           src={media.src}
           poster={media.poster}
-          fits={{ poster: 'cover', video: 'contain' }}
-          interactive={!isSelecting}
-          isSuspended={!isNil(selectedRun)}
-          className="size-full"
+          isCompleted={isCompleted}
+          shouldShowCard={shouldShowCard}
+          isSelecting={isSelecting}
+          selectedRun={selectedRun}
+          run={run}
         />
       )}
-      {shouldShowCard && <CardVignette scope="media" />}
-      {!isCompleted && <HistoryRowStatus record={record} />}
-      <ToolRunOverlay isCompleted={isCompleted} run={selectedRun} />
-      <RunBadge run={run} selectedRun={selectedRun} className="bottom-2 left-2" />
+
+      {!isNil(item.toolRunId) && (
+        <ToolRunSourceStatus
+          item={item}
+          toolRunId={item.toolRunId}
+          radius={TILE_RADIUS.list.video}
+        />
+      )}
 
       {isSelected && (
         <span

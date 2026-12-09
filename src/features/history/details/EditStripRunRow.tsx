@@ -9,12 +9,15 @@ import { RESTORE_NO_FACES_ROW } from '@/core/tools/restore-gate'
 import type { ToolActivity } from '@/core/tools/tool-activity'
 import { TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { isActiveActivity, useToolActivity } from '@/features/tools/tool-activity-store'
-import { dismissToolRun, type ToolRunView } from '@/features/tools/tool-run-status'
+import { dismissToolRun } from '@/features/tools/tool-run-status'
 import { rerunToolRun } from '@/features/tools/tool-run-stopped'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { cn } from '@/lib/cn'
 import { toastError } from '@/lib/notify'
 import { Button } from '@/ui/Button'
 import { ProgressMark } from '@/ui/ProgressMark'
+
+import { EditStripRunSettings } from './EditStripRunSettings'
 
 interface EditStripRunRowProps {
   run: ToolRunView
@@ -190,6 +193,7 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-fg">{run.label}</p>
           <p className="truncate text-xxs text-fg-3">{detail}</p>
+          <EditStripRunSettings run={run} />
         </div>
       </button>
 

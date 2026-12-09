@@ -28,7 +28,7 @@ export type ToolRole = (typeof TOOL_ROLES)[number]
 
 export const TOOL_ENGINES = ['builtin', 'custom'] as const
 
-type ToolEngine = (typeof TOOL_ENGINES)[number]
+export type ToolEngine = (typeof TOOL_ENGINES)[number]
 
 export const TOOL_STATUSES = [
   'queued',

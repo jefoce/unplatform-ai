@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import { isRunActive } from '@/core/tools/tool-types'
-import type { ToolRunView } from '@/features/tools/tool-run-status'
+import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 import { toolRunStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
