@@ -22,6 +22,7 @@ import { THUMBS_DIR } from '../paths'
 import { createLimiter } from '../sync/limiter'
 import { posterFrameFor } from './poster-cache'
 import { posterWidthFor } from './poster-width'
+import { thumbCachePath, thumbRefTag } from './thumb-ref'
 import { encodeWebpUnderCap } from './webp-cap'
 
 export class ThumbUnavailableError extends HttpError {
@@ -81,7 +82,7 @@ export async function getThumbnail(input: ThumbInput): Promise<ThumbResult> {
   const width = posterWidthFor(input.width)
 
   const hash = thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })
-  const filePath = path.join(THUMBS_DIR, `${hash}.webp`)
+  const filePath = thumbCachePath(THUMBS_DIR, input.ref, hash, 'webp')
 
   await fs.mkdir(THUMBS_DIR, { recursive: true })
 
@@ -188,6 +189,42 @@ interface SweepThumbsParams {
   dir?: string
   maxBytes?: number
   targetBytes?: number
+}
+
+/**
+ * Drops every cached thumb, poster and blur that belongs to one of the refs.
+ * The ref tag in the file name makes the lookup possible without a reverse hash.
+ */
+export async function removeThumbsForRefs(refs: readonly string[]): Promise<void> {
+  if (refs.length === 0) {
+    return
+  }
+
+  const tags = new Set(
+    refs.map((ref) => {
+      return `.${thumbRefTag(ref)}.`
+    }),
+  )
+
+  const names = await fs.readdir(THUMBS_DIR).catch(() => {
+    return []
+  })
+
+  await Promise.all(
+    names
+      .filter((name) => {
+        return [...tags].some((tag) => {
+          return name.includes(tag)
+        })
+      })
+      .map(async (name) => {
+        try {
+          await removeOwnedFile(path.join(THUMBS_DIR, name))
+        } catch (error) {
+          console.warn('[unplatform-ai] thumb delete failed', name, error)
+        }
+      }),
+  )
 }
 
 /**

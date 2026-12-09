@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { errorResponse, zodError } from '@/server/http'
+import { clientErrorLog } from '@/server/log-format'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
       return zodError(body.error)
     }
 
-    console.error('[client-error]', body.data)
+    console.error('[client-error]', clientErrorLog(body.data))
 
     return new Response(null, { status: 204 })
   } catch (error) {

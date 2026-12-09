@@ -3,6 +3,8 @@ import 'server-only'
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
+import { deleteRecordCascade, imageMediaRefs } from '../jobs/record-cascade'
+import { removeThumbsForRefs } from '../media/thumbs'
 import { deleteImageFiles, getImage, removeImageOutputFile, saveImage } from '../repos/images'
 import { withLock } from '../sync/lock'
 
@@ -84,9 +86,15 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
     // Save first, unlink second. A crash leaves an orphan file, never a broken record.
     await saveImage({ ...record, outputs })
     await removeImageOutputFile(output)
+    await removeThumbsForRefs(imageMediaRefs({ ...record, outputs: [output] }))
 
     if (outputs.length === 0) {
       await deleteImageFiles(record.id)
+      await deleteRecordCascade({
+        recordId: record.id,
+        refs: imageMediaRefs(record),
+        uploadIds: record.input.references,
+      })
     }
 
     return 'deleted'
@@ -108,6 +116,11 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
 
     cancelScheduledImageSubmit(id)
     await deleteImageFiles(id)
+    await deleteRecordCascade({
+      recordId: id,
+      refs: imageMediaRefs(record),
+      uploadIds: record.input.references,
+    })
 
     return 'deleted'
   })

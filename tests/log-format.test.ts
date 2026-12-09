@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TOOL_APP_CLOSED_REASON, toolCancelledReasonOf } from '@/core/tools/tool-types'
+import { clientErrorLog, redactLogText } from '@/server/log-format'
 import { ENGINE_TELEMETRY_ENV } from '@/server/tools/onnx/engine-telemetry'
 import { logToolStatus } from '@/server/tool-log'
 
@@ -55,5 +56,44 @@ describe('cancelled reason', () => {
 describe('engine telemetry', () => {
   it('disables ONNX telemetry in every child process', () => {
     expect(ENGINE_TELEMETRY_ENV).toEqual({ ORT_DISABLE_TELEMETRY: '1' })
+  })
+})
+
+describe('client error log', () => {
+  it('redacts tokens and prompts from every logged field', () => {
+    const logged = clientErrorLog({
+      message: 'prompt=a secret scene token=abc123',
+      stack: 'Authorization: Bearer sk-live-12345678',
+      url: 'http://127.0.0.1:3000/?tab=image&token=deadbeef&prompt=hidden',
+    })
+
+    const text = JSON.stringify(logged)
+
+    expect(text).not.toContain('secret scene')
+    expect(text).not.toContain('abc123')
+    expect(text).not.toContain('sk-live-12345678')
+    expect(text).not.toContain('deadbeef')
+    expect(text).not.toContain('hidden')
+    expect(logged.url).toContain('tab=image')
+  })
+
+  it('ignores prompt, key, token and cookie fields', () => {
+    const input = {
+      message: 'boom',
+      url: '/?tab=image',
+      prompt: 'a hidden prompt',
+      key: 'sk-key',
+      token: 'tok',
+      cookie: 'session=cookie',
+    }
+
+    const logged = clientErrorLog(input)
+
+    expect(Object.keys(logged).sort()).toEqual(['message', 'url'])
+    expect(JSON.stringify(logged)).not.toContain('hidden prompt')
+  })
+
+  it('leaves ordinary text alone', () => {
+    expect(redactLogText('The engine crashed.')).toBe('The engine crashed.')
   })
 })
