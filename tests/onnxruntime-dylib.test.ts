@@ -10,6 +10,8 @@ import {
   ensureWindowsRuntime,
 } from '../scripts/lib/onnxruntime-dylib.mjs'
 import { packArchive, unpackArchive } from '../scripts/lib/server-archive.mjs'
+import { assertBundledRuntime } from '../src/server/tools/onnx/runtime-guard.mjs'
+import { WINDOWS_RUNTIME_FILES } from '../src/server/tools/onnx/windows-runtime-files.mjs'
 
 const roots: string[] = []
 
@@ -71,6 +73,30 @@ describe('collapseVersionedDylib', () => {
   })
 })
 
+describe('Windows runtime file list', () => {
+  it('is the one list the guard and the staged copy both enforce', async () => {
+    expect(WINDOWS_RUNTIME_FILES).toEqual(['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll'])
+
+    const dir = path.join(await tempDir(), 'win32')
+
+    await fs.mkdir(dir, { recursive: true })
+
+    for (const name of WINDOWS_RUNTIME_FILES) {
+      await fs.writeFile(path.join(dir, name), '')
+    }
+
+    for (const name of WINDOWS_RUNTIME_FILES) {
+      await fs.rm(path.join(dir, name))
+
+      expect(() => {
+        assertBundledRuntime({ dir, platform: 'win32' })
+      }).toThrow(`The bundled ${name} is missing at ${dir}. Reinstall Unplatform AI.`)
+
+      await fs.writeFile(path.join(dir, name), '')
+    }
+  })
+})
+
 describe('ensureWindowsRuntime', () => {
   it('copies a missing DLL beside a staged binding', async () => {
     const root = await tempDir()
@@ -84,7 +110,7 @@ describe('ensureWindowsRuntime', () => {
     await fs.writeFile(path.join(bin, 'onnxruntime_binding.node'), 'binding')
     await fs.writeFile(path.join(bin, 'onnxruntime.dll'), 'runtime-bytes')
 
-    for (const name of ['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll']) {
+    for (const name of WINDOWS_RUNTIME_FILES) {
       await fs.writeFile(path.join(sourceBin, name), `${name}-bytes`)
     }
 

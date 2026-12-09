@@ -8,6 +8,7 @@ import { assertStagedRuntime, countPhysicalRuntimes } from '../scripts/check-sta
 import { packArchive } from '../scripts/lib/server-archive.mjs'
 
 const roots: string[] = []
+const RUNTIME_DLLS = ['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll']
 
 async function tempDir(): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'staged-onnxruntime-test-'))
@@ -24,25 +25,33 @@ afterEach(async () => {
 })
 
 /**
- * Writes `onnxruntime.dll` under each folder.
- * When true the second folder points at the first file instead of copying it.
+ * Writes a binding and the three Windows DLLs in folders a and b.
+ * When true the second onnxruntime.dll points at the first file instead of copying it.
  */
 async function writeRuntimes(params: { root: string; isHardLinked: boolean }): Promise<void> {
   const { root, isHardLinked } = params
-  const first = path.join(root, 'a', 'onnxruntime.dll')
-  const second = path.join(root, 'b', 'onnxruntime.dll')
+  const first = path.join(root, 'a')
+  const second = path.join(root, 'b')
 
-  await fs.mkdir(path.dirname(first), { recursive: true })
-  await fs.mkdir(path.dirname(second), { recursive: true })
-  await fs.writeFile(first, 'dll')
+  for (const dir of [first, second]) {
+    await fs.mkdir(dir, { recursive: true })
+    await fs.writeFile(path.join(dir, 'onnxruntime_binding.node'), 'binding')
+  }
+
+  for (const name of RUNTIME_DLLS) {
+    await fs.writeFile(path.join(first, name), `${name}-bytes`)
+  }
+
+  await fs.writeFile(path.join(second, 'DirectML.dll'), 'DirectML.dll-bytes')
+  await fs.writeFile(path.join(second, 'dxcompiler.dll'), 'dxcompiler.dll-bytes')
 
   if (isHardLinked) {
-    await fs.link(first, second)
+    await fs.link(path.join(first, 'onnxruntime.dll'), path.join(second, 'onnxruntime.dll'))
 
     return
   }
 
-  await fs.writeFile(second, 'dll')
+  await fs.writeFile(path.join(second, 'onnxruntime.dll'), 'onnxruntime.dll-bytes')
 }
 
 describe('countPhysicalRuntimes', () => {
@@ -84,6 +93,48 @@ describe('assertStagedRuntime', () => {
 
     await expect(assertStagedRuntime(archive)).rejects.toThrow(
       'Expected one onnxruntime.dll in the staged archive, found 2 entries sharing 2 files',
+    )
+  })
+
+  it('rejects a binding missing a Windows runtime dll', async () => {
+    const root = await tempDir()
+    const source = path.join(root, 'source')
+    const archive = path.join(root, 'server.tar.zst')
+    const first = path.join(source, 'a')
+    const second = path.join(source, 'b')
+
+    for (const dir of [first, second]) {
+      await fs.mkdir(dir, { recursive: true })
+      await fs.writeFile(path.join(dir, 'onnxruntime_binding.node'), 'binding')
+    }
+
+    for (const name of RUNTIME_DLLS) {
+      await fs.writeFile(path.join(first, name), `${name}-bytes`)
+    }
+
+    await fs.link(path.join(first, 'onnxruntime.dll'), path.join(second, 'onnxruntime.dll'))
+    await fs.writeFile(path.join(second, 'dxcompiler.dll'), 'dxcompiler.dll-bytes')
+
+    await packArchive(source, archive)
+
+    await expect(assertStagedRuntime(archive)).rejects.toThrow('Missing DirectML.dll beside')
+  })
+
+  it('rejects a staged archive whose runtime has no binding', async () => {
+    const root = await tempDir()
+    const source = path.join(root, 'source')
+    const archive = path.join(root, 'server.tar.zst')
+
+    await fs.mkdir(source, { recursive: true })
+
+    for (const name of RUNTIME_DLLS) {
+      await fs.writeFile(path.join(source, name), `${name}-bytes`)
+    }
+
+    await packArchive(source, archive)
+
+    await expect(assertStagedRuntime(archive)).rejects.toThrow(
+      'Expected at least one onnxruntime_binding.node',
     )
   })
 })

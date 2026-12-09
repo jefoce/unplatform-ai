@@ -7,7 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { familySync } from 'detect-libc'
 
 import { enginePackageNames } from './check-engine-imports.mjs'
-import { collapseVersionedDylib, WINDOWS_RUNTIME_FILES } from './lib/onnxruntime-dylib.mjs'
+import { WINDOWS_RUNTIME_FILES } from '../src/server/tools/onnx/windows-runtime-files.mjs'
+import { collapseVersionedDylib } from './lib/onnxruntime-dylib.mjs'
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 

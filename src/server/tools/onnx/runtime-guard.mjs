@@ -3,17 +3,17 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
+import { WINDOWS_RUNTIME_FILES } from './windows-runtime-files.mjs'
+
 const PACKAGE = 'onnxruntime-node'
 const RUNTIME_DLL = 'onnxruntime.dll'
-
-export const WINDOWS_RUNTIME_FILES = ['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll']
 
 const require = createRequire(import.meta.url)
 
 /**
  * Package root of the installed onnxruntime-node.
  */
-export function onnxRuntimePackageRoot() {
+function onnxRuntimePackageRoot() {
   return path.dirname(require.resolve(`${PACKAGE}/package.json`))
 }
 
@@ -21,7 +21,7 @@ export function onnxRuntimePackageRoot() {
  * Folder the binding loads for a platform and architecture.
  * @param {{ packageRoot?: string, platform?: string, arch?: string }} [params]
  */
-export function onnxRuntimeBinDir(params = {}) {
+function onnxRuntimeBinDir(params = {}) {
   const {
     packageRoot = onnxRuntimePackageRoot(),
     platform = process.platform,
@@ -63,7 +63,7 @@ export function assertBundledRuntime(params = {}) {
  * First `1.x.y` version embedded in a native runtime file, or null.
  * @param {Buffer} bytes
  */
-export function readEmbeddedVersion(bytes) {
+function readEmbeddedVersion(bytes) {
   const match = bytes.toString('latin1').match(/\b1\.\d+\.\d+\b/)
 
   return match ? match[0] : null

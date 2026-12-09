@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { WINDOWS_RUNTIME_FILES } from './lib/onnxruntime-dylib.mjs'
+import { WINDOWS_RUNTIME_FILES } from '../src/server/tools/onnx/windows-runtime-files.mjs'
 import { unpackArchive } from './lib/server-archive.mjs'
 
 const ROOT = path.join(import.meta.dirname, '..')
@@ -115,11 +115,11 @@ export async function assertStagedRuntime(archive = ARCHIVE) {
 
     const bindings = await assertRuntimesBesideBindings(dir)
 
-    if (bindings > 0) {
-      console.log(
-        `[staged-onnxruntime] ${String(bindings)} bindings carry the Windows runtime DLLs`,
-      )
+    if (bindings === 0) {
+      throw new Error('Expected at least one onnxruntime_binding.node in the staged archive')
     }
+
+    console.log(`[staged-onnxruntime] ${String(bindings)} bindings carry the Windows runtime DLLs`)
 
     console.log(
       `[staged-onnxruntime] ${RUNTIME_NAME} ${String(result.entries)} entries, ${String(result.physical)} file`,

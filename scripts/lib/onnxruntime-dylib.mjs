@@ -1,11 +1,11 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
+import { WINDOWS_RUNTIME_FILES } from '../../src/server/tools/onnx/windows-runtime-files.mjs'
+
 const VERSIONED = /^(libonnxruntime\.\d+)\.\d+\.\d+\.dylib$/
 const PACKAGE = 'onnxruntime-node'
 const HASHED_PREFIX = `${PACKAGE}-`
-
-export const WINDOWS_RUNTIME_FILES = ['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll']
 
 /**
  * pnpm unpacks the versioned dylib symlink as a second full copy. The binding
