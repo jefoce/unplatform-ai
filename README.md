@@ -120,6 +120,8 @@ Everything is in `.unplatform-ai` in your home folder (hidden, on macOS press Cm
 
 To back up or move to a new computer, copy the whole folder, then enter your keys again.
 
+To remove the app completely, quit it, then delete the `.unplatform-ai` folder. That removes your records, downloads and models. Keys stay in your system keychain until you remove them there.
+
 ## Costs and privacy
 
 - Unplatform AI is free and adds no fee. The wallet pill shows what is left of your key's credit limit, or your account balance when you add an optional read-only management key.
