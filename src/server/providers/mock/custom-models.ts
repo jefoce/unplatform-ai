@@ -1,10 +1,10 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isArray, isNil, mergeWith } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
 import type { UpaiCapabilities, UpaiModel } from '@/core/protocol/upai'
-import type { DemoCustomModel } from '@/core/schemas/demo-fixtures'
+import type { DemoCapabilities, DemoCustomModel } from '@/core/schemas/demo-fixtures'
 
 import { isDemoMode } from '../../config/mock-mode'
 import { demoCustomEndpoint } from '../../demo/fixtures'
@@ -113,7 +113,33 @@ function demoCatalog(fixtures: CustomMockFixtures): CustomMockCatalog {
   }
 }
 
-function demoModels(base: UpaiModel | undefined, models: readonly DemoCustomModel[]): UpaiModel[] {
+const replaceArray = (objValue: unknown, srcValue: unknown): unknown => {
+  if (isArray(srcValue)) {
+    return srcValue
+  }
+
+  return undefined
+}
+
+/**
+ * Demo capabilities merged over the base clone.
+ * Nested objects merge per field, arrays replace.
+ */
+function demoCapabilities(
+  base: UpaiCapabilities,
+  override: DemoCapabilities | undefined,
+): UpaiCapabilities {
+  if (isNil(override)) {
+    return base
+  }
+
+  return mergeWith({}, base, override, replaceArray)
+}
+
+export function demoModels(
+  base: UpaiModel | undefined,
+  models: readonly DemoCustomModel[],
+): UpaiModel[] {
   if (isNil(base)) {
     return []
   }
@@ -127,6 +153,7 @@ function demoModels(base: UpaiModel | undefined, models: readonly DemoCustomMode
       description: '',
       status: 'ready',
       status_reason: null,
+      capabilities: demoCapabilities(base.capabilities, model.capabilities),
     }
   })
 }
