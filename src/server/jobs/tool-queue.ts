@@ -5,7 +5,12 @@ import { isNil } from 'lodash-es'
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import { TOOL_ACTIVE_STATUSES, TOOL_CANCELLABLE_STATUSES } from '@/core/tools/tool-types'
+import {
+  TOOL_ACTIVE_STATUSES,
+  TOOL_APP_CLOSED_REASON,
+  TOOL_CANCELLABLE_STATUSES,
+  TOOL_USER_CANCELLED_REASON,
+} from '@/core/tools/tool-types'
 
 import { globalState } from '../global-state'
 import { getTool, listTools, updateTool } from '../repos/tools'
@@ -148,7 +153,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
   }
 
   async function cancel(id: string): Promise<void> {
-    state.controllers.get(id)?.abort()
+    state.controllers.get(id)?.abort(TOOL_USER_CANCELLED_REASON)
 
     await updateTool(id, (record) => {
       if (!isOneOf(TOOL_CANCELLABLE_STATUSES, record.status)) {
@@ -158,6 +163,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
       return {
         ...record,
         status: 'cancelled',
+        reason: TOOL_USER_CANCELLED_REASON,
         progress: undefined,
         waitingFor: undefined,
         queuePosition: undefined,
@@ -171,7 +177,7 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     state.stopped = true
 
     for (const controller of state.controllers.values()) {
-      controller.abort()
+      controller.abort(TOOL_APP_CLOSED_REASON)
     }
 
     state.controllers.clear()

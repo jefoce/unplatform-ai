@@ -74,6 +74,22 @@ export const TOOL_CANCELLABLE_STATUSES = ['queued', 'running', 'waiting', 'savin
 export const TOOL_APP_CLOSED_REASON = 'app-closed'
 
 /**
+ * Reason a run the user cancelled carries.
+ */
+export const TOOL_USER_CANCELLED_REASON = 'user'
+
+export const TOOL_CANCELLED_REASONS = [TOOL_USER_CANCELLED_REASON, TOOL_APP_CLOSED_REASON] as const
+
+export type ToolCancelledReason = (typeof TOOL_CANCELLED_REASONS)[number]
+
+/**
+ * Reason carried by an abort signal, or the user reason when it has none.
+ */
+export function toolCancelledReasonOf(reason: unknown): ToolCancelledReason {
+  return isOneOf(TOOL_CANCELLED_REASONS, reason) ? reason : TOOL_USER_CANCELLED_REASON
+}
+
+/**
  * Text shown when a run stopped because the app closed.
  */
 export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed.'

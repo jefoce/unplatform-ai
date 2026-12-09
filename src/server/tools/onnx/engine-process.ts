@@ -16,6 +16,7 @@ import { readEngineDevice } from '@/server/settings/store'
 import { HttpError } from '../../errors'
 import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
+import { ENGINE_TELEMETRY_ENV } from './engine-telemetry'
 import { lowerEnginePriority } from './process-priority'
 
 /**
@@ -276,7 +277,7 @@ export function spawnEngine(entry: string, recordId?: string): EngineWorker {
   const child = fork(entry, [], {
     serialization: 'advanced',
     silent: true,
-    env: engineDeviceEnv(),
+    env: { ...engineDeviceEnv(), ...ENGINE_TELEMETRY_ENV },
   })
 
   // The engine saturates its cores, so a below-normal child keeps the UI smooth.

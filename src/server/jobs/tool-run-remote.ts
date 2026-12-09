@@ -8,7 +8,13 @@ import { isOneOf } from '@/core/guards'
 import { UpaiCreatedJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
-import { isVideoToolRole, TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/tools/tool-types'
+import {
+  isVideoToolRole,
+  TOOL_ACTIVE_STATUSES,
+  type ToolCancelledReason,
+  toolCancelledReasonOf,
+  type ToolStatus,
+} from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
@@ -134,13 +140,14 @@ interface SetStatusParams {
   id: string
   status: ToolStatus
   error?: string
+  reason?: ToolCancelledReason
 }
 
 async function setStatus(params: SetStatusParams): Promise<void> {
-  const { id, status, error } = params
+  const { id, status, error, reason } = params
 
   await updateTool(id, (record) => {
-    return { ...record, status, error }
+    return { ...record, status, error, reason }
   })
 }
 
@@ -156,7 +163,11 @@ async function runJob(params: ToolJobParams): Promise<void> {
 
   if (signal.aborted) {
     await cancelRun(record.id, endpoint)
-    await setStatus({ id: record.id, status: 'cancelled' })
+    await setStatus({
+      id: record.id,
+      status: 'cancelled',
+      reason: toolCancelledReasonOf(signal.reason),
+    })
 
     return
   }
@@ -173,7 +184,11 @@ async function runJob(params: ToolJobParams): Promise<void> {
   })
 
   if (job.status === 'cancelled') {
-    await setStatus({ id: record.id, status: 'cancelled' })
+    await setStatus({
+      id: record.id,
+      status: 'cancelled',
+      reason: toolCancelledReasonOf(signal.reason),
+    })
 
     return
   }
@@ -238,7 +253,11 @@ async function settleMockMaskRun(record: ToolRecord, signal: AbortSignal): Promi
       throw error
     }
 
-    await setStatus({ id: record.id, status: 'cancelled' })
+    await setStatus({
+      id: record.id,
+      status: 'cancelled',
+      reason: toolCancelledReasonOf(signal.reason),
+    })
   }
 }
 
@@ -266,7 +285,11 @@ async function runRemoteJob(params: ToolJobParams): Promise<void> {
   } catch (error) {
     if (signal.aborted) {
       await cancelRun(record.id, endpoint)
-      await setStatus({ id: record.id, status: 'cancelled' })
+      await setStatus({
+        id: record.id,
+        status: 'cancelled',
+        reason: toolCancelledReasonOf(signal.reason),
+      })
 
       return
     }
@@ -312,7 +335,7 @@ export async function runRemoteTool(id: string, signal: AbortSignal): Promise<To
   }
 
   if (signal.aborted) {
-    await setStatus({ id, status: 'cancelled' })
+    await setStatus({ id, status: 'cancelled', reason: toolCancelledReasonOf(signal.reason) })
 
     return 'done'
   }
