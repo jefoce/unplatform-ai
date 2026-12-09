@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type * as FsPromises from 'node:fs/promises'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -7,10 +8,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import type * as EditStacksModule from '@/server/repos/edit-stacks'
-import type * as MasksModule from '@/server/masks/files'
-import type * as ReconcileModule from '@/server/jobs/tool-reconcile'
 import type * as SweepModule from '@/server/fs/temp-sweep'
+import type * as ReconcileModule from '@/server/jobs/tool-reconcile'
+import type * as MasksModule from '@/server/masks/files'
+import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ToolsModule from '@/server/repos/tools'
 
 const control = vi.hoisted(() => {
@@ -21,7 +22,7 @@ const control = vi.hoisted(() => {
 })
 
 vi.mock('node:fs/promises', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs/promises')>()
+  const actual = await importOriginal<typeof FsPromises>()
 
   const writeFile: typeof actual.writeFile = async (file, data, options) => {
     if (control.partialWrite) {
@@ -30,6 +31,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
         : Buffer.from(String(data)).subarray(0, 8)
 
       await actual.writeFile(file, bytes, options)
+
       throw new Error('crash during write')
     }
 
@@ -69,7 +71,7 @@ const PNG_BYTES = Buffer.from(
 )
 
 function stackOf(recordId: string, versions: EditVersion[]): EditStack {
-  return { recordId, coverId: versions[0]?.id ?? null, versions }
+  return { recordId, coverId: versions[0]?.id ?? '', versions }
 }
 
 function version(id: string, recordId: string, toolId: string): EditVersion {
@@ -137,7 +139,7 @@ describe('mask upload atomicity', () => {
       return [] as string[]
     })
 
-    expect(files.filter((name) => name.endsWith('.png'))).toEqual([])
+    expect(files.filter((name) => {return name.endsWith('.png')})).toEqual([])
   })
 
   it('leaves no half-written mask when the write dies mid-file', async () => {
@@ -153,8 +155,8 @@ describe('mask upload atomicity', () => {
       return [] as string[]
     })
 
-    expect(files.filter((name) => name.endsWith('.png'))).toEqual([])
-    expect(files.filter((name) => name.includes('.tmp-'))).toEqual([])
+    expect(files.filter((name) => {return name.endsWith('.png')})).toEqual([])
+    expect(files.filter((name) => {return name.includes('.tmp-')})).toEqual([])
   })
 
   it('sweeps a temp mask left by a crash before a boot', async () => {
@@ -197,6 +199,7 @@ describe('edit version written before the stack entry', () => {
 describe('record that points to a missing file', () => {
   it('fails the saving run instead of completing it', async () => {
     const recordId = randomUUID()
+
     const record = savingRecord({
       id: randomUUID(),
       recordId,
@@ -219,6 +222,7 @@ describe('cover after a version is deleted', () => {
     const recordId = randomUUID()
     const root = version(randomUUID(), recordId, 'original')
     const runVersion = version(randomUUID(), recordId, randomUUID())
+
     const stack: EditStack = {
       recordId,
       coverId: runVersion.id,
@@ -238,7 +242,7 @@ describe('cover after a version is deleted', () => {
 
     const saved = await stacks.readEditStack(recordId)
 
-    expect(saved?.versions.map((entry) => entry.id)).toEqual([root.id])
+    expect(saved?.versions.map((entry) => {return entry.id})).toEqual([root.id])
     expect(saved?.coverId).toBe(root.id)
   })
 })

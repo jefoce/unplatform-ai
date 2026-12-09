@@ -2,12 +2,12 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { CATALOG_UNREACHABLE_REASON, type CatalogEntry, catalogEntryReason } from '@/core/catalog'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type * as GenerationsModule from '@/server/repos/generations'
 import type * as TransientModule from '@/server/jobs/transient-offline'
+import type * as GenerationsModule from '@/server/repos/generations'
 
 import { record } from './helpers/history-records'
 
@@ -102,15 +102,17 @@ describe('ComfyUI health probes', () => {
   })
 })
 
+function hangingFetch(_url: string, init: RequestInit): Promise<Response> {
+  return new Promise<Response>((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => {
+      reject(init.signal?.reason)
+    })
+  })
+}
+
 describe('endpoint request timeouts', () => {
   it('fails a hanging request at the timeout instead of waiting forever', async () => {
-    const fetchMock = vi.fn((_url: string, init: RequestInit) => {
-      return new Promise<Response>((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => {
-          reject(init.signal?.reason)
-        })
-      })
-    })
+    const fetchMock = vi.fn(hangingFetch)
 
     vi.stubGlobal('fetch', fetchMock)
 

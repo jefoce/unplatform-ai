@@ -75,11 +75,13 @@ beforeAll(async () => {
   fixtures = await import('./helpers/edit-version-fixtures')
   appendEditVersion = (await import('@/server/edits/append-version')).appendEditVersion
   const queue = await import('@/server/jobs/tool-queue')
+
   cancelTool = queue.cancelTool
   cancelToolsForSource = queue.cancelToolsForSource
   stacks = await import('@/server/repos/edit-stacks')
   tools = await import('@/server/repos/tools')
   const types = await import('@/core/tools/tool-types')
+
   TOOL_USER_REASON = types.TOOL_USER_REASON
   TOOL_SOURCE_DELETED_REASON = types.TOOL_SOURCE_DELETED_REASON
 })
@@ -136,7 +138,7 @@ describe('two runs on one version', () => {
     ])
 
     const saved = await stacks.readEditStack(recordId)
-    const ids = saved?.versions.map((entry) => entry.id) ?? []
+    const ids = saved?.versions.map((entry) => {return entry.id}) ?? []
 
     expect(ids).toContain(root.id)
     expect(ids).toContain(afterCleanUp.id)

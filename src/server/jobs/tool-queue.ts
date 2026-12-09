@@ -235,6 +235,7 @@ interface CancelToolsForSourceParams {
 export async function cancelToolsForSource(params: CancelToolsForSourceParams): Promise<void> {
   const { recordId, versionId } = params
   const records = await listTools()
+
   const targets = records.filter((record) => {
     if (!isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
       return false

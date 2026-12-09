@@ -5,11 +5,11 @@ import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
-import type * as EditStacksModule from '@/server/repos/edit-stacks'
-import type * as ModelPoolModule from '@/server/tools/onnx/model-pool'
-import type * as PathsModule from '@/server/paths'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
+import type * as PathsModule from '@/server/paths'
+import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ToolsModule from '@/server/repos/tools'
+import type * as ModelPoolModule from '@/server/tools/onnx/model-pool'
 
 import type * as FixturesModule from './helpers/edit-version-fixtures'
 
@@ -17,6 +17,7 @@ const ROOT = path.join(os.tmpdir(), `leaks-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 const MOCK_ENV = ['UPSCALE_MOCK', 'MATTING_MOCK', 'RESTORE_MOCK', 'BLUR_MOCK'] as const
+
 const PREVIOUS_MOCKS = MOCK_ENV.map((name) => {
   return process.env[name]
 })
@@ -92,6 +93,7 @@ describe('a burst of tool runs returns to baseline', () => {
 
     for (let index = 0; index < 10; index += 1) {
       const item = CASES[index % CASES.length] as RunCase
+
       const tool = fixtures.toolRecord({
         card,
         role: item.role,
