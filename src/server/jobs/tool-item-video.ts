@@ -48,7 +48,7 @@ function originTab(record: ToolRecord): GeneratorTab | null {
   return null
 }
 
-function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
+export function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
   const { record, upload, result } = params
 
   if (isNil(upload)) {
@@ -56,6 +56,17 @@ function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
   }
 
   const now = new Date().toISOString()
+  const tab = originTab(record) ?? 'frames'
+  let startFrame: string | null = null
+  let references: string[] = []
+
+  if (tab === 'frames') {
+    startFrame = upload.id
+  }
+
+  if (tab === 'references') {
+    references = [upload.id]
+  }
 
   return {
     id: record.id,
@@ -65,14 +76,14 @@ function uploadGeneration(params: UploadGenerationParams): GenerationRecord {
     provider: 'openrouter',
     input: {
       presetId: UPLOAD_PRESET.id,
-      tab: originTab(record) ?? 'frames',
+      tab,
       prompt: '',
       audio: false,
       duration: result.durationSec ?? upload.durationSec ?? 0,
       aspectRatio: `${result.width}:${result.height}`,
       resolution: '',
-      frames: { start: null, end: null },
-      references: [upload.id],
+      frames: { start: startFrame, end: null },
+      references,
       seed: null,
     },
     preset: toolItemPreset(record),
