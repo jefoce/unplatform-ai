@@ -36,6 +36,11 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - A Glass setting with Full, Light and Off. Full is the default.
 - A tool run that needs a model you do not have opens a dialog with every needed pack, its size and its license, then starts the download so the run begins when it is ready.
 - Pick a tool from the Tools group at the top of the model picker, on the Image or Video tab, to run it on one image or video. Its settings use the same controls as a model's, and the result is a new history item.
+- The ComfyUI pack runs its tool engines inside the tools and never as models: SeedVR2 for Upscale and Restore, BiRefNet for matting, and GMFSS for smooth motion.
+- Mask mode sends the painted mask to a pack model that takes one natively, instead of a marked guide image.
+- The selection bar offers Reference, Upscale, Download, Delete and Clear for the selected items.
+- Transparent images show a checkerboard behind them in the viewer, the version stack, the tiles and the picker.
+- A tool run appears in History with its tool, model and settings, and opens the same details as a generation.
 - Uploaded files work as tool inputs.
 - Tools run on the version shown in the viewer, not the cover or the last result.
 - Cancel stops a tool at once, including video tools, and the next tool starts right away.
@@ -86,6 +91,8 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Removing a folder or a selection asks in one in-app dialog instead of the browser prompt.
 - Version rows are one flat list with no tree indentation, and the live version stays at the top until it lands.
 - Model license ids use their exact SPDX spelling.
+- The original version cannot be deleted, and deleting a version with children asks first.
+- Prices show Free for a local run, up to three significant decimals under a cent, and Unknown when no price is known.
 
 ### Fixed
 
@@ -98,6 +105,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 - Dragging a box selects that box for segmentation instead of a single point.
 - A model file hosted on a GitHub release asset downloads again.
 - A packaged build finds the engine worker files beside the server, so a local tool engine starts from the built app.
+- On Windows, each ONNX runtime copy sits beside its binding, so a packaged build finds it and a local tool starts from the installed app.
 - Click segmentation lands on the pixel you clicked: SAM 2 reads the source at its own input size again.
 - The mask is sent to ComfyUI with the right number of slots, so a single-area mask no longer shifts into the wrong channel.
 - A card whose thumbnail fails shows a neutral placeholder instead of a broken image icon.
