@@ -105,6 +105,7 @@ export function SelectionBar(props: SelectionBarProps) {
       canReference={tools.canReference}
       referenceReason={tools.referenceReason}
       canUpscale={tools.canUpscale}
+      upscaleReason={tools.upscaleReason}
       upscaleItems={tools.upscaleItems}
       onReference={tools.onReference}
       onDownload={handleDownload}

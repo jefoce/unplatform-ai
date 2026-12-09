@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { HISTORY_BATCH_MAX } from '@/core/constants'
 import type { MediaKind } from '@/core/media/media-types'
+import { builtinModelName } from '@/core/models/model-names'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { addReferenceToActiveBar } from '@/features/generator/add-reference-to-active-bar'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
@@ -26,10 +27,43 @@ export interface BatchToolsState {
   canReference: boolean
   referenceReason: string | null
   canUpscale: boolean
+  upscaleReason: string | null
   upscaleItems: ImageGridItem[]
   isRunning: boolean
   close: () => void
   onReference: () => void
+}
+
+interface UpscaleBlockParams {
+  count: number
+  upscaleCount: number
+  hasSource: boolean
+  isAllImages: boolean
+}
+
+/**
+ * Why the upscale action is disabled, naming the model when it is missing.
+ */
+export function upscaleBlockReason(params: UpscaleBlockParams): string | null {
+  const { count, upscaleCount, hasSource, isAllImages } = params
+
+  if (count > HISTORY_BATCH_MAX) {
+    return `Select up to ${HISTORY_BATCH_MAX} images`
+  }
+
+  if (!isAllImages) {
+    return 'Select only images to upscale'
+  }
+
+  if (!hasSource) {
+    return `The ${builtinModelName(DEFAULT_MODEL_ID_BY_ROLE.upscale)} model is not available`
+  }
+
+  if (upscaleCount === 0) {
+    return 'Select finished images to upscale'
+  }
+
+  return null
 }
 
 function selectionKind(items: HistoryItem[]): MediaKind | null {
@@ -110,8 +144,16 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     referenceReason = TOOL_REFERENCE_REASON
   }
 
+  const isAllImages = !isEmpty(items) && items.every(isImageItem)
   const targets = upscaleTargets(items)
-  const canUpscale = targets.length > 0 && !isNil(upscaleSource)
+  const canUpscale = isAllImages && targets.length > 0 && !isNil(upscaleSource)
+
+  const upscaleReason = upscaleBlockReason({
+    count: items.length,
+    upscaleCount: targets.length,
+    hasSource: !isNil(upscaleSource),
+    isAllImages,
+  })
 
   const handleReference = async (): Promise<void> => {
     if (!canReference) {
@@ -138,6 +180,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     canReference,
     referenceReason,
     canUpscale,
+    upscaleReason,
     upscaleItems: targets,
     isRunning: upscaleState.isRunning,
     close: closeSelection,

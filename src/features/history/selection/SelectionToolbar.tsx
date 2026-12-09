@@ -27,6 +27,7 @@ interface SelectionToolbarProps {
   canReference: boolean
   referenceReason: string | null
   canUpscale: boolean
+  upscaleReason: string | null
   upscaleItems: ImageGridItem[]
   onReference: () => void
   onDownload: () => void
@@ -77,6 +78,7 @@ export function SelectionToolbar(props: SelectionToolbarProps) {
         canReference={props.canReference}
         referenceReason={props.referenceReason}
         canUpscale={props.canUpscale}
+        upscaleReason={props.upscaleReason}
         upscaleItems={props.upscaleItems}
         actions={actions}
       />

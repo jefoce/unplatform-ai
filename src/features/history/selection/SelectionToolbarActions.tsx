@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 import { Download, ImagePlus } from 'lucide-react'
 
-import { HISTORY_BATCH_MAX } from '@/core/constants'
 import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { Tooltip } from '@/ui/Tooltip'
@@ -12,12 +11,20 @@ import { Tooltip } from '@/ui/Tooltip'
 import { ACTION_BUTTON_CLASSES } from './selection-action-classes'
 import { SelectionUpscaleAction } from './SelectionUpscaleAction'
 
-function upscaleTitle(canUpscale: boolean, count: number): string {
+interface UpscaleTitleParams {
+  canUpscale: boolean
+  upscaleCount: number
+  reason: string | null
+}
+
+export function upscaleTitle(params: UpscaleTitleParams): string {
+  const { canUpscale, upscaleCount, reason } = params
+
   if (canUpscale) {
-    return `Upscale ${count} selected images`
+    return `Upscale ${upscaleCount} selected images`
   }
 
-  return `Select up to ${HISTORY_BATCH_MAX} images`
+  return reason ?? 'Select images to upscale'
 }
 
 interface ReferenceTitleParams {
@@ -74,6 +81,7 @@ interface SelectionToolbarActionsProps {
   canReference: boolean
   referenceReason: string | null
   canUpscale: boolean
+  upscaleReason: string | null
   upscaleItems: ImageGridItem[]
   actions: SelectionToolbarActionHandlers
 }
@@ -83,7 +91,7 @@ interface SelectionToolbarActionsProps {
  */
 export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
   const { count, noun, completedCount, isBusy, canReference, canUpscale } = props
-  const { upscaleItems } = props
+  const { upscaleItems, upscaleReason } = props
   const [isUpscaleOpen, setIsUpscaleOpen] = useState(false)
 
   const canDownload = completedCount > 0
@@ -116,7 +124,11 @@ export function SelectionToolbarActions(props: SelectionToolbarActionsProps) {
       </Tooltip>
 
       <SelectionUpscaleAction
-        title={upscaleTitle(canUpscale, count)}
+        title={upscaleTitle({
+          canUpscale,
+          upscaleCount: upscaleItems.length,
+          reason: upscaleReason,
+        })}
         canUpscale={canUpscale}
         isOpen={isUpscaleOpen}
         items={upscaleItems}

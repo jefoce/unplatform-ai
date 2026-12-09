@@ -2,7 +2,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { builtinModelName } from '@/core/models/model-names'
+import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { SelectionToolbar } from '@/features/history/selection/SelectionToolbar'
+import { upscaleTitle } from '@/features/history/selection/SelectionToolbarActions'
+import { upscaleBlockReason } from '@/features/history/selection/use-batch-tools'
 
 class Observer {
   observe() {}
@@ -27,6 +31,7 @@ function renderToolbar(params: ToolbarParams): HTMLElement {
       canReference={false}
       referenceReason={null}
       canUpscale={false}
+      upscaleReason={null}
       upscaleItems={[]}
       onReference={vi.fn()}
       onDownload={vi.fn()}
@@ -115,5 +120,27 @@ describe('SelectionToolbar', () => {
       'Delete selected videos',
       'Clear selection',
     ])
+  })
+})
+
+describe('upscale title', () => {
+  it('uses the upscalable count when enabled', () => {
+    expect(upscaleTitle({ canUpscale: true, upscaleCount: 1, reason: null })).toBe(
+      'Upscale 1 selected images',
+    )
+  })
+
+  it('names the missing model when no upscale source is available', () => {
+    const reason = upscaleBlockReason({
+      count: 2,
+      upscaleCount: 0,
+      hasSource: false,
+      isAllImages: true,
+    })
+
+    const modelName = builtinModelName(DEFAULT_MODEL_ID_BY_ROLE.upscale)
+
+    expect(reason).toContain(modelName)
+    expect(upscaleTitle({ canUpscale: false, upscaleCount: 0, reason })).toBe(reason)
   })
 })
