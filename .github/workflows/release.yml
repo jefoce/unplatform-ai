@@ -498,7 +498,10 @@ jobs:
           if [[ "$RUNNER_OS" != "Windows" ]]; then
             chmod +x "src-tauri/binaries/unplatform-ai-server-$TARGET$suffix" "src-tauri/binaries/unplatform-ai-ffmpeg-$TARGET$suffix"
           fi
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Cargo test
+        env:
+          RUSTFLAGS: '-D warnings'
+        run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: Stage server
         run: pnpm desktop:prepare
         env:
@@ -511,8 +514,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         env:
-          UPAI_STAGED_ARCHIVE: src-tauri/resources/server-archive/server.tar.zst
+          UPAI_STAGED_ARCHIVE: ${{ github.workspace }}/src-tauri/resources/server-archive/server.tar.zst
           UPAI_EXTRACT_DIR: ${{ runner.temp }}/staged-runtime
+          RUSTFLAGS: '-D warnings'
         run: cargo test --manifest-path src-tauri/Cargo.toml extracts_the_staged_archive -- --ignored --nocapture
       - name: Engines start from the extracted server
         if: runner.os == 'Windows'

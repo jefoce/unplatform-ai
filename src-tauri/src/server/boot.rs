@@ -996,7 +996,7 @@ mod tests {
         ffi::OsString,
         fs,
         io::{self, ErrorKind},
-        path::Path,
+        path::{Path, PathBuf},
     };
     use tar::{Builder, Header};
 
@@ -1614,6 +1614,7 @@ mod tests {
         builder.append_link(&mut header, name, target).unwrap();
     }
 
+    #[cfg(unix)]
     fn append_symlink<W: io::Write>(builder: &mut Builder<W>, name: &str, target: &str) {
         use tar::EntryType;
 
@@ -1738,17 +1739,36 @@ mod tests {
     #[test]
     #[ignore = "CI unpacks the staged Windows archive when UPAI_STAGED_ARCHIVE is set"]
     fn extracts_the_staged_archive() {
-        let Some(archive) = std::env::var_os("UPAI_STAGED_ARCHIVE") else {
-            return;
+        let Some(raw) = std::env::var_os("UPAI_STAGED_ARCHIVE") else {
+            panic!("run this test with UPAI_STAGED_ARCHIVE set to the staged archive");
         };
         let Some(dest) = std::env::var_os("UPAI_EXTRACT_DIR") else {
-            return;
+            panic!("run this test with UPAI_EXTRACT_DIR set to the unpack directory");
         };
-        let dest = std::path::PathBuf::from(dest);
+        let archive = resolve_staged_archive(PathBuf::from(raw));
+        let dest = PathBuf::from(dest);
 
+        let _ = fs::metadata(&archive).expect(&format!(
+            "the staged archive does not exist at {}",
+            archive.display()
+        ));
         let _ = fs::remove_dir_all(&dest);
-        extract_archive(Path::new(&archive), &dest).unwrap();
+        if let Err(error) = extract_archive(&archive, &dest) {
+            panic!("{}", extract_failure(&error, &archive, &dest));
+        }
         assert_runtime_beside_bindings(&dest);
+    }
+
+    /// CI sets UPAI_STAGED_ARCHIVE relative to the repo root, but cargo runs the
+    /// test binary from src-tauri. Anchor a relative path to the workspace root.
+    fn resolve_staged_archive(raw: PathBuf) -> PathBuf {
+        if raw.is_absolute() {
+            return raw;
+        }
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("src-tauri has a workspace root");
+        root.join(raw)
     }
 }
 

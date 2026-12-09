@@ -2,6 +2,8 @@ import 'server-only'
 
 import os from 'node:os'
 
+import { messageOf } from '@/core/errors'
+
 export type PrioritySetter = (pid: number, priority: number) => void
 
 export type EnginePriorityMode = 'normal' | 'below'
@@ -42,8 +44,10 @@ export function lowerEnginePriority(
     setPriority(pid, BELOW_NORMAL)
 
     return true
-  } catch {
+  } catch (error) {
     // Normal priority is still correct, the run just shares the CPU more.
+    console.warn(`[unplatform-ai] engine ${String(pid)} keeps normal priority: ${messageOf(error)}`)
+
     return false
   }
 }
