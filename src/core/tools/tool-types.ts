@@ -288,10 +288,17 @@ const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
 }
 
 /**
+ * Video role for an image role, or null when the role has no video variant.
+ */
+export function videoVariantOf(role: ToolRole): ToolRole | null {
+  return VIDEO_ROLE_OF[role] ?? null
+}
+
+/**
  * Video role for an image role.
  */
 export function videoToolRole(role: ToolRole): ToolRole {
-  return VIDEO_ROLE_OF[role] ?? role
+  return videoVariantOf(role) ?? role
 }
 
 /**

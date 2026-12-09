@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { videoVariantOf } from '@/core/tools/tool-types'
 import { customToolEntries } from '@/server/services/custom-tool-availability'
 import { availableBuiltinTools } from '@/server/services/tool-availability'
 
@@ -101,6 +102,18 @@ describe('tool availability by kind', () => {
 
     expect(entries).toHaveLength(1)
     expect(entries[0]?.kind).toBe('image')
+  })
+})
+
+describe('video tool roles', () => {
+  it('maps the image roles that have a video variant', () => {
+    expect(videoVariantOf('upscale')).toBe('upscale_video')
+    expect(videoVariantOf('remove_background')).toBe('remove_background_video')
+  })
+
+  it('returns null for a role without a video variant', () => {
+    expect(videoVariantOf('restore')).toBeNull()
+    expect(videoVariantOf('smooth_motion')).toBeNull()
   })
 })
 

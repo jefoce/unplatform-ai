@@ -9,7 +9,12 @@ import type { ModelTier } from '@/core/models/model-constants'
 import { TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-types'
 import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import { isVideoToolRole, type ToolAvailabilityEntry, type ToolRole } from '@/core/tools/tool-types'
+import {
+  isVideoToolRole,
+  type ToolAvailabilityEntry,
+  type ToolRole,
+  videoVariantOf,
+} from '@/core/tools/tool-types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { listBuiltinModels } from '../models/manifest'
@@ -147,18 +152,6 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
   }
 }
 
-function videoToolRole(role: ToolRole): ToolRole | null {
-  if (role === 'upscale') {
-    return 'upscale_video'
-  }
-
-  if (role === 'remove_background') {
-    return 'remove_background_video'
-  }
-
-  return null
-}
-
 async function builtinTools(): Promise<BuiltinToolModel[]> {
   const models = await Promise.all(
     listBuiltinModels().map(async (model) => {
@@ -194,7 +187,7 @@ async function builtinTools(): Promise<BuiltinToolModel[]> {
       return []
     }
 
-    const videoRole = videoToolRole(model.role)
+    const videoRole = videoVariantOf(model.role)
 
     if (isNil(videoRole)) {
       return [model]
