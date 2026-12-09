@@ -211,7 +211,7 @@ describe('ImagePromptBar validation', () => {
 
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByLabelText('1 prompt warnings')).toBeNull()
-    expect(within(button).getByText('~$0.02')).toBeTruthy()
+    expect(within(button).getByText('≈ $0.02')).toBeTruthy()
     expect(mocks.estimateEnabled).toBe(true)
 
     fireEvent.focus(button)

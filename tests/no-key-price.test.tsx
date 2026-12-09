@@ -367,7 +367,7 @@ describe('Generate button without a key', () => {
 
     await waitFor(
       () => {
-        expect(within(button).getByText('$0.51')).toBeTruthy()
+        expect(within(button).getByText('≈ $0.51')).toBeTruthy()
       },
       { timeout: 2000 },
     )
