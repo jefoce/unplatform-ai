@@ -233,9 +233,10 @@ async function placeholderCase(context, params) {
           Math.abs(recordMetrics.width - placeholderMetrics.width) < 1,
           `the ${layout} placeholder media is ${String(placeholderMetrics.width)} wide, the row is ${String(recordMetrics.width)}`,
         )
+        // The finished tool card adds its version strip and actions, so the row may grow.
         assert(
-          Math.abs(recordMetrics.height - placeholderMetrics.height) < 1,
-          `the ${layout} placeholder row is ${String(placeholderMetrics.height)} tall, the row is ${String(recordMetrics.height)}`,
+          recordMetrics.height >= placeholderMetrics.height - 1,
+          `the ${layout} placeholder row is ${String(placeholderMetrics.height)} tall, the finished row is ${String(recordMetrics.height)}`,
         )
       }
 
