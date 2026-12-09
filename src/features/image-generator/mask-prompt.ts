@@ -5,6 +5,7 @@ import { flatMap, isNil } from 'lodash-es'
 import type { UploadsById } from '@/core/api/uploads'
 import { maskAreaNumber, type MaskDoc, maskRefUsages } from '@/core/mask/areas'
 import {
+  areaBodiesOf,
   buildMaskPrompt,
   type MaskPromptArea,
   type MaskPromptRef,
@@ -22,6 +23,7 @@ interface MaskPromptSource {
 
 interface MaskPromptTextParams extends MaskPromptSource {
   userText: string
+  areaBodies?: ReadonlyMap<number, string>
 }
 
 interface RefreshMaskPromptParams extends MaskPromptSource {
@@ -68,7 +70,7 @@ function promptRefs(doc: MaskDoc, uploads: UploadsById): MaskPromptRef[] {
 }
 
 function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
-  const { preset, doc, uploads, userText } = params
+  const { preset, doc, uploads, userText, areaBodies } = params
   const areas = promptAreas(doc)
 
   return buildMaskPrompt({
@@ -78,6 +80,7 @@ function buildPrompt(params: MaskPromptTextParams): MaskPromptResult {
     labelTemplate: preset.refLabel,
     userText,
     isPlaceholderShown: true,
+    areaBodies,
   })
 }
 
@@ -109,7 +112,8 @@ export function startMaskPrompt(params: MaskPromptTextParams): string {
 export function refreshMaskPrompt(params: RefreshMaskPromptParams): string {
   const { currentPrompt, ...source } = params
 
-  const result = buildPrompt({ ...source, userText: withoutAreaLines(currentPrompt) })
+  const areaBodies = areaBodiesOf(currentPrompt)
+  const result = buildPrompt({ ...source, userText: withoutAreaLines(currentPrompt), areaBodies })
 
   currentAreaLines = result.areaLines
 

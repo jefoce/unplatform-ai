@@ -36,6 +36,9 @@ export interface MaskPromptParams {
    * Show the placeholder line while the user still writes the area.
    */
   isPlaceholderShown?: boolean
+
+  // Bodies read before the generated lines were removed, so a refresh keeps an edit.
+  areaBodies?: ReadonlyMap<number, string>
 }
 
 export interface MaskPromptResult {
@@ -181,7 +184,7 @@ function isPlaceholderLine(line: string): boolean {
   return line === NO_REF_TEXT || line.endsWith(`: ${NO_REF_TEXT}`)
 }
 
-function areaBodiesOf(userText: string): Map<number, string> {
+export function areaBodiesOf(userText: string): Map<number, string> {
   const bodies = new Map<number, string>()
   const pattern = /^Area (\d+) \(.+\): (.*)$/
 
@@ -241,13 +244,13 @@ function rewritePrompt(params: RewritePromptParams): string {
 }
 
 export function buildMaskPrompt(params: MaskPromptParams): MaskPromptResult {
-  const { transport, areas, refs, labelTemplate, userText, isPlaceholderShown } = params
+  const { transport, areas, refs, labelTemplate, userText, isPlaceholderShown, areaBodies } = params
 
   const ordered = [...areas].sort((left, right) => {
     return left.number - right.number
   })
 
-  const bodies = areaBodiesOf(userText)
+  const bodies = areaBodies ?? areaBodiesOf(userText)
 
   const lines = ordered.map((area) => {
     return areaPromptLine({

@@ -46,6 +46,9 @@ vi.mock('@/core/mask/areas', async (importOriginal) => {
 
 vi.mock('@/core/mask/prompt', () => {
   return {
+    areaBodiesOf: () => {
+      return new Map()
+    },
     areaPromptLine: () => {
       return ''
     },
