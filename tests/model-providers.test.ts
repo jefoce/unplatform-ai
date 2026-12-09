@@ -56,8 +56,10 @@ describe('model providers', () => {
 })
 
 describe('executionProvidersFor', () => {
-  it('defaults to half the logical cpus', () => {
-    expect(defaultIntraOpThreads()).toBe(Math.max(1, Math.floor(os.availableParallelism() / 2)))
+  it('caps the default at four threads', () => {
+    const half = Math.max(1, Math.floor(os.availableParallelism() / 2))
+
+    expect(defaultIntraOpThreads()).toBe(Math.min(half, 4))
     expect(intraOpThreadsFor('/models/u2net/model.onnx')).toBe(defaultIntraOpThreads())
   })
 
