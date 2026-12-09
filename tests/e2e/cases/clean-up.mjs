@@ -668,6 +668,133 @@ async function cleanUpEmptyCase(context) {
   }
 }
 
+const MASK_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+async function installToolPostCapture(driver) {
+  await driver.evaluate(`(() => {
+    if (window.__cleanUpToolPosts !== undefined) return true
+    window.__cleanUpToolPosts = []
+    const original = window.fetch
+    window.fetch = async function (...args) {
+      const response = await original.apply(this, args)
+      const input = args[0]
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input)
+      const method = (args[1]?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+      if (method === 'POST' && url.includes('/api/tools') && response.ok) {
+        response.clone().json().then((body) => {
+          window.__cleanUpToolPosts.push(body)
+        }).catch(() => {})
+      }
+      return response
+    }
+    return true
+  })()`)
+}
+
+async function waitInpaintPost(driver, from) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const posts = await driver.evaluate('window.__cleanUpToolPosts')
+    const record = posts.slice(from).find((entry) => {
+      return entry.role === 'inpaint'
+    })
+
+    if (record !== undefined) {
+      return record
+    }
+
+    await sleep(100)
+  }
+
+  throw new Error('No custom clean up run reached /api/tools')
+}
+
+async function customCleanUpCase(context) {
+  const { driver, server } = context
+  const seeded = await seedStack(server)
+  const tile = tileOf(seeded.output.id)
+
+  try {
+    await openApp(context)
+    await resetLocal(driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(`window.__e2e.exists('${tile}')`, WAIT_MS, 'the seeded image tile')
+
+    await installToolPostCapture(driver)
+    await openCleanUp(context)
+
+    const from = await driver.evaluate('window.__cleanUpToolPosts.length')
+
+    const opened = await driver.evaluate(`(() => {
+      const chip = document.querySelector('[data-clean-up-engine-chip]')
+      if (chip === null || chip.disabled) return false
+      chip.click()
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('The clean up engine picker is not usable')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[aria-label="Clean up engine"] [data-model-option]')`,
+      WAIT_MS,
+      'the clean up engine list',
+    )
+
+    const picked = await driver.evaluate(`(() => {
+      const rows = [...document.querySelectorAll('[aria-label="Clean up engine"] [data-model-option]')]
+      const row = rows.find((node) => {
+        const text = node.innerText ?? ''
+        return text.includes('Demo Clean Up') && node.getAttribute('aria-disabled') !== 'true'
+      })
+      if (row === undefined) return false
+      row.click()
+      return true
+    })()`)
+
+    if (!picked) {
+      throw new Error('No custom Demo Clean Up engine')
+    }
+
+    await paint(driver)
+    await driver.waitFor(
+      `document.querySelector('${SUBMIT}')?.disabled === false`,
+      WAIT_MS,
+      'the custom clean up submit',
+    )
+    await driver.mouseClick(SUBMIT)
+
+    const record = await waitInpaintPost(driver, from)
+    const maskIds = record.masks ?? []
+
+    if (maskIds.length !== 1 || !MASK_ID_RE.test(maskIds[0])) {
+      throw new Error(`The custom clean up stored mask ids ${JSON.stringify(maskIds)}`)
+    }
+
+    const maskResponse = await fetch(`${server.baseUrl}/api/masks/${maskIds[0]}`, {
+      headers: { cookie: `upai_session=${server.token}` },
+    })
+
+    if (!maskResponse.ok) {
+      throw new Error(`The custom clean up mask is missing: ${String(maskResponse.status)}`)
+    }
+
+    const stack = await waitForVersion(server, seeded.record.id, 3)
+    const created = stack.versions[stack.versions.length - 1]
+
+    if (created.parentId !== seeded.editedId) {
+      throw new Error(`The custom clean up version parent is ${String(created.parentId)}`)
+    }
+
+    console.log(`custom clean up saved ${created.label} with mask ${maskIds[0]}`)
+  } finally {
+    await server.api(`/api/images/${seeded.record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = ['src/features/tools/**']
@@ -680,6 +807,10 @@ export const cleanUpCases = [
   {
     name: 'tools/clean-up-empty-mask',
     run: cleanUpEmptyCase,
+  },
+  {
+    name: 'tools/clean-up-custom-mask',
+    run: customCleanUpCase,
   },
   {
     name: 'tools/segment-original',

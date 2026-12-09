@@ -1,6 +1,4 @@
 import { createHash, randomUUID } from 'node:crypto'
-import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import sharp from 'sharp'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -8,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
-import { EDITS_DIR } from '@/server/paths'
+import { writeMaskBytes } from '@/server/masks/files'
 import { saveFileUpload } from '@/server/repos/uploads'
 import { maskWireFor } from '@/server/tools/mask/run'
 
@@ -40,7 +38,7 @@ const SIZE = 8
 type FixtureRole = 'clean_up' | 'inpaint' | 'upscale'
 
 let sourceUploadId: string
-let maskRef: string
+let maskId: string
 
 async function png(): Promise<Buffer> {
   return sharp(Buffer.alloc(SIZE * SIZE * 3).fill(255), {
@@ -62,15 +60,7 @@ beforeAll(async () => {
   })
 
   sourceUploadId = uploaded.id
-
-  const recordId = randomUUID()
-  const name = `${randomUUID()}.png`
-  const dir = path.join(EDITS_DIR, recordId)
-
-  await fs.mkdir(dir, { recursive: true })
-  await fs.writeFile(path.join(dir, name), await png())
-
-  maskRef = `edits/${recordId}/${name}`
+  maskId = await writeMaskBytes(await png())
 })
 
 function toolInputs(role: FixtureRole): ToolInputs {
@@ -96,7 +86,7 @@ function toolRecord(role: FixtureRole): ToolRecord {
     engine: 'custom',
     source: { uploadId: sourceUploadId },
     inputs: toolInputs(role),
-    masks: [maskRef],
+    masks: [maskId],
     status: 'queued',
     cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'mock' },
     outputs: [],

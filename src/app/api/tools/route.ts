@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
-import { ToolCreateSchema } from '@/core/api/tools'
+import { type ToolCreateBody, ToolCreateSchema } from '@/core/api/tools'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
@@ -36,6 +36,26 @@ function scaleOf(inputs: ToolInputs, kind: ToolKind | null): UpscaleScale | null
   }
 
   return parsed.data.scale
+}
+
+/**
+ * A mask run must carry the uploaded mask ids before it reaches the queue.
+ * Returns the ids to store, or undefined for a tool that takes no mask.
+ */
+function maskIdsFor(body: ToolCreateBody): string[] | undefined {
+  const { role, engine, masks } = body
+  const isCustomCleanUp = role === 'clean_up' && engine === 'custom'
+  const hasMaskRun = role === 'inpaint' || isCustomCleanUp
+
+  if (hasMaskRun && isEmpty(masks)) {
+    throw new HttpError(400, 'A mask is required for this tool')
+  }
+
+  if (isEmpty(masks)) {
+    return undefined
+  }
+
+  return masks
 }
 
 export async function GET(request: Request) {
@@ -72,6 +92,8 @@ export async function POST(request: Request) {
       throw new HttpError(400, 'A custom tool needs a binding')
     }
 
+    const recordMasks = maskIdsFor(body.data)
+
     const kind = toolKindForRole(role)
     const isRecord = isRecordSource(source)
     const recordId = isRecord ? source.recordId : null
@@ -97,6 +119,7 @@ export async function POST(request: Request) {
       source,
       fromVersionId,
       inputs,
+      masks: recordMasks,
       toolOptions,
       binding,
       status: 'queued',

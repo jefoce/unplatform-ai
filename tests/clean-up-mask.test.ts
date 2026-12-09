@@ -78,6 +78,26 @@ function builtinSource(): ToolAvailabilityEntry {
   }
 }
 
+function customSource(): ToolAvailabilityEntry {
+  return {
+    role: 'inpaint',
+    engine: 'custom',
+    provider: 'custom',
+    endpointId: 'endpoint-one',
+    modelId: 'demo.clean-up',
+    title: 'Demo Clean Up',
+    kind: 'image',
+    maskMax: 0,
+    tier: null,
+    installed: true,
+    minFreeMemoryMb: null,
+    sizeBytes: null,
+    toolOptions: [],
+    restore: null,
+    fps: null,
+  }
+}
+
 function maskTarget(): MaskEditorTarget {
   return {
     recordId: 'record-one',
@@ -138,6 +158,39 @@ describe('clean up builtin run cancel', () => {
 
     expect(mocks.cancelTool).toHaveBeenCalledWith('job-1')
     expect(mocks.findToolVersion).not.toHaveBeenCalled()
+  })
+})
+
+describe('clean up custom run', () => {
+  it('uploads the painted mask and attaches its id to the custom run', async () => {
+    const { result } = renderHook(() => {
+      return useCleanUpRun({
+        target: maskTarget(),
+        masks: [new Uint8Array(16).fill(255)],
+        hasContent: true,
+        selected: customSource(),
+        download: downloadStub(),
+      })
+    })
+
+    await act(async () => {
+      result.current.onRun()
+      await Promise.resolve()
+    })
+
+    await waitFor(() => {
+      expect(mocks.startToolRun).toHaveBeenCalled()
+    })
+
+    expect(mocks.uploadMaskPng).toHaveBeenCalledWith('mask-data-url')
+
+    expect(mocks.startToolRun.mock.calls[0]?.[0]).toMatchObject({
+      role: 'inpaint',
+      engine: 'custom',
+      masks: ['mask-id'],
+    })
+
+    expect(mocks.saveMaskSet).not.toHaveBeenCalled()
   })
 })
 
