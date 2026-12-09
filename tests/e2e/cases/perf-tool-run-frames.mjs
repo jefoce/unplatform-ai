@@ -1,5 +1,5 @@
 import { gotoTab, openApp, pickerTab, resetLocal, setView, waitPicker } from '../lib/dom.mjs'
-import { seedImage, seedVideo } from '../lib/server.mjs'
+import { installedModelsDir, seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 const IMAGE_RECORDS = 24
@@ -506,7 +506,7 @@ export const perfToolRunCases = [
         {
           name: 'perf/real-tool-run-frames',
           run: realToolRunFramesCase,
-          serverEnv: { UPSCALE_MOCK: null },
+          serverEnv: { UPSCALE_MOCK: null, UNPLATFORM_MODELS_DIR: installedModelsDir() },
         },
       ]
     : []),

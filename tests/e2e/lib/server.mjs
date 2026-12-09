@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 
 import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
@@ -101,7 +102,24 @@ function startCommand() {
   }
 }
 
-/** One isolated app server on a free port with mock providers and a temp store. */
+/**
+ * Root of the installed model packs. Real-engine cases run against a temp
+ * store, so they point the server at the packs in the normal storage root.
+ * @returns {string}
+ */
+export function installedModelsDir() {
+  const override = process.env.UNPLATFORM_MODELS_DIR?.trim()
+
+  if (override !== undefined && override !== '') {
+    return override
+  }
+
+  return path.join(os.homedir(), '.unplatform-ai', 'models')
+}
+
+/**
+ * One isolated app server on a free port with mock providers and a temp store.
+ */
 export async function startServer(options = {}) {
   const {
     browserMode = false,

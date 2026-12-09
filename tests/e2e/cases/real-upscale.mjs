@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { installedModelsDir, seedImage } from '../lib/server.mjs'
 
 // A small 2x real-engine run on a warm host. Re-measure on a slower machine.
 export const REAL_UPSCALE_BUDGET_MS = 180_000
@@ -141,7 +141,7 @@ export function realUpscaleCasesFor(isEnabled) {
     {
       name: 'real-upscale',
       run: realUpscaleCase,
-      serverEnv: { UPSCALE_MOCK: null },
+      serverEnv: { UPSCALE_MOCK: null, UNPLATFORM_MODELS_DIR: installedModelsDir() },
     },
   ]
 }
