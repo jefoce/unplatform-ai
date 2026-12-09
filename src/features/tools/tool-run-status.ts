@@ -8,6 +8,8 @@ import {
   isRunActive,
   TOOL_APP_CLOSED_REASON,
   TOOL_CANCELLABLE_STATUSES,
+  TOOL_SOURCE_DELETED_MESSAGE,
+  TOOL_SOURCE_DELETED_REASON,
   TOOL_STOPPED_MESSAGE,
   toolErrorText,
   type ToolStatus,
@@ -45,6 +47,10 @@ function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
 
   if (status === 'cancelled' && entry.record?.reason === TOOL_APP_CLOSED_REASON) {
     return new Error(TOOL_STOPPED_MESSAGE)
+  }
+
+  if (status === 'cancelled' && entry.record?.reason === TOOL_SOURCE_DELETED_REASON) {
+    return new Error(TOOL_SOURCE_DELETED_MESSAGE)
   }
 
   if (status !== 'failed') {

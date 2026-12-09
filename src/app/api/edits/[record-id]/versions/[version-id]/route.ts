@@ -7,6 +7,7 @@ import { syncRecordEditSummary } from '@/server/edits/record-summary'
 import { HttpError } from '@/server/errors'
 import { errorResponse, zodError } from '@/server/http'
 import { readEditStack, updateEditStack } from '@/server/repos/edit-stacks'
+import { cancelToolsForSource } from '@/server/jobs/tool-queue'
 import { assertLocalRequest } from '@/server/request-guard'
 
 export const dynamic = 'force-dynamic'
@@ -77,6 +78,7 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
       throw new HttpError(409, 'The stack changed. Reload and try again.')
     }
 
+    await cancelToolsForSource({ recordId, versionId })
     await removeEditVersionFiles(recordId, version)
     await syncRecordEditSummary(recordId)
 

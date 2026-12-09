@@ -3,6 +3,7 @@ import 'server-only'
 import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
+import { cancelToolsForSource } from '../jobs/tool-queue'
 import { deleteImageFiles, getImage, removeImageOutputFile, saveImage } from '../repos/images'
 import { withLock } from '../sync/lock'
 
@@ -87,6 +88,7 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
 
     if (outputs.length === 0) {
       await deleteImageFiles(record.id)
+      await cancelToolsForSource({ recordId: record.id })
     }
 
     return 'deleted'
@@ -108,6 +110,7 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
 
     cancelScheduledImageSubmit(id)
     await deleteImageFiles(id)
+    await cancelToolsForSource({ recordId: id })
 
     return 'deleted'
   })
