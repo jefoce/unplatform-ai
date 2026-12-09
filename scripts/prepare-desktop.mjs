@@ -535,7 +535,7 @@ async function copyOnnxRuntimeBinaries(platform) {
     resourcesDir: RESOURCES_DIR,
     sourceBin,
     binRelative,
-    windows: platform.windows,
+    target: { platform: name, arch },
   })
 }
 

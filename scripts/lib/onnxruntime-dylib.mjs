@@ -8,11 +8,20 @@ const PACKAGE = 'onnxruntime-node'
 const HASHED_PREFIX = `${PACKAGE}-`
 
 /**
+ * Build target of a staged binding. Windows rules follow this, never the host.
+ * @typedef {{ platform: string, arch: string }} BuildTarget
+ */
+
+/**
  * pnpm unpacks the versioned dylib symlink as a second full copy. The binding
  * loads the plain name, so the versioned name becomes a link to the real file.
- * Windows denies file symlinks by default, so it gets a hard link instead.
+ * Windows denies file symlinks by default, so the win32 target gets a hard link.
+ *
+ * @param {string} dir
+ * @param {BuildTarget} target
  */
-export async function collapseVersionedDylib(dir, windows = process.platform === 'win32') {
+export async function collapseVersionedDylib(dir, target) {
+  const isWindows = target.platform === 'win32'
   const names = await fs.readdir(dir).catch(() => [])
   for (const name of names) {
     const match = name.match(VERSIONED)
@@ -29,7 +38,7 @@ export async function collapseVersionedDylib(dir, windows = process.platform ===
 
     await fs.rm(path.join(dir, name), { force: true })
 
-    if (windows) {
+    if (isWindows) {
       await fs.link(path.join(dir, alias), path.join(dir, name))
       continue
     }
@@ -39,20 +48,23 @@ export async function collapseVersionedDylib(dir, windows = process.platform ===
 }
 
 /**
- * Replaces `target` with a hard-linked mirror of `source`.
+ * Replaces `destination` with a hard-linked mirror of `source`.
  * The packer follows a Windows junction and stores a second full copy, so
- * every file shares one inode instead.
+ * every file shares one inode instead. Only the win32 target takes this path.
+ *
+ * @param {{ source: string, destination: string, target: BuildTarget }} params
  */
-async function hardLinkTree(source, target) {
-  await fs.rm(target, { recursive: true, force: true })
-  await fs.mkdir(target, { recursive: true })
+async function hardLinkTree(params) {
+  const { source, destination, target } = params
+  await fs.rm(destination, { recursive: true, force: true })
+  await fs.mkdir(destination, { recursive: true })
 
   for (const entry of await fs.readdir(source, { withFileTypes: true })) {
     const from = path.join(source, entry.name)
-    const to = path.join(target, entry.name)
+    const to = path.join(destination, entry.name)
 
     if (entry.isDirectory()) {
-      await hardLinkTree(from, to)
+      await hardLinkTree({ source: from, destination: to, target })
       continue
     }
 
@@ -63,10 +75,16 @@ async function hardLinkTree(source, target) {
 /**
  * Copies every Windows runtime DLL missing beside a staged binding.
  * Hard links count as real files. A symlink or junction is replaced.
+ *
+ * @param {{ packageRoot: string, binRelative: string, sourceBin: string, target: BuildTarget }} params
  */
 export async function ensureWindowsRuntime(params) {
-  const { packageRoot, binRelative, sourceBin } = params
+  const { packageRoot, binRelative, sourceBin, target } = params
+
+  if (target.platform !== 'win32') return
+
   const bin = path.join(packageRoot, binRelative)
+
   const hasBinding = await fs.access(path.join(bin, 'onnxruntime_binding.node')).then(
     () => true,
     () => false,
@@ -92,11 +110,11 @@ export async function ensureWindowsRuntime(params) {
  * Keeps one regular runtime library and points every traced copy at it.
  * The hashed external folder becomes a link to the canonical package folder.
  *
- * @param {{ resourcesDir: string, sourceBin: string, binRelative: string, windows?: boolean }} params
+ * @param {{ resourcesDir: string, sourceBin: string, binRelative: string, target: BuildTarget }} params
  */
 export async function canonicalizeOnnxRuntime(params) {
-  const { resourcesDir, sourceBin, binRelative } = params
-  const windows = params.windows ?? process.platform === 'win32'
+  const { resourcesDir, sourceBin, binRelative, target } = params
+  const isWindows = target.platform === 'win32'
   const canonical = path.join(resourcesDir, 'node_modules', PACKAGE)
   const externalRoot = path.join(resourcesDir, '.next', 'node_modules')
   const hashedRoots = (await fs.readdir(externalRoot).catch(() => []))
@@ -128,13 +146,13 @@ export async function canonicalizeOnnxRuntime(params) {
 
   await fs.rm(binTarget, { recursive: true, force: true })
   await fs.cp(sourceBin, binTarget, { recursive: true, dereference: true })
-  await collapseVersionedDylib(binTarget, windows)
+  await collapseVersionedDylib(binTarget, target)
 
   for (const root of hashedRoots) {
     if (root === canonicalPackage) continue
 
-    if (windows) {
-      await hardLinkTree(canonicalPackage, root)
+    if (isWindows) {
+      await hardLinkTree({ source: canonicalPackage, destination: root, target })
       continue
     }
 
@@ -145,9 +163,9 @@ export async function canonicalizeOnnxRuntime(params) {
     await fs.symlink(linkTarget, root, 'dir')
   }
 
-  if (!windows) return
+  if (!isWindows) return
 
   for (const root of candidates) {
-    await ensureWindowsRuntime({ packageRoot: root, binRelative, sourceBin })
+    await ensureWindowsRuntime({ packageRoot: root, binRelative, sourceBin, target })
   }
 }
