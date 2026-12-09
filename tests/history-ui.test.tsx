@@ -397,7 +397,7 @@ describe('upload placeholder row', () => {
     expect(panel?.querySelector('[data-tool-details]')).not.toBeNull()
     expect(panel?.querySelectorAll('[data-tool-setting]').length).toBeGreaterThan(0)
     expect(screen.queryByText('Prompt')).toBeNull()
-    expect(screen.getByText('$0.00')).not.toBeNull()
+    expect(screen.getByText('Free')).not.toBeNull()
   })
 })
 
