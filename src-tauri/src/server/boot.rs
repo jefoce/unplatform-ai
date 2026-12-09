@@ -1327,6 +1327,32 @@ mod tests {
     }
 
     #[test]
+    fn stages_into_a_unicode_long_path() {
+        let base = unique_root();
+        let root = base
+            .join("Jöhn Dœ with spaces")
+            .join("a".repeat(80))
+            .join("b".repeat(80))
+            .join("c".repeat(80));
+        assert!(root.to_string_lossy().len() > 260);
+
+        let bundled = root.join("bundled");
+        let archive = root.join("server.tar.zst");
+        let runtime = root.join("runtime/0.6.0");
+        write_bundle(&bundled, "same", b"server");
+        pack_bundle(&bundled, &archive);
+
+        stage_runtime(&archive, "same", &runtime).expect("stage");
+
+        assert_eq!(
+            fs::read(runtime.join("nested/data.txt")).unwrap(),
+            b"payload"
+        );
+        assert!(!has_staging(runtime.parent().expect("runtime parent")));
+        remove_root(&base);
+    }
+
+    #[test]
     fn prunes_runtime_left_by_the_previous_version() {
         let root = unique_root();
         let previous_home = std::env::var_os("HOME");
