@@ -53,6 +53,28 @@ async function clickVisible(driver, selector) {
   }
 }
 
+async function selectFastModel(driver) {
+  await clickVisible(driver, '[aria-label="Tool model"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-model-option]')`,
+    WAIT_MS,
+    'the tool model options',
+  )
+
+  const clicked = await driver.evaluate(`(() => {
+    const option = [...document.querySelectorAll('[data-model-option]')].find((node) => {
+      return node.textContent.trim().startsWith('Fast')
+    })
+    if (option === undefined) return false
+    option.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('No Fast tool model option')
+  }
+}
+
 async function captureDpr2(driver, width, height, name) {
   await driver.setViewport(width, height, 2)
   await driver.waitFor('window.devicePixelRatio === 2', 10_000, 'the DPR 2 override')
@@ -75,12 +97,15 @@ function cardShape(runId) {
     const node = document.querySelector('[data-demo-record="${runId}"], [data-tool-placeholder="${runId}"]')
     if (node === null) return null
     const panel = node.querySelector('[data-details-panel]')
+    const details = panel === null ? null : panel.querySelector('[data-tool-details]')
     const text = panel === null ? '' : panel.textContent
     return {
       hasMedia: node.querySelector('[data-row-media], img') !== null,
       hasPanel: panel !== null,
-      hasToolDetails: panel === null ? false : panel.querySelector('[data-tool-details]') !== null,
+      hasToolDetails: details !== null,
       settings: panel === null ? 0 : panel.querySelectorAll('[data-tool-setting]').length,
+      engineLine: details === null ? null : (details.querySelector('p')?.textContent ?? null),
+      firstBadge: panel === null ? null : (panel.querySelector('[data-tool-setting]')?.textContent ?? null),
       hasPrompt: node.querySelector('[data-details-prompt], [data-details-prompt-box], [aria-label="Copy prompt"]') !== null,
       hasCost: text.includes('$0.00'),
       hasSource: text.includes('from '),
@@ -93,11 +118,14 @@ function modalPanelShape() {
   return `(() => {
     const panel = document.querySelector('[role="dialog"] [data-details-panel]')
     if (panel === null) return null
+    const details = panel.querySelector('[data-tool-details]')
     const text = panel.textContent
     return {
       hasPanel: true,
-      hasToolDetails: panel.querySelector('[data-tool-details]') !== null,
+      hasToolDetails: details !== null,
       settings: panel.querySelectorAll('[data-tool-setting]').length,
+      engineLine: details === null ? null : (details.querySelector('p')?.textContent ?? null),
+      firstBadge: panel.querySelector('[data-tool-setting]')?.textContent ?? null,
       hasPrompt: panel.querySelector('[data-details-prompt], [data-details-prompt-box], [aria-label="Copy prompt"]') !== null,
       hasCost: text.includes('$0.00'),
       hasSource: text.includes('from '),
@@ -111,6 +139,14 @@ function assertToolPanel(shape, label) {
   assert(shape.hasPanel, `${label} has no details panel`)
   assert(shape.hasToolDetails, `${label} has no tool details`)
   assert(shape.settings > 0, `${label} has no tool settings badges`)
+  assert(
+    shape.engineLine === 'Local · Fast',
+    `${label} engine line is ${String(shape.engineLine)}, expected Local · Fast`,
+  )
+  assert(
+    shape.firstBadge === 'Fast',
+    `${label} first badge is ${String(shape.firstBadge)}, expected Fast`,
+  )
   assert(!shape.hasPrompt, `${label} shows a Prompt block`)
   assert(shape.hasCost, `${label} has no $0.00 price chip`)
   assert(shape.hasSource, `${label} has no source line`)
@@ -170,6 +206,7 @@ async function videoCase(context, view) {
       WAIT_MS,
       'the video tool mode',
     )
+    await selectFastModel(driver)
     await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-input]')
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
@@ -246,6 +283,7 @@ async function imageCase(context) {
       WAIT_MS,
       'the image tool mode',
     )
+    await selectFastModel(driver)
     await clickVisible(
       driver,
       '[data-image-prompt-bar][data-tool-mode="upscale"] [data-tool-bar-input]',
