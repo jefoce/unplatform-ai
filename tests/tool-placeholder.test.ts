@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
+import type { HistoryFilters } from '@/core/types'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 import { isVideoItem } from '@/lib/feed/output-items'
@@ -13,6 +14,7 @@ interface VideoPlaceholderParams {
   body?: Partial<ToolCreateBody>
   record?: ToolRecord['status'] | null
   loaded?: string[]
+  filters?: HistoryFilters
 }
 
 function body(overrides: Partial<ToolCreateBody> = {}): ToolCreateBody {
@@ -66,6 +68,7 @@ function videoPlaceholder(params: VideoPlaceholderParams = {}) {
   return toolPlaceholderItems({
     recordKind: 'video',
     loadedRecordIds: new Set(params.loaded ?? []),
+    filters: params.filters,
   })
 }
 
@@ -115,6 +118,34 @@ describe('video tool placeholder', () => {
 
   it('drops the card once the loaded record replaces it', () => {
     const placeholders = videoPlaceholder({ loaded: [RUN] })
+
+    expect(placeholders).toEqual([])
+  })
+
+  it('keeps a references-origin placeholder in references mode', () => {
+    const placeholders = videoPlaceholder({
+      filters: { mode: 'references' },
+      body: { origin: { kind: 'tool', tool: 'upscale', options: { tab: 'references' } } },
+    })
+
+    expect(placeholders).toHaveLength(1)
+  })
+
+  it('hides a references-origin placeholder in frames mode', () => {
+    const placeholders = videoPlaceholder({
+      filters: { mode: 'frames' },
+      body: { origin: { kind: 'tool', tool: 'upscale', options: { tab: 'references' } } },
+    })
+
+    expect(placeholders).toEqual([])
+  })
+
+  it('leaves no placeholder for a completed run the filters exclude', () => {
+    const placeholders = videoPlaceholder({
+      record: 'completed',
+      filters: { mode: 'frames' },
+      body: { origin: { kind: 'tool', tool: 'upscale', options: { tab: 'references' } } },
+    })
 
     expect(placeholders).toEqual([])
   })

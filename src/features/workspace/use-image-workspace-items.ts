@@ -77,6 +77,11 @@ export function useImageWorkspaceItems(): ImageWorkspaceItems {
         return record.id
       }),
     ),
+    filters: {
+      favorite: filters.favorite,
+      q: filters.q,
+      model: filters.presetId,
+    },
   })
 
   const items = useStableItems([...placeholders, ...loadedItems])

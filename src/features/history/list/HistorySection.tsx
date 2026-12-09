@@ -63,6 +63,7 @@ export function HistorySection() {
         return record.id
       }),
     ),
+    filters,
   })
 
   const items = useStableItems([...placeholders, ...loadedItems])

@@ -1,8 +1,9 @@
 'use client'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
+import { applyFilters } from '@/core/feed/history-filters'
 import { isOneOf } from '@/core/guards'
 import {
   type GenerationRecord,
@@ -15,6 +16,7 @@ import { toolRunLabel } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
+import type { HistoryFilters } from '@/core/types'
 import { uploadThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
@@ -43,6 +45,7 @@ function tabOf(options: Record<string, string | number> | undefined): GeneratorT
 export interface ToolPlaceholderParams {
   recordKind: RecordKind
   loadedRecordIds: ReadonlySet<string>
+  filters?: HistoryFilters
 }
 
 function toolPlaceholderRuns(): ToolPlaceholderRun[] {
@@ -115,6 +118,16 @@ function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRe
 
 function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): GenerationRecord {
   const now = new Date().toISOString()
+  let startFrame: string | null = null
+  let references: string[] = []
+
+  if (run.tab === 'frames') {
+    startFrame = run.uploadId
+  }
+
+  if (run.tab === 'references') {
+    references = [run.uploadId]
+  }
 
   return {
     id: run.view.id,
@@ -130,8 +143,8 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
       duration: 0,
       aspectRatio: '16:9',
       resolution: '',
-      frames: { start: null, end: null },
-      references: [],
+      frames: { start: startFrame, end: null },
+      references,
       seed: null,
     },
     preset: { id: run.kind, title: label, slug: run.kind },
@@ -180,24 +193,51 @@ function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
   }
 }
 
+function isPlaceholderVisible(run: ToolPlaceholderRun, params: ToolPlaceholderParams): boolean {
+  const { recordKind, loadedRecordIds, filters } = params
+
+  if (loadedRecordIds.has(run.view.id) || run.view.outcome === 'no-faces') {
+    return false
+  }
+
+  if (run.view.isCancelled && !run.view.isInterrupted) {
+    return false
+  }
+
+  if (isVideoToolRole(run.role) !== (recordKind === 'video')) {
+    return false
+  }
+
+  if (isNil(filters)) {
+    return true
+  }
+
+  if (!isVideoToolRole(run.role)) {
+    return imagePlaceholderMatches(filters)
+  }
+
+  const record = videoPlaceholderRecord(run, toolPlaceholderLabel(run))
+
+  return !isEmpty(applyFilters([record], filters))
+}
+
+function imagePlaceholderMatches(filters: HistoryFilters): boolean {
+  if (filters.favorite === true || !isEmpty(filters.q)) {
+    return false
+  }
+
+  return isNil(filters.model) || filters.model === 'all'
+}
+
 /**
  * New-item tool runs that belong in a feed tile before their record exists.
  * A completed run leaves the list once its record loads.
  */
 export function toolPlaceholderItems(params: ToolPlaceholderParams): HistoryItem[] {
-  const { recordKind, loadedRecordIds } = params
   const items: HistoryItem[] = []
 
   for (const run of toolPlaceholderRuns()) {
-    if (loadedRecordIds.has(run.view.id) || run.view.outcome === 'no-faces') {
-      continue
-    }
-
-    if (run.view.isCancelled && !run.view.isInterrupted) {
-      continue
-    }
-
-    if (isVideoToolRole(run.role) !== (recordKind === 'video')) {
+    if (!isPlaceholderVisible(run, params)) {
       continue
     }
 
