@@ -48,13 +48,13 @@ vi.mock('@/server/repos/tools', () => {
 const { getCredits } = await import('@/server/services/credits')
 
 interface Costed {
-  cost: { actualUsd: number | null }
+  cost: { actualUsd: number | null; priceSource?: string }
 }
 
 interface PricedTool {
   engine: 'builtin' | 'custom'
   status: string
-  cost: { estimatedUsd: number; actualUsd: number | null }
+  cost: { estimatedUsd: number; actualUsd: number | null; priceSource?: string }
 }
 
 function recordWithCost(actualUsd: number | null): Costed {
@@ -138,5 +138,31 @@ describe('local spend', () => {
 
     expect(credits.localSpent).toBeCloseTo(0.62)
     expect(credits.localSpentUnknown).toBe(1)
+  })
+
+  it('ignores local runs in spend and unknown counts', async () => {
+    listGenerations.mockResolvedValue([
+      { cost: { actualUsd: null, priceSource: 'local' } },
+      { cost: { actualUsd: 0, priceSource: 'local' } },
+    ])
+    listImages.mockResolvedValue([])
+
+    listTools.mockResolvedValue([
+      toolWithCost({
+        engine: 'builtin',
+        status: 'completed',
+        cost: { estimatedUsd: 0, actualUsd: null, priceSource: 'local' },
+      }),
+      toolWithCost({
+        engine: 'custom',
+        status: 'completed',
+        cost: { estimatedUsd: 0, actualUsd: null, priceSource: 'local' },
+      }),
+    ])
+
+    const credits = await getCredits()
+
+    expect(credits.localSpent).toBe(0)
+    expect(credits.localSpentUnknown).toBe(0)
   })
 })

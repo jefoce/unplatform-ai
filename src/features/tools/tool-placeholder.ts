@@ -10,6 +10,7 @@ import {
   type GenerationRecord,
   GENERATOR_TABS,
   type GeneratorTab,
+  type PriceSource,
 } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
@@ -120,6 +121,10 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
   }
 }
 
+function placeholderPriceSource(run: ToolPlaceholderRun): PriceSource {
+  return run.body.engine === 'builtin' ? 'local' : 'unknown'
+}
+
 function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {
   const now = new Date().toISOString()
 
@@ -149,7 +154,7 @@ function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRe
       unit: 'image',
       estimatedUsd: 0,
       actualUsd: null,
-      priceSource: 'unknown',
+      priceSource: placeholderPriceSource(run),
       billed: null,
     },
   }
@@ -194,7 +199,7 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
     cost: {
       currency: 'USD',
       pricePerSec: 0,
-      priceSource: 'unknown',
+      priceSource: placeholderPriceSource(run),
       estimatedUsd: 0,
       actualUsd: null,
       isByok: null,

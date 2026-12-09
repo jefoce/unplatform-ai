@@ -48,6 +48,30 @@ export function formatPrice(params: PriceTextParams): string {
   return formatUsd(usd)
 }
 
+interface PriceEstimateParams {
+  usd: number | null
+  priceSource: PriceSource
+}
+
+/**
+ * Free for a local run.
+ * Unknown when the source has no price.
+ * Otherwise the estimate with the marker.
+ */
+export function formatPriceEstimate(params: PriceEstimateParams): string {
+  const { usd, priceSource } = params
+
+  if (priceSource === 'local') {
+    return 'Free'
+  }
+
+  if (isNil(usd) || priceSource === 'unknown') {
+    return 'Unknown'
+  }
+
+  return formatEstimate(usd)
+}
+
 function subCentText(value: number): string {
   const text = value.toPrecision(3)
 

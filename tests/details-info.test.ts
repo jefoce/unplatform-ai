@@ -44,11 +44,11 @@ describe('image cost text', () => {
     expect(info.note).toBe('Price not reported')
   })
 
-  it('shows Not billed for a builtin tool-run image', () => {
+  it('shows Free for a builtin tool-run image', () => {
     const item = imageItem({ estimatedUsd: 0, actualUsd: 0 })
     const toolItem = { ...item, source: { ...item.source, cost: { ...ZERO_IMAGE_COST } } }
 
     expect(toolItem.source.cost).toEqual(ZERO_IMAGE_COST)
-    expect(imageCostInfo(toolItem).text).toBe('Not billed')
+    expect(imageCostInfo(toolItem).text).toBe('Free')
   })
 })

@@ -31,7 +31,7 @@ const JobStatusSchema = z.enum(JOB_STATUSES)
 
 export type JobStatus = z.infer<typeof JobStatusSchema>
 
-export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'unknown'] as const
+export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'local', 'unknown'] as const
 
 const PriceSourceSchema = z.enum(PRICE_SOURCES)
 

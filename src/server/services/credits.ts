@@ -32,7 +32,7 @@ async function spentLocally(): Promise<LocalSpend> {
   const [records, images, tools] = await Promise.all([listGenerations(), listImages(), listTools()])
 
   const all = [...records, ...images].filter((record) => {
-    return record.origin?.kind !== 'tool'
+    return record.origin?.kind !== 'tool' && record.cost.priceSource !== 'local'
   })
 
   const pricedTools = filter(tools, isPricedCustomTool)
@@ -60,9 +60,11 @@ async function spentLocally(): Promise<LocalSpend> {
  * A custom run that reported a charge, or a finished one with an estimate.
  */
 function isPricedCustomTool(tool: ToolRecord): boolean {
-  if (tool.engine !== 'custom') {
+  if (tool.engine !== 'custom' || tool.cost.priceSource === 'local') {
     return false
   }
 
-  return !isNil(tool.cost.actualUsd) || (tool.status === 'completed' && tool.cost.estimatedUsd > 0)
+  const hasEstimate = !isNil(tool.cost.estimatedUsd) && tool.cost.estimatedUsd > 0
+
+  return !isNil(tool.cost.actualUsd) || (tool.status === 'completed' && hasEstimate)
 }

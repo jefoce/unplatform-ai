@@ -37,14 +37,14 @@ export const ZERO_IMAGE_COST = {
   unit: 'image',
   estimatedUsd: 0,
   actualUsd: 0,
-  priceSource: 'unknown',
+  priceSource: 'local',
   billed: false,
 } as const
 
 export const ZERO_GENERATION_COST = {
   currency: 'USD',
   pricePerSec: 0,
-  priceSource: 'unknown',
+  priceSource: 'local',
   estimatedUsd: 0,
   actualUsd: 0,
   isByok: null,

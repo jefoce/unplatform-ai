@@ -3,7 +3,6 @@
 import { isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
-import { formatUsd } from '@/core/pricing/format'
 import { showPrice } from '@/core/pricing/visibility'
 import { canonicalizePrompt } from '@/core/prompt-tokens'
 import { recordSource } from '@/core/record-source'
@@ -90,28 +89,23 @@ function headerCost(item: HistoryItem): CostInfo {
   return imageCostInfo(item)
 }
 
-/** Model, price and its note for either kind. Local zero prices are hidden. */
+/**
+ * Model, price and its note for either kind.
+ * Local zero prices are hidden.
+ */
 function panelHeader(item: HistoryItem): PanelHeader {
   const source = recordSource(item.source)
   const cost = headerCost(item)
+
+  if (!isNil(item.tool)) {
+    return { badge: null, title: item.tool.label, costText: cost.text, costNote: cost.note }
+  }
 
   return {
     badge: source.badge,
     title: source.presetTitle,
     costText: costTextFor(item.source, cost.text),
     costNote: cost.note,
-  }
-}
-
-/**
- * Title and free-run price for a tool item.
- */
-function toolHeader(tool: ToolItemView): PanelHeader {
-  return {
-    badge: null,
-    title: tool.label,
-    costText: formatUsd(tool.costUsd),
-    costNote: 'Tool runs are free',
   }
 }
 
@@ -249,11 +243,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
   const now = useNow(isActive)
   const { tool } = item
-  let header = panelHeader(item)
-
-  if (!isNil(tool)) {
-    header = toolHeader(tool)
-  }
+  const header = panelHeader(item)
 
   return (
     <div data-details-panel="" className={panelClasses(isCompact)}>
