@@ -50,9 +50,15 @@ describe('defaultIntraOpThreads with an explicit mode', () => {
     expect(defaultIntraOpThreads(1, 'half')).toBe(1)
   })
 
-  it('forces the two-core cap when the mode is cap', () => {
-    expect(defaultIntraOpThreads(16, 'cap')).toBe(8)
+  it('applies the absolute cap when the mode is cap', () => {
+    expect(defaultIntraOpThreads(16, 'cap')).toBe(4)
+    expect(defaultIntraOpThreads(10, 'cap')).toBe(4)
+    expect(defaultIntraOpThreads(6, 'cap')).toBe(3)
     expect(defaultIntraOpThreads(4, 'cap')).toBe(2)
     expect(defaultIntraOpThreads(2, 'cap')).toBe(1)
+  })
+
+  it('makes the half and cap modes differ on a wide machine', () => {
+    expect(defaultIntraOpThreads(16, 'half')).not.toBe(defaultIntraOpThreads(16, 'cap'))
   })
 })

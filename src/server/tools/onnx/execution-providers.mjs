@@ -193,9 +193,16 @@ export function threadModeFromEnv(env = process.env) {
 }
 
 /**
- * Half the logical CPUs matches the physical core count the bench used,
- * capped so at least two cores stay free for the server and the web view.
- * The test-only mode forces either the uncapped half or the current cap.
+ * Absolute thread cap the E2E cap mode measures against half.
+ * Half already leaves at least two cores free, so a fixed low cap is the
+ * only mode that actually differs on a wide machine.
+ */
+const E2E_THREAD_CAP = 4
+
+/**
+ * Half the logical CPUs matches the physical core count the bench used.
+ * Half already leaves at least two cores free for the server and the web view.
+ * The test-only cap mode lowers that to an absolute thread count.
  * @param {number} [cores]
  * @param {'half' | 'cap' | null} [mode]
  * @returns {number}
@@ -206,11 +213,11 @@ export function defaultIntraOpThreads(
 ) {
   const half = Math.max(1, Math.floor(cores / 2))
 
-  if (mode === 'half') {
-    return half
+  if (mode === 'cap') {
+    return Math.max(1, Math.min(half, E2E_THREAD_CAP))
   }
 
-  return Math.max(1, Math.min(half, cores - 2))
+  return half
 }
 
 /**
