@@ -7,10 +7,56 @@ function tileOf(outputId) {
   return `#history-item-${outputId}`
 }
 
-async function availableKinds(server, kind) {
-  const entries = await server.api(`/api/tools/available?kind=${kind}`)
+/**
+ * Menu verb for every role the tools API reports.
+ * Segment paints the mask row and inpaint applies it.
+ */
+const ROLE_LABELS = {
+  upscale: 'Upscale',
+  upscale_video: 'Upscale',
+  remove_background: 'Remove background',
+  remove_background_video: 'Remove background',
+  clean_up: 'Clean up',
+  restore: 'Restore',
+  blur_background: 'Blur background',
+  smooth_motion: 'Smooth motion',
+  segment: 'Mask',
+  mask_apply: 'Mask',
+  inpaint: 'Mask',
+}
 
-  return [...new Set(entries.map((entry) => entry.kind))]
+/**
+ * Tool rows that run without an available engine entry.
+ */
+const LOCAL_LABELS = {
+  image: ['Blur background', 'Clean up', 'Mask'],
+  video: [],
+}
+
+async function availableLabels(server, kind) {
+  const entries = await server.api(`/api/tools/available?kind=${kind}`)
+  const labels = entries.map((entry) => {
+    const label = ROLE_LABELS[entry.role]
+
+    if (label === undefined) {
+      throw new Error(`The tools API reported an unknown role: ${entry.role}`)
+    }
+
+    return label
+  })
+
+  return [...new Set(labels)]
+}
+
+function sameLabelSet(expected, actual) {
+  const left = [...new Set(expected)].sort()
+  const right = [...new Set(actual)].sort()
+
+  if (left.join('\n') !== right.join('\n')) {
+    return false
+  }
+
+  return true
 }
 
 async function openViewerMenu(driver, outputId) {
@@ -59,10 +105,11 @@ async function toolRegistryCase(context) {
     await setView(driver, 'Grid')
 
     const imageLabels = await openViewerMenu(driver, imageOutput.id)
-    const imageKinds = await availableKinds(server, 'image')
+    const imageReported = await availableLabels(server, 'image')
+    const imageExpected = [...imageReported, ...LOCAL_LABELS.image]
 
-    if (imageLabels.length < imageKinds.length) {
-      throw new Error(`Image menu lists ${imageLabels.join(', ')} for ${imageKinds.join(', ')}`)
+    if (!sameLabelSet(imageExpected, imageLabels)) {
+      throw new Error(`Image menu lists ${imageLabels.join(', ')} for ${imageExpected.join(', ')}`)
     }
 
     await saveShot(driver, width)
@@ -72,10 +119,11 @@ async function toolRegistryCase(context) {
     await setView(driver, 'Grid')
 
     const videoLabels = await openViewerMenu(driver, video.id)
-    const videoKinds = await availableKinds(server, 'video')
+    const videoReported = await availableLabels(server, 'video')
+    const videoExpected = [...videoReported, ...LOCAL_LABELS.video]
 
-    if (videoLabels.length < videoKinds.length) {
-      throw new Error(`Video menu lists ${videoLabels.join(', ')} for ${videoKinds.join(', ')}`)
+    if (!sameLabelSet(videoExpected, videoLabels)) {
+      throw new Error(`Video menu lists ${videoLabels.join(', ')} for ${videoExpected.join(', ')}`)
     }
   } finally {
     await server.api(`/api/images/${image.id}`, { method: 'DELETE' }).catch(() => null)

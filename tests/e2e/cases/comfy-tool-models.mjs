@@ -52,13 +52,17 @@ async function setReachability(server, reachableId) {
 }
 
 function assertEngine(rows, name, wantDisabled) {
-  const row = rows.find((entry) => {
+  const matches = rows.filter((entry) => {
     return entry.text.includes(name)
   })
 
-  if (row === undefined) {
-    throw new Error(`No ${name} engine in ${JSON.stringify(rows.map((entry) => entry.text))}`)
+  if (matches.length !== 1) {
+    throw new Error(
+      `Found ${String(matches.length)} ${name} engines in ${JSON.stringify(rows.map((entry) => entry.text))}`,
+    )
   }
+
+  const [row] = matches
 
   if (row.isDisabled !== wantDisabled) {
     throw new Error(`The ${name} engine disabled=${String(row.isDisabled)}`)

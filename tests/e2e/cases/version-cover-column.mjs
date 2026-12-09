@@ -94,7 +94,7 @@ async function seedStack(server) {
     body: JSON.stringify({ coverId: secondId }),
   })
 
-  return { record, output }
+  return { record, output, rootId }
 }
 
 async function captureDpr2(driver, width, height) {
@@ -124,18 +124,16 @@ async function coverColumn(context) {
     )
 
     const order = await driver.evaluate(`(() => {
+      const rootId = ${JSON.stringify(seeded.rootId)}
       return window.__e2e.all('[role="dialog"] [data-edit-version]').map((row) => {
         const cover = row.querySelector('button[aria-label^="Set "][aria-label$=" as cover"]')
         const remove = row.querySelector('button[aria-label^="Delete "]')
         return {
           label: row.innerText.trim(),
+          isOriginal: row.getAttribute('data-edit-version') === rootId,
           hasDelete: remove !== null,
           coverLeft: cover === null ? null : Math.round(cover.getBoundingClientRect().left),
           coverIsLast: row.lastElementChild === cover,
-          deleteBeforeCover:
-            remove === null ||
-            (cover !== null &&
-              (remove.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0),
         }
       })
     })()`)
@@ -149,8 +147,16 @@ async function coverColumn(context) {
         throw new Error(`No cover action in ${row.label}`)
       }
 
-      if (!row.coverIsLast || !row.deleteBeforeCover) {
-        throw new Error(`Wrong action order in ${row.label}`)
+      if (!row.coverIsLast) {
+        throw new Error(`The cover is not the last action in ${row.label}`)
+      }
+
+      if (row.isOriginal && row.hasDelete) {
+        throw new Error(`The Original row has a delete button: ${row.label}`)
+      }
+
+      if (!row.isOriginal && !row.hasDelete) {
+        throw new Error(`A child version has no delete button: ${row.label}`)
       }
     }
 
