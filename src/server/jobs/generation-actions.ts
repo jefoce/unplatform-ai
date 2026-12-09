@@ -18,6 +18,7 @@ import { deleteGenerationFiles, getGeneration, saveGeneration } from '../repos/g
 import { withLock } from '../sync/lock'
 import { forgetDownload, isDownloadQueued, queueDownload } from './download-queue'
 import { cancelScheduledSubmit } from './submit-queue'
+import { cancelToolsForSource } from './tool-queue'
 
 export type DeleteResult = 'deleted' | 'not_found' | 'active'
 
@@ -77,6 +78,7 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
     }
 
     await deleteGenerationFiles(id)
+    await cancelToolsForSource({ recordId: id })
 
     forgetDownload(id)
 

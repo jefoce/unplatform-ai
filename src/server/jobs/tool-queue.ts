@@ -4,10 +4,11 @@ import { isNil } from 'lodash-es'
 
 import { messageOf } from '@/core/errors'
 import { isOneOf } from '@/core/guards'
-import type { ToolRecord } from '@/core/schemas/tool-record'
+import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import {
   TOOL_ACTIVE_STATUSES,
   TOOL_CANCELLABLE_STATUSES,
+  TOOL_SOURCE_DELETED_REASON,
   TOOL_USER_REASON,
 } from '@/core/tools/tool-types'
 
@@ -30,7 +31,7 @@ export interface ToolQueue {
   configure(run: ToolRunner | null): void
   start(id: string): Promise<void>
   resume(): Promise<void>
-  cancel(id: string): Promise<void>
+  cancel(id: string, reason?: string): Promise<void>
   stop(): void
   isOwned(id: string): boolean
   isStopped(): boolean
@@ -92,9 +93,9 @@ function enroll(params: EnrollParams): AbortController | null {
   return controller
 }
 
-function cancelRecord(record: ToolRecord): ToolRecord | null {
+function cancelRecord(record: ToolRecord, reason: string): ToolRecord | null {
   if (record.status === 'cancelled') {
-    return { ...record, reason: TOOL_USER_REASON }
+    return { ...record, reason }
   }
 
   if (!isOneOf(TOOL_CANCELLABLE_STATUSES, record.status)) {
@@ -104,7 +105,7 @@ function cancelRecord(record: ToolRecord): ToolRecord | null {
   return {
     ...record,
     status: 'cancelled',
-    reason: TOOL_USER_REASON,
+    reason,
     progress: undefined,
     etaSeconds: undefined,
     waitingFor: undefined,
@@ -171,10 +172,12 @@ export function createToolQueue(options: ToolQueueOptions): ToolQueue {
     )
   }
 
-  async function cancel(id: string): Promise<void> {
+  async function cancel(id: string, reason = TOOL_USER_REASON): Promise<void> {
     state.controllers.get(id)?.abort()
 
-    await updateTool(id, cancelRecord)
+    await updateTool(id, (record) => {
+      return cancelRecord(record, reason)
+    })
 
     await dropWaitingTool(id)
   }
@@ -226,8 +229,39 @@ export function resumeToolQueue(): Promise<void> {
   return queue.resume()
 }
 
-export function cancelTool(id: string): Promise<void> {
-  return queue.cancel(id)
+export function cancelTool(id: string, reason?: string): Promise<void> {
+  return queue.cancel(id, reason)
+}
+
+interface CancelToolsForSourceParams {
+  recordId: string
+  versionId?: string
+}
+
+/**
+ * Cancels active runs whose source record or pinned version was deleted.
+ */
+export async function cancelToolsForSource(params: CancelToolsForSourceParams): Promise<void> {
+  const { recordId, versionId } = params
+  const records = await listTools()
+
+  const targets = records.filter((record) => {
+    if (!isOneOf(TOOL_ACTIVE_STATUSES, record.status)) {
+      return false
+    }
+
+    if (!isRecordSource(record.source) || record.source.recordId !== recordId) {
+      return false
+    }
+
+    return isNil(versionId) || record.fromVersionId === versionId
+  })
+
+  await Promise.all(
+    targets.map((record) => {
+      return cancelTool(record.id, TOOL_SOURCE_DELETED_REASON)
+    }),
+  )
 }
 
 /**

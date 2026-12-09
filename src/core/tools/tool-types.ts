@@ -79,9 +79,19 @@ export const TOOL_APP_CLOSED_REASON = 'app-closed'
 export const TOOL_USER_REASON = 'user'
 
 /**
+ * Reason a run carries when its source record or version was deleted.
+ */
+export const TOOL_SOURCE_DELETED_REASON = 'source-deleted'
+
+/**
  * Text shown when a run stopped because the app closed.
  */
 export const TOOL_STOPPED_MESSAGE = 'Stopped when the app closed.'
+
+/**
+ * Text shown when a run stopped because its source went away.
+ */
+export const TOOL_SOURCE_DELETED_MESSAGE = 'Stopped because its source was deleted.'
 
 export const TOOL_OUTPUT_ROLES = ['primary', 'mask'] as const
 
