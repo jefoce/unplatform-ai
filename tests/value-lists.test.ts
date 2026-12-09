@@ -55,7 +55,7 @@ describe('shared value lists', () => {
         'cancelled',
         'expired',
       ],
-      PRICE_SOURCES: ['live', 'fallback', 'mock', 'unknown'],
+      PRICE_SOURCES: ['live', 'fallback', 'mock', 'local', 'unknown'],
       HISTORY_MODES: ['all', 'text', 'frames', 'references'],
       STATUS_FILTERS: ['all', 'done', 'active', 'failed'],
       AUDIO_FILTERS: ['any', 'on', 'off'],

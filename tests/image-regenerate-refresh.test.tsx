@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { presetTitleOf } from '@/features/generator/model/preset-title'
 import { regenerateItem } from '@/features/history/actions/regenerate-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import type * as ToolsModule from '@/lib/api/tools'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import { imageItems } from '../src/lib/feed/output-items'
@@ -34,6 +35,12 @@ vi.mock('@/lib/api/generations', () => {
 
 vi.mock('@/lib/image-feed-refresh', () => {
   return { refreshImages: mocks.refreshImages }
+})
+
+vi.mock('@/lib/api/tools', async (importOriginal) => {
+  const actual = await importOriginal<typeof ToolsModule>()
+
+  return { ...actual, availableTools: vi.fn().mockResolvedValue([]) }
 })
 
 vi.mock('@/lib/api/credits', () => {

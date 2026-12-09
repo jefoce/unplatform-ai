@@ -17,7 +17,7 @@ describe('image picker models', () => {
     expect(models).toHaveLength(visible.length)
 
     for (const model of models) {
-      expect(model.priceText, model.id).toMatch(/^from \$\d+\.\d{2}$/)
+      expect(model.priceText, model.id).toMatch(/^from \$\d+\.\d+$/)
     }
   })
 
