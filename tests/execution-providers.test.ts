@@ -6,9 +6,9 @@ import {
 } from '../src/server/tools/onnx/execution-providers.mjs'
 
 describe('defaultIntraOpThreads', () => {
-  it('uses half the logical CPUs on a wide machine', () => {
-    expect(defaultIntraOpThreads(16)).toBe(8)
-    expect(defaultIntraOpThreads(32)).toBe(16)
+  it('caps the default at four threads on a wide machine', () => {
+    expect(defaultIntraOpThreads(16)).toBe(4)
+    expect(defaultIntraOpThreads(32)).toBe(4)
   })
 
   it('leaves at least two cores for the host and the web view', () => {
@@ -22,10 +22,10 @@ describe('defaultIntraOpThreads', () => {
     expect(defaultIntraOpThreads(1)).toBe(1)
   })
 
-  it('never returns more than cores minus two', () => {
+  it('never returns more than four threads or fewer than one', () => {
     for (let cores = 1; cores <= 64; cores += 1) {
       expect(defaultIntraOpThreads(cores)).toBeGreaterThanOrEqual(1)
-      expect(defaultIntraOpThreads(cores)).toBeLessThanOrEqual(Math.max(1, cores - 2))
+      expect(defaultIntraOpThreads(cores)).toBeLessThanOrEqual(4)
     }
   })
 })
@@ -50,7 +50,7 @@ describe('defaultIntraOpThreads with an explicit mode', () => {
     expect(defaultIntraOpThreads(1, 'half')).toBe(1)
   })
 
-  it('applies the absolute cap when the mode is cap', () => {
+  it('applies the default cap when the mode is cap', () => {
     expect(defaultIntraOpThreads(16, 'cap')).toBe(4)
     expect(defaultIntraOpThreads(10, 'cap')).toBe(4)
     expect(defaultIntraOpThreads(6, 'cap')).toBe(3)
