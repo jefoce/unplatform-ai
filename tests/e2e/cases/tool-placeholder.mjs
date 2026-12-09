@@ -135,6 +135,16 @@ async function startPlaceholderRun(context, params) {
   return { before, runId }
 }
 
+async function rowMediaMetrics(driver, recordId) {
+  return driver.evaluate(`(() => {
+    const row = document.querySelector('[data-demo-record="${recordId}"]')
+    const media = row === null ? null : row.querySelector('[data-row-media]')
+    if (row === null || media === null) return null
+    const mediaRect = media.getBoundingClientRect()
+    return { width: mediaRect.width, height: row.getBoundingClientRect().height }
+  })()`)
+}
+
 async function placeholderCase(context, params) {
   const { driver, server, width, height } = context
   const { tab, panel, tool, toolMode, route, fixture, kind, label, layouts, expectedTab } = params
@@ -189,6 +199,8 @@ async function placeholderCase(context, params) {
       // The upload thumb is rendered on demand, so the poster lands after the card.
       await waitForSourceThumb(driver, runId)
 
+      const placeholderMetrics = layout === 'List' ? await rowMediaMetrics(driver, runId) : null
+
       await captureDpr2(driver, width, height, `tool-placeholder-${kind}-${layout.toLowerCase()}`)
 
       const created = await waitForNewItem(server, route, before)
@@ -212,6 +224,20 @@ async function placeholderCase(context, params) {
         WAIT_MS,
         `one completed card without the placeholder in ${layout}`,
       )
+
+      if (placeholderMetrics !== null) {
+        const recordMetrics = await rowMediaMetrics(driver, created.id)
+
+        assert(recordMetrics !== null, `the completed ${layout} row has no media column`)
+        assert(
+          Math.abs(recordMetrics.width - placeholderMetrics.width) < 1,
+          `the ${layout} placeholder media is ${String(placeholderMetrics.width)} wide, the row is ${String(recordMetrics.width)}`,
+        )
+        assert(
+          Math.abs(recordMetrics.height - placeholderMetrics.height) < 1,
+          `the ${layout} placeholder row is ${String(placeholderMetrics.height)} tall, the row is ${String(recordMetrics.height)}`,
+        )
+      }
 
       console.log(`${kind} ${layout} placeholder: card at queue time, one item after the run`)
     }

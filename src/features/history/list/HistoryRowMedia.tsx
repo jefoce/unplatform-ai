@@ -79,6 +79,7 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
       <HistoryRowPlaceholderMedia
         item={item}
         toolRunId={item.toolRunId}
+        videoShare={videoShare}
         onSelect={props.onSelect}
       />
     )
