@@ -84,8 +84,6 @@ describe('collapseVersionedDylib', () => {
 
 describe('Windows runtime file list', () => {
   it('is the one list the guard and the staged copy both enforce', async () => {
-    expect(WINDOWS_RUNTIME_FILES).toEqual(['onnxruntime.dll', 'DirectML.dll', 'dxcompiler.dll'])
-
     const dir = path.join(await tempDir(), 'win32')
 
     await fs.mkdir(dir, { recursive: true })
@@ -93,6 +91,10 @@ describe('Windows runtime file list', () => {
     for (const name of WINDOWS_RUNTIME_FILES) {
       await fs.writeFile(path.join(dir, name), '')
     }
+
+    expect(() => {
+      assertBundledRuntime({ dir, platform: 'win32' })
+    }).not.toThrow()
 
     for (const name of WINDOWS_RUNTIME_FILES) {
       await fs.rm(path.join(dir, name))

@@ -1,11 +1,9 @@
 'use client'
 
-import { isNil } from 'lodash-es'
-
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 
 import { ModelOptionRow } from './model-option-row'
-import { modelOptionLabel } from './tool-sources'
+import { isSourceUnavailable, modelOptionLabel } from './tool-sources'
 
 interface PanelSourceRowProps {
   source: ToolAvailabilityEntry
@@ -20,7 +18,7 @@ interface PanelSourceRowProps {
  */
 export function PanelSourceRow(props: PanelSourceRowProps) {
   const title = props.title ?? modelOptionLabel(props.source)
-  const isUnavailable = !isNil(props.source.reason)
+  const isUnavailable = isSourceUnavailable(props.source)
   let detail = ''
 
   if (isUnavailable) {

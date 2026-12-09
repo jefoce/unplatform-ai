@@ -32,6 +32,13 @@ export function toolSourceKeyOrNull(source: ToolAvailabilityEntry | null): strin
   return toolSourceKey(source)
 }
 
+/**
+ * A custom engine the catalog could not reach. Its picker row is disabled.
+ */
+export function isSourceUnavailable(source: ToolAvailabilityEntry): boolean {
+  return !isNil(source.reason)
+}
+
 export function modelOptionLabelOrNone(source: ToolAvailabilityEntry | null): string {
   if (isNil(source)) {
     return 'No model'

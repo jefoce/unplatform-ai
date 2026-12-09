@@ -6,6 +6,7 @@ import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
 import { generationModels } from '@/core/tools/generation-models'
 import { isToolModel } from '@/core/tools/tool-types'
+import { isSourceUnavailable } from '@/features/tools/tool-sources'
 import pack from '@/server/providers/mock/models-core-tools-pack.json'
 import { derivedToolEntries } from '@/server/services/custom-tool-availability'
 import { catalogFromModels } from '@/server/services/model-catalog-custom-entries'
@@ -114,5 +115,24 @@ describe('tool role models', () => {
         return entry.reason === CATALOG_UNREACHABLE_REASON
       }),
     ).toBe(true)
+  })
+
+  it('disables the unreachable engines and leaves reachable ones enabled', () => {
+    const down = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      features: [],
+      models: MODELS,
+      reason: CATALOG_UNREACHABLE_REASON,
+    })
+
+    const up = derivedToolEntries({
+      endpointId: ENDPOINT.id,
+      features: [],
+      models: MODELS,
+      reason: null,
+    })
+
+    expect(down.every((entry) => {return isSourceUnavailable(entry)})).toBe(true)
+    expect(up.some((entry) => {return isSourceUnavailable(entry)})).toBe(false)
   })
 })

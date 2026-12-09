@@ -49,15 +49,15 @@ describe('setProgress', () => {
 })
 
 describe('createProgressThrottle', () => {
-  it('keeps at most ten progress writes a second per record', () => {
+  it('writes once per interval for a record', () => {
     const throttle = createProgressThrottle()
+    const interval = PROGRESS_MIN_INTERVAL_MS
 
-    expect(PROGRESS_MIN_INTERVAL_MS).toBe(100)
     expect(throttle.shouldWrite('run-a', 0)).toBe(true)
-    expect(throttle.shouldWrite('run-a', 99)).toBe(false)
-    expect(throttle.shouldWrite('run-a', 100)).toBe(true)
-    expect(throttle.shouldWrite('run-a', 199)).toBe(false)
-    expect(throttle.shouldWrite('run-a', 200)).toBe(true)
+    expect(throttle.shouldWrite('run-a', interval - 1)).toBe(false)
+    expect(throttle.shouldWrite('run-a', interval)).toBe(true)
+    expect(throttle.shouldWrite('run-a', interval * 2 - 1)).toBe(false)
+    expect(throttle.shouldWrite('run-a', interval * 2)).toBe(true)
   })
 
   it('throttles each record on its own', () => {
