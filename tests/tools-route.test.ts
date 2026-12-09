@@ -4,9 +4,9 @@ import path from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import type * as ToolsRoute from '@/app/api/tools/route'
 import type * as ToolQueueModule from '@/server/jobs/tool-queue'
 import type * as ToolsRepo from '@/server/repos/tools'
-import type * as ToolsRoute from '@/app/api/tools/route'
 
 const ROOT = path.join(os.tmpdir(), `tools-route-idem-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -81,6 +81,7 @@ describe('POST /api/tools idempotency', () => {
     expect(second.status).toBe(409)
 
     const records = await repo.listTools()
+
     const matching = records.filter((record) => {
       return record.role === 'upscale'
     })
@@ -104,4 +105,3 @@ describe('POST /api/tools idempotency', () => {
     expect(second.status).toBe(201)
   })
 })
-

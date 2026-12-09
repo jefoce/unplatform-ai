@@ -198,6 +198,7 @@ describe('upgrade from 0.5.2 storage', () => {
 
   it('loads every old record with the 0.6.0 defaults', async () => {
     const generations = await listGenerations()
+
     const record = generations.find((entry) => {
       return entry.id === ids.generation
     })
@@ -208,6 +209,7 @@ describe('upgrade from 0.5.2 storage', () => {
     expect(record?.tool).toBeUndefined()
 
     const images = await listImages()
+
     const image = images.find((entry) => {
       return entry.id === ids.image
     })

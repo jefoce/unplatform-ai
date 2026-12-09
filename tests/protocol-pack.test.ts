@@ -5,12 +5,14 @@ import { describe, expect, it } from 'vitest'
 
 import { isRecord } from '@/core/guards'
 import { maskTransportFor } from '@/core/mask/transport'
-import { UpaiModelListSchema, type UpaiModel } from '@/core/protocol/upai'
+import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
 import { toolRoleForModel, toolRoleFromProtocol } from '@/core/tools/tool-types'
 
 const REPO_FIXTURES = path.join(process.cwd(), 'docs/protocol/upai-1/fixtures')
+
 const PACK_ROOT =
   process.env.UPAI_PACK_DIR ?? '/Users/jefoce/Documents/AI/unplatform-ai-provider-node'
+
 const PACK_FIXTURES = path.join(PACK_ROOT, 'protocol/fixtures')
 const PACK_WORKFLOW = path.join(PACK_ROOT, 'workflows/core-tools-upai.json')
 
@@ -102,6 +104,7 @@ describe('pack tool roles', () => {
       expect(toolRoleFromProtocol(model.role, true)).toBe(
         TOOL_ROLES[model.id as keyof typeof TOOL_ROLES],
       )
+
       expect(toolRoleFromProtocol(model.role, false)).toBeNull()
     }
   })

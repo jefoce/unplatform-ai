@@ -39,10 +39,10 @@ import type {
 import { buildImageBody } from './body'
 import { getEndpointSync } from './endpoint-source'
 import {
+  chargedUnknownError,
   endpointRemovedError,
   errorDetail,
   jobFailureError,
-  chargedUnknownError,
   protocolError,
   timeoutError,
 } from './errors'
