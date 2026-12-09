@@ -29,6 +29,7 @@ export function toolRunView(params: ToolRunViewParams = {}): ToolRunView {
     source: { uploadId: 'upload-one' },
     inputs: { scale: 2 },
     binding: null,
+    estimatedUsd: null,
     isDone: false,
     isFailed: false,
     isCancelled: false,

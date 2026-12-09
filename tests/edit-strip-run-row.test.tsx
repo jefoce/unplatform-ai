@@ -24,6 +24,7 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     source: { uploadId: 'upload-one' },
     inputs: { scale: 2, modelId: 'realesr-x4v3' },
     binding: null,
+    estimatedUsd: null,
     isDone: false,
     isFailed: false,
     isCancelled: false,

@@ -41,6 +41,7 @@ export interface ToolRunView {
   source: ToolSource
   inputs: ToolInputs
   binding: ToolBinding | null
+  estimatedUsd: number | null
   isDone: boolean
   isFailed: boolean
   isCancelled: boolean

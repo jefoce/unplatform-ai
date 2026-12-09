@@ -6,6 +6,7 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { TOOL_APP_CLOSED_REASON, TOOL_STOPPED_MESSAGE } from '@/core/tools/tool-types'
 import { setToolActivity, useToolActivityStore } from '@/features/tools/tool-activity-store'
+import { retryConfirmDescription } from '@/features/tools/tool-retry'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 import {
   activeToolRunsFor,
@@ -308,5 +309,14 @@ describe('tool run kind state', () => {
 
     expect(result.current.isRunning).toBe(true)
     expect(result.current.activeIds).toEqual(['run-one'])
+  })
+})
+
+describe('retryConfirmDescription', () => {
+  it('confirms a paid custom retry and skips a free builtin one', () => {
+    const custom = retryConfirmDescription({ engine: 'custom', label: 'X', estimatedUsd: 0.05 })
+
+    expect(custom).toBe('Retry X for ~$0.05?')
+    expect(retryConfirmDescription({ engine: 'builtin', label: 'X', estimatedUsd: 0 })).toBeNull()
   })
 })

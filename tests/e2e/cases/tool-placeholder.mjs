@@ -292,6 +292,13 @@ async function failPlaceholderCase(context, params) {
 
     await clickVisible(driver, `[data-tool-placeholder="${runId}"] button`)
 
+    // Builtin retry is free, so it skips the paid confirm and starts at once.
+    await driver.waitFor(
+      `!window.__e2e.exists('[role="dialog"]')`,
+      WAIT_MS,
+      'the builtin retry to skip the paid confirm',
+    )
+
     const nextId = await driver.waitFor(
       `(() => {
         const node = document.querySelector('[data-tool-placeholder]')
