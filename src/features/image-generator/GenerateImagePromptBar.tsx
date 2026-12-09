@@ -174,6 +174,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
         <div
           className="rounded-panel glass p-1 shadow-prompt [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
+          data-glass-refract
         >
           <div
             className="flex flex-col gap-3 concentric glass-control p-3"
