@@ -52,10 +52,10 @@ export async function collapseVersionedDylib(dir, target) {
  * The packer follows a Windows junction and stores a second full copy, so
  * every file shares one inode instead. Only the win32 target takes this path.
  *
- * @param {{ source: string, destination: string, target: BuildTarget }} params
+ * @param {{ source: string, destination: string }} params
  */
 async function hardLinkTree(params) {
-  const { source, destination, target } = params
+  const { source, destination } = params
   await fs.rm(destination, { recursive: true, force: true })
   await fs.mkdir(destination, { recursive: true })
 
@@ -64,7 +64,7 @@ async function hardLinkTree(params) {
     const to = path.join(destination, entry.name)
 
     if (entry.isDirectory()) {
-      await hardLinkTree({ source: from, destination: to, target })
+      await hardLinkTree({ source: from, destination: to })
       continue
     }
 
@@ -93,16 +93,16 @@ export async function ensureWindowsRuntime(params) {
   if (!hasBinding) return
 
   for (const name of WINDOWS_RUNTIME_FILES) {
-    const target = path.join(bin, name)
-    const isReal = await fs.lstat(target).then(
+    const runtimePath = path.join(bin, name)
+    const isReal = await fs.lstat(runtimePath).then(
       (stats) => stats.isFile(),
       () => false,
     )
 
     if (isReal) continue
 
-    await fs.rm(target, { recursive: true, force: true })
-    await fs.copyFile(path.join(sourceBin, name), target)
+    await fs.rm(runtimePath, { recursive: true, force: true })
+    await fs.copyFile(path.join(sourceBin, name), runtimePath)
   }
 }
 
@@ -152,7 +152,7 @@ export async function canonicalizeOnnxRuntime(params) {
     if (root === canonicalPackage) continue
 
     if (isWindows) {
-      await hardLinkTree({ source: canonicalPackage, destination: root, target })
+      await hardLinkTree({ source: canonicalPackage, destination: root })
       continue
     }
 
