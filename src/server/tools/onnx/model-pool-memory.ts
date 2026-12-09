@@ -4,7 +4,7 @@ import os from 'node:os'
 
 import { isNil } from 'lodash-es'
 
-import { MODEL_POOL_MAX } from '@/core/constants'
+import { MODEL_POOL_MAX, TOOL_MEMORY_BUDGET_BYTES } from '@/core/constants'
 import { LowMemoryError } from '@/core/tools/tool-types'
 
 import { findBuiltinModel } from '../../models/manifest'
@@ -23,6 +23,7 @@ export interface ModelPoolOptions {
   freeMemory: () => number | Promise<number>
   totalMemory?: () => number
   modelMemory: (modelId: string) => ModelPoolMemory | Promise<ModelPoolMemory>
+  childBudgetBytes?: number
 }
 
 interface RoomEntry extends PooledWorker {
@@ -56,6 +57,7 @@ export const DEFAULT_OPTIONS: ModelPoolOptions = {
   freeMemory: readFreeMemory,
   totalMemory: os.totalmem,
   modelMemory: modelMemoryFromManifest,
+  childBudgetBytes: TOOL_MEMORY_BUDGET_BYTES,
 }
 
 function oldestIdle<TEntry extends RoomEntry>(loaded: Map<string, TEntry>): TEntry | null {
@@ -72,6 +74,45 @@ function oldestIdle<TEntry extends RoomEntry>(loaded: Map<string, TEntry>): TEnt
   }
 
   return oldest
+}
+
+function childRssBytes<TEntry extends RoomEntry>(loaded: Map<string, TEntry>): number {
+  let total = 0
+
+  for (const entry of loaded.values()) {
+    total += entry.worker.rssBytes
+  }
+
+  return total
+}
+
+interface ChildBudgetParams<TEntry extends RoomEntry> {
+  loaded: Map<string, TEntry>
+  incomingBytes: number
+  budgetBytes: number
+}
+
+/**
+ * Evicts idle models until the aggregate child RSS plus the incoming model fits
+ * the tool memory budget. A busy model is never evicted, so a pool of running
+ * tools may still exceed the budget.
+ */
+async function enforceChildBudget<TEntry extends RoomEntry>(
+  params: ChildBudgetParams<TEntry>,
+): Promise<void> {
+  const { loaded, incomingBytes, budgetBytes } = params
+  let total = childRssBytes(loaded) + incomingBytes
+
+  while (total > budgetBytes) {
+    const victim = oldestIdle(loaded)
+
+    if (isNil(victim)) {
+      return
+    }
+
+    total -= victim.worker.rssBytes
+    await evict(victim, loaded)
+  }
 }
 
 /**
@@ -109,6 +150,13 @@ export async function makeRoom<TEntry extends RoomEntry>(
     free += victim.estimatedMb * MB
     await evict(victim, loaded)
   }
+
+  // The 1 GiB tool budget caps the sum of every summoned child, not one tool step.
+  await enforceChildBudget({
+    loaded,
+    incomingBytes: memory.estimatedMb * MB,
+    budgetBytes: options.childBudgetBytes ?? TOOL_MEMORY_BUDGET_BYTES,
+  })
 
   if (free >= required) {
     return
