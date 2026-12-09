@@ -6,14 +6,13 @@ import { isNil } from 'lodash-es'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
-import { maskInputImageCount } from '@/core/mask/input-images'
 import { planImageCalls } from '@/core/plan-image-calls'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
 import type { ImagePreset } from '@/core/presets/image/types'
-import { imageQuoteContext, imageUnitOf, quoteWithFallback } from '@/core/pricing/quote'
+import { imagePriceContext } from '@/core/pricing/image-context'
+import { imageUnitOf, quoteWithFallback } from '@/core/pricing/quote'
 import type { PriceQuote, SkuTable } from '@/core/pricing/types'
-import { renderPromptForApi } from '@/core/prompt-tokens'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ImageCost, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
@@ -106,11 +105,7 @@ export async function priceImage(params: ImagePriceParams): Promise<ImagePrice> 
   const result = quoteWithFallback({
     preset,
     binding: { ...binding, pricing },
-    ctx: imageQuoteContext(preset, {
-      ...input,
-      inputImages: maskInputImageCount({ preset, input }),
-      promptChars: promptChars ?? renderPromptForApi(input.prompt.trim(), preset).length,
-    }),
+    ctx: imagePriceContext({ preset, input, promptChars }),
     skus,
   })
 
@@ -139,10 +134,15 @@ interface CustomImagePriceParams {
 
 /**
  * A custom image bills one run per provider call, not per output.
+ * Null when the model has no run price.
  */
-function customImagePrice(params: CustomImagePriceParams): number {
+function customImagePrice(params: CustomImagePriceParams): number | null {
   const { endpoint, preset, count } = params
   const runPrice = resolveCustomRunPrice({ endpoint, preset, duration: 1 })
+
+  if (isNil(runPrice)) {
+    return null
+  }
 
   return runPrice * planImageCalls(count, preset).length
 }
@@ -206,9 +206,15 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
   }
 
   if (!isNil(endpoint)) {
-    cost.estimatedUsd = customImagePrice({ endpoint, preset, count: input.count })
-    cost.priceSource = 'fallback'
+    const customUsd = customImagePrice({ endpoint, preset, count: input.count })
+
+    cost.estimatedUsd = customUsd ?? 0
+    cost.priceSource = 'unknown'
     cost.perImageUsd = cost.estimatedUsd / input.count
+
+    if (!isNil(customUsd)) {
+      cost.priceSource = 'fallback'
+    }
   }
 
   const record: ImageRecord = {

@@ -179,6 +179,10 @@ function customPrice(params: CustomPriceParams): PriceResult {
   const { endpoint, preset, duration } = params
   const estimatedUsd = resolveCustomRunPrice({ endpoint, preset, duration })
 
+  if (isNil(estimatedUsd)) {
+    return { estimatedUsd: 0, pricePerSec: 0, priceSource: 'unknown', referenceSeconds: undefined }
+  }
+
   const pricePerSec =
     endpoint.pricing.mode === 'perSecond'
       ? endpoint.pricing.usd

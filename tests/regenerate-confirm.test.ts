@@ -4,10 +4,13 @@ import {
   imageRegenerateDescription,
   videoRegenerateDescription,
 } from '@/features/history/actions/regenerate-confirm'
+import { priceImage } from '@/server/services/image-create'
 
+import { formatUsd } from '../src/core/pricing/format'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { RecordSource } from '../src/core/schemas/record-source'
-import { imageItem } from './helpers/image-details-fixture'
+import { imageItem,REFERENCE_ID } from './helpers/image-details-fixture'
+import { imagePreset } from './helpers/image-presets'
 
 const CUSTOM_SOURCE: RecordSource = {
   kind: 'custom',
@@ -201,5 +204,45 @@ describe('custom regenerate estimate', () => {
     })
 
     expect(imageRegenerateDescription(item)).toBe('Regenerate 1 image?')
+  })
+})
+
+function expectedRegenerate(item: ReturnType<typeof imageItem>, total: number): string {
+  return `Regenerate ${String(item.source.input.count)} image for ~${formatUsd(total)}?`
+}
+
+describe('image regenerate quote matches priceImage', () => {
+  const PRESET_ID = 'gpt-image-2.5-sunburst'
+  const preset = imagePreset(PRESET_ID)
+
+  const REGION_ONE = { index: 1, maskId: 'mask-1', refIds: [] }
+  const REGION_TWO = { index: 2, maskId: 'mask-2', refIds: [] }
+
+  it('prices a guide mask record like priceImage', async () => {
+    const item = imageItem({
+      presetId: PRESET_ID,
+      prompt: 'replace the sky',
+      references: [REFERENCE_ID],
+      maskPrimaryImageId: REFERENCE_ID,
+      maskMode: { regions: [REGION_ONE], transport: 'guide' },
+    })
+
+    const price = await priceImage({ preset, input: item.source.input })
+
+    expect(imageRegenerateDescription(item)).toBe(expectedRegenerate(item, price.estimatedUsd))
+  })
+
+  it('prices a native-areas mask record like priceImage', async () => {
+    const item = imageItem({
+      presetId: PRESET_ID,
+      prompt: 'replace the sky',
+      references: [REFERENCE_ID],
+      maskPrimaryImageId: REFERENCE_ID,
+      maskMode: { regions: [REGION_ONE, REGION_TWO], transport: 'native-areas' },
+    })
+
+    const price = await priceImage({ preset, input: item.source.input })
+
+    expect(imageRegenerateDescription(item)).toBe(expectedRegenerate(item, price.estimatedUsd))
   })
 })

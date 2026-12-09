@@ -109,13 +109,19 @@ interface PerRunParams {
   runs?: number
 }
 
-/** One flat price per provider run. A missing key prices at 0. */
-export function perRunCost(params: PerRunParams): FormulaResult {
+/**
+ * One flat price per provider run.
+ * Null when the table has no per_run key, so the caller can fall through.
+ */
+export function perRunCost(params: PerRunParams): FormulaResult | null {
   const { table, units, runs = 1 } = params
   const raw = table.per_run
-  const isFinitePrice = !isNil(raw) && Number.isFinite(raw)
-  const price = isFinitePrice ? raw : 0
-  const total = price * runs
+
+  if (isNil(raw) || !Number.isFinite(raw)) {
+    return null
+  }
+
+  const total = raw * runs
   const divisor = units > 0 ? units : 1
 
   return { perUnit: total / divisor, total, isApproximate: false, unit: 'run' }

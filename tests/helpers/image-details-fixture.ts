@@ -30,6 +30,8 @@ interface ImageRecordOverrides {
   quality?: ImageRecord['input']['quality']
   background?: ImageRecord['input']['background']
   references?: string[]
+  maskPrimaryImageId?: string | null
+  maskRefIds?: string[]
   maskMode?: ImageRecord['input']['maskMode']
   maskDoc?: ImageRecord['input']['maskDoc']
   inputsSnapshot?: ImageRecord['inputsSnapshot']
@@ -37,6 +39,7 @@ interface ImageRecordOverrides {
   outputs?: ImageOutput[]
   estimatedUsd?: number
   actualUsd?: number | null
+  priceSource?: ImageRecord['cost']['priceSource']
   source?: RecordSource
 }
 
@@ -87,6 +90,8 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
       quality: overrides.quality ?? 'xhigh',
       background: overrides.background ?? 'transparent',
       references: referencesOf(overrides),
+      maskPrimaryImageId: overrides.maskPrimaryImageId,
+      maskRefIds: overrides.maskRefIds,
       maskMode: overrides.maskMode,
       maskDoc: overrides.maskDoc,
       seed: null,
@@ -100,7 +105,7 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
       unit: 'token',
       estimatedUsd: estimatedUsdOf(overrides),
       actualUsd: actualUsdOf(overrides),
-      priceSource: 'mock',
+      priceSource: overrides.priceSource ?? 'mock',
       billed: true,
     },
   }

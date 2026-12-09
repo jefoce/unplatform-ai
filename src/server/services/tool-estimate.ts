@@ -35,9 +35,11 @@ export async function toolEstimate(binding: ToolBinding | undefined): Promise<nu
   const cached = await readEndpointModels(endpointId)
   const models = [...(cached?.video ?? []), ...(cached?.image ?? [])]
 
-  return customRunPriceFromUsd({
-    pricing: pricingOf(endpoint),
-    modelUsd: modelUsdOf(models, binding.modelId),
-    seconds: 1,
-  })
+  return (
+    customRunPriceFromUsd({
+      pricing: pricingOf(endpoint),
+      modelUsd: modelUsdOf(models, binding.modelId),
+      seconds: 1,
+    }) ?? 0
+  )
 }

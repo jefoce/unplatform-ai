@@ -2,7 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getPreset } from '../src/core/presets'
 import { primaryBinding } from '../src/core/presets/common/bindings'
@@ -17,6 +17,45 @@ const DATA = path.join(ROOT, 'data')
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 
 process.env.STORAGE_ROOT = ROOT
+
+vi.mock('@/server/services/model-catalog', async () => {
+  const { findPreset } = await import('@/core/presets')
+
+  return {
+    findVideoPresetAny: async (presetId: string) => {
+      const preset = findPreset(presetId)
+
+      if (preset === null || presetId !== 'wan-3.0') {
+        return preset
+      }
+
+      return {
+        ...preset,
+        bindings: [
+          {
+            ...preset.bindings[0],
+            pricing: { formula: 'perRun', skuRules: [], fallback: {} },
+          },
+        ],
+      }
+    },
+    getModelCatalog: async () => {
+      return { entries: [], fetchedAt: '2026-01-01T00:00:00.000Z' }
+    },
+  }
+})
+
+vi.mock('@/server/secrets', () => {
+  return { secretsReady: async () => {} }
+})
+
+vi.mock('@/server/storage/registry', () => {
+  return {
+    getObjectStore: () => {
+      return null
+    },
+  }
+})
 
 const RUN_PRICING: PricingConfig = {
   formula: 'perRun',
@@ -129,11 +168,40 @@ describe('perRun quote', () => {
     expect(result?.unit).toBe('run')
   })
 
-  it('prices a missing key at 0 instead of returning null', () => {
+  it('returns null for a missing per_run key', () => {
     const preset = withVideoPricing({ ...RUN_PRICING, fallback: {} })
     const result = quote({ preset, binding: preset.bindings[0], ctx: videoContext() })
 
-    expect(result?.total).toBe(0)
+    expect(result).toBeNull()
+  })
+
+  it('refuses a submit with 409 when no per-run price exists', async () => {
+    await fs.mkdir(path.join(ROOT, 'videos'), { recursive: true })
+    vi.stubEnv('OPENROUTER_MOCK', '1')
+
+    try {
+      const { createGeneration } = await import('../src/server/services/create-generation')
+
+      await expect(
+        createGeneration({
+          presetId: 'wan-3.0',
+          tab: 'references',
+          prompt: 'a cat',
+          audio: true,
+          duration: 5,
+          aspectRatio: '16:9',
+          resolution: '1080p',
+          frames: { start: null, end: null },
+          references: [],
+          seed: null,
+        }),
+      ).rejects.toMatchObject({
+        status: 409,
+        message: 'Price unavailable for this model',
+      })
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 

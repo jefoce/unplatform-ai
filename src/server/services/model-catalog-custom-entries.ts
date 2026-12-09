@@ -293,9 +293,11 @@ function pricingFor(endpoint: CustomEndpoint, model: UpaiModel): PricingInfo {
 }
 
 function priceOf(endpoint: CustomEndpoint, model: UpaiModel): number {
-  return customRunPriceFromUsd({
-    pricing: endpoint.pricing,
-    modelUsd: model.pricing.per_run_usd,
-    seconds: 1,
-  })
+  return (
+    customRunPriceFromUsd({
+      pricing: endpoint.pricing,
+      modelUsd: model.pricing.per_run_usd,
+      seconds: 1,
+    }) ?? 0
+  )
 }
