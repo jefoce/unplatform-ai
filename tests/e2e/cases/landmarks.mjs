@@ -6,10 +6,11 @@ import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 const FIXTURE_URL = new URL('../../fixtures/landmarks.json', import.meta.url)
 const IMAGE_VIEW_STORE = STORAGE_KEYS.imageView
 const TOLERANCE = 2
-// generate-action and image-controls widen with the bundled Inter advance, so
-// their boxes drift by a fraction of a px between macOS and Ubuntu Skia. Give
-// only those two a relative bound, the rest stay at 2 px so a removed control
-// or a moved panel still fails.
+/**
+ * generate-action and image-controls widen with the bundled Inter advance, so
+ * their boxes drift between platforms. Bound those two by their own width, far
+ * below a layout move. Every other landmark stays at 2 px.
+ */
 const FONT_DRIVEN = new Set(['generate-action', 'image-controls'])
 const FONT_DRIFT = 0.02
 const SETTLE_TIMEOUT = 20_000
@@ -50,15 +51,19 @@ async function recordBoxes(width, entries) {
 }
 
 /**
- * Tolerance for one entry: a recorded `tolerance`, the font bound for the
- * text-driven boxes, else the 2 px default.
+ * Tolerance for one entry: a recorded `tolerance`, else a fraction of the
+ * entry's own width for the text-driven boxes, else the 2 px default.
  */
-function toleranceOf(entry, width) {
+function toleranceOf(entry) {
   if (typeof entry.tolerance === 'number') {
     return entry.tolerance
   }
 
-  return FONT_DRIVEN.has(entry.name) ? Math.max(TOLERANCE, FONT_DRIFT * width) : TOLERANCE
+  if (!FONT_DRIVEN.has(entry.name)) {
+    return TOLERANCE
+  }
+
+  return Math.max(TOLERANCE, Math.ceil(entry.width * FONT_DRIFT))
 }
 
 /**
@@ -82,7 +87,7 @@ export function compareBoxes(actual, expected, width) {
       continue
     }
 
-    const tolerance = toleranceOf(target, width)
+    const tolerance = toleranceOf(target)
 
     for (const field of ['x', 'y', 'width', 'height']) {
       if (Math.abs(observed[field] - target[field]) > tolerance) {

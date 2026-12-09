@@ -18,16 +18,32 @@ function fixtureBox(name: string, width: number): Box {
 }
 
 describe('compareBoxes tolerance', () => {
-  it('accepts a text-driven drift inside the font bound', () => {
+  it('accepts a 2.5 px drift on generate-action', () => {
     const expected = fixtureBox('generate-action', 134.43)
-    const drifted = { ...expected, width: 150 }
+    const drifted = { ...expected, width: 136.93 }
 
     expect(compareBoxes([drifted], [expected], WIDTH)).toEqual([])
   })
 
-  it('fails a text-driven move outside the font bound', () => {
+  it('fails a 30 px move on generate-action', () => {
     const expected = fixtureBox('generate-action', 134.43)
-    const moved = { ...expected, width: 200 }
+    const moved = { ...expected, width: 164.43 }
+    const lines = compareBoxes([moved], [expected], WIDTH)
+
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain('width')
+  })
+
+  it('accepts a 15 px drift on image-controls up to the width bound', () => {
+    const expected = fixtureBox('image-controls', 705.57)
+    const drifted = { ...expected, width: 720.57 }
+
+    expect(compareBoxes([drifted], [expected], WIDTH)).toEqual([])
+  })
+
+  it('fails a 16 px move on image-controls past the width bound', () => {
+    const expected = fixtureBox('image-controls', 705.57)
+    const moved = { ...expected, width: 721.57 }
     const lines = compareBoxes([moved], [expected], WIDTH)
 
     expect(lines).toHaveLength(1)
