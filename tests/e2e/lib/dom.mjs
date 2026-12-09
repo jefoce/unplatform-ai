@@ -67,7 +67,9 @@ const PROMPT_HOLD_MS = 300
 const SELECT_ALL_MODIFIERS = process.platform === 'darwin' ? 4 : 2
 const KEY_A = { key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, nativeVirtualKeyCode: 65 }
 
-/** Focuses the prompt and selects its content, so the next insert replaces it. */
+/**
+ * Focuses the prompt and selects its content, so the next insert replaces it.
+ */
 async function focusPrompt(driver) {
   const isFocused = await driver.evaluate(`(() => {
     const nodes = [...document.querySelectorAll(${JSON.stringify(PROMPT_SELECTOR)})]

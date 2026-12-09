@@ -7,6 +7,8 @@ const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
 const READ_ATTEMPTS = 3
 const READ_RETRY_MS = 250
+const SET_AREA_ATTEMPTS = 4
+const SET_AREA_SETTLE_MS = 400
 
 function isTransientFetchError(error) {
   return error instanceof Error && error.message === 'fetch failed'
@@ -72,16 +74,22 @@ async function waitForMaskedRecord(server, known) {
   throw new Error('No completed masked run with a stored mask doc')
 }
 
-async function promptContains(driver, text) {
+async function readVisiblePrompt(driver) {
   return driver.evaluate(`(() => {
     const nodes = Array.from(document.querySelectorAll('[aria-label="Prompt"]'))
     const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
-    return (element?.innerText ?? '').includes(${JSON.stringify(text)})
+    return element?.innerText ?? ''
   })()`)
+}
+
+async function promptContains(driver, text) {
+  return (await readVisiblePrompt(driver)).includes(text)
 }
 
 /**
  * Replaces the body of the first area line, so the record keeps custom text.
+ * The applied mask refresh can land after the first edit, so re-read and re-apply
+ * until the custom body sticks.
  */
 async function setAreaPromptText(driver, text) {
   await driver.waitFor(
@@ -94,19 +102,41 @@ async function setAreaPromptText(driver, text) {
     'the mask area line',
   )
 
-  const current = await driver.evaluate(`(() => {
-    const nodes = Array.from(document.querySelectorAll('[aria-label="Prompt"]'))
-    const element = nodes.find((node) => node.getClientRects().length > 0) ?? nodes[0]
-    return element?.innerText ?? ''
-  })()`)
+  for (let attempt = 1; attempt <= SET_AREA_ATTEMPTS; attempt += 1) {
+    const current = await readVisiblePrompt(driver)
 
-  const next = current.replace(/(Area \d+ \([^)]*\): )[^\n]*/, `$1${text}`)
+    if (current.includes(`: ${text}`)) {
+      return
+    }
 
-  if (next === current) {
-    throw new Error(`No mask area line to rewrite: ${JSON.stringify(current)}`)
+    const next = current.replace(/(Area \d+ \([^)]*\): )[^\n]*/, `$1${text}`)
+
+    if (next === current) {
+      await sleep(SET_AREA_SETTLE_MS)
+      continue
+    }
+
+    try {
+      await replacePrompt(driver, next)
+    } catch (error) {
+      if (attempt >= SET_AREA_ATTEMPTS) {
+        throw error
+      }
+
+      await sleep(SET_AREA_SETTLE_MS)
+      continue
+    }
+
+    if ((await readVisiblePrompt(driver)).includes(`: ${text}`)) {
+      return
+    }
+
+    await sleep(SET_AREA_SETTLE_MS)
   }
 
-  await replacePrompt(driver, next)
+  throw new Error(
+    `The mask area text never stuck: ${JSON.stringify(await readVisiblePrompt(driver))}`,
+  )
 }
 
 async function maskReuseCase(context) {
