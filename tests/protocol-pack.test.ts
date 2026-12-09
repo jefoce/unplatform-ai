@@ -146,9 +146,9 @@ describe('pack mask transports', () => {
     ] as const
 
     for (const name of fixtures) {
-      const [model] = modelsOf(path.join(FIXTURES, name))
-
-      expect(transportsOf(model), name).toBe('native-areas')
+      for (const model of modelsOf(path.join(FIXTURES, name))) {
+        expect(transportsOf(model), name).toBe('native-areas')
+      }
     }
   })
 

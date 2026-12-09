@@ -12,7 +12,7 @@ import { SHARP_INPUT_OPTIONS } from '@/server/media/sharp'
 const DIR = path.join(os.tmpdir(), `image-bombs-${process.pid}-${Date.now()}`)
 
 const holder = vi.hoisted(() => {
-  return { bomb: Buffer.alloc(0) }
+  return { bomb: Buffer.alloc(0) as Buffer }
 })
 
 vi.mock('@/server/providers/custom/result', () => {
