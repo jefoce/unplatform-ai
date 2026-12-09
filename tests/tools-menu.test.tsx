@@ -114,6 +114,7 @@ describe('tool registry surfaces', () => {
 
 describe('tool panel registry', () => {
   it('registers a panel or an editor for every tool kind', () => {
+    // Mask and clean up open editors and have no panel entry.
     const editorKinds: ToolKind[] = ['clean_up', 'mask']
 
     for (const kind of TOOL_KINDS) {
