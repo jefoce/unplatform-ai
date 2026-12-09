@@ -6,7 +6,7 @@ import { isDownloadFailure } from '@/core/download-failure'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, RecordJob } from '@/core/schemas/generation-record'
 import { canCancelInGrace } from '@/core/submit-state'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { exists } from '../fs/stat'
 import { downloadPaths } from '../paths'
@@ -31,7 +31,12 @@ interface RunningCancel {
 type CancelLockedResult = CancelGenerationResult | RunningCancel
 
 export type RetryDownloadResult =
-  'queued' | 'not_found' | 'not_failed' | 'not_download_failure' | 'no_job' | 'expired'
+  | 'queued'
+  | 'not_found'
+  | 'not_failed'
+  | 'not_download_failure'
+  | 'no_job'
+  | 'expired'
 
 /** Sets one record's favorite flag under its lock. */
 export function setFavorite(id: string, isFavorite: boolean): Promise<GenerationRecord | null> {
@@ -63,7 +68,7 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
       return 'active'
     }
 
-    if (ACTIVE_STATUSES.includes(record.status) && !canCancelInGrace(record)) {
+    if (isGenerationActiveStatus(record.status) && !canCancelInGrace(record)) {
       return 'active'
     }
 
@@ -96,7 +101,7 @@ export async function cancelGeneration(id: string): Promise<CancelGenerationResu
       return 'cancelled'
     }
 
-    const isCustomActive = record.provider === 'custom' && ACTIVE_STATUSES.includes(record.status)
+    const isCustomActive = record.provider === 'custom' && isGenerationActiveStatus(record.status)
 
     if (!isCustomActive || isNil(record.job)) {
       return 'sent'

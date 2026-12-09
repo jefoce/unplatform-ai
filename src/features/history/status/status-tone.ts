@@ -5,7 +5,7 @@ import { isNonEmptyString } from '@/core/guards'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import { STATUS_HELP, type StatusHelpKey, statusHelpKey } from '@/core/status-help'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 export const TONE_NAMES = ['accent', 'gray', 'red'] as const
 
@@ -127,7 +127,7 @@ export function isDownloadRetryable(record: GenerationRecord): boolean {
 export function isCustomActiveRecord(record: GenerationRecord): boolean {
   return (
     record.provider === 'custom' &&
-    ACTIVE_STATUSES.includes(record.status) &&
+    isGenerationActiveStatus(record.status) &&
     isNil(record.download) &&
     !isGraceRecord(record)
   )

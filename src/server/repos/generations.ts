@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { type GenerationRecord, GenerationRecordSchema } from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
@@ -120,7 +120,7 @@ export async function listActiveGenerations(): Promise<GenerationRecord[]> {
   const records = await listGenerations()
 
   return records.filter((record) => {
-    return ACTIVE_STATUSES.includes(record.status)
+    return isGenerationActiveStatus(record.status)
   })
 }
 

@@ -11,7 +11,7 @@ import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import {
@@ -113,7 +113,7 @@ function countRunningJobs(
   }
 
   for (const record of generations) {
-    if (ACTIVE_STATUSES.includes(record.status)) {
+    if (isGenerationActiveStatus(record.status)) {
       add(record.preset.id)
     }
   }

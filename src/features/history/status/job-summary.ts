@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { ACTIVE_GENERATIONS_WRITE_MS } from '@/core/constants'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 import { readLocal, writeLocal } from '@/lib/local-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
 
@@ -28,7 +28,7 @@ function writeActiveIds(ids: string[]): void {
  */
 export function activeIdsOf(records: GenerationRecord[], imageRecords: ImageRecord[]): string[] {
   const activeVideos = records.filter((record) => {
-    return ACTIVE_STATUSES.includes(record.status) || !isNil(record.download)
+    return isGenerationActiveStatus(record.status) || !isNil(record.download)
   })
 
   return [

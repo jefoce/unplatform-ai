@@ -7,7 +7,7 @@ import { type GenerationListResult } from '@/core/api/video'
 import { HIDDEN_POLL_MS, HISTORY_POLL_MS } from '@/core/constants'
 import { isPreviewPending } from '@/core/feed/preview-pending'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
@@ -32,7 +32,7 @@ function pollIds(records: GenerationRecord[]): string[] {
   return uniq(
     records
       .filter((record) => {
-        return ACTIVE_STATUSES.includes(record.status) || isPreviewPending(record)
+        return isGenerationActiveStatus(record.status) || isPreviewPending(record)
       })
       .map((record) => {
         return record.id

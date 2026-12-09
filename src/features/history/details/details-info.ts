@@ -11,7 +11,7 @@ import {
   type ImageRecord,
   isImageActive,
 } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 import { aspectLabel } from '@/features/shared/aspect-label'
 import { type ImageGridItem, imageShareCount } from '@/lib/feed/output-items'
 import { formatClock } from '@/lib/format'
@@ -75,7 +75,7 @@ function finiteActual(actualUsd: number | null): number | null {
  * Cost text and its estimate or rate note for one record.
  */
 export function costInfo(record: GenerationRecord): CostInfo {
-  if (ACTIVE_STATUSES.includes(record.status)) {
+  if (isGenerationActiveStatus(record.status)) {
     return { text: formatEstimate(record.cost.estimatedUsd), note: '' }
   }
 

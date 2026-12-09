@@ -8,6 +8,13 @@ export type FrameSlots = z.infer<typeof FrameSlotsSchema>
 
 export const ACTIVE_STATUSES: JobStatus[] = ['submitting', 'pending', 'in_progress']
 
+/**
+ * True when a generation record status still runs.
+ */
+export function isGenerationActiveStatus(status: JobStatus): boolean {
+  return ACTIVE_STATUSES.includes(status)
+}
+
 export const TERMINAL_STATUSES: readonly JobStatus[] = [
   'completed',
   'failed',

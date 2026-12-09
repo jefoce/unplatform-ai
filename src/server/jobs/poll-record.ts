@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { CUSTOM_VIDEO_MAX_WAIT_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES, TERMINAL_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
 
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { instanceIdOf } from '../providers/custom/record-instance'
@@ -164,7 +164,7 @@ async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise
 
 async function failVideoTimedOut(id: string): Promise<void> {
   await updateGeneration(id, (latest) => {
-    if (!ACTIVE_STATUSES.includes(latest.status)) {
+    if (!isGenerationActiveStatus(latest.status)) {
       return null
     }
 
@@ -174,7 +174,7 @@ async function failVideoTimedOut(id: string): Promise<void> {
 
 async function failEndpointRemoved(id: string): Promise<void> {
   await updateGeneration(id, (latest) => {
-    if (!ACTIVE_STATUSES.includes(latest.status)) {
+    if (!isGenerationActiveStatus(latest.status)) {
       return null
     }
 
@@ -262,7 +262,7 @@ async function handleJobError(record: GenerationRecord, error: unknown): Promise
 
   if (error.kind === 'not_found') {
     await updateGeneration(record.id, (latest) => {
-      if (!ACTIVE_STATUSES.includes(latest.status)) {
+      if (!isGenerationActiveStatus(latest.status)) {
         return null
       }
 

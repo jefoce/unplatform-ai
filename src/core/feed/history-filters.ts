@@ -4,9 +4,9 @@ import { HISTORY_MAX_PAGE_SIZE, HISTORY_PAGE_SIZE } from '../constants'
 import { isNonEmptyString } from '../guards'
 import type { GenerationInput, GenerationRecord, JobStatus } from '../schemas/generation-record'
 import {
-  ACTIVE_STATUSES,
   type HistoryFilters,
   type HistoryMode,
+  isGenerationActiveStatus,
   type StatusFilter,
   TERMINAL_STATUSES,
 } from '../types'
@@ -45,7 +45,7 @@ const matchesStatus = (status: JobStatus, wanted: StatusFilter): boolean => {
   }
 
   if (wanted === 'active') {
-    return ACTIVE_STATUSES.includes(status)
+    return isGenerationActiveStatus(status)
   }
 
   return status !== 'completed' && TERMINAL_STATUSES.includes(status)
@@ -260,6 +260,6 @@ export function paginate<T extends DatedRecord>(params: PaginateParams<T>): Curs
 
 export function countActive(records: GenerationRecord[]): number {
   return filter(records, (record) => {
-    return ACTIVE_STATUSES.includes(record.status)
+    return isGenerationActiveStatus(record.status)
   }).length
 }
