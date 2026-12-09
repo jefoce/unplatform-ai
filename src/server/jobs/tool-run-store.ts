@@ -28,6 +28,7 @@ import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
 import { probeVideo } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
+import { toolOutputRef } from './tool-output-files'
 import { assertImageBytes, isBytesOutput, writeMaskBytes } from './tool-run-bytes'
 import { runTempDirPath, writeRunTempFile } from './tool-run-outputs'
 
@@ -90,7 +91,7 @@ async function storeUploadOutput(
   return {
     index: 0,
     kind: output.kind,
-    file,
+    file: toolOutputRef(file),
     role: 'primary',
     width: output.width,
     height: output.height,
@@ -281,7 +282,7 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
     {
       index: 0,
       kind: output.kind,
-      file,
+      file: toolOutputRef(file),
       role: 'primary',
       width,
       height,

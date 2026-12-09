@@ -8,7 +8,7 @@ import { recordFriendlyError } from '@/core/provider-errors'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ImageRecord } from '@/core/schemas/image-record'
+import { IMAGE_ACTIVE_STATUSES, type ImageRecord } from '@/core/schemas/image-record'
 import {
   imageStatusHelp,
   STATUS_HELP,
@@ -17,7 +17,7 @@ import {
   type StatusHelpKey,
   statusHelpKey,
 } from '@/core/status-help'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { type ImageGridItem } from '@/lib/feed/output-items'
 import { formatEtaShort } from '@/lib/format'
@@ -85,14 +85,14 @@ const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusHelpKey> = {
 }
 
 const IMAGE_RED_STATUSES: readonly GridItemStatus[] = ['partial', 'failed', 'cancelled', 'expired']
-const IMAGE_ACTIVE_STATUSES: readonly GridItemStatus[] = ['in_progress', 'saving']
+const IMAGE_TONE_ACTIVE_STATUSES: readonly GridItemStatus[] = ['in_progress', 'saving']
 
 function imageTone(status: GridItemStatus): Tone {
   if (isOneOf(IMAGE_RED_STATUSES, status)) {
     return 'red'
   }
 
-  if (isOneOf(IMAGE_ACTIVE_STATUSES, status)) {
+  if (isOneOf(IMAGE_TONE_ACTIVE_STATUSES, status)) {
     return 'accent'
   }
 
@@ -152,7 +152,7 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
     aspect: videoRecordAspect(record),
     progressPercent,
     progressPhase: phase,
-    isLive: ACTIVE_STATUSES.includes(record.status),
+    isLive: isGenerationActiveStatus(record.status),
     onRetry,
     onRerun: () => {
       void rerunRecord(record)
@@ -210,7 +210,7 @@ function imageProgressOf(item: ImageGridItem): ImageProgress {
 }
 
 function isImageLive(status: GridItemStatus): boolean {
-  return status === 'submitting' || status === 'saving'
+  return isOneOf(IMAGE_ACTIVE_STATUSES, status)
 }
 
 /**

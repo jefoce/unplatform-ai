@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import type { GenerationRecord, JobStatus, RecordProgress } from '@/core/schemas/generation-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 
 import type { JobProgress, JobSnapshot } from '../providers/types'
 
@@ -22,7 +22,7 @@ export function mergeJob(params: MergeJobParams): GenerationRecord | null {
   const { record, job, status, now } = params
   const current = record.job
 
-  if (!ACTIVE_STATUSES.includes(record.status) || isNil(current)) {
+  if (!isGenerationActiveStatus(record.status) || isNil(current)) {
     return null
   }
 

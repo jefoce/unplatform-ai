@@ -9,12 +9,14 @@ import { aspectSize, parseAspect, type PixelSize } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
 import type { GenerationRecord, RecordOutput } from '@/core/schemas/generation-record'
-import type {
-  ImageOutput,
-  ImageOutputStatus,
-  ImageRecord,
-  ImageRecordStatus,
-  ImageSavedOutput,
+import {
+  type ImageOutput,
+  type ImageOutputStatus,
+  type ImageRecord,
+  type ImageRecordStatus,
+  type ImageSavedOutput,
+  isImageActive,
+  isImageActiveStatus,
 } from '@/core/schemas/image-record'
 import type { ToolItemMeta } from '@/core/schemas/tool-item-meta'
 import type { ToolRecordSource } from '@/core/schemas/tool-record'
@@ -48,7 +50,7 @@ function isSelectable(record: GenerationRecord): boolean {
 }
 
 const isTerminalImageRecord = (status: ImageRecordStatus): boolean => {
-  return status !== 'submitting' && status !== 'saving'
+  return !isImageActiveStatus(status)
 }
 
 /** Saved and failed outputs are selectable, pending ones stay locked. */
@@ -234,7 +236,7 @@ export function canonicalPrompt(record: GenerationRecord): string {
 }
 
 const terminalStatus = (status: ImageRecordStatus): GridItemStatus => {
-  if (status === 'submitting' || status === 'saving') {
+  if (isImageActiveStatus(status)) {
     return status
   }
 
@@ -563,7 +565,7 @@ function buildImageItems(record: ImageRecord, isFavoriteOnly: boolean): ImageGri
   }
 
   const count = Math.max(1, Math.min(record.input.count, IMAGE_COUNT_MAX))
-  const isPending = record.status === 'submitting' || record.status === 'saving'
+  const isPending = isImageActive(record)
 
   if (!isPending) {
     return [placeholderItem(record, 0)]

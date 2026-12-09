@@ -17,6 +17,7 @@ import { getTool, listTools, updateTool } from '../repos/tools'
 import { withLock } from '../sync/lock'
 import { toolRunId } from '../tools/common'
 import { createToolItem } from './tool-new-item'
+import { isRemoteToolOutput, resolveToolOutputFile } from './tool-output-files'
 import { startTool } from './tool-queue'
 import { runScratchDirPath, runTempDirPath } from './tool-run-outputs'
 
@@ -60,16 +61,12 @@ export function restartActionOf(record: ToolRecord): ToolRestartAction {
   return 'resume'
 }
 
-function isRemoteFile(file: string): boolean {
-  return file.startsWith('http://') || file.startsWith('https://')
-}
-
 async function isPresent(file: string): Promise<boolean> {
-  if (isRemoteFile(file)) {
+  if (isRemoteToolOutput(file)) {
     return true
   }
 
-  return fs.stat(file).then(
+  return fs.stat(resolveToolOutputFile(file)).then(
     () => {
       return true
     },

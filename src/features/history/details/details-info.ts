@@ -12,7 +12,7 @@ import {
   type ImageRecord,
   isImageActive,
 } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 import { aspectLabel } from '@/features/shared/aspect-label'
 import { type ImageGridItem, imageShareCount } from '@/lib/feed/output-items'
 import { formatClock } from '@/lib/format'
@@ -96,7 +96,7 @@ function finiteActual(actualUsd: number | null): number | null {
 export function costInfo(record: GenerationRecord): CostInfo {
   const priceSource = recordPriceSource(record)
 
-  if (ACTIVE_STATUSES.includes(record.status)) {
+  if (isGenerationActiveStatus(record.status)) {
     return {
       text: formatPriceEstimate({ usd: record.cost.estimatedUsd, priceSource }),
       note: '',

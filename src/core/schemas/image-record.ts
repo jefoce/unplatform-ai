@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
+import { isOneOf } from '../guards'
 import { MaskDocValueSchema } from '../mask/areas'
 import { MaskRegionSchema } from '../mask/regions'
 import { MASK_TRANSPORTS } from '../mask/transport'
@@ -161,7 +162,21 @@ export const ImageRecordSchema = z.object({
 
 export type ImageRecord = z.infer<typeof ImageRecordSchema>
 
-/** True while a record still runs and cannot be deleted. */
+/**
+ * Statuses an image record still runs in.
+ */
+export const IMAGE_ACTIVE_STATUSES = ['submitting', 'saving'] as const
+
+/**
+ * True when an image record status still runs and cannot be deleted.
+ */
+export function isImageActiveStatus(status: ImageRecordStatus): boolean {
+  return isOneOf(IMAGE_ACTIVE_STATUSES, status)
+}
+
+/**
+ * True while a record still runs and cannot be deleted.
+ */
 export function isImageActive(record: ImageRecord): boolean {
-  return record.status === 'submitting' || record.status === 'saving'
+  return isImageActiveStatus(record.status)
 }

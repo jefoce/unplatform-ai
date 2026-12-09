@@ -8,7 +8,7 @@ import { canonicalizePrompt } from '@/core/prompt-tokens'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { ACTIVE_STATUSES } from '@/core/types'
+import { isGenerationActiveStatus } from '@/core/types'
 import { cn } from '@/lib/cn'
 import {
   type HistoryItem,
@@ -240,7 +240,7 @@ function body(params: BodyParams) {
  */
 export function DetailsPanel(props: DetailsPanelProps) {
   const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
-  const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
+  const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
   const now = useNow(isActive)
   const { tool } = item
   const header = panelHeader(item)

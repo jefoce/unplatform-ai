@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { ToolRecord } from '../src/core/schemas/tool-record'
+import { resolveToolOutputFile } from '../src/server/jobs/tool-output-files'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
 import { downloadPaths, STORAGE_TMP_DIR } from '../src/server/paths'
 import { saveGeneration } from '../src/server/repos/generations'
@@ -100,7 +101,7 @@ describe('video scratch dir', () => {
       throw new Error('Tool has no output')
     }
 
-    const info = await probeVideo(output.file)
+    const info = await probeVideo(resolveToolOutputFile(output.file))
 
     expect(saved?.status).toBe('completed')
     expect(info.durationSec).toBeCloseTo(sourceInfo.durationSec, 1)

@@ -256,7 +256,7 @@ describe('runRemoveBackgroundTool', () => {
     expect(edits.count).toBe(2)
     expect(edits.hasAlpha).toBe(true)
 
-    const metadata = await sharp(output.file).metadata()
+    const metadata = await sharp(path.join(ROOT, version.file)).metadata()
     const maskRef = required(version.masks?.[0], 'mask')
     const maskFile = await fs.stat(path.join(ROOT, maskRef))
 

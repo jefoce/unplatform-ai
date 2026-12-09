@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import type { ImageRecordStatus } from '@/core/schemas/image-record'
+import { type ImageRecordStatus, isImageActiveStatus } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
 import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
@@ -42,7 +42,7 @@ export function videoGroup(status: JobStatus): JobGroup | null {
 }
 
 export function imageGroup(status: ImageRecordStatus): JobGroup | null {
-  if (status === 'submitting' || status === 'saving') {
+  if (isImageActiveStatus(status)) {
     return 'running'
   }
 

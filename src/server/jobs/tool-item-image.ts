@@ -29,6 +29,7 @@ import {
   versionPair,
   ZERO_IMAGE_COST,
 } from './tool-item-build'
+import { toolOutputRef } from './tool-output-files'
 
 interface UploadImageInputParams {
   upload: UploadItem | undefined
@@ -153,7 +154,7 @@ export async function buildImage(params: BuildItemParams): Promise<NewItem> {
     output: {
       index: 0,
       kind: 'image',
-      file: target,
+      file: toolOutputRef(target),
       role: 'primary',
       width: result.width,
       height: result.height,
