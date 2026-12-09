@@ -26,7 +26,6 @@ import {
   resultAbsolutePath,
   saveStack,
   toolItemMeta,
-  UPLOAD_PRESET,
   versionPair,
   ZERO_IMAGE_COST,
 } from './tool-item-build'
@@ -34,17 +33,18 @@ import {
 interface UploadImageInputParams {
   upload: UploadItem | undefined
   result: EditVersion
+  presetId: string
 }
 
 function uploadImageInput(params: UploadImageInputParams): ImageGenerationInput {
-  const { upload, result } = params
+  const { upload, result, presetId } = params
 
   if (isNil(upload)) {
     throw new Error('An upload source is required for a new item')
   }
 
   return {
-    presetId: UPLOAD_PRESET.id,
+    presetId,
     prompt: '',
     count: 1,
     aspectRatio: `${result.width}:${result.height}`,
@@ -70,6 +70,7 @@ interface ImageRecordParams {
 
 function imageRecord(params: ImageRecordParams): ImageRecord {
   const { record, source, upload, result, recordId, now, file, mediaType, bytes } = params
+  const preset = source?.preset ?? toolItemPreset(record)
 
   return {
     id: recordId,
@@ -78,9 +79,9 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
     status: 'completed',
     provider: source?.provider ?? 'openrouter',
     source: source?.source,
-    preset: source?.preset ?? toolItemPreset(record),
+    preset,
     presetSnapshot: source?.presetSnapshot,
-    input: source?.input ?? uploadImageInput({ upload, result }),
+    input: source?.input ?? uploadImageInput({ upload, result, presetId: preset.id }),
     outputs: [
       {
         id: randomUUID(),

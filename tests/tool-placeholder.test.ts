@@ -156,4 +156,24 @@ describe('video tool placeholder', () => {
 
     expect(placeholders).toEqual([])
   })
+
+  it('does not bring a done placeholder back after its record was seen and removed', () => {
+    videoPlaceholder({ record: 'completed', loaded: [RUN] })
+
+    const placeholders = toolPlaceholderItems({
+      recordKind: 'video',
+      loadedRecordIds: new Set(),
+    })
+
+    expect(placeholders).toEqual([])
+  })
+
+  it('shows the Quality model from the run inputs', () => {
+    const [placeholder] = videoPlaceholder({
+      body: { inputs: { scale: 2, modelId: 'upscale-quality' } },
+    })
+
+    expect(placeholder?.tool?.engineLine).toBe('Local · Quality')
+    expect(placeholder?.tool?.settings[0]?.label).toBe('Quality')
+  })
 })

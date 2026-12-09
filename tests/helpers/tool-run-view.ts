@@ -27,6 +27,7 @@ export function toolRunView(params: ToolRunViewParams = {}): ToolRunView {
     engine: 'builtin',
     source: { uploadId: 'upload-one' },
     inputs: { scale: 2 },
+    binding: null,
     isDone: false,
     isFailed: false,
     isCancelled: false,

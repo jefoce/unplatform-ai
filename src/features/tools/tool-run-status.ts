@@ -79,6 +79,7 @@ function viewOf(params: ViewParams): ToolRunView {
     engine: meta.body.engine,
     source: meta.body.source,
     inputs: meta.body.inputs,
+    binding: meta.body.binding ?? null,
     isDone: entry.isDone,
     isFailed: !isNil(error),
     isCancelled: status === 'cancelled',

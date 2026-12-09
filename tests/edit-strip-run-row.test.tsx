@@ -22,6 +22,7 @@ function view(overrides: Partial<ToolRunView>): ToolRunView {
     engine: 'builtin',
     source: { uploadId: 'upload-one' },
     inputs: { scale: 2, modelId: 'realesr-x4v3' },
+    binding: null,
     isDone: false,
     isFailed: false,
     isCancelled: false,
@@ -222,5 +223,46 @@ describe('no-faces version row', () => {
     expect(screen.getByText('Faces: no faces found')).toBeDefined()
     expect(screen.getByRole('button', { name: 'Dismiss Upscale 2x' })).toBeDefined()
     expect(screen.queryByRole('button', { name: /Retry/ })).toBeNull()
+  })
+})
+
+describe('run row model source', () => {
+  it('shows the Quality model from the run inputs', () => {
+    render(
+      <EditStripRunRow
+        run={view({ inputs: { scale: 2, modelId: 'upscale-quality' } })}
+        fromNumber={4}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Quality · 2x')).toBeDefined()
+  })
+
+  it('shows the custom engine model from the binding', () => {
+    render(
+      <EditStripRunRow
+        run={view({
+          kind: 'restore',
+          role: 'restore',
+          engine: 'custom',
+          inputs: { kind: 'faces' },
+          binding: {
+            provider: 'custom',
+            endpointId: 'ep-one',
+            modelId: 'seedvr2-3b',
+            pricing: { mode: 'model', usd: 0 },
+          },
+        })}
+        fromNumber={2}
+        isCurrent={false}
+        onOpen={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('seedvr2-3b')).toBeDefined()
   })
 })

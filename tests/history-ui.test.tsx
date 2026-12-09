@@ -2,6 +2,7 @@
 
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { SWRConfig } from 'swr'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STATUS_HELP } from '@/core/status-help'
@@ -19,8 +20,10 @@ import { runEntries, runMeta } from '@/features/tools/tool-run'
 
 import type { ToolCreateBody } from '../src/core/api/tools'
 import { ZOOM_DEFAULT } from '../src/core/constants'
+import type { ToolItemMeta } from '../src/core/schemas/tool-item-meta'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
-import { isVideoItem } from '../src/lib/feed/output-items'
+import { getEditStack } from '../src/lib/api/edits'
+import { isVideoItem, videoItem } from '../src/lib/feed/output-items'
 import {
   handleNoop,
   ids,
@@ -34,6 +37,7 @@ import {
 } from './helpers/history'
 import { required } from './helpers/required'
 import { storedRecord } from './helpers/stored-record'
+import { STACK, THIRD_ID } from './helpers/version-list-fixtures'
 
 const apiPost = vi.hoisted(() => {
   return vi.fn()
@@ -52,6 +56,8 @@ vi.mock('@/lib/api/tools', async () => {
 
   return { ...actual, listTools: vi.fn().mockResolvedValue([]) }
 })
+
+vi.mock('../src/lib/api/edits')
 
 vi.mock('@/lib/fetcher', () => {
   return {
@@ -436,5 +442,74 @@ describe('live progress', () => {
     const bar = document.querySelector<HTMLElement>('[data-status-progress] > div')
 
     expect(bar?.style.width).toBe('64%')
+  })
+})
+
+describe('finished tool card', () => {
+  it('shows the Quality model and its first badge from the inputs', () => {
+    const tool: ToolItemMeta = {
+      role: 'upscale',
+      engine: 'builtin',
+      label: 'Upscale 2x',
+      modelId: 'upscale-quality',
+      endpointId: null,
+      inputs: { scale: 2, modelId: 'upscale-quality' },
+      sourceTitle: null,
+      sourceUploadId: null,
+      fps: null,
+    }
+
+    const toolRecord = { ...record('tool-card'), tool }
+
+    render(<DetailsPanel item={videoItem(toolRecord)} />)
+
+    expect(screen.getByText('Local · Quality')).not.toBeNull()
+
+    const firstChip = document.querySelector('[data-tool-setting]')
+
+    expect(firstChip?.textContent).toBe('Quality')
+  })
+})
+
+describe('tool record details', () => {
+  it('keeps the version strip and actions for a tool-created record', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK)
+
+    const tool: ToolItemMeta = {
+      role: 'upscale',
+      engine: 'builtin',
+      label: 'Upscale 4x',
+      modelId: 'realesr-x4v3',
+      endpointId: null,
+      inputs: { scale: 4, modelId: 'realesr-x4v3' },
+      sourceTitle: null,
+      sourceUploadId: null,
+      fps: null,
+    }
+
+    const toolRecord = {
+      ...record('record-1'),
+      edits: { count: 5, coverId: THIRD_ID },
+      tool,
+    }
+
+    render(
+      <SWRConfig
+        value={{
+          provider: () => {
+            return new Map()
+          },
+        }}
+      >
+        <DetailsPanel item={videoItem(toolRecord)} />
+      </SWRConfig>,
+    )
+
+    await screen.findByText('V1 · Original')
+
+    expect(document.querySelectorAll('[data-edit-version]').length).toBe(5)
+    expect(screen.getByRole('button', { name: 'Set V1 · Original as cover' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Delete V2 · Upscale 4x' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Delete V1 · Original' })).toBeNull()
   })
 })

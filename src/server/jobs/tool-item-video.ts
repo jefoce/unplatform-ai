@@ -25,7 +25,6 @@ import {
   resultAbsolutePath,
   saveStack,
   toolItemMeta,
-  UPLOAD_PRESET,
   versionPair,
   ZERO_GENERATION_COST,
 } from './tool-item-build'
@@ -58,6 +57,7 @@ export function uploadGeneration(params: UploadGenerationParams): GenerationReco
 
   const now = new Date().toISOString()
   const tab = originTab(record) ?? 'frames'
+  const preset = toolItemPreset(record)
   let startFrame: string | null = null
   let references: string[] = []
 
@@ -76,7 +76,7 @@ export function uploadGeneration(params: UploadGenerationParams): GenerationReco
     status: 'completed',
     provider: 'openrouter',
     input: {
-      presetId: UPLOAD_PRESET.id,
+      presetId: preset.id,
       tab,
       prompt: '',
       audio: false,
@@ -87,7 +87,7 @@ export function uploadGeneration(params: UploadGenerationParams): GenerationReco
       references,
       seed: null,
     },
-    preset: toolItemPreset(record),
+    preset,
     inputsSnapshot: {},
     seedUsed: null,
     favorite: false,

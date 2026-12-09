@@ -11,11 +11,16 @@ import type * as GenerationsRepoModule from '@/server/repos/generations'
 import type * as ImagesRepoModule from '@/server/repos/images'
 import type * as FacetsModule from '@/server/services/history-facets'
 
+import { applyFilters } from '../src/core/feed/history-filters'
 import type { ImageAspectChoice, ImageResolution } from '../src/core/presets/image/types'
 import type { AspectChoice, Resolution } from '../src/core/presets/video/types'
+import type { EditVersion } from '../src/core/schemas/edit-stack'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import type { RecordSource } from '../src/core/schemas/record-source'
+import type { ToolRecord } from '../src/core/schemas/tool-record'
+import type { UploadItem } from '../src/core/schemas/upload-item'
+import { uploadGeneration } from '../src/server/jobs/tool-item-video'
 
 const ROOT = path.join(os.tmpdir(), `cf-history-facets-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -544,5 +549,74 @@ describe('history facets index', () => {
     const result = await facets.getHistoryFacets('video')
 
     expect(result.origins).toEqual(['tools'])
+  })
+})
+
+function uploadUnit(): UploadItem {
+  return {
+    id: 'upload-one',
+    source: 'file',
+    kind: 'video',
+    mime: 'video/mp4',
+    ext: 'mp4',
+    originalName: 'clip.mp4',
+    sizeBytes: 1024,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  }
+}
+
+function toolUpload(role: ToolRecord['role'], inputs: ToolRecord['inputs']): GenerationRecord {
+  const id = randomUUID()
+
+  const record: ToolRecord = {
+    id,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    role,
+    engine: 'builtin',
+    source: { uploadId: 'upload-one' },
+    inputs,
+    outputs: [],
+    status: 'saving',
+    cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'mock' },
+  }
+
+  const result: EditVersion = {
+    id: randomUUID(),
+    parentId: null,
+    toolId: id,
+    file: `${id}.mp4`,
+    width: 1280,
+    height: 720,
+    hasAlpha: false,
+    durationSec: 4,
+    label: 'Tool result',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+  }
+
+  return uploadGeneration({ record, upload: uploadUnit(), result })
+}
+
+describe('tool upload facets', () => {
+  it('keeps one facet per tool role and matches the model filter', () => {
+    const upscale = toolUpload('upscale_video', { scale: 2 })
+    const matting = toolUpload('remove_background_video', { edge: 'soft' })
+
+    const built = facets.buildHistoryFacets('video', [upscale, matting])
+
+    const presetIds = built.models.map((model) => {
+      return model.presetId
+    })
+
+    const hasOnePerModel = built.models.every((model) => {
+      return model.count === 1
+    })
+
+    expect(presetIds.sort()).toEqual(['remove_background', 'upscale'])
+    expect(hasOnePerModel).toBe(true)
+    expect(applyFilters([upscale], { model: 'upscale' })).toHaveLength(1)
+    expect(applyFilters([upscale], { model: 'remove_background' })).toHaveLength(0)
+    expect(applyFilters([matting], { model: 'remove_background' })).toHaveLength(1)
   })
 })

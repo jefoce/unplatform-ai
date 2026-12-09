@@ -2,6 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
+import type { ToolItemView } from '@/core/feed/grid-item'
 import { formatUsd } from '@/core/pricing/format'
 import { showPrice } from '@/core/pricing/visibility'
 import { canonicalizePrompt } from '@/core/prompt-tokens'
@@ -102,10 +103,24 @@ function panelHeader(item: HistoryItem): PanelHeader {
   }
 }
 
+/**
+ * Title and free-run price for a tool item.
+ */
+function toolHeader(tool: ToolItemView): PanelHeader {
+  return {
+    badge: null,
+    title: tool.label,
+    costText: formatUsd(tool.costUsd),
+    costNote: 'Tool runs are free',
+  }
+}
+
 interface VideoBodyParams {
   record: GenerationRecord
   isActive: boolean
   now: number
+  tool: ToolItemView | undefined
+  isPlaceholder: boolean
   onDeleted?: () => void
   isCompact?: boolean
 }
@@ -114,19 +129,22 @@ interface VideoBodyParams {
  * Prompt, inputs, settings and actions for one video record.
  */
 function videoBody(params: VideoBodyParams) {
-  const { record, isActive, now, isCompact } = params
+  const { record, isActive, now, isCompact, tool, isPlaceholder } = params
   const { counts, slots } = recordSlots(record)
   const plain = canonicalizePrompt(record.input.prompt, counts)
 
   return (
     <>
       <div className="flex shrink-0 flex-col gap-3">
-        <DetailsPrompt
-          plain={plain}
-          counts={counts}
-          slots={slots}
-          snapshot={record.inputsSnapshot}
-        />
+        {isNil(tool) && (
+          <DetailsPrompt
+            plain={plain}
+            counts={counts}
+            slots={slots}
+            snapshot={record.inputsSnapshot}
+          />
+        )}
+        {!isNil(tool) && <ToolDetails tool={tool} />}
         <InputThumbs items={thumbItems(record)} />
         <DetailsSettings record={record} />
       </div>
@@ -136,14 +154,16 @@ function videoBody(params: VideoBodyParams) {
         hasEdits={!isNil(record.edits)}
         isCompact={isCompact}
       />
-      <div data-details-footer="" className="mt-auto shrink-0">
-        <DetailsActions
-          record={record}
-          isActive={isActive}
-          now={now}
-          onDeleted={params.onDeleted}
-        />
-      </div>
+      {!isPlaceholder && (
+        <div data-details-footer="" className="mt-auto shrink-0">
+          <DetailsActions
+            record={record}
+            isActive={isActive}
+            now={now}
+            onDeleted={params.onDeleted}
+          />
+        </div>
+      )}
     </>
   )
 }
@@ -153,18 +173,22 @@ function videoBody(params: VideoBodyParams) {
  */
 function imageBody(params: ImageBodyParams) {
   const { item, isCompact } = params
+  const { tool } = item
   const { counts, slots } = imageRecordSlots(item.source)
   const plain = canonicalizePrompt(item.source.input.prompt, counts)
 
   return (
     <>
       <div className="flex shrink-0 flex-col gap-3">
-        <DetailsPrompt
-          plain={plain}
-          counts={counts}
-          slots={slots}
-          snapshot={item.source.inputsSnapshot ?? {}}
-        />
+        {isNil(tool) && (
+          <DetailsPrompt
+            plain={plain}
+            counts={counts}
+            slots={slots}
+            snapshot={item.source.inputsSnapshot ?? {}}
+          />
+        )}
+        {!isNil(tool) && <ToolDetails tool={tool} />}
         <InputThumbs items={imageReferenceThumbItems(item.source)} />
         <ImageSettings item={item} />
       </div>
@@ -174,9 +198,11 @@ function imageBody(params: ImageBodyParams) {
         hasEdits={!isNil(item.source.edits)}
         isCompact={isCompact}
       />
-      <div data-details-footer="" className="mt-auto shrink-0">
-        <ImageActions item={item} onDeleted={params.onDeleted} />
-      </div>
+      {isNil(item.toolRunId) && (
+        <div data-details-footer="" className="mt-auto shrink-0">
+          <ImageActions item={item} onDeleted={params.onDeleted} />
+        </div>
+      )}
     </>
   )
 }
@@ -201,6 +227,8 @@ function body(params: BodyParams) {
       record: params.item.source,
       isActive: params.isActive,
       now: params.now,
+      tool: params.item.tool,
+      isPlaceholder: !isNil(params.item.toolRunId),
       onDeleted: params.onDeleted,
       isCompact: params.isCompact,
     })
@@ -220,32 +248,12 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const { item, isCompact = false, topRightInset: hasTopRightInset = false } = props
   const isActive = isVideoItem(item) && ACTIVE_STATUSES.includes(item.source.status)
   const now = useNow(isActive)
+  const { tool } = item
+  let header = panelHeader(item)
 
-  if (!isNil(item.tool)) {
-    return (
-      <div data-details-panel="" className={panelClasses(isCompact)}>
-        <div
-          className={cn(
-            'flex shrink-0 items-center justify-between gap-2',
-            hasTopRightInset && 'pr-10',
-          )}
-        >
-          <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-semibold text-fg">
-            {item.tool.label}
-          </span>
-          <Tooltip content="Tool runs are free">
-            <span className="inline-flex h-6 min-w-0 items-center truncate rounded-control border border-divider bg-transparent pr-2 pl-1.5 text-xxs font-semibold text-fg">
-              {formatUsd(item.tool.costUsd)}
-            </span>
-          </Tooltip>
-        </div>
-
-        <ToolDetails tool={item.tool} />
-      </div>
-    )
+  if (!isNil(tool)) {
+    header = toolHeader(tool)
   }
-
-  const header = panelHeader(item)
 
   return (
     <div data-details-panel="" className={panelClasses(isCompact)}>
@@ -268,7 +276,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
         )}
       </div>
 
-      <DetailsSource record={item.source} />
+      {isNil(tool) && <DetailsSource record={item.source} />}
 
       {body({ item, isActive, now, onDeleted: props.onDeleted, isCompact })}
     </div>

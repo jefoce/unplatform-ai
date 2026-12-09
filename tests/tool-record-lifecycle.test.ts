@@ -9,6 +9,7 @@ import { toolPlaceholderStatusView } from '@/features/history/status/status-view
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 import { toolRunById } from '@/features/tools/tool-run-status'
+import { toolItemMeta } from '@/server/jobs/tool-item-build'
 
 const RUN_ID = 'run-one'
 
@@ -161,5 +162,17 @@ describe('tool placeholder lifecycle', () => {
 
     expect(view.tone).toBe('red')
     expect(view.error?.title).toBe(TOOL_STOPPED_MESSAGE)
+  })
+})
+
+describe('finished tool meta', () => {
+  it('keeps the selected builtin model id', () => {
+    const meta = toolItemMeta({
+      record: { ...uploadRecord('completed'), inputs: { scale: 2, modelId: 'upscale-quality' } },
+      source: null,
+      upload: undefined,
+    })
+
+    expect(meta.modelId).toBe('upscale-quality')
   })
 })

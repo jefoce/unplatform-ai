@@ -1,6 +1,6 @@
 'use client'
 
-import { toolEngineLine, toolSettingChips } from '@/core/tools/tool-settings'
+import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 interface EditStripRunSettingsProps {
@@ -18,15 +18,15 @@ export function EditStripRunSettings(props: EditStripRunSettingsProps) {
     role: run.role,
     engine: run.engine,
     inputs: run.inputs,
-    modelId: null,
-    endpointId: null,
+    modelId: run.binding?.modelId ?? toolModelIdOf(run.inputs),
+    endpointId: run.binding?.endpointId ?? null,
   })
 
   const labels = toolSettingChips({
     role: run.role,
     engine: run.engine,
     inputs: run.inputs,
-    modelId: null,
+    modelId: run.binding?.modelId ?? toolModelIdOf(run.inputs),
     engineLabel: line.engine,
     fps: null,
     resultSize: null,

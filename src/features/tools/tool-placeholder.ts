@@ -16,13 +16,14 @@ import { isRecordSource } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { toolEngineLine, toolSettingChips } from '@/core/tools/tool-settings'
+import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
 import { isVideoToolRole, type ToolRole } from '@/core/tools/tool-types'
 import type { HistoryFilters } from '@/core/types'
 import { uploadThumbUrl } from '@/lib/api/media-urls'
 import { type HistoryItem, imageItems, videoItem } from '@/lib/feed/output-items'
 
 import { runMeta } from './tool-run'
+import { isToolRunEntryClaimed } from './tool-run-claims'
 import { allToolRunViews, useToolRunTick } from './tool-run-status'
 import type { ToolRunView } from './tool-run-types'
 
@@ -93,7 +94,7 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
     role: run.role,
     engine: body.engine,
     inputs: body.inputs,
-    modelId: body.binding?.modelId ?? null,
+    modelId: body.binding?.modelId ?? toolModelIdOf(body.inputs),
     endpointId: body.binding?.endpointId ?? null,
   })
 
@@ -109,7 +110,7 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
       role: run.role,
       engine: body.engine,
       inputs: run.inputs,
-      modelId: body.binding?.modelId ?? null,
+      modelId: body.binding?.modelId ?? toolModelIdOf(body.inputs),
       engineLabel: line.engine,
       fps: null,
       resultSize: null,
@@ -237,7 +238,7 @@ function toolPlaceholderItem(run: ToolPlaceholderRun): HistoryItem {
 function isPlaceholderVisible(run: ToolPlaceholderRun, params: ToolPlaceholderParams): boolean {
   const { recordKind, loadedRecordIds, filters } = params
 
-  if (loadedRecordIds.has(run.view.id) || run.view.outcome === 'no-faces') {
+  if (isToolRunEntryClaimed(run.view.id, loadedRecordIds) || run.view.outcome === 'no-faces') {
     return false
   }
 

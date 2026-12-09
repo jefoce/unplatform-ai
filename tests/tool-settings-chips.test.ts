@@ -6,7 +6,7 @@ import {
   toolSettingChips,
   type ToolSettingsParams,
 } from '@/core/tools/tool-settings'
-import type { ToolRole } from '@/core/tools/tool-types'
+import { TOOL_ROLES, type ToolRole } from '@/core/tools/tool-types'
 
 const BASE = {
   engine: 'builtin' as const,
@@ -146,5 +146,29 @@ describe('tool engine line', () => {
         endpointId: 'ep-one',
       }),
     ).toEqual({ engine: 'ComfyUI', model: 'ComfyUI · seedvr2-3b', endpoint: 'ep-one' })
+  })
+})
+
+const ROLE_INPUTS: Record<ToolRole, ToolInputs> = {
+  upscale: { scale: 2 },
+  remove_background: { edge: 'soft' },
+  segment: { points: [{ x: 1, y: 1, label: 0 }] },
+  mask_apply: { maskIds: ['mask'], invert: false, grow: 2, feather: 8 },
+  inpaint: { prompt: 'clean up' },
+  upscale_video: { scale: 2 },
+  remove_background_video: { edge: 'soft' },
+  clean_up: { engine: 'fast', maskId: 'f0b1f0b1-0b1f-4b1f-8b1f-0b1f0b1f0b1f' },
+  restore: { kind: 'faces' },
+  blur_background: { strength: 50 },
+  smooth_motion: { mode: 'slow' },
+}
+
+describe('tool chip coverage', () => {
+  it('gives every tool role at least one chip', () => {
+    for (const role of TOOL_ROLES) {
+      const chips = toolSettingChips({ ...BASE, role, inputs: ROLE_INPUTS[role] })
+
+      expect(chips.length, role).toBeGreaterThan(0)
+    }
   })
 })

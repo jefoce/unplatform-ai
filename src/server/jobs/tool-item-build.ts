@@ -14,6 +14,7 @@ import type { ToolItemMeta } from '@/core/schemas/tool-item-meta'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
+import { toolModelIdOf } from '@/core/tools/tool-settings'
 
 import { appendEditVersion } from '../edits/append-version'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../edits/edit-files'
@@ -49,8 +50,6 @@ export const ZERO_GENERATION_COST = {
   isByok: null,
   billed: false,
 } as const
-
-export const UPLOAD_PRESET = { id: 'upload', title: 'Upload', slug: 'upload' }
 
 /**
  * Source and result versions to copy. `resultPath` holds an absolute file
@@ -224,7 +223,7 @@ export function toolItemMeta(params: ToolItemMetaParams): ToolItemMeta {
     role: record.role,
     engine: record.engine,
     label: toolRunLabel(record.role, record.inputs),
-    modelId: record.binding?.modelId ?? null,
+    modelId: record.binding?.modelId ?? toolModelIdOf(record.inputs),
     endpointId: record.binding?.endpointId ?? null,
     inputs: record.inputs,
     sourceTitle: sourceTitleOf(source, upload),

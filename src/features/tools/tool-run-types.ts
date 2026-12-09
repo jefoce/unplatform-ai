@@ -1,5 +1,5 @@
 import type { ToolCreateBody } from '@/core/api/tools'
-import type { ToolRecord, ToolSource } from '@/core/schemas/tool-record'
+import type { ToolBinding, ToolRecord, ToolSource } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import {
@@ -39,6 +39,7 @@ export interface ToolRunView {
   engine: ToolEngine
   source: ToolSource
   inputs: ToolInputs
+  binding: ToolBinding | null
   isDone: boolean
   isFailed: boolean
   isCancelled: boolean

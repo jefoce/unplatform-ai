@@ -46,7 +46,11 @@ interface ModelLabelParams {
   modelId: string | null
 }
 
-function inputModelId(inputs: ToolInputs): string | null {
+/**
+ * Model id a role carries in its inputs.
+ * Roles without a model setting return null.
+ */
+export function toolModelIdOf(inputs: ToolInputs): string | null {
   if (!('modelId' in inputs) || isNil(inputs.modelId)) {
     return null
   }
@@ -86,7 +90,7 @@ function defaultModelLabel(role: ToolRole, inputs: ToolInputs): string {
  * A built-in pack resolves by tier then name, then by the role default.
  */
 function resolveModelLabel(params: ModelLabelParams): string {
-  const candidate = params.modelId ?? inputModelId(params.inputs)
+  const candidate = params.modelId ?? toolModelIdOf(params.inputs)
 
   if (params.engine === 'custom') {
     if (isNil(candidate)) {
@@ -210,7 +214,7 @@ function maskChips(params: ToolSettingsParams): ToolSettingChip[] {
 
 type ChipBuilder = (params: ToolSettingsParams) => ToolSettingChip[]
 
-const CHIP_BUILDERS: Partial<Record<ToolRole, ChipBuilder>> = {
+const CHIP_BUILDERS: Record<ToolRole, ChipBuilder> = {
   upscale: upscaleChips,
   upscale_video: upscaleChips,
   remove_background: engineChips,
@@ -221,6 +225,7 @@ const CHIP_BUILDERS: Partial<Record<ToolRole, ChipBuilder>> = {
   smooth_motion: smoothMotionChips,
   segment: modelChips,
   mask_apply: maskChips,
+  inpaint: engineChips,
 }
 
 /**
@@ -228,11 +233,5 @@ const CHIP_BUILDERS: Partial<Record<ToolRole, ChipBuilder>> = {
  * Every role returns its own chips, a role without settings returns none.
  */
 export function toolSettingChips(params: ToolSettingsParams): ToolSettingChip[] {
-  const builder = CHIP_BUILDERS[params.role]
-
-  if (isNil(builder)) {
-    return []
-  }
-
-  return builder(params)
+  return CHIP_BUILDERS[params.role](params)
 }
