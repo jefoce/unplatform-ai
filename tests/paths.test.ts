@@ -36,6 +36,7 @@ describe('storage path builders', () => {
   it('keeps a unicode id intact', () => {
     expect(imageRecordPath(UNICODE_NAME)).toContain(`${UNICODE_NAME}.json`)
     expect(toolRecordPath(UNICODE_NAME)).toContain(`${UNICODE_NAME}.json`)
+
     expect(imageOutputPath({ id: UNICODE_NAME, index: 0, ext: '.png' })).toContain(
       `${UNICODE_NAME}-0.png`,
     )

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { detectFaces } from '../src/server/tools/restore/face-detect.mjs'
 import { restoreFaces } from '../src/server/tools/restore/faces'
 import { FFHQ_TEMPLATE } from '../src/server/tools/restore/geometry'
-import { detectFaces } from '../src/server/tools/restore/face-detect.mjs'
 import {
   FACE_ARTIFACT_LIMIT,
   flatImage,
