@@ -32,9 +32,9 @@ interface PriceTextParams {
 /**
  * Free for a local run.
  * Unknown when the source has no price.
- * Otherwise the amount.
+ * Otherwise the amount through the given formatter.
  */
-export function formatPrice(params: PriceTextParams): string {
+function priceText(params: PriceTextParams, formatAmount: (value: number) => string): string {
   const { usd, priceSource } = params
 
   if (priceSource === 'local') {
@@ -45,12 +45,16 @@ export function formatPrice(params: PriceTextParams): string {
     return 'Unknown'
   }
 
-  return formatUsd(usd)
+  return formatAmount(usd)
 }
 
-interface PriceEstimateParams {
-  usd: number | null
-  priceSource: PriceSource
+/**
+ * Free for a local run.
+ * Unknown when the source has no price.
+ * Otherwise the amount.
+ */
+export function formatPrice(params: PriceTextParams): string {
+  return priceText(params, formatUsd)
 }
 
 /**
@@ -58,18 +62,8 @@ interface PriceEstimateParams {
  * Unknown when the source has no price.
  * Otherwise the estimate with the marker.
  */
-export function formatPriceEstimate(params: PriceEstimateParams): string {
-  const { usd, priceSource } = params
-
-  if (priceSource === 'local') {
-    return 'Free'
-  }
-
-  if (isNil(usd) || priceSource === 'unknown') {
-    return 'Unknown'
-  }
-
-  return formatEstimate(usd)
+export function formatPriceEstimate(params: PriceTextParams): string {
+  return priceText(params, formatEstimate)
 }
 
 function subCentText(value: number): string {

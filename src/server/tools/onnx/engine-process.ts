@@ -16,8 +16,13 @@ import { readEngineDevice } from '@/server/settings/store'
 import { HttpError } from '../../errors'
 import { logToolEngine } from '../../tool-log'
 import { engineRecordId } from './engine-context'
-import { ENGINE_TELEMETRY_ENV } from './engine-telemetry'
 import { lowerEnginePriority } from './process-priority'
+
+/**
+ * ONNX Runtime logs a telemetry warning on every new session.
+ * Disable it in the child env so one bootstrap warning stays one per boot.
+ */
+const ENGINE_TELEMETRY_ENV = { ORT_DISABLE_TELEMETRY: '1' } as const
 
 /**
  * A pooled engine host. A child process, not a worker thread, so evicting a
@@ -255,16 +260,20 @@ function isReadyMessage(message: unknown): boolean {
 
 /**
  * Environment for a new engine child.
- * The saved device setting is read here, so a change reaches the next spawn.
+ * The saved device setting is read here, and ONNX telemetry stays off.
  */
 export function engineDeviceEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const setting = readEngineDevice()
 
   if (setting.device === 'auto') {
-    return base
+    return { ...base, ...ENGINE_TELEMETRY_ENV }
   }
 
-  return { ...base, UNPLATFORM_ENGINE_DEVICE: JSON.stringify(setting) }
+  return {
+    ...base,
+    UNPLATFORM_ENGINE_DEVICE: JSON.stringify(setting),
+    ...ENGINE_TELEMETRY_ENV,
+  }
 }
 
 /**
@@ -277,7 +286,7 @@ export function spawnEngine(entry: string, recordId?: string): EngineWorker {
   const child = fork(entry, [], {
     serialization: 'advanced',
     silent: true,
-    env: { ...engineDeviceEnv(), ...ENGINE_TELEMETRY_ENV },
+    env: engineDeviceEnv(),
   })
 
   // The engine saturates its cores, so a below-normal child keeps the UI smooth.

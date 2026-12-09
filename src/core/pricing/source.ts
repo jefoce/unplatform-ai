@@ -4,15 +4,22 @@ import type { PriceSource } from '../schemas/generation-record'
 import type { ToolEngine } from '../tools/tool-types'
 
 /**
- * A builtin engine run is local.
- * Old builtin records stored it as unknown.
+ * A builtin engine runs on this machine, so its price source is local.
  */
-export function priceSourceForTool(engine: ToolEngine, priceSource: PriceSource): PriceSource {
+function localPriceSource(engine: ToolEngine): PriceSource | null {
   if (engine === 'builtin') {
     return 'local'
   }
 
-  return priceSource
+  return null
+}
+
+/**
+ * A builtin engine run is local.
+ * Old builtin records stored it as unknown.
+ */
+export function priceSourceForTool(engine: ToolEngine, priceSource: PriceSource): PriceSource {
+  return localPriceSource(engine) ?? priceSource
 }
 
 /**
@@ -20,8 +27,10 @@ export function priceSourceForTool(engine: ToolEngine, priceSource: PriceSource)
  * Builtin is local, a priced custom run is fallback, else unknown.
  */
 export function newToolPriceSource(engine: ToolEngine, price: number | null): PriceSource {
-  if (engine === 'builtin') {
-    return 'local'
+  const local = localPriceSource(engine)
+
+  if (!isNil(local)) {
+    return local
   }
 
   if (isNil(price)) {

@@ -17,7 +17,6 @@ export interface ToolItemView {
   sourceThumbSrc: string
   sourceLabel: string
   settings: ToolSettingChip[]
-  costUsd: number
   createdAt: string
 }
 

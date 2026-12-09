@@ -13,12 +13,6 @@ interface PollIntervalParams {
   idleForMs: number
 }
 
-interface ShouldPollParams extends PollIntervalParams {
-  now: number
-  lastRunAt: number
-  isHidden: boolean
-}
-
 /**
  * Interval for a background poll.
  * An idle app polls slower, never faster than its active interval.
@@ -31,18 +25,4 @@ export function pollIntervalMs(params: PollIntervalParams): number {
   }
 
   return activeMs
-}
-
-/**
- * True when a background poll may run now.
- * A hidden window never polls.
- */
-export function shouldPoll(params: ShouldPollParams): boolean {
-  const { now, lastRunAt, isHidden, activeMs, idleForMs } = params
-
-  if (isHidden) {
-    return false
-  }
-
-  return now - lastRunAt >= pollIntervalMs({ activeMs, idleForMs })
 }

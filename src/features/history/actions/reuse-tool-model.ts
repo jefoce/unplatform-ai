@@ -3,8 +3,8 @@
 import { isNil } from 'lodash-es'
 
 import type { MediaKind } from '@/core/media/media-types'
+import { presetIdFor } from '@/core/presets/custom'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
-import { toolPresetIdOf } from '@/core/tools/tool-preset'
 import { focusGenerator } from '@/features/generator/focus-generator'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
@@ -32,7 +32,11 @@ export async function openToolForModel(params: OpenToolForModelParams): Promise<
   const entries = await availableTools({ kind })
 
   const entry = entries.find((candidate) => {
-    return toolPresetIdOf(candidate) === presetId
+    if (candidate.engine !== 'custom' || isNil(candidate.endpointId)) {
+      return false
+    }
+
+    return presetIdFor(candidate.endpointId, candidate.modelId) === presetId
   })
 
   if (isNil(entry)) {

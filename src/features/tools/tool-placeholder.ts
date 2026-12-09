@@ -116,7 +116,6 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
       fps: null,
       resultSize: null,
     }),
-    costUsd: 0,
     createdAt: new Date().toISOString(),
   }
 }

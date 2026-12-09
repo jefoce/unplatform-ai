@@ -367,7 +367,6 @@ function toolViewOf(
       fps: tool.fps ?? null,
       resultSize,
     }),
-    costUsd: 0,
     createdAt: record.createdAt,
   }
 }
