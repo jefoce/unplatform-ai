@@ -6,12 +6,11 @@ import useSWR from 'swr'
 
 import type { EngineDeviceSetting } from '@/core/settings/engine-device'
 import { fetchEngineDevice, saveEngineDevice } from '@/lib/api/settings'
-import { ENGINE_DEVICE_KEY } from '@/lib/api/swr-keys'
+import { ENGINE_DEVICE_KEY, SYSTEM_CAPABILITIES_KEY } from '@/lib/api/swr-keys'
 import { fetchSystemCapabilities } from '@/lib/api/system'
 import { toastError } from '@/lib/notify'
 import { OptionPopover } from '@/ui/OptionPopover'
 
-const CAPABILITIES_KEY = 'system-capabilities'
 const DEFAULT_SETTING: EngineDeviceSetting = { device: 'auto' }
 
 interface DeviceOption {
@@ -56,7 +55,9 @@ interface EngineSectionProps {
  */
 export function EngineSection(props: EngineSectionProps) {
   const { sectionRef } = props
-  const { data } = useSWR(CAPABILITIES_KEY, fetchSystemCapabilities, { revalidateOnFocus: false })
+  const { data } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities, {
+    revalidateOnFocus: false,
+  })
 
   const { data: setting = DEFAULT_SETTING, mutate } = useSWR(ENGINE_DEVICE_KEY, fetchEngineDevice, {
     revalidateOnFocus: false,

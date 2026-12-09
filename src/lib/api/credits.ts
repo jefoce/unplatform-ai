@@ -5,12 +5,22 @@ import { isNil } from 'lodash-es'
 import useSWR, { mutate } from 'swr'
 
 import { CREDITS_FOCUS_STALE_MS, CREDITS_POLL_MS } from '@/core/constants'
+import { messageOf } from '@/core/errors'
 import type { CreditsInfo } from '@/core/types'
 import { CREDITS_KEY } from '@/lib/api/swr-keys'
 import { fetcher } from '@/lib/fetcher'
+import { pollIntervalMs } from '@/lib/poll-gate'
 
 let lastCredits: CreditsInfo | undefined
 let freshRequest: Promise<void> | null = null
+let lastActivityAt = Date.now()
+
+/**
+ * Resets the idle clock so credits poll fast again after a real interaction.
+ */
+function noteActivity(): void {
+  lastActivityAt = Date.now()
+}
 
 /** Picks the payload with the later fetchedAt. A tie keeps the next one. */
 export function keepNewestCredits(
@@ -49,7 +59,9 @@ export interface CreditsState {
 /** Credits poll. `refresh(true)` bypasses the server cache. */
 export function useCredits(): CreditsState {
   const { data, isLoading } = useSWR<CreditsInfo>(CREDITS_KEY, fetchCredits, {
-    refreshInterval: CREDITS_POLL_MS,
+    refreshInterval: () => {
+      return pollIntervalMs({ activeMs: CREDITS_POLL_MS, idleForMs: Date.now() - lastActivityAt })
+    },
     revalidateOnFocus: false,
   })
 
@@ -78,7 +90,9 @@ export function useCreditsFocusRefresh(): void {
         return
       }
 
-      void refreshCredits(true).catch(() => {})
+      void refreshCredits(true).catch((error: unknown) => {
+        console.warn('[credits] focus refresh failed', messageOf(error))
+      })
     }
 
     const handleVisibility = (): void => {
@@ -88,10 +102,14 @@ export function useCreditsFocusRefresh(): void {
     }
 
     window.addEventListener('focus', refreshIfStale)
+    window.addEventListener('pointerdown', noteActivity)
+    window.addEventListener('keydown', noteActivity)
     document.addEventListener('visibilitychange', handleVisibility)
 
     return () => {
       window.removeEventListener('focus', refreshIfStale)
+      window.removeEventListener('pointerdown', noteActivity)
+      window.removeEventListener('keydown', noteActivity)
       document.removeEventListener('visibilitychange', handleVisibility)
     }
   }, [])
