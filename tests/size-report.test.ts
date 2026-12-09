@@ -219,6 +219,8 @@ describe('archive-only layout', () => {
 
     expect(report.inspectError).toBeNull()
     expect(report.parts.onnxRuntime).toBe(0)
+    expect(report.parts.runtimeTotal).toBeGreaterThan(0)
+    expect(missingOnnxRuntime(report.parts)).toBe(true)
 
     expect(
       report.top.map((entry: { name: string }) => {

@@ -148,12 +148,13 @@ function streamedSize(archive) {
 }
 
 /**
- * Extracted runtime folder size, or the archive size when it has no folder yet.
+ * Extracted runtime folder size, or the inspected archive size when it has no folder yet.
  */
 async function runtimeSize(params) {
-  const { archive, runtimeDir, hasArchive } = params
+  const { archive, runtimeDir, hasArchive, inspectedSize } = params
   const staged = await diskSize(runtimeDir)
   if (staged > 0) return staged
+  if (inspectedSize > 0) return inspectedSize
   if (!hasArchive) return 0
 
   let listed = 0
@@ -176,6 +177,7 @@ async function inspectServerArchive(archive) {
       archive,
       run: async (dir) => ({
         onnxRuntime: await diskSize(path.join(dir, 'node_modules', 'onnxruntime-node')),
+        size: await diskSize(dir),
         breakdown: await topFolders(dir),
         top: await topNodeModules(path.join(dir, 'node_modules')),
         error: null,
@@ -188,6 +190,7 @@ async function inspectServerArchive(archive) {
 
     return {
       onnxRuntime: 0,
+      size: 0,
       breakdown: [],
       top: [],
       error: `couldn't inspect ${path.basename(archive)}: ${message}`,
@@ -246,11 +249,6 @@ export async function collect(params = {}) {
   const serverPath = hasArchive ? serverArchive : serverDir
   const appTotal = await pathSize(app)
   const extracted = runtimeDir ?? path.join(RUNTIME_ROOT, version)
-  const runtimeTotal = await runtimeSize({
-    archive: serverArchive,
-    runtimeDir: extracted,
-    hasArchive,
-  })
   const hasRuntime = await fs.access(extracted).then(
     () => true,
     () => false,
@@ -262,6 +260,12 @@ export async function collect(params = {}) {
   const source = hasRuntime ? extracted : hasServerDir ? serverDir : null
   const shipped = hasServerDir ? serverDir : source
   const inspected = shipped || !hasArchive ? null : await inspectServerArchive(serverArchive)
+  const runtimeTotal = await runtimeSize({
+    archive: serverArchive,
+    runtimeDir: extracted,
+    hasArchive,
+    inspectedSize: inspected?.size ?? 0,
+  })
 
   const parts = {
     serverBinary: await pathSize(path.join(macos, 'unplatform-ai-server')),
