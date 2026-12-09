@@ -23,8 +23,25 @@ const SHORT_PRESET = 'gpt-image-2'
 const COMFY_PROMPT = 'round10 comfyui image'
 const COMFY_PRESET = 'custom.demo-comfy.sdxl-image'
 const COMFY_FIXTURE_NAME = 'comfy.png'
+const VIDEO_PROMPT = 'round32 minimax h3 image reference'
+const VIDEO_PRESET = 'custom.demo-comfy.minimax-h3-scale'
+const VIDEO_FIXTURE_NAME = 'minimax.mp4'
 const UPLOAD_ID = '7a1c5b3e-9f2d-4a6b-8c1d-2e3f4a5b6c7d'
 const DEMO_TOKEN = 'a'.repeat(64)
+const PNG_BASE64 = (
+  await fs.readFile(path.join(REPO_ROOT, 'tests/fixtures/media/sample.png'))
+).toString('base64')
+
+const MINIMAX_CAPABILITIES = {
+  frames: { start: true, end: false, start_required: false, end_required: false },
+  references: {
+    image: { max: 2, required: 0 },
+    video: { max: 0, required: 0 },
+    audio: { max: 0, required: 0 },
+  },
+  duration: { min: 4, max: 15, default: 5, step: 1 },
+  fps: 24,
+}
 
 const ROOTS = new Map()
 
@@ -61,6 +78,7 @@ async function buildFixtures(root) {
   await copyFixture(root, 'tests/fixtures/matting/subject-320.png', 'generated.png')
   await copyFixture(root, 'tests/fixtures/matting/subject-1024.png', 'upscaled.png')
   await copyFixture(root, 'tests/fixtures/mask-guide/source.png', COMFY_FIXTURE_NAME)
+  await copyFixture(root, 'tests/fixtures/media/sample.mp4', VIDEO_FIXTURE_NAME)
   await copyFixture(root, 'tests/fixtures/matting/subject-320.png', 'upload-source.png')
   await seedUpload(root)
 
@@ -94,11 +112,24 @@ async function buildFixtures(root) {
     customEndpoint: {
       badge: 'DEMO',
       title: 'ComfyUI Demo',
-      models: [{ kind: 'image', presetId: 'sdxl-image', title: 'SDXL Demo' }],
+      models: [
+        { kind: 'image', presetId: 'sdxl-image', title: 'SDXL Demo' },
+        {
+          kind: 'video',
+          presetId: 'minimax-h3-scale',
+          title: 'MiniMax H3',
+          capabilities: MINIMAX_CAPABILITIES,
+        },
+      ],
       runs: [
         {
           match: { presetId: 'sdxl-image', prompt: COMFY_PROMPT },
           output: { images: ['fixtures/comfy.png'] },
+          timeline: { pendingMs: 0, runningMs: 0 },
+        },
+        {
+          match: { presetId: 'minimax-h3-scale', prompt: VIDEO_PROMPT },
+          output: { video: `fixtures/${VIDEO_FIXTURE_NAME}` },
           timeline: { pendingMs: 0, runningMs: 0 },
         },
       ],
@@ -516,6 +547,74 @@ async function runComfyCompare(context) {
   await driver.evaluate(`document.body.innerHTML = ${JSON.stringify(bodyBefore)}`)
 }
 
+async function runMinimaxReferences(context) {
+  const { driver, server, width } = context
+  const root = rootFor(width)
+
+  await openApp(context)
+  await gotoTab(driver, 'Video')
+
+  await driver.evaluate(
+    `window.__e2e.all('main[data-landmark="studio-main"]:not([hidden]) [data-demo-model-trigger="video"]')[0]?.click()`,
+  )
+  await driver.waitFor(
+    `window.__e2e.exists('[data-demo-model="${VIDEO_PRESET}"]')`,
+    15_000,
+    'the MiniMax H3 picker row',
+  )
+  await driver.evaluate(`window.__e2e.all('[data-demo-model="${VIDEO_PRESET}"]')[0]?.click()`)
+
+  await driver.clickText('References')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-references-box]')`,
+    15_000,
+    'the video references box',
+  )
+
+  await dropFile(driver, 'reference.png', 'image/png', PNG_BASE64)
+  await driver.waitFor(
+    `document.querySelectorAll('[data-references-box] [aria-label^="Remove "]').length === 1`,
+    30_000,
+    'one image reference',
+  )
+
+  await setPrompt(driver, VIDEO_PROMPT)
+  await clickGenerate(driver)
+
+  const record = await waitFor(async () => {
+    const result = await server.api('/api/generations')
+    const item = result.items.find((candidate) => {
+      return candidate.input.prompt === VIDEO_PROMPT
+    })
+
+    if (item?.status !== 'completed' || item.outputs.length === 0) {
+      return null
+    }
+
+    return item
+  }, 'the MiniMax H3 video record')
+
+  if (record.input.tab !== 'references') {
+    throw new Error(`MiniMax H3 input tab was ${String(record.input.tab)}`)
+  }
+
+  if (record.input.frames.start !== null) {
+    throw new Error('MiniMax H3 input carried a start frame')
+  }
+
+  const bytes = await fs.stat(path.join(root.storageRoot, record.outputs[0].file))
+
+  if (bytes.size === 0) {
+    throw new Error('MiniMax H3 output file is empty')
+  }
+
+  await driver.waitFor(
+    `window.__e2e.exists('[data-demo-record="${record.id}"]')`,
+    15_000,
+    'the MiniMax H3 result card',
+  )
+}
+
 function serverEnv(width) {
   const root = rootFor(width)
 
@@ -566,6 +665,14 @@ export const demoCases = [
   {
     name: 'demo/comfyui-compare',
     run: runComfyCompare,
+    needsSeed: false,
+    serverEnv,
+    storageRoot: (width) => rootFor(width).storageRoot,
+    browserMode: true,
+  },
+  {
+    name: 'demo/minimax-h3-references',
+    run: runMinimaxReferences,
     needsSeed: false,
     serverEnv,
     storageRoot: (width) => rootFor(width).storageRoot,

@@ -4,6 +4,13 @@ import { z } from 'zod'
 import { RECORD_KINDS } from '../feed/grid-item'
 import { isOneOf } from '../guards'
 import { MEDIA_KINDS } from '../media/media-types'
+import {
+  UpaiDurationSchema,
+  UpaiFramesSchema,
+  UpaiPromptSchema,
+  UpaiReferenceCountsSchema,
+  UpaiSizeMapSchema,
+} from '../protocol/upai'
 import { SECRET_NAMES } from '../secret-names'
 import { TOOL_ROLES } from '../tools/tool-types'
 
@@ -82,10 +89,30 @@ const DemoToolSchema = z.object({
 
 export type DemoTool = z.infer<typeof DemoToolSchema>
 
+/**
+ * Partial UPAI capabilities a demo custom model overrides.
+ * Field schemas come from the protocol, unknown keys fail.
+ */
+const DemoCapabilitiesSchema = z
+  .object({
+    frames: UpaiFramesSchema.optional(),
+    references: UpaiReferenceCountsSchema.optional(),
+    duration: UpaiDurationSchema.optional(),
+    fps: z.number().optional(),
+    resolutions: z.array(z.string()).optional(),
+    aspect_ratios: z.array(z.string()).optional(),
+    sizes: UpaiSizeMapSchema.optional(),
+    prompt: UpaiPromptSchema.optional(),
+  })
+  .strict()
+
+export type DemoCapabilities = z.infer<typeof DemoCapabilitiesSchema>
+
 const DemoCustomModelSchema = z.object({
   kind: z.enum(RECORD_KINDS),
   presetId: z.string().min(1),
   title: z.string().min(1),
+  capabilities: DemoCapabilitiesSchema.optional(),
 })
 
 export type DemoCustomModel = z.infer<typeof DemoCustomModelSchema>
