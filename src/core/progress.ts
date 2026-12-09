@@ -30,6 +30,26 @@ interface RunProgressEntry {
   isWaiting: boolean
 }
 
+interface EtaParams {
+  done: number
+  total: number
+  elapsedMs: number
+}
+
+/**
+ * Seconds left from the frame rate so far.
+ * Null until one frame finishes and the total is known.
+ */
+export function etaSecondsOf(params: EtaParams): number | null {
+  const { done, total, elapsedMs } = params
+
+  if (done <= 0 || total <= done || elapsedMs <= 0) {
+    return null
+  }
+
+  return ((total - done) * (elapsedMs / done)) / 1000
+}
+
 /**
  * A ring needs a real percent from a running engine or download. Waiting and saving get one spinner.
  */

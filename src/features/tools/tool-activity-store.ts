@@ -10,6 +10,7 @@ import {
   type ToolActivityPhase,
 } from '@/core/tools/tool-activity'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import { formatEtaShort } from '@/lib/format'
 
 const IDLE: ToolActivity = { phase: 'idle', updatedAt: 0 }
 
@@ -47,6 +48,7 @@ function sameActivity(left: ToolActivity | undefined, right: ToolActivity): bool
   return (
     left.phase === right.phase &&
     left.percent === right.percent &&
+    left.etaSeconds === right.etaSeconds &&
     left.position === right.position &&
     left.message === right.message
   )
@@ -181,7 +183,11 @@ export function toolActivityTextOf(params: ToolActivityTextParams): string {
       return label
     }
 
-    return `${label} ${percentText(activity)}`
+    if (isNil(activity.etaSeconds)) {
+      return `${label} ${percentText(activity)}`
+    }
+
+    return `${label} ${percentText(activity)} · ${formatEtaShort(activity.etaSeconds)}`
   }
 
   if (activity.phase === 'failed') {

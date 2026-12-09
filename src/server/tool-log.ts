@@ -11,6 +11,7 @@ export interface ToolStatusLog {
   role: string
   from: ToolStatus
   to: ToolStatus
+  startedAt?: string | null
   error?: string | null
 }
 
@@ -28,14 +29,27 @@ const lastStatusAt = new Map<string, number>()
  * Ids and roles only, never media.
  */
 export function logToolStatus(log: ToolStatusLog): void {
-  const { id, role, from, to, error } = log
+  const { id, role, from, to, startedAt, error } = log
 
   if (from === to) {
     return
   }
 
   const now = Date.now()
-  const previous = lastStatusAt.get(id) ?? now
+  let runningSince = Number.NaN
+
+  // A running record knows its own start, so a cancel survives a process restart.
+  if (from === 'running') {
+    runningSince = Date.parse(startedAt ?? '')
+  }
+
+  let previous = lastStatusAt.get(id) ?? now
+
+  if (Number.isFinite(runningSince)) {
+    previous = runningSince
+  }
+
+  const elapsed = Math.max(0, now - previous)
 
   lastStatusAt.set(id, now)
 
@@ -45,7 +59,7 @@ export function logToolStatus(log: ToolStatusLog): void {
     reason = ` error=${error}`
   }
 
-  console.log(`[tool] ${id} ${role} ${from} to ${to} ${now - previous}${reason}`)
+  console.log(`[tool] ${id} ${role} ${from} to ${to} ${elapsed}${reason}`)
 }
 
 /**

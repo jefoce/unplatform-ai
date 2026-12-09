@@ -35,13 +35,16 @@ function activityOfRun(run: ToolRunView): ToolActivity {
     return { phase: 'waiting', message: run.waitingFor ?? undefined, updatedAt: Date.now() }
   }
 
-  let percent = run.progress ?? undefined
-
   if (run.status === 'saving') {
-    percent = undefined
+    return { phase: 'running', percent: undefined, updatedAt: Date.now() }
   }
 
-  return { phase: 'running', percent, updatedAt: Date.now() }
+  return {
+    phase: 'running',
+    percent: run.progress ?? undefined,
+    etaSeconds: run.etaSeconds ?? undefined,
+    updatedAt: Date.now(),
+  }
 }
 
 function hasActiveRun(run: ToolRunView | null): run is ToolRunView {

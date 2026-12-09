@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 
 import { isOneOf } from '@/core/guards'
+import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import {
   isRunActive,
@@ -54,12 +55,25 @@ function errorOfView(entry: ToolRunEntry, status: ToolStatus): Error | null {
   return new Error(toolErrorText(entry.record?.error))
 }
 
+interface RecordRuntime {
+  progress: number | null
+  etaSeconds: number | null
+  waitingFor: string | null
+}
+
+function runtimeOf(record: ToolRecord | null): RecordRuntime {
+  return {
+    progress: record?.progress ?? null,
+    etaSeconds: record?.etaSeconds ?? null,
+    waitingFor: record?.waitingFor ?? null,
+  }
+}
+
 function viewOf(params: ViewParams): ToolRunView {
   const { id, meta, entry } = params
   const status = statusOf(entry)
   const record = entry.record
-  const progress = record?.progress ?? null
-  const waitingFor = record?.waitingFor ?? null
+  const { progress, etaSeconds, waitingFor } = runtimeOf(record)
   const error = errorOfView(entry, status)
   const outcome = record?.outcome ?? null
   const isInterrupted = status === 'cancelled' && record?.reason === TOOL_APP_CLOSED_REASON
@@ -72,6 +86,7 @@ function viewOf(params: ViewParams): ToolRunView {
     label: meta.label,
     status,
     progress,
+    etaSeconds,
     waitingFor,
     error,
     outcome,

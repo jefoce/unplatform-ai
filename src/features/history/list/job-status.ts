@@ -5,6 +5,7 @@ import type { ImageRecordStatus } from '@/core/schemas/image-record'
 import { STATUS_HELP, statusHelpKey } from '@/core/status-help'
 import { isRunActive, TOOL_STOPPED_MESSAGE, type ToolStatus } from '@/core/tools/tool-types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
+import { formatEtaShort } from '@/lib/format'
 
 import type { JobGroup } from './job-types'
 
@@ -85,6 +86,10 @@ export function toolStatusText(view: ToolRunView): string {
   }
 
   if (!view.isWaiting) {
+    if (view.status === 'running' && !isNil(view.etaSeconds)) {
+      return `${TOOL_STATUS_TEXT.running} · ${formatEtaShort(view.etaSeconds)}`
+    }
+
     return TOOL_STATUS_TEXT[view.status]
   }
 

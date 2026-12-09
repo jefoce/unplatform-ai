@@ -93,6 +93,7 @@ export async function updateTool(
       role: saved.role,
       from: current.status,
       to: saved.status,
+      startedAt: current.startedAt ?? null,
       error: logError,
     })
 

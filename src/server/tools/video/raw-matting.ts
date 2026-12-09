@@ -3,12 +3,13 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { VIDEO_RAW_BATCH_FRAMES } from '@/core/constants'
+import { etaSecondsOf } from '@/core/progress'
 import type { PixelBuffer } from '@/core/tools/tiling/seam'
 
 import { prepareMattingInput } from '../matting/engine'
 import type { ContentRect } from '../matting/letterbox'
 import { mockGreenFrameRgb } from './mock'
-import type { FrameMode } from './pipeline'
+import type { FrameMode, FrameProgress } from './pipeline'
 import type { RawFramesEncoder } from './raw-frames'
 
 export interface ProcessRawFramesParams {
@@ -19,7 +20,7 @@ export interface ProcessRawFramesParams {
   height: number
   totalFrames: number
   signal: AbortSignal
-  onProgress: (progress: number) => Promise<void>
+  onProgress: FrameProgress
 }
 
 interface RawFrameParams {
@@ -166,6 +167,7 @@ export function assertRawFrameCounts(params: AssertRawFrameCountsParams): void {
  */
 export async function processRawFrames(params: ProcessRawFramesParams): Promise<string | null> {
   const { frames, encoder, mode, width, height, totalFrames, signal, onProgress } = params
+  const startedAt = Date.now()
   let batch: RawBatch = { originals: [], modelInputs: [], contents: [] }
   let done = 0
   let decoded = 0
@@ -192,7 +194,13 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
       done += prepared.originals.length
       batch = { originals: [], modelInputs: [], contents: [] }
 
-      await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX))
+      const etaSeconds = etaSecondsOf({
+        done,
+        total: totalFrames,
+        elapsedMs: Date.now() - startedAt,
+      })
+
+      await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX), etaSeconds)
     }
 
     if (batch.originals.length > 0) {
@@ -203,7 +211,9 @@ export async function processRawFrames(params: ProcessRawFramesParams): Promise<
       done += prepared.originals.length
     }
 
-    await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX))
+    const etaSeconds = etaSecondsOf({ done, total: totalFrames, elapsedMs: Date.now() - startedAt })
+
+    await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX), etaSeconds)
     assertRawFrameCounts({ decoded, encoded, totalFrames })
 
     const executor = mode.mattingExecutor

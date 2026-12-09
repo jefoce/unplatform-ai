@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { isNil } from 'lodash-es'
 
+import { etaSecondsOf } from '@/core/progress'
 import {
   axisWeights,
   blendTiles,
@@ -14,7 +15,7 @@ import type { TilePlan, TileRect, UpscaleScale } from '@/core/tools/tiling/tile-
 
 import type { TileExecutor } from '../upscale/engine'
 import { createFrameStore, type FrameStore } from './frame-store'
-import type { FrameMode } from './pipeline'
+import type { FrameMode, FrameProgress } from './pipeline'
 import type { RawFramesEncoder } from './raw-frames'
 import { assertRawFrameCounts } from './raw-matting'
 
@@ -124,7 +125,7 @@ export interface ProcessRawUpscaleParams {
   budgetBytes: number
   spillDir: string
   signal: AbortSignal
-  onProgress: (progress: number) => Promise<void>
+  onProgress: FrameProgress
 }
 
 // E2E slows the mock copy so the row shows more than one percent.
@@ -167,6 +168,7 @@ export async function processRawUpscale(params: ProcessRawUpscaleParams): Promis
     frameHoldMs = mockFrameHoldMs()
   }
 
+  const startedAt = Date.now()
   let decoded = 0
   let encoded = 0
 
@@ -176,7 +178,14 @@ export async function processRawUpscale(params: ProcessRawUpscaleParams): Promis
       await writeUpscaledFrame({ store, frame, mode, encoder, width, height, signal })
       encoded += 1
       decoded += 1
-      await onProgress(Math.round((encoded / totalFrames) * FRAME_PROGRESS_MAX))
+
+      const etaSeconds = etaSecondsOf({
+        done: encoded,
+        total: totalFrames,
+        elapsedMs: Date.now() - startedAt,
+      })
+
+      await onProgress(Math.round((encoded / totalFrames) * FRAME_PROGRESS_MAX), etaSeconds)
 
       if (frameHoldMs > 0) {
         await delay(frameHoldMs)
@@ -184,7 +193,7 @@ export async function processRawUpscale(params: ProcessRawUpscaleParams): Promis
     }
 
     assertRawFrameCounts({ decoded, encoded, totalFrames })
-    await onProgress(FRAME_PROGRESS_MAX)
+    await onProgress(FRAME_PROGRESS_MAX, null)
   } finally {
     await store.clear()
   }

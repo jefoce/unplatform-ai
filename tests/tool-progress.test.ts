@@ -1,9 +1,52 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import type * as ToolsRepo from '@/server/repos/tools'
+import type { SetProgressParams } from '@/server/tools/common'
 
 import {
   createProgressThrottle,
   PROGRESS_MIN_INTERVAL_MS,
 } from '../src/server/tools/progress-throttle'
+import { makeTool, openToolsRepo, resetTools } from './helpers/tools-fixture'
+
+let repo: typeof ToolsRepo
+let setProgress: (params: SetProgressParams) => Promise<void>
+
+beforeAll(async () => {
+  repo = await openToolsRepo()
+
+  ;({ setProgress } = await import('@/server/tools/common'))
+})
+
+describe('setProgress', () => {
+  it('persists the percent and the ETA on a running record', async () => {
+    await resetTools()
+
+    const record = makeTool({ status: 'running' })
+
+    await repo.saveTool(record)
+    await setProgress({ id: record.id, progress: 40, etaSeconds: 12 })
+
+    const saved = await repo.getTool(record.id)
+
+    expect(saved?.progress).toBe(40)
+    expect(saved?.etaSeconds).toBe(12)
+  })
+
+  it('leaves a finished record without progress', async () => {
+    await resetTools()
+
+    const record = makeTool({ status: 'completed' })
+
+    await repo.saveTool(record)
+    await setProgress({ id: record.id, progress: 50, etaSeconds: 5 })
+
+    const saved = await repo.getTool(record.id)
+
+    expect(saved?.progress).toBeUndefined()
+    expect(saved?.etaSeconds).toBeUndefined()
+  })
+})
 
 describe('createProgressThrottle', () => {
   it('keeps at most ten progress writes a second per record', () => {

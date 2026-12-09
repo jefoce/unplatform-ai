@@ -20,6 +20,7 @@ export function toolRunView(params: ToolRunViewParams = {}): ToolRunView {
     label: 'Upscale',
     status,
     progress: null,
+    etaSeconds: null,
     waitingFor: null,
     error: null,
     outcome: null,

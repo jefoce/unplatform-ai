@@ -36,7 +36,23 @@ export function formatSecondsExact(value: number): string {
   return `${seconds(value)}s`
 }
 
-/** m:ss for >= 60s, otherwise `6.8s` unless `shouldAlwaysClock` is set. */
+/**
+ * Remaining time on a running job, rounded up.
+ * Short "~45s" under a minute, "~3m" above.
+ */
+export function formatEtaShort(seconds: number): string {
+  const whole = Math.max(0, Math.ceil(seconds))
+
+  if (whole < 60) {
+    return `~${String(whole)}s`
+  }
+
+  return `~${String(Math.ceil(whole / 60))}m`
+}
+
+/**
+ * m:ss for >= 60s, otherwise `6.8s` unless `shouldAlwaysClock` is set.
+ */
 export function formatMediaDuration(seconds: number, shouldAlwaysClock = false): string {
   if (!shouldAlwaysClock && seconds < 60) {
     return formatSecondsShort(seconds)

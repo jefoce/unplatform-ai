@@ -20,6 +20,7 @@ import {
 import { ACTIVE_STATUSES } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 import { type ImageGridItem } from '@/lib/feed/output-items'
+import { formatEtaShort } from '@/lib/format'
 
 import { rerunRecord, retryDownload } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
@@ -255,9 +256,14 @@ export function toolRunStatusView(run: ToolRunView): StatusView {
   const phase = progressPhaseOfRun({ status: run.status, isWaiting: run.isWaiting })
   const progress = progressView({ phase, progress: run.progress })
   const progressPercent = progress.kind === 'ring' ? progress.value : undefined
+  let label = run.label
+
+  if (run.status === 'running' && !isNil(run.etaSeconds)) {
+    label = `${run.label} · ${formatEtaShort(run.etaSeconds)}`
+  }
 
   return {
-    label: run.label,
+    label,
     tone: 'accent',
     help: STATUS_HELP.generating,
     error: null,
