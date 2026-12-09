@@ -78,6 +78,11 @@ function applyUsageCost(params: ApplyUsageCostParams): GenerationRecord {
   }
 
   const actual = usage.usesEstimatedCost ? record.cost.estimatedUsd : usage.costUsd
+  let isBilled: boolean | null = null
+
+  if (!isNil(actual)) {
+    isBilled = actual > 0
+  }
 
   return {
     ...record,
@@ -85,7 +90,7 @@ function applyUsageCost(params: ApplyUsageCostParams): GenerationRecord {
       ...record.cost,
       actualUsd: actual,
       isByok: usage.isByok ?? null,
-      billed: actual > 0,
+      billed: isBilled,
     },
   }
 }

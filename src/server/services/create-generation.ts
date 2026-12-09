@@ -137,8 +137,8 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
 }
 
 interface PriceResult {
-  estimatedUsd: number
-  pricePerSec: number
+  estimatedUsd: number | null
+  pricePerSec: number | null
   priceSource: PriceSource
   referenceSeconds: number | undefined
 }
@@ -180,7 +180,12 @@ function customPrice(params: CustomPriceParams): PriceResult {
   const estimatedUsd = resolveCustomRunPrice({ endpoint, preset, duration })
 
   if (isNil(estimatedUsd)) {
-    return { estimatedUsd: 0, pricePerSec: 0, priceSource: 'unknown', referenceSeconds: undefined }
+    return {
+      estimatedUsd: null,
+      pricePerSec: null,
+      priceSource: 'unknown',
+      referenceSeconds: undefined,
+    }
   }
 
   const pricePerSec =

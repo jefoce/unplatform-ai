@@ -70,7 +70,7 @@ export type ToolBinding = z.infer<typeof ToolBindingSchema>
 export const ToolCostSchema = z
   .object({
     currency: z.literal('USD'),
-    estimatedUsd: z.number(),
+    estimatedUsd: z.number().nullable(),
     actualUsd: z.number().nullable(),
     priceSource: z.enum(PRICE_SOURCES),
   })

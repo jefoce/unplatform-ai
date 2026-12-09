@@ -116,9 +116,9 @@ function isVideoPreset(preset: VideoPreset | ImagePreset): preset is VideoPreset
 }
 
 function customPrice(entry: CatalogEntry, preset: VideoPreset | ImagePreset): string {
-  const usd = entry.pricing?.skus.per_run ?? primaryBinding(preset).pricing.fallback.per_run ?? 0
+  const usd = entry.pricing?.skus.per_run ?? primaryBinding(preset).pricing.fallback.per_run ?? null
 
-  if (!showPrice({ local: true }, usd)) {
+  if (isNil(usd) || !showPrice({ local: true }, usd)) {
     return ''
   }
 

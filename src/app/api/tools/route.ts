@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { isEmpty, isNil } from 'lodash-es'
 
 import { type ToolCreateBody, ToolCreateSchema } from '@/core/api/tools'
+import { newToolCostFields } from '@/core/pricing/source'
 import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { toolKindForRole } from '@/core/tools/tool-catalog'
@@ -109,6 +110,7 @@ export async function POST(request: Request) {
     }
 
     const now = new Date().toISOString()
+    const estimate = await toolEstimate(binding)
 
     const record: ToolRecord = {
       id: randomUUID(),
@@ -125,9 +127,7 @@ export async function POST(request: Request) {
       status: 'queued',
       cost: {
         currency: 'USD',
-        estimatedUsd: await toolEstimate(binding),
-        actualUsd: null,
-        priceSource: 'unknown',
+        ...newToolCostFields({ engine, estimate }),
       },
       outputs: [],
       sessionId,

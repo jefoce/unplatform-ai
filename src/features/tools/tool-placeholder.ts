@@ -6,6 +6,7 @@ import type { ToolCreateBody } from '@/core/api/tools'
 import type { RecordKind, ToolItemView } from '@/core/feed/grid-item'
 import { applyFilters } from '@/core/feed/history-filters'
 import { isOneOf } from '@/core/guards'
+import { newToolPriceSource } from '@/core/pricing/source'
 import {
   type GenerationRecord,
   GENERATOR_TABS,
@@ -122,6 +123,8 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
 
 function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRecord {
   const now = new Date().toISOString()
+  const priceSource = newToolPriceSource(run.body.engine, null)
+  const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
 
   return {
     id: run.view.id,
@@ -147,9 +150,9 @@ function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRe
     cost: {
       currency: 'USD',
       unit: 'image',
-      estimatedUsd: 0,
+      estimatedUsd,
       actualUsd: null,
-      priceSource: 'unknown',
+      priceSource,
       billed: null,
     },
   }
@@ -157,6 +160,8 @@ function imagePlaceholderRecord(run: ToolPlaceholderRun, label: string): ImageRe
 
 function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): GenerationRecord {
   const now = new Date().toISOString()
+  const priceSource = newToolPriceSource(run.body.engine, null)
+  const estimatedUsd = run.body.engine === 'builtin' ? 0 : null
   let startFrame: string | null = null
   let references: string[] = []
 
@@ -194,8 +199,8 @@ function videoPlaceholderRecord(run: ToolPlaceholderRun, label: string): Generat
     cost: {
       currency: 'USD',
       pricePerSec: 0,
-      priceSource: 'unknown',
-      estimatedUsd: 0,
+      priceSource,
+      estimatedUsd,
       actualUsd: null,
       isByok: null,
       billed: null,

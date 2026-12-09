@@ -10,12 +10,18 @@ import { getEndpoint } from '../providers/custom/endpoint-source'
 import { customRunPriceFromUsd } from '../providers/custom/pricing'
 import { readEndpointModels } from './endpoint-model-cache'
 
-function modelUsdOf(models: readonly UpaiModel[], modelId: string): number {
+function modelUsdOf(models: readonly UpaiModel[], modelId: string): number | null {
   const match = models.find((model) => {
     return model.id === modelId
   })
 
-  return match?.pricing.per_run_usd ?? 0
+  const usd = match?.pricing.per_run_usd
+
+  if (isNil(usd) || usd <= 0) {
+    return null
+  }
+
+  return usd
 }
 
 function pricingOf(endpoint: CustomEndpoint | null) {
@@ -24,10 +30,11 @@ function pricingOf(endpoint: CustomEndpoint | null) {
 
 /**
  * Price resolved from the endpoint, never from the request body.
+ * Null when the endpoint has no price.
  */
-export async function toolEstimate(binding: ToolBinding | undefined): Promise<number> {
+export async function toolEstimate(binding: ToolBinding | undefined): Promise<number | null> {
   if (isNil(binding) || binding.provider !== 'custom' || isNil(binding.endpointId)) {
-    return 0
+    return null
   }
 
   const endpointId = binding.endpointId
@@ -35,11 +42,9 @@ export async function toolEstimate(binding: ToolBinding | undefined): Promise<nu
   const cached = await readEndpointModels(endpointId)
   const models = [...(cached?.video ?? []), ...(cached?.image ?? [])]
 
-  return (
-    customRunPriceFromUsd({
-      pricing: pricingOf(endpoint),
-      modelUsd: modelUsdOf(models, binding.modelId),
-      seconds: 1,
-    }) ?? 0
-  )
+  return customRunPriceFromUsd({
+    pricing: pricingOf(endpoint),
+    modelUsd: modelUsdOf(models, binding.modelId),
+    seconds: 1,
+  })
 }

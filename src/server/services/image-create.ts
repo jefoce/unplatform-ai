@@ -36,7 +36,8 @@ interface ImagePriceParams {
   promptChars?: number
 }
 
-interface ImagePrice extends Pick<ImageCost, 'estimatedUsd' | 'priceSource'> {
+interface ImagePrice extends Pick<ImageCost, 'priceSource'> {
+  estimatedUsd: number
   quote: PriceQuote
 }
 
@@ -207,12 +208,18 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
 
   if (!isNil(endpoint)) {
     const customUsd = customImagePrice({ endpoint, preset, count: input.count })
-
-    cost.estimatedUsd = customUsd ?? 0
-    cost.priceSource = 'unknown'
-    cost.perImageUsd = cost.estimatedUsd / input.count
+    let perImageUsd: number | undefined
 
     if (!isNil(customUsd)) {
+      perImageUsd = customUsd / input.count
+    }
+
+    cost.estimatedUsd = customUsd
+    cost.perImageUsd = perImageUsd
+
+    if (isNil(customUsd)) {
+      cost.priceSource = 'unknown'
+    } else {
       cost.priceSource = 'fallback'
     }
   }

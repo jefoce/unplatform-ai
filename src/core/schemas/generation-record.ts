@@ -31,7 +31,7 @@ const JobStatusSchema = z.enum(JOB_STATUSES)
 
 export type JobStatus = z.infer<typeof JobStatusSchema>
 
-export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'unknown'] as const
+export const PRICE_SOURCES = ['live', 'fallback', 'mock', 'local', 'unknown'] as const
 
 const PriceSourceSchema = z.enum(PRICE_SOURCES)
 
@@ -136,9 +136,9 @@ export type InputSnapshot = z.infer<typeof InputSnapshotSchema>
 
 const GenerationCostSchema = z.object({
   currency: z.literal('USD'),
-  pricePerSec: z.number(),
+  pricePerSec: z.number().nullable(),
   priceSource: PriceSourceSchema,
-  estimatedUsd: z.number(),
+  estimatedUsd: z.number().nullable(),
   actualUsd: z.number().nullable(),
 
   /** Reference video seconds billed with this run. Missing on old records. */

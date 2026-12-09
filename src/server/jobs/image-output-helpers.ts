@@ -145,7 +145,11 @@ export function warnOverEstimate(record: ImageRecord): void {
 
   const { estimatedUsd, actualUsd } = record.cost
 
-  if (isNil(actualUsd) || estimatedUsd <= 0 || actualUsd <= estimatedUsd * 1.5) {
+  if (isNil(actualUsd) || isNil(estimatedUsd) || estimatedUsd <= 0) {
+    return
+  }
+
+  if (actualUsd <= estimatedUsd * 1.5) {
     return
   }
 

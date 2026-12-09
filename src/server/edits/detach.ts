@@ -179,7 +179,7 @@ async function buildRecord(params: DetachRecordParams): Promise<DetachedRecordFi
       unit: 'image',
       estimatedUsd: 0,
       actualUsd: 0,
-      priceSource: 'unknown',
+      priceSource: 'local',
       billed: false,
     },
   }

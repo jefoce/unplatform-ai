@@ -109,8 +109,7 @@ export function GeneratorPanel() {
     price,
   })
 
-  const priceUsd = price ?? 0
-  const isPriceVisible = isPriceVisibleFor(draft.entry, priceUsd)
+  const isPriceVisible = isPriceVisibleFor(draft.entry, price)
 
   const error = panelError({
     validationError: draft.validation.errors[0],

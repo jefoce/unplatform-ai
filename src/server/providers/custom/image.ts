@@ -11,7 +11,6 @@ import {
 } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import type { PixelSize } from '@/core/media/geometry'
-import type { ImagePreset } from '@/core/presets/image/types'
 import {
   UpaiCreatedJobSchema,
   type UpaiJob,
@@ -273,25 +272,16 @@ async function generate(
     }
 
     const items = await imageItems({ endpoint, job, count })
-    let costUsd = job.usage.cost
+    let costUsd: number | null = job.usage.cost
 
     if (costUsd === 0) {
-      costUsd = runPriceOrZero(endpoint, params.preset)
+      costUsd = resolveCustomRunPrice({ endpoint, preset: params.preset, duration: 1 })
     }
 
     return { items, costUsd, job: { jobId, submittedAt: new Date().toISOString() } }
   } finally {
     untrackCustomImageJob(jobId)
   }
-}
-
-/**
- * Run price for a custom image, zero when the model has no price.
- */
-function runPriceOrZero(endpoint: CustomEndpoint, preset: ImagePreset): number {
-  const price = resolveCustomRunPrice({ endpoint, preset, duration: 1 })
-
-  return price ?? 0
 }
 
 async function listModels(endpoint: CustomEndpoint): Promise<ProviderImageModelList> {
