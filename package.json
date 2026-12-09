@@ -10,7 +10,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "deps": "depcruise src --config .dependency-cruiser.cjs",
+    "deps": "depcruise src scripts/lib --config .dependency-cruiser.cjs",
     "deps:graph": "depcruise src --config .dependency-cruiser.cjs --output-type mermaid > docs/deps.mmd",
     "e2e": "node scripts/e2e-serial.mjs",
     "e2e:real-upscale": "node scripts/e2e-real-upscale.mjs",
