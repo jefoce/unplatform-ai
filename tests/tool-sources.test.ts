@@ -132,7 +132,16 @@ describe('tool role models', () => {
       reason: null,
     })
 
-    expect(down.every((entry) => {return isSourceUnavailable(entry)})).toBe(true)
-    expect(up.some((entry) => {return isSourceUnavailable(entry)})).toBe(false)
+    expect(
+      down.every((entry) => {
+        return isSourceUnavailable(entry)
+      }),
+    ).toBe(true)
+
+    expect(
+      up.some((entry) => {
+        return isSourceUnavailable(entry)
+      }),
+    ).toBe(false)
   })
 })

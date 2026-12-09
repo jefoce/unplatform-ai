@@ -40,7 +40,12 @@ describe('boot fetch keys', () => {
       SYSTEM_CAPABILITIES_KEY,
     ]
 
-    expect(keys.every((key) => {return key.startsWith('/api/')})).toBe(true)
+    expect(
+      keys.every((key) => {
+        return key.startsWith('/api/')
+      }),
+    ).toBe(true)
+
     expect(new Set(keys).size).toBe(keys.length)
   })
 
@@ -74,12 +79,24 @@ describe('SWR dedupe', () => {
     const wrapper = (props: WrapperProps) => {
       return createElement(
         SWRConfig,
-        { value: { ...SWR_DEFAULTS, provider: () => {return cache} } },
+        {
+          value: {
+            ...SWR_DEFAULTS,
+            provider: () => {
+              return cache
+            },
+          },
+        },
         props.children,
       )
     }
 
-    const first = renderHook(() => {return useSWR(MODELS_KEY, fetcher)}, { wrapper })
+    const first = renderHook(
+      () => {
+        return useSWR(MODELS_KEY, fetcher)
+      },
+      { wrapper },
+    )
 
     await waitFor(() => {
       expect(first.result.current.data).toBe('ready')
@@ -87,7 +104,12 @@ describe('SWR dedupe', () => {
 
     first.unmount()
 
-    const second = renderHook(() => {return useSWR(MODELS_KEY, fetcher)}, { wrapper })
+    const second = renderHook(
+      () => {
+        return useSWR(MODELS_KEY, fetcher)
+      },
+      { wrapper },
+    )
 
     await waitFor(() => {
       expect(second.result.current.data).toBe('ready')
