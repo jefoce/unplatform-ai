@@ -12,6 +12,7 @@ import { getUpload } from '../repos/uploads'
 import { resolveToolSource, type SourceImage } from '../tools/source'
 import type { SourceVideo } from '../tools/video/source'
 import { originalVersion, type SourceVersionResult } from './tool-item-build'
+import { resolveToolOutputFile } from './tool-output-files'
 
 interface UploadVersionParams {
   record: ToolRecord
@@ -30,6 +31,7 @@ function durationOf(source: SourceImage | SourceVideo): number | undefined {
 
 function uploadVersion(params: UploadVersionParams): SourceVersionResult {
   const { record, output, upload, source } = params
+  const file = resolveToolOutputFile(output.file)
   let kind: 'image' | 'video' = 'image'
 
   if (upload.kind === 'video') {
@@ -41,12 +43,12 @@ function uploadVersion(params: UploadVersionParams): SourceVersionResult {
     sourceRecordId: null,
     upload,
     parent: originalVersion({ source }),
-    resultPath: output.file,
+    resultPath: file,
     result: {
       id: randomUUID(),
       parentId: null,
       toolId: record.id,
-      file: output.file,
+      file,
       width: output.width ?? source.width,
       height: output.height ?? source.height,
       hasAlpha: output.hasAlpha ?? source.hasAlpha,

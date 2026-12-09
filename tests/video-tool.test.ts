@@ -10,6 +10,7 @@ import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ToolRecord, ToolRecordOutput } from '../src/core/schemas/tool-record'
 import type { ToolRole } from '../src/core/tools/tool-types'
 import { runLocalTool } from '../src/server/jobs/tool-run-local'
+import { resolveToolOutputFile } from '../src/server/jobs/tool-output-files'
 import { runScratchDirPath } from '../src/server/jobs/tool-run-outputs'
 import { captureStderr } from '../src/server/media/ffmpeg'
 import { downloadPaths } from '../src/server/paths'
@@ -104,18 +105,18 @@ function primaryOutput(tool: ToolRecord): ToolRecordOutput {
 }
 
 async function outputInfo(tool: ToolRecord): Promise<VideoInfo> {
-  return probeVideo(primaryOutput(tool).file)
+  return probeVideo(resolveToolOutputFile(primaryOutput(tool).file))
 }
 
 async function outputCodec(tool: ToolRecord): Promise<string | null> {
-  const stderr = await captureStderr(['-i', primaryOutput(tool).file])
+  const stderr = await captureStderr(['-i', resolveToolOutputFile(primaryOutput(tool).file)])
   const match = /Video:\s*([^,\s]+)/.exec(stderr)
 
   return match?.[1] ?? null
 }
 
 async function backgroundPixel(tool: ToolRecord): Promise<[number, number, number]> {
-  const sourcePath = primaryOutput(tool).file
+  const sourcePath = resolveToolOutputFile(primaryOutput(tool).file)
   const info = await probeVideo(sourcePath)
   const controller = new AbortController()
   const index = (4 * info.width + 4) * 3

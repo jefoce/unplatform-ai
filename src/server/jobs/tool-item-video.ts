@@ -28,6 +28,7 @@ import {
   versionPair,
   ZERO_GENERATION_COST,
 } from './tool-item-build'
+import { toolOutputRef } from './tool-output-files'
 
 interface UploadGenerationParams {
   record: ToolRecord
@@ -157,7 +158,7 @@ export async function buildGeneration(params: BuildItemParams): Promise<NewItem>
     output: {
       index: 0,
       kind: 'video',
-      file: target,
+      file: toolOutputRef(target),
       role: 'primary',
       width: result.width,
       height: result.height,

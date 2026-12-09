@@ -12,6 +12,7 @@ import type { ToolRecord } from '@/core/schemas/tool-record'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolRole } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
+import type * as ToolOutputFilesModule from '@/server/jobs/tool-output-files'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
 import type * as RealEsrModule from '@/server/tools/upscale/realesr'
@@ -31,6 +32,7 @@ let runLocalTool: typeof RunLocalModule.runLocalTool
 let images: typeof ImagesModule
 let tools: typeof ToolsModule
 let createRealEsrExecutor: typeof RealEsrModule.createRealEsrExecutor
+let resolveToolOutputFile: typeof ToolOutputFilesModule.resolveToolOutputFile
 
 interface ImageRecordParams {
   recordId: string
@@ -142,6 +144,7 @@ beforeAll(async () => {
   await fs.mkdir(ROOT, { recursive: true })
 
   runLocalTool = (await import('@/server/jobs/tool-run-local')).runLocalTool
+  resolveToolOutputFile = (await import('@/server/jobs/tool-output-files')).resolveToolOutputFile
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
   createRealEsrExecutor = (await import('@/server/tools/upscale/realesr')).createRealEsrExecutor
@@ -170,8 +173,12 @@ describe('runLocalTool', () => {
     expect(saved?.outputs).toHaveLength(1)
     expect(output?.width).toBe(80)
 
+    if (!output) {
+      throw new Error('Missing tool output')
+    }
+
     const hasFile = await fs
-      .stat(output?.file ?? '')
+      .stat(resolveToolOutputFile(output.file))
       .then(() => {
         return true
       })
