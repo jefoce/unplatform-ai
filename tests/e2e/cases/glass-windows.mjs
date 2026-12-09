@@ -61,6 +61,10 @@ async function windowsBlur(context) {
       surface.filter.includes('blur('),
       `Windows ${String(width)} panel filter is ${surface.filter}`,
     )
+    assert(
+      surface.filter.includes('glass-refraction'),
+      `Windows ${String(width)} panel filter misses glass-refraction: ${surface.filter}`,
+    )
 
     await driver.send('Emulation.setDeviceMetricsOverride', {
       width,
