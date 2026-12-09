@@ -15,7 +15,7 @@ import { syncRecordEditSummary } from '../../edits/record-summary'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { isAbortError } from '../../http'
 import { readMaskPng } from '../../masks/files'
-import sharp, { sharpQueue } from '../../media/sharp'
+import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { fetchCustomResultBuffer } from '../../providers/custom/result'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
@@ -200,7 +200,7 @@ export async function saveMaskRunResult(params: SaveMaskRunResultParams): Promis
   const png = await fetchCustomResultBuffer({ endpoint, url, signal })
 
   const metadata = await sharpQueue.run(() => {
-    return sharp(png).metadata()
+    return sharp(png, SHARP_INPUT_OPTIONS).metadata()
   })
 
   if (isNil(metadata.width) || isNil(metadata.height)) {

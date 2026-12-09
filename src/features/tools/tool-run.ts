@@ -23,6 +23,7 @@ import { syncToolRunActivity } from './tool-run-activity'
 import { activeRunRecordOf } from './tool-run-guard'
 import type { ToolRunEntry, ToolRunMeta } from './tool-run-types'
 import { isStackNotFound, sourceRecordId, waitForRunVersion } from './tool-run-version'
+import { startToolOnce } from './tool-start-once'
 
 interface ToolRunState {
   version: number
@@ -225,9 +226,13 @@ async function pollRun(id: string, role: ToolRole): Promise<void> {
 
 /**
  * Posts one tool run, refreshes both feeds and starts its poll.
- * A second start for the same record and tool returns the active run instead.
+ * A repeated start reuses the active run or the in-flight post.
  */
-export async function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
+export function startToolRun(body: ToolCreateBody): Promise<ToolRecord> {
+  return startToolOnce(body, postToolRun)
+}
+
+async function postToolRun(body: ToolCreateBody): Promise<ToolRecord> {
   const meta = metaOf(body)
 
   // Only a record run reuses an active one. Upload runs may stack.

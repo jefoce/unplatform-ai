@@ -103,6 +103,19 @@ export function protocolError(detail: string): ProviderError {
   })
 }
 
+/**
+ * A 2xx submit whose body cannot be parsed.
+ * The provider may already have billed it, so it is never retried automatically.
+ */
+export function chargedUnknownError(detail: string): ProviderError {
+  return customError({
+    kind: 'charged_unknown',
+    status: 0,
+    code: 'protocol',
+    message: `upai:internal: ${detail}`,
+  })
+}
+
 export function endpointRemovedError(): ProviderError {
   return customError({
     kind: 'server',

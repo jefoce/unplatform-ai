@@ -33,7 +33,7 @@ import type {
   VideoProvider,
 } from '../types'
 import { buildVideoBody } from './body'
-import { jobFailureError, protocolError } from './errors'
+import { chargedUnknownError, jobFailureError, protocolError } from './errors'
 import { testCustomEndpoint } from './health'
 import {
   customRequest,
@@ -163,7 +163,7 @@ async function submitJob(params: SubmitParams): Promise<SubmittedJob> {
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
 
   if (!parsed.success) {
-    throw protocolError('Invalid submit response')
+    throw chargedUnknownError('Invalid submit response')
   }
 
   return { jobId: parsed.data.id, status: asJobStatus(parsed.data.status) ?? 'pending' }

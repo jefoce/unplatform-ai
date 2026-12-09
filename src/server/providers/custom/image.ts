@@ -39,6 +39,7 @@ import type {
 import { buildImageBody } from './body'
 import { getEndpointSync } from './endpoint-source'
 import {
+  chargedUnknownError,
   endpointRemovedError,
   errorDetail,
   jobFailureError,
@@ -248,7 +249,7 @@ async function generate(
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
 
   if (!parsed.success) {
-    throw protocolError('Invalid image submit response')
+    throw chargedUnknownError('Invalid image submit response')
   }
 
   const jobId = parsed.data.id

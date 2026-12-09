@@ -19,6 +19,7 @@ import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { startTool } from '@/server/jobs/tool-queue'
 import { listTools, saveTool } from '@/server/repos/tools'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { idempotencyKeyOf, withIdempotency } from '@/server/services/idempotency'
 import { toolEstimate } from '@/server/services/tool-estimate'
 import { assertToolAvailable } from '@/server/tools/availability'
 import { toolErrorResponse } from '@/server/tools/common'
@@ -109,36 +110,44 @@ export async function POST(request: Request) {
       })
     }
 
-    const now = new Date().toISOString()
     const estimate = await toolEstimate(binding)
 
-    const record: ToolRecord = {
-      id: randomUUID(),
-      createdAt: now,
-      updatedAt: now,
-      role,
-      engine,
-      source,
-      fromVersionId,
-      inputs,
-      masks: recordMasks,
-      toolOptions,
-      binding,
-      status: 'queued',
-      cost: {
-        currency: 'USD',
-        ...newToolCostFields({ engine, estimate }),
+    const saved = await withIdempotency({
+      key: idempotencyKeyOf(request),
+      run: async () => {
+        const now = new Date().toISOString()
+
+        const record: ToolRecord = {
+          id: randomUUID(),
+          createdAt: now,
+          updatedAt: now,
+          role,
+          engine,
+          source,
+          fromVersionId,
+          inputs,
+          masks: recordMasks,
+          toolOptions,
+          binding,
+          status: 'queued',
+          cost: {
+            currency: 'USD',
+            ...newToolCostFields({ engine, estimate }),
+          },
+          outputs: [],
+          sessionId,
+          origin,
+          destination: destination ?? 'version',
+        }
+
+        const created = await saveTool(record)
+
+        void startTool(created.id).catch((error) => {
+          console.error('[unplatform-ai] tool start failed', error)
+        })
+
+        return created
       },
-      outputs: [],
-      sessionId,
-      origin,
-      destination: destination ?? 'version',
-    }
-
-    const saved = await saveTool(record)
-
-    void startTool(saved.id).catch((error) => {
-      console.error('[unplatform-ai] tool start failed', error)
     })
 
     return jsonResponse(saved, { status: 201 })
