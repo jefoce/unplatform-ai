@@ -1,7 +1,8 @@
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { gotoTab, openApp, setPrompt, setView } from '../lib/dom.mjs'
+import { seedFailedImage, seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
+const GENERATE_BUTTON = '[data-image-prompt-bar] [data-landmark="generate-action"] button'
 
 function tileOf(outputId) {
   return `#history-item-${outputId}`
@@ -32,6 +33,30 @@ async function upscaleRecordCount(server, record) {
   return tools.filter((tool) => {
     return tool.role === 'upscale' && tool.source?.recordId === record.id
   }).length
+}
+
+async function upscaleRecords(server, record) {
+  const tools = await server.api('/api/tools')
+
+  return tools.filter((tool) => {
+    return tool.role === 'upscale' && tool.source?.recordId === record.id
+  })
+}
+
+async function imageRecordsFor(server, prompt) {
+  const result = await server.api(`/api/images?q=${encodeURIComponent(prompt)}`)
+
+  return result.items.filter((record) => {
+    return record.input.prompt === prompt
+  })
+}
+
+async function deleteImages(server, prompt) {
+  const records = await imageRecordsFor(server, prompt)
+
+  for (const record of records) {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
 }
 
 async function doubleClickUpscaleCase(context) {
@@ -94,15 +119,170 @@ async function doubleClickUpscaleCase(context) {
 
     console.log('tools/double-submit: one upscale record for two clicks')
   } finally {
+    const records = await upscaleRecords(server, record).catch(() => [])
+
+    await Promise.all(
+      records.map((tool) => {
+        return server.api(`/api/tools/${tool.id}`, { method: 'DELETE' }).catch(() => null)
+      }),
+    )
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
-export const globs = ['src/features/tools/**', 'src/app/api/tools/**']
+async function doubleClickGenerateCase(context) {
+  const { driver, server } = context
+  const prompt = `e2e double generate ${String(Date.now())}`
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setPrompt(driver, prompt)
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(GENERATE_BUTTON)})?.disabled === false`,
+      WAIT_MS,
+      'an enabled Generate button',
+    )
+
+    await driver.evaluate(`(() => {
+      const button = document.querySelector(${JSON.stringify(GENERATE_BUTTON)})
+      if (button === null) return false
+      button.click()
+      button.click()
+      return true
+    })()`)
+
+    await sleep(1_500)
+
+    const records = await imageRecordsFor(server, prompt)
+
+    if (records.length !== 1) {
+      throw new Error(`A double click created ${String(records.length)} image records`)
+    }
+
+    console.log('image/double-submit: one image record for two clicks')
+  } finally {
+    await deleteImages(server, prompt)
+  }
+}
+
+async function repeatedEnterCase(context) {
+  const { driver, server } = context
+  const prompt = `e2e repeated enter ${String(Date.now())}`
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setPrompt(driver, prompt)
+    await driver.waitFor(
+      `document.querySelector(${JSON.stringify(GENERATE_BUTTON)})?.disabled === false`,
+      WAIT_MS,
+      'an enabled Generate button',
+    )
+
+    await driver.pressKey('Enter')
+    await driver.pressKey('Enter')
+
+    await sleep(1_500)
+
+    const records = await imageRecordsFor(server, prompt)
+
+    if (records.length !== 1) {
+      throw new Error(`Repeated Enter created ${String(records.length)} image records`)
+    }
+
+    console.log('image/repeated-enter: one image record for two Enters')
+  } finally {
+    await deleteImages(server, prompt)
+  }
+}
+
+async function doubleClickRegenerateCase(context) {
+  const { driver, server } = context
+  const prompt = `e2e double regen ${String(Date.now())}`
+  const failed = await seedFailedImage(server, prompt)
+  const sourcePrompt = failed.input.prompt
+  const outputId = failed.outputs.find((output) => {
+    return output.status === 'failed'
+  })?.id
+
+  if (outputId === undefined) {
+    throw new Error('The seeded failed image has no failed output')
+  }
+
+  const before = await imageRecordsFor(server, sourcePrompt)
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(tileOf(outputId))})`,
+      WAIT_MS,
+      'the failed image tile',
+    )
+
+    const opened = await driver.evaluate(`(() => {
+      const tile = document.querySelector(${JSON.stringify(tileOf(outputId))})
+      if (tile === null) return false
+      const button = tile.querySelector('[aria-label="Regenerate"]')
+      if (button === null) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('No Regenerate action on the failed tile')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"]')`,
+      WAIT_MS,
+      'the regenerate confirm',
+    )
+
+    await driver.evaluate(`(() => {
+      const dialog = document.querySelector('[role="dialog"]')
+      if (dialog === null) return false
+      const button = [...dialog.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Regenerate')
+      if (button === undefined) return false
+      button.click()
+      button.click()
+      return true
+    })()`)
+
+    await sleep(1_500)
+
+    const after = await imageRecordsFor(server, sourcePrompt)
+    const created = after.length - before.length
+
+    if (created !== 1) {
+      throw new Error(`A double confirm created ${String(created)} image records`)
+    }
+
+    console.log('image/double-regenerate: one image record for two confirms')
+  } finally {
+    await deleteImages(server, sourcePrompt)
+  }
+}
+
+export const globs = ['src/features/tools/**', 'src/features/image-generator/**']
 
 export const doubleSubmitCases = [
   {
     name: 'tools/double-submit',
     run: doubleClickUpscaleCase,
+  },
+  {
+    name: 'image/double-submit',
+    run: doubleClickGenerateCase,
+  },
+  {
+    name: 'image/repeated-enter',
+    run: repeatedEnterCase,
+  },
+  {
+    name: 'image/double-regenerate',
+    run: doubleClickRegenerateCase,
   },
 ]

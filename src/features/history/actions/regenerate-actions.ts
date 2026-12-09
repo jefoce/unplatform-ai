@@ -53,10 +53,21 @@ function toastReuse(params: ReuseToastParams): void {
   showReuseSwap({ draftKey, message: notice, onUndo })
 }
 
+const inFlightRegenerates = new Set<string>()
+
 /**
  * Resubmits the item input as a new grace record, with a fresh estimate.
+ * A second confirm while the first request is in flight is ignored.
  */
 export async function regenerateItem(item: HistoryItem): Promise<void> {
+  const key = item.source.id
+
+  if (inFlightRegenerates.has(key)) {
+    return
+  }
+
+  inFlightRegenerates.add(key)
+
   try {
     if (isVideoItem(item)) {
       const presetId = item.source.input.presetId
@@ -118,5 +129,7 @@ export async function regenerateItem(item: HistoryItem): Promise<void> {
     closeViewers()
   } catch (error) {
     toastError(error)
+  } finally {
+    inFlightRegenerates.delete(key)
   }
 }
