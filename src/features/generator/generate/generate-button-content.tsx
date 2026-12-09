@@ -18,9 +18,11 @@ function priceText(params: PriceTextParams): string | null {
     return null
   }
 
-  const marker = isApproximate ? '~' : ''
+  if (isApproximate) {
+    return formatEstimate(usd)
+  }
 
-  return `${marker}${formatUsd(usd)}`
+  return formatUsd(usd)
 }
 
 interface PriceHintParams {
@@ -55,11 +57,11 @@ function actionText(label: string | undefined): string {
 interface PanelContentParams {
   isBusy: boolean
   isBlocked: boolean
-  isDisabled: boolean
   price: number | null
   isPriceVisible: boolean
   listPrice: number | null
   discount: number
+  isApproximate: boolean
   label: string | undefined
 }
 
@@ -70,18 +72,18 @@ function panelContent(params: PanelContentParams) {
   const {
     isBusy: isWorking,
     isBlocked,
-    isDisabled,
     price,
     isPriceVisible,
     listPrice,
     discount,
+    isApproximate,
     label,
   } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isTool = !isNil(label)
   const isPriceShown = !isTool && isPriceVisible && !isNil(price) && !isWorking
-  const format = isDisabled ? formatEstimate : formatUsd
+  const format = isApproximate ? formatEstimate : formatUsd
 
   return (
     <>
@@ -149,7 +151,6 @@ interface ButtonContentParams {
   isCompact: boolean
   isBusy: boolean
   isBlocked: boolean
-  isDisabled: boolean
   price: number | null
   isPriceVisible: boolean
   listPrice: number | null
@@ -163,7 +164,6 @@ export function buttonContent(params: ButtonContentParams) {
     isCompact,
     isBusy,
     isBlocked,
-    isDisabled,
     price,
     isPriceVisible,
     listPrice,
@@ -186,11 +186,11 @@ export function buttonContent(params: ButtonContentParams) {
   return panelContent({
     isBusy,
     isBlocked,
-    isDisabled,
     price,
     isPriceVisible,
     listPrice,
     discount,
+    isApproximate,
     label,
   })
 }

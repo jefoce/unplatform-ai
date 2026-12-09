@@ -155,19 +155,17 @@ interface ContentParams {
   variant: GenerateButtonVariant
   isWorking: boolean
   isBlocked: boolean
-  isDisabled: boolean
   isPriceVisible: boolean
   tool: ToolGenerateState | undefined
 }
 
 function contentOf(params: ContentParams) {
-  const { buttonProps, variant, isWorking, isBlocked, isDisabled, isPriceVisible, tool } = params
+  const { buttonProps, variant, isWorking, isBlocked, isPriceVisible, tool } = params
 
   return buttonContent({
     isCompact: variant === 'compact',
     isBusy: isWorking,
     isBlocked,
-    isDisabled,
     price: buttonProps.price,
     isPriceVisible,
     listPrice: buttonProps.listPrice ?? null,
@@ -256,7 +254,6 @@ export function GenerateButton(props: GenerateButtonProps) {
             variant,
             isWorking,
             isBlocked,
-            isDisabled,
             isPriceVisible,
             tool,
           })}

@@ -233,6 +233,7 @@ export function GeneratorPanel() {
           error={error}
           price={price}
           isPriceVisible={isPriceVisible}
+          isApproximate
           listPrice={listPrice}
           discount={discount}
         />

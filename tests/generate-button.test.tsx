@@ -243,7 +243,7 @@ describe('panel GenerateButton', () => {
 })
 
 describe('compact GenerateButton', () => {
-  it('prefixes the estimate with ~ when approximate', () => {
+  it('prefixes the estimate with the estimate marker when approximate', () => {
     render(
       <GenerateButton
         variant="compact"
@@ -257,7 +257,7 @@ describe('compact GenerateButton', () => {
       />,
     )
 
-    expect(screen.getByText('~$0.02')).toBeTruthy()
+    expect(screen.getByText('≈ $0.02')).toBeTruthy()
     expect(screen.getByText('Generate').className).toContain('uppercase')
   })
 
