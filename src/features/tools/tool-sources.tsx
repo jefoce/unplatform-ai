@@ -109,7 +109,7 @@ function tierRank(source: ToolAvailabilityEntry): number {
 
 export function modelOptionLabel(source: ToolAvailabilityEntry): string {
   if (source.engine === 'custom') {
-    return source.title
+    return `ComfyUI · ${source.title}`
   }
 
   return modelTierLabel(source.tier) ?? source.title

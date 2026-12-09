@@ -6,6 +6,7 @@ import { isOneOf } from '../guards'
 import type { MediaKind } from '../media/media-types'
 import type { ModelTier } from '../models/model-constants'
 import { builtinModelName } from '../models/model-names'
+import type { UpaiModel } from '../protocol/upai'
 import type { UpaiRestoreLabel, UpaiToolOption } from '../protocol/upai-tools'
 import type { ProviderKindId } from '../providers/types'
 
@@ -317,16 +318,34 @@ export function toolMaxWaitMs(role: ToolRole): number {
  */
 const V2_ONLY_PROTOCOL_ROLES = ['remove_background', 'restore', 'blur_background', 'interpolate']
 
-export function toolRoleFromProtocol(role: string | undefined, isV2: boolean): ToolRole | null {
+function protocolToolRole(role: string | undefined): ToolRole | null {
   if (isNil(role) || !Object.hasOwn(PROTOCOL_TOOL_ROLES, role)) {
     return null
   }
 
-  if (!isV2 && V2_ONLY_PROTOCOL_ROLES.includes(role)) {
+  return PROTOCOL_TOOL_ROLES[role] ?? null
+}
+
+export function toolRoleFromProtocol(role: string | undefined, isV2: boolean): ToolRole | null {
+  if (!isV2 && !isNil(role) && V2_ONLY_PROTOCOL_ROLES.includes(role)) {
     return null
   }
 
-  return PROTOCOL_TOOL_ROLES[role] ?? null
+  return protocolToolRole(role)
+}
+
+/**
+ * App role for a protocol role, whatever tools version the endpoint advertises.
+ */
+export function toolRoleForModel(model: UpaiModel): ToolRole | null {
+  return protocolToolRole(model.role)
+}
+
+/**
+ * True when a model carries a tool role, regardless of the tools version.
+ */
+export function isToolModel(model: UpaiModel): boolean {
+  return !isNil(toolRoleForModel(model))
 }
 
 export interface ToolAvailabilityEntry {
@@ -345,4 +364,9 @@ export interface ToolAvailabilityEntry {
   toolOptions: UpaiToolOption[]
   restore: UpaiRestoreLabel | null
   fps: number | null
+
+  /**
+   * Why a custom engine cannot run, when known.
+   */
+  reason?: string | null
 }
