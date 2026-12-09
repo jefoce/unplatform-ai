@@ -264,7 +264,12 @@ describe('custom image cost', () => {
       )
 
     const provider = createCustomImageProvider(ENDPOINT)
-    const result = await provider.generate({ preset: unpriced, input: INPUT, references: REFERENCES })
+
+    const result = await provider.generate({
+      preset: unpriced,
+      input: INPUT,
+      references: REFERENCES,
+    })
 
     expect(result.costUsd).toBeNull()
   })

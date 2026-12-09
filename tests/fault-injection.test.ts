@@ -139,7 +139,11 @@ describe('mask upload atomicity', () => {
       return [] as string[]
     })
 
-    expect(files.filter((name) => {return name.endsWith('.png')})).toEqual([])
+    expect(
+      files.filter((name) => {
+        return name.endsWith('.png')
+      }),
+    ).toEqual([])
   })
 
   it('leaves no half-written mask when the write dies mid-file', async () => {
@@ -155,8 +159,17 @@ describe('mask upload atomicity', () => {
       return [] as string[]
     })
 
-    expect(files.filter((name) => {return name.endsWith('.png')})).toEqual([])
-    expect(files.filter((name) => {return name.includes('.tmp-')})).toEqual([])
+    expect(
+      files.filter((name) => {
+        return name.endsWith('.png')
+      }),
+    ).toEqual([])
+
+    expect(
+      files.filter((name) => {
+        return name.includes('.tmp-')
+      }),
+    ).toEqual([])
   })
 
   it('sweeps a temp mask left by a crash before a boot', async () => {
@@ -242,7 +255,12 @@ describe('cover after a version is deleted', () => {
 
     const saved = await stacks.readEditStack(recordId)
 
-    expect(saved?.versions.map((entry) => {return entry.id})).toEqual([root.id])
+    expect(
+      saved?.versions.map((entry) => {
+        return entry.id
+      }),
+    ).toEqual([root.id])
+
     expect(saved?.coverId).toBe(root.id)
   })
 })

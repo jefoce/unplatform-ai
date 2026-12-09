@@ -33,12 +33,7 @@ interface RunningCancel {
 type CancelLockedResult = CancelGenerationResult | RunningCancel
 
 export type RetryDownloadResult =
-  | 'queued'
-  | 'not_found'
-  | 'not_failed'
-  | 'not_download_failure'
-  | 'no_job'
-  | 'expired'
+  'queued' | 'not_found' | 'not_failed' | 'not_download_failure' | 'no_job' | 'expired'
 
 /** Sets one record's favorite flag under its lock. */
 export function setFavorite(id: string, isFavorite: boolean): Promise<GenerationRecord | null> {

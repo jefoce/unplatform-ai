@@ -138,7 +138,11 @@ describe('two runs on one version', () => {
     ])
 
     const saved = await stacks.readEditStack(recordId)
-    const ids = saved?.versions.map((entry) => {return entry.id}) ?? []
+
+    const ids =
+      saved?.versions.map((entry) => {
+        return entry.id
+      }) ?? []
 
     expect(ids).toContain(root.id)
     expect(ids).toContain(afterCleanUp.id)
