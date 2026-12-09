@@ -22,6 +22,7 @@ const SIZE = '[aria-label="Brush size"]'
 const IMAGE_TOLERANCE = 12
 const TINT_TOLERANCE = 40
 const TINT_CHANGE = 20
+const TINT_MARGIN = 10
 const MATCH_FRACTION = 0.7
 const SAMPLE_BOX = { x: 0.25, y: 0.15, width: 0.5, height: 0.4 }
 const TINT = { r: 255, g: 92, b: 92, alpha: 140 / 255 }
@@ -100,6 +101,34 @@ async function imageColor(server, output) {
   const index = (y * info.width + x) * info.channels
 
   return { r: data[index], g: data[index + 1], b: data[index + 2] }
+}
+
+/**
+ * Seeds a solid image whose color sits far enough from the brush tint for the
+ * painted stroke to change the sampled pixels.
+ */
+async function seedMaskImage(server, width) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const record = await seedImage(
+      server,
+      `e2e mask ${String(width)} ${String(Date.now())} ${String(attempt)}`,
+    )
+    const output = record.outputs.find((entry) => {
+      return entry.status === 'saved'
+    })
+
+    if (output !== undefined) {
+      const base = await imageColor(server, output)
+
+      if (channelDistance(base, tinted(base)) >= TINT_CHANGE + TINT_MARGIN) {
+        return { record, output }
+      }
+    }
+
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+
+  throw new Error(`No mask seed image far enough from the tint for width ${String(width)}`)
 }
 
 async function captureViewport(driver) {
@@ -196,15 +225,7 @@ async function openMaskMenu(driver) {
 
 async function openMaskEditor(context) {
   const { driver, server, width } = context
-  const record = await seedImage(server, `e2e mask ${String(width)} ${String(Date.now())}`)
-  const output = record.outputs.find((entry) => {
-    return entry.status === 'saved'
-  })
-
-  if (output === undefined) {
-    throw new Error('The seeded image has no saved output')
-  }
-
+  const { record, output } = await seedMaskImage(server, width)
   const tile = tileOf(output.id)
 
   await openApp(context)
