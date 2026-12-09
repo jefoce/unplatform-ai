@@ -178,9 +178,11 @@ async function finishRun(id: string, record: ToolRecord): Promise<void> {
   }
 
   await refreshRunStack(record)
-  await Promise.all([refreshHistoryFeeds(), refreshImages()])
   useToolRunStore.getState().update(id, entryOf(record, true))
   syncRunActivity(id)
+
+  // Feeds and thumbnails refresh after the completion frame, so they never block it.
+  void Promise.all([refreshHistoryFeeds(), refreshImages()])
 }
 
 async function pollRun(id: string, role: ToolRole): Promise<void> {
