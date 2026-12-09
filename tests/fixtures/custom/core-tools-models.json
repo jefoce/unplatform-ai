@@ -1,0 +1,206 @@
+{
+  "data": [
+    {
+      "id": "core-upscale-image-7b",
+      "name": "SeedVR2 7B Image Upscale",
+      "description": "Upscales image 1 with SeedVR2 7B. No prompt.",
+      "kind": "image",
+      "role": "upscale",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 0 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": [],
+        "default_resolution": "",
+        "aspect_ratios": [],
+        "default_aspect_ratio": "",
+        "sizes": {},
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-upscale-image-3b",
+      "name": "SeedVR2 3B Image Upscale",
+      "description": "Upscales image 1 with SeedVR2 3B. No prompt.",
+      "kind": "image",
+      "role": "upscale",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 0 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": [],
+        "default_resolution": "",
+        "aspect_ratios": [],
+        "default_aspect_ratio": "",
+        "sizes": {},
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-upscale-video",
+      "name": "SeedVR2 Video Upscale",
+      "description": "Upscales video 1 with SeedVR2 3B. No prompt.",
+      "kind": "video",
+      "role": "upscale",
+      "input_kind": "video",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 0, "required": 0 },
+          "video": { "max": 1, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["480p"],
+        "default_resolution": "480p",
+        "aspect_ratios": ["16:9"],
+        "default_aspect_ratio": "16:9",
+        "sizes": { "480p": { "16:9": "832x480" } },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        },
+        "duration": { "min": 1, "max": 5, "default": 1, "step": 1 },
+        "fps": 16
+      }
+    },
+    {
+      "id": "core-restore",
+      "name": "SeedVR2 Detail Restore",
+      "description": "Restores detail in image 1 with SeedVR2 3B. No prompt.",
+      "kind": "image",
+      "role": "restore",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 0 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": [],
+        "default_resolution": "",
+        "aspect_ratios": [],
+        "default_aspect_ratio": "",
+        "sizes": {},
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-remove-background",
+      "name": "BiRefNet HR Background Removal",
+      "description": "Removes the background from image 1 with BiRefNet HR. No prompt.",
+      "kind": "image",
+      "role": "remove_background",
+      "input_kind": "image",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 1, "required": 0 },
+          "video": { "max": 0, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": [],
+        "default_resolution": "",
+        "aspect_ratios": [],
+        "default_aspect_ratio": "",
+        "sizes": {},
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "core-interpolate",
+      "name": "GMFSS Frame Interpolation",
+      "description": "Interpolates video 1 to 2x frames with GMFSS. No prompt.",
+      "kind": "video",
+      "role": "interpolate",
+      "input_kind": "video",
+      "status": "ready",
+      "status_reason": null,
+      "updated_at": "2026-12-09T00:00:00Z",
+      "pricing": { "per_run_usd": 0 },
+      "capabilities": {
+        "prompt": { "required": false, "max_chars": 0 },
+        "negative_prompt": false,
+        "references": {
+          "image": { "max": 0, "required": 0 },
+          "video": { "max": 1, "required": 0 },
+          "audio": { "max": 0, "required": 0 }
+        },
+        "resolutions": ["480p"],
+        "default_resolution": "480p",
+        "aspect_ratios": ["16:9"],
+        "default_aspect_ratio": "16:9",
+        "sizes": { "480p": { "16:9": "832x480" } },
+        "seed": false,
+        "reference_limits": {
+          "image": {
+            "max_bytes": 20971520,
+            "formats": ["png", "jpg", "jpeg", "webp"]
+          }
+        },
+        "duration": { "min": 1, "max": 5, "default": 1, "step": 1 },
+        "fps": 16
+      }
+    }
+  ]
+}

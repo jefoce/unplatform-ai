@@ -1,12 +1,13 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isNil, uniqBy } from 'lodash-es'
 
+import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import type { MediaKind } from '@/core/media/media-types'
 import type { ModelTier } from '@/core/models/model-constants'
 import { TOOL_ROLE_BY_MODEL_ROLE } from '@/core/models/model-types'
-import { UpaiModelListSchema } from '@/core/protocol/upai'
+import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import { isVideoToolRole, type ToolAvailabilityEntry, type ToolRole } from '@/core/tools/tool-types'
 
@@ -16,8 +17,10 @@ import { isModelInstalled } from '../models/store'
 import { getEndpointsSync } from '../providers/custom/endpoint-source'
 import { runHealthProbe } from '../providers/custom/health'
 import { requestHeaders, requestJson } from '../providers/custom/http'
-import { customToolEntries, hasToolFeature } from './custom-tool-availability'
+import { customToolEntries, derivedToolEntries, hasToolFeature } from './custom-tool-availability'
 import { recordHealthFromError } from './endpoint-health'
+import { readEndpointModels } from './endpoint-model-cache'
+import type { EndpointModelCache } from './endpoint-model-file'
 
 const TOOL_MODELS_PATH = '/api/v1/tools/models'
 
@@ -69,17 +72,44 @@ export function availableBuiltinTools(
     })
 }
 
-async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailabilityEntry[]> {
-  const probe = await runHealthProbe(endpoint)
-
-  if (!probe.ok) {
+function cachedModels(cache: EndpointModelCache | null): readonly UpaiModel[] {
+  if (isNil(cache)) {
     return []
   }
 
+  return [...cache.video, ...cache.image]
+}
+
+function toolEntryKey(entry: ToolAvailabilityEntry): string {
+  return `${entry.endpointId ?? ''}:${entry.modelId}:${entry.role}`
+}
+
+function mergeToolEntries(
+  registry: readonly ToolAvailabilityEntry[],
+  derived: readonly ToolAvailabilityEntry[],
+): ToolAvailabilityEntry[] {
+  return uniqBy([...registry, ...derived], toolEntryKey)
+}
+
+async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailabilityEntry[]> {
+  const probe = await runHealthProbe(endpoint)
+  const cache = await readEndpointModels(endpoint.id)
+  const models = cachedModels(cache)
+
+  if (!probe.ok) {
+    return derivedToolEntries({
+      endpointId: endpoint.id,
+      features: [],
+      models,
+      reason: CATALOG_UNREACHABLE_REASON,
+    })
+  }
+
   const features = probe.health.features ?? []
+  const derived = derivedToolEntries({ endpointId: endpoint.id, features, models, reason: null })
 
   if (!hasToolFeature(features)) {
-    return []
+    return derived
   }
 
   try {
@@ -93,10 +123,16 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
     const parsed = UpaiModelListSchema.safeParse(payload)
 
     if (!parsed.success) {
-      return []
+      return derived
     }
 
-    return customToolEntries({ endpointId: endpoint.id, features, models: parsed.data.data })
+    const registry = customToolEntries({
+      endpointId: endpoint.id,
+      features,
+      models: parsed.data.data,
+    })
+
+    return mergeToolEntries(registry, derived)
   } catch (error) {
     // One failing endpoint must not hide the tools of the others.
     recordHealthFromError({
@@ -106,7 +142,7 @@ async function endpointTools(endpoint: CustomEndpoint): Promise<ToolAvailability
       isJobRunning: false,
     })
 
-    return []
+    return derived
   }
 }
 

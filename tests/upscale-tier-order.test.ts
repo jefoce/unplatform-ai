@@ -43,12 +43,12 @@ describe('upscale tier order', () => {
   it('lists Fast, Quality and Anime, then the custom engines', () => {
     const entries = [
       source({ modelId: 'anime', tier: 'anime' }),
-      source({ modelId: 'comfy', tier: null, engine: 'custom', title: 'ComfyUI' }),
+      source({ modelId: 'comfy', tier: null, engine: 'custom', title: 'SeedVR2 3B' }),
       source({ modelId: 'fast', tier: 'fast' }),
       source({ modelId: 'quality', tier: 'quality' }),
     ]
 
-    expect(labels(entries)).toEqual(['Fast', 'Quality', 'Anime', 'ComfyUI'])
+    expect(labels(entries)).toEqual(['Fast', 'Quality', 'Anime', 'ComfyUI · SeedVR2 3B'])
   })
 
   it('hides Quality when no quality upscaler is present', () => {

@@ -1,5 +1,7 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
 import { ModelStateLabel } from '@/features/models/model-state-label'
 
@@ -8,12 +10,16 @@ import { modelOptionLabel, toolSourceKey } from './tool-sources'
 
 function optionDetail(source: ToolAvailabilityEntry) {
   if (source.engine === 'custom') {
-    return 'Custom engine'
+    return source.reason ?? 'Custom engine'
   }
 
   const state = source.installed ? 'installed' : 'absent'
 
   return <ModelStateLabel state={state} className="text-fg-3" />
+}
+
+function isUnavailable(source: ToolAvailabilityEntry): boolean {
+  return source.engine === 'custom' && !isNil(source.reason)
 }
 
 interface ModelOptionProps {
@@ -40,7 +46,7 @@ export function ModelOption(props: ModelOptionProps) {
       description={null}
       detail={optionDetail(source)}
       isSelected={isSelected}
-      isDisabled={false}
+      isDisabled={isUnavailable(source)}
       isDownloadable={source.engine === 'builtin' && !source.installed}
       onSelect={handleSelect}
       onDownload={handleDownload}

@@ -61,6 +61,7 @@ describe('tool availability by kind', () => {
         toolOptions: [],
         restore: null,
         fps: null,
+        reason: null,
       },
     ])
   })

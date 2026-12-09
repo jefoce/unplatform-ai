@@ -12,6 +12,7 @@ import {
   TOOL_V2_FEATURE,
   type ToolAvailabilityEntry,
   type ToolRole,
+  toolRoleForModel,
   toolRoleFromProtocol,
   videoToolRole,
 } from '@/core/tools/tool-types'
@@ -32,6 +33,9 @@ interface ToolEntryParams {
   endpointId: string
   features: readonly string[]
   model: UpaiModel
+  role: ToolRole | null
+  shouldCheckRange: boolean
+  reason: string | null
 }
 
 interface RangeReadyParams {
@@ -84,10 +88,11 @@ interface EntryParams {
   kind: MediaKind
   model: UpaiModel
   isV2: boolean
+  reason: string | null
 }
 
 function entryOf(params: EntryParams): ToolAvailabilityEntry {
-  const { endpointId, role, kind, model, isV2 } = params
+  const { endpointId, role, kind, model, isV2, reason } = params
 
   return {
     role,
@@ -105,34 +110,33 @@ function entryOf(params: EntryParams): ToolAvailabilityEntry {
     toolOptions: toolOptionsOf(model, isV2),
     restore: restoreOf(model, isV2),
     fps: fpsOf(model),
+    reason,
   }
 }
 
 function toolEntryFor(params: ToolEntryParams): ToolAvailabilityEntry | null {
-  const { endpointId, features, model } = params
+  const { endpointId, features, model, role: baseRole, shouldCheckRange, reason } = params
 
   if (!isOneOf(MEDIA_KINDS, model.kind) || model.status !== 'ready') {
     return null
   }
 
-  const isV2 = features.includes(TOOL_V2_FEATURE)
-  const baseRole = toolRoleFromProtocol(model.role, isV2)
-
   if (isNil(baseRole)) {
     return null
   }
 
+  const isV2 = features.includes(TOOL_V2_FEATURE)
   let role = baseRole
 
   if (model.kind === 'video') {
     role = videoToolRole(baseRole)
   }
 
-  if (!isRangeReady({ model, role, features })) {
+  if (shouldCheckRange && !isRangeReady({ model, role, features })) {
     return null
   }
 
-  return entryOf({ endpointId, role, kind: model.kind, model, isV2 })
+  return entryOf({ endpointId, role, kind: model.kind, model, isV2, reason })
 }
 
 /**
@@ -146,8 +150,49 @@ export function customToolEntries(params: CustomToolParams): ToolAvailabilityEnt
     return []
   }
 
+  const isV2 = features.includes(TOOL_V2_FEATURE)
+
   return models.flatMap((model) => {
-    const entry = toolEntryFor({ endpointId, features, model })
+    const entry = toolEntryFor({
+      endpointId,
+      features,
+      model,
+      role: toolRoleFromProtocol(model.role, isV2),
+      shouldCheckRange: true,
+      reason: null,
+    })
+
+    if (isNil(entry)) {
+      return []
+    }
+
+    return [entry]
+  })
+}
+
+interface DerivedToolParams {
+  endpointId: string
+  features: readonly string[]
+  models: readonly UpaiModel[]
+  reason: string | null
+}
+
+/**
+ * Tool entries for every model with a protocol tool role.
+ * Runs even when the endpoint lists no tools feature or tools models.
+ */
+export function derivedToolEntries(params: DerivedToolParams): ToolAvailabilityEntry[] {
+  const { endpointId, features, models, reason } = params
+
+  return models.flatMap((model) => {
+    const entry = toolEntryFor({
+      endpointId,
+      features,
+      model,
+      role: toolRoleForModel(model),
+      shouldCheckRange: false,
+      reason,
+    })
 
     if (isNil(entry)) {
       return []
