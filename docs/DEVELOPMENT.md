@@ -373,6 +373,21 @@ Each case file exports `widths`, default `[1440]`. Cases that check layout, glas
 
 `tests/e2e/cases/landmarks.mjs` pins the box of each `data-landmark` element. After an intentional toolbar change, record the fixture again at every width: `E2E_RECORD=1 E2E_CDP_PORT=9222 node scripts/e2e-serial.mjs --case=landmarks --width=1280,1440,1728,2560`. Commit the updated `tests/fixtures/landmarks.json`.
 
+### Tests and CI
+
+| Suite | Command | Where it runs |
+| --- | --- | --- |
+| Unit and component | `pnpm test` | CI `checks.yml` on macOS and Windows |
+| Slim engine smoke | `pnpm engines:smoke --slim` | CI `checks.yml` macOS job |
+| End-to-end flows | `pnpm e2e` | CI `e2e` job, one job per width (1440, 2560), three shards each |
+| Windows e2e | `node tests/e2e/run.mjs --case=image-first` | CI `e2e-windows` job, image-first only |
+| Desktop bundle and smoke | `pnpm desktop:build`, `pnpm smoke` | CI `checks.yml` macOS job |
+| Full engine smoke | `pnpm engines:smoke` | Local only. Loads every built-in model and peaks near 12 GB, so CI runs `--slim`. |
+| Perf cases | `pnpm perf:idle`, `pnpm perf:mask-drag` | Local only. Frame budgets are wall-clock sensitive and noisy on shared runners. |
+| Real model e2e | `pnpm e2e:real-upscale`, `E2E_REAL_FACES=1 pnpm e2e` | Local only. Need the downloaded models and a real accelerator. |
+| Engine bench | `pnpm engines:bench` | Local only. Emits timing numbers, not a pass or fail gate. |
+| Full e2e on Windows | `pnpm e2e` | Local only. The Windows CI job runs only the image-first case. |
+
 ## 10. Lint and dead code
 
 `pnpm lint` runs ESLint. `pnpm knip` reports unused files, exports and dependencies, and is part of the gate and CI.
