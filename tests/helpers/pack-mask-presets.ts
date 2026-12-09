@@ -1,8 +1,8 @@
-import packFixture from '../../docs/protocol/upai-1/fixtures/models-qwen-mask-pack.json'
 import { mapCustomModel } from '../../src/core/presets/custom/from-capabilities'
 import type { ImagePreset } from '../../src/core/presets/image/types'
 import { UpaiModelListSchema } from '../../src/core/protocol/upai'
 import { CustomEndpointSchema } from '../../src/core/schemas/custom-endpoint'
+import packFixture from '../../src/server/providers/mock/models-qwen-mask-pack.json'
 
 const ENDPOINT = CustomEndpointSchema.parse({
   id: 'endpoint-1',

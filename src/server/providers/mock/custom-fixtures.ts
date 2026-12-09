@@ -25,8 +25,8 @@ import jobInProgressFixture from '../../../../docs/protocol/upai-1/fixtures/job-
 import jobPendingFixture from '../../../../docs/protocol/upai-1/fixtures/job-pending.json'
 import imageModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-image.json'
 import invalidModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-invalid.json'
-import packMaskModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-qwen-mask-pack.json'
 import videoModelsFixture from '../../../../docs/protocol/upai-1/fixtures/models-video.json'
+import packMaskModelsFixture from './models-qwen-mask-pack.json'
 
 interface CustomMockJobs {
   pending: UpaiJob
