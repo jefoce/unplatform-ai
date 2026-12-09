@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import type { ImageOutputRef } from '@/core/api/image'
 import { isNonEmptyString } from '@/core/guards'
 import { modelBase, promptSlug } from '@/core/media/file-names'
+import { plural } from '@/core/text'
 import {
   type HistoryItem,
   type ImageGridItem,
@@ -83,13 +84,9 @@ async function refreshSelection(split: SelectionSplit): Promise<void> {
   await Promise.all(tasks)
 }
 
-const plural = (count: number, noun: 'image' | 'video'): string => {
-  const word = count === 1 ? noun : `${noun}s`
-
-  return `${count} ${word}`
-}
-
-/** Reports what was saved, what the target folder already held and what the route skipped. */
+/**
+ * Reports what was saved, what the target folder already held and what the route skipped.
+ */
 function reportSaveResult(result: SaveResult, noun: 'image' | 'video'): void {
   if (result.saved === 0 && result.duplicates > 0 && result.skipped === 0) {
     toast.success('All files are already in the folder.')
@@ -204,12 +201,11 @@ export async function downloadSelected(items: HistoryItem[]): Promise<void> {
 export function confirmDelete(items: HistoryItem[]): Promise<boolean> {
   const { videos, images } = splitSelection(items)
   const count = items.length
-  const suffix = count === 1 ? '' : 's'
   const isImageSelection = images.length > 0 && videos.length === 0
   const noun = isImageSelection ? 'image' : 'video'
 
   return confirmAction({
-    title: `Delete ${count} ${noun}${suffix}?`,
+    title: `Delete ${plural(count, noun)}?`,
     message: 'The files are removed from your computer.',
     confirmLabel: 'Delete',
     cancelLabel: 'Cancel',

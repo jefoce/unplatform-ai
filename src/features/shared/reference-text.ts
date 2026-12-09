@@ -1,4 +1,5 @@
 import type { MediaKind } from '@/core/media/media-types'
+import { plural } from '@/core/text'
 
 const REFERENCE_MASK_UNAVAILABLE = "This model can't use reference images for masks"
 
@@ -6,7 +7,7 @@ const REFERENCE_MASK_UNAVAILABLE = "This model can't use reference images for ma
  * The shared "takes up to N references" phrase.
  */
 export function referenceLimitClause(max: number): string {
-  return `takes up to ${String(max)} references`
+  return `takes up to ${plural(max, 'reference')}`
 }
 
 /**

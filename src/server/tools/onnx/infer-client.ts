@@ -232,7 +232,7 @@ export function createInferClient(params: ClientParams): InferClient {
       worker.onMessage(createMessageHandler({ state, tool, failAll: failAllPending }))
 
       worker.onExit((code) => {
-        failAllPending(exitError({ tool, isReady: worker.isReady(), code }))
+        failAllPending(exitError({ isReady: worker.isReady() }))
       })
     }
 
