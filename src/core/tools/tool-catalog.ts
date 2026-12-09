@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { MediaKind } from '../media/media-types'
 import type { ToolInputs } from './tool-inputs'
 import type { ToolKind } from './tool-kind'
-import type { ToolRole } from './tool-types'
+import { isVideoToolRole, type ToolRole } from './tool-types'
 
 export interface ToolCatalogEntry {
   label: string
@@ -76,7 +76,7 @@ export function isToolKindForMedia(kind: ToolKind, media: ToolMedia): boolean {
   }
 
   return entry.roles.some((role) => {
-    return role.endsWith('_video')
+    return isVideoToolRole(role)
   })
 }
 

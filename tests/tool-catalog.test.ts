@@ -6,6 +6,7 @@ import {
   toolKindForRole,
   toolKindsForMedia,
 } from '@/core/tools/tool-catalog'
+import { isVideoToolRole } from '@/core/tools/tool-types'
 
 describe('tool catalog', () => {
   it('lists the menu kinds in catalog order', () => {
@@ -26,6 +27,12 @@ describe('tool catalog', () => {
     expect(isToolKindForMedia('remove_background', 'video')).toBe(true)
     expect(isToolKindForMedia('mask', 'video')).toBe(false)
     expect(toolKindForRole('remove_background_video')).toBe('remove_background')
+  })
+
+  it('reads the video role through the shared helper', () => {
+    expect(isVideoToolRole('upscale_video')).toBe(true)
+    expect(isVideoToolRole('remove_background_video')).toBe(true)
+    expect(isVideoToolRole('upscale')).toBe(false)
   })
 
   it('keeps the mask menu verb short', () => {
