@@ -46,6 +46,7 @@ describe('resolve tool output file', () => {
 
   it('leaves a remote url unchanged', () => {
     const url = 'https://example.test/result.png'
+
     expect(resolveToolOutputFile(url)).toBe(url)
   })
 })

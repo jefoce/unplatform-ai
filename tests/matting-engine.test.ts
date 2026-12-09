@@ -10,7 +10,6 @@ import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolRecord } from '@/core/schemas/tool-record'
 import { modelMissingError } from '@/core/tools/tool-types'
 import type * as RunLocalModule from '@/server/jobs/tool-run-local'
-import type * as ToolOutputFilesModule from '@/server/jobs/tool-output-files'
 import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ImagesModule from '@/server/repos/images'
 import type * as ToolsModule from '@/server/repos/tools'
@@ -34,7 +33,6 @@ let tools: typeof ToolsModule
 let stacks: typeof EditStacksModule
 let engine: typeof EngineModule
 let mock: typeof MockModule
-let resolveToolOutputFile: typeof ToolOutputFilesModule.resolveToolOutputFile
 
 interface ImageRecordParams {
   recordId: string
@@ -156,7 +154,6 @@ beforeAll(async () => {
 
   runModule = await import('@/server/tools/matting/run')
   runLocal = await import('@/server/jobs/tool-run-local')
-  resolveToolOutputFile = (await import('@/server/jobs/tool-output-files')).resolveToolOutputFile
   images = await import('@/server/repos/images')
   tools = await import('@/server/repos/tools')
   stacks = await import('@/server/repos/edit-stacks')
@@ -259,7 +256,7 @@ describe('runRemoveBackgroundTool', () => {
     expect(edits.count).toBe(2)
     expect(edits.hasAlpha).toBe(true)
 
-    const metadata = await sharp(resolveToolOutputFile(output.file)).metadata()
+    const metadata = await sharp(path.join(ROOT, version.file)).metadata()
     const maskRef = required(version.masks?.[0], 'mask')
     const maskFile = await fs.stat(path.join(ROOT, maskRef))
 
