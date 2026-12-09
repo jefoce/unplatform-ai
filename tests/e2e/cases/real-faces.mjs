@@ -213,6 +213,7 @@ async function realFacesCase(context) {
     await driver.evaluate(startSamplerScript())
     await clickRestore(driver)
     const run = await waitToolRun({ server, role: 'restore', predicate: isTerminal, excludeIds })
+    const health = await server.api('/api/health')
 
     const taskEnd = await taskSeconds(driver)
     const finishedAt = Date.now()
@@ -226,7 +227,7 @@ async function realFacesCase(context) {
     const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
 
     console.log(
-      `real faces ${String(width)}: p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms frames=${String(stats.count)} longTasks=${String(stats.longTasks)} cpu=${cpuPercent.toFixed(1)}% status=${String(run.status)}`,
+      `real faces ${String(width)}: p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms frames=${String(stats.count)} longTasks=${String(stats.longTasks)} cpu=${cpuPercent.toFixed(1)}% rss=${String(health.rssMb)}MB childRss=${String(health.childRssMb)}MB status=${String(run.status)}`,
     )
 
     if (run.status !== 'completed') {
@@ -265,6 +266,7 @@ export function realFacesCasesFor(isEnabled) {
       serverEnv: {
         E2E_MOCK_IMAGE_FIXTURE: FACE_FIXTURE,
         UNPLATFORM_MODELS_DIR: installedModelsDir(),
+        RESTORE_MOCK: null,
       },
     },
   ]

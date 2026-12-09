@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 
 import { MODEL_POOL_IDLE_MS } from '@/core/constants'
 
+import { globalState } from '../../global-state'
 import type { EngineWorker } from './engine-process'
 import type { InferClient } from './infer-client'
 import {
@@ -306,7 +307,12 @@ export function createModelPool(options: ModelPoolOptions = DEFAULT_OPTIONS): Mo
   return { register, acquire, release, terminate, stats, close }
 }
 
-export const modelPool = createModelPool()
+/**
+ * One pool per process, so a route bundle's duplicate module still shares it.
+ */
+export const modelPool = globalState<ModelPool>('modelPool', () => {
+  return createModelPool()
+})
 
 /**
  * Acquires the model, runs the callback and releases it even on failure.

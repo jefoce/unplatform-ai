@@ -11,6 +11,7 @@ import { sendingCount } from '@/server/jobs/submit-queue'
 import { listGenerations } from '@/server/repos/generations'
 import { assertLocalRequest } from '@/server/request-guard'
 import { bootNonce, desktopMode, hasSession } from '@/server/session'
+import { modelPool } from '@/server/tools/onnx/model-pool'
 
 export const dynamic = 'force-dynamic'
 
@@ -77,6 +78,7 @@ export async function GET(request: Request) {
       ...body,
       pid: process.pid,
       rssMb: Math.round(process.memoryUsage().rss / 1048576),
+      childRssMb: modelPool.stats().childRssMb,
     })
   } catch (error) {
     return errorResponse(error)

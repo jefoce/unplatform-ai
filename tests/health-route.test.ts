@@ -83,6 +83,7 @@ const HealthSchema = z
     uploading: z.number(),
     grace: z.number(),
     rssMb: z.number(),
+    childRssMb: z.number(),
   })
   .strict()
 
