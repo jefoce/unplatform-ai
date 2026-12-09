@@ -1,10 +1,14 @@
 import os from 'node:os'
 
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { lowerEnginePriority } from '../src/server/tools/onnx/process-priority'
+import { lowerEnginePriority, priorityModeFromEnv } from '../src/server/tools/onnx/process-priority'
 
 const BELOW_NORMAL = os.constants.priority.PRIORITY_BELOW_NORMAL
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('lowerEnginePriority', () => {
   it('drops the engine child below normal priority', () => {
@@ -30,5 +34,28 @@ describe('lowerEnginePriority', () => {
     })
 
     expect(lowerEnginePriority(4321, setPriority)).toBe(false)
+  })
+})
+
+describe('priorityModeFromEnv', () => {
+  it('defaults to below normal', () => {
+    expect(priorityModeFromEnv({})).toBe('below')
+    expect(priorityModeFromEnv({ E2E_ENGINE_PRIORITY: 'normal' })).toBe('below')
+  })
+
+  it('lets E2E force normal priority', () => {
+    expect(priorityModeFromEnv({ E2E: '1', E2E_ENGINE_PRIORITY: 'normal' })).toBe('normal')
+    expect(priorityModeFromEnv({ E2E: '1', E2E_ENGINE_PRIORITY: 'below' })).toBe('below')
+  })
+})
+
+describe('lowerEnginePriority in normal mode', () => {
+  it('skips the OS call when E2E forces normal priority', () => {
+    vi.stubEnv('E2E', '1')
+    vi.stubEnv('E2E_ENGINE_PRIORITY', 'normal')
+    const setPriority = vi.fn()
+
+    expect(lowerEnginePriority(4321, setPriority)).toBe(false)
+    expect(setPriority).not.toHaveBeenCalled()
   })
 })

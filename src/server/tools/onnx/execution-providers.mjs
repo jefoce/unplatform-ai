@@ -174,13 +174,43 @@ export function executionProvidersFor(modelPath, override, job) {
 }
 
 /**
+ * Test-only thread mode from the environment. Off unless E2E is set.
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {'half' | 'cap' | null}
+ */
+export function threadModeFromEnv(env = process.env) {
+  if (env.E2E !== '1') {
+    return null
+  }
+
+  const value = env.E2E_ENGINE_THREADS
+
+  if (value === 'half' || value === 'cap') {
+    return value
+  }
+
+  return null
+}
+
+/**
  * Half the logical CPUs matches the physical core count the bench used,
  * capped so at least two cores stay free for the server and the web view.
+ * The test-only mode forces either the uncapped half or the current cap.
  * @param {number} [cores]
+ * @param {'half' | 'cap' | null} [mode]
  * @returns {number}
  */
-export function defaultIntraOpThreads(cores = os.availableParallelism()) {
-  return Math.max(1, Math.min(Math.floor(cores / 2), cores - 2))
+export function defaultIntraOpThreads(
+  cores = os.availableParallelism(),
+  mode = threadModeFromEnv(),
+) {
+  const half = Math.max(1, Math.floor(cores / 2))
+
+  if (mode === 'half') {
+    return half
+  }
+
+  return Math.max(1, Math.min(half, cores - 2))
 }
 
 /**

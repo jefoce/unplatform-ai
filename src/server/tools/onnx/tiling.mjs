@@ -180,15 +180,20 @@ export function cropBuffer(source, rect) {
   return { width: rect.width, height: rect.height, channels, data }
 }
 /**
- * @param {{ width: number, height: number, channels: 3 | 4, tiles: WeightedTile[] }} params
- * @returns {PixelBuffer}
+ * Full-output accumulators for a weighted tile blend. Add each tile as it
+ * finishes so the upscale does not keep every tile buffer alive at once.
+ * @param {{ width: number, height: number, channels: 3 | 4 }} params
  */
-export function blendTiles(params) {
-  const { width, height, channels, tiles } = params
+export function createBlendAccumulator(params) {
+  const { width, height, channels } = params
   const sums = new Float32Array(width * height * channels)
   const totals = new Float32Array(width * height)
 
-  for (const tile of tiles) {
+  /**
+   * @param {WeightedTile} tile
+   * @returns {void}
+   */
+  function add(tile) {
     const { dest, buffer, weightsX, weightsY } = tile
 
     if (
@@ -221,21 +226,43 @@ export function blendTiles(params) {
     }
   }
 
-  const data = new Uint8ClampedArray(width * height * channels)
+  /**
+   * @returns {PixelBuffer}
+   */
+  function finish() {
+    const data = new Uint8ClampedArray(width * height * channels)
 
-  for (const [pixel, total_] of totals.entries()) {
-    const total = total_ ?? 0
+    for (const [pixel, total_] of totals.entries()) {
+      const total = total_ ?? 0
 
-    if (total <= 0) {
-      continue
+      if (total <= 0) {
+        continue
+      }
+
+      for (let channel = 0; channel < channels; channel += 1) {
+        const index = pixel * channels + channel
+
+        data[index] = Math.round((sums[index] ?? 0) / total)
+      }
     }
 
-    for (let channel = 0; channel < channels; channel += 1) {
-      const index = pixel * channels + channel
-
-      data[index] = Math.round((sums[index] ?? 0) / total)
-    }
+    return { width, height, channels, data }
   }
 
-  return { width, height, channels, data }
+  return { add, finish }
+}
+
+/**
+ * @param {{ width: number, height: number, channels: 3 | 4, tiles: WeightedTile[] }} params
+ * @returns {PixelBuffer}
+ */
+export function blendTiles(params) {
+  const { width, height, channels, tiles } = params
+  const accumulator = createBlendAccumulator({ width, height, channels })
+
+  for (const tile of tiles) {
+    accumulator.add(tile)
+  }
+
+  return accumulator.finish()
 }

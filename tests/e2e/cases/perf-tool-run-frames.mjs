@@ -409,6 +409,37 @@ async function measureRun(context, params) {
   return { ...stats, cpuPercent, layoutName }
 }
 
+async function realToolRunFramesCase(context) {
+  const { server } = context
+  const suffix = String(Date.now())
+  const images = await seedImages(server, `e2e real perf image ${suffix}`, IMAGE_RECORDS)
+
+  try {
+    await openApp(context)
+    await resetLocal(context.driver, [STORAGE_KEYS.historyView, STORAGE_KEYS.imageView])
+    await openImageGrid(context)
+
+    const run = await measureRun(context, {
+      label: 'real engine',
+      layoutName: 'RealEngine',
+      sourceIndex: 0,
+      switchToVideo: false,
+    })
+
+    console.log(
+      `perf/real-tool-run-frames p50=${String(run.p50)}ms p95=${String(run.p95)}ms max=${String(run.max)}ms cpu=${run.cpuPercent.toFixed(1)}%`,
+    )
+  } finally {
+    await Promise.all(
+      images.map((record) => {
+        return server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => {
+          return null
+        })
+      }),
+    )
+  }
+}
+
 async function toolRunFramesCase(context) {
   const { driver, server } = context
   const suffix = String(Date.now())
@@ -470,4 +501,13 @@ export const perfToolRunCases = [
     run: toolRunFramesCase,
     serverEnv: { E2E_TOOL_RUN_HOLD_MS: '3500' },
   },
+  ...(process.env.E2E_REAL_PERF === '1'
+    ? [
+        {
+          name: 'perf/real-tool-run-frames',
+          run: realToolRunFramesCase,
+          serverEnv: { UPSCALE_MOCK: null },
+        },
+      ]
+    : []),
 ]
