@@ -2,8 +2,10 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { presetIdFor } from '@/core/presets/custom'
 import type { UpaiModel } from '@/core/protocol/upai'
 import { type CustomEndpoint } from '@/core/schemas/custom-endpoint'
+import { isToolModel } from '@/core/tools/tool-types'
 
 import { readJson, removeFile, writeJsonAtomic } from '../fs/json-file'
 import { globalState } from '../global-state'
@@ -63,6 +65,40 @@ export async function readEndpointModels(endpointId: string): Promise<EndpointMo
   const file = await readCacheFile(endpointId)
 
   return presentCache(file)
+}
+
+/**
+ * Preset ids of every tool-role model.
+ * Reads every endpoint cache, enabled or not.
+ */
+export async function toolModelPresetIds(): Promise<Set<string>> {
+  const endpoints = (await listEndpoints()).filter((endpoint) => {
+    return isSafeEndpointId(endpoint.id)
+  })
+
+  const ids = new Set<string>()
+
+  const caches = await Promise.all(
+    endpoints.map((endpoint) => {
+      return readEndpointModels(endpoint.id)
+    }),
+  )
+
+  for (const [index, endpoint] of endpoints.entries()) {
+    const cache = caches[index]
+
+    if (isNil(cache)) {
+      continue
+    }
+
+    for (const model of [...cache.video, ...cache.image]) {
+      if (isToolModel(model)) {
+        ids.add(presetIdFor(endpoint.id, model.id))
+      }
+    }
+  }
+
+  return ids
 }
 
 export async function writeEndpointModels(params: WriteEndpointModelsParams): Promise<void> {

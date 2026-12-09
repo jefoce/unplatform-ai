@@ -31,7 +31,7 @@ function entry(overrides: Partial<CatalogEntry> = {}): CatalogEntry {
 }
 
 function catalog(entries: CatalogEntry[]): ModelCatalog {
-  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z' }
+  return { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] }
 }
 
 function json(body: unknown): Response {

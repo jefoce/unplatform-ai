@@ -20,6 +20,7 @@ import {
   UpaiModelListSchema,
 } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
+import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
@@ -298,7 +299,7 @@ async function listModels(endpoint: CustomEndpoint): Promise<ProviderImageModelL
     throw protocolError('Invalid image model list response')
   }
 
-  return { models: parsed.data.data.map(imageModelOf), isFresh: true }
+  return { models: generationModels(parsed.data.data).map(imageModelOf), isFresh: true }
 }
 
 function listEndpoints(): Promise<EndpointSignal> {

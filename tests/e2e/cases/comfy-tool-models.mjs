@@ -1,4 +1,7 @@
-import { gotoTab, openApp, setDpr, setView } from '../lib/dom.mjs'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+import { clickLabelPrefix, gotoTab, openApp, setDpr, setView } from '../lib/dom.mjs'
 import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
@@ -606,6 +609,195 @@ async function assertSurfaceDisabled(context, surface) {
   throw new Error(`Unknown surface ${surface}`)
 }
 
+async function assertSettingsCounts(context) {
+  const { driver, server } = context
+  const overview = await server.api('/api/endpoints')
+  const catalog = await server.api('/api/models')
+  const endpoint = overview.endpoints.find((entry) => {
+    return entry.id === 'mock-ready'
+  })
+
+  if (endpoint === undefined) {
+    throw new Error('The mock-ready endpoint is missing')
+  }
+
+  const entries = catalog.entries.filter((entry) => {
+    return entry.source.instanceId === endpoint.id && entry.preset !== undefined
+  })
+  const videoCount = entries.filter((entry) => {
+    return entry.preset.duration !== undefined
+  }).length
+  const imageCount = entries.length - videoCount
+
+  if (endpoint.videoCount !== videoCount || endpoint.imageCount !== imageCount) {
+    throw new Error(
+      `Settings counts ${String(endpoint.videoCount)} video, ${String(endpoint.imageCount)} image, catalog ${String(videoCount)}, ${String(imageCount)}`,
+    )
+  }
+
+  await clickLabelPrefix(driver, 'Settings')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-endpoint-row]')`,
+    WAIT_MS,
+    'the settings endpoint rows',
+  )
+
+  const text = await driver.evaluate(
+    `[...document.querySelectorAll('[data-endpoint-text]')].map((node) => node.innerText).join(' ')`,
+  )
+
+  if (!text.includes(`${String(videoCount)} video, ${String(imageCount)} image models`)) {
+    throw new Error(`The settings row text has no generation count: ${text}`)
+  }
+
+  await pressEscape(driver)
+  await driver.waitFor(
+    `!window.__e2e.exists('[data-endpoint-row]')`,
+    WAIT_MS,
+    'the settings dialog to close',
+  )
+}
+
+async function writeOldToolRecord(server, record, presetId) {
+  const file = path.join(server.storageRoot, 'videos', `${record.id}.json`)
+  const raw = JSON.parse(await fs.readFile(file, 'utf8'))
+
+  raw.provider = 'custom'
+  raw.preset = { ...raw.preset, id: presetId, title: 'SeedVR2 Video Upscale', slug: 'custom' }
+  raw.input = { ...raw.input, presetId }
+  raw.source = {
+    kind: 'custom',
+    instanceId: 'mock-ready',
+    badge: 'CU1',
+    presetTitle: 'SeedVR2 Video Upscale',
+    workflowName: 'Upscale workflow',
+    endpointLabel: 'Mock ComfyUI',
+    local: true,
+  }
+
+  await fs.writeFile(file, JSON.stringify(raw))
+
+  return raw.id
+}
+
+async function assertHistoryFilterHidesToolModel(context, recordId) {
+  const { driver } = context
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(tileOf(recordId))})`,
+    WAIT_MS,
+    'the old tool record tile',
+  )
+  await driver.click('[data-landmark="filter-trigger"]')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the history filter panel',
+  )
+  await driver.waitFor(
+    `(() => {
+      const panel = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+        return node.innerText.includes('Search prompts')
+      })
+      return panel !== undefined && panel.innerText.includes('Wan 3.0')
+    })()`,
+    WAIT_MS,
+    'the history model facets',
+  )
+
+  const text = await driver.evaluate(`(() => {
+    const panel = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
+      return node.innerText.includes('Search prompts')
+    })
+    return panel === null || panel === undefined ? null : panel.innerText
+  })()`)
+
+  if (text === null) {
+    throw new Error('The history filter panel did not open')
+  }
+
+  for (const name of [...PACK_IDS, ...PACK_NAMES, 'SeedVR2 Video Upscale']) {
+    if (text.includes(name)) {
+      throw new Error(`The history model filter shows ${name}`)
+    }
+  }
+
+  await pressEscape(driver)
+  await driver.waitFor(
+    `!window.__e2e.exists('[role="dialog"]')`,
+    WAIT_MS,
+    'the history filter panel to close',
+  )
+}
+
+async function reuseToolModelRecord(context, recordId) {
+  const { driver } = context
+  await gotoTab(driver, 'Video')
+  await setView(driver, 'Grid')
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(tileOf(recordId))})`,
+    WAIT_MS,
+    'the old tool record tile',
+  )
+  await driver.mouseClick(`${tileOf(recordId)} [aria-label="More actions"]`)
+  await driver.waitFor(`window.__e2e.exists('[role="menu"]')`, 10_000, 'the more menu')
+  await driver.clickText('Reuse prompt')
+  await driver.waitFor(
+    `window.__e2e.exists('[data-video-tool-mode]')`,
+    WAIT_MS,
+    'the video tool mode',
+  )
+
+  const label = await driver.evaluate(`(() => {
+    const trigger = [...document.querySelectorAll('[aria-label="Tool model"]')].find((node) => {
+      return node.getClientRects().length > 0
+    })
+    return trigger === undefined ? null : trigger.innerText
+  })()`)
+
+  if (label === null || !label.includes('SeedVR2 Video Upscale')) {
+    throw new Error(`The reused tool shows no engine: ${String(label)}`)
+  }
+}
+
+async function assertStoredToolModelResets(context, presetId) {
+  const { driver } = context
+  const seeded = await driver.evaluate(`(() => {
+    const raw = localStorage.getItem('unplatform-ai:draft')
+    if (raw === null) return false
+    const data = JSON.parse(raw)
+    data.state.presetId = ${JSON.stringify(presetId)}
+    data.state.modelTitle = 'SeedVR2 Video Upscale'
+    data.state.modelBadge = 'CU1'
+    localStorage.setItem('unplatform-ai:draft', JSON.stringify(data))
+    return true
+  })()`)
+
+  if (seeded !== true) {
+    throw new Error('The video draft was not stored')
+  }
+
+  await openApp(context)
+  await driver.waitFor(
+    `document.body.innerText.includes('Switched to Wan 3.0.')`,
+    WAIT_MS,
+    'the tool model swap toast',
+  )
+
+  const label = await driver.evaluate(`(() => {
+    const chips = [...document.querySelectorAll('[data-demo-model-trigger="video"]')]
+    const chip = chips.find((node) => {
+      return node.getClientRects().length > 0
+    })
+    return chip === undefined ? null : chip.innerText
+  })()`)
+
+  if (label === null || !label.includes('Wan 3.0')) {
+    throw new Error(`The stored tool model stayed selected: ${String(label)}`)
+  }
+}
+
 async function comfyToolModelsCase(context) {
   const { driver, server, width } = context
   const stamp = String(Date.now())
@@ -613,11 +805,16 @@ async function comfyToolModelsCase(context) {
   let firstImage = null
   let secondImage = null
   let video = null
+  let toolVideo = null
 
   try {
     firstImage = await seedImage(server, imagePrompts[0])
     secondImage = await seedImage(server, imagePrompts[1])
     video = await seedVideo(server, `e2e comfy ${stamp} video`, {
+      duration: 5,
+      resolution: '480p',
+    })
+    toolVideo = await seedVideo(server, `e2e comfy ${stamp} old tool`, {
       duration: 5,
       resolution: '480p',
     })
@@ -667,6 +864,20 @@ async function comfyToolModelsCase(context) {
     assertEngine(toolRows, 'ComfyUI · SeedVR2 7B', false)
     await pressEscape(driver)
 
+    await assertSettingsCounts(context)
+
+    const toolPresetId = 'custom.mock-ready.core-upscale-video'
+
+    await writeOldToolRecord(server, toolVideo, toolPresetId)
+    await server.restart()
+    await setReachability(server, 'mock-ready')
+    await openApp(context)
+    await installToolCapture(driver)
+    await setDpr(driver, 2)
+    await assertHistoryFilterHidesToolModel(context, toolVideo.id)
+    await reuseToolModelRecord(context, toolVideo.id)
+    await assertStoredToolModelResets(context, toolPresetId)
+
     await setReachability(server, '')
     await openApp(context)
     await installToolCapture(driver)
@@ -703,8 +914,10 @@ async function comfyToolModelsCase(context) {
       }
     }
 
-    if (video !== null) {
-      await server.api(`/api/videos/${video.id}`, { method: 'DELETE' }).catch(() => null)
+    for (const record of [video, toolVideo]) {
+      if (record !== null) {
+        await server.api(`/api/videos/${record.id}`, { method: 'DELETE' }).catch(() => null)
+      }
     }
   }
 }

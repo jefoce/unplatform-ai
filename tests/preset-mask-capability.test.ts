@@ -2,13 +2,14 @@ import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import type { MaskTransport } from '@/core/mask/transport'
-import { IMAGE_PRESETS } from '@/core/presets/image'
+import { DEFAULT_IMAGE_PRESET_ID, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import {
   canTakeAreaRefs,
   canTakeMask,
   imageMaskRefMax,
   maskModelSwitch,
+  maskPresetForRecord,
   maskTransportForPreset,
 } from '@/features/image-generator/preset'
 
@@ -144,5 +145,14 @@ describe('pack mask models', () => {
     expect(canTakeMask(preset)).toBe(true)
     expect(canTakeAreaRefs(preset)).toBe(false)
     expect(maskModelSwitch(preset)).toBeNull()
+  })
+})
+
+describe('tool model mask switch', () => {
+  it('falls back to the default mask preset for a tool model id', () => {
+    const toolId = 'custom.mock-ready.core-upscale-image-7b'
+    const preset = maskPresetForRecord(toolId, toolId)
+
+    expect(preset.id).toBe(DEFAULT_IMAGE_PRESET_ID)
   })
 })

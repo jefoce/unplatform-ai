@@ -13,7 +13,7 @@ import type { VideoPreset } from '@/core/presets/video/types'
 
 import { registerSecretsListener } from '../secrets'
 import { createTtlCache } from '../sync/ttl-cache'
-import { clearEndpointModelCache } from './endpoint-model-cache'
+import { clearEndpointModelCache, toolModelPresetIds } from './endpoint-model-cache'
 import {
   clearCustomCatalog,
   ensureCustomCatalog,
@@ -43,9 +43,12 @@ export async function getModelCatalog(params: GetModelCatalogParams = {}): Promi
     ensureCustomCatalog({ isRefresh: isRefreshCustom, isForce }),
   ])
 
+  const toolPresetIds = await toolModelPresetIds()
+
   return {
     entries: [...entries, ...custom.entries],
     fetchedAt: new Date().toISOString(),
+    toolModelPresetIds: [...toolPresetIds],
   }
 }
 

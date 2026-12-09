@@ -3,6 +3,7 @@
 import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
+import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
@@ -33,6 +34,7 @@ import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
 
 import { imageSaveRefs } from '../selection/selection-actions'
+import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
@@ -182,6 +184,16 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   const isMaskInput = !isNil(input.maskDoc) && !isNil(input.maskPrimaryImageId)
 
   try {
+    if (
+      isCustomPresetId(input.presetId) &&
+      (await openToolForModel({ presetId: input.presetId, kind: 'image' }))
+    ) {
+      setWorkspaceTab('image')
+      closeViewers()
+
+      return
+    }
+
     if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
       const isReplaced = await confirmMaskReplacedByReference()
 
