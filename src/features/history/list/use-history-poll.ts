@@ -13,6 +13,7 @@ import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 
 import { patchPages } from './history-pages'
+import { syncLiveProgress } from './live-progress-store'
 
 interface HistoryPagesMutator {
   (
@@ -111,6 +112,8 @@ export function useHistoryPoll(params: HistoryPollParams): void {
         if (isStopped) {
           return
         }
+
+        syncLiveProgress(result.items)
 
         if (result.items.length < ids.length) {
           void refreshHistoryFeeds()

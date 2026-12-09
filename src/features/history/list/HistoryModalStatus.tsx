@@ -23,5 +23,5 @@ export function HistoryModalStatus(props: HistoryModalStatusProps) {
     view = endpointOfflineView(base)
   }
 
-  return <StatusOverlay view={view} />
+  return <StatusOverlay view={view} recordId={item.source.id} />
 }

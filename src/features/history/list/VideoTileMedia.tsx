@@ -51,6 +51,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
       <div className="size-full">
         <StatusOverlay
           view={view}
+          recordId={item.source.id}
           boxAspect={GRID_TILE_ASPECT}
           fill={isMasonry}
           className={radius}

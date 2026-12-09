@@ -4,6 +4,7 @@ import { isNil } from 'lodash-es'
 import type { ReactNode } from 'react'
 
 import { graceDelayMs } from '@/core/submit-state'
+import { useLiveProgressStore } from '@/features/history/list/live-progress-store'
 import { cn } from '@/lib/cn'
 import { useNow } from '@/lib/use-now'
 
@@ -39,8 +40,31 @@ function progressLayer(percent: number | undefined, hasEdgeProgress: boolean) {
   )
 }
 
+function useLivePercent(recordId: string | undefined): number | undefined {
+  return useLiveProgressStore((state) => {
+    if (isNil(recordId)) {
+      return
+    }
+
+    return state.byId[recordId]
+  })
+}
+
+function statusViewWithPercent(view: StatusView, percent: number | undefined): StatusView {
+  if (isNil(percent) || percent === view.progressPercent) {
+    return view
+  }
+
+  return { ...view, progressPercent: percent }
+}
+
+function effectivePercent(view: StatusView, livePercent: number | undefined): number | undefined {
+  return livePercent ?? view.progressPercent
+}
+
 interface StatusOverlayProps {
   view: StatusView
+  recordId?: string
   boxAspect?: string
   fill?: boolean
   hasEdgeProgress?: boolean
@@ -53,8 +77,11 @@ interface StatusOverlayProps {
  * Shows status pill, glow, timer and cost.
  */
 export function StatusOverlay(props: StatusOverlayProps) {
-  const { view, boxAspect, fill: isFill = false, hasEdgeProgress = true } = props
+  const { view, recordId, boxAspect, fill: isFill = false, hasEdgeProgress = true } = props
 
+  const livePercent = useLivePercent(recordId)
+  const statusView = statusViewWithPercent(view, livePercent)
+  const percent = effectivePercent(view, livePercent)
   const now = useNow(view.isLive === true)
   const remainingMs = graceDelayMs(view.graceNotBefore, now)
   const graceSeconds = Math.ceil(remainingMs / 1000)
@@ -75,10 +102,10 @@ export function StatusOverlay(props: StatusOverlayProps) {
 
       {view.tone === 'red' && <FailedStatus view={view} />}
       {view.tone !== 'red' && (
-        <ActiveStatus view={view} canCancel={canCancel} graceSeconds={graceSeconds} />
+        <ActiveStatus view={statusView} canCancel={canCancel} graceSeconds={graceSeconds} />
       )}
       {menuLayer(props.menu)}
-      {progressLayer(view.progressPercent, hasEdgeProgress)}
+      {progressLayer(percent, hasEdgeProgress)}
     </div>
   )
 }

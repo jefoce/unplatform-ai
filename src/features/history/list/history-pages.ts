@@ -23,13 +23,31 @@ interface PatchPageParams {
 }
 
 /**
- * Progress lives in the ring, not the card.
- * A tick that only moved the percent must not churn the page.
+ * Zeroes every percent field, keeping queue and wait fields.
+ */
+function withoutPercent(record: GenerationRecord): GenerationRecord {
+  let progress = record.progress
+  let submit = record.submit
+
+  if (!isNil(progress)) {
+    progress = { ...progress, percent: 0 }
+  }
+
+  if (!isNil(submit)) {
+    submit = { ...submit, progress: 0 }
+  }
+
+  return { ...record, progress, submit }
+}
+
+/**
+ * Progress lives in the live store, not the card.
+ * A tick that only moved a percent must not churn the page.
  */
 function isProgressOnlyChange(local: GenerationRecord, polled: GenerationRecord): boolean {
   return isEqual(
-    omit(local, ['progress', 'updatedAt', 'submit.progress']),
-    omit(polled, ['progress', 'updatedAt', 'submit.progress']),
+    omit(withoutPercent(local), ['updatedAt']),
+    omit(withoutPercent(polled), ['updatedAt']),
   )
 }
 

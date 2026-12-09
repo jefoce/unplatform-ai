@@ -4,12 +4,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { STATUS_HELP } from '@/core/status-help'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
 import { openableViewOrder } from '@/features/history/list/can-open'
 import { HistoryGrid } from '@/features/history/list/HistoryGrid'
 import { HistoryRow } from '@/features/history/list/HistoryRow'
+import { syncLiveProgress } from '@/features/history/list/live-progress-store'
 import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { SelectionBar } from '@/features/history/selection/SelectionBar'
+import type { StatusView } from '@/features/history/status/status-view'
+import { StatusOverlay } from '@/features/history/status/StatusOverlay'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta } from '@/features/tools/tool-run'
 
@@ -29,6 +33,7 @@ import {
   tile,
 } from './helpers/history'
 import { required } from './helpers/required'
+import { storedRecord } from './helpers/stored-record'
 
 const apiPost = vi.hoisted(() => {
   return vi.fn()
@@ -298,7 +303,7 @@ describe('details panel', () => {
     render(<DetailsPanel item={item('v')} />)
 
     expect(screen.getByText('Seedance')).not.toBeNull()
-    expect(screen.getByText('$0.00')).not.toBeNull()
+    expect(screen.getByText('Not billed')).not.toBeNull()
     expect(screen.getByText('0:00')).not.toBeNull()
   })
 })
@@ -382,5 +387,37 @@ describe('view order', () => {
     ])
 
     expect(order).toEqual(['a', 'c'])
+  })
+})
+
+describe('live progress', () => {
+  it('falls back to the record percent and advances on a poll', () => {
+    const view: StatusView = {
+      label: 'Generating',
+      tone: 'accent',
+      help: STATUS_HELP.generating,
+      error: null,
+      progressPercent: 8,
+      progressPhase: 'running',
+    }
+
+    render(<StatusOverlay view={view} recordId="live-run" />)
+
+    expect(screen.getByRole('img', { name: 'Generating 8%' })).not.toBeNull()
+
+    act(() => {
+      syncLiveProgress([
+        storedRecord('live-run', {
+          status: 'in_progress',
+          progress: { percent: 64, queuePosition: null, waitingOn: null },
+        }),
+      ])
+    })
+
+    expect(screen.getByRole('img', { name: 'Generating 64%' })).not.toBeNull()
+
+    const bar = document.querySelector<HTMLElement>('[data-status-progress] > div')
+
+    expect(bar?.style.width).toBe('64%')
   })
 })

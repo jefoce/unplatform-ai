@@ -65,4 +65,36 @@ describe('patchPages', () => {
 
     expect(patchPages({ pages, byId, activeCount: 1, epoch: 0 })).not.toBe(pages)
   })
+
+  it('returns new pages with the queue position when the queue advanced', () => {
+    const pages = [pageOf([running(10, '2026-01-01T00:00:10.000Z')])]
+
+    const polled = storedRecord('run', {
+      status: 'in_progress',
+      updatedAt: '2026-01-01T00:00:11.000Z',
+      progress: { percent: 10, queuePosition: 3, waitingOn: null },
+    })
+
+    const byId = new Map([[polled.id, polled]])
+    const result = patchPages({ pages, byId, activeCount: 1, epoch: 0 })
+
+    expect(result).not.toBe(pages)
+    expect(result?.[0]?.items[0]?.progress?.queuePosition).toBe(3)
+  })
+
+  it('keeps the pages array when only submit progress advanced', () => {
+    const submit = { stage: 'uploading' as const, progress: 10 }
+    const page = pageOf([storedRecord('run', { status: 'submitting', submit })])
+    const pages = [page]
+
+    const polled = storedRecord('run', {
+      status: 'submitting',
+      updatedAt: '2026-01-01T00:00:11.000Z',
+      submit: { stage: 'uploading', progress: 70 },
+    })
+
+    const byId = new Map([[polled.id, polled]])
+
+    expect(patchPages({ pages, byId, activeCount: 1, epoch: 0 })).toBe(pages)
+  })
 })
