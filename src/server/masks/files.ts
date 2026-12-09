@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { HttpError } from '../errors'
+import { commitFile } from '../fs/atomic-file'
 import { isUuid } from '../fs/media-ref'
 import { STORAGE_ROOT } from '../paths'
 
@@ -32,9 +33,19 @@ function maskPath(id: string): string {
  */
 export async function writeMaskBytes(bytes: Buffer): Promise<string> {
   const id = randomUUID()
+  const target = maskPath(id)
+  const temp = `${target}.tmp-${randomUUID()}`
 
   await fs.mkdir(MASKS_DIR, { recursive: true, mode: 0o700 })
-  await fs.writeFile(maskPath(id), bytes, { mode: 0o600 })
+
+  try {
+    await fs.writeFile(temp, bytes, { mode: 0o600 })
+    await commitFile({ temp, target })
+  } catch (error) {
+    await fs.unlink(temp).catch(() => {})
+
+    throw error
+  }
 
   return id
 }
