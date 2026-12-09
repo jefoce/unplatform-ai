@@ -42,6 +42,7 @@ import {
   endpointRemovedError,
   errorDetail,
   jobFailureError,
+  chargedUnknownError,
   protocolError,
   timeoutError,
 } from './errors'
@@ -248,7 +249,7 @@ async function generate(
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
 
   if (!parsed.success) {
-    throw protocolError('Invalid image submit response')
+    throw chargedUnknownError('Invalid image submit response')
   }
 
   const jobId = parsed.data.id

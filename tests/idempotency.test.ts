@@ -142,3 +142,14 @@ describe('withIdempotency while a create is running', () => {
     expect(runs).toBe(1)
   })
 })
+
+describe('paid submit responses', () => {
+  it('marks a 2xx submit with an unparseable body as possibly billed', async () => {
+    const { chargedUnknownError } = await import('@/server/providers/custom/errors')
+    const { isUncertain } = await import('@/server/jobs/image-calls')
+    const error = chargedUnknownError('Invalid submit response')
+
+    expect(error.kind).toBe('charged_unknown')
+    expect(isUncertain(error)).toBe(true)
+  })
+})

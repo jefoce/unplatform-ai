@@ -12,7 +12,7 @@ import { isVideoToolRole, TOOL_ACTIVE_STATUSES, type ToolStatus } from '@/core/t
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { getEndpoint } from '../providers/custom/endpoint-source'
-import { jobFailureError, protocolError } from '../providers/custom/errors'
+import { chargedUnknownError, jobFailureError, protocolError } from '../providers/custom/errors'
 import { requestHeaders, requestJson } from '../providers/custom/http'
 import { cancelRemoteJobQuietly } from '../providers/custom/job-client'
 import { loadTool, updateTool } from '../repos/tools'
@@ -124,7 +124,7 @@ async function submitJob(params: ToolJobParams): Promise<string> {
   const parsed = UpaiCreatedJobSchema.safeParse(payload)
 
   if (!parsed.success) {
-    throw protocolError('Invalid tool job response')
+    throw chargedUnknownError('Invalid tool job response')
   }
 
   return parsed.data.id
