@@ -24,5 +24,5 @@ interface ThumbCachePathParams {
 export function thumbCachePath(params: ThumbCachePathParams): string {
   const { dir, ref, hash, ext } = params
 
-  return path.join(dir, `${hash}.${thumbRefTag(ref)}.${ext}`)
+  return path.join(/*turbopackIgnore: true*/ dir, `${hash}.${thumbRefTag(ref)}.${ext}`)
 }
