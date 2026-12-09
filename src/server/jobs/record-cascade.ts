@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import type { ImageRecord } from '@/core/schemas/image-record'
 
-import { removeThumbsForRefs } from '../media/thumbs'
+import { removeThumbsForRefs } from '../media/thumb-cleanup'
 import { downloadPaths } from '../paths'
 import { removeUnreferencedUploads } from '../services/upload-cleanup'
 import { deleteToolsForRecord } from './tool-delete'

@@ -2,7 +2,6 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import {
   BLUR_SATURATION,
@@ -61,7 +60,7 @@ export async function getBlurredThumbnail(input: BlurInput): Promise<ThumbResult
   }
 
   const hash = blurCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs })
-  const filePath = thumbCachePath(THUMBS_DIR, input.ref, hash, 'webp')
+  const filePath = thumbCachePath({ dir: THUMBS_DIR, ref: input.ref, hash, ext: 'webp' })
 
   await fs.mkdir(THUMBS_DIR, { recursive: true })
 
@@ -133,7 +132,7 @@ async function createBlurredThumb(params: CreateBlurredThumbParams): Promise<Thu
 async function smallestCachedThumb(input: BlurInput): Promise<string | null> {
   for (let width = 80; width <= MAX_WIDTH; width += 80) {
     const hash = thumbCacheKey({ ref: input.ref, mtimeMs: input.mtimeMs, width })
-    const filePath = thumbCachePath(THUMBS_DIR, input.ref, hash, 'webp')
+    const filePath = thumbCachePath({ dir: THUMBS_DIR, ref: input.ref, hash, ext: 'webp' })
 
     const stats = await fs.stat(filePath).catch(() => {
       return null

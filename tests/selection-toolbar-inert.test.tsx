@@ -126,7 +126,7 @@ describe('SelectionToolbar', () => {
 describe('upscale title', () => {
   it('uses the upscalable count when enabled', () => {
     expect(upscaleTitle({ canUpscale: true, upscaleCount: 1, reason: null })).toBe(
-      'Upscale 1 selected images',
+      'Upscale 1 selected image',
     )
   })
 

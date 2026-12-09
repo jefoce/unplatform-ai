@@ -73,6 +73,7 @@ export function deleteGeneration(id: string): Promise<DeleteResult> {
     }
 
     await deleteGenerationFiles(id)
+
     await deleteRecordCascade({
       recordId: id,
       refs: videoMediaRefs(id),

@@ -4,7 +4,7 @@ import { type ImageOutput, type ImageRecord, isImageActive } from '@/core/schema
 
 import { cancelScheduledImageSubmit } from '../jobs/image-submit-queue'
 import { deleteRecordCascade, imageMediaRefs } from '../jobs/record-cascade'
-import { removeThumbsForRefs } from '../media/thumbs'
+import { removeThumbsForRefs } from '../media/thumb-cleanup'
 import { deleteImageFiles, getImage, removeImageOutputFile, saveImage } from '../repos/images'
 import { withLock } from '../sync/lock'
 
@@ -90,6 +90,7 @@ export async function deleteOutput(params: DeleteOutputParams): Promise<DeleteOu
 
     if (outputs.length === 0) {
       await deleteImageFiles(record.id)
+
       await deleteRecordCascade({
         recordId: record.id,
         refs: imageMediaRefs(record),
@@ -116,6 +117,7 @@ export async function deleteImage(id: string): Promise<DeleteImageResult> {
 
     cancelScheduledImageSubmit(id)
     await deleteImageFiles(id)
+
     await deleteRecordCascade({
       recordId: id,
       refs: imageMediaRefs(record),

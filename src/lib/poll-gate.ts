@@ -1,4 +1,12 @@
-import { POLL_IDLE_AFTER_MS, POLL_IDLE_MS } from '@/core/constants'
+/**
+ * Idle time after which a background poll backs off.
+ */
+export const POLL_IDLE_AFTER_MS = 120_000
+
+/**
+ * Slower interval for a background poll while the app stays idle.
+ */
+export const POLL_IDLE_MS = 300_000
 
 interface PollIntervalParams {
   activeMs: number

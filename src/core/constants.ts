@@ -316,22 +316,6 @@ export const PREVIEW_GRACE_MS = 30_000
  * Slower history tick while the page is hidden.
  */
 export const HIDDEN_POLL_MS = 15_000
-
-/**
- * Debounce window shared by every SWR key.
- * A cold boot then fetches each URL once.
- */
-export const SWR_DEDUPE_MS = 10_000
-
-/**
- * Idle time after which a background poll backs off.
- */
-export const POLL_IDLE_AFTER_MS = 120_000
-
-/**
- * Slower interval for a background poll while the app stays idle.
- */
-export const POLL_IDLE_MS = 300_000
 export const HISTORY_SCROLL_DELAY_MS = 300
 export const HISTORY_BATCH_MAX = 200
 export const DOWNLOAD_STAGGER_MS = 300

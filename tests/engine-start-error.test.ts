@@ -43,7 +43,7 @@ describe('engine start failure', () => {
 
     await expect(
       client.run({ kind: 'rgb', width: 1, height: 1, data: new Uint8Array(3) }),
-    ).rejects.toThrow('The upscale engine failed to start')
+    ).rejects.toThrow('The engine failed to start. Try again or reinstall.')
 
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('record-1'))
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('upscale engine failed to start'))

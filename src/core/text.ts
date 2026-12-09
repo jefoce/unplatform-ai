@@ -3,7 +3,9 @@
  * A single item stays singular, so the UI never says "1 images".
  */
 export function plural(count: number, noun: string): string {
-  return `${String(count)} ${count === 1 ? noun : `${noun}s`}`
+  const word = count === 1 ? noun : `${noun}s`
+
+  return `${String(count)} ${word}`
 }
 
 /**

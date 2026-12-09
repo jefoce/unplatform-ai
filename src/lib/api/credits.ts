@@ -5,7 +5,6 @@ import { isNil } from 'lodash-es'
 import useSWR, { mutate } from 'swr'
 
 import { CREDITS_FOCUS_STALE_MS, CREDITS_POLL_MS } from '@/core/constants'
-import { messageOf } from '@/core/errors'
 import type { CreditsInfo } from '@/core/types'
 import { CREDITS_KEY } from '@/lib/api/swr-keys'
 import { fetcher } from '@/lib/fetcher'
@@ -90,8 +89,8 @@ export function useCreditsFocusRefresh(): void {
         return
       }
 
-      void refreshCredits(true).catch((error: unknown) => {
-        console.warn('[credits] focus refresh failed', messageOf(error))
+      void refreshCredits(true).catch(() => {
+        // The focus refresh is best effort, the poll retries on its own interval.
       })
     }
 

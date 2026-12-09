@@ -231,7 +231,7 @@ export function createInferClient(params: ClientParams): InferClient {
       listening.add(worker)
       worker.onMessage(createMessageHandler({ state, tool, failAll: failAllPending }))
 
-      worker.onExit((code) => {
+      worker.onExit((_code) => {
         failAllPending(exitError({ isReady: worker.isReady() }))
       })
     }

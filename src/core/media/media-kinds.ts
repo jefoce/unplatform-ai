@@ -10,12 +10,6 @@ export const KIND_TITLE: Record<MediaKind, string> = {
   audio: 'Audio',
 }
 
-export const KIND_PLURAL: Record<MediaKind, string> = {
-  image: 'images',
-  video: 'videos',
-  audio: 'audio',
-}
-
 export const kindFromTitle = (title: string): MediaKind | null => {
   return (
     MEDIA_KINDS.find((kind) => {

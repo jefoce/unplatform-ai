@@ -55,6 +55,7 @@ interface EngineSectionProps {
  */
 export function EngineSection(props: EngineSectionProps) {
   const { sectionRef } = props
+
   const { data } = useSWR(SYSTEM_CAPABILITIES_KEY, fetchSystemCapabilities, {
     revalidateOnFocus: false,
   })

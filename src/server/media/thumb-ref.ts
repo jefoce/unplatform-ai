@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 
@@ -8,10 +10,19 @@ export function thumbRefTag(ref: string): string {
   return createHash('sha1').update(ref).digest('hex').slice(0, 16)
 }
 
+interface ThumbCachePathParams {
+  dir: string
+  ref: string
+  hash: string
+  ext: string
+}
+
 /**
  * Cache file path tagged with the ref, so a deleted record can drop its thumbs.
  * The hash stays first so `isOwnedName` still accepts the file.
  */
-export function thumbCachePath(dir: string, ref: string, hash: string, ext: string): string {
+export function thumbCachePath(params: ThumbCachePathParams): string {
+  const { dir, ref, hash, ext } = params
+
   return path.join(dir, `${hash}.${thumbRefTag(ref)}.${ext}`)
 }

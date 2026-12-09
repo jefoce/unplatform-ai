@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { POLL_IDLE_AFTER_MS, POLL_IDLE_MS } from '@/core/constants'
-import { pollIntervalMs, shouldPoll } from '@/lib/poll-gate'
+import { POLL_IDLE_AFTER_MS, POLL_IDLE_MS, pollIntervalMs, shouldPoll } from '@/lib/poll-gate'
 
 const ACTIVE_MS = 30_000
 
 describe('pollIntervalMs', () => {
   it('keeps the active interval while the app is busy', () => {
     expect(pollIntervalMs({ activeMs: ACTIVE_MS, idleForMs: 0 })).toBe(ACTIVE_MS)
+
     expect(pollIntervalMs({ activeMs: ACTIVE_MS, idleForMs: POLL_IDLE_AFTER_MS - 1 })).toBe(
       ACTIVE_MS,
     )

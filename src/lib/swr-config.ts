@@ -1,4 +1,8 @@
-import { SWR_DEDUPE_MS } from '@/core/constants'
+/**
+ * Debounce window shared by every SWR key.
+ * A cold boot then fetches each URL once.
+ */
+export const SWR_DEDUPE_MS = 10_000
 
 /**
  * Shared SWR defaults.

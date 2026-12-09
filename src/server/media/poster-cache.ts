@@ -2,7 +2,6 @@ import 'server-only'
 
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
-import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
@@ -34,7 +33,7 @@ function framePathFor(params: PosterFrameParams): string {
     .update(`poster:${ref}:${mtimeMs}:${THUMB_ENCODER_VERSION}`)
     .digest('hex')
 
-  return thumbCachePath(THUMBS_DIR, ref, hash, 'png')
+  return thumbCachePath({ dir: THUMBS_DIR, ref, hash, ext: 'png' })
 }
 
 async function buildFrame(params: BuildFrameParams): Promise<string> {

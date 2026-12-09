@@ -42,7 +42,7 @@ describe('reference plan', () => {
       }),
     ).toEqual(['one'])
 
-    expect(plan.toast).toBe('Added 1 of 2. Nano Banana takes up to 1 references.')
+    expect(plan.toast).toBe('Added 1 of 2. Nano Banana takes up to 1 reference.')
   })
 
   it('reports a model that takes no references', () => {

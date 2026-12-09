@@ -3,7 +3,6 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { SWR_DEDUPE_MS } from '@/core/constants'
 import {
   CREDITS_KEY,
   MODELS_KEY,
@@ -11,7 +10,7 @@ import {
   SYSTEM_CAPABILITIES_KEY,
   TOOLS_AVAILABLE_PREFIX,
 } from '@/lib/api/swr-keys'
-import { SWR_DEFAULTS } from '@/lib/swr-config'
+import { SWR_DEDUPE_MS, SWR_DEFAULTS } from '@/lib/swr-config'
 
 const SRC = path.join(process.cwd(), 'src')
 

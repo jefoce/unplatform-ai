@@ -16,7 +16,11 @@ interface ReferencesEmptyProps {
  * Audio is uncountable, image and video take a plain plural.
  */
 function kindCount(kind: MediaKind, count: number): string {
-  return kind === 'audio' ? `${String(count)} audio` : plural(count, kind)
+  if (kind === 'audio') {
+    return `${String(count)} audio`
+  }
+
+  return plural(count, kind)
 }
 
 /**

@@ -47,7 +47,7 @@ describe('referenceBlockReason', () => {
 
   it('reports a full kind with the shared limit text', () => {
     expect(referenceBlockReason({ kind: 'audio', max: 1, room: 0 })).toBe(
-      'This model takes up to 1 references.',
+      'This model takes up to 1 reference.',
     )
   })
 

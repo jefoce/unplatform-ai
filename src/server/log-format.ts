@@ -29,13 +29,13 @@ const SECRET_HEADER = /\b(cookie|authorization)\s*:\s*[^\n]+/gi
  */
 export function redactLogText(value: string): string {
   return value
-    .replace(PROMPT_VALUE, 'prompt=[redacted]')
-    .replace(NAMED_SECRET, (_match, name: string) => {
+    .replaceAll(PROMPT_VALUE, 'prompt=[redacted]')
+    .replaceAll(NAMED_SECRET, (_match, name: string) => {
       return `${name}=[redacted]`
     })
-    .replace(BEARER_TOKEN, 'Bearer [redacted]')
-    .replace(PROVIDER_KEY, '[redacted-key]')
-    .replace(SECRET_HEADER, (_match, name: string) => {
+    .replaceAll(BEARER_TOKEN, 'Bearer [redacted]')
+    .replaceAll(PROVIDER_KEY, '[redacted-key]')
+    .replaceAll(SECRET_HEADER, (_match, name: string) => {
       return `${name}: [redacted]`
     })
 }
@@ -43,7 +43,7 @@ export function redactLogText(value: string): string {
 /**
  * Removes sensitive query params from a logged URL.
  */
-export function redactLogUrl(value: string): string {
+function redactLogUrl(value: string): string {
   try {
     const url = new URL(value, 'http://localhost')
 

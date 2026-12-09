@@ -78,7 +78,7 @@ export const TOOL_APP_CLOSED_REASON = 'app-closed'
  */
 export const TOOL_USER_CANCELLED_REASON = 'user'
 
-export const TOOL_CANCELLED_REASONS = [TOOL_USER_CANCELLED_REASON, TOOL_APP_CLOSED_REASON] as const
+const TOOL_CANCELLED_REASONS = [TOOL_USER_CANCELLED_REASON, TOOL_APP_CLOSED_REASON] as const
 
 export type ToolCancelledReason = (typeof TOOL_CANCELLED_REASONS)[number]
 
@@ -86,7 +86,10 @@ export type ToolCancelledReason = (typeof TOOL_CANCELLED_REASONS)[number]
  * Reason carried by an abort signal, or the user reason when it has none.
  */
 export function toolCancelledReasonOf(reason: unknown): ToolCancelledReason {
-  return isOneOf(TOOL_CANCELLED_REASONS, reason) ? reason : TOOL_USER_CANCELLED_REASON
+  const isKnown = isOneOf(TOOL_CANCELLED_REASONS, reason)
+  const value = isKnown ? reason : TOOL_USER_CANCELLED_REASON
+
+  return value
 }
 
 /**

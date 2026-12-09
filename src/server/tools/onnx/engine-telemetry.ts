@@ -1,3 +1,5 @@
+import 'server-only'
+
 /**
  * ONNX Runtime logs a telemetry warning on every new session.
  * Disable it in the child env so one bootstrap warning stays one per boot.

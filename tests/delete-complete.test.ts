@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ToolRecord } from '@/core/schemas/tool-record'
+
 import { storedRecord } from './helpers/stored-record'
 
 vi.mock('server-only', () => {
@@ -21,7 +22,7 @@ const { listTools, saveTool } = await import('@/server/repos/tools')
 const { STORAGE_TMP_DIR, THUMBS_DIR, toolRecordPath } = await import('@/server/paths')
 const { deleteToolsForRecord } = await import('@/server/jobs/tool-delete')
 const { runScratchDirPath, runTempDirPath } = await import('@/server/jobs/tool-run-outputs')
-const { removeThumbsForRefs } = await import('@/server/media/thumbs')
+const { removeThumbsForRefs } = await import('@/server/media/thumb-cleanup')
 const { thumbRefTag } = await import('@/server/media/thumb-ref')
 const { isUploadReferenced } = await import('@/server/services/upload-cleanup')
 
@@ -106,7 +107,11 @@ describe('tool records follow the deleted record', () => {
 
     const remaining = await listTools()
 
-    expect(remaining.map((record) => record.id)).toEqual([kept.id])
+    expect(
+      remaining.map((record) => {
+        return record.id
+      }),
+    ).toEqual([kept.id])
   })
 })
 
@@ -130,6 +135,7 @@ describe('thumbs follow the ref', () => {
 describe('uploads follow the last reference', () => {
   it('stops referencing an upload once the only record is deleted', async () => {
     const uploadId = randomUUID()
+
     const record = storedRecord(randomUUID(), {
       input: {
         ...storedRecord(randomUUID()).input,
