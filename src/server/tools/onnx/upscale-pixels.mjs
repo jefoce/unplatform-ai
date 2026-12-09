@@ -1,11 +1,10 @@
 // @ts-check
 
-import { axisWeights, blendTiles, cropBuffer } from './tiling.mjs'
+import { axisWeights, createBlendAccumulator, cropBuffer } from './tiling.mjs'
 
 /**
  * @typedef {import('./tiling.mjs').PixelBuffer} PixelBuffer
  * @typedef {import('./tiling.mjs').TilePlan} TilePlan
- * @typedef {import('./tiling.mjs').WeightedTile} WeightedTile
  * @typedef {(input: PixelBuffer) => Promise<PixelBuffer>} RunTile
  */
 
@@ -66,8 +65,11 @@ export function unpremultiplyAlpha(buffer) {
  */
 export async function upscalePixels(params) {
   const { buffer, plan, scale, runTile } = params
-  /** @type {WeightedTile[]} */
-  const weighted = []
+  const accumulator = createBlendAccumulator({
+    width: plan.sourceWidth * scale,
+    height: plan.sourceHeight * scale,
+    channels: buffer.channels,
+  })
 
   for (const tile of plan.tiles) {
     params.signal?.throwIfAborted()
@@ -89,7 +91,7 @@ export async function upscalePixels(params) {
       throw new Error('Executor returned a tile of the wrong size')
     }
 
-    weighted.push({
+    accumulator.add({
       buffer: output,
       dest: tile.dest,
       weightsX: axisWeights(column, scale),
@@ -97,10 +99,5 @@ export async function upscalePixels(params) {
     })
   }
 
-  return blendTiles({
-    width: plan.sourceWidth * scale,
-    height: plan.sourceHeight * scale,
-    channels: buffer.channels,
-    tiles: weighted,
-  })
+  return accumulator.finish()
 }

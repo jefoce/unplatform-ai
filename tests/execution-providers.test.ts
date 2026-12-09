@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultIntraOpThreads } from '../src/server/tools/onnx/execution-providers.mjs'
+import {
+  defaultIntraOpThreads,
+  threadModeFromEnv,
+} from '../src/server/tools/onnx/execution-providers.mjs'
 
 describe('defaultIntraOpThreads', () => {
   it('uses half the logical CPUs on a wide machine', () => {
@@ -24,5 +27,32 @@ describe('defaultIntraOpThreads', () => {
       expect(defaultIntraOpThreads(cores)).toBeGreaterThanOrEqual(1)
       expect(defaultIntraOpThreads(cores)).toBeLessThanOrEqual(Math.max(1, cores - 2))
     }
+  })
+})
+
+describe('threadModeFromEnv', () => {
+  it('reads a mode only when E2E is set', () => {
+    expect(threadModeFromEnv({ E2E_ENGINE_THREADS: 'half' })).toBeNull()
+    expect(threadModeFromEnv({ E2E: '1', E2E_ENGINE_THREADS: 'half' })).toBe('half')
+    expect(threadModeFromEnv({ E2E: '1', E2E_ENGINE_THREADS: 'cap' })).toBe('cap')
+  })
+
+  it('ignores an unknown mode', () => {
+    expect(threadModeFromEnv({ E2E: '1', E2E_ENGINE_THREADS: 'all' })).toBeNull()
+    expect(threadModeFromEnv({ E2E: '1' })).toBeNull()
+  })
+})
+
+describe('defaultIntraOpThreads with an explicit mode', () => {
+  it('forces the uncapped half when the mode is half', () => {
+    expect(defaultIntraOpThreads(16, 'half')).toBe(8)
+    expect(defaultIntraOpThreads(9, 'half')).toBe(4)
+    expect(defaultIntraOpThreads(1, 'half')).toBe(1)
+  })
+
+  it('forces the two-core cap when the mode is cap', () => {
+    expect(defaultIntraOpThreads(16, 'cap')).toBe(8)
+    expect(defaultIntraOpThreads(4, 'cap')).toBe(2)
+    expect(defaultIntraOpThreads(2, 'cap')).toBe(1)
   })
 })
