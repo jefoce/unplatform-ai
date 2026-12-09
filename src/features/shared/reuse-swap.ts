@@ -1,5 +1,6 @@
 'use client'
 
+import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 const SWAP_DURATION_MS = 8_000
@@ -9,11 +10,22 @@ const notifiedDrafts = new Set<string>()
 interface ReuseSwapParams {
   draftKey: string
   message: string
-  onUndo: () => void
+  onUndo?: () => void
+}
+
+interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
+interface ToastOptions {
+  duration: number
+  action?: ToastAction
 }
 
 /**
- * Shows the model swap once per draft, with an Undo that restores the old model.
+ * Shows the model swap once per draft.
+ * Adds an Undo when the caller can restore the old model.
  */
 export function showReuseSwap(params: ReuseSwapParams): void {
   const { draftKey, message, onUndo } = params
@@ -24,10 +36,15 @@ export function showReuseSwap(params: ReuseSwapParams): void {
 
   notifiedDrafts.add(draftKey)
 
-  toast.info(message, {
+  const options: ToastOptions = {
     duration: SWAP_DURATION_MS,
-    action: { label: 'Undo', onClick: onUndo },
-  })
+  }
+
+  if (!isNil(onUndo)) {
+    options.action = { label: 'Undo', onClick: onUndo }
+  }
+
+  toast.info(message, options)
 }
 
 /**

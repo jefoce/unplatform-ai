@@ -8,13 +8,13 @@ import { imageResolutionOptions } from '../common/options'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 import type { ImageAspectChoice, ImageOption, ImageParam, ImagePreset } from '../image/types'
 import { CUSTOM_ERROR_RULES } from './errors'
+import { presetIdFor } from './index'
 import {
   customPricing,
   mapOutputSizes,
   mapReferenceLabels,
   mergeSizeOverrides,
   nonEmptyStrings,
-  presetIdFor,
 } from './shared'
 import type { ImageParamContext, MappedCustomModel, MappedImageContext } from './types'
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { UpaiModelListSchema } from '@/core/protocol/upai'
 import { CustomEndpointSchema } from '@/core/schemas/custom-endpoint'
+import { generationModels } from '@/core/tools/generation-models'
 import { isToolModel } from '@/core/tools/tool-types'
 import pack from '@/server/providers/mock/models-core-tools-pack.json'
 import { derivedToolEntries } from '@/server/services/custom-tool-availability'
@@ -61,6 +62,22 @@ describe('tool role models', () => {
 
     expect(catalog.presets).toEqual([])
     expect(catalog.entries).toEqual([])
+  })
+
+  it('derives every tool model exactly once as a tool engine', () => {
+    const entries = rolesFor([])
+
+    for (const expected of EXPECTED_ROLES) {
+      const matches = entries.filter((entry) => {
+        return entry.id === expected.id
+      })
+
+      expect(matches).toHaveLength(1)
+    }
+  })
+
+  it('drops tool models from a generation model list', () => {
+    expect(generationModels(MODELS)).toEqual([])
   })
 
   it('reads a tool role whatever tools version the endpoint advertises', () => {

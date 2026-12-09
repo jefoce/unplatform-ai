@@ -63,7 +63,7 @@ function unavailable(status: 'missing' | 'no_provider', reason: string): Catalog
 
 function useEntries(entries: CatalogEntry[]): void {
   mockUseCatalog.mockReturnValue({
-    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z' },
+    catalog: { entries, fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] },
     isLoading: false,
     isValidating: false,
   })

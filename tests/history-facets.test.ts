@@ -4,9 +4,11 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
+import { isNil } from 'lodash-es'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as FacetsRouteModule from '@/app/api/history/facets/route'
+import { UpaiModelListSchema } from '@/core/protocol/upai'
 import type * as GenerationsRepoModule from '@/server/repos/generations'
 import type * as ImagesRepoModule from '@/server/repos/images'
 import type * as FacetsModule from '@/server/services/history-facets'
@@ -21,6 +23,7 @@ import type { RecordSource } from '../src/core/schemas/record-source'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
 import type { UploadItem } from '../src/core/schemas/upload-item'
 import { uploadGeneration } from '../src/server/jobs/tool-item-video'
+import pack from '../src/server/providers/mock/models-core-tools-pack.json'
 
 const ROOT = path.join(os.tmpdir(), `cf-history-facets-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
@@ -240,7 +243,7 @@ describe('history facets index', () => {
     const incremental = await facets.getHistoryFacets('video')
 
     expect(incremental).toEqual(
-      facets.buildHistoryFacets('video', await generations.listGenerations()),
+      facets.buildHistoryFacets({ kind: 'video', records: await generations.listGenerations() }),
     )
 
     expect(
@@ -383,7 +386,7 @@ describe('history facets index', () => {
     ).toBeUndefined()
 
     expect(afterDelete).toEqual(
-      facets.buildHistoryFacets('video', await generations.listGenerations()),
+      facets.buildHistoryFacets({ kind: 'video', records: await generations.listGenerations() }),
     )
   })
 
@@ -423,7 +426,9 @@ describe('history facets index', () => {
       })?.count,
     ).toBe(1)
 
-    expect(result).toEqual(facets.buildHistoryFacets('video', await generations.listGenerations()))
+    expect(result).toEqual(
+      facets.buildHistoryFacets({ kind: 'video', records: await generations.listGenerations() }),
+    )
   })
 
   it('lists only models that have records, newest first', async () => {
@@ -603,7 +608,7 @@ describe('tool upload facets', () => {
     const upscale = toolUpload('upscale_video', { scale: 2 })
     const matting = toolUpload('remove_background_video', { edge: 'soft' })
 
-    const built = facets.buildHistoryFacets('video', [upscale, matting])
+    const built = facets.buildHistoryFacets({ kind: 'video', records: [upscale, matting] })
 
     const presetIds = built.models.map((model) => {
       return model.presetId
@@ -618,5 +623,67 @@ describe('tool upload facets', () => {
     expect(applyFilters([upscale], { model: 'upscale' })).toHaveLength(1)
     expect(applyFilters([upscale], { model: 'remove_background' })).toHaveLength(0)
     expect(applyFilters([matting], { model: 'remove_background' })).toHaveLength(1)
+  })
+
+  it('drops a generation made with a tool model from the model list', async () => {
+    const tool = UpaiModelListSchema.parse(pack).data.find((model) => {
+      return model.kind === 'video'
+    })
+
+    if (isNil(tool)) {
+      throw new Error('The tool pack has no video model')
+    }
+
+    const endpointId = 'facet-tools'
+    const endpointsRepo = await import('@/server/repos/endpoints')
+    const endpointCache = await import('@/server/services/endpoint-model-cache')
+
+    await endpointsRepo.applyEndpoints({
+      entries: [
+        {
+          id: endpointId,
+          label: 'Tools',
+          badge: 'CUF',
+          baseUrl: 'http://127.0.0.1:8188',
+          enabled: true,
+          pricing: { mode: 'model', usd: 0 },
+          instanceId: null,
+          lastHealth: null,
+        },
+      ],
+    })
+
+    await endpointCache.writeEndpointModels({
+      endpointId,
+      kind: 'video',
+      models: [tool],
+    })
+
+    const toolPresetId = `custom.${endpointId}.${tool.id}`
+
+    const record = videoRecord({
+      id: randomUUID(),
+      presetId: toolPresetId,
+      title: tool.name,
+      source: customSource(tool.name, 'CUF'),
+    })
+
+    await generations.saveGeneration(record)
+
+    const result = await facets.getHistoryFacets('video')
+
+    const presetIds = result.models.map((model) => {
+      return model.presetId
+    })
+
+    expect(presetIds).not.toContain(toolPresetId)
+
+    const rebuilt = facets.buildHistoryFacets({
+      kind: 'video',
+      records: [record],
+      toolPresetIds: new Set([toolPresetId]),
+    })
+
+    expect(rebuilt.models).toHaveLength(0)
   })
 })

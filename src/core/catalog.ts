@@ -54,6 +54,11 @@ export interface CatalogEntry {
 export interface ModelCatalog {
   entries: readonly CatalogEntry[]
   fetchedAt: string
+
+  /**
+   * Custom preset ids that belong to tool engines only.
+   */
+  toolModelPresetIds: readonly string[]
 }
 
 /** Reason for an existing entry. Null when it is ready. */

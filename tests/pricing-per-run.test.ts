@@ -40,7 +40,7 @@ vi.mock('@/server/services/model-catalog', async () => {
       }
     },
     getModelCatalog: async () => {
-      return { entries: [], fetchedAt: '2026-01-01T00:00:00.000Z' }
+      return { entries: [], fetchedAt: '2026-01-01T00:00:00.000Z', toolModelPresetIds: [] }
     },
   }
 })

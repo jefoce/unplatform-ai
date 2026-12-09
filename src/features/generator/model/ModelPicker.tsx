@@ -26,6 +26,7 @@ import {
 import { currentRow, fallbackRow } from './picker-view'
 import { useCatalogRefresh } from './use-catalog-refresh'
 import { resolvedModel, usePickerDraft } from './use-model-picker'
+import { useToolModelReset } from './use-tool-model-reset'
 import { videoPickerModel } from './video-picker-model'
 
 const VIDEO_MODELS = VIDEO_PRESETS.filter((preset) => {
@@ -177,6 +178,14 @@ export function ModelPicker(props: ModelPickerProps) {
   })
 
   const isCatalogLoading = isNil(catalog) || isValidating
+
+  useToolModelReset({
+    selectedId,
+    kind,
+    isCatalogLoaded: !isCatalogLoading,
+    toolModelPresetIds: catalog?.toolModelPresetIds ?? [],
+    setPreset: draft.setPreset,
+  })
 
   const handleOpenChange = (isOpen: boolean): void => {
     modelMenu.set(isOpen)

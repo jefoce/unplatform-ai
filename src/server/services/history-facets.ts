@@ -11,6 +11,7 @@ import { globalState } from '../global-state'
 import { getGeneration, listGenerations, onGenerationChange } from '../repos/generations'
 import { getImage, listImages, onImageChange } from '../repos/images'
 import type { JsonDirChange } from '../repos/json-dir-store'
+import { toolModelPresetIds } from './endpoint-model-cache'
 import {
   addRow,
   emptyTotals,
@@ -54,6 +55,7 @@ const indexes = globalState<Map<HistoryFacetKind, FacetIndex>>('historyFacetInde
  */
 export async function getHistoryFacets(kind: HistoryFacetKind): Promise<HistoryFacets> {
   const index = ensureIndex(kind)
+  const toolPresetIds = await toolModelPresetIds()
 
   while (true) {
     schedule(index, kind)
@@ -65,7 +67,7 @@ export async function getHistoryFacets(kind: HistoryFacetKind): Promise<HistoryF
     }
 
     if (!index.isDirty) {
-      return index.facets
+      return withoutToolModels(index.facets, toolPresetIds)
     }
 
     index.facets = facetsFromTotals(kind, index.totals)
@@ -73,20 +75,40 @@ export async function getHistoryFacets(kind: HistoryFacetKind): Promise<HistoryF
   }
 }
 
+interface BuildHistoryFacetsParams {
+  kind: HistoryFacetKind
+  records: readonly FacetRecord[]
+  toolPresetIds?: ReadonlySet<string>
+}
+
 /**
  * One pass over the records. Same aggregation the incremental index runs.
  */
-export function buildHistoryFacets(
-  kind: HistoryFacetKind,
-  records: readonly FacetRecord[],
-): HistoryFacets {
+export function buildHistoryFacets(params: BuildHistoryFacetsParams): HistoryFacets {
+  const { kind, records, toolPresetIds = new Set() } = params
   const totals = emptyTotals()
 
   for (const record of records) {
     addRow(totals, rowOf(record))
   }
 
-  return facetsFromTotals(kind, totals)
+  return withoutToolModels(facetsFromTotals(kind, totals), toolPresetIds)
+}
+
+function withoutToolModels(
+  facets: HistoryFacets,
+  toolPresetIds: ReadonlySet<string>,
+): HistoryFacets {
+  if (toolPresetIds.size === 0) {
+    return facets
+  }
+
+  return {
+    ...facets,
+    models: facets.models.filter((model) => {
+      return !toolPresetIds.has(model.presetId)
+    }),
+  }
 }
 
 function ensureIndex(kind: HistoryFacetKind): FacetIndex {

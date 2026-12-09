@@ -4,6 +4,7 @@ import { compact, isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { extWithDot } from '@/core/media/media-kinds'
+import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
@@ -33,6 +34,8 @@ import {
 import { createKeyedQueue } from '@/lib/keyed-queue'
 import { toastError } from '@/lib/notify'
 import { platform } from '@/lib/platform'
+
+import { openToolForModel } from './reuse-tool-model'
 
 const inFlightFavorites = new Map<string, boolean>()
 const favoriteQueue = createKeyedQueue()
@@ -165,6 +168,13 @@ export async function rerunRecord(record: GenerationRecord, presetId?: string): 
   const notice = reuseModelNotice(reused.result, requestedId)
 
   try {
+    if (
+      isCustomPresetId(requestedId) &&
+      (await openToolForModel({ presetId: requestedId, kind: 'video' }))
+    ) {
+      return true
+    }
+
     let uploads: UploadItem[] = []
 
     if (ids.length > 0) {
