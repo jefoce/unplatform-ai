@@ -1614,6 +1614,16 @@ mod tests {
         builder.append_link(&mut header, name, target).unwrap();
     }
 
+    fn append_symlink<W: io::Write>(builder: &mut Builder<W>, name: &str, target: &str) {
+        use tar::EntryType;
+
+        let mut header = Header::new_gnu();
+        header.set_entry_type(EntryType::Symlink);
+        header.set_size(0);
+        header.set_mode(0o644);
+        builder.append_link(&mut header, name, target).unwrap();
+    }
+
     fn assert_runtime_beside_bindings(root: &Path) {
         fn walk(dir: &Path, bindings: &mut usize) {
             for entry in fs::read_dir(dir).unwrap().flatten() {
@@ -1631,7 +1641,10 @@ mod tests {
                 let parent = path.parent().unwrap();
                 for name in ["onnxruntime.dll", "DirectML.dll", "dxcompiler.dll"] {
                     let dll = parent.join(name);
-                    assert!(dll.is_file(), "missing {name} beside {}", path.display());
+                    let is_real_file = fs::symlink_metadata(&dll)
+                        .map(|meta| meta.file_type().is_file())
+                        .unwrap_or(false);
+                    assert!(is_real_file, "missing {name} beside {}", path.display());
                 }
             }
         }
@@ -1679,6 +1692,46 @@ mod tests {
             fs::read(staging.join(hashed).join("onnxruntime.dll")).unwrap(),
             b"runtime"
         );
+        remove_root(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_a_symlinked_dll_beside_bindings() {
+        let root = unique_root();
+        let archive = root.join("server.tar.zst");
+        let staging = root.join("runtime");
+        let bin = "node_modules/onnxruntime-node/bin/napi-v6/win32/x64";
+
+        fs::create_dir_all(&root).unwrap();
+        let file = fs::File::create(&archive).unwrap();
+        let encoder = zstd::stream::write::Encoder::new(file, 0).unwrap();
+        let mut builder = Builder::new(encoder);
+        append_file(&mut builder, "server.js", b"server");
+        append_file(
+            &mut builder,
+            &format!("{bin}/onnxruntime_binding.node"),
+            b"binding",
+        );
+        append_file(&mut builder, &format!("{bin}/onnxruntime.dll"), b"runtime");
+        append_symlink(
+            &mut builder,
+            &format!("{bin}/DirectML.dll"),
+            "onnxruntime.dll",
+        );
+        append_file(
+            &mut builder,
+            &format!("{bin}/dxcompiler.dll"),
+            b"dxcompiler",
+        );
+        builder.into_inner().unwrap().finish().unwrap();
+
+        extract_archive(&archive, &staging).unwrap();
+
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            assert_runtime_beside_bindings(&staging);
+        }));
+        assert!(result.is_err(), "a symlinked DLL passed the runtime check");
         remove_root(&root);
     }
 
