@@ -13,8 +13,8 @@ import type { ToolRecord, ToolRecordOutput } from '@/core/schemas/tool-record'
 import { editRecordDir, editVersionFileName, editVersionRef } from '../../edits/edit-files'
 import { syncRecordEditSummary } from '../../edits/record-summary'
 import { writeFileAtomic } from '../../fs/atomic-file'
-import { resolveMediaRef } from '../../fs/media-ref'
 import { isAbortError } from '../../http'
+import { readMaskPng } from '../../masks/files'
 import sharp, { sharpQueue } from '../../media/sharp'
 import { fetchCustomResultBuffer } from '../../providers/custom/result'
 import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
@@ -128,16 +128,19 @@ export async function maskWireFor(params: MaskWireForParams): Promise<MaskWire[]
   }
 
   const source = await resolveSource(record.source, 'Run with')
-  const refs = record.masks ?? []
+  const maskIds = record.masks ?? []
 
-  if (refs.length === 0) {
+  if (maskIds.length === 0) {
     throw new Error('No masks are attached to this version')
   }
 
   const masks = await Promise.all(
-    refs.map(async (ref, index) => {
-      const resolved = await resolveMediaRef(ref.split('/'))
-      const bytes = await fs.readFile(resolved.absolutePath)
+    maskIds.map(async (maskId, index) => {
+      const bytes = await readMaskPng(maskId)
+
+      if (isNil(bytes)) {
+        throw new Error(`The mask ${maskId} is not stored`)
+      }
 
       await assertMaskSize({ mask: bytes, width: source.width, height: source.height })
 

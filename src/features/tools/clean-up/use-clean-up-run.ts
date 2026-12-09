@@ -10,7 +10,7 @@ import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { startToolRun, trackToolRun } from '@/features/tools/tool-run'
 import { findToolVersion } from '@/features/tools/tool-run-version'
 import { uploadMaskPng } from '@/lib/api/masks'
-import { cancelTool, saveMaskSet } from '@/lib/api/tools'
+import { cancelTool } from '@/lib/api/tools'
 import { toastError } from '@/lib/notify'
 
 import { closeMaskEditor } from '../mask/mask-editor-store'
@@ -100,8 +100,7 @@ async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
 
   const mask = combineMasks(masks, target.width * target.height)
   const encoded = await encodeMask({ mask, width: target.width, height: target.height })
-
-  await saveMaskSet({ recordId: target.recordId, versionId: target.versionId, masks: [encoded] })
+  const maskId = await uploadMaskPng(encoded)
 
   const record = await startToolRun({
     role: 'inpaint',
@@ -109,6 +108,7 @@ async function runCustom(params: RunCustomParams): Promise<ToolRecord | null> {
     source,
     fromVersionId: target.versionId,
     inputs: { prompt: CLEAN_UP_PROMPT },
+    masks: [maskId],
     destination: target.destination,
     binding: {
       provider: 'custom',
