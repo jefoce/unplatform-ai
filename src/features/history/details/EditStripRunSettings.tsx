@@ -13,12 +13,21 @@ interface EditStripRunSettingsProps {
  */
 export function EditStripRunSettings(props: EditStripRunSettingsProps) {
   const { run } = props
-  const engineLabel = toolEngineLine({ engine: run.engine, modelId: null, endpointId: null }).engine
+
+  const line = toolEngineLine({
+    role: run.role,
+    engine: run.engine,
+    inputs: run.inputs,
+    modelId: null,
+    endpointId: null,
+  })
 
   const labels = toolSettingChips({
     role: run.role,
+    engine: run.engine,
     inputs: run.inputs,
-    engineLabel,
+    modelId: null,
+    engineLabel: line.engine,
     fps: null,
     resultSize: null,
   }).map((chip) => {

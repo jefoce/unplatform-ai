@@ -88,15 +88,12 @@ function toolPlaceholderLabel(run: ToolPlaceholderRun): string {
 
 function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
   const { body } = run
-  let modelId = body.binding?.modelId ?? null
-
-  if (isNil(modelId) && 'modelId' in body.inputs) {
-    modelId = body.inputs.modelId ?? null
-  }
 
   const line = toolEngineLine({
+    role: run.role,
     engine: body.engine,
-    modelId,
+    inputs: body.inputs,
+    modelId: body.binding?.modelId ?? null,
     endpointId: body.binding?.endpointId ?? null,
   })
 
@@ -110,7 +107,9 @@ function toolPlaceholderView(run: ToolPlaceholderRun): ToolItemView {
     sourceLabel: 'from upload',
     settings: toolSettingChips({
       role: run.role,
+      engine: body.engine,
       inputs: run.inputs,
+      modelId: body.binding?.modelId ?? null,
       engineLabel: line.engine,
       fps: null,
       resultSize: null,

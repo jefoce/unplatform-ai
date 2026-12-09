@@ -336,7 +336,9 @@ function toolViewOf(
   }
 
   const line = toolEngineLine({
+    role: tool.role,
     engine: tool.engine,
+    inputs: tool.inputs,
     modelId: tool.modelId ?? null,
     endpointId: tool.endpointId ?? null,
   })
@@ -352,7 +354,9 @@ function toolViewOf(
     sourceLabel,
     settings: toolSettingChips({
       role: tool.role,
+      engine: tool.engine,
       inputs: tool.inputs,
+      modelId: tool.modelId ?? null,
       engineLabel: line.engine,
       fps: tool.fps ?? null,
       resultSize,

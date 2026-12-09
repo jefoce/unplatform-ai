@@ -1,11 +1,12 @@
 import { isNil, isString } from 'lodash-es'
 
 import type { PixelSize } from '../media/geometry'
-import { builtinModelTier } from '../models/model-names'
-import { modelTierLabel } from '../models/model-types'
+import { builtinModelName, builtinModelTier } from '../models/model-names'
+import { defaultModelIdForToolRole, modelTierLabel } from '../models/model-types'
 import type { CleanUpEngine } from './clean-up'
 import { restoreKindLabel } from './restore'
 import type { SmoothMotionMode } from './smooth-motion'
+import { toolLabelForRole } from './tool-catalog'
 import type { ToolInputs } from './tool-inputs'
 import type { ToolEngine, ToolRole } from './tool-types'
 
@@ -21,54 +22,36 @@ export interface ToolEngineLine {
 }
 
 export interface ToolEngineParams {
+  role: ToolRole
   engine: ToolEngine
+  inputs: ToolInputs
   modelId: string | null
   endpointId: string | null
 }
 
 export interface ToolSettingsParams {
   role: ToolRole
+  engine: ToolEngine
   inputs: ToolInputs
+  modelId: string | null
   engineLabel: string
   fps: number | null
   resultSize: PixelSize | null
 }
 
-/**
- * Header line for a tool item, the engine and its model.
- * Custom engines name their endpoint, built-in packs stay local.
- */
-export function toolEngineLine(params: ToolEngineParams): ToolEngineLine {
-  const { engine, modelId, endpointId } = params
-
-  if (engine === 'custom') {
-    return { engine: 'ComfyUI', model: `ComfyUI · ${modelId ?? 'Custom'}`, endpoint: endpointId }
-  }
-
-  const tier = modelTierLabel(builtinModelTier(modelId))
-  const model = tier ?? modelId ?? 'Local'
-
-  return { engine: 'Local', model: `Local · ${model}`, endpoint: null }
+interface ModelLabelParams {
+  role: ToolRole
+  engine: ToolEngine
+  inputs: ToolInputs
+  modelId: string | null
 }
 
-function modelChipLabel(inputs: ToolInputs): string | null {
+function inputModelId(inputs: ToolInputs): string | null {
   if (!('modelId' in inputs) || isNil(inputs.modelId)) {
     return null
   }
 
-  const tier = modelTierLabel(builtinModelTier(inputs.modelId))
-
-  return tier ?? inputs.modelId
-}
-
-function modelChips(inputs: ToolInputs, fallback: string | null): ToolSettingChip[] {
-  const label = modelChipLabel(inputs) ?? fallback
-
-  if (isNil(label)) {
-    return []
-  }
-
-  return [{ key: 'model', label }]
+  return inputs.modelId
 }
 
 function cleanUpEngineLabel(engine: CleanUpEngine): string {
@@ -83,6 +66,74 @@ function cleanUpEngineLabel(engine: CleanUpEngine): string {
   return engine.custom
 }
 
+/**
+ * Model shown for a role without a built-in pack, from the tool setting it runs.
+ */
+function defaultModelLabel(role: ToolRole, inputs: ToolInputs): string {
+  if (role === 'restore' && 'kind' in inputs) {
+    return restoreKindLabel(inputs.kind)
+  }
+
+  if (role === 'clean_up' && 'engine' in inputs) {
+    return cleanUpEngineLabel(inputs.engine)
+  }
+
+  return toolLabelForRole(role)
+}
+
+/**
+ * Model part of the engine line and the model badge.
+ * A built-in pack resolves by tier then name, then by the role default.
+ */
+function resolveModelLabel(params: ModelLabelParams): string {
+  const candidate = params.modelId ?? inputModelId(params.inputs)
+
+  if (params.engine === 'custom') {
+    if (isNil(candidate)) {
+      return 'Custom'
+    }
+
+    return candidate
+  }
+
+  let id = candidate
+
+  if (isNil(id) || id === 'builtin') {
+    id = defaultModelIdForToolRole(params.role)
+  }
+
+  if (isNil(id)) {
+    return defaultModelLabel(params.role, params.inputs)
+  }
+
+  const tier = modelTierLabel(builtinModelTier(id))
+
+  if (!isNil(tier)) {
+    return tier
+  }
+
+  return builtinModelName(id)
+}
+
+/**
+ * Header line for a tool item, the engine and its model.
+ * Custom engines name their endpoint, built-in packs stay local.
+ */
+export function toolEngineLine(params: ToolEngineParams): ToolEngineLine {
+  const { engine, endpointId } = params
+  const model = resolveModelLabel(params)
+
+  if (engine === 'custom') {
+    return { engine: 'ComfyUI', model: `ComfyUI · ${model}`, endpoint: endpointId }
+  }
+
+  return { engine: 'Local', model: `Local · ${model}`, endpoint: null }
+}
+
+function modelChips(params: ToolSettingsParams): ToolSettingChip[] {
+  return [{ key: 'model', label: resolveModelLabel(params) }]
+}
+
 function smoothFactorLabel(mode: SmoothMotionMode): string {
   if (mode === 'slow') {
     return 'Slow'
@@ -93,7 +144,7 @@ function smoothFactorLabel(mode: SmoothMotionMode): string {
 
 function upscaleChips(params: ToolSettingsParams): ToolSettingChip[] {
   const { inputs } = params
-  const chips = modelChips(inputs, params.engineLabel)
+  const chips = modelChips(params)
 
   if ('scale' in inputs) {
     chips.push({ key: 'target', label: `${String(inputs.scale)}x` })
@@ -130,14 +181,6 @@ function cleanUpChips(params: ToolSettingsParams): ToolSettingChip[] {
   return [{ key: 'engine', label: cleanUpEngineLabel(params.inputs.engine) }]
 }
 
-function restoreChips(params: ToolSettingsParams): ToolSettingChip[] {
-  if (!('kind' in params.inputs)) {
-    return []
-  }
-
-  return [{ key: 'model', label: restoreKindLabel(params.inputs.kind) }]
-}
-
 function blurChips(params: ToolSettingsParams): ToolSettingChip[] {
   if (!('strength' in params.inputs)) {
     return []
@@ -152,10 +195,6 @@ function smoothMotionChips(params: ToolSettingsParams): ToolSettingChip[] {
   }
 
   return smoothChips(params.inputs.mode, params.fps)
-}
-
-function segmentChips(params: ToolSettingsParams): ToolSettingChip[] {
-  return modelChips(params.inputs, null)
 }
 
 function maskChips(params: ToolSettingsParams): ToolSettingChip[] {
@@ -177,10 +216,10 @@ const CHIP_BUILDERS: Partial<Record<ToolRole, ChipBuilder>> = {
   remove_background: engineChips,
   remove_background_video: engineChips,
   clean_up: cleanUpChips,
-  restore: restoreChips,
+  restore: modelChips,
   blur_background: blurChips,
   smooth_motion: smoothMotionChips,
-  segment: segmentChips,
+  segment: modelChips,
   mask_apply: maskChips,
 }
 
