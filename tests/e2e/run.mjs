@@ -134,8 +134,17 @@ function argValue(prefix) {
 const requestedWidths = parseList(argValue('--width='))
 const requestedHeight = argValue('--height=')
 const caseFilter = argValue('--case=')
+const isPerfSuite = argValue('--suite=') === 'perf'
 const runWidths = requestedWidths === null ? FULL_WIDTHS : requestedWidths.map(Number)
 const height = requestedHeight === undefined ? HEIGHT : Number(requestedHeight)
+
+/**
+ * Perf cases trace the whole browser and run on their own suite.
+ * Every other case belongs to the default run.
+ */
+function isPerfCase(entry) {
+  return entry.name.startsWith('perf/') || entry.name === 'cpu/idle'
+}
 
 function isCaseList(value) {
   return (
@@ -1139,9 +1148,21 @@ async function main() {
   const started = Date.now()
   const loaded = await loadCases()
   const changed = changedRefFromArgs(process.argv)
-  const matched = changed.isChanged
-    ? filterChangedCases(loaded, changed.ref ?? resolveChangedBase())
-    : loaded
+  const matched = (
+    changed.isChanged ? filterChangedCases(loaded, changed.ref ?? resolveChangedBase()) : loaded
+  ).filter((entry) => {
+    if (isPerfSuite) {
+      return isPerfCase(entry)
+    }
+
+    // An explicit --case may still target a perf case. The default run and
+    // --skip-perf leave the perf cases out of the whole-suite run.
+    if (caseFilter !== undefined) {
+      return true
+    }
+
+    return !isPerfCase(entry)
+  })
 
   if (changed.isChanged && matched.length === 0) {
     console.log(CHANGED_EMPTY_WARNING)
@@ -1162,7 +1183,7 @@ async function main() {
   const selectedWidths = selectRunWidths({
     runWidths,
     cases,
-    hasCaseFilter: caseFilter !== undefined,
+    hasCaseFilter: caseFilter !== undefined || isPerfSuite,
   })
 
   if (process.argv.includes('--list')) {

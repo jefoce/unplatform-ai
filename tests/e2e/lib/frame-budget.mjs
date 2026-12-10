@@ -1,6 +1,4 @@
-const STRICT_P95_MS = 17
-const DROPPED_FRAME_MS = 33
-const DROPPED_FRAME_RATIO = 0.05
+import { DROPPED_FRAME_MS, DROPPED_FRAME_RATIO, STRICT_P95_MS } from '../perf-limits.mjs'
 
 /**
  * Nearest-rank p95 of a frame time sample.

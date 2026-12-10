@@ -1,4 +1,5 @@
 import { gotoTab, openApp, setPrompt, setView, tileClick } from '../lib/dom.mjs'
+import { MAX_SCRIPT_MS_PER_S } from '../perf-limits.mjs'
 import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
   countPaints,
@@ -20,7 +21,6 @@ const IDLE_MS = 10_000
 const VIEWER_MS = 5_000
 const VIEWER_WARMUP_MS = 2_000
 const SCRIPT_MS = 10_000
-const MAX_SCRIPT_MS_PER_S = 2
 
 function delay(ms) {
   return new Promise((resolve) => {

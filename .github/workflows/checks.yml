@@ -259,6 +259,66 @@ jobs:
           path: ${{ runner.temp }}/e2e-${{ matrix.width }}/e2e-failures
           if-no-files-found: ignore
 
+  perf:
+    if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
+    name: perf (1440)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # Pinned Chrome for Testing 157, installed by browser-actions/setup-chrome.
+      E2E_CHROME_MAJOR: '157'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pnpm
+      - name: Use the ffmpeg-static binary
+        run: |
+          FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
+          echo "FFMPEG_PATH=$FFMPEG_PATH" >> "$GITHUB_ENV"
+          chmod +x "$FFMPEG_PATH"
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        id: chrome
+        with:
+          chrome-version: '157.0.8103.78'
+          install-dependencies: true
+      - name: Use the pinned Chrome
+        run: echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+      - name: Build
+        shell: bash
+        env:
+          OPENROUTER_MOCK: '1'
+          REMOTE_MOCK: '1'
+          NEXT_PUBLIC_E2E_FAST: '1'
+          NEXT_PUBLIC_E2E_BUILD: '1'
+        run: |
+          pnpm build
+          node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
+      - name: Allow user namespaces for the pinned Chrome
+        # Ubuntu 24.04 blocks the Chrome sandbox for binaries without an AppArmor
+        # profile. The runner is ephemeral.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Performance checks
+        shell: bash
+        env:
+          CI: '1'
+          E2E_CPU_THROTTLE: '4'
+          E2E_SKIP_BUILD: '1'
+          OPENROUTER_MOCK: '1'
+          REMOTE_MOCK: '1'
+          CUSTOM_ENDPOINT_MOCK: '1'
+          E2E_TMPDIR: ${{ runner.temp }}/e2e-perf
+        run: pnpm e2e:perf 2>&1 | tee "${{ runner.temp }}/e2e-perf.log"
+      - name: Upload perf artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-perf
+          path: |
+            ${{ runner.temp }}/e2e-perf
+            ${{ runner.temp }}/e2e-perf.log
+          if-no-files-found: ignore
+
   e2e-windows:
     if: github.actor != 'dependabot[bot]' || github.base_ref != 'releases'
     runs-on: windows-2025

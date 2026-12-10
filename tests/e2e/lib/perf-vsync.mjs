@@ -1,20 +1,12 @@
-const DROP_FACTOR = 1.5
-const DROPPED_RATIO_MAX = 0.01
-const LONG_TASK_MS = 50
-const BUSY_GAP_MS = 16
-const TRACE_WAIT_MS = 5_000
-const CI_CPU_THROTTLE = 4
-
-/**
- * Main-thread p95 budget per perf case. Healthy steady data at CI throttle 4:
- * idle 0.18-0.54 ms, history 0.34-0.57 ms, tool-run up to 12.87 ms, one
- * host-contended 23.62 ms. Each limit stays under a 40 ms busy tick.
- */
-const MAIN_THREAD_P95_MS = {
-  idle: 6,
-  'history-scroll': 6,
-  'tool-run': 26,
-}
+import {
+  BUSY_GAP_MS,
+  CI_CPU_THROTTLE,
+  DROP_FACTOR,
+  DROPPED_RATIO_MAX,
+  LONG_TASK_MS,
+  MAIN_THREAD_P95_MS,
+  TRACE_WAIT_MS,
+} from '../perf-limits.mjs'
 
 const TRACE_CATEGORIES =
   'devtools.timeline,blink.user_timing,toplevel,disabled-by-default-devtools.timeline'
