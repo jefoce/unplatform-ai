@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 import { isMockMode } from '@/server/config/mock-mode'
 import { errorResponse, jsonError, zodError } from '@/server/http'
-import { setMockOpenRouterOffline } from '@/server/providers/mock/openrouter-mock-state'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { setOpenRouterMockOffline } from '@/server/services/openrouter-mock-control'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
       return zodError(body.error)
     }
 
-    setMockOpenRouterOffline(body.data.isOffline)
+    setOpenRouterMockOffline(body.data.isOffline)
 
     return new Response(null, { status: 204 })
   } catch (error) {
