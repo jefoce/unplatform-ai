@@ -25,6 +25,7 @@ vi.mock('@/server/providers/registry', () => {
             usageMonthly: null,
             source: 'mock',
             fetchedAt: '2026-01-01T00:00:00.000Z',
+            isReachable: true,
             error: null,
           }
         },
