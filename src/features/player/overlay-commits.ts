@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 const IS_E2E_BUILD =
   process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
 
@@ -13,7 +15,7 @@ interface E2eOverlayWindow extends Window {
  * Counts one overlay commit on a stats holder. A null holder does nothing.
  */
 export function bumpOverlayCommits(stats: OverlayCommitStats | null): void {
-  if (stats === null) {
+  if (isNil(stats)) {
     return
   }
 
@@ -26,6 +28,7 @@ function overlayCommitStats(): OverlayCommitStats | null {
   }
 
   const holder = window as E2eOverlayWindow
+
   holder.__e2eOverlay ??= { commits: 0 }
 
   return holder.__e2eOverlay

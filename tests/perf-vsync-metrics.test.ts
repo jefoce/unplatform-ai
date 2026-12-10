@@ -35,12 +35,22 @@ function seriesOf(count: number, ms: number): number[] {
   })
 }
 
+function dropSample(): number[] {
+  const frames = seriesOf(60, VSYNC_60)
+
+  frames[30] = 40
+
+  return frames
+}
+
 describe('summarizeMainThread', () => {
   it('counts scripting, style and layout per frame', () => {
     const frames = framesOf(10, 16)
+
     const events = frames.map((_, index) => {
       return eventAt(index * 16 + 2, 'RunTask', 4)
     })
+
     const stats = summarizeMainThread(events, frames, ANCHOR)
 
     expect(stats?.p95).toBe(4)
@@ -50,11 +60,13 @@ describe('summarizeMainThread', () => {
 
   it('merges nested events so one task counts once', () => {
     const frames = framesOf(1, 16)
+
     const events = [
       eventAt(2, 'RunTask', 6),
       eventAt(3, 'FunctionCall', 4),
       eventAt(5, 'Layout', 2),
     ]
+
     const stats = summarizeMainThread(events, frames, ANCHOR)
 
     expect(stats?.max).toBe(6)
@@ -76,9 +88,11 @@ describe('summarizeMainThread', () => {
 describe('summarizeLayout', () => {
   it('reports no layout for a video-only sample', () => {
     const frames = framesOf(10, 16)
+
     const events = frames.map((_, index) => {
       return eventAt(index * 16 + 2, 'RunTask', 1)
     })
+
     const stats = summarizeLayout(events, frames, ANCHOR)
 
     expect(stats?.p95).toBe(0)
@@ -95,14 +109,6 @@ describe('summarizeLayout', () => {
 })
 
 describe('frameFailure policy', () => {
-  function dropSample(): number[] {
-    const frames = seriesOf(60, VSYNC_60)
-
-    frames[30] = 40
-
-    return frames
-  }
-
   it('reports a drop without failing under CI', () => {
     expect(frameFailure({ frames: dropSample(), vsync: VSYNC_60, isCi: true })).toBeNull()
   })

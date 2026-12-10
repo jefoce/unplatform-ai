@@ -22,13 +22,13 @@ interface PlayerSeekBarProps {
  * Seek slider, isolated so ticking time never re-renders the overlay.
  */
 export function PlayerSeekBar(props: PlayerSeekBarProps) {
-  const { videoRef, duration, onSeek } = props
+  const { videoRef, duration } = props
   const time = useVideoTime(videoRef)
   const rawProgress = duration > 0 ? (time / duration) * 100 : 0
   const progress = Math.min(100, rawProgress)
 
   const handleSeek = (event: ChangeEvent<HTMLInputElement>) => {
-    onSeek(Number(event.currentTarget.value))
+    props.onSeek(Number(event.currentTarget.value))
   }
 
   return (

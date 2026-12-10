@@ -1,13 +1,13 @@
 'use client'
 
-import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { type MouseEvent, type RefObject, useEffect } from 'react'
+import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 
 import { cn } from '@/lib/cn'
 
+import { recordOverlayCommit } from './overlay-commits'
 import { PlayerClock } from './PlayerClock'
 import { PlayerSeekBar } from './PlayerSeekBar'
-import { recordOverlayCommit } from './overlay-commits'
 import type { VideoApi } from './use-video-state'
 
 const CONTROL_BUTTON_CLASSES =

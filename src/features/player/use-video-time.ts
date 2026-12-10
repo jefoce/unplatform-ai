@@ -1,7 +1,7 @@
 'use client'
 
-import { isNil } from 'lodash-es'
 import { type RefObject, useEffect, useState } from 'react'
+import { isNil } from 'lodash-es'
 
 /**
  * Current playback position from the element.
