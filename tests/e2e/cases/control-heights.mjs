@@ -480,16 +480,16 @@ async function toolPanel(context) {
 }
 
 async function clickVisible(driver, selector) {
-  const clicked = await driver.evaluate(`(() => {
-    const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
-    if (node === undefined) return false
-    node.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error(`No visible ${selector}`)
-  }
+  await driver.waitFor(
+    `(() => {
+      const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
+      if (node === undefined) return false
+      node.click()
+      return true
+    })()`,
+    15_000,
+    `a visible ${selector}`,
+  )
 }
 
 function readBox(elementExpression) {

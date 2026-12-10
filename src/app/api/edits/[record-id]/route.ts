@@ -6,6 +6,7 @@ import { HttpError } from '@/server/errors'
 import { errorResponse, jsonResponse, zodError } from '@/server/http'
 import { deleteEditStack, readEditStack } from '@/server/repos/edit-stacks'
 import { assertLocalRequest } from '@/server/request-guard'
+import { delayEditStack } from '@/server/services/edit-stack-delay'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +30,9 @@ export async function GET(request: Request, context: EditStackRouteContext) {
     }
 
     const { 'record-id': recordId } = params.data
+
+    await delayEditStack()
+
     const stack = await readEditStack(recordId)
 
     if (isNil(stack)) {

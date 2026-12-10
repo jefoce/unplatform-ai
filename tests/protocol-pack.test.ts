@@ -122,6 +122,12 @@ function transportsOf(model: UpaiModel): string {
   })
 }
 
+describe('pack ref pin', () => {
+  it('pins a 40-character lowercase commit sha', () => {
+    expect(workflowPackRef()).toMatch(/^[0-9a-f]{40}$/)
+  })
+})
+
 describe('pack model schemas', () => {
   it('parses every model in every valid fixture', () => {
     for (const name of MODEL_FIXTURES) {

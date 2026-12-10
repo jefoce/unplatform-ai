@@ -389,6 +389,8 @@ Each case file exports `widths`, default `[1440]`. Cases that check layout, glas
 | Engine bench             | `pnpm engines:bench`                                                                                                        | Local only. Emits timing numbers, not a pass or fail gate.                                                                                                                           |
 | Full e2e on Windows      | `pnpm e2e`                                                                                                                  | Local only. The Windows CI job runs only the image-first case.                                                                                                                       |
 
+The pack fixtures come from the `PACK_REF` pin in `checks.yml`, which must be a pushed commit: verify with `git branch -r --contains <sha>` in the pack repo.
+
 ## 10. Lint and dead code
 
 `pnpm lint` runs ESLint. `pnpm knip` reports unused files, exports and dependencies, and is part of the gate and CI.

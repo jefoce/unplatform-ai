@@ -8,8 +8,10 @@ permissions:
 
 # The protocol-pack fixtures the tests read live only on the pack's 0.2.0 branch,
 # so both checkout steps pin this commit instead of the default branch.
+# The pinned SHA must be pushed to origin. Verify with
+# `git branch -r --contains <sha>` in the pack repo.
 env:
-  PACK_REF: 4d791a95e5f9b12351185ab294cd06d7c033d1f3
+  PACK_REF: 64f083de3812733fe63e82b329a548841ca48492
 
 jobs:
   rust:
