@@ -69,6 +69,7 @@ export interface CreditsInfo {
   localSpentUnknown: number
   source: AccountSource
   fetchedAt: string
+  isReachable: boolean
   error?: string
 }
 

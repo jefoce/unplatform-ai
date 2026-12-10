@@ -193,6 +193,7 @@ async function getAccount(): Promise<ProviderAccount> {
     usageMonthly: null,
     source: 'mock',
     fetchedAt: new Date().toISOString(),
+    isReachable: true,
     error: null,
   }
 }

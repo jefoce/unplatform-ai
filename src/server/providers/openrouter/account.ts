@@ -1,10 +1,12 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isNonEmptyString } from '@/core/guards'
+import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
 
 import { getSecret, registerSecretsListener, secretsReady } from '../../secrets'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
@@ -59,12 +61,26 @@ async function loadAccount(
 
     return { value: loaded.account, isOk: loaded.isOk }
   } catch (error) {
-    const account = withError(previous, messageOf(error, 'Credits request failed'))
+    const isUnreachable = isNetworkFailure(error)
+    let message = messageOf(error, 'Credits request failed')
+
+    if (isUnreachable) {
+      message = OPENROUTER_UNREACHABLE_REASON
+    }
+
+    const account = withError({ previous, message, isReachable: !isUnreachable })
 
     logAccount(account)
 
     return { value: account, isOk: false }
   }
+}
+
+/**
+ * A fetch that never reached OpenRouter throws a TypeError, timeout included.
+ */
+function isNetworkFailure(error: unknown): boolean {
+  return error instanceof TypeError
 }
 
 interface LoadedAccount {
@@ -91,6 +107,7 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
     usageMonthly: keyInfo.usage_monthly ?? null,
     source: 'key',
     fetchedAt,
+    isReachable: true,
     error: null,
   }
 
@@ -167,9 +184,17 @@ function logAccount(account: ProviderAccount): void {
   )
 }
 
-function withError(last: ProviderAccount | undefined, message: string): ProviderAccount {
-  if (last) {
-    return { ...last, error: message }
+interface WithErrorParams {
+  previous: ProviderAccount | undefined
+  message: string
+  isReachable: boolean
+}
+
+function withError(params: WithErrorParams): ProviderAccount {
+  const { previous: last, message, isReachable } = params
+
+  if (!isNil(last)) {
+    return { ...last, error: message, isReachable }
   }
 
   const fetchedAt = new Date().toISOString()
@@ -182,6 +207,7 @@ function withError(last: ProviderAccount | undefined, message: string): Provider
     usageMonthly: null,
     source: 'none',
     fetchedAt,
+    isReachable,
     error: message,
   }
 }

@@ -11,6 +11,7 @@ import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ToolsModule from '@/server/repos/tools'
 import type * as ModelPoolModule from '@/server/tools/onnx/model-pool'
 
+import { LEAK_LIMITS, leakDelta, leakFailures } from './e2e/lib/leaks.mjs'
 import type * as FixturesModule from './helpers/edit-version-fixtures'
 
 const ROOT = path.join(os.tmpdir(), `leaks-${process.pid}-${Date.now()}`)
@@ -149,4 +150,35 @@ describe('a burst of tool runs returns to baseline', () => {
     expect(poolClosed.loaded).toBe(0)
     expect(poolClosed.pids).toEqual([])
   }, 60_000)
+})
+
+describe('leak growth limits', () => {
+  const base = {
+    heapBytes: 1000,
+    domNodes: 100,
+    windowListeners: 2,
+    documentListeners: 2,
+    resourceCount: 3,
+    fdCount: 10,
+  }
+
+  it('accepts a snapshot that stays inside every limit', () => {
+    expect(leakFailures(base, { ...base, heapBytes: 1500 })).toEqual([])
+  })
+
+  it('reports the heap growth past its limit', () => {
+    const after = { ...base, heapBytes: base.heapBytes + LEAK_LIMITS.heapBytes + 1 }
+
+    expect(leakFailures(base, after)).toEqual([
+      `heapBytes grew by ${String(LEAK_LIMITS.heapBytes + 1)} over ${String(LEAK_LIMITS.heapBytes)}`,
+    ])
+  })
+
+  it('subtracts a snapshot that shrank', () => {
+    expect(leakDelta(base, { ...base, domNodes: 90 }).domNodes).toBe(-10)
+  })
+
+  it('ignores a null file descriptor count', () => {
+    expect(leakFailures({ ...base, fdCount: null }, { ...base, fdCount: null })).toEqual([])
+  })
 })

@@ -100,6 +100,7 @@ export interface ProviderAccount {
   usageMonthly: number | null
   source: AccountSource
   fetchedAt: string
+  isReachable: boolean
   error: string | null
 }
 

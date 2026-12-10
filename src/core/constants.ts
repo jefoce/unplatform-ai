@@ -577,7 +577,9 @@ export const ENDPOINT_FAILURE_THRESHOLD = 2
 /** Consecutive failures before an endpoint with a running job is reported offline. */
 export const ENDPOINT_JOB_FAILURE_THRESHOLD = 3
 
-/** Cached server tests kept in memory, oldest insertion evicted first. */
+/**
+ * Cached server tests kept in memory, oldest insertion evicted first.
+ */
 export const ENDPOINT_TEST_CACHE_LIMIT = 32
 
 export const SUBMIT_GRACE_MS = fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000 })

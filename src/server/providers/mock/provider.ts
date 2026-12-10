@@ -28,7 +28,6 @@ import type {
   JobRef,
   JobSnapshot,
   JobUsage,
-  ProviderAccount,
   SubmitJobParams,
   SubmittedJob,
   VideoProvider,
@@ -36,6 +35,7 @@ import type {
 import { mockDimensions } from './dimensions'
 import { readVideoFixture, rememberVideoFixture } from './fixture-content'
 import { listModels } from './models'
+import { mockOpenRouterAccount } from './openrouter-mock-state'
 
 interface MockState {
   mockStart: Map<string, number>
@@ -60,7 +60,7 @@ export function createMockProvider(): VideoProvider {
     submit,
     getJob,
     fetchContent,
-    getAccount,
+    getAccount: mockOpenRouterAccount,
     getPricing,
     listModels,
     listEndpoints,
@@ -115,19 +115,6 @@ async function fetchContent(params: ContentRequest): Promise<Response> {
   const { job, fallback } = params
 
   return mockContent(job.jobId, fallback ?? undefined)
-}
-
-async function getAccount(): Promise<ProviderAccount> {
-  return {
-    balance: 0,
-    keyLimitRemaining: 0,
-    keyLimit: 0,
-    usageDaily: 0,
-    usageMonthly: 0,
-    source: 'mock',
-    fetchedAt: new Date().toISOString(),
-    error: null,
-  }
 }
 
 async function getPricing(preset: VideoPreset): Promise<PricingInfo> {

@@ -9,6 +9,11 @@ import { type MaskWorkerReply, MaskWorkerReplySchema } from '@/core/tools/mask/m
 
 const HEAVY_MASK_OPERATIONS = ['grow', 'shrink', 'feather'] as const
 
+/**
+ * One fresh worker after a crash, then the page session runs on the main thread.
+ */
+const MAX_WORKER_RESTARTS = 1
+
 export type HeavyMaskOperation = (typeof HEAVY_MASK_OPERATIONS)[number]
 
 interface HeavyMaskParams {
@@ -41,6 +46,8 @@ const OPERATIONS = {
 } satisfies Record<HeavyMaskOperation, (params: HeavyMaskParams) => Uint8Array>
 
 let worker: Worker | null = null
+let restarts = 0
+let isWorkerBroken = false
 let nextId = 1
 const pending = new Map<number, PendingWork>()
 
@@ -83,7 +90,7 @@ function handleMessage(event: MessageEvent): void {
 }
 
 function workerOf(): Worker | null {
-  if (typeof Worker === 'undefined') {
+  if (typeof Worker === 'undefined' || isWorkerBroken) {
     return null
   }
 
@@ -100,6 +107,12 @@ function workerOf(): Worker | null {
 
     if (worker === created) {
       worker = null
+    }
+
+    restarts += 1
+
+    if (restarts > MAX_WORKER_RESTARTS) {
+      isWorkerBroken = true
     }
 
     failAll(new Error('mask worker failed'))

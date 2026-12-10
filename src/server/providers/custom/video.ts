@@ -246,6 +246,7 @@ function getAccount(): Promise<ProviderAccount> {
     usageMonthly: null,
     source: 'none',
     fetchedAt: new Date().toISOString(),
+    isReachable: true,
     error: null,
   })
 }
