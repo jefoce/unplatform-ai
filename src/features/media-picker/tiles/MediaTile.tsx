@@ -55,9 +55,9 @@ export function MediaTile(props: MediaTileProps) {
   } = props
 
   const isBlocked = isMissing === true || isDisabled === true
-  const tooltip = isDisabled === true ? disabledReason : undefined
+  const reason = isMissing === true ? 'File is missing' : disabledReason
   const reasonId = useId()
-  const hasReason = isDisabled === true && !isNil(disabledReason)
+  const hasReason = !isNil(reason)
   const tabIndexValue = hasReason ? 0 : undefined
   const describedById = hasReason ? reasonId : undefined
   const isAudio = item.kind === 'audio'
@@ -68,7 +68,7 @@ export function MediaTile(props: MediaTileProps) {
   const drag = usePointerDrag({ payload: dragPayload, ghostSrc: thumbSrc })
 
   return (
-    <Tooltip content={tooltip}>
+    <Tooltip content={reason}>
       <span tabIndex={tabIndexValue} aria-describedby={describedById} className="block">
         <div
           onPointerDown={drag.onPointerDown}
@@ -97,6 +97,7 @@ export function MediaTile(props: MediaTileProps) {
             isBlocked={isBlocked}
             isSelected={isSelected === true}
             isMissing={isMissing === true}
+            descriptionId={describedById}
             onSelect={props.onSelect}
             onPreview={props.onPreview}
             onDelete={props.onDelete}
@@ -109,7 +110,7 @@ export function MediaTile(props: MediaTileProps) {
             selectionNumber={selectionNumber}
           />
 
-          {reasonElement(disabledReason, reasonId)}
+          {reasonElement(reason, reasonId)}
         </div>
       </span>
     </Tooltip>

@@ -164,6 +164,7 @@ export function FolderFileTile(props: FolderFileTileProps) {
             isBlocked={isBlocked}
             isSelected={isSelected}
             isMissing={false}
+            descriptionId={describedById}
             onSelect={handleSelect}
             onPreview={handlePreview}
           />

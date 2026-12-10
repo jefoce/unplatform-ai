@@ -73,9 +73,9 @@ describe('disabled tile reason', () => {
     )
 
     const tile = screen.getByRole('button', { name: /Use Fixture generation/ })
-    const trigger = required(tile.closest<HTMLElement>('[aria-describedby]'), 'reason trigger')
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
 
-    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(describedText(tile)).toBe('Reference limit reached')
     expect(describedText(trigger)).toBe('Reference limit reached')
   })
 
@@ -93,9 +93,22 @@ describe('disabled tile reason', () => {
     )
 
     const tile = screen.getByRole('button', { name: 'a.png' })
-    const trigger = required(tile.closest<HTMLElement>('[aria-describedby]'), 'reason trigger')
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
 
-    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(describedText(tile)).toBe('Audio only')
     expect(describedText(trigger)).toBe('Audio only')
+  })
+
+  it('gives a missing upload tile a reason on its select control', () => {
+    const item = upload('a', 'image')
+
+    render(<MediaTile item={item} mediaRef="uploads/a" missing onSelect={vi.fn()} />)
+
+    const tile = screen.getByRole('button', { name: 'a.png' })
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
+
+    expect(tile.hasAttribute('disabled')).toBe(true)
+    expect(describedText(tile)).toBe('File is missing')
+    expect(describedText(trigger)).toBe('File is missing')
   })
 })

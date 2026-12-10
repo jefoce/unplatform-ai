@@ -234,6 +234,7 @@ export function GenerationTile(props: GenerationTileProps) {
             isBlocked={isDisabled}
             isSelected={isSelected}
             isMissing={false}
+            descriptionId={describedById}
             onSelect={handleSelect}
             onPreview={previewAction}
           />

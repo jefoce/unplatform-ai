@@ -135,10 +135,11 @@ describe('folder file tile', () => {
     )
 
     const tile = screen.getByRole('button', { name: 'Select clip.png' })
-    const trigger = required(tile.closest<HTMLElement>('[aria-describedby]'), 'reason trigger')
+    const trigger = required(tile.closest<HTMLElement>('span[tabindex="0"]'), 'reason trigger')
     const reasonId = required(trigger.getAttribute('aria-describedby'), 'reason id')
 
     expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(tile.getAttribute('aria-describedby')).toBe(reasonId)
     expect(document.getElementById(reasonId)?.textContent).toBe('This folder is read only')
   })
 

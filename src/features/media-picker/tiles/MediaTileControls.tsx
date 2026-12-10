@@ -14,6 +14,7 @@ interface MediaTileControlsProps {
   isBlocked: boolean
   isSelected: boolean
   isMissing: boolean
+  descriptionId?: string
   onSelect: () => void
   onPreview?: () => void
   onDelete?: () => void
@@ -44,6 +45,7 @@ export function MediaTileControls(props: MediaTileControlsProps) {
         onClick={props.onSelect}
         disabled={isBlocked}
         aria-label={selectLabel ?? label}
+        aria-describedby={props.descriptionId}
         aria-pressed={isSelected}
         className={cn(
           'absolute inset-0 z-10 size-full rounded-control',
