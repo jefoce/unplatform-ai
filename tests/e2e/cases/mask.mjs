@@ -783,35 +783,8 @@ async function maskCase(context) {
     )
 
     await driver.mouseClick(`${tile} [aria-label="More actions"]`)
+    // The tile Mask action reopens on the same primary, so it does not confirm a replacement.
     await openMaskMenu(driver)
-
-    // The reopen asks before replacing the mask primary from the earlier apply.
-    await driver.waitFor(
-      `document.body.innerText.includes('Replace the current mask?')`,
-      WAIT_MS,
-      'the replace mask confirm',
-    )
-    const cancelled = await driver.evaluate(`(() => {
-      const dialog = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
-        return node.innerText.includes('Replace the current mask?')
-      })
-      const button = [...(dialog?.querySelectorAll('button') ?? [])].find((node) => {
-        return node.innerText.trim() === 'Cancel'
-      })
-      if (button === undefined) return false
-      button.click()
-      return true
-    })()`)
-
-    if (!cancelled) {
-      throw new Error('The replace mask confirm has no Cancel button')
-    }
-
-    await driver.waitFor(
-      `!document.body.innerText.includes('Replace the current mask?')`,
-      WAIT_MS,
-      'the replace mask confirm to close',
-    )
 
     await driver.pressKey('Escape')
     await driver.waitFor(

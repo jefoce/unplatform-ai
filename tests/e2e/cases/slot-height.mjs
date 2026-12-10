@@ -158,6 +158,8 @@ async function videoCase(context) {
     resolution: '480p',
   })
 
+  // Reload so the picker feed includes the video seeded after the first load.
+  await openApp(context)
   await gotoTab(driver, 'Video')
   await driver.waitFor(
     `window.__e2e.exists('[data-generator-panel]')`,

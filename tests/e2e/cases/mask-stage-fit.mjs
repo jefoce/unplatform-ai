@@ -262,20 +262,28 @@ function changedCount(before, after) {
 }
 
 async function waitRingAt(driver, point) {
-  await driver.waitFor(
-    `(() => {
-      const ring = document.querySelector(${JSON.stringify(RING)})
-      if (ring === null) return false
-      const box = ring.getBoundingClientRect()
-      if (box.width < 4) return false
-      const centerX = box.x + box.width / 2
-      const centerY = box.y + box.height / 2
-      const opacity = Number.parseFloat(getComputedStyle(ring).opacity)
-      return Math.abs(centerX - ${String(point.x)}) <= 1.5 && Math.abs(centerY - ${String(point.y)}) <= 1.5 && opacity > 0.5
-    })()`,
-    WAIT_MS,
-    'the brush ring on the pointer',
-  )
+  const isAtPoint = `(() => {
+    const ring = document.querySelector(${JSON.stringify(RING)})
+    if (ring === null) return false
+    const box = ring.getBoundingClientRect()
+    if (box.width < 4) return false
+    const centerX = box.x + box.width / 2
+    const centerY = box.y + box.height / 2
+    const opacity = Number.parseFloat(getComputedStyle(ring).opacity)
+    return Math.abs(centerX - ${String(point.x)}) <= 1.5 && Math.abs(centerY - ${String(point.y)}) <= 1.5 && opacity > 0.5
+  })()`
+
+  // A dropped pointermove leaves the ring at its old spot, so move again while polling.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    if (await driver.evaluate(isAtPoint)) {
+      return
+    }
+
+    await moveTo(driver, point)
+    await sleep(150)
+  }
+
+  throw new Error('the brush ring on the pointer')
 }
 
 async function waitRingGone(driver) {

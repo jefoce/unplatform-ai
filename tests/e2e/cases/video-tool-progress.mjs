@@ -96,11 +96,11 @@ async function startImageUpscale(context) {
   )
   await clickLabelPrefix(driver, upload.originalName)
   await driver.waitFor(
-    `document.querySelector('[data-tool-bar-primary]')?.disabled === false`,
+    `document.querySelector('[data-image-prompt-bar] [data-tool-bar-primary]')?.disabled === false`,
     WAIT_MS,
     'the tool button ready',
   )
-  await driver.click('[data-tool-bar-primary]')
+  await driver.click('[data-image-prompt-bar] [data-tool-bar-primary]')
 }
 
 async function openJobs(driver) {
