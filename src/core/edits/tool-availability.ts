@@ -1,6 +1,6 @@
 import { isNil } from 'lodash-es'
 
-import { CLEAN_UP_MAX_SIZE } from '../constants'
+import { CLEAN_UP_MAX_SIZE, ENCODER_MAX_SIDE_PX } from '../constants'
 import type { PixelSize } from '../media/geometry'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
@@ -9,11 +9,6 @@ import type { ToolKind } from '../tools/tool-kind'
 import { upscalePixelCap } from '../tools/upscale/result-size'
 
 export const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
-
-/**
- * JPEG maximum side in libvips, the smallest of the result encoders.
- */
-const ENCODER_MAX_SIDE_PX = 65_535
 
 export const TOOL_ENCODER_LIMIT_REASON = `Too large for the encoder (max ${String(ENCODER_MAX_SIDE_PX)} px side)`
 

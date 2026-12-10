@@ -47,8 +47,11 @@ function assertUpscaleFits(params: UpscaleFitParams): void {
     media,
   })
 
-  if (target.reason === TOOL_PIXEL_LIMIT_REASON) {
-    throw new HttpError(400, target.reason)
+  if (!target.enabled && !isNil(target.reason)) {
+    const isPixelCap = target.reason === TOOL_PIXEL_LIMIT_REASON
+    const status = isPixelCap ? 400 : 409
+
+    throw new HttpError(status, target.reason)
   }
 }
 

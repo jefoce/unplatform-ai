@@ -343,9 +343,9 @@ export const UPDATE_CHECK_INTERVAL_MS = 43200000
 export const LOW_RES_MIN_PX = 300
 
 /**
- * Decode cap for every user image, a 16384 px square.
+ * User image decode cap and the largest output side the encoders store.
  */
-export const MAX_IMAGE_PIXELS = 268_435_456
+export const [MAX_IMAGE_PIXELS, ENCODER_MAX_SIDE_PX] = [268_435_456, 65_535]
 
 /**
  * Largest Clean up source. Its pixel cap is the product of both sides.

@@ -362,6 +362,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `DOCKED_PANEL_EDGE_GAP`           | 16                                                   | Gap between a docked panel and the viewport edges                              |
 | `DOCKED_PANEL_WIDTH`              | 560                                                  | Default docked panel width, the video picker size                              |
 | `DOWNLOAD_STAGGER_MS`             | 300                                                  | Delay between batch download starts                                            |
+| `ENCODER_MAX_SIDE_PX`             | 65535                                                | Largest output side the image and video encoders store                        |
 | `ENDPOINT_FAILURE_THRESHOLD`      | 2                                                    | Consecutive failures before an idle endpoint is reported offline               |
 | `ENDPOINT_HEALTH_MAX_AGE_MS`      | 30000                                                | A health state older than this is refreshed on the next use                    |
 | `ENDPOINT_JOB_FAILURE_THRESHOLD`  | 3                                                    | Consecutive failures before an endpoint with a running job is reported offline |
