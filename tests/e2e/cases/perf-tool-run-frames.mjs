@@ -307,6 +307,34 @@ async function prepareUpscale(context, sourceIndex) {
   )
 }
 
+/**
+ * Runs one discarded upscale pass so the first cold render stays out of the
+ * measured window. No trace or sampler runs, so the busy injection stays off.
+ */
+async function warmupRun(context, params) {
+  const { driver, server } = context
+  const { sourceIndex, switchToVideo } = params
+
+  await prepareUpscale(context, sourceIndex)
+  const excludeIds = await toolIds(server)
+  await driver.click('[data-image-prompt-bar] [data-tool-bar-primary]')
+
+  if (switchToVideo) {
+    await showVideoList(context)
+  }
+
+  const run = await waitRun(server, hasProgress, excludeIds)
+
+  await waitRun(
+    server,
+    (entry) => {
+      return entry.id === run.id && isTerminal(entry)
+    },
+    excludeIds,
+  )
+  await sleep(SETTLE_MS)
+}
+
 async function measureRun(context, params) {
   const { driver, server, width } = context
   const { label, sourceIndex, switchToVideo, layoutName } = params
@@ -417,6 +445,9 @@ async function toolRunFramesCase(context) {
 
     await openVideoList(context)
     await openImageGrid(context)
+
+    // Prime the grid render path once so the first run stays out of the sample.
+    await warmupRun(context, { sourceIndex: 0, switchToVideo: false })
 
     const gridRun = await measureRun(context, {
       label: 'image grid',

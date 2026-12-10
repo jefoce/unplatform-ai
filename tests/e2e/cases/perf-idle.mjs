@@ -17,6 +17,7 @@ const WAIT_MS = 20_000
 const SETTLE_MS = 1_500
 const IDLE_MS = 10_000
 const VIEWER_MS = 5_000
+const VIEWER_WARMUP_MS = 2_000
 const MAX_SCRIPT_MS_PER_S = 2
 
 function delay(ms) {
@@ -115,6 +116,11 @@ async function idleWindow(params) {
     `the ${label} skeletons`,
   )
   await delay(SETTLE_MS)
+
+  // Let the viewer video decode and warm up before the measured window starts.
+  if (isViewer) {
+    await delay(VIEWER_WARMUP_MS)
+  }
 
   const vsync = await measureVsync(driver)
 

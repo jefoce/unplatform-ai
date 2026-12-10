@@ -20,6 +20,7 @@ const RECORD_COUNT = 500
 const TOOL_COUNT = 100
 const WAIT_MS = 60_000
 const SCROLL_STEPS = 40
+const WARMUP_MS = 2_000
 
 const sleep = (ms) => {
   return new Promise((resolve) => {
@@ -104,6 +105,35 @@ function attachFeedScript() {
   })()`
 }
 
+/**
+ * Scrolls the measured feed once by whole viewports, then waits for idle.
+ */
+async function scrollFeed(driver, span) {
+  for (let step = 0; step < SCROLL_STEPS; step += 1) {
+    await driver.evaluate(`(() => {
+      window.__scrollFeed.scrollTop += ${String(span)}
+      dispatchEvent(new Event('scroll'))
+    })()`)
+    await sleep(16)
+  }
+
+  await driver.waitForIdle()
+}
+
+/**
+ * Repeats a full discarded scroll pass until the warmup budget runs out, so the
+ * cold JIT and style work happens before the measured window. Ends at the top.
+ */
+async function warmupFeed(driver, span) {
+  const deadline = Date.now() + WARMUP_MS
+
+  while (Date.now() < deadline) {
+    await scrollFeed(driver, span)
+    await driver.evaluate('window.__scrollFeed.scrollTop = 0')
+    await driver.waitForIdle()
+  }
+}
+
 async function historyScrollCase(context) {
   const { driver, server } = context
   const template = await seedImage(server, `e2e scroll ${String(Date.now())}`)
@@ -140,20 +170,16 @@ async function historyScrollCase(context) {
       throw new Error('No scrollable history feed found')
     }
 
+    const span = await driver.evaluate('Math.max(window.__scrollFeed.clientHeight, 1)')
+
+    // Prime the cold style and layout path so the first build pass stays out of the sample.
+    await warmupFeed(driver, span)
+
     const vsync = await measureVsync(driver)
     const trace = await startTrace(driver)
     await startFrameSampler(driver)
-    const span = await driver.evaluate('Math.max(window.__scrollFeed.clientHeight, 1)')
 
-    for (let step = 0; step < SCROLL_STEPS; step += 1) {
-      await driver.evaluate(`(() => {
-        window.__scrollFeed.scrollTop += ${String(span)}
-        dispatchEvent(new Event('scroll'))
-      })()`)
-      await sleep(16)
-    }
-
-    await driver.waitForIdle()
+    await scrollFeed(driver, span)
 
     const sample = await stopFrameSampler(driver)
     const traced = await stopTrace(driver, trace)
