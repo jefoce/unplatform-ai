@@ -348,7 +348,7 @@ async function measureRun(context, params) {
     throw new Error(`${label}: no frames were sampled after the first progress event`)
   }
 
-  const mainThread = summarizeMainThread(traced.events, sample.frames, traced.anchor)
+  const mainThread = summarizeMainThread(traced.events)
   const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
   const summary = summarizeFrames(sample.frames, vsync)
   const failure = frameFailure(frameParams)

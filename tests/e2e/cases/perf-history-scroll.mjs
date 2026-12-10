@@ -180,7 +180,7 @@ async function historyScrollCase(context) {
       throw new Error('The scroll sampler recorded no frames')
     }
 
-    const mainThread = summarizeMainThread(traced.events, sample.frames, traced.anchor)
+    const mainThread = summarizeMainThread(traced.events)
     const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
     const failure = frameFailure(frameParams)
 

@@ -135,9 +135,9 @@ async function idleWindow(params) {
     throw new Error(`The ${label} idle sampler recorded no frames`)
   }
 
-  const mainThread = summarizeMainThread(traced.events, sample.frames, traced.anchor)
-  const layout = summarizeLayout(traced.events, sample.frames, traced.anchor)
-  const paints = countPaints(traced.events, traced.anchor)
+  const mainThread = summarizeMainThread(traced.events)
+  const layout = summarizeLayout(traced.events)
+  const paints = countPaints(traced.events)
   const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
   const failure = frameFailure(frameParams)
   let overlayCommits = 0

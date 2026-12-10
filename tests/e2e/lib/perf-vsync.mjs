@@ -1,9 +1,10 @@
 const DROP_FACTOR = 1.5
 const DROPPED_RATIO_MAX = 0.01
 const LONG_TASK_MS = 50
-const MAIN_THREAD_P95_MS = 25
-const ANCHOR_MARK = 'e2e-perf-anchor'
+const MAIN_THREAD_P95_MS = 20
 const TRACE_WAIT_MS = 5_000
+const TRACE_CATEGORIES =
+  'devtools.timeline,blink.user_timing,toplevel,disabled-by-default-devtools.timeline'
 
 const SCRIPTING_EVENTS = [
   'RunTask',
@@ -11,15 +12,21 @@ const SCRIPTING_EVENTS = [
   'EventDispatch',
   'FunctionCall',
   'TimerFire',
-  'FireAnimationFrame',
+  'EvaluateScript',
   'XHRLoad',
   'RunMicrotasks',
-  'EvaluateScript',
 ]
 const STYLE_EVENTS = ['UpdateLayoutTree']
 const LAYOUT_EVENTS = ['Layout']
 const MAIN_THREAD_EVENTS = new Set([...SCRIPTING_EVENTS, ...STYLE_EVENTS, ...LAYOUT_EVENTS])
 const LAYOUT_EVENT_SET = new Set(LAYOUT_EVENTS)
+const FRAME_MARKERS = ['FireAnimationFrame', 'AnimationFrame::Render', 'AnimationFrame']
+const COMPOSITOR_FRAME_EVENTS = [
+  'BeginFrame',
+  'Scheduler::BeginFrame',
+  'DisplayScheduler::BeginFrame',
+  'ExternalBeginFrameSource::OnBeginFrame',
+]
 
 function delay(ms) {
   return new Promise((resolve) => {
@@ -61,7 +68,7 @@ export async function measureVsync(driver, params = {}) {
 }
 
 /**
- * Starts a devtools.timeline trace and a page clock mark to align it to rAF.
+ * Starts a browser-wide trace. Frame boundaries come from the trace itself.
  * Stop it with stopTrace.
  */
 export async function startTrace(driver) {
@@ -79,33 +86,15 @@ export async function startTrace(driver) {
   const offComplete = driver.on('Tracing.tracingComplete', markComplete)
 
   await driver.send('Tracing.start', {
-    categories: 'devtools.timeline,blink.user_timing',
+    categories: TRACE_CATEGORIES,
     transferMode: 'ReportEvents',
   })
 
-  const pageMs = await driver.evaluate(`(() => {
-    const now = performance.now()
-    performance.mark(${JSON.stringify(ANCHOR_MARK)})
-    return now
-  })()`)
-
-  return { events, complete, offData, offComplete, pageMs }
-}
-
-function findAnchor(events, pageMs) {
-  const mark = events.find((event) => {
-    return event.name === 'TimeStamp' && event.args?.data?.name === ANCHOR_MARK
-  })
-
-  if (mark === undefined) {
-    return null
-  }
-
-  return { traceUs: mark.ts, pageMs, pid: mark.pid, tid: mark.tid }
+  return { events, complete, offData, offComplete }
 }
 
 /**
- * Stops the trace and returns its events plus the page clock anchor.
+ * Stops the trace and returns its events.
  */
 export async function stopTrace(driver, handle) {
   await driver.send('Tracing.end')
@@ -113,20 +102,19 @@ export async function stopTrace(driver, handle) {
   handle.offData()
   handle.offComplete()
 
-  return {
-    events: handle.events,
-    anchor: findAnchor(handle.events, handle.pageMs),
-  }
+  return { events: handle.events }
 }
 
 /**
  * Main-thread paint events during the trace. A playing video on its own
  * compositor layer should leave this near zero.
  */
-export function countPaints(events, anchor) {
+export function countPaints(events) {
+  const thread = mainThreadOf(events)
+
   return events.filter((event) => {
     const isPaint = event.name === 'Paint' || event.name === 'PrePaint'
-    const isPageThread = anchor === null || (event.pid === anchor.pid && event.tid === anchor.tid)
+    const isPageThread = thread === null || (event.pid === thread.pid && event.tid === thread.tid)
 
     return isPaint && isPageThread
   }).length
@@ -227,7 +215,7 @@ function mergeIntervals(intervals) {
   return merged
 }
 
-function overlapMs(intervals, start, end) {
+function overlapLength(intervals, start, end) {
   let total = 0
 
   for (const interval of intervals) {
@@ -257,38 +245,150 @@ function percentileOf(values, ratio) {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * ratio))]
 }
 
+function busiestThreadOf(events, matches) {
+  const counts = new Map()
+
+  for (const event of events) {
+    if (!matches(event)) {
+      continue
+    }
+
+    const key = `${String(event.pid)}:${String(event.tid)}`
+    const entry = counts.get(key) ?? { pid: event.pid, tid: event.tid, count: 0 }
+
+    entry.count += 1
+    counts.set(key, entry)
+  }
+
+  let best = null
+
+  for (const entry of counts.values()) {
+    if (best === null || entry.count > best.count) {
+      best = entry
+    }
+  }
+
+  return best === null ? null : { pid: best.pid, tid: best.tid }
+}
+
 /**
- * Per-frame time for the named trace events, in page milliseconds.
- * Nested events merge so one task counts once. Null without an anchor.
+ * The renderer main thread: the one that fires animation frames. Falls back to
+ * the busiest RunTask thread when a trace has no frame event.
  */
-function summarizeWork(events, frames, anchor, names) {
-  if (anchor === null || frames.length === 0) {
+function mainThreadOf(events) {
+  return (
+    busiestThreadOf(events, (event) => {
+      return event.name === 'FireAnimationFrame' && event.ph === 'X'
+    }) ??
+    busiestThreadOf(events, (event) => {
+      return event.name === 'AnimationFrame::Render' && event.ph === 'b'
+    }) ??
+    busiestThreadOf(events, (event) => {
+      const isTask = event.name === 'RunTask' || event.name === 'ThreadControllerImpl::RunTask'
+
+      return isTask && event.ph === 'X'
+    })
+  )
+}
+
+function timestampsOf(events) {
+  const seen = new Set()
+
+  return events
+    .map((event) => {
+      return event.ts
+    })
+    .filter((ts) => {
+      if (seen.has(ts)) {
+        return false
+      }
+
+      seen.add(ts)
+
+      return true
+    })
+    .sort((left, right) => {
+      return left - right
+    })
+}
+
+function frameStartsOf(events, thread) {
+  const onThread = (event) => {
+    return event.pid === thread.pid && event.tid === thread.tid
+  }
+
+  for (const name of FRAME_MARKERS) {
+    const starts = timestampsOf(
+      events.filter((event) => {
+        const isMarker = event.name === name && (event.ph === 'X' || event.ph === 'b')
+
+        return isMarker && onThread(event)
+      }),
+    )
+
+    if (starts.length >= 2) {
+      return starts
+    }
+  }
+
+  // Compositor begin frames are per display refresh, independent of the renderer.
+  const compositor = events.filter((event) => {
+    const isFrame = COMPOSITOR_FRAME_EVENTS.includes(event.name)
+
+    return isFrame && (event.ph === 'X' || event.ph === 'I')
+  })
+  const starts = timestampsOf(compositor)
+
+  return starts.length >= 2 ? starts : []
+}
+
+/**
+ * Per-frame time for the named trace events, in milliseconds. Frame boundaries
+ * come from the trace and nested events merge so one task counts once.
+ */
+function summarizeWork(events, names) {
+  const thread = mainThreadOf(events)
+
+  if (thread === null) {
+    return null
+  }
+
+  const frames = frameStartsOf(events, thread)
+
+  if (frames.length < 2) {
     return null
   }
 
   const intervals = []
+  let matched = 0
 
   for (const event of events) {
+    if (event.pid !== thread.pid || event.tid !== thread.tid) {
+      continue
+    }
+
     if (event.ph !== 'X' || typeof event.dur !== 'number' || event.dur <= 0) {
       continue
     }
 
-    if (event.pid !== anchor.pid || event.tid !== anchor.tid || !names.has(event.name)) {
+    if (!names.has(event.name)) {
       continue
     }
 
-    const start = (event.ts - anchor.traceUs) / 1000 + anchor.pageMs
-
-    intervals.push({ start, end: start + event.dur / 1000 })
+    intervals.push({ start: event.ts, end: event.ts + event.dur })
+    matched += 1
   }
 
   const merged = mergeIntervals(intervals)
-  const perFrame = frames.map((frame) => {
-    return overlapMs(merged, frame.at - frame.ms, frame.at)
-  })
+  const perFrame = []
+
+  for (let index = 0; index < frames.length - 1; index += 1) {
+    perFrame.push(overlapLength(merged, frames[index], frames[index + 1]) / 1000)
+  }
 
   return {
     count: perFrame.length,
+    events: matched,
     p50: rounded(percentileOf(perFrame, 0.5)),
     p95: rounded(percentileOf(perFrame, 0.95)),
     max: rounded(Math.max(...perFrame, 0)),
@@ -298,18 +398,18 @@ function summarizeWork(events, frames, anchor, names) {
 }
 
 /**
- * Trace-derived main-thread ms per frame. The task events cover scripting,
- * style and layout, and nested events merge so one task counts once.
+ * Trace-derived main-thread ms per frame. Scripting, style and layout merge so
+ * one task counts once.
  */
-export function summarizeMainThread(events, frames, anchor) {
-  return summarizeWork(events, frames, anchor, MAIN_THREAD_EVENTS)
+export function summarizeMainThread(events) {
+  return summarizeWork(events, MAIN_THREAD_EVENTS)
 }
 
 /**
  * Trace-derived layout ms per frame. A playing video should show none.
  */
-export function summarizeLayout(events, frames, anchor) {
-  return summarizeWork(events, frames, anchor, LAYOUT_EVENT_SET)
+export function summarizeLayout(events) {
+  return summarizeWork(events, LAYOUT_EVENT_SET)
 }
 
 /**
