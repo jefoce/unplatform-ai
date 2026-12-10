@@ -18,6 +18,7 @@ const MIN_VISIBLE_TILES = 6
 const WAIT_MS = 240_000
 const POLL_MS = 40
 const TERMINAL = ['completed', 'failed', 'cancelled']
+const SETTLE_MS = 250
 
 const sleep = (ms) => {
   return new Promise((resolve) => {
@@ -331,6 +332,9 @@ async function measureRun(context, params) {
   )
   const taskEnd = await taskSeconds(driver)
   const finishedAt = Date.now()
+
+  // A short settle keeps the sample above the one percent frame gate on a fast host.
+  await sleep(SETTLE_MS)
 
   const sample = await stopFrameSampler(driver)
 
