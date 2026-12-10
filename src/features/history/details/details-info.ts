@@ -4,7 +4,7 @@ import { isNonEmptyString } from '@/core/guards'
 import { imageResolutionDisplay } from '@/core/presets/common/display'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImageOption, ImagePreset } from '@/core/presets/image/types'
-import { formatEstimate, formatPriceEstimate, formatUsd } from '@/core/pricing/format'
+import { formatEstimate, formatPriceEstimate, formatRate, formatUsd } from '@/core/pricing/format'
 import { priceSourceForTool } from '@/core/pricing/source'
 import type { GenerationRecord, PriceSource } from '@/core/schemas/generation-record'
 import {
@@ -133,7 +133,7 @@ export function costInfo(record: GenerationRecord): CostInfo {
 
   return {
     text: actual.text,
-    note: `${formatEstimate(estimatedUsd)} / ${formatUsd(pricePerSec)}/s`,
+    note: `${formatEstimate(estimatedUsd)} / ${formatRate(pricePerSec)}`,
   }
 }
 

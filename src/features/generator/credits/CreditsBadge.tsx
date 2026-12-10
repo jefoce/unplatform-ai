@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { Wallet } from 'lucide-react'
 
 import { CREDIT_DANGER_USD, CREDIT_WARN_USD } from '@/core/constants'
-import { formatUsd } from '@/core/pricing/format'
+import { formatBalance } from '@/core/pricing/format'
 import type { CreditsInfo } from '@/core/types'
 import { useCredits } from '@/lib/api/credits'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
@@ -23,15 +23,15 @@ function summarize(credits: CreditsInfo | undefined): CreditsSummary {
   }
 
   if (!isNil(credits.balance)) {
-    return { text: formatUsd(credits.balance), amount: credits.balance }
+    return { text: formatBalance(credits.balance), amount: credits.balance }
   }
 
   if (!isNil(credits.keyLimitRemaining)) {
-    return { text: formatUsd(credits.keyLimitRemaining), amount: credits.keyLimitRemaining }
+    return { text: formatBalance(credits.keyLimitRemaining), amount: credits.keyLimitRemaining }
   }
 
   if (!isNil(credits.usageDaily)) {
-    return { text: `Today ${formatUsd(credits.usageDaily)}`, amount: null }
+    return { text: `Today ${formatBalance(credits.usageDaily)}`, amount: null }
   }
 
   return { text: '--', amount: null }

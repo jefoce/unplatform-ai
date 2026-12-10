@@ -3,7 +3,7 @@
 import { isNil } from 'lodash-es'
 import { ExternalLink, RefreshCw } from 'lucide-react'
 
-import { formatUsd } from '@/core/pricing/format'
+import { formatBalance } from '@/core/pricing/format'
 import { OPENROUTER_CREDITS_URL } from '@/core/providers/openrouter'
 import type { CreditsInfo } from '@/core/types'
 import { openSettings } from '@/features/settings/settings-store'
@@ -38,7 +38,7 @@ function money(value: number | null | undefined): string {
     return '--'
   }
 
-  return formatUsd(value)
+  return formatBalance(value)
 }
 
 function keyLimitText(credits: CreditsInfo | undefined): string {
@@ -68,10 +68,10 @@ function localSpendText(params: LocalSpendTextParams): string {
   const count = unknown ?? 0
 
   if (count > 0) {
-    return `at least ${formatUsd(spent)} (${runCount(count)})`
+    return `at least ${formatBalance(spent)} (${runCount(count)})`
   }
 
-  return formatUsd(spent)
+  return formatBalance(spent)
 }
 
 type RefreshCredits = (isFresh?: boolean) => Promise<void>
@@ -116,7 +116,7 @@ export function CreditsPopover() {
           Add a management key to see account balance
         </button>
       )}
-      {!isNil(balance) && <CreditsRow label="Balance" value={formatUsd(balance)} />}
+      {!isNil(balance) && <CreditsRow label="Balance" value={formatBalance(balance)} />}
 
       <CreditsRow label="Key limit" value={keyLimitText(credits)} muted={isKeyLimit} />
       <CreditsRow label="Spent today" value={money(credits?.usageDaily)} />

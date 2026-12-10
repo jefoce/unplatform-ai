@@ -111,7 +111,7 @@ describe('video regenerate quote', () => {
       }),
     )
 
-    expect(text).toBe('Regenerate this video for ~$0.74?')
+    expect(text).toBe('Regenerate this video for ~$0.743?')
   })
 
   it('falls back to zero seconds on a record from before the field existed', () => {
