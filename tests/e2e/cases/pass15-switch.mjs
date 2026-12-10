@@ -80,20 +80,25 @@ async function checkFeed(driver, label, index) {
   console.log(
     `# switch ${String(index)} ${label} ${JSON.stringify(await driver.evaluate(tileStats()))}`,
   )
-  console.log(`# screenshot ${await driver.captureScreenshot(`p15-switch-${String(index)}`)}`)
 }
 
 async function switchCase(context, view) {
   const { driver, server } = context
   const prefix = `e2e p15 switch ${String(Date.now())}`
 
-  for (let index = 0; index < 8; index += 1) {
-    await seedImage(server, `${prefix} image ${String(index)}`, IMAGE_BATCH)
+  for (let start = 0; start < 8; start += 4) {
+    await Promise.all(
+      Array.from({ length: 4 }, (_, offset) => {
+        return seedImage(server, `${prefix} image ${String(start + offset)}`, IMAGE_BATCH)
+      }),
+    )
   }
 
-  for (let index = 0; index < 3; index += 1) {
-    await seedVideo(server, `${prefix} video ${String(index)}`)
-  }
+  await Promise.all(
+    Array.from({ length: 3 }, (_, index) => {
+      return seedVideo(server, `${prefix} video ${String(index)}`)
+    }),
+  )
 
   await openApp(context)
 

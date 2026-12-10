@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { isNil, uniq, uniqBy } from 'lodash-es'
+import { type Dispatch, type SetStateAction, useEffect, useMemo, useRef, useState } from 'react'
+import { isNil, uniqBy } from 'lodash-es'
 import useSWR from 'swr'
 
 import type { ImageListResult } from '@/core/api/image'
@@ -20,6 +20,15 @@ interface ActiveImageWatch {
   activeCount: number
 }
 
+interface TerminalImageFetchParams {
+  isHidden: boolean
+  data: ImageListResult | undefined
+  serverActive: ImageRecord[]
+  watchedIds: string[]
+  pollVersion: number
+  setFinished: Dispatch<SetStateAction<ImageRecord[]>>
+}
+
 function idsOf(records: ImageRecord[]): string[] {
   return records.map((record) => {
     return record.id
@@ -30,6 +39,14 @@ function activeIdsOf(records: ImageRecord[]): string[] {
   return idsOf(records.filter(isImageActive))
 }
 
+function terminalIdsOf(records: ImageRecord[]): string[] {
+  return idsOf(
+    records.filter((record) => {
+      return !isImageActive(record)
+    }),
+  )
+}
+
 function hasPreviewPending(records: GenerationRecord[]): boolean {
   return records.some((record) => {
     return isPreviewPending(record)
@@ -38,22 +55,78 @@ function hasPreviewPending(records: GenerationRecord[]): boolean {
 
 interface ActiveImageIntervalParams {
   latest: ImageListResult | undefined
-  isFinishedActive: boolean
   hasPreviewPending: boolean
+  isWatchingActive: boolean
 }
 
 function activeImageInterval(params: ActiveImageIntervalParams): number {
-  const { latest, isFinishedActive, hasPreviewPending } = params
+  const { latest, hasPreviewPending, isWatchingActive } = params
   const count = latest?.activeCount ?? 0
 
-  if (count > 0 || isFinishedActive || hasPreviewPending) {
+  if (count > 0 || hasPreviewPending || isWatchingActive) {
     return HISTORY_POLL_MS
   }
 
   return 0
 }
 
-/** Watches active image jobs while the workspace hides the image feed. */
+/**
+ * Fetches the terminal record once a watched id leaves the server active list.
+ */
+function useTerminalImageFetch(params: TerminalImageFetchParams): void {
+  const { isHidden, data, serverActive, watchedIds, pollVersion, setFinished } = params
+  const inFlight = useRef<Set<string>>(new Set())
+  const isMounted = useRef(true)
+
+  useEffect(() => {
+    return () => {
+      isMounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isHidden || isNil(data)) {
+      return
+    }
+
+    const serverIds = new Set(idsOf(serverActive))
+
+    const gone = watchedIds.filter((id) => {
+      return !serverIds.has(id) && !inFlight.current.has(id)
+    })
+
+    if (gone.length === 0) {
+      return
+    }
+
+    for (const id of gone) {
+      inFlight.current.add(id)
+    }
+
+    void fetchImagePage(imagePageKey({ ids: gone }))
+      .then((result) => {
+        if (!isMounted.current || terminalIdsOf(result.items).length === 0) {
+          return
+        }
+
+        setFinished((records) => {
+          return uniqBy([...result.items, ...records], 'id')
+        })
+      })
+      .catch(() => {
+        // The next active poll retries the terminal fetch.
+      })
+      .finally(() => {
+        for (const id of gone) {
+          inFlight.current.delete(id)
+        }
+      })
+  }, [data, isHidden, pollVersion, serverActive, setFinished, watchedIds])
+}
+
+/**
+ * Watches active image jobs while the workspace hides the image feed.
+ */
 export function useActiveImageWatch(
   knownRecords: ImageRecord[],
   videoRecords: GenerationRecord[] = [],
@@ -64,88 +137,66 @@ export function useActiveImageWatch(
   const key = isHidden ? ACTIVE_IMAGES_KEY : null
 
   const [finished, setFinished] = useState<ImageRecord[]>([])
-  const isFinishedActive = finished.some(isImageActive)
+  const [pollVersion, setPollVersion] = useState(0)
+
   const isPreviewQueued = hasPreviewPending(videoRecords)
+
+  const resolvedIds = useMemo(() => {
+    return new Set(terminalIdsOf(finished))
+  }, [finished])
+
+  const watchedIds = useMemo(() => {
+    return activeIdsOf(knownRecords).filter((id) => {
+      return !resolvedIds.has(id)
+    })
+  }, [knownRecords, resolvedIds])
 
   const { data } = useSWR<ImageListResult>(key, fetchActiveImages, {
     keepPreviousData: true,
     revalidateOnFocus: false,
     refreshInterval: (latest) => {
-      return activeImageInterval({ latest, isFinishedActive, hasPreviewPending: isPreviewQueued })
+      return activeImageInterval({
+        latest,
+        hasPreviewPending: isPreviewQueued,
+        isWatchingActive: watchedIds.length > 0,
+      })
+    },
+    onSuccess: () => {
+      // Equal active lists keep the same data object, so count polls to retry.
+      setPollVersion((version) => {
+        return version + 1
+      })
     },
   })
 
-  const previousIds = useRef<string[]>([])
-  const wasHidden = useRef(false)
-  const known = useRef<ImageRecord[]>([])
-
-  const active = useMemo(() => {
-    return data?.items ?? []
+  const serverActive = useMemo(() => {
+    return data?.items ?? NO_RECORDS
   }, [data])
 
-  useEffect(() => {
-    if (knownRecords.length > 0) {
-      known.current = knownRecords
-    }
-  }, [knownRecords])
+  useTerminalImageFetch({
+    isHidden,
+    data,
+    serverActive,
+    watchedIds,
+    pollVersion,
+    setFinished,
+  })
 
-  useEffect(() => {
-    if (!isHidden) {
-      wasHidden.current = false
-      previousIds.current = []
-
-      return
-    }
-
-    if (!wasHidden.current) {
-      wasHidden.current = true
-
-      previousIds.current = activeIdsOf(known.current)
+  const active = useMemo(() => {
+    if (watchedIds.length === 0) {
+      return serverActive
     }
 
-    if (isNil(data)) {
-      return
+    const watched: ImageRecord[] = []
+
+    for (const record of knownRecords) {
+      if (watchedIds.includes(record.id)) {
+        watched.push(record)
+      }
     }
 
-    const current = new Set(idsOf(active))
-
-    const gone = previousIds.current.filter((id) => {
-      return !current.has(id)
-    })
-
-    previousIds.current = [...current]
-
-    if (gone.length === 0) {
-      return
-    }
-
-    let isCancelled = false
-
-    void fetchImagePage(imagePageKey({ ids: gone }))
-      .then((result) => {
-        if (isCancelled) {
-          return
-        }
-
-        setFinished((records) => {
-          return uniqBy([...result.items, ...records], 'id')
-        })
-
-        const stillActive = activeIdsOf(result.items)
-
-        if (stillActive.length > 0) {
-          previousIds.current = uniq([...previousIds.current, ...stillActive])
-        }
-      })
-      .catch(() => {
-        // The next active poll retries the terminal fetch.
-        previousIds.current = uniq([...previousIds.current, ...gone])
-      })
-
-    return () => {
-      isCancelled = true
-    }
-  }, [active, data, isHidden])
+    return uniqBy([...serverActive, ...watched], 'id')
+  }, [knownRecords, serverActive, watchedIds])
 
   const records = useMemo(() => {
     return uniqBy([...active, ...finished], 'id')

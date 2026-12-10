@@ -21,7 +21,17 @@ function highRandom(): number {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllEnvs()
 })
+
+async function loadScaledPoll(scale: string) {
+  vi.resetModules()
+  vi.stubEnv('NEXT_PUBLIC_E2E_FAST', '1')
+  vi.stubEnv('NEXT_PUBLIC_E2E_BUILD', '1')
+  vi.stubEnv('NEXT_PUBLIC_E2E_TIME_SCALE', scale)
+
+  return import('../src/lib/api/endpoint-poll')
+}
 
 describe('endpoint poll backoff', () => {
   it('doubles the delay from 15 s up to the 5 min cap', () => {
@@ -103,5 +113,19 @@ describe('endpoint poll backoff', () => {
 
     expect(polls).toBeLessThanOrEqual(3)
     expect(poll.intervalMs()).toBeLessThanOrEqual(ENDPOINT_POLL_MAX_MS)
+  })
+
+  it('divides every backoff step by the e2e time scale within jitter', async () => {
+    const { endpointPollDelay: scaledDelay } = await loadScaledPoll('10')
+    const steps = [15_000, 30_000, 60_000, 120_000, 240_000, 300_000]
+
+    for (const [index, step] of steps.entries()) {
+      const expected = step / 10
+      const low = scaledDelay(index + 1, lowRandom)
+      const high = scaledDelay(index + 1, highRandom)
+
+      expect(low).toBeGreaterThanOrEqual(Math.round(expected * 0.8))
+      expect(high).toBeLessThanOrEqual(Math.round(Math.min(expected * 1.2, 30_000)))
+    }
   })
 })

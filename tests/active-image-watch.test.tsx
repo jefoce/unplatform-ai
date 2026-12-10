@@ -208,3 +208,51 @@ describe('active image watch away from the image tab', () => {
     expect(mocks.fetchImagePage).toHaveBeenCalledWith(expect.stringContaining(`ids=${IMAGE_ID}`))
   })
 })
+
+describe('cached empty active list', () => {
+  it('keeps polling while the active list stays empty and toasts on finish', async () => {
+    const active = image('submitting')
+    const done = image('completed')
+
+    mocks.fetchActiveImages.mockResolvedValue(result([]))
+    mocks.fetchImagePage.mockResolvedValue(result([]))
+
+    render(
+      <JobWatcher imageRecords={[active]}>
+        <span />
+      </JobWatcher>,
+      { wrapper: SwrWrapper },
+    )
+
+    await flush()
+
+    act(() => {
+      setWorkspaceTab('video')
+    })
+
+    await flush()
+
+    const before = mocks.fetchActiveImages.mock.calls.length
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(HISTORY_POLL_MS)
+    })
+
+    await flush()
+
+    expect(mocks.fetchActiveImages.mock.calls.length).toBeGreaterThan(before)
+
+    mocks.fetchImagePage.mockResolvedValue(result([done]))
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(HISTORY_POLL_MS)
+    })
+
+    await flush()
+
+    expect(toast.success).toHaveBeenCalledWith(
+      'Nano Banana',
+      expect.objectContaining({ description: 'a cat' }),
+    )
+  })
+})

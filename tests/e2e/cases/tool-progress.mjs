@@ -168,6 +168,6 @@ export const progressCases = [
   {
     name: 'tools/progress',
     run: progressCase,
-    serverEnv: { E2E_TOOL_FRAME_HOLD_MS: '30' },
+    serverEnv: { VIDEO_TOOL_MOCK: '1', UPSCALE_MOCK: '1', E2E_TOOL_FRAME_HOLD_MS: '30' },
   },
 ]
