@@ -10,12 +10,12 @@ import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import type { ImageGridItem } from '@/lib/feed/output-items'
+import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 import { imageOutputSeed, imageSettingChips } from './details-info'
 
-const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+const SETTING_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
 
 interface ImageSettingsProps {
   item: ImageGridItem
@@ -64,7 +64,7 @@ export function ImageSettings(props: ImageSettingsProps) {
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div data-image-settings className="flex flex-wrap gap-2">
       {chips.map((chip) => {
         return (
           <span key={chip.kind} className={SETTING_CLASSES}>

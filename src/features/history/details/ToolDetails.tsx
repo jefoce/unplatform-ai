@@ -4,14 +4,14 @@ import { isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
 import { formatDate } from '@/lib/format'
+import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { RetryImage } from '@/ui/RetryImage'
 
 interface ToolDetailsProps {
   tool: ToolItemView
 }
 
-const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+const SETTING_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
 
 /**
  * Source thumb, settings badges and date for a tool item.
@@ -28,7 +28,7 @@ export function ToolDetails(props: ToolDetailsProps) {
         {!isNil(tool.endpointLabel) && <p>Endpoint: {tool.endpointLabel}</p>}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div data-tool-source-row className="flex items-center gap-2">
         {hasSource && (
           <RetryImage
             src={tool.sourceThumbSrc}
