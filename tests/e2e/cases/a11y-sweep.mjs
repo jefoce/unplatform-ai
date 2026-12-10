@@ -75,6 +75,37 @@ export function auditSnapshot(nodes) {
   return issues
 }
 
+/**
+ * A visible modal dialog must set aria-modal. Popper popovers and hidden dialogs are exempt.
+ */
+export function auditDialogs(dialogs) {
+  const issues = []
+
+  for (const dialog of dialogs) {
+    if (!dialog.isVisible || dialog.isPopper) {
+      continue
+    }
+
+    if (!dialog.hasModal) {
+      issues.push(`${dialog.label} dialog is missing aria-modal`)
+    }
+  }
+
+  return issues
+}
+
+const DIALOG_SCRIPT = `(() => {
+  return [...document.querySelectorAll('[role="dialog"]')].map((node) => {
+    const label = node.getAttribute('aria-label')
+    return {
+      label: label !== null && label.trim() !== '' ? label.trim() : 'Untitled',
+      isVisible: node.getClientRects().length > 0,
+      isPopper: node.closest('[data-radix-popper-content-wrapper]') !== null,
+      hasModal: node.getAttribute('aria-modal') === 'true',
+    }
+  })
+})()`
+
 async function sweep(driver, surface) {
   const issues = auditSnapshot(await driver.evaluate(SNAPSHOT_SCRIPT))
 
@@ -82,30 +113,26 @@ async function sweep(driver, surface) {
     throw new Error(`${surface}: ${issues.join('; ')}`)
   }
 
-  // Popovers use role dialog without aria-modal, so only modal dialogs count.
-  const untrapped = await driver.evaluate(`(() => {
-    return [...document.querySelectorAll('[role="dialog"]')]
-      .filter((node) => node.getClientRects().length > 0)
-      .filter((node) => node.closest('[data-radix-popper-content-wrapper]') === null)
-      .filter((node) => node.getAttribute('aria-modal') !== 'true')
-      .length
-  })()`)
+  const dialogIssues = auditDialogs(await driver.evaluate(DIALOG_SCRIPT))
 
-  if (untrapped > 0) {
-    throw new Error(`${surface}: ${String(untrapped)} dialog(s) missing aria-modal`)
+  if (dialogIssues.length > 0) {
+    throw new Error(`${surface}: ${dialogIssues.join('; ')}`)
   }
 }
 
 async function openTrigger(driver, selector) {
-  const found = await driver.evaluate(
-    `document.querySelector(${JSON.stringify(selector)}) !== null`,
-  )
+  const found = await driver.evaluate(`(() => {
+    const node = [...document.querySelectorAll(${JSON.stringify(selector)})]
+      .find((entry) => entry.getClientRects().length > 0 && entry.closest('[inert]') === null)
+    if (node === undefined) return false
+    node.click()
+    return true
+  })()`)
 
   if (!found) {
     return false
   }
 
-  await driver.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`)
   await driver.waitForIdle()
 
   return true
@@ -122,8 +149,19 @@ async function a11ySweepCase(context) {
     await openApp(context)
 
     await sweep(driver, 'video tab')
+
+    if (await openTrigger(driver, '[data-model-chip]')) {
+      await sweep(driver, 'model picker')
+      await driver.pressKey('Escape')
+    }
+
     await gotoTab(driver, 'Image')
     await sweep(driver, 'image tab')
+
+    if (await openTrigger(driver, '[data-landmark="filter-trigger"]')) {
+      await sweep(driver, 'filter menu')
+      await driver.pressKey('Escape')
+    }
 
     await setView(driver, 'Grid')
     await driver.waitFor(
@@ -164,6 +202,22 @@ async function a11ySweepCase(context) {
 
     await openImagePicker(driver)
     await sweep(driver, 'picker')
+    await driver.pressKey('Escape')
+
+    if (await openTrigger(driver, '[aria-label="Tools"]')) {
+      await sweep(driver, 'tools menu')
+
+      if (await openTrigger(driver, '[data-tools-entry="upscale"]')) {
+        await driver.waitFor(
+          `window.__e2e.exists('[data-upscale-popover]')`,
+          WATCH_MS,
+          'the upscale menu',
+        )
+        await sweep(driver, 'upscale menu')
+        await driver.pressKey('Escape')
+      }
+    }
+
     await driver.pressKey('Escape')
 
     await tileClick(driver, 'Open image details')

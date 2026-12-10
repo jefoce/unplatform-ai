@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { auditSnapshot } from './e2e/cases/a11y-sweep.mjs'
+import { auditDialogs, auditSnapshot } from './e2e/cases/a11y-sweep.mjs'
 
 interface NodeSnapshot {
   label: string
@@ -44,5 +44,58 @@ describe('auditSnapshot', () => {
 
   it('accepts an icon-only button with a name', () => {
     expect(auditSnapshot([node({ isIconOnly: true })])).toEqual([])
+  })
+})
+
+interface DialogSnapshot {
+  label: string
+  isVisible: boolean
+  isPopper: boolean
+  hasModal: boolean
+}
+
+describe('auditDialogs', () => {
+  it('flags a visible modal dialog without aria-modal', () => {
+    const dialog: DialogSnapshot = {
+      label: 'Settings',
+      isVisible: true,
+      isPopper: false,
+      hasModal: false,
+    }
+
+    expect(auditDialogs([dialog])).toEqual(['Settings dialog is missing aria-modal'])
+  })
+
+  it('accepts a dialog that traps focus', () => {
+    const dialog: DialogSnapshot = {
+      label: 'Viewer',
+      isVisible: true,
+      isPopper: false,
+      hasModal: true,
+    }
+
+    expect(auditDialogs([dialog])).toEqual([])
+  })
+
+  it('accepts a popover that is not modal', () => {
+    const dialog: DialogSnapshot = {
+      label: 'Jobs',
+      isVisible: true,
+      isPopper: true,
+      hasModal: false,
+    }
+
+    expect(auditDialogs([dialog])).toEqual([])
+  })
+
+  it('ignores a hidden dialog', () => {
+    const dialog: DialogSnapshot = {
+      label: 'Filter',
+      isVisible: false,
+      isPopper: false,
+      hasModal: false,
+    }
+
+    expect(auditDialogs([dialog])).toEqual([])
   })
 })
