@@ -20,6 +20,13 @@ export function mockReachable(id: string): boolean | null {
   return store.overrides.get(id) ?? null
 }
 
-export function __resetMockReachabilityForTests(): void {
+/**
+ * Drops every override so each id suffix drives its scenario again.
+ */
+export function clearMockReachability(): void {
   store.overrides.clear()
+}
+
+export function __resetMockReachabilityForTests(): void {
+  clearMockReachability()
 }

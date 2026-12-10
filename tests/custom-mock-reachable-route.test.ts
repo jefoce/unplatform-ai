@@ -11,6 +11,8 @@ process.env.APP_TOKEN = TOKEN
 
 const { POST } = await import('@/app/api/dev/custom-mock/reachable/route')
 
+const { POST: resetPOST } = await import('@/app/api/dev/custom-mock/reset/route')
+
 const { customMockCatalogForInstance } = await import('@/server/providers/mock/custom-mock')
 
 const {
@@ -97,6 +99,20 @@ describe('custom mock reachable route', () => {
 
     expect(response.status).toBe(204)
     expect(endpointPhase('mock-unreachable')).toBe('checking')
+  })
+
+  it('clears every override so the suffix drives the scenario again', async () => {
+    process.env.CUSTOM_ENDPOINT_MOCK = '1'
+
+    setMockReachable('mock-ready', false)
+    setMockReachable('mock-stale', true)
+
+    const response = await resetPOST(reachableRequest({}))
+
+    expect(response.status).toBe(204)
+    expect(mockReachable('mock-ready')).toBeNull()
+    expect(mockReachable('mock-stale')).toBeNull()
+    expect(customMockCatalogForInstance('mock-ready').isReachable).toBe(true)
   })
 })
 
