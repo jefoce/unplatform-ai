@@ -29,6 +29,13 @@ export function rememberEditVersions(recordId: string, versions: readonly EditVe
   editVersionsByRecord.set(recordId, versions)
 }
 
+/**
+ * Last loaded versions for one record, null before a stack loads.
+ */
+export function rememberedEditVersions(recordId: string): readonly EditVersion[] | null {
+  return editVersionsByRecord.get(recordId) ?? null
+}
+
 interface HistoryVersionState {
   viewed: ViewedVersion | null
   hovered: ViewedVersion | null

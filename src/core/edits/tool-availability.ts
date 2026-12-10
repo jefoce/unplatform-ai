@@ -1,11 +1,12 @@
 import { isNil } from 'lodash-es'
 
-import { CLEAN_UP_MAX_SIZE, MAX_IMAGE_PIXELS, VIDEO_MAX_PIXELS } from '../constants'
+import { CLEAN_UP_MAX_SIZE } from '../constants'
 import type { PixelSize } from '../media/geometry'
 import type { EditStack, EditVersion } from '../schemas/edit-stack'
 import type { UpscaleScale } from '../tools/tiling/tile-plan'
 import { isToolKindForMedia } from '../tools/tool-catalog'
 import type { ToolKind } from '../tools/tool-kind'
+import { upscalePixelCap } from '../tools/upscale/result-size'
 
 export const UPSCALE_SCALES: readonly UpscaleScale[] = [2, 4]
 
@@ -90,14 +91,6 @@ export function selectedToolVersion(
   )
 }
 
-function pixelCapFor(media: 'image' | 'video'): number {
-  if (media === 'video') {
-    return VIDEO_MAX_PIXELS
-  }
-
-  return MAX_IMAGE_PIXELS
-}
-
 /**
  * State for one upscale target. The pixel cap is checked before the side
  * limit so a result over the cap reports the size reason.
@@ -107,7 +100,7 @@ export function upscaleTargetState(params: UpscaleTargetParams): UpscaleTargetSt
   const outputPixels = size.width * size.height * scale * scale
   const outputSide = Math.max(size.width, size.height) * scale
 
-  if (outputPixels > pixelCapFor(media)) {
+  if (outputPixels > upscalePixelCap(media)) {
     return { scale, enabled: false, reason: TOOL_PIXEL_LIMIT_REASON }
   }
 
