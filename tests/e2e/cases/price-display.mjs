@@ -129,7 +129,7 @@ async function sunburstSubCentCase(context) {
   await selectOption(driver, 'Aspect', '1:1')
 
   await driver.waitFor(
-    `(/\$0\\.008(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
+    `(/\\$0\\.008(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
     WAIT_MS,
     'the Sunburst Low 1:1 estimate at three decimals',
   )
