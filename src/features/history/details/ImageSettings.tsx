@@ -9,13 +9,12 @@ import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
+import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
-import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
+import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
 
 import { imageOutputSeed, imageSettingChips } from './details-info'
-
-const SETTING_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
 
 interface ImageSettingsProps {
   item: ImageGridItem
@@ -67,7 +66,7 @@ export function ImageSettings(props: ImageSettingsProps) {
     <div data-image-settings className="flex flex-wrap gap-2">
       {chips.map((chip) => {
         return (
-          <span key={chip.kind} className={SETTING_CLASSES}>
+          <span key={chip.kind} className={SETTING_BADGE_CLASSES}>
             {chip.kind === 'resolution' && <Monitor size={14} className="text-fg-2" aria-hidden />}
             {chip.kind === 'quality' && <Sparkles size={14} className="text-fg-2" aria-hidden />}
             {chip.kind === 'background' && <Layers2 size={14} className="text-fg-2" aria-hidden />}
@@ -79,13 +78,13 @@ export function ImageSettings(props: ImageSettingsProps) {
         )
       })}
       {maskAreaCount > 0 && (
-        <span className={SETTING_CLASSES}>
+        <span className={SETTING_BADGE_CLASSES}>
           <Brush size={14} className="text-fg-2" aria-hidden />
           Mask
         </span>
       )}
       {!isNil(seed) && (
-        <span className={SETTING_CLASSES}>
+        <span className={SETTING_BADGE_CLASSES}>
           <Lock size={14} className="text-fg-2" aria-hidden />
           Seed {seed}
         </span>
@@ -94,7 +93,7 @@ export function ImageSettings(props: ImageSettingsProps) {
         <button
           type="button"
           onClick={handleUseSeed}
-          className="inline-flex h-6 items-center rounded-control bg-surface px-2.5 text-xxs font-semibold text-fg transition hover:bg-hover focus-visible:bg-hover"
+          className={cn(SETTING_BADGE_CLASSES, 'transition hover:bg-hover focus-visible:bg-hover')}
         >
           Use seed
         </button>

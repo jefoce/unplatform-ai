@@ -4,14 +4,12 @@ import { isNil } from 'lodash-es'
 
 import type { ToolItemView } from '@/core/feed/grid-item'
 import { formatDate } from '@/lib/format'
-import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
+import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RetryImage } from '@/ui/RetryImage'
 
 interface ToolDetailsProps {
   tool: ToolItemView
 }
-
-const SETTING_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
 
 /**
  * Source thumb, settings badges and date for a tool item.
@@ -43,7 +41,7 @@ export function ToolDetails(props: ToolDetailsProps) {
         <div className="flex flex-wrap gap-2">
           {tool.settings.map((chip) => {
             return (
-              <span key={chip.key} data-tool-setting={chip.key} className={SETTING_CLASSES}>
+              <span key={chip.key} data-tool-setting={chip.key} className={SETTING_BADGE_CLASSES}>
                 {chip.label}
               </span>
             )

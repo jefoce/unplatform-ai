@@ -7,10 +7,8 @@ import type { VideoPreset } from '@/core/presets/video/types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { aspectLabel } from '@/features/shared/aspect-label'
 import { formatSecondsShort } from '@/lib/format'
-import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
+import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
-
-const SETTING_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
 
 interface DetailsSettingsProps {
   record: GenerationRecord
@@ -68,7 +66,7 @@ export function DetailsSettings(props: DetailsSettingsProps) {
 
   return (
     <div data-details-settings className="flex flex-wrap gap-2">
-      <span className={SETTING_CLASSES} title={setting.title}>
+      <span className={SETTING_BADGE_CLASSES} title={setting.title}>
         <Monitor size={14} className="text-fg-2" aria-hidden />
         {!isNil(setting.compact) && setting.compact}
         {isNil(setting.compact) && setting.label}
@@ -76,15 +74,15 @@ export function DetailsSettings(props: DetailsSettingsProps) {
           <span className="text-fg-2">{setting.detail}</span>
         )}
       </span>
-      <span className={SETTING_CLASSES}>
+      <span className={SETTING_BADGE_CLASSES}>
         <Clock size={14} className="text-fg-2" aria-hidden />
         {formatSecondsShort(record.output?.durationSec ?? record.input.duration)}
       </span>
-      <span className={SETTING_CLASSES}>
+      <span className={SETTING_BADGE_CLASSES}>
         <RatioIcon ratio={record.input.aspectRatio} className="text-fg-2" />
         {aspect}
       </span>
-      <span className={SETTING_CLASSES}>
+      <span className={SETTING_BADGE_CLASSES}>
         <AudioIcon size={14} className="text-fg-2" aria-hidden />
         {audioLabel}
       </span>

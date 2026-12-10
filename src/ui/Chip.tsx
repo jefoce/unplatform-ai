@@ -27,6 +27,11 @@ export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 export const SETTING_CHIP_CLASSES =
   'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-xxs/6 font-semibold'
 
+/**
+ * Setting badge with the details surface fill.
+ */
+export const SETTING_BADGE_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
+
 const BAR_SURFACE_CLASSES = 'rounded-control glass-control text-sm font-semibold'
 
 /**
