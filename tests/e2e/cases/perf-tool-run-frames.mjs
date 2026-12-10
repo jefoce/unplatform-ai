@@ -1,11 +1,15 @@
 import { gotoTab, openApp, pickerTab, resetLocal, setView, waitPicker } from '../lib/dom.mjs'
+import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
   frameFailure,
   formatFrameReport,
   measureVsync,
   startFrameSampler,
+  startTrace,
   stopFrameSampler,
+  stopTrace,
   summarizeFrames,
+  summarizeMainThread,
 } from '../lib/perf-vsync.mjs'
 import { installedModelsDir, seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
@@ -321,6 +325,7 @@ async function measureRun(context, params) {
   const run = await waitRun(server, hasProgress, excludeIds)
   const taskStart = await taskSeconds(driver)
   const progressAt = Date.now()
+  const trace = await startTrace(driver)
   await startFrameSampler(driver)
 
   await waitRun(
@@ -337,16 +342,26 @@ async function measureRun(context, params) {
   await sleep(SETTLE_MS)
 
   const sample = await stopFrameSampler(driver)
+  const traced = await stopTrace(driver, trace)
 
   if (sample === null || sample.frames.length === 0) {
     throw new Error(`${label}: no frames were sampled after the first progress event`)
   }
 
-  const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+  const mainThread = summarizeMainThread(traced.events, sample.frames, traced.anchor)
+  const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
   const summary = summarizeFrames(sample.frames, vsync)
   const failure = frameFailure(frameParams)
   const wallSeconds = (finishedAt - progressAt) / 1000
   const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
+
+  recordFrameSample({
+    name: 'perf/tool-run-frames',
+    sample: `${layoutName} ${String(width)}`,
+    frameParams,
+    mainThread,
+    isPass: failure === null,
+  })
 
   console.log(
     `perf/tool-run-frames ${layoutName} ${String(width)}: cpu=${cpuPercent.toFixed(1)}% ${formatFrameReport('frames', frameParams)}`,

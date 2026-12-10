@@ -18,6 +18,7 @@ import { CHANGED_EMPTY_WARNING, changedRefFromArgs, pickChangedBase } from './li
 import { exitCodeFor } from './lib/exit-code.mjs'
 import { selectChangedFiles } from './lib/globs.mjs'
 import { isAppOrigin } from './lib/origin.mjs'
+import { renderPerfSummary } from './lib/perf-metrics.mjs'
 import { retryLogLine, retrySummaryLine } from './lib/retry-log.mjs'
 import {
   buildApp,
@@ -869,6 +870,13 @@ async function runShard(params) {
     server = await startServer({ serverEnv })
     browser = await startBrowser(width, height, { appUrl: server.baseUrl })
     await assertHoverMedia(browser.driver)
+    const throttle = cpuThrottleFromEnv()
+
+    if (throttle !== null) {
+      await browser.driver.setCpuThrottling(throttle)
+      console.log(`# cpu throttle x${String(throttle)}`)
+    }
+
     consoleBuffer = attachConsole(browser.driver)
     const context = makeContext({ browser, server, width, height })
 
@@ -1048,6 +1056,22 @@ function shardCountFromEnv() {
 
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`Bad E2E_SHARDS: ${raw}`)
+  }
+
+  return value
+}
+
+function cpuThrottleFromEnv() {
+  const raw = process.env.E2E_CPU_THROTTLE?.trim()
+
+  if (raw === undefined || raw === '') {
+    return null
+  }
+
+  const value = Number(raw)
+
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`Bad E2E_CPU_THROTTLE: ${raw}`)
   }
 
   return value
@@ -1237,6 +1261,18 @@ async function main() {
   }
 
   await writeTimings(rows)
+
+  const perfSummary = renderPerfSummary()
+
+  if (perfSummary !== '') {
+    console.log(`\n${perfSummary}`)
+
+    const summaryPath = process.env.GITHUB_STEP_SUMMARY
+
+    if (summaryPath !== undefined && summaryPath !== '') {
+      await fs.appendFile(summaryPath, `${perfSummary}\n`)
+    }
+  }
 
   for (const outcome of failedTasks) {
     console.error(outcome.reason)

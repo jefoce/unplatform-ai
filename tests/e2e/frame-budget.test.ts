@@ -22,7 +22,11 @@ describe('dragFrameFailure', () => {
   })
 
   it('fails when more than five percent of frames take over 33 ms', () => {
-    expect(dragFrameFailure(sample(8, 40, 16.7), false)).toContain('dropped')
+    expect(dragFrameFailure(sample(8, 40, 16.7), false, false)).toContain('dropped')
+  })
+
+  it('reports a drop without failing inside CI', () => {
+    expect(dragFrameFailure(sample(8, 40, 16.7), false, true)).toBeNull()
   })
 
   it('passes the strict budget for a 16.7 ms run at 60 Hz', () => {

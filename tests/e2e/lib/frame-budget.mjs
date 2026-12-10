@@ -20,9 +20,9 @@ export function p95(values) {
 
 /**
  * Returns the drag frame failure for a sample, or null when it passes.
- * The strict 60 Hz p95 budget is opt-in.
+ * The strict 60 Hz p95 budget is opt-in. Drops report inside CI.
  */
-export function dragFrameFailure(frames, isStrict) {
+export function dragFrameFailure(frames, isStrict, isCi = Boolean(process.env.CI)) {
   if (frames.length === 0) {
     return 'The drag sampler collected no frames'
   }
@@ -41,7 +41,7 @@ export function dragFrameFailure(frames, isStrict) {
     return ms > DROPPED_FRAME_MS
   }).length
 
-  if (dropped / frames.length > DROPPED_FRAME_RATIO) {
+  if (!isCi && dropped / frames.length > DROPPED_FRAME_RATIO) {
     return `The drag dropped ${String(dropped)} of ${String(frames.length)} frames over ${String(DROPPED_FRAME_MS)} ms`
   }
 

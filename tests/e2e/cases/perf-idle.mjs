@@ -1,15 +1,23 @@
 import { gotoTab, openApp, setPrompt, setView, tileClick } from '../lib/dom.mjs'
+import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
+  countPaints,
   frameFailure,
   formatFrameReport,
   measureVsync,
   startFrameSampler,
+  startTrace,
   stopFrameSampler,
+  stopTrace,
+  summarizeLayout,
+  summarizeMainThread,
 } from '../lib/perf-vsync.mjs'
 
 const WAIT_MS = 20_000
 const SETTLE_MS = 1_500
 const IDLE_MS = 10_000
+const VIEWER_MS = 5_000
+const MAX_SCRIPT_MS_PER_S = 2
 
 function delay(ms) {
   return new Promise((resolve) => {
@@ -36,65 +44,122 @@ async function runningAnimations(driver) {
   })()`)
 }
 
-async function paintWindow(driver, ms) {
-  const events = []
-  let markComplete = () => {}
-  const complete = new Promise((resolve) => {
-    markComplete = resolve
-  })
-  const offData = driver.on('Tracing.dataCollected', (payload) => {
-    events.push(...payload.value)
-  })
-  const offComplete = driver.on('Tracing.tracingComplete', markComplete)
-
-  await driver.send('Tracing.start', {
-    categories: 'devtools.timeline',
-    transferMode: 'ReportEvents',
-  })
-  await delay(ms)
-  await driver.send('Tracing.end')
-  await Promise.race([complete, delay(5_000)])
-  offData()
-  offComplete()
-
-  return events.filter((event) => {
-    return event.name === 'Paint' || event.name === 'PrePaint'
-  }).length
+async function playViewerVideo(driver) {
+  await driver.evaluate(`(() => {
+    const video = document.querySelector('[role="dialog"] video')
+    if (video === null) {
+      return false
+    }
+    video.muted = true
+    video.loop = true
+    video.currentTime = 0
+    return video.play().then(() => true).catch(() => false)
+  })()`)
+  await driver.waitFor(
+    `(() => {
+      const video = document.querySelector('[role="dialog"] video')
+      return video !== null && !video.paused && video.currentTime > 0
+    })()`,
+    WAIT_MS,
+    'the playing viewer video',
+  )
 }
 
-async function idleWindow(driver, label) {
+/**
+ * A viewer overlay commit or a per-frame layout means the surface still works
+ * while the video plays.
+ */
+function viewerFailure(params) {
+  const { overlayCommits, scriptMsPerSec, layout } = params
+
+  if (overlayCommits > 0) {
+    return `The viewer overlay committed ${String(overlayCommits)} times while the video played`
+  }
+
+  if (scriptMsPerSec > MAX_SCRIPT_MS_PER_S) {
+    return `The viewer ran ${scriptMsPerSec.toFixed(2)} ms/s of script, over ${String(MAX_SCRIPT_MS_PER_S)} ms/s`
+  }
+
+  if (layout !== null && layout.p95 > 0) {
+    return `The viewer laid out a frame while the video played (p95 ${String(layout.p95)} ms)`
+  }
+
+  return null
+}
+
+async function idleWindow(params) {
+  const { driver, label, ms, isViewer } = params
+
   await driver.waitFor(
     `document.querySelectorAll('[data-skeleton-item]').length === 0`,
     WAIT_MS,
     `the ${label} skeletons`,
   )
   await delay(SETTLE_MS)
+
   const vsync = await measureVsync(driver)
+
+  if (isViewer) {
+    await driver.evaluate('window.__e2eOverlay = { commits: 0 }')
+  }
+
+  const trace = await startTrace(driver)
   await startFrameSampler(driver)
   const before = await metrics(driver)
-  const paints = await paintWindow(driver, IDLE_MS)
+  await delay(ms)
   const after = await metrics(driver)
   const sample = await stopFrameSampler(driver)
+  const traced = await stopTrace(driver, trace)
   const running = await runningAnimations(driver)
 
   if (sample === null) {
     throw new Error(`The ${label} idle sampler recorded no frames`)
   }
 
-  const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+  const mainThread = summarizeMainThread(traced.events, sample.frames, traced.anchor)
+  const layout = summarizeLayout(traced.events, sample.frames, traced.anchor)
+  const paints = countPaints(traced.events, traced.anchor)
+  const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
   const failure = frameFailure(frameParams)
+  let overlayCommits = 0
+
+  if (isViewer) {
+    overlayCommits = await driver.evaluate('window.__e2eOverlay?.commits ?? 0')
+  }
+
+  const scriptMsPerSec = ((after.ScriptDuration - before.ScriptDuration) * 1000) / (ms / 1000)
+  const idleFailure = isViewer ? viewerFailure({ overlayCommits, scriptMsPerSec, layout }) : null
+
+  recordFrameSample({
+    name: 'perf/idle',
+    sample: label,
+    frameParams,
+    mainThread,
+    overlayCommits,
+    isPass: failure === null && idleFailure === null,
+  })
 
   console.log(`# ${formatFrameReport(`idle ${label}`, frameParams)}`)
+  console.log(
+    `# idle ${label}: script=${scriptMsPerSec.toFixed(2)} ms/s layoutP95=${String(layout?.p95 ?? 'n/a')} ms paints=${String(paints)} overlayCommits=${String(overlayCommits)}`,
+  )
 
   if (failure !== null) {
     throw new Error(`idle ${label}: ${failure}`)
+  }
+
+  if (idleFailure !== null) {
+    throw new Error(`idle ${label}: ${idleFailure}`)
   }
 
   return {
     tab: label,
     style: after.RecalcStyleCount - before.RecalcStyleCount,
     layout: after.LayoutCount - before.LayoutCount,
+    layoutP95: layout?.p95 ?? null,
     paint: paints,
+    overlayCommits,
+    scriptMsPerSec: Number(scriptMsPerSec.toFixed(2)),
     taskMs: Math.round((after.TaskDuration - before.TaskDuration) * 1000),
     animations: running.length,
   }
@@ -121,7 +186,7 @@ async function perfIdleCase(context) {
     WAIT_MS,
     'the enabled image generate',
   )
-  rows.push(await idleWindow(driver, 'image'))
+  rows.push(await idleWindow({ driver, label: 'image', ms: IDLE_MS, isViewer: false }))
 
   await gotoTab(driver, 'Video')
   await driver.waitFor(
@@ -135,7 +200,7 @@ async function perfIdleCase(context) {
     WAIT_MS,
     'the enabled video generate',
   )
-  rows.push(await idleWindow(driver, 'video'))
+  rows.push(await idleWindow({ driver, label: 'video', ms: IDLE_MS, isViewer: false }))
 
   await setView(driver, 'Grid')
   await driver.waitFor(
@@ -145,18 +210,15 @@ async function perfIdleCase(context) {
   )
   await tileClick(driver, 'Open video details')
   await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the viewer')
-  await driver.evaluate(`(() => {
-    const video = document.querySelector('[role="dialog"] video')
-    if (video !== null) video.pause()
-  })()`)
-  rows.push(await idleWindow(driver, 'viewer'))
+  await playViewerVideo(driver)
+  rows.push(await idleWindow({ driver, label: 'viewer', ms: VIEWER_MS, isViewer: true }))
 
   console.table(rows)
   console.log(
-    `idle ${String(IDLE_MS / 1_000)} s per tab: ` +
+    `idle windows: ` +
       rows
         .map((row) => {
-          return `${row.tab} ${String(row.style)} style ${String(row.layout)} layout ${String(row.paint)} paint`
+          return `${row.tab} ${String(row.style)} style ${String(row.layout)} layout ${String(row.paint)} paint ${String(row.overlayCommits)} overlay commits`
         })
         .join(', '),
   )
@@ -164,7 +226,7 @@ async function perfIdleCase(context) {
 
 export const widths = [1440]
 
-export const globs = ['src/app/globals.css']
+export const globs = ['src/app/globals.css', 'src/features/player/**']
 
 export const perfIdleCases = [
   {
