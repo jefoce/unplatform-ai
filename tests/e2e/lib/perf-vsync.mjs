@@ -127,9 +127,20 @@ export async function startTrace(driver) {
  */
 export async function stopTrace(driver, handle) {
   await driver.send('Tracing.end')
-  await Promise.race([handle.complete, delay(TRACE_WAIT_MS)])
+  const isComplete = await Promise.race([
+    handle.complete.then(() => {
+      return true
+    }),
+    delay(TRACE_WAIT_MS).then(() => {
+      return false
+    }),
+  ])
   handle.offData()
   handle.offComplete()
+
+  if (!isComplete) {
+    throw new Error('The trace did not complete within TRACE_WAIT_MS')
+  }
 
   return { events: handle.events }
 }
