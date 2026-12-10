@@ -19,6 +19,7 @@ const SETTLE_MS = 1_500
 const IDLE_MS = 10_000
 const VIEWER_MS = 5_000
 const VIEWER_WARMUP_MS = 2_000
+const SCRIPT_MS = 10_000
 const MAX_SCRIPT_MS_PER_S = 2
 
 function delay(ms) {
@@ -142,6 +143,13 @@ async function idleWindow(params) {
     throw new Error(`The ${label} idle sampler recorded no frames`)
   }
 
+  // ScriptDuration is JavaScript only, so the media-thread video decode never
+  // counts. Sample with the frame sampler and the trace stopped, so the
+  // harness's own rAF loop is not charged to the app.
+  const scriptBefore = await metrics(driver)
+  await delay(SCRIPT_MS)
+  const scriptAfter = await metrics(driver)
+
   const mainThread = summarizeMainThread(traced.events)
   const layout = summarizeLayout(traced.events)
   const paints = countPaints(traced.events)
@@ -153,7 +161,8 @@ async function idleWindow(params) {
     overlayCommits = await driver.evaluate('window.__e2eOverlay?.commits ?? 0')
   }
 
-  const scriptMsPerSec = ((after.ScriptDuration - before.ScriptDuration) * 1000) / (ms / 1000)
+  const scriptMsPerSec =
+    ((scriptAfter.ScriptDuration - scriptBefore.ScriptDuration) * 1000) / (SCRIPT_MS / 1000)
   const idleFailure = isViewer ? viewerFailure({ overlayCommits, scriptMsPerSec, layout }) : null
 
   recordFrameSample({
