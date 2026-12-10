@@ -491,8 +491,6 @@ export const feedCases = [
     run: watchImageOnVideoTab,
     needsSeed: false,
     fresh: true,
-    // The hidden feed watch misses an image that finishes before the tab switch.
-    serverEnv: { E2E_FAST: '0' },
   },
   {
     name: 'feed/submit-video',
