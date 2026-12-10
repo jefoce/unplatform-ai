@@ -28,21 +28,6 @@ const sleep = (ms) => {
 }
 
 /**
- * Test-only busy work per scroll tick, to prove the frame check fails a regression.
- */
-function busyMs() {
-  const raw = process.env.E2E_PERF_BUSY_MS
-
-  if (raw === undefined) {
-    return 0
-  }
-
-  const value = Number(raw)
-
-  return Number.isFinite(value) && value > 0 ? value : 0
-}
-
-/**
  * Clones one seeded record so the feed holds many valid records without many jobs.
  */
 async function cloneImages(server, template) {
@@ -159,14 +144,11 @@ async function historyScrollCase(context) {
     const trace = await startTrace(driver)
     await startFrameSampler(driver)
     const span = await driver.evaluate('Math.max(window.__scrollFeed.clientHeight, 1)')
-    const busy = busyMs()
 
     for (let step = 0; step < SCROLL_STEPS; step += 1) {
       await driver.evaluate(`(() => {
         window.__scrollFeed.scrollTop += ${String(span)}
         dispatchEvent(new Event('scroll'))
-        const busyUntil = performance.now() + ${String(busy)}
-        while (performance.now() < busyUntil) {}
       })()`)
       await sleep(16)
     }
@@ -182,7 +164,7 @@ async function historyScrollCase(context) {
 
     const mainThread = summarizeMainThread(traced.events)
     const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
-    const failure = frameFailure(frameParams)
+    const failure = frameFailure({ ...frameParams, caseKey: 'history-scroll' })
 
     recordFrameSample({
       name: 'perf/history-scroll',

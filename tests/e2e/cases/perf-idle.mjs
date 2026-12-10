@@ -139,7 +139,7 @@ async function idleWindow(params) {
   const layout = summarizeLayout(traced.events)
   const paints = countPaints(traced.events)
   const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
-  const failure = frameFailure(frameParams)
+  const failure = frameFailure({ ...frameParams, caseKey: 'idle' })
   let overlayCommits = 0
 
   if (isViewer) {

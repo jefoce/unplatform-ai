@@ -351,7 +351,7 @@ async function measureRun(context, params) {
   const mainThread = summarizeMainThread(traced.events)
   const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
   const summary = summarizeFrames(sample.frames, vsync)
-  const failure = frameFailure(frameParams)
+  const failure = frameFailure({ ...frameParams, caseKey: 'tool-run' })
   const wallSeconds = (finishedAt - progressAt) / 1000
   const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
 

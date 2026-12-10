@@ -15,6 +15,7 @@ const PID = 1
 const TID = 2
 const FRAME_MS = 16
 const VSYNC_60 = 1000 / 60
+const CASE_KEYS = ['idle', 'history-scroll', 'tool-run'] as const
 
 function frameEvent(ts: number): TraceEvent {
   return { name: 'FireAnimationFrame', ts, dur: 0, pid: PID, tid: TID, ph: 'X' }
@@ -146,26 +147,54 @@ describe('frameFailure policy', () => {
     expect(failure).toContain('long task')
   })
 
-  it('passes a healthy 2 ms frame and fails a 40 ms busy frame', () => {
+  it('selects the p95 limit per case key', () => {
     const frames = seriesOf(120, VSYNC_60)
-    const healthy = summarizeMainThread(traceOf(seriesOf(120, 2)))
-    const busy = summarizeMainThread(traceOf(seriesOf(120, 40)))
 
-    expect(frameFailure({ frames, vsync: VSYNC_60, mainThread: healthy, isCi: true })).toBeNull()
-
-    const failure = frameFailure({ frames, vsync: VSYNC_60, mainThread: busy, isCi: true })
-
-    expect(failure).toContain('main thread')
-  })
-
-  it('passes a main-thread p95 under the budget', () => {
-    const failure = frameFailure({
-      frames: seriesOf(120, VSYNC_60),
+    const overIdle = frameFailure({
+      frames,
       vsync: VSYNC_60,
-      mainThread: { p95: 6, max: 7 },
-      isCi: false,
+      mainThread: { p95: 7, max: 7 },
+      caseKey: 'idle',
+      isCi: true,
     })
 
-    expect(failure).toBeNull()
+    const sameForToolRun = frameFailure({
+      frames,
+      vsync: VSYNC_60,
+      mainThread: { p95: 7, max: 7 },
+      caseKey: 'tool-run',
+      isCi: true,
+    })
+
+    expect(overIdle).toContain('over 6 ms')
+    expect(sameForToolRun).toBeNull()
+  })
+
+  it('fails a 40 ms per-frame spike for every case key', () => {
+    const frames = seriesOf(120, VSYNC_60)
+    const busy = summarizeMainThread(traceOf(seriesOf(120, 40)))
+
+    for (const caseKey of CASE_KEYS) {
+      const failure = frameFailure({
+        frames,
+        vsync: VSYNC_60,
+        mainThread: busy,
+        caseKey,
+        isCi: true,
+      })
+
+      expect(failure).toContain('main thread')
+    }
+  })
+
+  it('passes a healthy 2 ms p95 under every case key', () => {
+    const frames = seriesOf(120, VSYNC_60)
+    const healthy = summarizeMainThread(traceOf(seriesOf(120, 2)))
+
+    for (const caseKey of CASE_KEYS) {
+      expect(
+        frameFailure({ frames, vsync: VSYNC_60, mainThread: healthy, caseKey, isCi: true }),
+      ).toBeNull()
+    }
   })
 })

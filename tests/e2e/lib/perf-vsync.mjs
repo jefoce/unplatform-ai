@@ -1,8 +1,20 @@
 const DROP_FACTOR = 1.5
 const DROPPED_RATIO_MAX = 0.01
 const LONG_TASK_MS = 50
-const MAIN_THREAD_P95_MS = 20
+const BUSY_GAP_MS = 16
 const TRACE_WAIT_MS = 5_000
+
+/**
+ * Main-thread p95 budget per perf case. Healthy steady data at CI throttle 4:
+ * idle 0.18-0.54 ms, history 0.34-0.57 ms, tool-run up to 12.87 ms, one
+ * host-contended 23.62 ms. Each limit stays under a 40 ms busy tick.
+ */
+const MAIN_THREAD_P95_MS = {
+  idle: 6,
+  'history-scroll': 6,
+  'tool-run': 26,
+}
+
 const TRACE_CATEGORIES =
   'devtools.timeline,blink.user_timing,toplevel,disabled-by-default-devtools.timeline'
 
@@ -32,6 +44,23 @@ function delay(ms) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
+}
+
+/**
+ * Test-only busy ms per sampler tick, to prove the frame checks fail a
+ * regression. A 40 ms spike stays under the 50 ms long-task line, so only the
+ * main-thread p95 catches it. Unset means no injection.
+ */
+function envBusyMs() {
+  const raw = process.env.E2E_PERF_BUSY_MS
+
+  if (raw === undefined) {
+    return 0
+  }
+
+  const value = Number(raw)
+
+  return Number.isFinite(value) && value > 0 ? value : 0
 }
 
 /**
@@ -122,6 +151,7 @@ export function countPaints(events) {
 
 /**
  * Records rAF deltas and long tasks until `stopFrameSampler`.
+ * When `E2E_PERF_BUSY_MS` is set, spins that many ms per tick in every case.
  * Returns the page and node clocks so a case can bucket frames by phase.
  */
 export async function startFrameSampler(driver) {
@@ -132,6 +162,7 @@ export async function startFrameSampler(driver) {
       last: performance.now(),
       running: true,
       handle: 0,
+      busyHandle: 0,
       observer: null,
     }
     const tick = (now) => {
@@ -153,6 +184,18 @@ export async function startFrameSampler(driver) {
     } catch {
       perf.observer = null
     }
+    const busy = ${String(envBusyMs())}
+    if (busy > 0) {
+      const spin = () => {
+        if (!perf.running) {
+          return
+        }
+        const until = performance.now() + busy
+        while (performance.now() < until) {}
+        perf.busyHandle = setTimeout(spin, ${String(BUSY_GAP_MS)})
+      }
+      perf.busyHandle = setTimeout(spin, 0)
+    }
     window.__framePerf = perf
     return { pageStart: performance.now(), nodeStart: Date.now() }
   })()`)
@@ -169,6 +212,9 @@ export async function stopFrameSampler(driver) {
     }
     perf.running = false
     cancelAnimationFrame(perf.handle)
+    if (perf.busyHandle !== 0) {
+      clearTimeout(perf.busyHandle)
+    }
     if (perf.observer !== null) {
       perf.observer.disconnect()
     }
@@ -440,9 +486,19 @@ export function summarizeFrames(frames, vsync) {
   }
 }
 
+function mainThreadLimitOf(caseKey) {
+  const limit = MAIN_THREAD_P95_MS[caseKey]
+
+  if (limit === undefined) {
+    throw new Error(`No main-thread p95 limit for perf case ${String(caseKey)}`)
+  }
+
+  return limit
+}
+
 /**
  * Null when the sample passes. Drops block outside CI and report inside CI.
- * Long tasks and main-thread p95 block everywhere.
+ * Long tasks and the per-case main-thread p95 block everywhere.
  */
 export function frameFailure(params) {
   const {
@@ -450,6 +506,7 @@ export function frameFailure(params) {
     vsync,
     longTasks = [],
     mainThread = null,
+    caseKey = null,
     isCi = Boolean(process.env.CI),
   } = params
   const stats = summarizeFrames(frames, vsync)
@@ -470,8 +527,12 @@ export function frameFailure(params) {
     return `The run recorded ${String(slow.length)} long task(s) over ${String(LONG_TASK_MS)} ms, worst ${String(Math.max(...slow))} ms`
   }
 
-  if (mainThread !== null && mainThread.p95 > MAIN_THREAD_P95_MS) {
-    return `The main thread spent p95 ${String(mainThread.p95)} ms per frame, over ${String(MAIN_THREAD_P95_MS)} ms`
+  if (mainThread !== null) {
+    const limit = mainThreadLimitOf(caseKey)
+
+    if (mainThread.p95 > limit) {
+      return `The main thread spent p95 ${String(mainThread.p95)} ms per frame, over ${String(limit)} ms`
+    }
   }
 
   if (!isCi && stats.droppedRatio > DROPPED_RATIO_MAX) {
