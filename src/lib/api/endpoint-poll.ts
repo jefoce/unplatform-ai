@@ -12,12 +12,14 @@ export const ENDPOINT_POLL_MAX_MS = 300_000
 /**
  * Share of each poll delay that jitter may add or drop.
  */
-export const ENDPOINT_POLL_JITTER = 0.2
+const ENDPOINT_POLL_JITTER = 0.2
 
 export interface EndpointPoll {
   intervalMs: () => number
   noteResult: (isHealthy: boolean) => void
   reset: () => void
+  resetVersion: () => number
+  subscribe: (listener: () => void) => () => void
 }
 
 /**
@@ -29,7 +31,7 @@ export function endpointPollDelay(downCount: number, random: () => number = Math
   const base = Math.min(ENDPOINT_POLL_BASE_MS * 2 ** step, ENDPOINT_POLL_MAX_MS)
   const swing = base * ENDPOINT_POLL_JITTER * (random() * 2 - 1)
 
-  return Math.round(base + swing)
+  return Math.min(ENDPOINT_POLL_MAX_MS, Math.round(base + swing))
 }
 
 /**
@@ -38,6 +40,8 @@ export function endpointPollDelay(downCount: number, random: () => number = Math
  */
 export function createEndpointPoll(random: () => number = Math.random): EndpointPoll {
   let downCount = 0
+  let resetCount = 0
+  const listeners = new Set<() => void>()
 
   return {
     intervalMs: () => {
@@ -57,7 +61,26 @@ export function createEndpointPoll(random: () => number = Math.random): Endpoint
       downCount += 1
     },
     reset: () => {
+      if (downCount === 0) {
+        return
+      }
+
       downCount = 0
+      resetCount += 1
+
+      for (const listener of listeners) {
+        listener()
+      }
+    },
+    resetVersion: () => {
+      return resetCount
+    },
+    subscribe: (listener) => {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }

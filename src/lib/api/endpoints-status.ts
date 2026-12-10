@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 import useSWR from 'swr'
 
@@ -86,8 +86,24 @@ async function loadEndpoints(): Promise<EndpointOverview> {
  * Endpoint list with the last health state, read for the ready gate.
  */
 export function useEndpointsStatus(): EndpointsState {
+  const resetVersion = useSyncExternalStore(
+    endpointPoll.subscribe,
+    endpointPoll.resetVersion,
+    endpointPoll.resetVersion,
+  )
+
+  // A reset bumps the version so this callback gets a new identity and SWR reschedules the poll.
+  const refreshInterval = useCallback(
+    (latest: EndpointOverview | undefined) => {
+      void resetVersion
+
+      return endpointRefreshInterval(latest)
+    },
+    [resetVersion],
+  )
+
   const { data, isLoading, error } = useSWR<EndpointOverview>(ENDPOINTS_KEY, loadEndpoints, {
-    refreshInterval: endpointRefreshInterval,
+    refreshInterval,
     refreshWhenHidden: false,
     revalidateOnFocus: true,
   })

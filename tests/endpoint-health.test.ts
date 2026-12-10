@@ -39,6 +39,11 @@ describe('endpoint poll backoff', () => {
     expect(endpointPollDelay(3, highRandom)).toBe(72_000)
   })
 
+  it('clamps the maximum jittered delay to the 5 min cap', () => {
+    expect(endpointPollDelay(6, highRandom)).toBe(ENDPOINT_POLL_MAX_MS)
+    expect(endpointPollDelay(20, highRandom)).toBe(ENDPOINT_POLL_MAX_MS)
+  })
+
   it('returns the base interval after a healthy result', () => {
     const poll = createEndpointPoll(halfRandom)
 
@@ -61,6 +66,18 @@ describe('endpoint poll backoff', () => {
     expect(poll.intervalMs()).toBe(60_000)
 
     poll.reset()
+    expect(poll.intervalMs()).toBe(ENDPOINT_POLL_BASE_MS)
+  })
+
+  it('bumps the reset version so a keyed interval callback reschedules', () => {
+    const poll = createEndpointPoll(halfRandom)
+    const before = poll.resetVersion()
+
+    poll.noteResult(false)
+    poll.noteResult(false)
+    poll.reset()
+
+    expect(poll.resetVersion()).toBe(before + 1)
     expect(poll.intervalMs()).toBe(ENDPOINT_POLL_BASE_MS)
   })
 
