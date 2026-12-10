@@ -1,7 +1,6 @@
 import { isNil } from 'lodash-es'
 
-const IS_E2E_BUILD =
-  process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
+import { IS_INLINED_E2E } from '@/core/constants'
 
 interface OverlayCommitStats {
   commits: number
@@ -23,7 +22,7 @@ export function bumpOverlayCommits(stats: OverlayCommitStats | null): void {
 }
 
 function overlayCommitStats(): OverlayCommitStats | null {
-  if (!IS_E2E_BUILD || typeof window === 'undefined') {
+  if (!IS_INLINED_E2E || typeof window === 'undefined') {
     return null
   }
 
@@ -36,7 +35,7 @@ function overlayCommitStats(): OverlayCommitStats | null {
 
 /**
  * Counts one player overlay commit for the idle perf case.
- * A release build compiles the call away.
+ * The counter is a no-op in release.
  */
 export function recordOverlayCommit(): void {
   bumpOverlayCommits(overlayCommitStats())

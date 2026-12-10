@@ -16,7 +16,7 @@ export const E2E_FAST_MARKER = '__UPAI_E2E_FAST_TIMINGS__'
 /**
  * True only when Next inlined both public e2e build flags.
  */
-const IS_INLINED_E2E =
+export const IS_INLINED_E2E =
   process.env.NEXT_PUBLIC_E2E_FAST === '1' && process.env.NEXT_PUBLIC_E2E_BUILD === '1'
 
 /**
