@@ -174,7 +174,9 @@ async function historyScrollCase(context) {
 
     const result = await driver.evaluate(resultScript())
 
-    console.log(`# history scroll p95 ${String(result.p95)} ms over ${String(result.count)} frames`)
+    console.log(
+      `# history scroll p50 ${String(result.p50)} ms p95 ${String(result.p95)} ms max ${String(result.max)} ms over ${String(result.count)} frames`,
+    )
 
     if (result.p95 > FRAME_BUDGET_MS) {
       throw new Error(

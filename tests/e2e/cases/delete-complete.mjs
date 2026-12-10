@@ -38,6 +38,17 @@ async function uploadDirNames(server) {
   return fs.readdir(path.join(server.storageRoot, 'uploads'))
 }
 
+async function recordFileExists(server, recordId) {
+  return fs.stat(path.join(server.storageRoot, 'videos', `${recordId}.json`)).then(
+    () => {
+      return true
+    },
+    () => {
+      return false
+    },
+  )
+}
+
 async function deleteCleansUploadCase(context) {
   const { server } = context
 
@@ -48,16 +59,25 @@ async function deleteCleansUploadCase(context) {
     references: [uploadId],
   })
 
-  if (!(await uploadDirNames(server)).some((name) => name.startsWith(uploadId))) {
+  const beforeUploads = await uploadDirNames(server)
+
+  if (!beforeUploads.some((name) => name.startsWith(uploadId))) {
     throw new Error(`The upload ${uploadId} is missing before the delete`)
   }
+
+  const beforeRecord = await recordFileExists(server, record.id)
 
   await server.api(`/api/generations/${record.id}`, { method: 'DELETE' })
 
   const after = await uploadDirNames(server)
+  const afterRecord = await recordFileExists(server, record.id)
 
   if (after.some((name) => name.startsWith(uploadId))) {
     throw new Error(`The upload ${uploadId} outlived its only record`)
+  }
+
+  if (afterRecord) {
+    throw new Error(`The record file ${record.id}.json outlived the delete`)
   }
 
   const listed = await server.api(`/api/uploads?ids=${uploadId}`)
@@ -66,7 +86,9 @@ async function deleteCleansUploadCase(context) {
     throw new Error(`Upload index still lists ${uploadId}`)
   }
 
-  console.log(`# deleted record ${record.id} and its upload ${uploadId}`)
+  console.log(
+    `# delete record json ${String(beforeRecord)} to ${String(afterRecord)}, uploads ${String(beforeUploads.length)} to ${String(after.length)}, upload ${uploadId} gone`,
+  )
 }
 
 export const widths = [1440]

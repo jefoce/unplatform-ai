@@ -13,6 +13,24 @@ const BOOT_PATHS = [
  * Counts each boot URL once after an uncached reload.
  * A duplicate means a consumer mounted, or revalidated, past the shared SWR dedupe window.
  */
+function bootFetchCounts(entries, paths = BOOT_PATHS) {
+  const counts = new Map(
+    paths.map((path) => {
+      return [path, 0]
+    }),
+  )
+
+  for (const entry of entries) {
+    const current = counts.get(entry)
+
+    if (current !== undefined) {
+      counts.set(entry, current + 1)
+    }
+  }
+
+  return counts
+}
+
 export function duplicateBootFetches(entries, paths = BOOT_PATHS) {
   const counts = new Map()
 
@@ -60,7 +78,14 @@ async function bootFetchCase(context) {
     'the boot requests',
   )
 
-  const duplicates = duplicateBootFetches(await collectResourcePaths(driver))
+  const entries = await collectResourcePaths(driver)
+  const counts = [...bootFetchCounts(entries)].map(([path, count]) => {
+    return `${path} x${String(count)}`
+  })
+
+  console.log(`# boot fetches: ${counts.join(', ')}`)
+
+  const duplicates = duplicateBootFetches(entries)
 
   if (duplicates.length > 0) {
     throw new Error(`Duplicate boot fetches: ${duplicates.join(', ')}`)
