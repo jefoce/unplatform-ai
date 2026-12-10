@@ -108,8 +108,9 @@ async function facesResampleCase(context) {
     throw new Error('The faces run wrote no output')
   }
 
+  const outputPath = path.join(server.storageRoot, output.file)
   const source = await decodeRgba(FIXTURE)
-  const restored = await decodeRgba(output.file)
+  const restored = await decodeRgba(outputPath)
   const region = facePatch(restored)
   const artifact = faceArtifactCheck(region, source, restored)
 
@@ -129,7 +130,7 @@ async function facesResampleCase(context) {
     throw new Error(`The faces output is not opaque: alpha ${String(minAlpha)}`)
   }
 
-  await sharp(output.file)
+  await sharp(outputPath)
     .extract({ left: region.x, top: region.y, width: region.size, height: region.size })
     .resize(region.size * 8, region.size * 8, { kernel: 'nearest' })
     .png()

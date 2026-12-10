@@ -4,7 +4,8 @@ import path from 'node:path'
 import { openApp } from '../lib/dom.mjs'
 import { seedVideo } from '../lib/server.mjs'
 
-const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
+// A video reference must meet the preset 240 px minimum side.
+const IMAGE = await fs.readFile(new URL('../../fixtures/matting/subject-320.png', import.meta.url))
 
 /**
  * Uploads one fixture and returns its upload id, not just the file.

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { TEMP_BASE } from '../lib/cdp.mjs'
-import { clickGenerate, gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
+import { clickGenerate, dropFile, gotoTab, openApp, setPrompt } from '../lib/dom.mjs'
 
 const WIDTHS = [1440, 2560]
 const TIMEOUT_MS = 60_000
@@ -28,8 +28,9 @@ const VIDEO_PRESET = 'custom.demo-comfy.minimax-h3-scale'
 const VIDEO_FIXTURE_NAME = 'minimax.mp4'
 const UPLOAD_ID = '7a1c5b3e-9f2d-4a6b-8c1d-2e3f4a5b6c7d'
 const DEMO_TOKEN = 'a'.repeat(64)
+// A video reference must meet the preset 240 px minimum side.
 const PNG_BASE64 = (
-  await fs.readFile(path.join(REPO_ROOT, 'tests/fixtures/media/sample.png'))
+  await fs.readFile(path.join(REPO_ROOT, 'tests/fixtures/matting/subject-320.png'))
 ).toString('base64')
 
 const MINIMAX_CAPABILITIES = {
@@ -350,7 +351,7 @@ async function runToolFixture(context) {
     return item
   }, 'the fixture tool run')
 
-  const actual = await hashFile(record.outputs[0].file)
+  const actual = await hashFile(path.join(root.storageRoot, record.outputs[0].file))
   const expected = await hashFile(path.join(root.fixturesDir, 'upscaled.png'))
 
   expectHash(actual, expected, 'upscaled image')
@@ -587,11 +588,22 @@ async function runMinimaxReferences(context) {
       return candidate.input.prompt === VIDEO_PROMPT
     })
 
-    if (item?.status !== 'completed' || item.outputs.length === 0) {
+    if (item?.status === 'failed') {
+      throw new Error(`The MiniMax H3 run failed: ${String(item.error)}`)
+    }
+
+    if (item?.status !== 'completed') {
       return null
     }
 
-    return item
+    // The list leaves the output out, so read the detail record.
+    const detail = await server.api(`/api/generations/${item.id}`)
+
+    if (detail.output === undefined) {
+      return null
+    }
+
+    return detail
   }, 'the MiniMax H3 video record')
 
   if (record.input.tab !== 'references') {
@@ -602,7 +614,7 @@ async function runMinimaxReferences(context) {
     throw new Error('MiniMax H3 input carried a start frame')
   }
 
-  const bytes = await fs.stat(path.join(root.storageRoot, record.outputs[0].file))
+  const bytes = await fs.stat(path.join(root.storageRoot, 'videos', record.output.video))
 
   if (bytes.size === 0) {
     throw new Error('MiniMax H3 output file is empty')
