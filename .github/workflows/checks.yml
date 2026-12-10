@@ -302,7 +302,6 @@ jobs:
         shell: bash
         env:
           CI: '1'
-          E2E_CPU_THROTTLE: '4'
           E2E_SKIP_BUILD: '1'
           OPENROUTER_MOCK: '1'
           REMOTE_MOCK: '1'

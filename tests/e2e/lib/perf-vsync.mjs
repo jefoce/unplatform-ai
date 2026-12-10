@@ -1,6 +1,6 @@
 import {
   BUSY_GAP_MS,
-  CI_CPU_THROTTLE,
+  CI_LIMITS,
   DROP_FACTOR,
   DROPPED_RATIO_MAX,
   LONG_TASK_MS,
@@ -57,27 +57,23 @@ function envBusyMs() {
 }
 
 /**
- * CPU rate for the perf gates. E2E_CPU_THROTTLE wins, CI defaults to 4x,
- * a local run stays unthrottled.
+ * CPU rate for the perf gates. Only an explicit E2E_CPU_THROTTLE slows the
+ * run: the CI runner is already the slow machine.
  */
 export function perfThrottleRate() {
   const raw = process.env.E2E_CPU_THROTTLE?.trim()
 
-  if (raw !== undefined && raw !== '') {
-    const value = Number(raw)
-
-    if (!Number.isInteger(value) || value < 1) {
-      throw new Error(`Bad E2E_CPU_THROTTLE: ${raw}`)
-    }
-
-    return value
+  if (raw === undefined || raw === '') {
+    return 1
   }
 
-  if (process.env.CI) {
-    return CI_CPU_THROTTLE
+  const value = Number(raw)
+
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`Bad E2E_CPU_THROTTLE: ${raw}`)
   }
 
-  return 1
+  return value
 }
 
 /**
@@ -364,7 +360,7 @@ function busiestThreadOf(events, matches) {
  * The renderer main thread: the one that fires animation frames. Falls back to
  * the busiest RunTask thread when a trace has no frame event.
  */
-function mainThreadOf(events) {
+export function mainThreadOf(events) {
   return (
     busiestThreadOf(events, (event) => {
       return event.name === 'FireAnimationFrame' && event.ph === 'X'
@@ -529,8 +525,8 @@ export function summarizeFrames(frames, vsync) {
   }
 }
 
-function mainThreadLimitOf(caseKey) {
-  const limit = MAIN_THREAD_P95_MS[caseKey]
+function mainThreadLimitOf(caseKey, isCi) {
+  const limit = (isCi ? CI_LIMITS.mainThreadP95[caseKey] : undefined) ?? MAIN_THREAD_P95_MS[caseKey]
 
   if (limit === undefined) {
     throw new Error(`No main-thread p95 limit for perf case ${String(caseKey)}`)
@@ -571,7 +567,7 @@ export function frameFailure(params) {
   }
 
   if (mainThread !== null) {
-    const limit = mainThreadLimitOf(caseKey)
+    const limit = mainThreadLimitOf(caseKey, isCi)
 
     if (mainThread.p95 > limit) {
       return `The main thread spent p95 ${String(mainThread.p95)} ms per frame, over ${String(limit)} ms`

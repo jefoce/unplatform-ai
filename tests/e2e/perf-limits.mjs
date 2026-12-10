@@ -28,19 +28,23 @@ export const BUSY_GAP_MS = 16
 export const TRACE_WAIT_MS = 5_000
 
 /**
- * CI throttles the CPU 4x. The 6/6/26 ms limits are defined at that rate.
- */
-export const CI_CPU_THROTTLE = 4
-
-/**
- * Main-thread p95 budget per perf case at CI throttle 4. Healthy data:
- * idle 0.15-0.54 ms, history-scroll 0.52 ms, tool-run up to 23.48 ms with
+ * Main-thread p95 budget per perf case, measured at a 4x CPU throttle. Healthy
+ * data: idle 0.15-0.54 ms, history-scroll 0.52 ms, tool-run up to 23.48 ms with
  * host contention, so 6/6/26 ms keeps about ten times the measured p95.
  */
 export const MAIN_THREAD_P95_MS = {
   idle: 6,
   'history-scroll': 6,
   'tool-run': 26,
+}
+
+/**
+ * CI budgets measured from three CI artifacts. Empty until calibrated, so the
+ * CI perf job stays report-only.
+ */
+export const CI_LIMITS = {
+  mainThreadP95: {},
+  scriptMsPerS: null,
 }
 
 /**
