@@ -459,6 +459,14 @@ export class PageDriver {
     })
   }
 
+  /**
+   * Applies CPU throttling to the attached page session.
+   * Launch flags cannot change after the browser started.
+   */
+  async setCpuThrottling(rate) {
+    await this.send('Emulation.setCPUThrottlingRate', { rate })
+  }
+
   async setSessionCookie(token, origin) {
     await this.send('Network.setCookie', sessionCookieParams(token, origin))
   }

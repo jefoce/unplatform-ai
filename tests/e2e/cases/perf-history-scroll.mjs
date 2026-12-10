@@ -3,12 +3,16 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
   frameFailure,
   formatFrameReport,
   measureVsync,
   startFrameSampler,
+  startTrace,
   stopFrameSampler,
+  stopTrace,
+  summarizeMainThread,
 } from '../lib/perf-vsync.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -152,6 +156,7 @@ async function historyScrollCase(context) {
     }
 
     const vsync = await measureVsync(driver)
+    const trace = await startTrace(driver)
     await startFrameSampler(driver)
     const span = await driver.evaluate('Math.max(window.__scrollFeed.clientHeight, 1)')
     const busy = busyMs()
@@ -169,13 +174,23 @@ async function historyScrollCase(context) {
     await driver.waitForIdle()
 
     const sample = await stopFrameSampler(driver)
+    const traced = await stopTrace(driver, trace)
 
     if (sample === null) {
       throw new Error('The scroll sampler recorded no frames')
     }
 
-    const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+    const mainThread = summarizeMainThread(traced.events, sample.frames, traced.anchor)
+    const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks, mainThread }
     const failure = frameFailure(frameParams)
+
+    recordFrameSample({
+      name: 'perf/history-scroll',
+      sample: '1440',
+      frameParams,
+      mainThread,
+      isPass: failure === null,
+    })
 
     console.log(`# ${formatFrameReport('history scroll', frameParams)}`)
 
