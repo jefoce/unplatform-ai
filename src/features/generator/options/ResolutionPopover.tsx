@@ -107,7 +107,7 @@ export function ResolutionPopover() {
 
   return (
     <Popover>
-      <SettingsTrigger>
+      <SettingsTrigger ariaLabel={`Resolution ${selected.label}`}>
         <Monitor size={16} />
         {isNil(compact) && selected.label}
         {isNil(compact) && !isNil(selected.detail) && (

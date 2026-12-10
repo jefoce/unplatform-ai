@@ -35,6 +35,7 @@ export function SelectionUpscaleAction(props: SelectionUpscaleActionProps) {
           <PopoverTrigger asChild>
             <button
               type="button"
+              data-selection-upscale
               className={cn(ACTION_BUTTON_CLASSES, 'gap-1.5 px-3.5')}
               disabled={!canUpscale}
             >

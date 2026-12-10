@@ -1,5 +1,5 @@
 import { gotoTab, openApp, openImagePicker, setView, tileClick } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { installBuiltinModel, seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 const WATCH_MS = 15_000
@@ -130,38 +130,73 @@ async function openTrigger(driver, selector) {
   })()`)
 
   if (!found) {
-    return false
+    throw new Error(`The ${selector} trigger is missing`)
   }
 
   await driver.waitForIdle()
+}
 
-  return true
+async function selectRecord(driver, prompt) {
+  const clicked = await driver.evaluate(`(() => {
+    const box = window.__e2e.all('[role="checkbox"]').find((node) => {
+      return (node.getAttribute('aria-label') ?? '').includes(${JSON.stringify(prompt)})
+    })
+    if (box === undefined) return false
+    box.click()
+    return true
+  })()`)
+
+  if (!clicked) {
+    throw new Error('The seeded image checkbox is missing')
+  }
+
+  await driver.waitFor(
+    `document.body.innerText.includes(${JSON.stringify('1 selected')})`,
+    WATCH_MS,
+    'the selection count',
+  )
 }
 
 async function a11ySweepCase(context) {
   const { driver, server } = context
-  const record = await seedImage(server, `e2e a11y ${String(Date.now())}`)
+  const prompt = `e2e a11y ${String(Date.now())}`
+  const record = await seedImage(server, prompt)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
 
   try {
+    await installBuiltinModel(server, 'realesr-x4v3')
     await openApp(context)
 
     await sweep(driver, 'video tab')
 
-    if (await openTrigger(driver, '[data-model-chip]')) {
-      await sweep(driver, 'model picker')
-      await driver.pressKey('Escape')
-    }
+    await openTrigger(driver, '[aria-label^="Duration "]')
+    await sweep(driver, 'duration popover')
+    await driver.pressKey('Escape')
+
+    await openTrigger(driver, '[aria-label^="Aspect ratio"]')
+    await sweep(driver, 'aspect popover')
+    await driver.pressKey('Escape')
+
+    await openTrigger(driver, '[aria-label^="Resolution "]')
+    await sweep(driver, 'resolution popover')
+    await driver.pressKey('Escape')
+
+    await openTrigger(driver, '[data-header-actions] button[aria-busy]')
+    await sweep(driver, 'credits popover')
+    await driver.pressKey('Escape')
+
+    await openTrigger(driver, '[data-model-chip]')
+    await sweep(driver, 'model picker')
+    await driver.pressKey('Escape')
 
     await gotoTab(driver, 'Image')
     await sweep(driver, 'image tab')
 
-    if (await openTrigger(driver, '[data-landmark="filter-trigger"]')) {
-      await sweep(driver, 'filter menu')
-      await driver.pressKey('Escape')
-    }
+    await openTrigger(driver, '[data-landmark="filter-trigger"]')
+    await sweep(driver, 'filter menu')
+    await driver.pressKey('Escape')
 
     await setView(driver, 'Grid')
     await driver.waitFor(
@@ -175,49 +210,43 @@ async function a11ySweepCase(context) {
     await sweep(driver, 'jobs popover')
     await driver.pressKey('Escape')
 
-    if (await openTrigger(driver, '[aria-label="Settings"]')) {
-      await driver.waitFor(
-        `document.querySelector('[role="dialog"]') !== null`,
-        WATCH_MS,
-        'the settings dialog',
-      )
-      const before = await driver.evaluate(
-        `document.querySelectorAll('[id^="history-item-"]').length`,
-      )
-      await sweep(driver, 'settings')
-      await driver.pressKey('Escape')
-      await driver.waitFor(
-        `document.querySelector('[role="dialog"]') === null`,
-        WATCH_MS,
-        'settings to close on Escape',
-      )
-      const after = await driver.evaluate(
-        `document.querySelectorAll('[id^="history-item-"]').length`,
-      )
+    await openTrigger(driver, '[aria-label^="Settings"]')
+    await driver.waitFor(
+      `document.querySelector('[role="dialog"]') !== null`,
+      WATCH_MS,
+      'the settings dialog',
+    )
+    const before = await driver.evaluate(
+      `document.querySelectorAll('[id^="history-item-"]').length`,
+    )
+    await sweep(driver, 'settings')
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `document.querySelector('[role="dialog"]') === null`,
+      WATCH_MS,
+      'settings to close on Escape',
+    )
+    const after = await driver.evaluate(`document.querySelectorAll('[id^="history-item-"]').length`)
 
-      if (before !== after) {
-        throw new Error('Closing settings deleted a history item')
-      }
+    if (before !== after) {
+      throw new Error('Closing settings deleted a history item')
     }
 
     await openImagePicker(driver)
     await sweep(driver, 'picker')
     await driver.pressKey('Escape')
 
-    if (await openTrigger(driver, '[aria-label="Tools"]')) {
-      await sweep(driver, 'tools menu')
+    await openTrigger(driver, '[aria-label="Tools"]')
+    await sweep(driver, 'tools menu')
 
-      if (await openTrigger(driver, '[data-tools-entry="upscale"]')) {
-        await driver.waitFor(
-          `window.__e2e.exists('[data-upscale-popover]')`,
-          WATCH_MS,
-          'the upscale menu',
-        )
-        await sweep(driver, 'upscale menu')
-        await driver.pressKey('Escape')
-      }
-    }
-
+    await openTrigger(driver, '[data-tools-entry="upscale"]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover]')`,
+      WATCH_MS,
+      'the upscale menu',
+    )
+    await sweep(driver, 'upscale menu')
+    await driver.pressKey('Escape')
     await driver.pressKey('Escape')
 
     await tileClick(driver, 'Open image details')
@@ -227,6 +256,41 @@ async function a11ySweepCase(context) {
       'the viewer',
     )
     await sweep(driver, 'viewer')
+
+    await openTrigger(driver, '[role="dialog"] [aria-label="More actions"]')
+    await driver.waitFor(
+      `document.querySelector('[role="menu"]') !== null`,
+      WATCH_MS,
+      'the details actions menu',
+    )
+    await sweep(driver, 'details actions')
+    await driver.pressKey('Escape')
+    await driver.pressKey('Escape')
+
+    await selectRecord(driver, prompt)
+    await driver.waitFor(
+      `document.querySelector('[role="toolbar"]') !== null`,
+      WATCH_MS,
+      'the selection toolbar',
+    )
+    await sweep(driver, 'selection toolbar')
+
+    await driver.waitFor(
+      `(() => {
+        const button = document.querySelector('[data-selection-upscale]')
+        return button !== null && !button.disabled
+      })()`,
+      WATCH_MS,
+      'the selection upscale action',
+    )
+    await openTrigger(driver, '[data-selection-upscale]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-upscale-popover]')`,
+      WATCH_MS,
+      'the selection upscale popover',
+    )
+    await sweep(driver, 'selection upscale')
+    await driver.pressKey('Escape')
     await driver.pressKey('Escape')
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

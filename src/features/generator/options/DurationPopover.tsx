@@ -52,7 +52,7 @@ export function DurationPopover() {
 
   return (
     <Popover>
-      <SettingsTrigger>
+      <SettingsTrigger ariaLabel={`Duration ${draft.duration}s`}>
         <Clock size={16} />
         {draft.duration}s
       </SettingsTrigger>
