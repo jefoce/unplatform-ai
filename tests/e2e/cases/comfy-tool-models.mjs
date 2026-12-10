@@ -912,6 +912,8 @@ async function comfyToolModelsCase(context) {
 
     console.log(`comfy tool models ${String(width)} ok`)
   } finally {
+    await server.api('/api/dev/custom-mock/reset', { method: 'POST' }).catch(() => null)
+
     for (const record of [firstImage, secondImage]) {
       if (record !== null) {
         await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
