@@ -2,6 +2,8 @@
 import { cleanup, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { PixelSize } from '@/core/media/geometry'
+import type { UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { useBatchTools } from '@/features/history/selection/use-batch-tools'
 import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { UpscaleSummary } from '@/features/tools/upscale-summary'
@@ -51,12 +53,50 @@ afterEach(() => {
   useToolModeStore.getState().exit()
 })
 
+function resultSize(
+  width: number,
+  height: number,
+  cappedFrom: PixelSize | null = null,
+): UpscaleResultSize {
+  return { width, height, cappedFrom }
+}
+
 describe('upscale summary', () => {
   it('draws no run progress in the panel', () => {
-    render(<UpscaleSummary resultSize={null} priceUsd={null} />)
+    render(<UpscaleSummary resultSizes={[]} priceUsd={null} />)
 
     expect(screen.queryByRole('progressbar')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('shows the exact saved size', () => {
+    render(<UpscaleSummary resultSizes={[resultSize(5120, 5120)]} priceUsd={null} />)
+
+    expect(screen.getByText('Result 5120 × 5120')).toBeDefined()
+  })
+
+  it('names the uncapped size when the cap shrinks it', () => {
+    render(
+      <UpscaleSummary
+        resultSizes={[resultSize(4096, 4096, { width: 5120, height: 5120 })]}
+        priceUsd={null}
+      />,
+    )
+
+    expect(screen.getByText('Result 4096 × 4096 (capped from 5120 × 5120)')).toBeDefined()
+  })
+
+  it('collapses different sizes into Mixed sizes with each in the tooltip', () => {
+    render(
+      <UpscaleSummary
+        resultSizes={[resultSize(2560, 2560), resultSize(5120, 5120)]}
+        priceUsd={null}
+      />,
+    )
+
+    const label = screen.getByText('Mixed sizes')
+
+    expect(label.getAttribute('title')).toBe('Result 2560 × 2560, Result 5120 × 5120')
   })
 })
 

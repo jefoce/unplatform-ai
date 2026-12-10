@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { UpscaleTargetState } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
+import type { UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { MattingPopover } from '@/features/tools/matting-popover'
 import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
@@ -66,6 +67,7 @@ interface UpscaleHookState {
   optionValues: Record<string, never>
   handleOptionChange: () => void
   resultSize: { width: number; height: number }
+  resultSizes: UpscaleResultSize[]
   isRunning: boolean
   isDisabled: boolean
   handleSelectScale: (value: string) => void
@@ -145,6 +147,7 @@ function upscaleState(isRunning: boolean): UpscaleHookState {
     optionValues: {},
     handleOptionChange: vi.fn(),
     resultSize: { width: 640, height: 480 },
+    resultSizes: [{ width: 640, height: 480, cappedFrom: null }],
     isRunning,
     isDisabled: isRunning,
     handleSelectScale: vi.fn(),

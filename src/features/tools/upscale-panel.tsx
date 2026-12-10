@@ -37,7 +37,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
     extraOptions,
     optionValues,
     handleOptionChange,
-    resultSize,
+    resultSizes,
     isDisabled,
     isRunning,
     handleSelectScale,
@@ -88,7 +88,7 @@ export function UpscalePanel(props: UpscalePanelProps) {
         onChange={handleOptionChange}
       />
 
-      <UpscaleSummary resultSize={resultSize} priceUsd={null} />
+      <UpscaleSummary resultSizes={resultSizes} priceUsd={null} />
 
       <ToolDownloadSection title="Download upscale model?" download={download} />
 

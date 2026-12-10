@@ -7,15 +7,15 @@ const OUTPUT_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3302'
 
 export const REFERENCE_ID = 'reference-one'
 
-export function savedOutput(seed: number | null = null): ImageOutput {
+export function savedOutput(seed: number | null = null, width = 1024, height = 1024): ImageOutput {
   return {
     id: OUTPUT_ID,
     index: 0,
     status: 'saved',
     file: 'image-0.png',
     mediaType: 'image/png',
-    width: 1024,
-    height: 1024,
+    width,
+    height,
     bytes: 2048,
     favorite: false,
     seed,
