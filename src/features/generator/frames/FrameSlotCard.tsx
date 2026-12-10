@@ -17,9 +17,21 @@ interface FrameSlotCardProps {
   isBroken: boolean
   isPreviewable: boolean
   isDisabled: boolean
+  disabledReason?: string
   onPress: () => void
   onRemove: (event: MouseEvent<HTMLButtonElement>) => void
   onVersionReplace?: (upload: UploadItem) => void
+}
+
+/**
+ * Keeps the disabled hint on the trigger without a JSX ternary.
+ */
+function disabledTitle(isDisabled: boolean, reason?: string): string | undefined {
+  if (!isDisabled) {
+    return undefined
+  }
+
+  return reason
 }
 
 /**
@@ -43,6 +55,7 @@ export function FrameSlotCard(props: FrameSlotCardProps) {
           disabled={isDisabled}
           onClick={props.onPress}
           aria-label={previewLabel}
+          title={disabledTitle(isDisabled, props.disabledReason)}
           className="absolute inset-0 z-0 size-full cursor-pointer disabled:cursor-not-allowed"
         />
 

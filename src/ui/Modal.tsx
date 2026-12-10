@@ -51,6 +51,7 @@ export function Modal(props: ModalProps) {
           />
         )}
         <DialogPrimitive.Content
+          aria-modal="true"
           aria-describedby={undefined}
           data-keep-panels={keepPanelsValue}
           className={cn(

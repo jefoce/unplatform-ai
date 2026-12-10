@@ -26,6 +26,11 @@ export function ImageCountStepper(props: ImageCountStepperProps) {
     props.onChange(count + 1)
   }
 
+  const decreaseTitle = count <= 1 ? 'At least 1 image' : undefined
+
+  const increaseTitle =
+    count >= IMAGE_COUNT_MAX ? `At most ${String(IMAGE_COUNT_MAX)} images` : undefined
+
   return (
     <div
       data-demo-image-count={count}
@@ -34,6 +39,7 @@ export function ImageCountStepper(props: ImageCountStepperProps) {
       <button
         type="button"
         aria-label="Decrease image count"
+        title={decreaseTitle}
         disabled={count <= 1}
         onClick={handleDecrease}
         className={STEP_BUTTON_CLASSES}
@@ -47,6 +53,7 @@ export function ImageCountStepper(props: ImageCountStepperProps) {
       <button
         type="button"
         aria-label="Increase image count"
+        title={increaseTitle}
         disabled={count >= IMAGE_COUNT_MAX}
         onClick={handleIncrease}
         className={STEP_BUTTON_CLASSES}

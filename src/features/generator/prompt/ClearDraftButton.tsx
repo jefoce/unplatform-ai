@@ -51,6 +51,8 @@ export function ClearDraftButton(props: ClearDraftButtonProps) {
     })
   }
 
+  const disabledTitle = isDisabled ? 'Nothing to clear' : undefined
+
   return (
     <Tooltip content="Clear prompt and inputs">
       <button
@@ -58,6 +60,7 @@ export function ClearDraftButton(props: ClearDraftButtonProps) {
         data-clear-draft
         data-landmark="clear-draft"
         aria-label="Clear prompt and inputs"
+        title={disabledTitle}
         disabled={isDisabled}
         onClick={handleClear}
         className={cn(VARIANTS[variant], 'disabled:pointer-events-none disabled:opacity-40')}

@@ -302,6 +302,7 @@ export function FrameSlot(props: FrameSlotProps) {
           isBroken={isBroken}
           isPreviewable={isPreviewable}
           isDisabled={isDisabled}
+          disabledReason={disabledReason}
           onPress={handleSlotPress}
           onRemove={handleRemoveClick}
           onVersionReplace={handlePickFrame}

@@ -28,6 +28,17 @@ interface SettingsModalProps {
   appSection: ReactNode
 }
 
+/**
+ * Reason the Save button is disabled while the draft is unchanged.
+ */
+function saveTitle(canSave: boolean): string | undefined {
+  if (!canSave) {
+    return 'No changes to save'
+  }
+
+  return undefined
+}
+
 /** Stored key editor: status, save, remove and test. */
 export function SettingsModal(props: SettingsModalProps) {
   const { appSection } = props
@@ -115,6 +126,7 @@ export function SettingsModal(props: SettingsModalProps) {
             variant="primary"
             disabled={!draft.canSave}
             loading={draft.saving}
+            title={saveTitle(draft.canSave)}
             onClick={handleSave}
           >
             Save

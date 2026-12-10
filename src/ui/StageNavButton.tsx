@@ -35,6 +35,8 @@ export function StageNavButton(props: StageNavButtonProps) {
   const isLeft = side === 'left'
   const Icon = isLeft ? ChevronLeft : ChevronRight
   const label = isLeft ? 'Previous' : 'Next'
+  const edgeLabel = isLeft ? 'No earlier item' : 'No later item'
+  const disabledTitle = isDisabled ? edgeLabel : undefined
   const reveal = revealClasses(isRevealOnHover, isDisabled)
 
   return (
@@ -43,6 +45,7 @@ export function StageNavButton(props: StageNavButtonProps) {
       disabled={isDisabled}
       onClick={props.onClick}
       aria-label={label}
+      title={disabledTitle}
       className={cn(
         'absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full glass text-fg transition hover:bg-page linux:bg-solid-overlay',
         isLeft && 'left-4',
