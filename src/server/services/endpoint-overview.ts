@@ -66,8 +66,8 @@ function mockOverview(): EndpointOverview {
       ...customMockEndpoint(instance),
       runningJobs: 0,
       status: healthView(instance.id),
-      videoCount: catalog.video.length,
-      imageCount: catalog.image.length,
+      videoCount: generationModels(catalog.video).length,
+      imageCount: generationModels(catalog.image).length,
       tokenHint: null,
       hasToken: false,
     }
