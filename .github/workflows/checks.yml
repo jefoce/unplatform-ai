@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 
+# The protocol-pack fixtures the tests read live only on the pack's 0.2.0 branch,
+# so both checkout steps pin this commit instead of the default branch.
+env:
+  PACK_REF: 4d791a95e5f9b12351185ab294cd06d7c033d1f3
+
 jobs:
   rust:
     runs-on: ubuntu-24.04
@@ -100,6 +105,7 @@ jobs:
         with:
           repository: jefoce/unplatform-ai-provider-node
           path: pack-repo
+          ref: ${{ env.PACK_REF }}
           fetch-depth: 0
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
@@ -122,6 +128,7 @@ jobs:
       - name: Tests
         env:
           UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
+          UPAI_PACK_REF: ${{ env.PACK_REF }}
         run: pnpm test
       - run: pnpm build
       - name: Engine entries
@@ -147,6 +154,7 @@ jobs:
         with:
           repository: jefoce/unplatform-ai-provider-node
           path: pack-repo
+          ref: ${{ env.PACK_REF }}
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-pnpm
@@ -172,6 +180,7 @@ jobs:
       - name: Tests
         env:
           UPAI_PACK_ROOT: ${{ github.workspace }}/pack-repo
+          UPAI_PACK_REF: ${{ env.PACK_REF }}
         run: pnpm test
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
