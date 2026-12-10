@@ -475,16 +475,16 @@ async function maskDragCase(context) {
 }
 
 async function clickLayer(driver, index) {
-  const clicked = await driver.evaluate(`(() => {
-    const row = window.__e2e.all('[data-mask-layer-row]')[${String(index)}]
-    if (row === undefined) return false
-    row.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error(`The layer row ${String(index)} is missing`)
-  }
+  await driver.waitFor(
+    `(() => {
+      const row = window.__e2e.all('[data-mask-layer-row]')[${String(index)}]
+      if (row === undefined) return false
+      row.click()
+      return true
+    })()`,
+    WAIT_MS,
+    `the layer row ${String(index)}`,
+  )
 }
 
 async function selectLayer(driver, index) {

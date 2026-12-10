@@ -12,6 +12,7 @@ import { EditStripThumb } from './EditStripThumb'
 
 interface EditStripOpenButtonProps {
   row: EditTreeRow
+  isCurrent: boolean
   onOpen: (versionId: string) => void
   onPreview: (version: EditVersion | null) => void
 }
@@ -20,11 +21,12 @@ interface EditStripOpenButtonProps {
  * Version row content that previews the version on hover and opens it on pick.
  */
 export function EditStripOpenButton(props: EditStripOpenButtonProps) {
-  const { row } = props
+  const { row, isCurrent } = props
   const { version } = row
   const isCompleted = version.status === 'completed'
   const isFailed = version.status === 'failed'
   const dotClass = isFailed ? 'bg-danger' : 'bg-fg-3'
+  const openTitle = isCurrent ? 'Already shown' : undefined
 
   const handleOpen = () => {
     if (!isCompleted) {
@@ -54,6 +56,7 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       type="button"
       data-version-open=""
       aria-label={`View ${row.label}`}
+      title={openTitle}
       disabled={!isCompleted}
       onClick={handleOpen}
       onMouseEnter={handlePreview}

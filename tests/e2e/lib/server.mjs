@@ -546,3 +546,18 @@ export async function seedFailedVideo(server, prompt) {
     'failed video',
   )
 }
+
+/**
+ * Sets the edit stack response delay for the version-refetch case.
+ */
+export async function setEditStackDelay(server, ms) {
+  const response = await fetch(`${server.baseUrl}/api/dev/edit-stack-delay`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ ms }),
+  })
+
+  if (response.status !== 204) {
+    throw new Error(`Edit stack delay answered ${String(response.status)}`)
+  }
+}

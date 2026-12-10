@@ -19,17 +19,17 @@ async function dpr2(driver) {
 }
 
 async function clickVisible(driver, selector) {
-  const clicked = await driver.evaluate(`(() => {
-    const nodes = window.__e2e.all(${JSON.stringify(selector)})
-    const node = nodes.find((entry) => entry.getClientRects().length > 0)
-    if (node === undefined) return false
-    node.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error(`Nothing visible matches ${selector}`)
-  }
+  await driver.waitFor(
+    `(() => {
+      const nodes = window.__e2e.all(${JSON.stringify(selector)})
+      const node = nodes.find((entry) => entry.getClientRects().length > 0)
+      if (node === undefined) return false
+      node.click()
+      return true
+    })()`,
+    WAIT_MS,
+    `a visible ${selector}`,
+  )
 }
 
 async function enterTool(driver, panel, tool) {

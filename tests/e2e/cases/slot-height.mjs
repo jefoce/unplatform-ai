@@ -11,16 +11,16 @@ function assert(condition, message) {
 }
 
 async function clickVisible(driver, selector) {
-  const clicked = await driver.evaluate(`(() => {
-    const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
-    if (node === undefined) return false
-    node.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error(`No visible ${selector}`)
-  }
+  await driver.waitFor(
+    `(() => {
+      const node = window.__e2e.all(${JSON.stringify(selector)}).find((entry) => entry.getClientRects().length > 0)
+      if (node === undefined) return false
+      node.click()
+      return true
+    })()`,
+    WAIT_MS,
+    `a visible ${selector}`,
+  )
 }
 
 function readSlot(elementExpression) {

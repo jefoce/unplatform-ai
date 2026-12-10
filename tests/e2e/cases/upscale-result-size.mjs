@@ -129,27 +129,28 @@ async function waitNewVersion(server, recordId, before) {
   throw new Error('No new version after the upscale run')
 }
 
-async function viewVersion(driver, labelPart) {
-  const clicked = await driver.evaluate(`(() => {
-    const button = [...document.querySelectorAll('[data-version-open]')].find((node) => {
-      return (node.getAttribute('aria-label') ?? '').includes(${JSON.stringify(labelPart)})
-    })
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error(`No version row for ${labelPart}`)
-  }
-
-  await driver.waitFor(
+async function viewVersion(driver, versionId) {
+  const rowSelector = `[data-edit-version="${versionId}"]`
+  const state = await driver.waitFor(
     `(() => {
-      const row = document.querySelector('[data-edit-version][data-edit-current="true"]')
-      return row !== null && row.innerText.includes(${JSON.stringify(labelPart)})
+      const row = document.querySelector(${JSON.stringify(rowSelector)})
+      if (row === null) return null
+      if (row.getAttribute('data-edit-current') === 'true') return 'shown'
+      return row.querySelector('[data-version-open]') === null ? null : 'open'
     })()`,
     WAIT_MS,
-    `the ${labelPart} version selected`,
+    `the ${versionId} version row`,
+  )
+
+  if (state === 'shown') {
+    return
+  }
+
+  await driver.click(`${rowSelector} [data-version-open]`)
+  await driver.waitFor(
+    `window.__e2e.exists(${JSON.stringify(`${rowSelector}[data-edit-current="true"]`)})`,
+    WAIT_MS,
+    `the ${versionId} version shown`,
   )
 }
 
@@ -169,6 +170,8 @@ async function assertRunSize(params) {
       `${label}: menu said ${shown.width}×${shown.height} but saved ${saved.width}×${saved.height}`,
     )
   }
+
+  return version
 }
 
 /**
@@ -198,7 +201,7 @@ async function resultSizeFollowsVersion(context) {
     await chooseUpscale(driver)
     const beforeV1 = await versionIds(server, record.id)
     const v1 = parseSize((await runAt(driver, '2x')).text)
-    await assertRunSize({
+    const v1Version = await assertRunSize({
       server,
       recordId: record.id,
       before: beforeV1,
@@ -206,7 +209,7 @@ async function resultSizeFollowsVersion(context) {
       label: 'V1 2x',
     })
 
-    await viewVersion(driver, 'Upscale 2x')
+    await viewVersion(driver, v1Version.id)
     await chooseUpscale(driver)
     const v2Result = await readResult(driver, '2x')
     const v2 = parseSize(v2Result.text)

@@ -250,16 +250,16 @@ function sleep(ms) {
 }
 
 async function clickMaskTile(driver, index) {
-  const clicked = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('[data-mask-picker] [data-picker-tile] button[aria-pressed]')[${String(index)}]
-    if (button === undefined) return false
-    button.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error(`No mask picker tile at index ${String(index)}`)
-  }
+  await driver.waitFor(
+    `(() => {
+      const button = window.__e2e.all('[data-mask-picker] [data-picker-tile] button[aria-pressed]')[${String(index)}]
+      if (button === undefined) return false
+      button.click()
+      return true
+    })()`,
+    WAIT_MS,
+    `the mask picker tile at index ${String(index)}`,
+  )
 }
 
 async function addTwoAreaRefs(driver) {

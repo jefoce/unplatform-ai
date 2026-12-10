@@ -51,7 +51,12 @@ export function EditStripRow(props: EditStripRowProps) {
         isCurrent && 'bg-hover-strong',
       )}
     >
-      <EditStripOpenButton row={row} onOpen={props.onOpen} onPreview={props.onPreview} />
+      <EditStripOpenButton
+        row={row}
+        isCurrent={isCurrent}
+        onOpen={props.onOpen}
+        onPreview={props.onPreview}
+      />
       {!isCompact && isCover && <span className="text-xxs text-fg-2">Cover</span>}
       {isOriginal && <span aria-hidden className="size-7" />}
       {!isOriginal && (
