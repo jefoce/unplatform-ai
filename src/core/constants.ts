@@ -577,8 +577,25 @@ export const ENDPOINT_FAILURE_THRESHOLD = 2
 /** Consecutive failures before an endpoint with a running job is reported offline. */
 export const ENDPOINT_JOB_FAILURE_THRESHOLD = 3
 
-/** Cached server tests kept in memory, oldest insertion evicted first. */
+/**
+ * Cached server tests kept in memory, oldest insertion evicted first.
+ */
 export const ENDPOINT_TEST_CACHE_LIMIT = 32
+
+/**
+ * First health poll delay while a custom endpoint stays offline.
+ */
+export const ENDPOINT_POLL_BASE_MS = 15_000
+
+/**
+ * Longest health poll delay while an endpoint stays offline.
+ */
+export const ENDPOINT_POLL_MAX_MS = 300_000
+
+/**
+ * Share of each poll delay that jitter may add or drop.
+ */
+export const ENDPOINT_POLL_JITTER = 0.2
 
 export const SUBMIT_GRACE_MS = fastTiming({ name: 'SUBMIT_GRACE', normal: 10_000, fast: 1_000 })
 
