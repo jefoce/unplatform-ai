@@ -323,7 +323,7 @@ export async function startServer(options = {}) {
     }
   }
 
-  return {
+  const server = {
     baseUrl,
     port,
     storageRoot,
@@ -335,6 +335,12 @@ export async function startServer(options = {}) {
     parentSecret: browserMode ? '' : TOKEN,
     sessionUrl,
   }
+
+  if (process.env.E2E_EDIT_DELAY_MS) {
+    await setEditStackDelay(server, Number(process.env.E2E_EDIT_DELAY_MS))
+  }
+
+  return server
 }
 
 /** Polls the record route until `predicate` accepts the record with `id`. */
