@@ -2,7 +2,15 @@ import 'server-only'
 
 import path from 'node:path'
 
-import { STORAGE_ROOT } from '../paths'
+import { STORAGE_ROOT, toPosixRef } from '../paths'
+
+interface RefPath {
+  readonly sep: string
+  isAbsolute(value: string): boolean
+  join(...parts: string[]): string
+  relative(from: string, to: string): string
+  resolve(...parts: string[]): string
+}
 
 /**
  * True for an http(s) URL kept as-is in a tool output.
@@ -15,12 +23,12 @@ export function isRemoteToolOutput(file: string): boolean {
  * Stores a local tool output relative to the storage root.
  * Remote URLs pass through. A path outside the root throws.
  */
-export function toolOutputRef(file: string): string {
+export function toolOutputRef(file: string, pathApi: RefPath = path): string {
   if (isRemoteToolOutput(file)) {
     return file
   }
 
-  return path.relative(STORAGE_ROOT, absoluteWithinRoot(file))
+  return toPosixRef(pathApi.relative(STORAGE_ROOT, absoluteWithinRoot(file, pathApi)))
 }
 
 /**
@@ -28,21 +36,34 @@ export function toolOutputRef(file: string): string {
  * Accepts new root-relative refs and legacy absolute paths under the root.
  * A remote URL passes through. Anything outside the root throws.
  */
-export function resolveToolOutputFile(file: string): string {
+export function resolveToolOutputFile(file: string, pathApi: RefPath = path): string {
   if (isRemoteToolOutput(file)) {
     return file
   }
 
-  return absoluteWithinRoot(file)
+  return absoluteWithinRoot(file, pathApi)
 }
 
-function absoluteWithinRoot(file: string): string {
-  const resolved = path.resolve(STORAGE_ROOT, file)
-  const relative = path.relative(STORAGE_ROOT, resolved)
+function absoluteWithinRoot(file: string, pathApi: RefPath): string {
+  const resolved = resolveRef(file, pathApi)
 
-  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+  const relative = pathApi.relative(STORAGE_ROOT, resolved)
+
+  if (
+    relative === '..' ||
+    relative.startsWith(`..${pathApi.sep}`) ||
+    pathApi.isAbsolute(relative)
+  ) {
     throw new Error(`Tool output path is outside the storage root: ${file}`)
   }
 
   return resolved
+}
+
+function resolveRef(file: string, pathApi: RefPath): string {
+  if (pathApi.isAbsolute(file)) {
+    return pathApi.resolve(file)
+  }
+
+  return pathApi.join(STORAGE_ROOT, ...toPosixRef(file).split('/'))
 }
