@@ -393,6 +393,8 @@ Each case file exports `widths`, default `[1440]`. Cases that check layout, glas
 | Engine bench             | `pnpm engines:bench`                                                                                                        | Local only. Emits timing numbers, not a pass or fail gate.                                                                                                                           |
 | Full e2e on Windows      | `pnpm e2e`                                                                                                                  | Local only. The Windows CI job runs only the image-first case.                                                                                                                       |
 
+The CI `perf` job is report-only: its step has `continue-on-error: true`, and `tests/e2e/perf-limits.mjs` ships an empty `CI_LIMITS`. CI leaves `E2E_CPU_THROTTLE` unset, so the runner is the slow machine. To make the job blocking, run it three times, read the numbers from the uploaded `e2e-perf` artifacts, fill `CI_LIMITS.mainThreadP95` and `CI_LIMITS.scriptMsPerS`, then remove `continue-on-error`. A failed case prints the top long tasks with their JS frame and step mark, or the top script functions for an idle script failure, and writes the trace under `$E2E_TMPDIR/e2e-traces`, which uploads with the artifact.
+
 The pack fixtures come from the `PACK_REF` pin in `checks.yml`, which must be a pushed commit: verify with `git branch -r --contains <sha>` in the pack repo.
 
 ## 10. Lint and dead code

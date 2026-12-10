@@ -300,6 +300,8 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Performance checks
         shell: bash
+        # Report-only until the CI limits are calibrated from three CI artifacts.
+        continue-on-error: true
         env:
           CI: '1'
           E2E_SKIP_BUILD: '1'
