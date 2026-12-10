@@ -478,6 +478,39 @@ function printPlan(params) {
   }
 }
 
+/**
+ * Prints the ten slowest cases and the summed case ms per width.
+ */
+function printSlowest(rows) {
+  const slowest = [...rows].sort((left, right) => {
+    return right.ms - left.ms
+  })
+
+  console.log('\n# slowest cases')
+
+  for (const row of slowest.slice(0, 10)) {
+    console.log(`${String(row.ms)}ms  ${String(row.width)}  ${row.name}`)
+  }
+
+  const widths = [
+    ...new Set(
+      rows.map((row) => {
+        return row.width
+      }),
+    ),
+  ].sort((left, right) => {
+    return left - right
+  })
+
+  for (const width of widths) {
+    const total = rows.reduce((sum, row) => {
+      return row.width === width ? sum + row.ms : sum
+    }, 0)
+
+    console.log(`# total ${String(width)} ${String(total)}ms`)
+  }
+}
+
 async function cleanupStorage(server) {
   const resolved = path.resolve(server.storageRoot)
   const relative = path.relative(path.resolve(TEMP_BASE), resolved)
@@ -1345,6 +1378,8 @@ async function main() {
   }
 
   console.log(`# total ${String(Date.now() - started)}ms`)
+
+  printSlowest(rows)
 
   return failed + failedTasks.length
 }
