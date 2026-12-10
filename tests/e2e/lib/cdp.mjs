@@ -8,6 +8,7 @@ import { BASE_CHROME_FLAGS } from './chrome-flags.mjs'
 import { chromeStartError } from './chrome-start-error.mjs'
 import { checkChromeMajor } from './chrome-version.mjs'
 import { collectCspViolation, isIgnoredCspViolation } from './csp-violations.mjs'
+import { assertNoExtensionTargets } from './extension-targets.mjs'
 import { resolveChrome } from './find-chrome.mjs'
 import { isAppOrigin, sessionCookieParams } from './origin.mjs'
 import { stalePageTargetIds } from './stale-targets.mjs'
@@ -1159,6 +1160,8 @@ export async function startBrowser(width, height, options = {}) {
     const page = await openIsolatedPage(port, appUrl)
     const driver = page.driver
 
+    assertNoExtensionTargets(await readJson(`http://127.0.0.1:${String(port)}/json/list`))
+
     await driver.setViewport(width, height)
     // The harness tab is hidden, so painted text reads as empty without emulation.
     await driver.send('Emulation.setFocusEmulationEnabled', { enabled: true })
@@ -1204,6 +1207,8 @@ export async function startBrowser(width, height, options = {}) {
   }
 
   checkChromeMajor(version.Browser)
+
+  assertNoExtensionTargets(await readJson(`http://127.0.0.1:${String(port)}/json/list`))
 
   const driver = await PageDriver.attach(port)
   await driver.setViewport(width, height)
