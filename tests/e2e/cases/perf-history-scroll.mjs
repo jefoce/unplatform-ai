@@ -130,6 +130,8 @@ async function historyScrollCase(context) {
 
   await cloneImages(server, template)
   await seedToolRuns(server, template.id)
+  // The index caches the directory mtime, which coarse filesystems update once a second.
+  await server.restart()
 
   try {
     await openApp(context)
