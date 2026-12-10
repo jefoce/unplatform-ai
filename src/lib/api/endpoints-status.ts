@@ -72,6 +72,7 @@ export function resetEndpointPoll(): void {
 
 async function loadEndpoints(): Promise<EndpointOverview> {
   const overview = await fetcher<EndpointOverview>(ENDPOINTS_KEY)
+
   const isHealthy = !overview.endpoints.some((endpoint) => {
     return isOfflineHealthStatus(endpoint.status)
   })

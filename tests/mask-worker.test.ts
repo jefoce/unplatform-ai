@@ -29,7 +29,7 @@ class FakeWorkerClass {
 
   answer(): void {
     const calls = this.postMessage.mock.calls
-    const posted = calls[calls.length - 1]?.[0] as { id: number } | undefined
+    const posted = calls.at(-1)?.[0] as { id: number } | undefined
 
     if (posted === undefined) {
       return
@@ -48,9 +48,9 @@ const PARAMS = {
 }
 
 function nextId(): number {
-  const worker = FakeWorkerClass.instances[FakeWorkerClass.instances.length - 1]
+  const worker = FakeWorkerClass.instances.at(-1)
   const calls = worker?.postMessage.mock.calls ?? []
-  const posted = calls[calls.length - 1]?.[0] as { id: number } | undefined
+  const posted = calls.at(-1)?.[0] as { id: number } | undefined
 
   return posted?.id ?? 0
 }
@@ -101,7 +101,7 @@ describe('mask worker lifetime', () => {
 
     const third = runHeavyMaskOperation(PARAMS)
 
-    FakeWorkerClass.instances[FakeWorkerClass.instances.length - 1]?.answer()
+    FakeWorkerClass.instances.at(-1)?.answer()
 
     await expect(third).resolves.toBeInstanceOf(Uint8Array)
     expect(FakeWorkerClass.instances).toHaveLength(2)

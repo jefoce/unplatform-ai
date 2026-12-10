@@ -12,7 +12,6 @@ import { isNonEmptyString, isRecord } from '@/core/guards'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { PricingInfo } from '@/core/pricing/types'
-import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
 import { asJobStatus } from '@/core/submit-state'
 import type { TestResult } from '@/core/types'
 
@@ -29,7 +28,6 @@ import type {
   JobRef,
   JobSnapshot,
   JobUsage,
-  ProviderAccount,
   SubmitJobParams,
   SubmittedJob,
   VideoProvider,
@@ -37,7 +35,7 @@ import type {
 import { mockDimensions } from './dimensions'
 import { readVideoFixture, rememberVideoFixture } from './fixture-content'
 import { listModels } from './models'
-import { isMockOpenRouterOffline } from './openrouter-mock-state'
+import { mockOpenRouterAccount } from './openrouter-mock-state'
 
 interface MockState {
   mockStart: Map<string, number>
@@ -62,7 +60,7 @@ export function createMockProvider(): VideoProvider {
     submit,
     getJob,
     fetchContent,
-    getAccount,
+    getAccount: mockOpenRouterAccount,
     getPricing,
     listModels,
     listEndpoints,
@@ -117,34 +115,6 @@ async function fetchContent(params: ContentRequest): Promise<Response> {
   const { job, fallback } = params
 
   return mockContent(job.jobId, fallback ?? undefined)
-}
-
-async function getAccount(): Promise<ProviderAccount> {
-  if (isMockOpenRouterOffline()) {
-    return {
-      balance: null,
-      keyLimitRemaining: null,
-      keyLimit: null,
-      usageDaily: null,
-      usageMonthly: null,
-      source: 'mock',
-      fetchedAt: new Date().toISOString(),
-      isReachable: false,
-      error: OPENROUTER_UNREACHABLE_REASON,
-    }
-  }
-
-  return {
-    balance: 0,
-    keyLimitRemaining: 0,
-    keyLimit: 0,
-    usageDaily: 0,
-    usageMonthly: 0,
-    source: 'mock',
-    fetchedAt: new Date().toISOString(),
-    isReachable: true,
-    error: null,
-  }
 }
 
 async function getPricing(preset: VideoPreset): Promise<PricingInfo> {

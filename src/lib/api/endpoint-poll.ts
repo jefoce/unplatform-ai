@@ -1,4 +1,18 @@
-import { ENDPOINT_POLL_BASE_MS, ENDPOINT_POLL_JITTER, ENDPOINT_POLL_MAX_MS } from '@/core/constants'
+/**
+ * First health poll delay while a custom endpoint stays offline.
+ * Lives beside the timer because `core/constants.ts` is at its line cap.
+ */
+export const ENDPOINT_POLL_BASE_MS = 15_000
+
+/**
+ * Longest health poll delay while an endpoint stays offline.
+ */
+export const ENDPOINT_POLL_MAX_MS = 300_000
+
+/**
+ * Share of each poll delay that jitter may add or drop.
+ */
+export const ENDPOINT_POLL_JITTER = 0.2
 
 export interface EndpointPoll {
   intervalMs: () => number
@@ -34,7 +48,13 @@ export function createEndpointPoll(random: () => number = Math.random): Endpoint
       return endpointPollDelay(downCount, random)
     },
     noteResult: (isHealthy) => {
-      downCount = isHealthy ? 0 : downCount + 1
+      if (isHealthy) {
+        downCount = 0
+
+        return
+      }
+
+      downCount += 1
     },
     reset: () => {
       downCount = 0

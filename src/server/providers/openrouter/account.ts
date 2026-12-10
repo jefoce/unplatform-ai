@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { FETCH_TIMEOUTS } from '@/core/constants'
@@ -61,10 +62,13 @@ async function loadAccount(
     return { value: loaded.account, isOk: loaded.isOk }
   } catch (error) {
     const isUnreachable = isNetworkFailure(error)
-    const message = isUnreachable
-      ? OPENROUTER_UNREACHABLE_REASON
-      : messageOf(error, 'Credits request failed')
-    const account = withError(previous, message, !isUnreachable)
+    let message = messageOf(error, 'Credits request failed')
+
+    if (isUnreachable) {
+      message = OPENROUTER_UNREACHABLE_REASON
+    }
+
+    const account = withError({ previous, message, isReachable: !isUnreachable })
 
     logAccount(account)
 
@@ -180,12 +184,16 @@ function logAccount(account: ProviderAccount): void {
   )
 }
 
-function withError(
-  last: ProviderAccount | undefined,
-  message: string,
-  isReachable: boolean,
-): ProviderAccount {
-  if (last) {
+interface WithErrorParams {
+  previous: ProviderAccount | undefined
+  message: string
+  isReachable: boolean
+}
+
+function withError(params: WithErrorParams): ProviderAccount {
+  const { previous: last, message, isReachable } = params
+
+  if (!isNil(last)) {
     return { ...last, error: message, isReachable }
   }
 

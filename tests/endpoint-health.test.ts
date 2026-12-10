@@ -1,7 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ENDPOINT_POLL_BASE_MS, ENDPOINT_POLL_MAX_MS } from '@/core/constants'
-import { createEndpointPoll, endpointPollDelay } from '@/lib/api/endpoint-poll'
+import {
+  createEndpointPoll,
+  ENDPOINT_POLL_BASE_MS,
+  ENDPOINT_POLL_MAX_MS,
+  endpointPollDelay,
+} from '@/lib/api/endpoint-poll'
+
+function halfRandom(): number {
+  return 0.5
+}
+
+function lowRandom(): number {
+  return 0
+}
+
+function highRandom(): number {
+  return 1
+}
 
 afterEach(() => {
   vi.useRealTimers()
@@ -9,24 +25,22 @@ afterEach(() => {
 
 describe('endpoint poll backoff', () => {
   it('doubles the delay from 15 s up to the 5 min cap', () => {
-    const random = () => 0.5
-
-    expect(endpointPollDelay(1, random)).toBe(15_000)
-    expect(endpointPollDelay(2, random)).toBe(30_000)
-    expect(endpointPollDelay(3, random)).toBe(60_000)
-    expect(endpointPollDelay(4, random)).toBe(120_000)
-    expect(endpointPollDelay(5, random)).toBe(240_000)
-    expect(endpointPollDelay(6, random)).toBe(300_000)
-    expect(endpointPollDelay(20, random)).toBe(300_000)
+    expect(endpointPollDelay(1, halfRandom)).toBe(15_000)
+    expect(endpointPollDelay(2, halfRandom)).toBe(30_000)
+    expect(endpointPollDelay(3, halfRandom)).toBe(60_000)
+    expect(endpointPollDelay(4, halfRandom)).toBe(120_000)
+    expect(endpointPollDelay(5, halfRandom)).toBe(240_000)
+    expect(endpointPollDelay(6, halfRandom)).toBe(300_000)
+    expect(endpointPollDelay(20, halfRandom)).toBe(300_000)
   })
 
   it('keeps the jitter within a fifth of the step', () => {
-    expect(endpointPollDelay(3, () => 0)).toBe(48_000)
-    expect(endpointPollDelay(3, () => 1)).toBe(72_000)
+    expect(endpointPollDelay(3, lowRandom)).toBe(48_000)
+    expect(endpointPollDelay(3, highRandom)).toBe(72_000)
   })
 
   it('returns the base interval after a healthy result', () => {
-    const poll = createEndpointPoll(() => 0.5)
+    const poll = createEndpointPoll(halfRandom)
 
     poll.noteResult(false)
     expect(poll.intervalMs()).toBe(ENDPOINT_POLL_BASE_MS)
@@ -39,7 +53,7 @@ describe('endpoint poll backoff', () => {
   })
 
   it('resets to the base interval on demand', () => {
-    const poll = createEndpointPoll(() => 0.5)
+    const poll = createEndpointPoll(halfRandom)
 
     poll.noteResult(false)
     poll.noteResult(false)
@@ -53,7 +67,7 @@ describe('endpoint poll backoff', () => {
   it('polls at most three times in a minute while offline', () => {
     vi.useFakeTimers()
 
-    const poll = createEndpointPoll(() => 0.5)
+    const poll = createEndpointPoll(halfRandom)
     let polls = 0
 
     const tick = (): void => {

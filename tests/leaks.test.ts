@@ -11,8 +11,8 @@ import type * as EditStacksModule from '@/server/repos/edit-stacks'
 import type * as ToolsModule from '@/server/repos/tools'
 import type * as ModelPoolModule from '@/server/tools/onnx/model-pool'
 
-import type * as FixturesModule from './helpers/edit-version-fixtures'
 import { LEAK_LIMITS, leakDelta, leakFailures } from './e2e/lib/leaks.mjs'
+import type * as FixturesModule from './helpers/edit-version-fixtures'
 
 const ROOT = path.join(os.tmpdir(), `leaks-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
