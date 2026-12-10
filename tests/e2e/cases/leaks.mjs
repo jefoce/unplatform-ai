@@ -1,4 +1,4 @@
-import { openApp, tileClick } from '../lib/dom.mjs'
+import { gotoTab, openApp, tileClick } from '../lib/dom.mjs'
 import { leakFailures, readLeakSnapshot } from '../lib/leaks.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -70,6 +70,7 @@ async function run(context) {
   const source = { recordKind: 'image', recordId: record.id }
 
   await openApp(context)
+  await gotoTab(driver, 'Image')
   await driver.waitFor(
     `window.__e2e.all('[role="button"]').some((node) => node.getAttribute('aria-label') === 'Open image details')`,
     WAIT_MS,
