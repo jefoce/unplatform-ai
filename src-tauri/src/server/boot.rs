@@ -850,19 +850,18 @@ fn clear_staging(root: &Path) {
     }
 }
 
-/// Drops runtime copies of other app versions once this one is ready.
-fn prune_runtime(version: &str) {
-    let Ok(root) = settings::runtime_root() else {
-        return;
-    };
-    let Ok(entries) = fs::read_dir(&root) else {
+/// Drops runtime copies of other app versions under a root once this one is ready.
+fn prune_runtime_in(root: &Path, keep: &str) {
+    let Ok(entries) = fs::read_dir(root) else {
         return;
     };
     for entry in entries.flatten() {
-        if entry.file_name().to_string_lossy() == version {
+        if entry.file_name().to_string_lossy() == keep {
             continue;
         }
         let path = entry.path();
+        // Extracted runtime files can be read-only, which blocks delete on Windows.
+        clear_readonly(&path);
         let result = if path.is_dir() {
             fs::remove_dir_all(&path)
         } else {
@@ -878,6 +877,41 @@ fn prune_runtime(version: &str) {
             );
         }
     }
+}
+
+/// Drops the read-only attribute so the entry and its children can be removed.
+#[cfg(windows)]
+fn clear_readonly(path: &Path) {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return;
+    };
+    if meta.file_type().is_symlink() {
+        return;
+    }
+    if meta.is_dir() {
+        let Ok(entries) = fs::read_dir(path) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            clear_readonly(&entry.path());
+        }
+    }
+    let mut permissions = meta.permissions();
+    if permissions.readonly() {
+        permissions.set_readonly(false);
+        let _ = fs::set_permissions(path, permissions);
+    }
+}
+
+#[cfg(not(windows))]
+fn clear_readonly(_path: &Path) {}
+
+/// Drops runtime copies of other app versions once this one is ready.
+fn prune_runtime(version: &str) {
+    let Ok(root) = settings::runtime_root() else {
+        return;
+    };
+    prune_runtime_in(&root, version);
 }
 
 pub(crate) fn wait_for_ready(allowed_port: Arc<AtomicU16>, boot_nonce: &str) -> Option<u16> {
@@ -987,7 +1021,7 @@ pub(crate) fn health(port: u16) -> Option<Health> {
 mod tests {
     use super::{
         clamp_bounds, env_name_allowed, extract_archive, extract_failure, ffmpeg_sidecar,
-        free_port, is_current, is_ours, next_port, prune_runtime, session_url, sidecar_env,
+        free_port, is_current, is_ours, next_port, prune_runtime_in, session_url, sidecar_env,
         stage_runtime, Health, LockInfo, MonitorRect,
     };
     use crate::settings::WindowBounds;
@@ -1355,24 +1389,37 @@ mod tests {
     #[test]
     fn prunes_runtime_left_by_the_previous_version() {
         let root = unique_root();
-        let previous_home = std::env::var_os("HOME");
-        std::env::set_var("HOME", &root);
-
-        let runtime = root.join(".unplatform-ai/runtime");
+        let runtime = root.join("runtime");
         fs::create_dir_all(runtime.join("0.5.2")).unwrap();
         fs::write(runtime.join("0.5.2/server.js"), b"old").unwrap();
         fs::create_dir_all(runtime.join("0.6.0")).unwrap();
         fs::write(runtime.join("0.6.0/server.js"), b"new").unwrap();
 
-        prune_runtime("0.6.0");
+        prune_runtime_in(&runtime, "0.6.0");
 
         assert!(!runtime.join("0.5.2").exists());
         assert!(runtime.join("0.6.0/server.js").is_file());
 
-        match previous_home {
-            Some(home) => std::env::set_var("HOME", home),
-            None => std::env::remove_var("HOME"),
-        }
+        remove_root(&root);
+    }
+
+    #[test]
+    fn prunes_a_read_only_runtime_file() {
+        let root = unique_root();
+        let runtime = root.join("runtime");
+        fs::create_dir_all(runtime.join("0.5.2")).unwrap();
+        let old = runtime.join("0.5.2/server.js");
+        fs::write(&old, b"old").unwrap();
+        let mut permissions = fs::metadata(&old).unwrap().permissions();
+        permissions.set_readonly(true);
+        fs::set_permissions(&old, permissions).unwrap();
+        fs::create_dir_all(runtime.join("0.6.0")).unwrap();
+        fs::write(runtime.join("0.6.0/server.js"), b"new").unwrap();
+
+        prune_runtime_in(&runtime, "0.6.0");
+
+        assert!(!runtime.join("0.5.2").exists());
+        assert!(runtime.join("0.6.0/server.js").is_file());
 
         remove_root(&root);
     }

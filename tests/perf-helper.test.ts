@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { formatFrameReport, frameFailure, summarizeFrames } from './e2e/lib/perf-vsync.mjs'
+import {
+  formatFrameReport,
+  frameFailure,
+  perfThrottleRate,
+  summarizeFrames,
+} from './e2e/lib/perf-vsync.mjs'
 
 const VSYNC_60 = 1000 / 60
 const VSYNC_120 = 1000 / 120
@@ -10,6 +15,39 @@ function series(count: number, ms: number): number[] {
     return ms
   })
 }
+
+describe('perfThrottleRate', () => {
+  const savedCi = process.env.CI
+  const savedThrottle = process.env.E2E_CPU_THROTTLE
+
+  afterEach(() => {
+    if (savedCi === undefined) {
+      delete process.env.CI
+    } else {
+      process.env.CI = savedCi
+    }
+
+    if (savedThrottle === undefined) {
+      delete process.env.E2E_CPU_THROTTLE
+    } else {
+      process.env.E2E_CPU_THROTTLE = savedThrottle
+    }
+  })
+
+  it('runs a CI perf job unthrottled without the override', () => {
+    process.env.CI = '1'
+    delete process.env.E2E_CPU_THROTTLE
+
+    expect(perfThrottleRate()).toBe(1)
+  })
+
+  it('keeps the explicit local CI-like throttle', () => {
+    delete process.env.CI
+    process.env.E2E_CPU_THROTTLE = '4'
+
+    expect(perfThrottleRate()).toBe(4)
+  })
+})
 
 describe('frameFailure', () => {
   it('passes an ideal 60 Hz series', () => {

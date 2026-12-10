@@ -1,5 +1,6 @@
 import { gotoTab, openApp, setPrompt, setView, tileClick } from '../lib/dom.mjs'
-import { MAX_SCRIPT_MS_PER_S } from '../perf-limits.mjs'
+import { explainFrameFailure, markStep, saveTrace } from '../lib/perf-attribution.mjs'
+import { CI_LIMITS, MAX_SCRIPT_MS_PER_S } from '../perf-limits.mjs'
 import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
   countPaints,
@@ -92,14 +93,14 @@ async function playViewerVideo(driver) {
  * while the video plays.
  */
 function viewerFailure(params) {
-  const { overlayCommits, scriptMsPerSec, layout } = params
+  const { overlayCommits, scriptMsPerSec, layout, scriptLimit } = params
 
   if (overlayCommits > 0) {
     return `The viewer overlay committed ${String(overlayCommits)} times while the video played`
   }
 
-  if (scriptMsPerSec > MAX_SCRIPT_MS_PER_S) {
-    return `The viewer ran ${scriptMsPerSec.toFixed(2)} ms/s of script, over ${String(MAX_SCRIPT_MS_PER_S)} ms/s`
+  if (scriptMsPerSec > scriptLimit) {
+    return `The viewer ran ${scriptMsPerSec.toFixed(2)} ms/s of script, over ${String(scriptLimit)} ms/s`
   }
 
   if (layout !== null && layout.p95 > 0) {
@@ -132,11 +133,14 @@ async function idleWindow(params) {
 
   const trace = await startTrace(driver)
   await startFrameSampler(driver)
+  await markStep(driver, `${label}-idle`)
   const before = await metrics(driver)
   await delay(ms)
   const after = await metrics(driver)
+  await markStep(driver, `${label}-end`)
   const sample = await stopFrameSampler(driver)
   const traced = await stopTrace(driver, trace)
+  const traceFile = await saveTrace(`perf-idle-${label}`, traced.events)
   const running = await runningAnimations(driver)
 
   if (sample === null) {
@@ -163,7 +167,11 @@ async function idleWindow(params) {
 
   const scriptMsPerSec =
     ((scriptAfter.ScriptDuration - scriptBefore.ScriptDuration) * 1000) / (SCRIPT_MS / 1000)
-  const idleFailure = isViewer ? viewerFailure({ overlayCommits, scriptMsPerSec, layout }) : null
+  const scriptLimit =
+    (Boolean(process.env.CI) ? CI_LIMITS.scriptMsPerS : null) ?? MAX_SCRIPT_MS_PER_S
+  const idleFailure = isViewer
+    ? viewerFailure({ overlayCommits, scriptMsPerSec, layout, scriptLimit })
+    : null
 
   recordFrameSample({
     name: 'perf/idle',
@@ -180,10 +188,26 @@ async function idleWindow(params) {
   )
 
   if (failure !== null) {
+    const explanation = explainFrameFailure(traced.events, failure)
+
+    if (explanation !== '') {
+      console.log(explanation)
+    }
+
+    console.log(`# trace ${traceFile}`)
+
     throw new Error(`idle ${label}: ${failure}`)
   }
 
   if (idleFailure !== null) {
+    const explanation = explainFrameFailure(traced.events, idleFailure)
+
+    if (explanation !== '') {
+      console.log(explanation)
+    }
+
+    console.log(`# trace ${traceFile}`)
+
     throw new Error(`idle ${label}: ${idleFailure}`)
   }
 

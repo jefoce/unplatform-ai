@@ -7,6 +7,7 @@ export const BASE_CHROME_FLAGS = [
   '--headless',
   '--disable-gpu',
   '--disable-extensions',
+  '--disable-component-extensions-with-background-pages',
   '--disable-dev-shm-usage',
   '--no-first-run',
   '--no-default-browser-check',
