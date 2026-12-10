@@ -1,5 +1,6 @@
 'use client'
 
+import { useId } from 'react'
 import { isNil } from 'lodash-es'
 import { Clock, Monitor, TriangleAlert, Volume2 } from 'lucide-react'
 
@@ -79,6 +80,9 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
   const price = rowPrice(model, state)
   const note = rowNote(state)
   const reason = model.reason ?? ''
+  const reasonId = useId()
+  const hasReasonLine = state !== 'stale' && state !== 'checking' && reason !== ''
+  const describedBy = hasReasonLine ? reasonId : undefined
 
   const handleSelect = (): void => {
     if (isBlocked) {
@@ -95,6 +99,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
       onClick={handleSelect}
       disabled={isBlocked}
       aria-pressed={isSelected}
+      aria-describedby={describedBy}
       className={cn(
         MODEL_ROW_CLASSES,
         'gap-2',
@@ -121,9 +126,7 @@ export function ModelCustomRow(props: ModelCustomRowProps) {
           )}
         </span>
         {model.mediaKind === 'image' && <ModelDescription description={model.description} />}
-        {state !== 'stale' && state !== 'checking' && !isNil(model.reason) && (
-          <ModelReasonLine reason={model.reason} />
-        )}
+        {hasReasonLine && <ModelReasonLine id={reasonId} reason={reason} />}
         {model.mediaKind === 'video' && (
           <span className="mt-1 flex flex-wrap gap-1">
             <ModelBadge icon={Monitor} text={model.resolutionText} />
