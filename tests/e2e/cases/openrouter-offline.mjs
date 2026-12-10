@@ -65,6 +65,8 @@ async function openRouterOfflineCase(context) {
 
     const online = await describedText(driver)
 
+    console.log('[openrouter-offline]', JSON.stringify({ offline, online }))
+
     if (online !== null && online.text.includes('OpenRouter is not reachable')) {
       throw new Error(`The offline reason survived reconnect: ${JSON.stringify(online)}`)
     }

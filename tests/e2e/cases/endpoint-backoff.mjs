@@ -35,6 +35,11 @@ async function run(context) {
   }
 
   const polls = stamps.slice(baseline)
+  const gaps = polls.slice(1).map((stamp, index) => {
+    return stamp - polls[index]
+  })
+
+  console.log('[endpoint-backoff]', JSON.stringify({ polls: polls.length, gaps }))
 
   if (polls.length > MAX_POLLS) {
     throw new Error(
