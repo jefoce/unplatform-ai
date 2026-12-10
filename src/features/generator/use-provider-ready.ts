@@ -7,6 +7,7 @@ import { CATALOG_MISSING_REASON, type CatalogEntry, catalogEntryReason } from '@
 import { isNonEmptyString } from '@/core/guards'
 import type { HistoryFacetKind } from '@/core/history-facets'
 import { isCustomPresetId } from '@/core/presets/custom'
+import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
 import type { SecretStatus } from '@/core/types'
 import { useSecrets } from '@/features/settings/use-secrets'
 import { useEndpointsSnapshot } from '@/features/shared/endpoints-status-context'
@@ -37,10 +38,11 @@ interface ReasonParams {
   isKeyMissing: boolean
   isCustomId: boolean
   isCatalogLoading: boolean
+  isOpenRouterUnreachable: boolean
 }
 
 function readyReason(params: ReasonParams): string | null {
-  const { entry, isKeyMissing, isCustomId, isCatalogLoading } = params
+  const { entry, isKeyMissing, isCustomId, isCatalogLoading, isOpenRouterUnreachable } = params
   const model = modelReason(entry)
   const isOpenRouter = !isCustomId && (isNil(entry) || entry.source.kind === 'openrouter')
 
@@ -54,6 +56,10 @@ function readyReason(params: ReasonParams): string | null {
 
   if (isOpenRouter && isKeyMissing) {
     return PROVIDER_KEY_REASON
+  }
+
+  if (isOpenRouter && isOpenRouterUnreachable) {
+    return OPENROUTER_UNREACHABLE_REASON
   }
 
   return null
@@ -110,12 +116,14 @@ export function useProviderReady(
   const isReady = !isKeyMissing || isCustomReady
   const isCustomId = !isNil(presetId) && isCustomPresetId(presetId)
   const isEndpointChecking = isSelectedEndpointChecking(entry, endpoints)
+  const isOpenRouterUnreachable = !isCustomId && credits?.isReachable === false
 
   const readyMessage = readyReason({
     entry,
     isKeyMissing,
     isCustomId,
     isCatalogLoading: isLoading,
+    isOpenRouterUnreachable,
   })
 
   const reason = providerReason(readyMessage, status)

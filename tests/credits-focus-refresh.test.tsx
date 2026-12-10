@@ -42,6 +42,7 @@ function creditsAt(fetchedAt: string, balance = 1): CreditsInfo {
     localSpentUnknown: 0,
     source: 'management',
     fetchedAt,
+    isReachable: true,
   }
 }
 

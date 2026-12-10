@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { FETCH_TIMEOUTS } from '@/core/constants'
 import { messageOf } from '@/core/errors'
 import { isNonEmptyString } from '@/core/guards'
+import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
 
 import { getSecret, registerSecretsListener, secretsReady } from '../../secrets'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
@@ -59,12 +60,23 @@ async function loadAccount(
 
     return { value: loaded.account, isOk: loaded.isOk }
   } catch (error) {
-    const account = withError(previous, messageOf(error, 'Credits request failed'))
+    const isUnreachable = isNetworkFailure(error)
+    const message = isUnreachable
+      ? OPENROUTER_UNREACHABLE_REASON
+      : messageOf(error, 'Credits request failed')
+    const account = withError(previous, message, !isUnreachable)
 
     logAccount(account)
 
     return { value: account, isOk: false }
   }
+}
+
+/**
+ * A fetch that never reached OpenRouter throws a TypeError, timeout included.
+ */
+function isNetworkFailure(error: unknown): boolean {
+  return error instanceof TypeError
 }
 
 interface LoadedAccount {
@@ -91,6 +103,7 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
     usageMonthly: keyInfo.usage_monthly ?? null,
     source: 'key',
     fetchedAt,
+    isReachable: true,
     error: null,
   }
 
@@ -167,9 +180,13 @@ function logAccount(account: ProviderAccount): void {
   )
 }
 
-function withError(last: ProviderAccount | undefined, message: string): ProviderAccount {
+function withError(
+  last: ProviderAccount | undefined,
+  message: string,
+  isReachable: boolean,
+): ProviderAccount {
   if (last) {
-    return { ...last, error: message }
+    return { ...last, error: message, isReachable }
   }
 
   const fetchedAt = new Date().toISOString()
@@ -182,6 +199,7 @@ function withError(last: ProviderAccount | undefined, message: string): Provider
     usageMonthly: null,
     source: 'none',
     fetchedAt,
+    isReachable,
     error: message,
   }
 }
