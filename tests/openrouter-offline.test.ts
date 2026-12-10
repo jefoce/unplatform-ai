@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
+import { __resetOpenRouterOfflineForTests } from '@/server/providers/mock/openrouter-mock-state'
 import {
   getProviderAccount,
   registerAccountSecretsListener,
@@ -13,12 +14,14 @@ beforeEach(async () => {
   vi.stubEnv('OPENROUTER_API_KEY', '')
   vi.stubEnv('OPENROUTER_MANAGEMENT_KEY', '')
 
+  __resetOpenRouterOfflineForTests()
   registerAccountSecretsListener()
   __setSecretsBackendForTests(memoryBackend({ OPENROUTER_API_KEY: 'key-a' }))
   await setSecrets({ OPENROUTER_API_KEY: 'key-a' })
 })
 
 afterEach(() => {
+  __resetOpenRouterOfflineForTests()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
@@ -30,6 +33,34 @@ describe('OpenRouter reachability', () => {
       'fetch',
       vi.fn(async () => {
         throw new TypeError('fetch failed')
+      }),
+    )
+
+    const account = await getProviderAccount({ fresh: true })
+
+    expect(account.isReachable).toBe(false)
+    expect(account.error).toBe(OPENROUTER_UNREACHABLE_REASON)
+  })
+
+  it('marks the account unreachable when the request times out', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('timeout', 'TimeoutError')
+      }),
+    )
+
+    const account = await getProviderAccount({ fresh: true })
+
+    expect(account.isReachable).toBe(false)
+    expect(account.error).toBe(OPENROUTER_UNREACHABLE_REASON)
+  })
+
+  it('marks the account unreachable when the request is aborted', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('aborted', 'AbortError')
       }),
     )
 

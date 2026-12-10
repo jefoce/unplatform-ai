@@ -11,6 +11,7 @@ import { OPENROUTER_UNREACHABLE_REASON } from '@/core/providers/openrouter'
 import { getSecret, registerSecretsListener, secretsReady } from '../../secrets'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import type { AccountLookupParams, ProviderAccount } from '../types'
+import { isFetchFailure } from './errors'
 
 const BASE_URL = 'https://openrouter.ai'
 const CACHE_MS = 30_000
@@ -61,7 +62,7 @@ async function loadAccount(
 
     return { value: loaded.account, isOk: loaded.isOk }
   } catch (error) {
-    const isUnreachable = isNetworkFailure(error)
+    const isUnreachable = isFetchFailure(error)
     let message = messageOf(error, 'Credits request failed')
 
     if (isUnreachable) {
@@ -74,13 +75,6 @@ async function loadAccount(
 
     return { value: account, isOk: false }
   }
-}
-
-/**
- * A fetch that never reached OpenRouter throws a TypeError, timeout included.
- */
-function isNetworkFailure(error: unknown): boolean {
-  return error instanceof TypeError
 }
 
 interface LoadedAccount {

@@ -20,7 +20,7 @@ export function setMockOpenRouterOffline(isOffline: boolean): void {
   store.isOffline = isOffline
 }
 
-export function isMockOpenRouterOffline(): boolean {
+function isMockOpenRouterOffline(): boolean {
   return store.isOffline
 }
 
