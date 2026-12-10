@@ -21,7 +21,14 @@ function packRoot(): string {
   return path.resolve(process.cwd(), '..', 'unplatform-ai-provider-node')
 }
 
-const PACK_REF = process.env.UPAI_PACK_REF ?? '4d791a95e5f9b12351185ab294cd06d7c033d1f3'
+function workflowPackRef(): string | undefined {
+  const workflow = fs.readFileSync(path.join(process.cwd(), '.github/workflows/checks.yml'), 'utf8')
+  const match = /^\s*PACK_REF:\s*(\S+)\s*$/m.exec(workflow)
+
+  return match?.[1]
+}
+
+const PACK_REF = process.env.UPAI_PACK_REF ?? workflowPackRef() ?? 'unknown'
 
 const PACK_FIXTURES = path.join(PACK_ROOT, 'protocol/fixtures')
 const PACK_WORKFLOW = path.join(PACK_ROOT, 'workflows/core-tools-upai.json')

@@ -202,7 +202,15 @@ describe('protocol pack checkout', () => {
       expect(step).toContain('repository: jefoce/unplatform-ai-provider-node')
       expect(step).toContain('path: pack-repo')
       expect(step).toContain('fetch-depth: 0')
+      expect(step).toContain('ref: ${{ env.PACK_REF }}')
     }
+  })
+
+  it('pins the pack ref once in the workflow env', () => {
+    const source = fs.readFileSync(WORKFLOW, 'utf8')
+    const definitions = source.match(/^\s*PACK_REF:/gm) ?? []
+
+    expect(definitions).toHaveLength(1)
   })
 })
 
