@@ -95,7 +95,13 @@ async function runAt(driver, target) {
 }
 
 async function versionIds(server, recordId) {
-  const stack = await server.api(`/api/edits/${recordId}`)
+  const stack = await server.api(`/api/edits/${recordId}`).catch((error) => {
+    if (String(error).includes('404')) {
+      return { versions: [] }
+    }
+
+    throw error
+  })
 
   return new Set(
     stack.versions.map((version) => {
@@ -153,8 +159,8 @@ async function openRecord(driver, tile) {
   await driver.waitFor(`window.__e2e.exists('[aria-label="Tools"]')`, WAIT_MS, 'the Tools pill')
 }
 
-async function assertRunSize(server, recordId, shown, label) {
-  const before = await versionIds(server, recordId)
+async function assertRunSize(params) {
+  const { server, recordId, before, shown, label } = params
   const version = await waitNewVersion(server, recordId, before)
   const saved = { width: version.width, height: version.height }
 
@@ -190,8 +196,15 @@ async function resultSizeFollowsVersion(context) {
     await openRecord(driver, tile)
 
     await chooseUpscale(driver)
+    const beforeV1 = await versionIds(server, record.id)
     const v1 = parseSize((await runAt(driver, '2x')).text)
-    await assertRunSize(server, record.id, v1, 'V1 2x')
+    await assertRunSize({
+      server,
+      recordId: record.id,
+      before: beforeV1,
+      shown: v1,
+      label: 'V1 2x',
+    })
 
     await viewVersion(driver, 'Upscale 2x')
     await chooseUpscale(driver)
@@ -205,13 +218,20 @@ async function resultSizeFollowsVersion(context) {
       )
     }
 
+    const beforeV2 = await versionIds(server, record.id)
     await driver.click('[data-upscale-popover] [data-upscale-run]')
     await driver.waitFor(
       `!window.__e2e.exists('[data-upscale-popover]')`,
       WAIT_MS,
       'the panel to close on run',
     )
-    await assertRunSize(server, record.id, v2, 'V2 2x')
+    await assertRunSize({
+      server,
+      recordId: record.id,
+      before: beforeV2,
+      shown: v2,
+      label: 'V2 2x',
+    })
 
     console.log(
       `upscale result size follows the viewed version: ${String(v1.width)} then ${String(v2.width)}`,
