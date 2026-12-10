@@ -11,6 +11,7 @@ import {
   stopTrace,
   summarizeLayout,
   summarizeMainThread,
+  withPerfThrottle,
 } from '../lib/perf-vsync.mjs'
 
 const WAIT_MS = 20_000
@@ -256,7 +257,7 @@ export const globs = ['src/app/globals.css', 'src/features/player/**']
 export const perfIdleCases = [
   {
     name: 'perf/idle',
-    run: perfIdleCase,
+    run: withPerfThrottle(perfIdleCase),
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

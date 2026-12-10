@@ -1,4 +1,4 @@
-import { summarizeFrames } from './perf-vsync.mjs'
+import { perfThrottleRate, summarizeFrames } from './perf-vsync.mjs'
 
 const rows = []
 
@@ -20,7 +20,7 @@ export function recordFrameSample(params) {
     name,
     sample,
     dropGate: process.env.CI ? 'report' : 'block',
-    throttle: process.env.E2E_CPU_THROTTLE ?? '1',
+    throttle: String(perfThrottleRate()),
     vsync: stats.vsync,
     p95: stats.p95,
     dropped: stats.dropped,

@@ -3,6 +3,7 @@ const DROPPED_RATIO_MAX = 0.01
 const LONG_TASK_MS = 50
 const BUSY_GAP_MS = 16
 const TRACE_WAIT_MS = 5_000
+const CI_CPU_THROTTLE = 4
 
 /**
  * Main-thread p95 budget per perf case. Healthy steady data at CI throttle 4:
@@ -61,6 +62,45 @@ function envBusyMs() {
   const value = Number(raw)
 
   return Number.isFinite(value) && value > 0 ? value : 0
+}
+
+/**
+ * CPU rate for the perf gates. E2E_CPU_THROTTLE wins, CI defaults to 4x,
+ * a local run stays unthrottled.
+ */
+export function perfThrottleRate() {
+  const raw = process.env.E2E_CPU_THROTTLE?.trim()
+
+  if (raw !== undefined && raw !== '') {
+    const value = Number(raw)
+
+    if (!Number.isInteger(value) || value < 1) {
+      throw new Error(`Bad E2E_CPU_THROTTLE: ${raw}`)
+    }
+
+    return value
+  }
+
+  if (process.env.CI) {
+    return CI_CPU_THROTTLE
+  }
+
+  return 1
+}
+
+/**
+ * Runs a perf case at its calibrated CPU rate, then restores the rate.
+ */
+export function withPerfThrottle(run) {
+  return async (context) => {
+    await context.driver.setCpuThrottling(perfThrottleRate())
+
+    try {
+      return await run(context)
+    } finally {
+      await context.driver.setCpuThrottling(1)
+    }
+  }
 }
 
 /**

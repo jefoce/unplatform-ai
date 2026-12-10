@@ -10,6 +10,7 @@ import {
   stopTrace,
   summarizeFrames,
   summarizeMainThread,
+  withPerfThrottle,
 } from '../lib/perf-vsync.mjs'
 import { installedModelsDir, seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
@@ -494,14 +495,14 @@ export const globs = [
 export const perfToolRunCases = [
   {
     name: 'perf/tool-run-frames',
-    run: toolRunFramesCase,
+    run: withPerfThrottle(toolRunFramesCase),
     serverEnv: { E2E_TOOL_RUN_HOLD_MS: '3500' },
   },
   ...(process.env.E2E_REAL_PERF === '1'
     ? [
         {
           name: 'perf/real-tool-run-frames',
-          run: realToolRunFramesCase,
+          run: withPerfThrottle(realToolRunFramesCase),
           serverEnv: { UPSCALE_MOCK: null, UNPLATFORM_MODELS_DIR: installedModelsDir() },
         },
       ]

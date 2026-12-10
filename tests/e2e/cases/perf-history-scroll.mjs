@@ -13,6 +13,7 @@ import {
   stopFrameSampler,
   stopTrace,
   summarizeMainThread,
+  withPerfThrottle,
 } from '../lib/perf-vsync.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -217,6 +218,6 @@ export const globs = ['src/features/history/**', 'src/features/studio/**']
 export const historyScrollCases = [
   {
     name: 'perf/history-scroll',
-    run: historyScrollCase,
+    run: withPerfThrottle(historyScrollCase),
   },
 ]

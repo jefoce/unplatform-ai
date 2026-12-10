@@ -870,13 +870,6 @@ async function runShard(params) {
     server = await startServer({ serverEnv })
     browser = await startBrowser(width, height, { appUrl: server.baseUrl })
     await assertHoverMedia(browser.driver)
-    const throttle = cpuThrottleFromEnv()
-
-    if (throttle !== null) {
-      await browser.driver.setCpuThrottling(throttle)
-      console.log(`# cpu throttle x${String(throttle)}`)
-    }
-
     consoleBuffer = attachConsole(browser.driver)
     const context = makeContext({ browser, server, width, height })
 
@@ -1056,22 +1049,6 @@ function shardCountFromEnv() {
 
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`Bad E2E_SHARDS: ${raw}`)
-  }
-
-  return value
-}
-
-function cpuThrottleFromEnv() {
-  const raw = process.env.E2E_CPU_THROTTLE?.trim()
-
-  if (raw === undefined || raw === '') {
-    return null
-  }
-
-  const value = Number(raw)
-
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`Bad E2E_CPU_THROTTLE: ${raw}`)
   }
 
   return value
