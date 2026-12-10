@@ -135,8 +135,19 @@ async function historyScrollCase(context) {
     await openApp(context)
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
+    // The grid virtualizes rows, so assert a scrollable feed, not a DOM tile count.
     await driver.waitFor(
-      `document.querySelectorAll('[id^="history-item-"]').length > 20`,
+      `[...document.querySelectorAll('[id^="history-item-"]')].some((tile) => {
+        let node = tile.parentElement
+        while (node !== null && node !== document.body) {
+          const style = getComputedStyle(node)
+          if (style.overflowY === 'auto' && node.scrollHeight > node.clientHeight) {
+            return true
+          }
+          node = node.parentElement
+        }
+        return false
+      })`,
       WAIT_MS,
       'the large history feed',
     )

@@ -195,7 +195,11 @@ async function assertPickerHasNoPack(context, kind, tab) {
     'the generation model picker',
   )
 
-  const text = await driver.evaluate('document.body.innerText')
+  // Scope to the picker, so a tool run card in the history behind it does not match.
+  const text = await driver.evaluate(`(() => {
+    const search = document.querySelector('[aria-label="Search models"]')
+    return search?.closest('[data-radix-popper-content-wrapper]')?.innerText ?? ''
+  })()`)
 
   for (const name of [...PACK_IDS, ...PACK_NAMES]) {
     if (text.includes(name)) {
@@ -698,7 +702,7 @@ async function assertHistoryFilterHidesToolModel(context, recordId) {
   await driver.waitFor(
     `(() => {
       const panel = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
-        return node.innerText.includes('Search prompts')
+        return node.innerText.includes('Liked only')
       })
       return panel !== undefined && panel.innerText.includes('Wan 3.0')
     })()`,
@@ -708,7 +712,7 @@ async function assertHistoryFilterHidesToolModel(context, recordId) {
 
   const text = await driver.evaluate(`(() => {
     const panel = [...document.querySelectorAll('[role="dialog"]')].find((node) => {
-      return node.innerText.includes('Search prompts')
+      return node.innerText.includes('Liked only')
     })
     return panel === null || panel === undefined ? null : panel.innerText
   })()`)

@@ -5,7 +5,8 @@ const WAIT_MS = 30_000
 const WATCH_MS = 15_000
 
 const SNAPSHOT_SCRIPT = `(() => {
-  const isVisible = (node) => node.getClientRects().length > 0
+  const isVisible = (node) =>
+    node.getClientRects().length > 0 && node.closest('[inert]') === null
   const textOf = (node) => (node.innerText ?? '').trim()
   const nameOf = (node) => {
     const label = node.getAttribute('aria-label')
@@ -81,9 +82,11 @@ async function sweep(driver, surface) {
     throw new Error(`${surface}: ${issues.join('; ')}`)
   }
 
+  // Popovers use role dialog without aria-modal, so only modal dialogs count.
   const untrapped = await driver.evaluate(`(() => {
     return [...document.querySelectorAll('[role="dialog"]')]
       .filter((node) => node.getClientRects().length > 0)
+      .filter((node) => node.closest('[data-radix-popper-content-wrapper]') === null)
       .filter((node) => node.getAttribute('aria-modal') !== 'true')
       .length
   })()`)

@@ -18,7 +18,8 @@ export function duplicateBootFetches(entries, paths = BOOT_PATHS) {
 
   for (const entry of entries) {
     for (const path of paths) {
-      if (!entry.startsWith(path)) {
+      // Exact path, so subpaths and query variants are separate URLs.
+      if (entry !== path) {
         continue
       }
 
@@ -38,7 +39,10 @@ export function duplicateBootFetches(entries, paths = BOOT_PATHS) {
 async function collectResourcePaths(driver) {
   return driver.evaluate(`performance
     .getEntriesByType('resource')
-    .map((entry) => new URL(entry.name).pathname)
+    .map((entry) => {
+      const url = new URL(entry.name)
+      return url.pathname + url.search
+    })
     .filter((path) => path.startsWith('/api/'))`)
 }
 
