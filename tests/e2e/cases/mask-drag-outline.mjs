@@ -1,5 +1,12 @@
 import { pickerTab } from '../lib/dom.mjs'
-import { dragFrameFailure, p95 } from '../lib/frame-budget.mjs'
+import { dragFrameFailure } from '../lib/frame-budget.mjs'
+import {
+  frameFailure,
+  formatFrameReport,
+  measureVsync,
+  startFrameSampler,
+  stopFrameSampler,
+} from '../lib/perf-vsync.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 import { closeMaskEditor, deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
@@ -21,32 +28,6 @@ async function clickMaskTile(driver, index) {
   if (!clicked) {
     throw new Error(`No mask picker tile at index ${String(index)}`)
   }
-}
-
-async function startFrameSampler(driver) {
-  await driver.evaluate(`(() => {
-    window.__e2eDragFrames = []
-    window.__e2eDragSampling = true
-    let last = performance.now()
-    const tick = (now) => {
-      if (window.__e2eDragSampling !== true) return
-      window.__e2eDragFrames.push(now - last)
-      last = now
-      requestAnimationFrame(tick)
-    }
-    requestAnimationFrame((now) => {
-      last = now
-      tick(now)
-    })
-    return true
-  })()`)
-}
-
-async function stopFrameSampler(driver) {
-  return driver.evaluate(`(() => {
-    window.__e2eDragSampling = false
-    return window.__e2eDragFrames
-  })()`)
 }
 
 async function maskDragOutlineCase(context) {
@@ -96,6 +77,7 @@ async function maskDragOutlineCase(context) {
       throw new Error('No layer badge to drag')
     }
 
+    const vsync = await measureVsync(driver)
     await startFrameSampler(driver)
     await driver.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
@@ -181,9 +163,20 @@ async function maskDragOutlineCase(context) {
       'the drag outline to clear on release',
     )
 
-    const frames = await stopFrameSampler(driver)
-    const steady = frames.slice(2)
-    const failure = dragFrameFailure(steady, process.env.E2E_PERF_STRICT === '1')
+    const sample = await stopFrameSampler(driver)
+
+    if (sample === null) {
+      throw new Error('The drag sampler recorded no frames')
+    }
+
+    const steady = sample.frames.slice(2)
+    const strict = process.env.E2E_PERF_STRICT === '1'
+    const deltas = steady.map((frame) => {
+      return frame.ms
+    })
+    const failure = strict
+      ? dragFrameFailure(deltas, true)
+      : frameFailure({ frames: steady, vsync, longTasks: sample.longTasks })
 
     if (failure !== null) {
       throw new Error(failure)
@@ -191,7 +184,7 @@ async function maskDragOutlineCase(context) {
 
     await closeMaskEditor(driver)
     console.log(
-      `mask drag outline ${String(context.width)}: bounds ${JSON.stringify(anchor.box)}, p95 ${p95(steady).toFixed(2)} ms over ${String(steady.length)} frames`,
+      `mask drag outline ${String(context.width)}: bounds ${JSON.stringify(anchor.box)}, ${formatFrameReport('drag', { frames: steady, vsync, longTasks: sample.longTasks })}`,
     )
   } finally {
     await deleteRecord(server, record.id)

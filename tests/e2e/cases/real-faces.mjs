@@ -1,11 +1,17 @@
 import path from 'node:path'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import {
+  frameFailure,
+  formatFrameReport,
+  measureVsync,
+  startFrameSampler,
+  stopFrameSampler,
+} from '../lib/perf-vsync.mjs'
 import { installedModelsDir, seedImage } from '../lib/server.mjs'
 
 // A real Faces run on a real face photo. Enable with E2E_REAL_PERF=1.
 const FACE_FIXTURE = path.join(import.meta.dirname, '..', '..', 'fixtures', 'engines', 'photo.jpg')
-const P95_BUDGET_MS = 20
 const WAIT_MS = 240_000
 const POLL_MS = 40
 const TERMINAL = ['completed', 'failed', 'cancelled']
@@ -14,40 +20,6 @@ function sleep(ms) {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
-}
-
-function startSamplerScript() {
-  return `(() => {
-    const perf = {
-      frames: [],
-      longTasks: [],
-      last: performance.now(),
-      running: true,
-      handle: 0,
-      taskObserver: null,
-    }
-    const tick = (now) => {
-      if (!perf.running) {
-        return
-      }
-      perf.frames.push({ at: now, ms: now - perf.last })
-      perf.last = now
-      perf.handle = requestAnimationFrame(tick)
-    }
-    perf.handle = requestAnimationFrame(tick)
-    try {
-      perf.taskObserver = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          perf.longTasks.push({ at: entry.startTime, ms: Math.round(entry.duration) })
-        }
-      })
-      perf.taskObserver.observe({ entryTypes: ['longtask'] })
-    } catch {
-      perf.taskObserver = null
-    }
-    window.__toolRunPerf = perf
-    return { pageStart: performance.now(), nodeStart: Date.now() }
-  })()`
 }
 
 function pageMarksOf(anchor, marks) {
@@ -105,15 +77,15 @@ function summarizeClusters(stats) {
 }
 
 /**
- * Lists the frames over budget with their offset from the first sample.
+ * Lists the frames over 1.5 times the vsync interval with their offset.
  */
-function spikeList(stats) {
+function spikeList(stats, vsync) {
   const marks = [...stats.marks].sort((left, right) => {
     return left.at - right.at
   })
   const start = stats.frames[0]?.at ?? 0
   const spikes = stats.frames.filter((frame) => {
-    return frame.ms > 20
+    return frame.ms > vsync * 1.5
   })
 
   if (spikes.length === 0) {
@@ -131,36 +103,6 @@ function spikeList(stats) {
     .join(' ')
 
   return `${String(spikes.length)} over budget: ${worst}`
-}
-
-function stopSamplerScript() {
-  return `(() => {
-    const perf = window.__toolRunPerf
-    if (perf === undefined) {
-      return null
-    }
-    perf.running = false
-    cancelAnimationFrame(perf.handle)
-    if (perf.taskObserver !== null) {
-      perf.taskObserver.disconnect()
-    }
-    const frames = perf.frames.slice(1)
-    const sorted = frames
-      .map((frame) => frame.ms)
-      .sort((left, right) => left - right)
-    const at = (rank) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * rank))] ?? 0
-    return {
-      count: sorted.length,
-      p50: Number(at(0.5).toFixed(2)),
-      p95: Number(at(0.95).toFixed(2)),
-      max: Number((sorted[sorted.length - 1] ?? 0).toFixed(2)),
-      longTasks: perf.longTasks.length,
-      worstLongTask: perf.longTasks.length > 0
-        ? Math.max(...perf.longTasks.map((task) => task.ms))
-        : 0,
-      frames,
-    }
-  })()`
 }
 
 async function taskSeconds(driver) {
@@ -300,7 +242,8 @@ async function realFacesCase(context) {
     const taskStart = await taskSeconds(driver)
     const startedAt = Date.now()
 
-    const anchor = await driver.evaluate(startSamplerScript())
+    const vsync = await measureVsync(driver)
+    const anchor = await startFrameSampler(driver)
     const marks = []
 
     const mark = (name) => {
@@ -343,21 +286,22 @@ async function realFacesCase(context) {
     const taskEnd = await taskSeconds(driver)
     mark('metrics')
     const finishedAt = Date.now()
-    const stats = await driver.evaluate(stopSamplerScript())
+    const sample = await stopFrameSampler(driver)
 
-    if (stats === null || stats.count === 0) {
+    if (sample === null || sample.frames.length === 0) {
       throw new Error('No frames were sampled during the real Faces run')
     }
 
-    const phaseStats = { frames: stats.frames, marks: pageMarksOf(anchor, marks) }
+    const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+    const phaseStats = { frames: sample.frames, marks: pageMarksOf(anchor, marks) }
     const wallSeconds = (finishedAt - startedAt) / 1000
     const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
 
     console.log(
-      `real faces ${String(width)}: p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms frames=${String(stats.count)} longTasks=${String(stats.longTasks)} cpu=${cpuPercent.toFixed(1)}% rss=${String(health.rssMb)}MB childRss=${String(health.childRssMb)}MB status=${String(run.status)}`,
+      `real faces ${String(width)}: ${formatFrameReport('frames', frameParams)} cpu=${cpuPercent.toFixed(1)}% rss=${String(health.rssMb)}MB childRss=${String(health.childRssMb)}MB status=${String(run.status)}`,
     )
     console.log(`real faces ${String(width)} phases: ${summarizeClusters(phaseStats)}`)
-    console.log(`real faces ${String(width)} spikes: ${spikeList(phaseStats)}`)
+    console.log(`real faces ${String(width)} spikes: ${spikeList(phaseStats, vsync)}`)
 
     if (run.status !== 'completed') {
       throw new Error(`The real Faces run ended ${String(run.status)}`)
@@ -372,10 +316,10 @@ async function realFacesCase(context) {
       throw new Error(`The Faces cover is ${JSON.stringify(cover)}`)
     }
 
-    if (stats.p95 > P95_BUDGET_MS) {
-      throw new Error(
-        `real faces ${String(width)}: p95 ${String(stats.p95)}ms over ${String(stats.count)} frames exceeds ${String(P95_BUDGET_MS)}ms`,
-      )
+    const failure = frameFailure(frameParams)
+
+    if (failure !== null) {
+      throw new Error(`real faces ${String(width)}: ${failure}`)
     }
   } finally {
     await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)

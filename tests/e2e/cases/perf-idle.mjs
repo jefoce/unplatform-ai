@@ -1,4 +1,11 @@
 import { gotoTab, openApp, setPrompt, setView, tileClick } from '../lib/dom.mjs'
+import {
+  frameFailure,
+  formatFrameReport,
+  measureVsync,
+  startFrameSampler,
+  stopFrameSampler,
+} from '../lib/perf-vsync.mjs'
 
 const WAIT_MS = 20_000
 const SETTLE_MS = 1_500
@@ -62,10 +69,26 @@ async function idleWindow(driver, label) {
     `the ${label} skeletons`,
   )
   await delay(SETTLE_MS)
+  const vsync = await measureVsync(driver)
+  await startFrameSampler(driver)
   const before = await metrics(driver)
   const paints = await paintWindow(driver, IDLE_MS)
   const after = await metrics(driver)
+  const sample = await stopFrameSampler(driver)
   const running = await runningAnimations(driver)
+
+  if (sample === null) {
+    throw new Error(`The ${label} idle sampler recorded no frames`)
+  }
+
+  const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+  const failure = frameFailure(frameParams)
+
+  console.log(`# ${formatFrameReport(`idle ${label}`, frameParams)}`)
+
+  if (failure !== null) {
+    throw new Error(`idle ${label}: ${failure}`)
+  }
 
   return {
     tab: label,

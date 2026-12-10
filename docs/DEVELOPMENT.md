@@ -316,6 +316,7 @@ Rejected candidates:
 | `MEASURE_FACETS`            | `1` runs the 4000-record history facets measurement                                                                                    |
 | `E2E_SLOW_MEDIA_MS`         | Holds `/api/media` responses for the thumb-first paint e2e check                                                                       |
 | `E2E_MASK_SHOT`             | `1` writes the mask editor screenshots during the mask-mode e2e run                                                                    |
+| `E2E_PERF_BUSY_MS`          | Busy loop per scroll tick in `perf/history-scroll`, to prove the frame check catches a regression, default unset                       |
 | `E2E`                       | `1` uses the file chooser stub at `$STORAGE_ROOT/e2e-choose.txt` during e2e runs                                                       |
 | `E2E_FAST`                  | `1` uses the fast timings. The harness sets it by default, and they apply only with `OPENROUTER_MOCK` and `E2E`                        |
 | `E2E_LOCK_DIR`              | Shared lock directory for `scripts/e2e-serial.mjs` so runs serialize across worktrees, default `$TMPDIR`                               |
@@ -375,18 +376,18 @@ Each case file exports `widths`, default `[1440]`. Cases that check layout, glas
 
 ### Tests and CI
 
-| Suite | Command | Where it runs |
-| --- | --- | --- |
-| Unit and component | `pnpm test` | CI `checks.yml` on macOS and Windows |
-| Slim engine smoke | `pnpm engines:smoke --slim` | CI `checks.yml` macOS job |
-| End-to-end flows | `pnpm e2e` | CI `e2e` job, one job per width (1440, 2560), three shards each |
-| Windows e2e | `node tests/e2e/run.mjs --case=image-first` | CI `e2e-windows` job, image-first only |
-| Desktop bundle and smoke | `pnpm desktop:build`, `pnpm smoke` | CI `checks.yml` macOS job |
-| Full engine smoke | `pnpm engines:smoke` | Local only. Loads every built-in model and peaks near 12 GB, so CI runs `--slim`. |
-| Perf cases | `pnpm perf:idle`, `pnpm perf:mask-drag` | Local only. Frame budgets are wall-clock sensitive and noisy on shared runners. |
-| Real model e2e | `pnpm e2e:real-upscale`, `E2E_REAL_FACES=1 pnpm e2e` | Local only. Need the downloaded models and a real accelerator. |
-| Engine bench | `pnpm engines:bench` | Local only. Emits timing numbers, not a pass or fail gate. |
-| Full e2e on Windows | `pnpm e2e` | Local only. The Windows CI job runs only the image-first case. |
+| Suite                    | Command                                                                                                                     | Where it runs                                                                                                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit and component       | `pnpm test`                                                                                                                 | CI `checks.yml` on macOS and Windows                                                                                                                                                 |
+| Slim engine smoke        | `pnpm engines:smoke --slim`                                                                                                 | CI `checks.yml` macOS job                                                                                                                                                            |
+| End-to-end flows         | `pnpm e2e`                                                                                                                  | CI `e2e` job, one job per width (1440, 2560), three shards each                                                                                                                      |
+| Windows e2e              | `node tests/e2e/run.mjs --case=image-first`                                                                                 | CI `e2e-windows` job, image-first only                                                                                                                                               |
+| Desktop bundle and smoke | `pnpm desktop:build`, `pnpm smoke`                                                                                          | CI `checks.yml` macOS job                                                                                                                                                            |
+| Full engine smoke        | `pnpm engines:smoke`                                                                                                        | Local only. Loads every built-in model and peaks near 12 GB, so CI runs `--slim`.                                                                                                    |
+| Perf cases               | `pnpm perf:idle`, `pnpm perf:mask-drag`, `E2E_CDP_PORT=9222 node tests/e2e/run.mjs --case=perf/history-scroll --width=1440` | Local and CI e2e. Each case measures the display vsync and fails on more than 1 percent dropped frames or any long task over 50 ms. `E2E_PERF_BUSY_MS=40` proves the check goes red. |
+| Real model e2e           | `pnpm e2e:real-upscale`, `E2E_REAL_FACES=1 pnpm e2e`                                                                        | Local only. Need the downloaded models and a real accelerator.                                                                                                                       |
+| Engine bench             | `pnpm engines:bench`                                                                                                        | Local only. Emits timing numbers, not a pass or fail gate.                                                                                                                           |
+| Full e2e on Windows      | `pnpm e2e`                                                                                                                  | Local only. The Windows CI job runs only the image-first case.                                                                                                                       |
 
 ## 10. Lint and dead code
 
