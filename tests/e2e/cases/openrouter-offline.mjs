@@ -1,4 +1,4 @@
-import { openApp } from '../lib/dom.mjs'
+import { openApp, setPrompt } from '../lib/dom.mjs'
 
 const WAIT_MS = 30_000
 
@@ -33,6 +33,7 @@ async function openRouterOfflineCase(context) {
   try {
     await setOffline(server, true)
     await openApp(context)
+    await setPrompt(driver, 'e2e openrouter offline generate')
     await driver.waitFor(
       `(() => {
         const button = document.querySelector(${JSON.stringify(GENERATE)})
