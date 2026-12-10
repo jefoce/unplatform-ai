@@ -974,9 +974,9 @@ export class PageDriver {
     await this.type(text)
   }
 
-  async pressKey(key, code = key) {
-    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code })
-    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code })
+  async pressKey(key, code = key, modifiers = 0) {
+    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers })
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers })
   }
 
   async hover(selector) {

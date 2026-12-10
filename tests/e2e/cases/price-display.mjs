@@ -38,17 +38,19 @@ async function selectKlein(driver) {
 
 async function select768(driver) {
   await driver.evaluate(`(() => {
-    const chip = window.__e2e.all('button').find((node) => node.innerText.trim() === 'Resolution')
+    const chip = window.__e2e.all('button').find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith('Resolution:')
+    })
     if (chip !== undefined) chip.click()
   })()`)
   await driver.waitFor(
-    `window.__e2e.all('[role="menuitem"], [role="option"]').some((node) => node.innerText.trim().startsWith('768'))`,
+    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith('768'))`,
     WAIT_MS,
     'the 768 resolution option',
   )
 
   const selected = await driver.evaluate(`(() => {
-    const option = window.__e2e.all('[role="menuitem"], [role="option"]').find((node) => node.innerText.trim().startsWith('768'))
+    const option = window.__e2e.all('[role="radio"]').find((node) => node.innerText.trim().startsWith('768'))
     if (option === undefined) return false
     option.click()
     return true
@@ -155,15 +157,33 @@ async function localUpscaleCardCase(context) {
 
   await openApp(context)
   await gotoTab(driver, 'Image')
-  await driver.click(`#history-item-${outputId}`)
+  await driver.waitFor(
+    `window.__e2e.exists('#history-item-${outputId}')`,
+    WAIT_MS,
+    'the saved upscale tile',
+  )
+
+  const opened = await driver.evaluate(`(() => {
+    const row = document.querySelector('#history-item-${outputId}')
+    const button = row?.querySelector('[role="button"][aria-label="Open image details"]')
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!opened) {
+    throw new Error('The saved upscale tile has no open details control')
+  }
+
+  const cardPanel = `document.querySelector('[role="dialog"] [data-details-panel]')`
 
   await driver.waitFor(
-    `document.querySelector('[data-details-panel]')?.innerText.includes('Free') === true`,
+    `${cardPanel}?.innerText.includes('Free') === true`,
     WAIT_MS,
     'the local upscale card to show Free',
   )
 
-  const text = await driver.evaluate(`document.querySelector('[data-details-panel]').innerText`)
+  const text = await driver.evaluate(`${cardPanel}.innerText`)
 
   if (text.includes('Unknown') || text.includes('$0.00')) {
     throw new Error(`The local upscale card read ${text}`)

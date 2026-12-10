@@ -3,6 +3,8 @@ import { seedFailedImage, seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
 const GENERATE_BUTTON = '[data-image-prompt-bar] [data-landmark="generate-action"] button'
+// The prompt editor submits on Meta+Enter on macOS and Control+Enter elsewhere.
+const SUBMIT_MODIFIERS = process.platform === 'darwin' ? 4 : 2
 
 function tileOf(outputId) {
   return `#history-item-${outputId}`
@@ -27,11 +29,22 @@ async function chooseUpscale(driver) {
   }
 }
 
-async function upscaleRecordCount(server, record) {
-  const tools = await server.api('/api/tools')
+async function upscaleVersionCount(server, recordId) {
+  let stack
 
-  return tools.filter((tool) => {
-    return tool.role === 'upscale' && tool.source?.recordId === record.id
+  try {
+    stack = await server.api(`/api/edits/${recordId}`)
+  } catch (caught) {
+    // No edit stack exists until the first version is applied.
+    if (String(caught.message).includes('404')) {
+      return 0
+    }
+
+    throw caught
+  }
+
+  return stack.versions.filter((version) => {
+    return version.label.includes('Upscale')
   }).length
 }
 
@@ -62,6 +75,7 @@ async function deleteImages(server, prompt) {
 async function doubleClickUpscaleCase(context) {
   const { driver, server } = context
   const record = await seedImage(server, `e2e double upscale ${String(Date.now())}`)
+  const versionsBefore = await upscaleVersionCount(server, record.id)
   const output = record.outputs.find((entry) => {
     return entry.status === 'saved'
   })
@@ -88,9 +102,12 @@ async function doubleClickUpscaleCase(context) {
     await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
     await chooseUpscale(driver)
     await driver.waitFor(
-      `window.__e2e.exists('[data-upscale-popover] [data-upscale-run]')`,
+      `(() => {
+        const button = document.querySelector('[data-upscale-popover] [data-upscale-run]')
+        return button !== null && button.disabled === false
+      })()`,
       WAIT_MS,
-      'the upscale run button',
+      'the enabled upscale run button',
     )
 
     // Two clicks in one task, before React can disable the button.
@@ -108,13 +125,22 @@ async function doubleClickUpscaleCase(context) {
       'the popover to close on run',
     )
 
+    // The run applies to a new image version, so count versions after it lands.
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await sleep(250)
+
+      if ((await upscaleVersionCount(server, record.id)) > versionsBefore) {
+        break
+      }
+    }
+
     // Let the second request, if any, land before counting.
-    await sleep(1_500)
+    await sleep(1_000)
 
-    const count = await upscaleRecordCount(server, record)
+    const runs = (await upscaleVersionCount(server, record.id)) - versionsBefore
 
-    if (count !== 1) {
-      throw new Error(`A double click created ${String(count)} upscale runs`)
+    if (runs !== 1) {
+      throw new Error(`A double click created ${String(runs)} upscale runs`)
     }
 
     console.log('tools/double-submit: one upscale record for two clicks')
@@ -180,8 +206,8 @@ async function repeatedEnterCase(context) {
       'an enabled Generate button',
     )
 
-    await driver.pressKey('Enter')
-    await driver.pressKey('Enter')
+    await driver.pressKey('Enter', 'Enter', SUBMIT_MODIFIERS)
+    await driver.pressKey('Enter', 'Enter', SUBMIT_MODIFIERS)
 
     await sleep(1_500)
 

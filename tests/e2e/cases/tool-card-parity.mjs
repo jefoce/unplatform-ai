@@ -107,7 +107,7 @@ function cardShape(runId) {
       engineLine: details === null ? null : (details.querySelector('p')?.textContent ?? null),
       firstBadge: panel === null ? null : (panel.querySelector('[data-tool-setting]')?.textContent ?? null),
       hasPrompt: node.querySelector('[data-details-prompt], [data-details-prompt-box], [aria-label="Copy prompt"]') !== null,
-      hasCost: text.includes('$0.00'),
+      hasCost: text.includes('Free'),
       hasSource: text.includes('from '),
       hasDate: /\\d{4}, \\d{2}:\\d{2}/.test(text),
     }
@@ -127,7 +127,7 @@ function modalPanelShape() {
       engineLine: details === null ? null : (details.querySelector('p')?.textContent ?? null),
       firstBadge: panel.querySelector('[data-tool-setting]')?.textContent ?? null,
       hasPrompt: panel.querySelector('[data-details-prompt], [data-details-prompt-box], [aria-label="Copy prompt"]') !== null,
-      hasCost: text.includes('$0.00'),
+      hasCost: text.includes('Free'),
       hasSource: text.includes('from '),
       hasDate: /\\d{4}, \\d{2}:\\d{2}/.test(text),
     }
@@ -148,7 +148,7 @@ function assertToolPanel(shape, label) {
     `${label} first badge is ${String(shape.firstBadge)}, expected Fast`,
   )
   assert(!shape.hasPrompt, `${label} shows a Prompt block`)
-  assert(shape.hasCost, `${label} has no $0.00 price chip`)
+  assert(shape.hasCost, `${label} has no Free price chip`)
   assert(shape.hasSource, `${label} has no source line`)
   assert(shape.hasDate, `${label} has no date`)
 }
