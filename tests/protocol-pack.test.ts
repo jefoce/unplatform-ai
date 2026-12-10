@@ -3,20 +3,28 @@ import path from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { isRecord } from '@/core/guards'
+import { isNonEmptyString, isRecord } from '@/core/guards'
 import { maskTransportFor } from '@/core/mask/transport'
 import { type UpaiModel, UpaiModelListSchema } from '@/core/protocol/upai'
 import { toolRoleForModel, toolRoleFromProtocol } from '@/core/tools/tool-types'
 
 const REPO_FIXTURES = path.join(process.cwd(), 'docs/protocol/upai-1/fixtures')
 
-const PACK_ROOT =
-  process.env.UPAI_PACK_ROOT ?? path.resolve(process.cwd(), '..', 'unplatform-ai-provider-node')
+const PACK_ROOT_ENV = process.env.UPAI_PACK_ROOT?.trim()
+const PACK_ROOT = packRoot()
+
+function packRoot(): string {
+  if (isNonEmptyString(PACK_ROOT_ENV)) {
+    return PACK_ROOT_ENV
+  }
+
+  return path.resolve(process.cwd(), '..', 'unplatform-ai-provider-node')
+}
+
+const PACK_REF = process.env.UPAI_PACK_REF ?? '4d791a95e5f9b12351185ab294cd06d7c033d1f3'
 
 const PACK_FIXTURES = path.join(PACK_ROOT, 'protocol/fixtures')
 const PACK_WORKFLOW = path.join(PACK_ROOT, 'workflows/core-tools-upai.json')
-
-const FIXTURES = fs.existsSync(PACK_FIXTURES) ? PACK_FIXTURES : REPO_FIXTURES
 
 const MODEL_FIXTURES = [
   'models-image.json',
@@ -28,6 +36,48 @@ const MODEL_FIXTURES = [
   'models-tool-options.json',
   'models-video.json',
 ] as const
+
+const REQUIRED_FIXTURES = [
+  ...MODEL_FIXTURES,
+  'models-invalid.json',
+  'tools-models-clean-up.json',
+  'tools-models-new-roles.json',
+] as const
+
+const FIXTURES = fixtureRoot()
+
+/**
+ * Fails once with the pack root, the missing files and the pinned ref,
+ * instead of throwing one raw ENOENT per fixture.
+ */
+function fixtureRoot(): string {
+  if (!fs.existsSync(PACK_FIXTURES)) {
+    if (isNonEmptyString(PACK_ROOT_ENV)) {
+      throw missingFixturesError(REQUIRED_FIXTURES)
+    }
+
+    return REPO_FIXTURES
+  }
+
+  if (isNonEmptyString(PACK_ROOT_ENV)) {
+    const missing = REQUIRED_FIXTURES.filter((name) => {
+      return !fs.existsSync(path.join(PACK_FIXTURES, name))
+    })
+
+    if (missing.length > 0) {
+      throw missingFixturesError(missing)
+    }
+  }
+
+  return PACK_FIXTURES
+}
+
+function missingFixturesError(missing: readonly string[]): Error {
+  return new Error(
+    `The protocol pack at ${PACK_ROOT} is missing ${missing.join(', ')}. ` +
+      `Expected pack ref ${PACK_REF} (branch 0.2.0). Point UPAI_PACK_ROOT at that ref.`,
+  )
+}
 
 const TOOL_ROLES = {
   'demo.clean-up': 'clean_up',

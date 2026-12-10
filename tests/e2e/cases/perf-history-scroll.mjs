@@ -3,18 +3,39 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import {
+  frameFailure,
+  formatFrameReport,
+  measureVsync,
+  startFrameSampler,
+  stopFrameSampler,
+} from '../lib/perf-vsync.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const RECORD_COUNT = 500
 const TOOL_COUNT = 100
 const WAIT_MS = 60_000
-const FRAME_BUDGET_MS = 16
 const SCROLL_STEPS = 40
 
 const sleep = (ms) => {
   return new Promise((resolve) => {
     setTimeout(resolve, ms)
   })
+}
+
+/**
+ * Test-only busy work per scroll tick, to prove the frame check fails a regression.
+ */
+function busyMs() {
+  const raw = process.env.E2E_PERF_BUSY_MS
+
+  if (raw === undefined) {
+    return 0
+  }
+
+  const value = Number(raw)
+
+  return Number.isFinite(value) && value > 0 ? value : 0
 }
 
 /**
@@ -71,7 +92,7 @@ async function seedToolRuns(server, recordId) {
   }
 }
 
-function samplerScript() {
+function attachFeedScript() {
   return `(() => {
     const feed = [...document.querySelectorAll('[id^="history-item-"]')]
       .map((tile) => {
@@ -89,38 +110,8 @@ function samplerScript() {
     if (feed === undefined) {
       return false
     }
-    const perf = { frames: [], running: true, last: performance.now(), handle: 0 }
-    const tick = (now) => {
-      if (!perf.running) {
-        return
-      }
-      perf.frames.push(now - perf.last)
-      perf.last = now
-      perf.handle = requestAnimationFrame(tick)
-    }
-    perf.handle = requestAnimationFrame(tick)
-    window.__scrollPerf = perf
     window.__scrollFeed = feed
     return true
-  })()`
-}
-
-function resultScript() {
-  return `(() => {
-    const perf = window.__scrollPerf
-    if (perf === undefined) {
-      return null
-    }
-    perf.running = false
-    cancelAnimationFrame(perf.handle)
-    const frames = perf.frames.slice(1).sort((left, right) => left - right)
-    const at = (rank) => frames[Math.min(frames.length - 1, Math.floor(frames.length * rank))] ?? 0
-    return {
-      count: frames.length,
-      p50: Number(at(0.5).toFixed(2)),
-      p95: Number(at(0.95).toFixed(2)),
-      max: Number((frames[frames.length - 1] ?? 0).toFixed(2)),
-    }
   })()`
 }
 
@@ -154,34 +145,42 @@ async function historyScrollCase(context) {
       'the large history feed',
     )
 
-    const started = await driver.evaluate(samplerScript())
+    const started = await driver.evaluate(attachFeedScript())
 
     if (!started) {
       throw new Error('No scrollable history feed found')
     }
 
+    const vsync = await measureVsync(driver)
+    await startFrameSampler(driver)
     const span = await driver.evaluate('Math.max(window.__scrollFeed.clientHeight, 1)')
+    const busy = busyMs()
 
     for (let step = 0; step < SCROLL_STEPS; step += 1) {
       await driver.evaluate(`(() => {
         window.__scrollFeed.scrollTop += ${String(span)}
         dispatchEvent(new Event('scroll'))
+        const busyUntil = performance.now() + ${String(busy)}
+        while (performance.now() < busyUntil) {}
       })()`)
       await sleep(16)
     }
 
     await driver.waitForIdle()
 
-    const result = await driver.evaluate(resultScript())
+    const sample = await stopFrameSampler(driver)
 
-    console.log(
-      `# history scroll p50 ${String(result.p50)} ms p95 ${String(result.p95)} ms max ${String(result.max)} ms over ${String(result.count)} frames`,
-    )
+    if (sample === null) {
+      throw new Error('The scroll sampler recorded no frames')
+    }
 
-    if (result.p95 > FRAME_BUDGET_MS) {
-      throw new Error(
-        `History scroll p95 ${String(result.p95)} ms exceeds ${String(FRAME_BUDGET_MS)} ms`,
-      )
+    const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+    const failure = frameFailure(frameParams)
+
+    console.log(`# ${formatFrameReport('history scroll', frameParams)}`)
+
+    if (failure !== null) {
+      throw new Error(failure)
     }
   } finally {
     await server.api(`/api/images/${template.id}`, { method: 'DELETE' }).catch(() => null)

@@ -8,6 +8,7 @@ import { STORAGE_ROOT } from '@/server/paths'
 
 const INSIDE = path.join(STORAGE_ROOT, 'images', 'result.png')
 const OUTSIDE = path.join(STORAGE_ROOT, '..', 'host-only', 'result.png')
+const WIN32 = path.win32
 
 describe('tool output refs', () => {
   it('stores an absolute path under the root relative to the root', async () => {
@@ -48,5 +49,27 @@ describe('resolve tool output file', () => {
     const url = 'https://example.test/result.png'
 
     expect(resolveToolOutputFile(url)).toBe(url)
+  })
+})
+
+describe('windows tool output refs', () => {
+  it('stores a windows path with forward slashes', () => {
+    const winInside = WIN32.join(STORAGE_ROOT, 'images', 'result.png')
+
+    expect(toolOutputRef(winInside, WIN32)).toBe('images/result.png')
+  })
+
+  it('reads a legacy backslash ref under the storage root', () => {
+    const expected = WIN32.join(STORAGE_ROOT, 'images', 'result.png')
+
+    expect(resolveToolOutputFile('images\\result.png', WIN32)).toBe(expected)
+  })
+
+  it('rejects a legacy windows path outside the storage root', () => {
+    const outside = WIN32.join(STORAGE_ROOT, '..', 'host-only', 'result.png')
+
+    expect(() => {
+      return resolveToolOutputFile(outside, WIN32)
+    }).toThrow(/outside the storage root/)
   })
 })

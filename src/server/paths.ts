@@ -19,6 +19,13 @@ const defaultRoot = path.join(os.homedir(), '.unplatform-ai')
  */
 export const STORAGE_ROOT = storageRoot()
 
+/**
+ * Stored file refs always use forward slashes, even when built with win32 paths.
+ */
+export function toPosixRef(file: string): string {
+  return file.replaceAll('\\', '/')
+}
+
 function storageRoot(): string {
   if (!isNonEmptyString(envRoot)) {
     return defaultRoot

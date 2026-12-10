@@ -1,4 +1,12 @@
 import { gotoTab, openApp, pickerTab, resetLocal, setView, waitPicker } from '../lib/dom.mjs'
+import {
+  frameFailure,
+  formatFrameReport,
+  measureVsync,
+  startFrameSampler,
+  stopFrameSampler,
+  summarizeFrames,
+} from '../lib/perf-vsync.mjs'
 import { installedModelsDir, seedImage, seedVideo } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -9,7 +17,6 @@ const VIDEO_BATCH = 8
 const MIN_VISIBLE_TILES = 6
 const WAIT_MS = 240_000
 const POLL_MS = 40
-const P95_BUDGET_MS = 20
 const TERMINAL = ['completed', 'failed', 'cancelled']
 
 const sleep = (ms) => {
@@ -110,69 +117,6 @@ async function showVideoList(context) {
 
   await gotoTab(driver, 'Video')
   await setView(driver, 'List')
-}
-
-function startSamplerScript() {
-  return `(() => {
-    const perf = {
-      frames: [],
-      longTasks: [],
-      last: performance.now(),
-      running: true,
-      progressAt: null,
-      handle: 0,
-      taskObserver: null,
-      buttonObserver: null,
-    }
-    const tick = (now) => {
-      if (!perf.running) {
-        return
-      }
-      perf.frames.push({ at: now, ms: now - perf.last })
-      perf.last = now
-      perf.handle = requestAnimationFrame(tick)
-    }
-    perf.handle = requestAnimationFrame(tick)
-    try {
-      perf.taskObserver = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          perf.longTasks.push(Math.round(entry.duration))
-        }
-      })
-      perf.taskObserver.observe({ entryTypes: ['longtask'] })
-    } catch {
-      perf.taskObserver = null
-    }
-    window.__toolRunPerf = perf
-    return true
-  })()`
-}
-
-function stopSamplerScript() {
-  return `(() => {
-    const perf = window.__toolRunPerf
-    if (perf === undefined) {
-      return null
-    }
-    perf.running = false
-    cancelAnimationFrame(perf.handle)
-    if (perf.taskObserver !== null) {
-      perf.taskObserver.disconnect()
-    }
-    const frames = perf.frames
-      .slice(1)
-      .map((frame) => frame.ms)
-      .sort((left, right) => left - right)
-    const at = (rank) => frames[Math.min(frames.length - 1, Math.floor(frames.length * rank))] ?? 0
-    return {
-      count: frames.length,
-      p50: Number(at(0.5).toFixed(2)),
-      p95: Number(at(0.95).toFixed(2)),
-      max: Number((frames[frames.length - 1] ?? 0).toFixed(2)),
-      longTasks: perf.longTasks.length,
-      worstLongTask: perf.longTasks.length > 0 ? Math.max(...perf.longTasks) : 0,
-    }
-  })()`
 }
 
 async function enterUpscaleTool(driver) {
@@ -364,6 +308,7 @@ async function measureRun(context, params) {
 
   await prepareUpscale(context, sourceIndex)
   await driver.send('Performance.enable')
+  const vsync = await measureVsync(driver)
 
   const excludeIds = await toolIds(server)
   await driver.click('[data-image-prompt-bar] [data-tool-bar-primary]')
@@ -375,7 +320,7 @@ async function measureRun(context, params) {
   const run = await waitRun(server, hasProgress, excludeIds)
   const taskStart = await taskSeconds(driver)
   const progressAt = Date.now()
-  await driver.evaluate(startSamplerScript())
+  await startFrameSampler(driver)
 
   await waitRun(
     server,
@@ -387,26 +332,27 @@ async function measureRun(context, params) {
   const taskEnd = await taskSeconds(driver)
   const finishedAt = Date.now()
 
-  const stats = await driver.evaluate(stopSamplerScript())
+  const sample = await stopFrameSampler(driver)
 
-  if (stats.count === 0) {
+  if (sample === null || sample.frames.length === 0) {
     throw new Error(`${label}: no frames were sampled after the first progress event`)
   }
 
+  const frameParams = { frames: sample.frames, vsync, longTasks: sample.longTasks }
+  const summary = summarizeFrames(sample.frames, vsync)
+  const failure = frameFailure(frameParams)
   const wallSeconds = (finishedAt - progressAt) / 1000
   const cpuPercent = wallSeconds > 0 ? ((taskEnd - taskStart) / wallSeconds) * 100 : 0
 
   console.log(
-    `perf/tool-run-frames ${layoutName} ${String(width)}: p50=${stats.p50}ms p95=${stats.p95}ms max=${stats.max}ms frames=${String(stats.count)} longTasks=${String(stats.longTasks)} worstLongTask=${stats.worstLongTask}ms cpu=${cpuPercent.toFixed(1)}%`,
+    `perf/tool-run-frames ${layoutName} ${String(width)}: cpu=${cpuPercent.toFixed(1)}% ${formatFrameReport('frames', frameParams)}`,
   )
 
-  if (stats.p95 > P95_BUDGET_MS) {
-    throw new Error(
-      `perf/tool-run-frames ${layoutName}: p95 ${String(stats.p95)}ms over ${String(stats.count)} frames exceeds ${String(P95_BUDGET_MS)}ms`,
-    )
+  if (failure !== null) {
+    throw new Error(`perf/tool-run-frames ${layoutName}: ${failure}`)
   }
 
-  return { ...stats, cpuPercent, layoutName }
+  return { ...summary, cpuPercent, layoutName }
 }
 
 async function realToolRunFramesCase(context) {
