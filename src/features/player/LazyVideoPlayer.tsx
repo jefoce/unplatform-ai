@@ -76,7 +76,7 @@ export function LazyVideoPlayer(props: LazyVideoPlayerProps) {
       {shouldShowControls && video.paused && (
         <LazyVideoPlayButton label="Play" onPlay={togglePlay} />
       )}
-      {shouldShowControls && <PlayerControls video={video} />}
+      {shouldShowControls && <PlayerControls video={video} videoRef={videoRef} />}
     </>
   )
 }

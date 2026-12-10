@@ -9,6 +9,7 @@ import { cancelGeneration } from '@/features/generator/generate/cancel-generatio
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { blurThumbUrl } from '@/lib/api/media-urls'
+import { cn } from '@/lib/cn'
 import { type HistoryItem, isVideoItem, posterSrc } from '@/lib/feed/output-items'
 import { preloadPosters } from '@/lib/preload-posters'
 import { useChainKeys } from '@/lib/use-chain-keys'
@@ -104,6 +105,7 @@ export function HistoryModal(props: HistoryModalProps) {
 
   const isOpen = !isNil(selectedId)
   const backdropPoster = itemPoster(item)
+  const isVideoViewer = !isNil(item) && isVideoItem(item)
 
   const nav = useHistoryNav({
     selectedId,
@@ -143,7 +145,10 @@ export function HistoryModal(props: HistoryModalProps) {
       label="Item details"
       backdropClassName="bg-scrim"
       showClose
-      className="h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden glass p-3 linux:bg-page-2"
+      className={cn(
+        'h-[calc(100vh-48px)] max-h-275 w-[calc(100vw-48px)] max-w-450 overflow-hidden glass p-3 linux:bg-page-2',
+        isVideoViewer && '[--glass-filter:none]',
+      )}
     >
       {!isNil(item) && (
         <div ref={scopeRef} className="flex h-full min-h-0 flex-col gap-3 compact:flex-row">
