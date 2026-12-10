@@ -61,6 +61,86 @@ async function select768(driver) {
   }
 }
 
+async function selectSunburst(driver) {
+  await driver.click('[data-image-prompt-bar] [data-model-chip]')
+  await driver.waitFor(
+    `window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the image model picker',
+  )
+  await driver.waitFor(
+    `window.__e2e.all('button').some((node) => node.innerText.includes('Sunburst'))`,
+    WAIT_MS,
+    'the Sunburst model row',
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('Sunburst'))
+    if (button === undefined) return false
+    button.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error('No Sunburst model row')
+  }
+
+  await driver.waitFor(
+    `!window.__e2e.exists('[aria-label="Search models"]')`,
+    WAIT_MS,
+    'the model picker to close',
+  )
+}
+
+async function selectOption(driver, label, optionText) {
+  await driver.evaluate(`(() => {
+    const chip = window.__e2e.all('button').find((node) => {
+      return (node.getAttribute('aria-label') ?? '').startsWith(${JSON.stringify(`${label}:`)})
+    })
+    if (chip !== undefined) chip.click()
+  })()`)
+  await driver.waitFor(
+    `window.__e2e.all('[role="radio"]').some((node) => node.innerText.trim().startsWith(${JSON.stringify(optionText)}))`,
+    WAIT_MS,
+    `the ${optionText} ${label} option`,
+  )
+
+  const selected = await driver.evaluate(`(() => {
+    const option = window.__e2e.all('[role="radio"]').find((node) => {
+      return node.innerText.trim().startsWith(${JSON.stringify(optionText)})
+    })
+    if (option === undefined) return false
+    option.click()
+    return true
+  })()`)
+
+  if (!selected) {
+    throw new Error(`No ${optionText} ${label} option`)
+  }
+}
+
+async function sunburstSubCentCase(context) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await selectSunburst(driver)
+  await selectOption(driver, 'Quality', 'Low')
+  await selectOption(driver, 'Aspect', '1:1')
+
+  await driver.waitFor(
+    `(/\$0\\.008(?!\\d)/).test(document.querySelector('[data-image-prompt-bar]')?.innerText ?? '')`,
+    WAIT_MS,
+    'the Sunburst Low 1:1 estimate at three decimals',
+  )
+
+  const text = await driver.evaluate(`document.querySelector('[data-image-prompt-bar]').innerText`)
+
+  if (text.includes('$0.00834')) {
+    throw new Error(`The Sunburst estimate kept five decimals: ${text}`)
+  }
+}
+
 async function kleinSubCentCase(context) {
   const { driver } = context
 
@@ -194,6 +274,11 @@ export const priceDisplayCases = [
   {
     name: 'pricing/klein-768-sub-cent',
     run: kleinSubCentCase,
+    needsSeed: false,
+  },
+  {
+    name: 'pricing/sunburst-low-sub-cent',
+    run: sunburstSubCentCase,
     needsSeed: false,
   },
   {

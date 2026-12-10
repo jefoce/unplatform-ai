@@ -20,6 +20,13 @@ interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
  */
 export const CHIP_TEXT_CLASSES = 'text-sm font-semibold'
 
+/**
+ * Static badge that mirrors the bar chip: symmetric padding and a line box
+ * equal to the content box, so the text sits centered in the pill.
+ */
+export const SETTING_CHIP_CLASSES =
+  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control px-2.5 text-xxs/6 font-semibold'
+
 const BAR_SURFACE_CLASSES = 'rounded-control glass-control text-sm font-semibold'
 
 /**
@@ -39,10 +46,10 @@ const VARIANTS = {
 } satisfies Record<ChipVariant, string>
 
 const SIZES = {
-  sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-chip bg-surface-2 px-1.5 text-xs/4 font-medium hover:bg-hover`,
-  md: `${CONTROL_HEIGHT_CLASSES.md} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
-  lg: `${CONTROL_HEIGHT_CLASSES.lg} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
-  bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 whitespace-nowrap hover:bg-hover-strong`,
+  sm: `${CONTROL_HEIGHT_CLASSES.sm} gap-1.5 rounded-chip bg-surface-2 px-1.5 text-xs/7 font-medium hover:bg-hover`,
+  md: `${CONTROL_HEIGHT_CLASSES.md} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/9 whitespace-nowrap hover:bg-hover-strong`,
+  lg: `${CONTROL_HEIGHT_CLASSES.lg} ${BAR_SURFACE_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/11 whitespace-nowrap hover:bg-hover-strong`,
+  bar: `${BAR_CONTROL_CLASSES} gap-1.5 shrink-0 px-2.5 text-sm/8 whitespace-nowrap hover:bg-hover-strong`,
 } satisfies Record<ChipSize, string>
 
 /**

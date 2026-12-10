@@ -43,6 +43,6 @@ describe('image picker models', () => {
     const preset = imagePreset('seedream-5-0-flash')
     const model = imagePickerModel(preset, {})
 
-    expect(model.priceText).toBe('from $0.02')
+    expect(model.priceText).toBe('from $0.018')
   })
 })

@@ -246,7 +246,7 @@ describe('failed image card', () => {
 
     const dialog = await screen.findByRole('dialog')
 
-    expect(within(dialog).getByText('Regenerate 1 image for ~$0.12?')).not.toBeNull()
+    expect(within(dialog).getByText('Regenerate 1 image for ~$0.125?')).not.toBeNull()
     expect(createImage).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Regenerate' }))

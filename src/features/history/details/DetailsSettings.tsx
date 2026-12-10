@@ -5,11 +5,12 @@ import { findPreset } from '@/core/presets'
 import { resolutionDisplay, resolutionHeight } from '@/core/presets/common/display'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { aspectLabel } from '@/features/shared/aspect-label'
 import { formatSecondsShort } from '@/lib/format'
+import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
 
-const SETTING_CLASSES =
-  'inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-control bg-surface py-1.25 pl-1.5 pr-2.5 text-xxs font-semibold text-fg'
+const SETTING_CLASSES = `${SETTING_CHIP_CLASSES} bg-surface text-fg`
 
 interface DetailsSettingsProps {
   record: GenerationRecord
@@ -56,7 +57,7 @@ function resolutionSetting(params: ResolutionSettingParams): ResolutionSetting {
 export function DetailsSettings(props: DetailsSettingsProps) {
   const { record } = props
   const AudioIcon = record.input.audio ? Volume2 : VolumeX
-  const aspect = record.input.aspectRatio === 'auto' ? 'Auto' : record.input.aspectRatio
+  const aspect = aspectLabel(record.input.aspectRatio)
   const audioLabel = record.input.audio ? 'Audio on' : 'Audio off'
 
   const setting = resolutionSetting({

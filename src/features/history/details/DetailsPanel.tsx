@@ -18,6 +18,7 @@ import {
   recordSlots,
 } from '@/lib/feed/output-items'
 import { useNow } from '@/lib/use-now'
+import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
 
@@ -139,8 +140,8 @@ function videoBody(params: VideoBodyParams) {
           />
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
-        <InputThumbs items={thumbItems(record)} />
-        <DetailsSettings record={record} />
+        {isNil(tool) && <InputThumbs items={thumbItems(record)} />}
+        {isNil(tool) && <DetailsSettings record={record} />}
       </div>
       <VersionList
         recordId={record.id}
@@ -183,8 +184,8 @@ function imageBody(params: ImageBodyParams) {
           />
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
-        <InputThumbs items={imageReferenceThumbItems(item.source)} />
-        <ImageSettings item={item} />
+        {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(item.source)} />}
+        {isNil(tool) && <ImageSettings item={item} />}
       </div>
       <VersionList
         recordId={item.recordId}
@@ -259,7 +260,10 @@ export function DetailsPanel(props: DetailsPanelProps) {
         </span>
         {header.costText !== '' && (
           <Tooltip content={header.costNote}>
-            <span className="inline-flex h-6 min-w-0 items-center truncate rounded-control border border-divider bg-transparent pr-2 pl-1.5 text-xxs font-semibold text-fg">
+            <span
+              data-price-pill
+              className={`${SETTING_CHIP_CLASSES} min-w-0 truncate border border-divider bg-transparent text-fg`}
+            >
               {header.costText}
             </span>
           </Tooltip>

@@ -20,6 +20,7 @@ import { runEntries, runMeta } from '@/features/tools/tool-run'
 
 import type { ToolCreateBody } from '../src/core/api/tools'
 import { ZOOM_DEFAULT } from '../src/core/constants'
+import type { ToolItemView } from '../src/core/feed/grid-item'
 import type { ToolItemMeta } from '../src/core/schemas/tool-item-meta'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
 import { getEditStack } from '../src/lib/api/edits'
@@ -35,6 +36,7 @@ import {
   setSelection,
   tile,
 } from './helpers/history'
+import { imageItem, REFERENCE_ID, referenceSnapshot } from './helpers/image-details-fixture'
 import { required } from './helpers/required'
 import { storedRecord } from './helpers/stored-record'
 import { STACK, THIRD_ID } from './helpers/version-list-fixtures'
@@ -468,6 +470,30 @@ describe('finished tool card', () => {
     const firstChip = document.querySelector('[data-tool-setting]')
 
     expect(firstChip?.textContent).toBe('Quality')
+    expect(document.querySelector('[data-details-settings]')).toBeNull()
+  })
+
+  it('shows one source thumb and only tool badges for a tool output', () => {
+    const tool: ToolItemView = {
+      label: 'Upscale 2x',
+      engineLine: 'Local · Quality',
+      endpointLabel: null,
+      sourceThumbSrc: '/thumbs/source',
+      sourceLabel: 'from cat.png',
+      settings: [{ key: 'model', label: 'Quality' }],
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }
+
+    const item = {
+      ...imageItem({ references: [REFERENCE_ID], inputsSnapshot: referenceSnapshot() }),
+      tool,
+    }
+
+    render(<DetailsPanel item={item} />)
+
+    expect(document.querySelectorAll('[data-tool-source-row]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-input-thumbs]')).toHaveLength(0)
+    expect(document.querySelector('[data-image-settings]')).toBeNull()
   })
 })
 

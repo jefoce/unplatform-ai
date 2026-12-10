@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { costInfo, imageCostInfo } from '@/features/history/details/details-info'
+import { costInfo, imageCostInfo, imageSettingChips } from '@/features/history/details/details-info'
 import { ZERO_IMAGE_COST } from '@/server/jobs/tool-item-build'
 
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
@@ -50,5 +50,21 @@ describe('image cost text', () => {
 
     expect(toolItem.source.cost).toEqual(ZERO_IMAGE_COST)
     expect(imageCostInfo(toolItem).text).toBe('Free')
+  })
+})
+
+describe('image setting chips', () => {
+  it('reduces a stored pixel aspect in the fallback chips', () => {
+    const input = {
+      ...imageItem().source.input,
+      presetId: 'removed-preset',
+      aspectRatio: '1280:1280',
+    }
+
+    const aspect = imageSettingChips(input).find((chip) => {
+      return chip.kind === 'aspect'
+    })
+
+    expect(aspect?.label).toBe('1:1')
   })
 })
