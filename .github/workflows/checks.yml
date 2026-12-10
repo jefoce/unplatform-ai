@@ -226,6 +226,7 @@ jobs:
           REMOTE_MOCK: '1'
           NEXT_PUBLIC_E2E_FAST: '1'
           NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
         run: |
           pnpm build
           node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
@@ -291,6 +292,7 @@ jobs:
           REMOTE_MOCK: '1'
           NEXT_PUBLIC_E2E_FAST: '1'
           NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
         run: |
           pnpm build
           node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"
@@ -352,6 +354,7 @@ jobs:
           REMOTE_MOCK: '1'
           NEXT_PUBLIC_E2E_FAST: '1'
           NEXT_PUBLIC_E2E_BUILD: '1'
+          NEXT_PUBLIC_E2E_TIME_SCALE: '6'
         run: |
           pnpm build
           node --input-type=module -e "import('./scripts/lib/e2e-guard.mjs').then((m) => m.writeFastRecord('.next', process.env))"

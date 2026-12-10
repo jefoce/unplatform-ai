@@ -140,6 +140,14 @@ describe('linux e2e shards', () => {
   })
 })
 
+describe('e2e build time scale', () => {
+  it.each(['e2e', 'perf', 'e2e-windows'])('%s build inlines the time scale', (name) => {
+    const build = stepBlock(jobBlock(name), 'Build')
+
+    expect(build).toContain("NEXT_PUBLIC_E2E_TIME_SCALE: '6'")
+  })
+})
+
 describe('e2e-windows image case', () => {
   const job = jobBlock('e2e-windows')
   const step = stepBlock(job, 'Image first open')
