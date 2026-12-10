@@ -50,19 +50,18 @@ function sameSize(left, right) {
 async function chooseUpscale(driver) {
   await driver.clickLabel('Tools')
   await driver.waitFor(`window.__e2e.exists('[data-tools-menu]')`, WAIT_MS, 'the Tools menu')
-  const clicked = await driver.evaluate(`(() => {
-    const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => {
-      return node.innerText.trim() === 'Upscale'
-    })
-    if (item === undefined || item.disabled) return false
-    item.click()
-    return true
-  })()`)
-
-  if (!clicked) {
-    throw new Error('The Upscale menu item is missing')
-  }
-
+  await driver.waitFor(
+    `(() => {
+      const item = [...document.querySelectorAll('[data-tools-menu] [role="menuitem"]')].find((node) => {
+        return node.innerText.trim() === 'Upscale'
+      })
+      if (item === undefined || item.disabled) return false
+      item.click()
+      return true
+    })()`,
+    WAIT_MS,
+    'the Upscale menu item',
+  )
   await driver.waitFor(
     `window.__e2e.exists('[data-upscale-popover]')`,
     WAIT_MS,
@@ -71,12 +70,7 @@ async function chooseUpscale(driver) {
 }
 
 async function readResult(driver, target) {
-  const picked = await driver.evaluate(pickTargetScript(target))
-
-  if (!picked) {
-    throw new Error(`The ${target} target is missing`)
-  }
-
+  await driver.waitFor(pickTargetScript(target), WAIT_MS, `the ${target} target`)
   await driver.waitFor(resultLineScript() + ' !== null', WAIT_MS, 'the Result line')
 
   return driver.evaluate(resultLineScript())
