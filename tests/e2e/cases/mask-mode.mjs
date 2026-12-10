@@ -65,6 +65,11 @@ async function paintStroke(driver) {
     throw new Error(`The mask canvas rect is ${JSON.stringify(rect)}`)
   }
 
+  // A blank mask already hashes to a non-empty signature, so the wait needs the value from before the stroke.
+  const before = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
+  )
+
   const startX = rect.x + rect.width * 0.3
   const startY = rect.y + rect.height * 0.3
   const endX = startX + rect.width * 0.2
@@ -105,9 +110,12 @@ async function paintStroke(driver) {
   })
 
   await driver.waitFor(
-    `(document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? '') !== 'empty'`,
+    `(() => {
+      const value = document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''
+      return value !== 'empty' && value !== ${JSON.stringify(before)}
+    })()`,
     WAIT_MS,
-    'the painted mask buffer',
+    'the committed mask stroke',
   )
 }
 
