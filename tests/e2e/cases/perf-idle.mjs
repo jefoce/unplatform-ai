@@ -44,17 +44,36 @@ async function runningAnimations(driver) {
   })()`)
 }
 
+/**
+ * Mutes the mounted viewer video and presses its Play control, the same path a
+ * user takes. A muted element clears the autoplay policy, and waiting for the
+ * element covers the slot delay before the video mounts.
+ */
 async function playViewerVideo(driver) {
+  await driver.waitFor(
+    `document.querySelector('[role="dialog"] video') !== null`,
+    WAIT_MS,
+    'the viewer video element',
+  )
   await driver.evaluate(`(() => {
     const video = document.querySelector('[role="dialog"] video')
-    if (video === null) {
-      return false
-    }
     video.muted = true
     video.loop = true
-    video.currentTime = 0
-    return video.play().then(() => true).catch(() => false)
   })()`)
+  await driver.waitFor(
+    `(() => {
+      const button = window.__e2e
+        .all('[role="dialog"] button')
+        .find((node) => node.getAttribute('aria-label') === 'Play')
+      if (button === undefined) {
+        return false
+      }
+      button.click()
+      return true
+    })()`,
+    WAIT_MS,
+    'the viewer play control',
+  )
   await driver.waitFor(
     `(() => {
       const video = document.querySelector('[role="dialog"] video')

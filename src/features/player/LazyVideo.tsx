@@ -214,6 +214,7 @@ export function LazyVideo(props: LazyVideoProps) {
   return (
     <div
       ref={rootRef}
+      data-player-root=""
       tabIndex={tabIndexFor(isInputEnabled)}
       {...rootHandlers}
       {...hoverHandlers}

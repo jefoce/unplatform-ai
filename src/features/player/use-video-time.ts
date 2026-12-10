@@ -3,6 +3,26 @@
 import { type RefObject, useEffect, useState } from 'react'
 import { isNil } from 'lodash-es'
 
+const COARSE_POINTER_QUERY = '(pointer: coarse)'
+
+/**
+ * True while the pointer or keyboard focus reveals the player controls.
+ * A coarse pointer keeps them visible.
+ */
+function isPlayerEngaged(video: HTMLVideoElement): boolean {
+  if (window.matchMedia(COARSE_POINTER_QUERY).matches) {
+    return true
+  }
+
+  const root = video.closest('[data-player-root]')
+
+  if (isNil(root)) {
+    return true
+  }
+
+  return root.matches(':hover') || !isNil(root.querySelector(':focus-visible'))
+}
+
 /**
  * Current playback position from the element.
  * Kept out of the player state so a ticking video never re-renders the overlay.
@@ -18,6 +38,11 @@ export function useVideoTime(videoRef: RefObject<HTMLVideoElement | null>): numb
     }
 
     const sync = () => {
+      // Hidden controls need no repaint. The next tick resyncs once revealed.
+      if (!video.paused && !isPlayerEngaged(video)) {
+        return
+      }
+
       setTime(video.currentTime)
     }
 
