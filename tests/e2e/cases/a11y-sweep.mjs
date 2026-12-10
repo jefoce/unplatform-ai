@@ -236,6 +236,14 @@ async function a11ySweepCase(context) {
     await sweep(driver, 'picker')
     await driver.pressKey('Escape')
 
+    await tileClick(driver, 'Open image details')
+    await driver.waitFor(
+      `document.querySelector('[role="dialog"]') !== null`,
+      WATCH_MS,
+      'the viewer',
+    )
+    await sweep(driver, 'viewer')
+
     await openTrigger(driver, '[aria-label="Tools"]')
     await sweep(driver, 'tools menu')
 
@@ -247,17 +255,13 @@ async function a11ySweepCase(context) {
     )
     await sweep(driver, 'upscale menu')
     await driver.pressKey('Escape')
-    await driver.pressKey('Escape')
-
-    await tileClick(driver, 'Open image details')
     await driver.waitFor(
-      `document.querySelector('[role="dialog"]') !== null`,
+      `!window.__e2e.exists('[data-upscale-popover]')`,
       WATCH_MS,
-      'the viewer',
+      'the upscale menu to close',
     )
-    await sweep(driver, 'viewer')
 
-    await openTrigger(driver, '[role="dialog"] [aria-label="More actions"]')
+    await driver.mouseClick('[role="dialog"] [aria-label="More actions"]')
     await driver.waitFor(
       `document.querySelector('[role="menu"]') !== null`,
       WATCH_MS,
