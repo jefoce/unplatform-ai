@@ -7,6 +7,7 @@ import { type GenerationListResult } from '@/core/api/video'
 import { HIDDEN_POLL_MS, HISTORY_POLL_MS } from '@/core/constants'
 import { isPreviewPending } from '@/core/feed/preview-pending'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { scaled } from '@/core/time-scale'
 import { isGenerationActiveStatus } from '@/core/types'
 import { fetchGenerationsByIds } from '@/lib/api/generations'
 import { currentFavoriteEpoch } from '@/lib/favorite-epoch'
@@ -149,7 +150,7 @@ export function useHistoryPoll(params: HistoryPollParams): void {
 
     const timer = window.setInterval(() => {
       return void tick()
-    }, HISTORY_POLL_MS)
+    }, scaled(HISTORY_POLL_MS))
 
     document.addEventListener('visibilitychange', onVisible)
 

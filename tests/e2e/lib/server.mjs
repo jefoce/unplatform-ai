@@ -6,6 +6,7 @@ import path from 'node:path'
 import { assertFastBuildMatches, writeFastRecord } from '../../../scripts/lib/e2e-guard.mjs'
 import { freePort, TEMP_BASE } from './cdp.mjs'
 import { stopChild } from './stop-child.mjs'
+import { e2eTimeScale } from './time-scale.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '../../..')
 const OUTBOUND_GUARD = path.resolve(import.meta.dirname, 'outbound-guard.cjs')
@@ -49,6 +50,7 @@ export async function buildApp() {
     ...process.env,
     NEXT_PUBLIC_E2E_FAST: '1',
     NEXT_PUBLIC_E2E_BUILD: '1',
+    NEXT_PUBLIC_E2E_TIME_SCALE: String(e2eTimeScale()),
   }
 
   await new Promise((resolve, reject) => {

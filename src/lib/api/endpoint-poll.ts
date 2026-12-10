@@ -1,3 +1,5 @@
+import { scaled } from '@/core/time-scale'
+
 /**
  * First health poll delay while a custom endpoint stays offline.
  * Lives beside the timer because `core/constants.ts` is at its line cap.
@@ -31,7 +33,7 @@ export function endpointPollDelay(downCount: number, random: () => number = Math
   const base = Math.min(ENDPOINT_POLL_BASE_MS * 2 ** step, ENDPOINT_POLL_MAX_MS)
   const swing = base * ENDPOINT_POLL_JITTER * (random() * 2 - 1)
 
-  return Math.min(ENDPOINT_POLL_MAX_MS, Math.round(base + swing))
+  return Math.round(scaled(Math.min(ENDPOINT_POLL_MAX_MS, base + swing)))
 }
 
 /**
@@ -46,7 +48,7 @@ export function createEndpointPoll(random: () => number = Math.random): Endpoint
   return {
     intervalMs: () => {
       if (downCount === 0) {
-        return ENDPOINT_POLL_BASE_MS
+        return scaled(ENDPOINT_POLL_BASE_MS)
       }
 
       return endpointPollDelay(downCount, random)

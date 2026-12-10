@@ -1,11 +1,14 @@
 import { openApp } from '../lib/dom.mjs'
+import { e2eTimeScale } from '../lib/time-scale.mjs'
 
+const SCALE = e2eTimeScale()
 const WAIT_MS = 30_000
-const WINDOW_MS = 60_000
+const WINDOW_MS = Math.round(60_000 / SCALE)
 const MAX_POLLS = 3
 
 /**
- * Counts `/api/endpoints` reads in a minute while a mock endpoint stays offline.
+ * Counts `/api/endpoints` reads over one scaled window while a mock endpoint
+ * stays offline.
  */
 async function run(context) {
   const { driver } = context

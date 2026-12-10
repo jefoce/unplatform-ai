@@ -20,7 +20,9 @@ import { CUSTOM_CHECK_TIMEOUT_MS } from '@/core/constants'
 import { isOfflineHealthStatus } from '@/core/endpoints'
 import type { HistoryFacetKind } from '@/core/history-facets'
 import { isCustomPresetId } from '@/core/presets/custom'
+import { scaled } from '@/core/time-scale'
 import { fetcher } from '@/lib/fetcher'
+import { SWR_DEFAULTS } from '@/lib/swr-config'
 
 import { refreshCatalog } from './catalog'
 import { createEndpointPoll } from './endpoint-poll'
@@ -112,6 +114,8 @@ export function useEndpointsStatus(): EndpointsState {
   )
 
   const { data, isLoading, error } = useSWR<EndpointOverview>(ENDPOINTS_KEY, loadEndpoints, {
+    // The shared dedupe window floors the scaled e2e backoff, so scale it here.
+    dedupingInterval: scaled(SWR_DEFAULTS.dedupingInterval),
     refreshInterval,
     refreshWhenHidden: false,
     revalidateOnFocus: true,

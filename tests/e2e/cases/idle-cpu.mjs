@@ -6,10 +6,12 @@ import {
   startFrameSampler,
   stopFrameSampler,
 } from '../lib/perf-vsync.mjs'
+import { e2eTimeScale } from '../lib/time-scale.mjs'
 
+const SCALE = e2eTimeScale()
 const WAIT_MS = 20_000
-const SETTLE_MS = 1_500
-const IDLE_MS = 5_000
+const SETTLE_MS = Math.round(1_500 / SCALE)
+const IDLE_MS = Math.round(5_000 / SCALE)
 const STYLE_BUDGET = 30
 const LAYOUT_BUDGET = 24 // the viewer clock relayouts about four times a second
 const TASK_BUDGET_MS = 250
