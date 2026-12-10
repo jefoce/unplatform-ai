@@ -1054,6 +1054,61 @@ function shardCountFromEnv() {
   return value
 }
 
+function shardConcurrencyFromEnv() {
+  const raw = process.env.E2E_SHARD_CONCURRENCY?.trim()
+
+  if (raw === undefined || raw === '') {
+    return Infinity
+  }
+
+  const value = Number(raw)
+
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(`Bad E2E_SHARD_CONCURRENCY: ${raw}`)
+  }
+
+  return value
+}
+
+/**
+ * Runs every task, at most `limit` at once.
+ * Returns `allSettled` shaped outcomes so one failure never stops the rest.
+ */
+async function settleTasks(tasks, limit) {
+  if (!Number.isFinite(limit)) {
+    return Promise.allSettled(
+      tasks.map((task) => {
+        return task()
+      }),
+    )
+  }
+
+  const outcomes = new Array(tasks.length)
+  let cursor = 0
+
+  async function drain() {
+    while (cursor < tasks.length) {
+      const index = cursor
+      cursor += 1
+
+      try {
+        const value = await tasks[index]()
+        outcomes[index] = { status: 'fulfilled', value }
+      } catch (reason) {
+        outcomes[index] = { status: 'rejected', reason }
+      }
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, tasks.length) }, () => {
+    return drain()
+  })
+
+  await Promise.all(workers)
+
+  return outcomes
+}
+
 async function readTimings() {
   const raw = await fs.readFile(TIMINGS_FILE, 'utf8').catch(() => null)
 
@@ -1195,8 +1250,8 @@ async function main() {
     }
 
     for (const shard of shards) {
-      tasks.push(
-        runShard({
+      tasks.push(() => {
+        return runShard({
           width,
           height,
           shardIndex: shard.index,
@@ -1204,12 +1259,12 @@ async function main() {
           rows,
           shardWalls,
           entries: shard.entries,
-        }),
-      )
+        })
+      })
     }
   }
 
-  const outcomes = await Promise.allSettled(tasks)
+  const outcomes = await settleTasks(tasks, shardConcurrencyFromEnv())
   const failedTasks = outcomes.filter((outcome) => {
     return outcome.status === 'rejected'
   })
