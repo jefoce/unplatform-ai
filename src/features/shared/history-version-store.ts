@@ -64,13 +64,6 @@ export function rememberEditVersions(recordId: string, versions: readonly EditVe
 }
 
 /**
- * Last loaded versions for one record, null before a stack loads.
- */
-export function rememberedEditVersions(recordId: string): readonly EditVersion[] | null {
-  return useHistoryVersionStore.getState().versionsByRecord[recordId] ?? null
-}
-
-/**
  * Version open in the stage for one record, null when another record is viewed.
  */
 export function viewedVersionIdOf(recordId: string, viewed: ViewedVersion | null): string | null {
