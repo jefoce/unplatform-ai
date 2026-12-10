@@ -19,8 +19,6 @@ const INFINITE_RECORDS = 6
 const ZOOM_RECORDS = 2
 const IMAGES_PER_RECORD = 4
 const ROUNDTRIP_RECORDS = 40
-const ROUNDTRIP_BATCH = 8
-const RETURN_SAMPLE_MS = 100
 
 /** The app caps active image records at 4, so each batch waits before the next. */
 const IMAGE_BATCH = 4
@@ -373,18 +371,11 @@ async function seedOneVideo(server, prompt) {
 }
 
 async function seedVideoRecords(server, prefix, count) {
-  const records = []
-
-  for (let start = 0; start < count; start += ROUNDTRIP_BATCH) {
-    const size = Math.min(ROUNDTRIP_BATCH, count - start)
-    const batch = Array.from({ length: size }, (_, offset) => {
-      return seedOneVideo(server, `${prefix} ${String(start + offset)}`)
-    })
-
-    records.push(...(await Promise.all(batch)))
-  }
-
-  return records
+  return Promise.all(
+    Array.from({ length: count }, (_, index) => {
+      return seedOneVideo(server, `${prefix} ${String(index)}`)
+    }),
+  )
 }
 
 const TILE_STATS = `(() => {
@@ -443,23 +434,26 @@ async function videoTabRoundtripPosters(context) {
   const beforeReturn = thumbs.length
 
   await driver.evaluate(`window.__e2e.clickText('Video')`)
-  await new Promise((resolve) => {
-    setTimeout(resolve, RETURN_SAMPLE_MS)
-  })
+  await driver.waitFor(
+    `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 })()`,
+    15_000,
+    'the video tiles after returning',
+  )
 
-  const stats = await driver.evaluate(TILE_STATS)
   const returnRequests = thumbs.length - beforeReturn
 
   off()
-
-  console.log(
-    `# roundtrip ${String(width)} visible=${String(stats.visible)} black=${String(stats.black)} thumbs=${String(returnRequests)}`,
-  )
 
   await driver.waitFor(
     `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 && stats.black === 0 })()`,
     15_000,
     'the posters after returning to video',
+  )
+
+  const stats = await driver.evaluate(TILE_STATS)
+
+  console.log(
+    `# roundtrip ${String(width)} visible=${String(stats.visible)} black=${String(stats.black)} thumbs=${String(returnRequests)}`,
   )
 
   const shot = await driver.captureScreenshot(`round9-tab-roundtrip-${String(width)}`)
@@ -529,5 +523,7 @@ export const feedCases = [
     run: videoTabRoundtripPosters,
     needsSeed: false,
     fresh: true,
+    // The case seeds before the app opens, so the cancel window is not observed.
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '0' },
   },
 ]

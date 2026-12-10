@@ -123,9 +123,11 @@ async function posterRevealCase(context) {
   const { driver, server } = context
   const prefix = `e2e p15 poster ${String(Date.now())}`
 
-  for (let index = 0; index < 8; index += 1) {
-    await seedVideo(server, `${prefix} ${String(index)}`)
-  }
+  await Promise.all(
+    Array.from({ length: 8 }, (_, index) => {
+      return seedVideo(server, `${prefix} ${String(index)}`)
+    }),
+  )
 
   await openApp(context)
   await driver.evaluate(

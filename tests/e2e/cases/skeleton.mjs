@@ -3,7 +3,6 @@ import { seedImage, seedVideo } from '../lib/server.mjs'
 
 const ZOOMS = [0, 3, 5]
 const VIDEO_RECORDS = 24
-const VIDEO_BATCH = 4
 const IMAGE_RECORDS = 6
 const TABS = [
   { tab: 'Video', views: ['List', 'Grid', 'Masonry'] },
@@ -208,19 +207,16 @@ async function compareFeed(driver, context, skeletons) {
 }
 
 async function seedFeed(server, stamp) {
-  for (let start = 0; start < VIDEO_RECORDS; start += VIDEO_BATCH) {
-    await Promise.all(
-      Array.from({ length: Math.min(VIDEO_BATCH, VIDEO_RECORDS - start) }, (_, index) => {
-        return seedVideo(server, `e2e skeleton video ${stamp} ${String(start + index)}`, {
-          resolution: '480p',
-        })
-      }),
-    )
-  }
+  const videos = Array.from({ length: VIDEO_RECORDS }, (_, index) => {
+    return seedVideo(server, `e2e skeleton video ${stamp} ${String(index)}`, {
+      resolution: '480p',
+    })
+  })
+  const images = Array.from({ length: IMAGE_RECORDS }, (_, index) => {
+    return seedImage(server, `e2e skeleton image ${stamp} ${String(index)}`, { count: 4 })
+  })
 
-  for (let index = 0; index < IMAGE_RECORDS; index += 1) {
-    await seedImage(server, `e2e skeleton image ${stamp} ${String(index)}`, { count: 4 })
-  }
+  await Promise.all([...videos, ...images])
 }
 
 async function historySkeleton(context) {
@@ -263,5 +259,7 @@ export const skeletonCases = [
     run: historySkeleton,
     needsSeed: false,
     fresh: true,
+    // The case seeds before the app interacts, so the cancel window is not observed.
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '0' },
   },
 ]
