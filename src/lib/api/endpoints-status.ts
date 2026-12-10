@@ -26,6 +26,7 @@ import { SWR_DEFAULTS } from '@/lib/swr-config'
 
 import { refreshCatalog } from './catalog'
 import { createEndpointPoll } from './endpoint-poll'
+import { recordEndpointProbe, recordEndpointSchedule } from './endpoint-poll-probe'
 import { ENDPOINTS_KEY, MODELS_KEY } from './swr-keys'
 
 const ENDPOINTS_TEST_PATH = `${ENDPOINTS_KEY}/test`
@@ -62,7 +63,11 @@ export function endpointRefreshInterval(latest: EndpointOverview | undefined): n
     return 0
   }
 
-  return endpointPoll.intervalMs()
+  const delay = endpointPoll.intervalMs()
+
+  recordEndpointSchedule(delay)
+
+  return delay
 }
 
 /**
@@ -73,6 +78,8 @@ export function resetEndpointPoll(): void {
 }
 
 async function loadEndpoints(): Promise<EndpointOverview> {
+  recordEndpointProbe()
+
   const overview = await fetcher<EndpointOverview>(ENDPOINTS_KEY)
 
   const isHealthy = !overview.endpoints.some((endpoint) => {

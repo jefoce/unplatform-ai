@@ -2,25 +2,32 @@ import { openApp } from '../lib/dom.mjs'
 import { e2eTimeScale } from '../lib/time-scale.mjs'
 
 const SCALE = e2eTimeScale()
-const WAIT_MS = 30_000
-const WINDOW_MS = Math.round(60_000 / SCALE)
-const MAX_POLLS = 3
+const BASE_MS = 15_000
+const MAX_STEP_MS = 300_000
+const JITTER = 0.2
+const STEP_COUNT = 2
+const WAIT_MS = Math.round(60_000 / SCALE) + 15_000
 
 /**
- * Counts `/api/endpoints` reads over one scaled window while a mock endpoint
- * stays offline.
+ * Backoff delay for one offline step after the active test time scale.
+ */
+function expectedDelay(step) {
+  return Math.min(BASE_MS * 2 ** step, MAX_STEP_MS) / SCALE
+}
+
+function withinJitter(actual, expected) {
+  const low = Math.round(expected * (1 - JITTER)) - 1
+  const high = Math.round(Math.min(expected * (1 + JITTER), MAX_STEP_MS / SCALE)) + 1
+
+  return actual >= low && actual <= high
+}
+
+/**
+ * Asserts the scaled poll schedule and that a probe follows each scheduled time,
+ * rather than counting probes in a wall-clock window.
  */
 async function run(context) {
   const { driver } = context
-  const stamps = []
-
-  const off = driver.on('Network.requestWillBeSent', (params) => {
-    const url = params.request?.url ?? ''
-
-    if (url.includes('/api/endpoints') && !url.includes('/api/endpoints/test')) {
-      stamps.push(Date.now())
-    }
-  })
 
   await openApp(context)
   await driver.waitFor(
@@ -29,36 +36,34 @@ async function run(context) {
     'the generate action',
   )
 
-  const baseline = stamps.length
+  await driver.waitFor(
+    `Boolean(window.__e2eEndpointPoll) && window.__e2eEndpointPoll.delays.length >= ${STEP_COUNT} && window.__e2eEndpointPoll.stamps.length >= ${STEP_COUNT + 1}`,
+    WAIT_MS,
+    'the endpoint poll schedule',
+  )
 
-  try {
-    await new Promise((resolve) => setTimeout(resolve, WINDOW_MS))
-  } finally {
-    off()
-  }
+  const probe = await driver.evaluate('window.__e2eEndpointPoll')
 
-  const polls = stamps.slice(baseline)
-  const gaps = polls.slice(1).map((stamp, index) => {
-    return stamp - polls[index]
-  })
+  console.log('[endpoint-backoff]', JSON.stringify(probe))
 
-  console.log('[endpoint-backoff]', JSON.stringify({ polls: polls.length, gaps }))
+  for (let step = 0; step < STEP_COUNT; step += 1) {
+    const delay = probe.delays[step]
+    const expected = expectedDelay(step)
 
-  if (polls.length > MAX_POLLS) {
-    throw new Error(
-      `Endpoint health polled ${String(polls.length)} times in ${String(WINDOW_MS)} ms while offline: ${JSON.stringify(polls)}`,
-    )
-  }
+    if (!withinJitter(delay, expected)) {
+      throw new Error(
+        `Step ${String(step)} scheduled ${String(delay)} ms, expected ${String(Math.round(expected))} ms within ${String(JITTER * 100)}%`,
+      )
+    }
 
-  if (polls.length < 2) {
-    throw new Error('The endpoint health poll stopped while offline')
-  }
+    const gap = probe.stamps[step + 1] - probe.stamps[step]
 
-  const firstGap = polls[1] - polls[0]
-  const secondGap = polls[2] - polls[1]
-
-  if (polls.length > 2 && secondGap <= firstGap) {
-    throw new Error(`The poll gap did not grow: ${String(firstGap)} then ${String(secondGap)}`)
+    // The timer may fire late under load, so only reject an early or missing probe.
+    if (gap < delay * 0.5) {
+      throw new Error(
+        `No probe followed the ${String(delay)} ms schedule at step ${String(step)}: gap ${String(gap)} ms`,
+      )
+    }
   }
 }
 
