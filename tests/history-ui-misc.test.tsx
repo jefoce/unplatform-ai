@@ -185,7 +185,7 @@ describe('prompt chips', () => {
       expect(chip.className).toContain('h-[var(--control-sm)]')
       expect(chip.className).toContain('px-1.5')
       expect(chip.className).toContain('gap-1.5')
-      expect(chip.className).toContain('text-xs/4')
+      expect(chip.className).toContain('text-xs/7')
       expect(chip.className).toContain('rounded-chip')
       expect(chip.className).toContain('font-medium')
     }
