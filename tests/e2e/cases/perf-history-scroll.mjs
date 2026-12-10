@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import { explainFrameFailure, markStep, saveTrace } from '../lib/perf-attribution.mjs'
 import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
   frameFailure,
@@ -179,11 +180,14 @@ async function historyScrollCase(context) {
     const vsync = await measureVsync(driver)
     const trace = await startTrace(driver)
     await startFrameSampler(driver)
+    await markStep(driver, 'scroll')
 
     await scrollFeed(driver, span)
+    await markStep(driver, 'settle')
 
     const sample = await stopFrameSampler(driver)
     const traced = await stopTrace(driver, trace)
+    const traceFile = await saveTrace('perf-history-scroll', traced.events)
 
     if (sample === null) {
       throw new Error('The scroll sampler recorded no frames')
@@ -204,6 +208,14 @@ async function historyScrollCase(context) {
     console.log(`# ${formatFrameReport('history scroll', frameParams)}`)
 
     if (failure !== null) {
+      const explanation = explainFrameFailure(traced.events, failure)
+
+      if (explanation !== '') {
+        console.log(explanation)
+      }
+
+      console.log(`# trace ${traceFile}`)
+
       throw new Error(failure)
     }
   } finally {

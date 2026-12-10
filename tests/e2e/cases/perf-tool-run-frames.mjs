@@ -1,4 +1,5 @@
 import { gotoTab, openApp, pickerTab, resetLocal, setView, waitPicker } from '../lib/dom.mjs'
+import { explainFrameFailure, markStep, saveTrace } from '../lib/perf-attribution.mjs'
 import { recordFrameSample } from '../lib/perf-metrics.mjs'
 import {
   frameFailure,
@@ -356,6 +357,7 @@ async function measureRun(context, params) {
   const progressAt = Date.now()
   const trace = await startTrace(driver)
   await startFrameSampler(driver)
+  await markStep(driver, `${label}-progress`)
 
   await waitRun(
     server,
@@ -364,14 +366,17 @@ async function measureRun(context, params) {
     },
     excludeIds,
   )
+  await markStep(driver, `${label}-terminal`)
   const taskEnd = await taskSeconds(driver)
   const finishedAt = Date.now()
 
   // A short settle keeps the sample above the one percent frame gate on a fast host.
   await sleep(SETTLE_MS)
+  await markStep(driver, `${label}-settle`)
 
   const sample = await stopFrameSampler(driver)
   const traced = await stopTrace(driver, trace)
+  const traceFile = await saveTrace(`perf-tool-run-${label}`, traced.events)
 
   if (sample === null || sample.frames.length === 0) {
     throw new Error(`${label}: no frames were sampled after the first progress event`)
@@ -397,6 +402,14 @@ async function measureRun(context, params) {
   )
 
   if (failure !== null) {
+    const explanation = explainFrameFailure(traced.events, failure)
+
+    if (explanation !== '') {
+      console.log(explanation)
+    }
+
+    console.log(`# trace ${traceFile}`)
+
     throw new Error(`perf/tool-run-frames ${layoutName}: ${failure}`)
   }
 
