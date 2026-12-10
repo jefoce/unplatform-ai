@@ -25,7 +25,11 @@ describe('dragFrameFailure', () => {
     expect(dragFrameFailure(sample(8, 40, 16.7), false)).toContain('dropped')
   })
 
-  it('keeps the strict 16 ms p95 budget for the local perf run', () => {
+  it('passes the strict budget for a 16.7 ms run at 60 Hz', () => {
+    expect(dragFrameFailure(sample(0, 40, 16.7), true)).toBeNull()
+  })
+
+  it('fails the strict budget when the p95 is over a 60 Hz frame', () => {
     expect(dragFrameFailure(sample(8, 40, 16.7), true)).toContain('p95')
   })
 })

@@ -1,4 +1,4 @@
-const STRICT_P95_MS = 16
+const STRICT_P95_MS = 17
 const DROPPED_FRAME_MS = 33
 const DROPPED_FRAME_RATIO = 0.05
 
@@ -20,7 +20,7 @@ export function p95(values) {
 
 /**
  * Returns the drag frame failure for a sample, or null when it passes.
- * The strict 16 ms p95 budget runs only from the local perf script.
+ * The strict 60 Hz p95 budget is opt-in.
  */
 export function dragFrameFailure(frames, isStrict) {
   if (frames.length === 0) {

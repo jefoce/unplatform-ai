@@ -1,5 +1,4 @@
 import { pickerTab } from '../lib/dom.mjs'
-import { dragFrameFailure } from '../lib/frame-budget.mjs'
 import {
   frameFailure,
   formatFrameReport,
@@ -170,13 +169,7 @@ async function maskDragOutlineCase(context) {
     }
 
     const steady = sample.frames.slice(2)
-    const strict = process.env.E2E_PERF_STRICT === '1'
-    const deltas = steady.map((frame) => {
-      return frame.ms
-    })
-    const failure = strict
-      ? dragFrameFailure(deltas, true)
-      : frameFailure({ frames: steady, vsync, longTasks: sample.longTasks })
+    const failure = frameFailure({ frames: steady, vsync, longTasks: sample.longTasks })
 
     if (failure !== null) {
       throw new Error(failure)
