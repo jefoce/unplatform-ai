@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
+import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import type { HistoryItem } from '@/lib/feed/output-items'
 
 import { pickToolSource } from '../tool-sources'
@@ -30,6 +31,29 @@ interface UseUpscalePanelParams {
   items?: readonly HistoryItem[]
 }
 
+interface UseUpscaleSourceSizesParams {
+  items: readonly HistoryItem[]
+  versionId: string | null
+  isBatch: boolean
+}
+
+function useUpscaleSourceSizes(params: UseUpscaleSourceSizesParams) {
+  const { items, versionId, isBatch } = params
+
+  const versionsByRecord = useHistoryVersionStore((state) => {
+    return state.versionsByRecord
+  })
+
+  return items.map((runItem) => {
+    return sourceSizeFor({
+      item: runItem,
+      versionId,
+      isBatch,
+      versions: versionsByRecord[runItem.recordId] ?? null,
+    })
+  })
+}
+
 /**
  * Sources, selection, run controller and close action for the Upscale panel.
  * With `items`, one run starts for each selected item.
@@ -53,10 +77,7 @@ export function useUpscalePanel(params: UseUpscalePanelParams) {
   const scaleOption = toolOptionOf(customSource, 'scale')
 
   const isBatch = !isNil(items)
-
-  const sourceSizes = (items ?? [item]).map((runItem) => {
-    return sourceSizeFor({ item: runItem, versionId, isBatch })
-  })
+  const sourceSizes = useUpscaleSourceSizes({ items: items ?? [item], versionId, isBatch })
 
   const { targets, selectedScale, resultSize, resultSizes, isDisabled, isTargetVisible } =
     panelStateFor({

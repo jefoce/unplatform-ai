@@ -8,6 +8,7 @@ import {
 import type { PixelSize } from '@/core/media/geometry'
 import { defaultModelIdForToolRole } from '@/core/models/model-types'
 import type { UpaiToolOption } from '@/core/protocol/upai-tools'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import {
@@ -15,7 +16,7 @@ import {
   type UpscaleResultSize,
   upscaleResultSize,
 } from '@/core/tools/upscale/result-size'
-import { rememberedEditVersions, stageVersionIdOf } from '@/features/shared/history-version-store'
+import { stageVersionIdOf } from '@/features/shared/history-version-store'
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { type UpscaleRunRequest, upscaleSourceSize, upscaleVersionFor } from '../upscale-action'
@@ -74,7 +75,7 @@ function pickScale(targets: readonly UpscaleTargetState[], scale: UpscaleScale):
 }
 
 interface TargetSelectionParams {
-  sourceSize: PixelSize | null
+  sourceSizes: readonly (PixelSize | null)[]
   isVideo: boolean
   scale: UpscaleScale
   option: UpaiToolOption | null
@@ -85,10 +86,37 @@ interface TargetSelection {
   selectedScale: UpscaleScale
 }
 
+interface CombinedTargetParams {
+  sourceSizes: readonly (PixelSize | null)[]
+  scale: UpscaleScale
+  media: 'image' | 'video'
+}
+
+/**
+ * One scale state for the whole selection. Every source must fit, so one
+ * over-limit item disables the scale instead of letting the run fail.
+ */
+function combinedTarget(params: CombinedTargetParams): UpscaleTargetState {
+  const { sourceSizes, scale, media } = params
+
+  for (const size of sourceSizes) {
+    const [target] = upscaleTargetsFor({ scales: [scale], size, media })
+
+    if (!isNil(target) && !target.enabled) {
+      return target
+    }
+  }
+
+  return { scale, enabled: true, reason: null }
+}
+
 function targetSelectionFor(params: TargetSelectionParams): TargetSelection {
-  const { sourceSize, isVideo, scale, option } = params
+  const { sourceSizes, isVideo, scale, option } = params
   const media = isVideo ? 'video' : 'image'
-  const targets = upscaleTargetsFor({ scales: scalesFor(option), size: sourceSize, media })
+
+  const targets = scalesFor(option).map((candidate) => {
+    return combinedTarget({ sourceSizes, scale: candidate, media })
+  })
 
   return { targets, selectedScale: pickScale(targets, scale) }
 }
@@ -146,23 +174,31 @@ function resultSizeFor(params: ResultSizeParams): UpscaleResultSize | null {
 
 export function panelStateFor(params: PanelStateParams): PanelState {
   const { isVideo, scale, option, source, sourceSizes } = params
-  const sourceSize = sourceSizes[0] ?? null
-  const selection = targetSelectionFor({ sourceSize, isVideo, scale, option })
-
-  const resultSizes = sourceSizes
-    .map((size) => {
-      return resultSizeFor({ sourceSize: size, isVideo, scale: selection.selectedScale })
-    })
-    .filter((size): size is UpscaleResultSize => {
-      return !isNil(size)
-    })
-
-  const resultSize = resultSizes[0] ?? null
+  const selection = targetSelectionFor({ sourceSizes, isVideo, scale, option })
 
   const target =
     selection.targets.find((candidate) => {
       return candidate.scale === selection.selectedScale
     }) ?? null
+
+  // A disabled scale has no saved size to show: the server would reject it.
+  const resultSizes: UpscaleResultSize[] = []
+
+  if (!isNil(target) && target.enabled) {
+    for (const size of sourceSizes) {
+      const resultSize = resultSizeFor({
+        sourceSize: size,
+        isVideo,
+        scale: selection.selectedScale,
+      })
+
+      if (!isNil(resultSize)) {
+        resultSizes.push(resultSize)
+      }
+    }
+  }
+
+  const resultSize = resultSizes[0] ?? null
 
   const hasMissingSize = resultSizes.length !== sourceSizes.length
   const isDisabled = hasMissingSize || isRunDisabled({ source, resultSize, target })
@@ -222,34 +258,41 @@ interface SourceSizeParams {
   item: HistoryItem
   versionId: string | null
   isBatch: boolean
+  versions: readonly EditVersion[] | null
 }
 
 /**
- * Size of the version the run starts from, never the saved output.
- * Falls back to the saved output before the stack loads or without edits.
+ * Size of the version the run starts from.
+ * A targeted version that is not loaded stays null, never the saved output.
  */
 export function sourceSizeFor(params: SourceSizeParams): PixelSize | null {
-  const { item, versionId, isBatch } = params
-  const versions = rememberedEditVersions(item.recordId) ?? undefined
+  const { item, versionId, isBatch, versions } = params
+
   let id = versionId
 
   if (isBatch || isNil(id)) {
-    id = stageVersionIdOf({ item, versions })
+    id = stageVersionIdOf({ item, versions: versions ?? undefined })
+  }
+
+  if (isNil(id)) {
+    const fallback = upscaleSourceSize(item)
+
+    if (isNil(fallback)) {
+      return null
+    }
+
+    return { width: fallback.width, height: fallback.height }
   }
 
   const version = versions?.find((entry) => {
-    return entry.id === id
+    const isSelected = entry.id === id || entry.toolId === id
+
+    return isSelected && entry.status === 'completed'
   })
 
   if (!isNil(version) && version.width > 0 && version.height > 0) {
     return { width: version.width, height: version.height }
   }
 
-  const fallback = upscaleSourceSize(item)
-
-  if (isNil(fallback)) {
-    return null
-  }
-
-  return { width: fallback.width, height: fallback.height }
+  return null
 }

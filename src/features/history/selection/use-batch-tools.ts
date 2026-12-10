@@ -20,6 +20,7 @@ import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/ou
 import { referencePlan } from './reference-plan'
 import { useSelectionStore } from './selection-store'
 import { useReferenceCap } from './use-reference-cap'
+import { useSelectedEditVersions } from './use-selected-edit-versions'
 
 const TOOL_REFERENCE_REASON = 'Clear the tool input to add references'
 
@@ -146,6 +147,17 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
 
   const isAllImages = !isEmpty(items) && items.every(isImageItem)
   const targets = upscaleTargets(items)
+
+  const editedRecordIds = targets.flatMap((item) => {
+    if (item.versionCount === 0) {
+      return []
+    }
+
+    return [item.recordId]
+  })
+
+  useSelectedEditVersions({ recordIds: editedRecordIds })
+
   const canUpscale = isAllImages && targets.length > 0 && !isNil(upscaleSource)
 
   const upscaleReason = upscaleBlockReason({

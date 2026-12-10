@@ -20,50 +20,55 @@ export interface CurrentIds {
   currentRunId: string | null
 }
 
-const editVersionsByRecord = new Map<string, readonly EditVersion[]>()
-
-/**
- * Keeps the last loaded stack so a reference can resolve a run id without SWR.
- */
-export function rememberEditVersions(recordId: string, versions: readonly EditVersion[]): void {
-  editVersionsByRecord.set(recordId, versions)
-}
-
-/**
- * Last loaded versions for one record, null before a stack loads.
- */
-export function rememberedEditVersions(recordId: string): readonly EditVersion[] | null {
-  return editVersionsByRecord.get(recordId) ?? null
-}
-
 interface HistoryVersionState {
   viewed: ViewedVersion | null
   hovered: ViewedVersion | null
+  versionsByRecord: Record<string, readonly EditVersion[]>
   openVersion: (viewed: ViewedVersion) => void
   previewVersion: (hovered: ViewedVersion | null) => void
+  rememberVersions: (recordId: string, versions: readonly EditVersion[]) => void
   clear: () => void
 }
 
 /**
- * Version shown in the history viewer stage.
+ * Version shown in the history viewer stage, plus the last loaded stacks.
  * Not persisted.
  */
 export const useHistoryVersionStore = create<HistoryVersionState>((set) => {
   return {
     viewed: null,
     hovered: null,
+    versionsByRecord: {},
     openVersion: (viewed) => {
       set({ viewed, hovered: null })
     },
     previewVersion: (hovered) => {
       set({ hovered })
     },
+    rememberVersions: (recordId, versions) => {
+      set((state) => {
+        return { versionsByRecord: { ...state.versionsByRecord, [recordId]: versions } }
+      })
+    },
     clear: () => {
-      editVersionsByRecord.clear()
-      set({ viewed: null, hovered: null })
+      set({ viewed: null, hovered: null, versionsByRecord: {} })
     },
   }
 })
+
+/**
+ * Keeps the last loaded stack so a reference can resolve a run id without SWR.
+ */
+export function rememberEditVersions(recordId: string, versions: readonly EditVersion[]): void {
+  useHistoryVersionStore.getState().rememberVersions(recordId, versions)
+}
+
+/**
+ * Last loaded versions for one record, null before a stack loads.
+ */
+export function rememberedEditVersions(recordId: string): readonly EditVersion[] | null {
+  return useHistoryVersionStore.getState().versionsByRecord[recordId] ?? null
+}
 
 /**
  * Version open in the stage for one record, null when another record is viewed.
@@ -91,7 +96,9 @@ export function stageVersionIdOf(params: StageVersionParams): string | null {
   const { item } = params
   const viewed = params.viewed ?? useHistoryVersionStore.getState().viewed
   const viewedId = viewedVersionIdOf(item.recordId, viewed)
-  const versions = params.versions ?? editVersionsByRecord.get(item.recordId)
+
+  const versions =
+    params.versions ?? useHistoryVersionStore.getState().versionsByRecord[item.recordId]
 
   if (isNil(versions)) {
     return viewedId ?? recordCoverVersion(item)
@@ -136,7 +143,7 @@ export interface ReferenceSource {
  * The viewed version wins, else the cover, else the saved output.
  */
 export function referenceSourceFor(item: HistoryItem): ReferenceSource {
-  const versions = editVersionsByRecord.get(item.recordId)
+  const versions = useHistoryVersionStore.getState().versionsByRecord[item.recordId]
   const versionId = stageVersionIdOf({ item, versions })
 
   if (isNil(versionId)) {
