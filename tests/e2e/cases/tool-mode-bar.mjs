@@ -372,13 +372,6 @@ async function imageBarCase(context) {
     throw new Error('The seeded image has no saved output')
   }
 
-  await appendVersion({
-    server,
-    role: 'upscale',
-    tool: 'upscale',
-    inputs: { scale: 2 },
-    source: { recordKind: 'image', recordId: record.id },
-  })
   const upload = await uploadFile({
     server,
     name: 'tool-bar-image.png',
@@ -390,15 +383,24 @@ async function imageBarCase(context) {
 
   // Seed the queue records before the app loads, so the picker's first fetch
   // already lists them. The picker does not refetch an out-of-band seed.
-  const recordB = await seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
-    presetId: 'gemini-3.1-flash-lite-image',
-  })
-  const recordC = await seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
-    presetId: 'gemini-nano-banana-2.1',
-  })
-  const recordD = await seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
-    presetId: 'gemini-3-pro-image',
-  })
+  const [, recordB, recordC, recordD] = await Promise.all([
+    appendVersion({
+      server,
+      role: 'upscale',
+      tool: 'upscale',
+      inputs: { scale: 2 },
+      source: { recordKind: 'image', recordId: record.id },
+    }),
+    seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
+      presetId: 'gemini-3.1-flash-lite-image',
+    }),
+    seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
+      presetId: 'gemini-nano-banana-2.1',
+    }),
+    seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
+      presetId: 'gemini-3-pro-image',
+    }),
+  ])
 
   createdIds.push(recordB.id, recordC.id, recordD.id)
 
@@ -500,7 +502,7 @@ async function imageBarCase(context) {
       await pickerTab(driver, 'Generations')
       await waitForLabel(driver, `Use ${entry.title} generation`, WAIT_MS)
       await driver.clickLabel(`Use ${entry.title} generation`)
-      await sleep(500)
+      await assertInputTitle(driver, entry.title)
 
       await driver.waitFor(
         `document.querySelector('[data-tool-bar-primary]')?.disabled === false`,
@@ -702,7 +704,7 @@ export const toolModeBarCases = [
   {
     name: 'tools/tool-mode-bar-image',
     run: imageBarCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '12000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '1600' },
   },
   {
     name: 'tools/tool-mode-bar-video',

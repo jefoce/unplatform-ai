@@ -269,6 +269,6 @@ export const queueCases = [
   {
     name: 'tools/queue',
     run: queueCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '7000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
   },
 ]
