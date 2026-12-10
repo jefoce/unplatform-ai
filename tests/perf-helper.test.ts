@@ -21,7 +21,7 @@ describe('frameFailure', () => {
 
     frames[30] = 40
 
-    expect(frameFailure({ frames, vsync: VSYNC_60 })).toContain('dropped')
+    expect(frameFailure({ frames, vsync: VSYNC_60, isCi: false })).toContain('dropped')
   })
 
   it('passes a high-refresh series', () => {
