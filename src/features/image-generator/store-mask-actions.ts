@@ -69,11 +69,11 @@ export type MaskGetState = StoreApi<MaskState>['getState']
 /**
  * Empty document that starts a mask session.
  */
-function emptyMaskDoc(primaryImageId: string): MaskDoc {
+function emptyMaskDoc(primaryImageId: string, primaryVersionId: string | null = null): MaskDoc {
   return {
     schemaVersion: MASK_DRAFT_SCHEMA_VERSION,
     primaryImageId,
-    primaryVersionId: null,
+    primaryVersionId,
     areas: [],
   }
 }
@@ -121,7 +121,7 @@ function createMaskDraftActions(
 
       const preset = currentImagePreset(previous.presetId)
       const uploads = { ...previous.uploadsById, [item.id]: item }
-      const doc = emptyMaskDoc(item.id)
+      const doc = emptyMaskDoc(item.id, item.refVersionId ?? null)
       const userText = previous.maskSavedPrompt ?? previous.prompt
 
       syncMaskRegionCount(1)

@@ -7,7 +7,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
@@ -147,7 +147,14 @@ async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> 
   return fetchUploadsByIds(ids)
 }
 
-function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
+interface RestoreReuseMaskParams {
+  input: ImageGenerationInput
+  uploads: UploadItem[]
+  maskVersionId: string | null
+}
+
+function restoreReuseMask(params: RestoreReuseMaskParams): void {
+  const { input, uploads, maskVersionId } = params
   const maskDoc = input.maskDoc ?? null
   const primaryImageId = input.maskPrimaryImageId ?? null
   const store = useImageGeneratorStore.getState()
@@ -161,8 +168,14 @@ function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): v
     return
   }
 
+  let doc = maskDoc
+
+  if (!isNil(maskVersionId)) {
+    doc = { ...maskDoc, primaryVersionId: maskVersionId }
+  }
+
   store.restoreMask({
-    doc: maskDoc,
+    doc,
     primaryImageId,
     sourceRecordId: input.maskSourceRecordId ?? null,
     prompt: input.prompt,
@@ -170,11 +183,17 @@ function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): v
   })
 }
 
+interface ApplyReuseParams {
+  input: ImageGenerationInput
+  title: string
+  maskVersionId?: string | null
+}
+
 /**
- * Loads the record settings, references and seed into the image generator.
+ * Loads one generation input into the image generator.
  */
-export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
-  const input = item.source.input
+async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
+  const { input, title, maskVersionId = null } = params
   const store = useImageGeneratorStore.getState()
 
   const resolved = reuseInputFor(input).result
@@ -183,60 +202,92 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
 
   const isMaskInput = !isNil(input.maskDoc) && !isNil(input.maskPrimaryImageId)
 
-  try {
-    if (
-      isCustomPresetId(input.presetId) &&
-      (await openToolForModel({ presetId: input.presetId, kind: 'image' }))
-    ) {
-      setWorkspaceTab('image')
-      closeViewers()
-
-      return
-    }
-
-    if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
-      const isReplaced = await confirmMaskReplacedByReference()
-
-      if (!isReplaced) {
-        return
-      }
-    }
-
-    const uploads = await reuseUploads(input)
-
-    rememberPresetTitle(input.presetId, snapshotTitle(item.source))
-    store.setPreset(resolved.presetId)
-    store.setPrompt(input.prompt)
-    store.setCount(input.count)
-    store.setAspectRatio(resolved.options.aspectRatio)
-    store.setResolution(resolved.options.resolution)
-    store.setQuality(resolved.options.quality)
-    store.setBackground(resolved.options.background)
-    store.setComplexity(resolved.options.complexity)
-    store.setSeed(input.seed)
-
-    store.replaceReferences(
-      uploads.filter((upload) => {
-        return input.references.includes(upload.id)
-      }),
-    )
-
-    restoreReuseMask(input, uploads)
-
+  if (
+    isCustomPresetId(input.presetId) &&
+    (await openToolForModel({ presetId: input.presetId, kind: 'image' }))
+  ) {
     setWorkspaceTab('image')
     closeViewers()
 
-    if (isNil(notice)) {
-      toast.success('Prompt loaded')
-    } else {
-      showReuseSwap({
-        draftKey: 'image',
-        message: notice,
-        onUndo: () => {
-          useImageGeneratorStore.getState().setPreset(input.presetId)
-        },
-      })
+    return
+  }
+
+  if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
+    const isReplaced = await confirmMaskReplacedByReference()
+
+    if (!isReplaced) {
+      return
     }
+  }
+
+  const uploads = await reuseUploads(input)
+
+  rememberPresetTitle(input.presetId, title)
+  store.setPreset(resolved.presetId)
+  store.setPrompt(input.prompt)
+  store.setCount(input.count)
+  store.setAspectRatio(resolved.options.aspectRatio)
+  store.setResolution(resolved.options.resolution)
+  store.setQuality(resolved.options.quality)
+  store.setBackground(resolved.options.background)
+  store.setComplexity(resolved.options.complexity)
+  store.setSeed(input.seed)
+
+  store.replaceReferences(
+    uploads.filter((upload) => {
+      return input.references.includes(upload.id)
+    }),
+  )
+
+  restoreReuseMask({ input, uploads, maskVersionId })
+
+  setWorkspaceTab('image')
+  closeViewers()
+
+  if (isNil(notice)) {
+    toast.success('Prompt loaded')
+  } else {
+    showReuseSwap({
+      draftKey: 'image',
+      message: notice,
+      onUndo: () => {
+        useImageGeneratorStore.getState().setPreset(input.presetId)
+      },
+    })
+  }
+}
+
+/**
+ * Loads the record settings, references and seed into the image generator.
+ */
+export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
+  try {
+    await applyReuseImageInput({
+      input: item.source.input,
+      title: snapshotTitle(item.source),
+    })
+  } catch (error) {
+    toastError(error)
+  }
+}
+
+export interface ReuseMaskVersionParams {
+  record: ImageRecord
+  parentVersionId: string
+}
+
+/**
+ * Reopens mask mode on the version a mask was applied to.
+ */
+export async function reuseMaskVersion(params: ReuseMaskVersionParams): Promise<void> {
+  const { record, parentVersionId } = params
+
+  try {
+    await applyReuseImageInput({
+      input: record.input,
+      title: snapshotTitle(record),
+      maskVersionId: parentVersionId,
+    })
   } catch (error) {
     toastError(error)
   }

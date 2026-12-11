@@ -5,6 +5,7 @@ import { Brush, Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
+import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { showReuseSwap } from '@/features/shared/reuse-swap'
@@ -20,6 +21,31 @@ interface ImageSettingsProps {
   item: ImageGridItem
 }
 
+interface PluralLabels {
+  one: string
+  many: string
+}
+
+function countLabel(count: number, labels: PluralLabels): string {
+  if (count === 1) {
+    return `1 ${labels.one}`
+  }
+
+  return `${count} ${labels.many}`
+}
+
+function maskBadgeText(areaCount: number, refCount: number): string {
+  const areas = countLabel(areaCount, { one: 'area', many: 'areas' })
+
+  if (refCount === 0) {
+    return `Mask ${areas}`
+  }
+
+  const refs = countLabel(refCount, { one: 'ref', many: 'refs' })
+
+  return `Mask ${areas}, ${refs}`
+}
+
 /**
  * Setting chips the image preset supports, plus its output seed.
  */
@@ -28,6 +54,7 @@ export function ImageSettings(props: ImageSettingsProps) {
   const chips = imageSettingChips(item.source.input)
   const seed = imageOutputSeed(item)
   const maskAreaCount = item.source.input.maskMode?.regions.length ?? 0
+  const maskRefCount = maskRefIdsOf(item.source.input.maskDoc ?? null).length
 
   const handleUseSeed = () => {
     if (isNil(seed)) {
@@ -80,7 +107,7 @@ export function ImageSettings(props: ImageSettingsProps) {
       {maskAreaCount > 0 && (
         <span className={SETTING_BADGE_CLASSES}>
           <Brush size={14} className="text-fg-2" aria-hidden />
-          Mask
+          {maskBadgeText(maskAreaCount, maskRefCount)}
         </span>
       )}
       {!isNil(seed) && (
