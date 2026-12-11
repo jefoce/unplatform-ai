@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { FALLBACK_PROBE_MS } from '@/core/constants'
+import { FALLBACK_PROBE_MS, IS_INLINED_E2E } from '@/core/constants'
 
 import { p95, shouldFallback, shouldProbeGlass } from './glass-fallback'
 import { useGlassStore } from './glass-store'
@@ -67,6 +67,12 @@ export function useGlassProbe(params: UseGlassProbeParams): void {
   })
 
   useEffect(() => {
+    // The e2e CPU throttle reads as slow frames, so the probe would drop Full
+    // before the glass cases can check the requested level.
+    if (IS_INLINED_E2E) {
+      return
+    }
+
     const gate = {
       isFull: level === 'full',
       isFallback,
