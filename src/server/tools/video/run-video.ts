@@ -21,7 +21,7 @@ import { resolveToolSource } from '../source'
 import { ModelMissingError as UpscaleModelMissingError } from '../upscale/realesr'
 import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from './frames'
 import { toolMemoryBudgetBytes } from './memory-budget'
-import { isVideoToolMockMode } from './mock'
+import { isVideoToolMockMode, mockUpscaleClip } from './mock'
 import {
   containerFor,
   type FrameMode,
@@ -62,13 +62,14 @@ interface RunFramesParams {
   plan: ToolPlan
   mode: FrameMode
   size: OutputSize
+  container: string
   tempDir: string
   tempOut: string
   signal: AbortSignal
 }
 
 async function runFrames(params: RunFramesParams): Promise<string | undefined> {
-  const { id, sourcePath, meta, plan, mode, size, tempDir, tempOut, signal } = params
+  const { id, sourcePath, meta, plan, mode, size, container, tempDir, tempOut, signal } = params
 
   const onProgress = (progress: number, etaSeconds: number | null) => {
     return setProgress({ id, progress, etaSeconds })
@@ -77,6 +78,20 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
   const totalFrames = expectedFrameCount(meta)
 
   assertFrameLimit(totalFrames)
+
+  if (plan.isUpscale && mode.isMock) {
+    const clip = await mockUpscaleClip({
+      width: size.width,
+      height: size.height,
+      durationSec: meta.durationSec,
+      fps: meta.fps,
+      container,
+    })
+
+    await fs.copyFile(clip, tempOut)
+
+    return undefined
+  }
 
   if (plan.isMatting) {
     const provider = await runRawMattingVideo({
@@ -174,6 +189,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
         plan,
         mode,
         size,
+        container,
         tempDir,
         tempOut,
         signal,

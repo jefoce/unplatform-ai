@@ -2,13 +2,14 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { extractBoundaryFrame } from '@/server/media/boundary-frame'
 import { getCompatMedia } from '@/server/media/compat'
 import { extractFrame, makeTestVideo } from '@/server/media/ffmpeg'
 import { ffmpegBinaryName, isRunnableFile } from '@/server/media/ffmpeg-binary'
 import { probeVideo } from '@/server/tools/video/frames'
+import { mockUpscaleClip } from '@/server/tools/video/mock'
 import { openRawEncoder, readRawFrames } from '@/server/tools/video/raw-frames'
 
 const ROOT = process.cwd()
@@ -217,5 +218,23 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg encode arguments', () => {
 
     expect(info.width).toBe(64)
     expect(info.height).toBe(48)
+  })
+})
+
+describe.skipIf(!hasAppFfmpeg)('mock video upscale', () => {
+  it('encodes and reuses a mock upscale clip at the target size', async () => {
+    vi.stubEnv('E2E_TMPDIR', root)
+
+    try {
+      const params = { width: 320, height: 240, durationSec: 1, fps: 24, container: 'mp4' }
+      const first = await mockUpscaleClip(params)
+      const info = await probeVideo(first)
+
+      expect(info.width).toBe(320)
+      expect(info.height).toBe(240)
+      expect(await mockUpscaleClip(params)).toBe(first)
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
