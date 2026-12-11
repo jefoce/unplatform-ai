@@ -223,10 +223,9 @@ async function openVersionRow(driver, versionId) {
       `window.__e2e.all('[role="dialog"] [data-edit-version]').map((node) => node.getAttribute('data-edit-version'))`,
     )
 
-    throw new Error(
-      `No version row ${versionId}; the viewer has ${JSON.stringify(rows)}`,
-      { cause: error },
-    )
+    throw new Error(`No version row ${versionId}; the viewer has ${JSON.stringify(rows)}`, {
+      cause: error,
+    })
   }
 }
 
