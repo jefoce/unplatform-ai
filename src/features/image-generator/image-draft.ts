@@ -18,6 +18,7 @@ import type {
 import { resolveImageReuse } from '@/core/presets/reuse-input'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
+import { hasMaskDraft } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
 
 export interface ImageDefaults {
@@ -143,7 +144,7 @@ function maskFieldsOf(params: MaskFieldsParams): MaskFields {
     maskSourceRecordId: undefined,
   }
 
-  if (!isCapable && isNil(draft.maskPrimaryImageId)) {
+  if (!isCapable && !hasMaskDraft(draft)) {
     return fields
   }
 

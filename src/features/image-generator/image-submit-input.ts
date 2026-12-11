@@ -9,7 +9,7 @@ import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
-import { maskRefIdsOf } from './mask-doc'
+import { hasMaskDraft, maskRefIdsOf } from './mask-doc'
 
 interface MaskInputState extends ImageGenerationInput {
   maskDoc?: MaskDoc | null
@@ -98,8 +98,4 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
   }
 
   return body
-}
-
-function hasMaskDraft(state: MaskInputState): boolean {
-  return !isNil(state.maskPrimaryImageId)
 }

@@ -1,4 +1,4 @@
-import { flatMap, isNil } from 'lodash-es'
+import { flatMap, isEmpty, isNil } from 'lodash-es'
 
 import {
   type MaskArea,
@@ -10,6 +10,19 @@ import {
 import type { MaskRegion } from '@/core/mask/regions'
 import { deleteMaskFiles } from '@/lib/api/masks'
 import { toastError } from '@/lib/notify'
+
+interface MaskDraftFields {
+  maskPrimaryImageId?: string | null
+  maskDoc?: MaskDoc | null
+  masks?: string[]
+}
+
+/**
+ * A draft carries a mask when it has a primary, a doc, or stored mask images.
+ */
+export function hasMaskDraft(draft: MaskDraftFields): boolean {
+  return !isNil(draft.maskPrimaryImageId) || !isNil(draft.maskDoc) || !isEmpty(draft.masks)
+}
 
 /**
  * Refs in use, in the order their first area appears.
