@@ -210,7 +210,7 @@ async function blurVersionPreview(context) {
     // The dialog opens without a viewed version, so select the cover first.
     await switchVersion(driver, seeded.coverId)
     await driver.waitFor(
-      `document.querySelector('[data-version-stage]')?.getAttribute('data-version-stage') === ${JSON.stringify(seeded.coverId)}`,
+      `document.querySelector('[role="dialog"] [data-version-stage]')?.getAttribute('data-version-stage') === ${JSON.stringify(seeded.coverId)}`,
       WAIT_MS,
       'the cover version on stage',
     )

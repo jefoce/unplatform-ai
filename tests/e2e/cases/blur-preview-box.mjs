@@ -335,7 +335,7 @@ async function checkStage(context, seeded, label) {
   const { driver } = context
 
   await driver.waitFor(
-    `document.querySelector('[data-version-stage]')?.getAttribute('data-version-stage') === ${JSON.stringify(seeded.upscaleId)}`,
+    `document.querySelector('[role="dialog"] [data-version-stage]')?.getAttribute('data-version-stage') === ${JSON.stringify(seeded.upscaleId)}`,
     WAIT_MS,
     `${label} shows the upscaled version`,
   )

@@ -600,7 +600,8 @@ async function seedSharpStack(server) {
 }
 
 function stageImage(driver, versionId) {
-  const root = versionId === null ? '[role="dialog"]' : `[data-version-stage="${versionId}"]`
+  const root =
+    versionId === null ? '[role="dialog"]' : `[role="dialog"] [data-version-stage="${versionId}"]`
 
   return driver.evaluate(`(() => {
     const root = document.querySelector(${JSON.stringify(root)})
@@ -619,7 +620,7 @@ function stageImage(driver, versionId) {
 async function assertSharp(driver, versionId, label) {
   await driver.waitFor(
     `(() => {
-      const root = document.querySelector(${JSON.stringify(versionId === null ? '[role="dialog"]' : `[data-version-stage="${versionId}"]`)})
+      const root = document.querySelector(${JSON.stringify(versionId === null ? '[role="dialog"]' : `[role="dialog"] [data-version-stage="${versionId}"]`)})
       if (root === null) return false
       const image = [...root.querySelectorAll('img')].find((node) => node.getAttribute('aria-hidden') !== 'true')
       return image !== undefined && image.complete && image.naturalWidth > 0

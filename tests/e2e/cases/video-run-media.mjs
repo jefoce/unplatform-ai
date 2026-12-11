@@ -90,34 +90,37 @@ async function assertPausedAndHidden(driver) {
 }
 
 async function assertVersionVideo(driver, versionId) {
-  await driver.waitFor(
-    viewerExists(`[data-version-stage="${versionId}"]`),
-    WAIT_MS,
-    'the selected version stage',
-  )
-  await driver.waitFor(
+  // One polled read. A poster to video swap between a wait and a separate
+  // evaluate left hasMedia false, so the read only lands once media settled.
+  const reading = await driver.waitFor(
     `(() => {
       const stage = document.querySelector(${JSON.stringify(`[role="dialog"] [data-version-stage="${versionId}"]`)})
-      const media = stage === null ? null : stage.querySelector('img, video')
-      return media !== null && media.getBoundingClientRect().width > 0
+      if (stage === null) return null
+      const media = stage.querySelector('img, video')
+      if (media === null || media.getBoundingClientRect().width <= 0) return null
+      const video = stage.querySelector('video')
+      if (video !== null && (!video.paused || video.currentTime !== 0)) return null
+      if (stage.querySelector('[data-pending-effect]') !== null) return null
+      return {
+        hasMedia: true,
+        paused: video === null ? true : video.paused,
+        time: video === null ? 0 : video.currentTime,
+        pending: false,
+      }
     })()`,
     WAIT_MS,
-    'the visible version media',
+    'the selected version media to settle at frame 0',
   )
 
-  const reading = await driver.evaluate(`(() => {
-    const stage = document.querySelector(${JSON.stringify(`[role="dialog"] [data-version-stage="${versionId}"]`)})
-    if (stage === null) return null
-    const video = stage.querySelector('video')
-    return {
-      hasMedia: stage.querySelector('img, video') !== null,
-      paused: video === null ? true : video.paused,
-      time: video === null ? 0 : video.currentTime,
-      pending: stage.querySelector('[data-pending-effect]') !== null,
-    }
-  })()`)
+  const stageCount = await driver.evaluate(
+    `document.querySelectorAll('[data-version-stage]').length`,
+  )
 
-  if (reading === null || !reading.hasMedia) {
+  if (stageCount !== 1) {
+    throw new Error(`The viewer shows ${String(stageCount)} version stages, expected one`)
+  }
+
+  if (!reading.hasMedia) {
     throw new Error('The selected version shows no media')
   }
 

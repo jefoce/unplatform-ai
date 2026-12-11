@@ -127,7 +127,7 @@ async function rowRects(driver) {
 
 async function stageId(driver) {
   return driver.evaluate(
-    `document.querySelector('[data-version-stage]')?.getAttribute('data-version-stage') ?? null`,
+    `document.querySelector('[role="dialog"] [data-version-stage]')?.getAttribute('data-version-stage') ?? null`,
   )
 }
 
@@ -156,7 +156,7 @@ async function moveMouse(driver, x, y) {
 async function startStageLog(driver) {
   await driver.evaluate(`(() => {
     window.__stageLog = []
-    const read = () => document.querySelector('[data-version-stage]')?.getAttribute('data-version-stage') ?? null
+    const read = () => document.querySelector('[role="dialog"] [data-version-stage]')?.getAttribute('data-version-stage') ?? null
     const push = () => {
       const id = read()
       if (window.__stageLog.at(-1) !== id) {
