@@ -17,6 +17,7 @@ const POLL_MS = 100
 const IDLE_QUIET_MS = 500
 const NAVIGATION_RETRY_LIMIT = 2
 const ERR_ABORTED = 'net::ERR_ABORTED'
+const SLOW_WAIT_FRACTION = 0.5
 
 /** Forces a mouse and hover in headless Chrome, which reports none on Linux CI. */
 export const HOVER_MEDIA_FLAGS =
@@ -403,6 +404,10 @@ export class PageDriver {
     this.navigationPath = 'navigate'
     this.isTrackingNetwork = false
     this.loadDiagnosticToken = 0
+    /** @type {string | undefined} */
+    this.caseId = undefined
+    /** @type {Array<{ caseId: string, label: string, ms: number, timeoutMs: number }>} */
+    this.slowWaits = []
   }
 
   static async attach(port) {
@@ -885,8 +890,22 @@ export class PageDriver {
     return result.result.value
   }
 
+  /**
+   * Keeps a wait that used most of its budget on the current case, and logs it.
+   * A wait without a case id (reset, navigation) stays out of the report.
+   */
+  recordSlowWait(label, ms, timeoutMs) {
+    if (this.caseId === undefined || ms <= timeoutMs * SLOW_WAIT_FRACTION) {
+      return
+    }
+
+    this.slowWaits.push({ caseId: this.caseId, label, ms, timeoutMs })
+    console.log(`[e2e] slow wait ${this.caseId} ${label} ${String(ms)}/${String(timeoutMs)}ms`)
+  }
+
   async waitFor(source, timeoutMs, message) {
-    const deadline = Date.now() + timeoutMs
+    const started = Date.now()
+    const deadline = started + timeoutMs
 
     while (Date.now() < deadline) {
       let value
@@ -901,11 +920,15 @@ export class PageDriver {
       }
 
       if (value) {
+        this.recordSlowWait(message, Date.now() - started, timeoutMs)
+
         return value
       }
 
       await new Promise((resolve) => setTimeout(resolve, POLL_MS))
     }
+
+    this.recordSlowWait(message, Date.now() - started, timeoutMs)
 
     throw new Error(`Timed out waiting for ${message} | ${await describeBootState(this)}`)
   }
@@ -914,8 +937,9 @@ export class PageDriver {
    * Waits until no request has been in flight for `IDLE_QUIET_MS`.
    */
   async waitForIdle(timeoutMs = 15_000) {
+    const startedAt = Date.now()
     let pending = 0
-    let activity = Date.now()
+    let activity = startedAt
 
     const started = () => {
       pending += 1
@@ -932,15 +956,19 @@ export class PageDriver {
     const offFailed = this.on('Network.loadingFailed', finished)
 
     try {
-      const deadline = Date.now() + timeoutMs
+      const deadline = startedAt + timeoutMs
 
       while (Date.now() < deadline) {
         if (pending === 0 && Date.now() - activity >= IDLE_QUIET_MS) {
+          this.recordSlowWait('network idle', Date.now() - startedAt, timeoutMs)
+
           return
         }
 
         await new Promise((resolve) => setTimeout(resolve, POLL_MS))
       }
+
+      this.recordSlowWait('network idle', Date.now() - startedAt, timeoutMs)
 
       throw new Error('Timed out waiting for network idle')
     } finally {

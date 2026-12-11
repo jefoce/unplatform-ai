@@ -517,6 +517,35 @@ function printSlowest(rows) {
   }
 }
 
+/**
+ * Prints the ten waits that came closest to their own timeout.
+ */
+function printSlowWaits(rows) {
+  const waits = rows.flatMap((row) => {
+    return row.slowWaits ?? []
+  })
+
+  if (waits.length === 0) {
+    console.log('\n# slow waits none over 50% of timeout')
+
+    return
+  }
+
+  const slowest = [...waits].sort((left, right) => {
+    return right.ms / right.timeoutMs - left.ms / left.timeoutMs
+  })
+
+  console.log('\n# slow waits')
+
+  for (const wait of slowest.slice(0, 10)) {
+    const pct = Math.round((wait.ms / wait.timeoutMs) * 100)
+
+    console.log(
+      `${String(wait.ms)}/${String(wait.timeoutMs)}ms (${String(pct)}%) ${wait.caseId} ${wait.label}`,
+    )
+  }
+}
+
 async function cleanupStorage(server) {
   const resolved = path.resolve(server.storageRoot)
   const relative = path.relative(path.resolve(TEMP_BASE), resolved)
@@ -826,12 +855,16 @@ function formatStalledLoad(stalled) {
  */
 async function runCase(params) {
   const { entry, context, reset, width, consoleBuffer } = params
+  const driver = context.driver
   let ms = 0
   let retries = 0
   let error
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const attemptStarted = Date.now()
+
+    driver.caseId = entry.name
+    driver.slowWaits = []
 
     try {
       await entry.run(context)
@@ -890,8 +923,14 @@ async function runCase(params) {
     }
   }
 
+  const slowWaits = driver.slowWaits
+
+  // The next reset must not attribute its waits to this case.
+  driver.caseId = undefined
+  driver.slowWaits = []
+
   // The timing budget measures the passing attempt, not both attempts.
-  return { ms, error, retries }
+  return { ms, error, retries, slowWaits }
 }
 
 async function runShard(params) {
@@ -1062,6 +1101,7 @@ async function runShard(params) {
         ms: outcome.ms,
         retries,
         error,
+        slowWaits: outcome.slowWaits ?? [],
       })
       printRow(rows.at(-1))
       previousName = entry.name
@@ -1386,6 +1426,7 @@ async function main() {
   console.log(`# total ${String(Date.now() - started)}ms`)
 
   printSlowest(rows)
+  printSlowWaits(rows)
 
   return failed + failedTasks.length
 }
