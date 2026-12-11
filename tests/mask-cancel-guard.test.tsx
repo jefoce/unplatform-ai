@@ -40,6 +40,33 @@ function areasState(activeId: string): MaskAreasState {
   }
 }
 
+interface RenderGuardParams {
+  areas: MaskAreasState
+  isApplying: boolean
+  onCancelApply: () => void
+  onClose: () => void
+  onRestoreRefs: () => void
+}
+
+function renderGuard(params: RenderGuardParams) {
+  const { areas, isApplying, onCancelApply, onClose, onRestoreRefs } = params
+
+  return renderHook(
+    (props: { activeId: string }) => {
+      return useMaskCancelGuard({
+        isOpen: true,
+        isApplying,
+        areas: { ...areas, activeId: props.activeId },
+        activeMask: null,
+        onCancelApply,
+        onClose,
+        onRestoreRefs,
+      })
+    },
+    { initialProps: { activeId: 'a' } },
+  )
+}
+
 beforeEach(() => {
   mocks.confirm.mockReset()
 })
@@ -47,23 +74,16 @@ beforeEach(() => {
 describe('useMaskCancelGuard', () => {
   it('keeps the editor when the discard is declined', async () => {
     const onClose = vi.fn()
-    const onRestoreRefs = vi.fn()
-    const areas = areasState('a')
 
     mocks.confirm.mockResolvedValueOnce(false)
 
-    const { result, rerender } = renderHook(
-      (props: { activeId: string }) => {
-        return useMaskCancelGuard({
-          isOpen: true,
-          areas: { ...areas, activeId: props.activeId },
-          activeMask: null,
-          onClose,
-          onRestoreRefs,
-        })
-      },
-      { initialProps: { activeId: 'a' } },
-    )
+    const { result, rerender } = renderGuard({
+      areas: areasState('a'),
+      isApplying: false,
+      onCancelApply: vi.fn(),
+      onClose,
+      onRestoreRefs: vi.fn(),
+    })
 
     rerender({ activeId: 'b' })
 
@@ -78,23 +98,16 @@ describe('useMaskCancelGuard', () => {
 
   it('closes the editor when the discard is confirmed', async () => {
     const onClose = vi.fn()
-    const onRestoreRefs = vi.fn()
-    const areas = areasState('a')
 
     mocks.confirm.mockResolvedValueOnce(true)
 
-    const { result, rerender } = renderHook(
-      (props: { activeId: string }) => {
-        return useMaskCancelGuard({
-          isOpen: true,
-          areas: { ...areas, activeId: props.activeId },
-          activeMask: null,
-          onClose,
-          onRestoreRefs,
-        })
-      },
-      { initialProps: { activeId: 'a' } },
-    )
+    const { result, rerender } = renderGuard({
+      areas: areasState('a'),
+      isApplying: false,
+      onCancelApply: vi.fn(),
+      onClose,
+      onRestoreRefs: vi.fn(),
+    })
 
     rerender({ activeId: 'b' })
 
@@ -103,6 +116,29 @@ describe('useMaskCancelGuard', () => {
       await Promise.resolve()
     })
 
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('cancels a running apply without asking to discard', () => {
+    const onClose = vi.fn()
+    const onCancelApply = vi.fn()
+
+    const { result, rerender } = renderGuard({
+      areas: areasState('a'),
+      isApplying: true,
+      onCancelApply,
+      onClose,
+      onRestoreRefs: vi.fn(),
+    })
+
+    rerender({ activeId: 'b' })
+
+    act(() => {
+      result.current.onCancel()
+    })
+
+    expect(onCancelApply).toHaveBeenCalledTimes(1)
+    expect(mocks.confirm).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

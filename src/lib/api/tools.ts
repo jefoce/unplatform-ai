@@ -100,7 +100,15 @@ export interface SaveMaskSetParams {
 
 /**
  * Attaches the mask set to its version without creating another version.
+ * An aborted signal leaves the server free to skip the append.
  */
-export function saveMaskSet(params: SaveMaskSetParams): Promise<SaveMaskSetResult> {
-  return apiPost<SaveMaskSetResult>('/api/tools/mask', params)
+export function saveMaskSet(
+  params: SaveMaskSetParams,
+  signal?: AbortSignal,
+): Promise<SaveMaskSetResult> {
+  return apiRequest<SaveMaskSetResult>('/api/tools/mask', {
+    method: 'POST',
+    body: JSON.stringify(params),
+    signal,
+  })
 }

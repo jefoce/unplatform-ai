@@ -10,8 +10,10 @@ import type { MaskAreasState } from './use-mask-areas'
 
 interface UseMaskCancelGuardParams {
   isOpen: boolean
+  isApplying: boolean
   areas: MaskAreasState
   activeMask: Uint8Array | null
+  onCancelApply: () => void
   onClose: () => void
   onRestoreRefs: () => void
 }
@@ -24,7 +26,7 @@ export interface MaskCancelGuardState {
  * Asks before dropping painted mask changes on cancel or Escape.
  */
 export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancelGuardState {
-  const { isOpen, areas, activeMask, onClose, onRestoreRefs } = params
+  const { isOpen, isApplying, areas, activeMask, onCancelApply, onClose, onRestoreRefs } = params
   const snapshotRef = useRef<MaskDocSnapshot | null>(null)
   const latestRef = useRef<MaskDocSnapshot | null>(null)
 
@@ -56,6 +58,16 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
   }, [isOpen, areas.isReady])
 
   const handleCancel = () => {
+    // Escape during an apply cancels the save, not a set of edits that is
+    // already being committed.
+    if (isApplying) {
+      onCancelApply()
+      onRestoreRefs()
+      onClose()
+
+      return
+    }
+
     const snapshot = snapshotRef.current
 
     const current = snapshotDoc({

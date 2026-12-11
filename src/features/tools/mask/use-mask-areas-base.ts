@@ -28,7 +28,7 @@ export interface MaskAreasBase {
   masks: Uint8Array[]
   hasContent: boolean
   isReady: boolean
-  save: () => Promise<void>
+  save: (signal?: AbortSignal) => Promise<void>
   width: number
   height: number
   history: MaskHistoryState
@@ -151,8 +151,8 @@ export function useMaskAreasBase(params: UseMaskAreasBaseParams): MaskAreasBase 
     )
   }, [views])
 
-  const save = async () => {
-    await saveMaskAreas({ target, masks, width, height })
+  const save = async (signal?: AbortSignal) => {
+    await saveMaskAreas({ target, masks, width, height }, signal)
   }
 
   return {

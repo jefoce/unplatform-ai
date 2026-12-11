@@ -10,7 +10,7 @@ import { editorStateOf, type MaskEditorState, maskViewOf } from './mask-editor-s
 import { closeMaskEditor, type MaskEditorRequest } from './mask-editor-store'
 import { type MaskEditorMode, type MaskEditTool } from './mask-editor-types'
 import { useMaskApply } from './use-mask-apply'
-import { useMaskAreas } from './use-mask-areas'
+import { type MaskAreasState, useMaskAreas } from './use-mask-areas'
 import { useMaskCancelGuard } from './use-mask-cancel-guard'
 import { restoreMaskEditorRefs } from './use-mask-editor-refs'
 import { useMaskEditorSettings } from './use-mask-editor-settings'
@@ -19,7 +19,7 @@ import { useMaskHistory } from './use-mask-history'
 import { useMaskKeys } from './use-mask-keys'
 import { useMaskOperations } from './use-mask-operations'
 import { useMaskSegment } from './use-mask-segment'
-import { useMaskTarget } from './use-mask-target'
+import { type MaskEditorTarget, useMaskTarget } from './use-mask-target'
 import { useMaskToolAccess } from './use-mask-tool-access'
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -114,6 +114,35 @@ function allowedTool(mode: MaskEditorMode, tool: MaskEditTool): MaskEditTool {
   return tool
 }
 
+interface UseMaskCommitParams {
+  request: MaskEditorRequest | null
+  target: MaskEditorTarget | null
+  areas: MaskAreasState
+  activeMask: Uint8Array | null
+}
+
+/**
+ * Wires apply and cancel together so Escape aborts a running apply.
+ */
+function useMaskCommit(params: UseMaskCommitParams) {
+  const { request, target, areas, activeMask } = params
+  const apply = useMaskApply({ target, areas, activeMask, save: areas.save })
+
+  const cancelGuard = useMaskCancelGuard({
+    isOpen: !isNil(request),
+    isApplying: apply.isApplying,
+    areas,
+    activeMask,
+    onCancelApply: apply.onCancelApply,
+    onClose: closeMaskEditor,
+    onRestoreRefs: () => {
+      restoreMaskEditorRefs(request)
+    },
+  })
+
+  return { apply, cancelGuard }
+}
+
 /**
  * Full-resolution mask state, undo, keys, segment prompts and the apply request.
  */
@@ -147,16 +176,11 @@ export function useMaskEditor(request: MaskEditorRequest | null): MaskEditorStat
   const { radius, hardness, onRadiusChange, onHardnessChange, onSelectVersion } =
     useMaskEditorSettings(request)
 
-  const apply = useMaskApply({ target, areas, activeMask: history.mask, save: areas.save })
-
-  const cancelGuard = useMaskCancelGuard({
-    isOpen: !isNil(request),
+  const { apply, cancelGuard } = useMaskCommit({
+    request,
+    target,
     areas,
     activeMask: history.mask,
-    onClose: closeMaskEditor,
-    onRestoreRefs: () => {
-      restoreMaskEditorRefs(request)
-    },
   })
 
   useMaskKeys({
