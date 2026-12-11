@@ -6,6 +6,8 @@ import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
+// Outlasts the card render at queue time. Both placeholder cases share it so one server serves both.
+const HOLD_MS = 2_500
 
 const IMAGE = await fs.readFile(new URL('../../fixtures/media/sample.png', import.meta.url))
 const VIDEO = await fs.readFile(new URL('../../fixtures/media/sample.mp4', import.meta.url))
@@ -43,6 +45,22 @@ async function uploadFile(params) {
   }
 
   return upload
+}
+
+/**
+ * Renders the upload thumb before the run starts, so the short hold only has to
+ * cover the card. The card retries the thumb, so a failed warm is not fatal.
+ */
+async function warmSourceThumb(server, upload) {
+  const response = await fetch(`${server.baseUrl}/api/thumbs/uploads/${upload.id}?w=640`, {
+    headers: { cookie: `upai_session=${server.token}` },
+  })
+
+  await response.arrayBuffer()
+
+  if (!response.ok) {
+    console.warn(`[e2e] warm thumb ${upload.id} answered ${String(response.status)}`)
+  }
 }
 
 async function clickVisible(driver, selector) {
@@ -150,9 +168,12 @@ async function placeholderCase(context, params) {
   const { tab, panel, tool, toolMode, route, fixture, kind, label, layouts, expectedTab } = params
   const upload = await uploadFile({ server, ...fixture })
   const createdIds = []
+  const thumbWarmed = warmSourceThumb(server, upload).catch((error) => {
+    console.warn(`[e2e] warm thumb failed: ${String(error)}`)
+  })
 
   try {
-    await openApp(context)
+    // The reset already loaded the app on this origin, so a second openApp load is dropped.
     await gotoTab(driver, tab)
     await openToolPicker(driver, panel)
     await pickTool(driver, tool)
@@ -167,6 +188,7 @@ async function placeholderCase(context, params) {
     await pickerTab(driver, 'Uploads')
     await waitForLabel(driver, upload.originalName, WAIT_MS)
     await driver.clickLabel(upload.originalName)
+    await thumbWarmed
 
     for (const layout of layouts) {
       await setView(driver, layout)
@@ -389,12 +411,12 @@ export const toolPlaceholderCases = [
   {
     name: 'tools/placeholder-image',
     run: imagePlaceholderCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '6000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: String(HOLD_MS) },
   },
   {
     name: 'tools/placeholder-video',
     run: videoPlaceholderCase,
-    serverEnv: { E2E_TOOL_RUN_HOLD_MS: '6000' },
+    serverEnv: { E2E_TOOL_RUN_HOLD_MS: String(HOLD_MS) },
   },
   {
     name: 'tools/placeholder-fail-image',
