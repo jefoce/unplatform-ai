@@ -5,6 +5,7 @@ const SCALE = e2eTimeScale()
 const BASE_MS = 15_000
 const MAX_STEP_MS = 300_000
 const JITTER = 0.2
+const LATE_MS = 1_000
 const STEP_COUNT = 2
 const WAIT_MS = Math.round(60_000 / SCALE) + 15_000
 
@@ -23,7 +24,7 @@ function withinJitter(actual, expected) {
 }
 
 /**
- * Asserts the scaled poll schedule and that a probe follows each scheduled time,
+ * Asserts the scaled poll schedule and that a probe lands in each scheduled slot,
  * rather than counting probes in a wall-clock window.
  */
 async function run(context) {
@@ -37,7 +38,7 @@ async function run(context) {
   )
 
   await driver.waitFor(
-    `Boolean(window.__e2eEndpointPoll) && window.__e2eEndpointPoll.delays.length >= ${STEP_COUNT} && window.__e2eEndpointPoll.stamps.length >= ${STEP_COUNT + 1}`,
+    `Boolean(window.__e2eEndpointPoll) && window.__e2eEndpointPoll.delays.length >= ${STEP_COUNT} && window.__e2eEndpointPoll.scheduled.length >= ${STEP_COUNT} && window.__e2eEndpointPoll.stamps.length >= ${STEP_COUNT + 1}`,
     WAIT_MS,
     'the endpoint poll schedule',
   )
@@ -56,12 +57,15 @@ async function run(context) {
       )
     }
 
-    const gap = probe.stamps[step + 1] - probe.stamps[step]
+    const scheduled = probe.scheduled[step]
+    const matched = probe.stamps.some((stamp) => {
+      return stamp >= scheduled && stamp <= scheduled + delay + LATE_MS
+    })
 
-    // The timer may fire late under load, so only reject an early or missing probe.
-    if (gap < delay * 0.5) {
+    // Focus and reset can insert an extra probe, so scan every stamp for the slot.
+    if (!matched) {
       throw new Error(
-        `No probe followed the ${String(delay)} ms schedule at step ${String(step)}: gap ${String(gap)} ms`,
+        `No probe fell in the ${String(delay)} ms window from ${String(scheduled)} at step ${String(step)}`,
       )
     }
   }
