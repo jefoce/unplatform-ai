@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { editMaskVersion, reuseImagePrompt } from '@/features/history/actions/image-actions'
+import { editMaskVersion } from '@/features/history/actions/edit-mask-version'
+import { reuseImagePrompt } from '@/features/history/actions/image-actions'
+import { useMaskAvailabilityStore } from '@/features/image-generator/mask-availability'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import type * as ImagesApi from '@/lib/api/images'
 
+import { GEMINI_31_FLASH_IMAGE } from '../src/core/presets/image/gemini/gemini-3.1-flash-image'
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'
@@ -120,6 +124,7 @@ beforeEach(() => {
   mocks.confirmAction.mockResolvedValue(true)
   mocks.getImage.mockReset()
   mocks.loadMaskFiles.mockResolvedValue([PNG])
+  useMaskAvailabilityStore.setState({ isLoaded: false, ready: [] })
 
   useImageGeneratorStore.setState({
     presetId: SEEDREAM_5_FLASH.id,
@@ -160,6 +165,37 @@ describe('edit a mask version', () => {
 
     expect(state.prompt).toBe('mask prompt')
     expect(mocks.setWorkspaceTab).toHaveBeenCalledWith('image')
+  })
+
+  it('switches to an available bar model when the generation model is unavailable', async () => {
+    const primary = upload('mask-primary', 'image')
+    const ref = upload('mask-ref', 'image')
+    const record = generationRecord(primary.id, ref.id)
+
+    useMaskAvailabilityStore.setState({ isLoaded: true, ready: [GEMINI_31_FLASH_IMAGE] })
+    useImageGeneratorStore.setState({ presetId: GEMINI_31_FLASH_IMAGE.id })
+    mocks.fetchUploadsByIds.mockResolvedValue([primary, ref])
+    mocks.getImage.mockResolvedValue(record)
+
+    await editMaskVersion({ generationId: record.id, parentVersionId: 'parent-version' })
+
+    expect(useImageGeneratorStore.getState().presetId).toBe(GEMINI_31_FLASH_IMAGE.id)
+    expect(toast.info).toHaveBeenCalled()
+  })
+
+  it('stays out of mask mode when no available model can take a mask', async () => {
+    const primary = upload('mask-primary', 'image')
+    const ref = upload('mask-ref', 'image')
+    const record = generationRecord(primary.id, ref.id)
+
+    useMaskAvailabilityStore.setState({ isLoaded: true, ready: [] })
+    useImageGeneratorStore.setState({ presetId: GEMINI_31_FLASH_IMAGE.id })
+    mocks.getImage.mockResolvedValue(record)
+
+    await editMaskVersion({ generationId: record.id, parentVersionId: 'parent-version' })
+
+    expect(useImageGeneratorStore.getState().maskPrimaryImageId).toBeNull()
+    expect(toast.error).toHaveBeenCalled()
   })
 })
 

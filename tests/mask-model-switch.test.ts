@@ -98,15 +98,17 @@ describe('mask preset from a record', () => {
   it('prefers the record model when it has free area references', () => {
     const preset = maskPresetForRecord('flux-3-image-klein', DEFAULT_IMAGE_PRESET_ID)
 
-    expect(preset.id).toBe('flux-3-image-klein')
+    expect(preset?.id).toBe('flux-3-image-klein')
   })
 
   it('falls back to the bar model when the record model has no free slots', () => {
-    expect(maskPresetForRecord('missing-model', 'flux-3-image-klein').id).toBe('flux-3-image-klein')
+    expect(maskPresetForRecord('missing-model', 'flux-3-image-klein')?.id).toBe(
+      'flux-3-image-klein',
+    )
   })
 
   it('falls back to the default when the bar model cannot take references either', () => {
-    expect(maskPresetForRecord(undefined, 'missing-model').id).toBe(DEFAULT_IMAGE_PRESET_ID)
+    expect(maskPresetForRecord(undefined, 'missing-model')?.id).toBe(DEFAULT_IMAGE_PRESET_ID)
   })
 
   it('keeps a native record model with no free area references and no switch', () => {
@@ -114,7 +116,7 @@ describe('mask preset from a record', () => {
 
     setRuntimeImagePresets([native])
 
-    expect(maskPresetForRecord(native.id, DEFAULT_IMAGE_PRESET_ID).id).toBe(native.id)
+    expect(maskPresetForRecord(native.id, DEFAULT_IMAGE_PRESET_ID)?.id).toBe(native.id)
     expect(maskModelSwitch(native)).toBeNull()
   })
 })

@@ -152,6 +152,6 @@ describe('tool model mask switch', () => {
     const toolId = 'custom.mock-ready.core-upscale-image-7b'
     const preset = maskPresetForRecord(toolId, toolId)
 
-    expect(preset.id).toBe(DEFAULT_IMAGE_PRESET_ID)
+    expect(preset?.id).toBe(DEFAULT_IMAGE_PRESET_ID)
   })
 })
