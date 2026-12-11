@@ -584,8 +584,9 @@ export const selectionCases = [
     name: 'selection/mixed-download-delete',
     run: mixedSelection,
     // Image records wait in the submit grace stage, so this holds the tile pending.
+    // The hold covers the assertion and the observer and keeps the case under 20 s.
     needsSeed: false,
-    serverEnv: { E2E_SUBMIT_GRACE_MS: '20000' },
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '8000' },
   },
   {
     name: 'selection/batch-upscale',
