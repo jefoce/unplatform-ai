@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import { clickGenerate, gotoTab, openApp, pickerTab, replacePrompt, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
@@ -38,14 +42,38 @@ async function visibleCardCount(server) {
   return (page.items ?? []).length
 }
 
-async function maskVersionsOf(server, recordId) {
-  const stack = await server.api(`/api/edits/${recordId}`)
+function isMissingStack(error) {
+  return error instanceof Error && error.message.includes('Edit stack not found')
+}
 
-  return (stack.versions ?? []).filter((version) => {
+/**
+ * One record's stack, or null while the record still has no edits.
+ * The source record only gets a stack when the first mask version lands.
+ */
+async function readStack(server, recordId) {
+  try {
+    return await server.api(`/api/edits/${recordId}`)
+  } catch (error) {
+    if (isMissingStack(error)) {
+      return null
+    }
+
+    throw error
+  }
+}
+
+async function maskVersionsOf(server, recordId) {
+  const stack = await readStack(server, recordId)
+
+  return (stack?.versions ?? []).filter((version) => {
     return version.label === 'Mask edit' && version.hidden !== true
   })
 }
 
+/**
+ * New Mask edit version on the source record. The seeded record already owns
+ * the stack, so the poll never reads the attached generation record.
+ */
 async function waitForNewMaskVersion(server, recordId, known) {
   const deadline = Date.now() + WAIT_MS
 
@@ -129,9 +157,82 @@ async function setAreaPromptText(driver, text) {
   )
 }
 
+/**
+ * A source record with one Original version, so the mask picker hands out a
+ * version id and the mask result attaches instead of making a new card.
+ */
+async function seedImageWithVersion(server, prompt) {
+  const record = await seedImage(server, prompt)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const versionId = randomUUID()
+  const dir = path.join(server.storageRoot, 'edits', record.id)
+  const stack = {
+    recordId: record.id,
+    coverId: versionId,
+    versions: [
+      {
+        id: versionId,
+        parentId: null,
+        toolId: 'original',
+        file: `images/${output.file}`,
+        width: output.width,
+        height: output.height,
+        hasAlpha: false,
+        label: 'Original',
+        createdAt: new Date().toISOString(),
+        status: 'completed',
+      },
+    ],
+  }
+
+  await fs.mkdir(dir, { recursive: true })
+  await fs.writeFile(path.join(dir, 'stack.json'), JSON.stringify(stack))
+  await server.api(`/api/edits/${record.id}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify({ coverId: versionId }),
+  })
+
+  return record
+}
+
+/**
+ * Opens one version row by clicking inside the poll, so a re-render between
+ * the wait and the click cannot lose the button.
+ */
+async function openVersionRow(driver, versionId) {
+  try {
+    await driver.waitFor(
+      `(() => {
+        const button = document.querySelector('[role="dialog"] [data-edit-version="${versionId}"] [data-version-open]')
+        if (button === null) return false
+        button.click()
+        return true
+      })()`,
+      WAIT_MS,
+      'the mask version row',
+    )
+  } catch (error) {
+    const rows = await driver.evaluate(
+      `window.__e2e.all('[role="dialog"] [data-edit-version]').map((node) => node.getAttribute('data-edit-version'))`,
+    )
+
+    throw new Error(
+      `No version row ${versionId}; the viewer has ${JSON.stringify(rows)}`,
+      { cause: error },
+    )
+  }
+}
+
 async function maskReuseCase(context) {
   const { driver, server } = context
-  const record = await seedImage(server, 'e2e mask reuse')
+  const record = await seedImageWithVersion(server, 'e2e mask reuse')
 
   try {
     await openMaskOnGeneration(context, 'reuse the masked layers')
@@ -164,7 +265,13 @@ async function maskReuseCase(context) {
 
     const cardsBefore = await visibleCardCount(server)
     await clickGenerate(driver)
-    const firstMask = await waitForNewMaskVersion(server, record.id, new Set())
+    const firstVersion = await waitForNewMaskVersion(server, record.id, new Set())
+
+    console.log(
+      `# mask reuse source ${record.id} version ${firstVersion.id} generation ${firstVersion.generationId}`,
+    )
+    const generation = await server.api(`/api/images/${firstVersion.generationId}`)
+    const modelTitle = generation.presetSnapshot?.title ?? generation.preset.title
 
     if ((await visibleCardCount(server)) !== cardsBefore) {
       throw new Error('A mask run created a new History card')
@@ -181,10 +288,10 @@ async function maskReuseCase(context) {
     )
     await driver.click(tile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
-    await driver.click(`[role="dialog"] [data-edit-version="${firstMask.id}"] [data-version-open]`)
+    await openVersionRow(driver, firstVersion.id)
 
     const rowGeometry = await driver.evaluate(`(() => {
-      const row = document.querySelector('[role="dialog"] [data-edit-version="${firstMask.id}"]')
+      const row = document.querySelector('[role="dialog"] [data-edit-version="${firstVersion.id}"]')
       const edit = row?.querySelector('[data-edit-slot]')
       const last = row?.lastElementChild
       return {
@@ -204,7 +311,7 @@ async function maskReuseCase(context) {
     }
 
     await driver.click(
-      `[role="dialog"] [data-edit-version="${firstMask.id}"] [aria-label="Edit mask"]`,
+      `[role="dialog"] [data-edit-version="${firstVersion.id}"] [aria-label="Edit mask"]`,
     )
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-reference-card]')`,
@@ -220,6 +327,14 @@ async function maskReuseCase(context) {
 
     if (!(await promptContains(driver, 'keep the face'))) {
       throw new Error('Edit mask dropped the area prompt text')
+    }
+
+    const chip = await driver.evaluate(
+      `document.querySelector('[data-image-prompt-bar] [data-model-chip]')?.innerText ?? ''`,
+    )
+
+    if (!chip.includes(modelTitle)) {
+      throw new Error(`Edit mask opened on ${chip}, wanted ${modelTitle}`)
     }
 
     const linkedRefs = await driver.evaluate(
@@ -264,10 +379,26 @@ async function maskReuseCase(context) {
 
     await closeMaskEditor(driver)
 
+    // A reload drops the cached first stack, so the second mask version is
+    // selectable in the source record's viewer.
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await driver.waitFor(
+      `(() => { const node = document.querySelector(${JSON.stringify(tile)}); return node !== null && node.getAttribute('aria-disabled') !== 'true' })()`,
+      WAIT_MS,
+      'the source image tile after reload',
+    )
     await driver.click(tile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
-    await driver.click(`[role="dialog"] [data-edit-version="${secondMask.id}"] [data-version-open]`)
+    await openVersionRow(driver, secondMask.id)
     await driver.clickText('Reuse')
+    await driver.waitFor(
+      `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Replace')`,
+      WAIT_MS,
+      'the mask replace confirm',
+    )
+    await driver.clickText('Replace')
     await driver.waitFor(
       `!window.__e2e.exists('[role="dialog"]')`,
       WAIT_MS,
@@ -278,6 +409,14 @@ async function maskReuseCase(context) {
 
     if (maskCard) {
       throw new Error('Reuse on a mask version restored mask mode')
+    }
+
+    if (await promptContains(driver, 'keep the face')) {
+      throw new Error('Reuse on a mask version kept the mask prompt')
+    }
+
+    if (!(await promptContains(driver, 'e2e mask reuse'))) {
+      throw new Error('Reuse on a mask version did not load the record prompt')
     }
 
     console.log(
@@ -342,7 +481,12 @@ async function waitForRefMaskVersion(server, recordIds) {
 
   while (Date.now() < deadline) {
     for (const recordId of recordIds) {
-      const stack = await server.api(`/api/edits/${recordId}`)
+      const stack = await readStack(server, recordId)
+
+      if (stack === null) {
+        continue
+      }
+
       const versions = (stack.versions ?? []).filter((version) => {
         return version.label === 'Mask edit' && version.hidden !== true
       })
@@ -502,7 +646,7 @@ async function maskRefBoxCase(context) {
   let masked = null
 
   for (let index = 0; index < 4; index += 1) {
-    seeded.push(await seedImage(server, `e2e mask ref boxes ${String(index)}`))
+    seeded.push(await seedImageWithVersion(server, `e2e mask ref boxes ${String(index)}`))
   }
 
   try {
@@ -540,9 +684,7 @@ async function maskRefBoxCase(context) {
     )
     await driver.click(sourceTile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
-    await driver.click(
-      `[role="dialog"] [data-edit-version="${found.version.id}"] [data-version-open]`,
-    )
+    await openVersionRow(driver, found.version.id)
     await driver.click(
       `[role="dialog"] [data-edit-version="${found.version.id}"] [aria-label="Edit mask"]`,
     )
