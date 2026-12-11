@@ -60,7 +60,6 @@ interface ProcessFrameParams {
 interface OutputSizeParams {
   meta: VideoInfo
   plan: ToolPlan
-  isMock: boolean
 }
 
 export interface OutputSize {
@@ -169,9 +168,9 @@ export async function processFrames(params: ProcessFramesParams): Promise<void> 
 }
 
 export function outputSize(params: OutputSizeParams): OutputSize {
-  const { meta, plan, isMock } = params
+  const { meta, plan } = params
 
-  if (!plan.isUpscale || isMock) {
+  if (!plan.isUpscale) {
     return { width: meta.width, height: meta.height }
   }
 

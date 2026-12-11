@@ -14,6 +14,7 @@ import {
 import type { TilePlan, TileRect, UpscaleScale } from '@/core/tools/tiling/tile-plan'
 
 import type { TileExecutor } from '../upscale/engine'
+import { mockExecutor } from '../upscale/mock'
 import { createFrameStore, type FrameStore } from './frame-store'
 import type { FrameMode, FrameProgress } from './pipeline'
 import type { RawFramesEncoder } from './raw-frames'
@@ -209,6 +210,26 @@ interface WriteUpscaledFrameParams {
   signal: AbortSignal
 }
 
+interface MockScaleRawFrameParams {
+  data: Buffer
+  width: number
+  height: number
+  scale: UpscaleScale
+  signal: AbortSignal
+}
+
+// The mock copies frames, so scale them to keep the saved size at source * scale.
+async function mockScaleRawFrame(params: MockScaleRawFrameParams): Promise<Buffer> {
+  const { data, width, height, scale, signal } = params
+
+  const scaled = await mockExecutor.runTile(
+    { width, height, channels: 3, data: new Uint8ClampedArray(data) },
+    { scale, signal },
+  )
+
+  return Buffer.from(scaled.data.buffer, scaled.data.byteOffset, scaled.data.byteLength)
+}
+
 async function writeUpscaledFrame(params: WriteUpscaledFrameParams): Promise<void> {
   const { store, frame, mode, encoder, width, height, signal } = params
   const stored = await store.put(frame)
@@ -217,7 +238,9 @@ async function writeUpscaledFrame(params: WriteUpscaledFrameParams): Promise<voi
     const data = await store.take(stored)
     let output = data
 
-    if (!mode.isMock) {
+    if (mode.isMock && mode.isUpscale) {
+      output = await mockScaleRawFrame({ data, width, height, scale: mode.scale, signal })
+    } else if (!mode.isMock) {
       output = await upscaleFrame({ mode, data, width, height, signal })
     }
 

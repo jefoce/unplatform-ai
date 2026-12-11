@@ -163,7 +163,7 @@ export async function runVideoTool(params: RunVideoToolParams): Promise<ToolOutp
 
     await fs.mkdir(tempDir, { recursive: true })
     const tempOut = path.join(tempDir, `output.${container}`)
-    const size = outputSize({ meta, plan, isMock })
+    const size = outputSize({ meta, plan })
     let epUsed: string | undefined
 
     try {
