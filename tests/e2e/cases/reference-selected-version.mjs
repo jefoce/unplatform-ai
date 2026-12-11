@@ -8,7 +8,6 @@ import {
   clickGenerate,
   clickWhenReady,
   gotoTab,
-  openApp,
   openImagePicker,
   pickerTab,
   resetLocal,
@@ -210,38 +209,32 @@ async function clickDialogButton(driver, label) {
 }
 
 async function waitVersionStrip(driver, label) {
-  const deadline = Date.now() + 30_000
-
-  while (Date.now() < deadline) {
-    const found = await driver.evaluate(
+  try {
+    await driver.waitFor(
       `window.__e2e.exists('[role="dialog"] [aria-label="View V3 · Mask edit"]')`,
+      30_000,
+      `the ${label} version strip`,
     )
+  } catch {
+    const dump = await driver.evaluate(`(() => {
+      const dialogs = [...document.querySelectorAll('[role="dialog"]')]
+      return {
+        dialogs: dialogs.map((node) => {
+          return node.getAttribute('aria-label')
+        }),
+        text: dialogs.map((node) => {
+          return node.innerText.slice(0, 800)
+        }),
+        labels: dialogs.flatMap((node) => {
+          return [...node.querySelectorAll('[aria-label]')].map((child) => {
+            return child.getAttribute('aria-label')
+          })
+        }).slice(0, 60),
+      }
+    })()`)
 
-    if (found) {
-      return
-    }
-
-    await sleep(POLL_MS)
+    throw new Error(`No ${label} version strip: ${JSON.stringify(dump)}`)
   }
-
-  const dump = await driver.evaluate(`(() => {
-    const dialogs = [...document.querySelectorAll('[role="dialog"]')]
-    return {
-      dialogs: dialogs.map((node) => {
-        return node.getAttribute('aria-label')
-      }),
-      text: dialogs.map((node) => {
-        return node.innerText.slice(0, 800)
-      }),
-      labels: dialogs.flatMap((node) => {
-        return [...node.querySelectorAll('[aria-label]')].map((child) => {
-          return child.getAttribute('aria-label')
-        })
-      }).slice(0, 60),
-    }
-  })()`)
-
-  throw new Error(`No ${label} version strip: ${JSON.stringify(dump)}`)
 }
 
 async function selectVersion(driver, label) {
@@ -396,7 +389,6 @@ async function assertChipOpensVersion(driver) {
 async function imageViewerReference(context, stack) {
   const { driver, server } = context
 
-  await openApp(context)
   await resetLocal(driver, [
     STORAGE_KEYS.imageDraft,
     STORAGE_KEYS.imageView,
@@ -448,7 +440,6 @@ async function imageViewerReference(context, stack) {
 async function videoViewerReference(context, stack) {
   const { driver, server } = context
 
-  await openApp(context)
   await resetLocal(driver, [
     STORAGE_KEYS.videoDraft,
     STORAGE_KEYS.historyView,
@@ -516,7 +507,6 @@ async function videoViewerReference(context, stack) {
 
 async function videoRowMoreMenu(context, stack) {
   const { driver, server } = context
-  await openApp(context)
   await resetLocal(driver, [
     STORAGE_KEYS.videoDraft,
     STORAGE_KEYS.historyView,
@@ -559,7 +549,6 @@ async function videoRowMoreMenu(context, stack) {
 async function videoRowReference(context, stack) {
   const { driver, server } = context
 
-  await openApp(context)
   await resetLocal(driver, [
     STORAGE_KEYS.videoDraft,
     STORAGE_KEYS.historyView,
@@ -598,7 +587,6 @@ async function videoRowReference(context, stack) {
 async function openImageStackGrid(context, stack) {
   const { driver } = context
 
-  await openApp(context)
   await resetLocal(driver, [
     STORAGE_KEYS.imageDraft,
     STORAGE_KEYS.imageView,

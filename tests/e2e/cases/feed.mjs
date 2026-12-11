@@ -404,16 +404,10 @@ async function videoTabRoundtripPosters(context) {
   await setView(driver, 'Grid')
 
   await driver.waitFor(
-    `window.__e2e.all('[id^="history-item-"]').length > 0`,
-    120_000,
-    'the seeded video tiles',
-  )
-  await driver.waitFor(
     `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 && stats.black === 0 })()`,
     120_000,
     'the first video posters',
   )
-  await driver.waitForIdle(20_000)
 
   const thumbs = []
   const off = driver.on('Network.requestWillBeSent', (params) => {
@@ -435,20 +429,14 @@ async function videoTabRoundtripPosters(context) {
 
   await driver.evaluate(`window.__e2e.clickText('Video')`)
   await driver.waitFor(
-    `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 })()`,
+    `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 && stats.black === 0 })()`,
     15_000,
-    'the video tiles after returning',
+    'the posters after returning to video',
   )
 
   const returnRequests = thumbs.length - beforeReturn
 
   off()
-
-  await driver.waitFor(
-    `(() => { const stats = ${TILE_STATS}; return stats.visible > 0 && stats.black === 0 })()`,
-    15_000,
-    'the posters after returning to video',
-  )
 
   const stats = await driver.evaluate(TILE_STATS)
 
