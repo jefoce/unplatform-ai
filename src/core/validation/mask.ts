@@ -1,4 +1,4 @@
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { IMAGE_REFERENCE_MAX } from '../constants'
 import { canTakeMask, maskImageCount, maskTransportForPreset } from '../mask/images'
@@ -9,6 +9,7 @@ import type { ImageGenerationInput } from '../schemas/image-record'
 export const MASK_DISABLED_REASON = "This model can't use masks"
 
 const MASK_TRANSPORT_CHANGED = 'The mask transport changed. Reload the mask and try again.'
+const MASK_FILES_MISSING = 'The mask files are missing. Reopen the mask and try again.'
 
 interface CountProblemParams {
   preset: ImagePreset
@@ -51,6 +52,14 @@ interface ValidateMaskInputParams {
   input: ImageGenerationInput
 }
 
+function filesProblem(input: ImageGenerationInput): string | null {
+  if (isEmpty(input.masks) || isNil(input.maskMode)) {
+    return MASK_FILES_MISSING
+  }
+
+  return null
+}
+
 /**
  * Why a mask input cannot run on this preset, null when it can.
  * The route recomputes the transport instead of trusting the client.
@@ -60,6 +69,12 @@ export function validateMaskInput(params: ValidateMaskInputParams): string | nul
 
   if (isNil(input.maskPrimaryImageId)) {
     return null
+  }
+
+  const files = filesProblem(input)
+
+  if (!isNil(files)) {
+    return files
   }
 
   if (!canTakeMask(preset)) {

@@ -11,7 +11,7 @@ import { useImageGeneratorStore } from '@/features/image-generator/store'
 const mocks = vi.hoisted(() => {
   const toast = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() })
 
-  return { toast, createImage: vi.fn() }
+  return { toast, createImage: vi.fn(), loadMaskFiles: vi.fn() }
 })
 
 vi.mock('sonner', () => {
@@ -51,7 +51,7 @@ vi.mock('@/features/shared/request-notifications', () => {
 })
 
 vi.mock('@/lib/api/masks', () => {
-  return { loadMaskFiles: vi.fn(), deleteMaskFiles: vi.fn(async () => {}) }
+  return { loadMaskFiles: mocks.loadMaskFiles, deleteMaskFiles: vi.fn(async () => {}) }
 })
 
 const PNG = 'data:image/png;base64,AAAA'
@@ -105,6 +105,7 @@ function baseState(presetId: string): void {
 
 beforeEach(() => {
   mocks.createImage.mockReset()
+  mocks.loadMaskFiles.mockReset()
   mocks.toast.mockReset()
   mocks.toast.success.mockReset()
   mocks.toast.error.mockReset()
@@ -137,6 +138,27 @@ describe('mask draft submit', () => {
 
     expect(state.maskPrimaryImageId).toBe('primary')
     expect(state.maskDoc).toEqual(doc)
+  })
+
+  it('restores a reloaded draft before the block check', async () => {
+    useImageGeneratorStore.setState({
+      presetId: SEEDREAM_5_FLASH.id,
+      maskPrimaryImageId: 'primary',
+      maskDoc: docOf(),
+      masks: [],
+    })
+
+    mocks.loadMaskFiles.mockResolvedValue([PNG])
+
+    await submitImageDraft()
+
+    expect(mocks.loadMaskFiles).toHaveBeenCalledWith(['area-a'])
+    expect(mocks.toast.error).not.toHaveBeenCalled()
+    expect(mocks.createImage).toHaveBeenCalledTimes(1)
+
+    const [body] = mocks.createImage.mock.calls[0] ?? []
+
+    expect(body?.masks).toEqual([PNG])
   })
 
   it('still submits a plain draft on the same model', async () => {

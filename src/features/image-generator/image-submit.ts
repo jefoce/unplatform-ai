@@ -145,8 +145,8 @@ async function prepareSubmitPreset(presetId: string): Promise<SubmitPresetResult
 }
 
 /**
- * Preset and mask block after the mask files were restored.
- * A model swap can land while the restore runs.
+ * Preset and mask block after the ready check.
+ * A model swap can land while the ready check runs.
  */
 async function recheckSubmitPreset(preset: ImagePreset): Promise<SubmitPresetResult | null> {
   const state = useImageGeneratorStore.getState()
@@ -203,6 +203,8 @@ export async function submitImageDraft(): Promise<void> {
   const state = useImageGeneratorStore.getState()
 
   try {
+    await masksForSubmit()
+
     const prepared = await prepareSubmitPreset(state.presetId)
 
     if (isNil(prepared)) {
@@ -214,8 +216,6 @@ export async function submitImageDraft(): Promise<void> {
 
       return
     }
-
-    await masksForSubmit()
 
     const rechecked = await recheckSubmitPreset(prepared.preset)
 

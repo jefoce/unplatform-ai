@@ -6,6 +6,7 @@ import useSWR from 'swr'
 import type { ImageListResult } from '@/core/api/image'
 import type { RecordKind } from '@/core/feed/grid-item'
 import type { ModelInstallView } from '@/core/models/model-types'
+import { type ImageRecord, isAttachedImage } from '@/core/schemas/image-record'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { isVideoToolRole } from '@/core/tools/tool-types'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
@@ -70,6 +71,15 @@ function toolSources(): ToolJobSource[] {
 }
 
 /**
+ * Active image records that belong in Jobs. Attached mask runs never do.
+ */
+export function jobImageRecords(items: ImageRecord[]): ImageRecord[] {
+  return items.filter((record) => {
+    return !isAttachedImage(record)
+  })
+}
+
+/**
  * Every generation, tool run and model download still running or waiting.
  * Reads caches that already poll, and adds no timer of its own.
  */
@@ -93,7 +103,7 @@ export function useJobs(downloads: ModelInstallView[]): JobEntry[] {
   return buildJobEntries({
     sources: {
       videoRecords: records,
-      imageRecords: data?.items ?? [],
+      imageRecords: jobImageRecords(data?.items ?? []),
       toolRuns: toolSources(),
       downloads,
     },

@@ -99,7 +99,7 @@ interface DetailsPanelHeaderProps {
 export function DetailsPanelHeader(props: DetailsPanelHeaderProps) {
   const { item, displayItem, hasTopRightInset } = props
   const header = panelHeader(displayItem ?? item)
-  const generationId = generationIdOf(item)
+  const generationId = generationIdOf(displayItem ?? item)
 
   return (
     <>

@@ -8,6 +8,7 @@ import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { MASK_DISABLED_REASON, validateMaskInput } from '@/core/validation/mask'
 
 const MASK_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3400'
+const PNG = 'data:image/png;base64,AAAA'
 
 function input(overrides: Partial<ImageGenerationInput> = {}): ImageGenerationInput {
   return {
@@ -38,6 +39,7 @@ function maskInput(params: MaskInputParams): ImageGenerationInput {
     maskPrimaryImageId: MASK_ID,
     references,
     maskRefIds,
+    masks: [PNG],
     maskMode: { transport, feather: 0, regions: regionsFromCount(areas) },
   })
 }
@@ -76,6 +78,24 @@ describe('validateMaskInput', () => {
     })
 
     expect(reason).toBeNull()
+  })
+
+  it('rejects a mask primary with no mask files', () => {
+    const reason = validateMaskInput({
+      preset: GUIDE_ROOM,
+      input: { ...maskInput({ areas: 1, transport: 'guide' }), masks: [] },
+    })
+
+    expect(reason).toContain('mask files are missing')
+  })
+
+  it('rejects a mask primary with no mask mode', () => {
+    const reason = validateMaskInput({
+      preset: GUIDE_ROOM,
+      input: { ...maskInput({ areas: 1, transport: 'guide' }), maskMode: undefined },
+    })
+
+    expect(reason).toContain('mask files are missing')
   })
 
   it('rejects a transport that differs from the recomputed one', () => {
