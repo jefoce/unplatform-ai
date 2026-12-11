@@ -9,7 +9,12 @@ import { previewBlur } from '@/lib/api/tools'
 
 import { useBlurPreviewStore } from './blur-preview-store'
 
-const BLUR_PREVIEW_DEBOUNCE_MS = 150
+/**
+ * Coalesces a version switch storm into one request for the final version.
+ * A 150 ms window let a slow switch send a request per version, and the final
+ * waited behind them on the one local tool slot.
+ */
+const BLUR_PREVIEW_DEBOUNCE_MS = 300
 
 interface UseBlurPreviewParams {
   recordId: string

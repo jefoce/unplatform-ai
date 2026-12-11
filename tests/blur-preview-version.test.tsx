@@ -9,6 +9,11 @@ interface PreviewResponse {
   image: string
 }
 
+interface PendingRequest {
+  versionId: string
+  resolve: (value: PreviewResponse) => void
+}
+
 const { previewBlur } = vi.hoisted(() => {
   return { previewBlur: vi.fn() }
 })
@@ -17,11 +22,14 @@ vi.mock('@/lib/api/tools', () => {
   return { previewBlur }
 })
 
-const DEBOUNCE_MS = 150
+const DEBOUNCE_MS = 300
+const SLOW_SWITCH_MS = 200
+const SETTLE_MS = 500
 
 const RECORD_ID = '11111111-1111-4111-8111-111111111111'
 const FIRST_VERSION = '22222222-2222-4222-8222-222222222222'
 const SECOND_VERSION = '33333333-3333-4333-8333-333333333333'
+const THIRD_VERSION = '44444444-4444-4444-8444-444444444444'
 
 function renderPreview(versionId: string) {
   return renderHook(
@@ -157,5 +165,65 @@ describe('blur preview version race', () => {
     expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,current')
     expect(useBlurPreviewStore.getState().versionId).toBe(SECOND_VERSION)
     expect(previewBlur).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('blur preview slow switch', () => {
+  it('sends one preview for the final version when the old one is still in flight', async () => {
+    const pending: PendingRequest[] = []
+
+    previewBlur.mockImplementation((request: { versionId: string }) => {
+      return new Promise<PreviewResponse>((resolve) => {
+        pending.push({ versionId: request.versionId, resolve })
+      })
+    })
+
+    const versions = [FIRST_VERSION, SECOND_VERSION, THIRD_VERSION] as const
+    const { rerender } = renderPreview(versions[0])
+
+    // Each version stays past a fast debounce but under a settled preview.
+    for (const versionId of versions.slice(1)) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(SLOW_SWITCH_MS)
+      })
+
+      rerender({ versionId })
+    }
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SETTLE_MS)
+    })
+
+    const requested = previewBlur.mock.calls.map((call) => {
+      return (call[0] as { versionId: string }).versionId
+    })
+
+    // The versions passed through must not queue requests behind the final one.
+    expect(requested).toEqual([THIRD_VERSION])
+
+    const finalEntry = pending.find((entry) => {
+      return entry.versionId === THIRD_VERSION
+    })
+
+    expect(finalEntry).toBeDefined()
+
+    for (const entry of pending.filter((item) => {
+      return item.versionId !== THIRD_VERSION
+    })) {
+      await act(async () => {
+        entry.resolve({ image: `data:image/png;base64,${entry.versionId}` })
+      })
+    }
+
+    expect(useBlurPreviewStore.getState().image).toBeNull()
+
+    if (finalEntry !== undefined) {
+      await act(async () => {
+        finalEntry.resolve({ image: 'data:image/png;base64,final' })
+      })
+    }
+
+    expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,final')
+    expect(useBlurPreviewStore.getState().versionId).toBe(THIRD_VERSION)
   })
 })
