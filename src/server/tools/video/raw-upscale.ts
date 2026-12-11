@@ -23,6 +23,11 @@ import { assertRawFrameCounts } from './raw-matting'
 // Frame work ends below 100 so encode and publish still move the bar.
 const FRAME_PROGRESS_MAX = 80
 
+// Baseline mock pacing, the E2E frame hold replaces it and the budget caps it.
+const MOCK_PROGRESS_STEP_MS = 10
+
+const MOCK_PROGRESS_MAX_MS = 8_000
+
 interface UpscaleRawFrameParams {
   frame: Buffer
   width: number
@@ -142,6 +147,44 @@ function mockFrameHoldMs(): number {
   }
 
   return value
+}
+
+interface MockUpscaleProgressParams {
+  totalFrames: number
+  signal: AbortSignal
+  onProgress: FrameProgress
+}
+
+/**
+ * Emits the same percent sequence a real frame loop would.
+ * No frame work runs, so the E2E frame hold bounds the pacing.
+ */
+export async function emitMockUpscaleProgress(params: MockUpscaleProgressParams): Promise<void> {
+  const { totalFrames, signal, onProgress } = params
+  const frameHoldMs = mockFrameHoldMs()
+  const stepMs = frameHoldMs > 0 ? frameHoldMs : MOCK_PROGRESS_STEP_MS
+  const steps = Math.max(2, Math.min(totalFrames, Math.floor(MOCK_PROGRESS_MAX_MS / stepMs)))
+  const startedAt = Date.now()
+
+  for (let step = 1; step <= steps; step += 1) {
+    signal.throwIfAborted()
+
+    const done = Math.round((step / steps) * totalFrames)
+
+    const etaSeconds = etaSecondsOf({
+      done,
+      total: totalFrames,
+      elapsedMs: Date.now() - startedAt,
+    })
+
+    await onProgress(Math.round((done / totalFrames) * FRAME_PROGRESS_MAX), etaSeconds)
+
+    if (step < steps) {
+      await delay(stepMs)
+    }
+  }
+
+  await onProgress(FRAME_PROGRESS_MAX, null)
 }
 
 /**

@@ -31,6 +31,7 @@ import {
   versionLabel,
 } from './pipeline'
 import { readMode, readPlan, requireAbort } from './plan'
+import { emitMockUpscaleProgress } from './raw-upscale'
 import { runRawMattingVideo, runRawUpscaleVideo } from './raw-video'
 
 export interface RunVideoToolParams {
@@ -89,6 +90,7 @@ async function runFrames(params: RunFramesParams): Promise<string | undefined> {
     })
 
     await fs.copyFile(clip, tempOut)
+    await emitMockUpscaleProgress({ totalFrames, signal, onProgress })
 
     return undefined
   }
