@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { MaskDoc } from '@/core/mask/areas'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { reuseMaskVersion } from '@/features/history/actions/image-actions'
+import { editMaskVersion, reuseImagePrompt } from '@/features/history/actions/image-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
+import type * as ImagesApi from '@/lib/api/images'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
+import { imageItemsOf } from './helpers/image-history'
+import { required } from './helpers/required'
 import { upload } from './helpers/validation-fixtures'
 
 const mocks = vi.hoisted(() => {
@@ -15,6 +18,8 @@ const mocks = vi.hoisted(() => {
     loadMaskFiles: vi.fn(),
     fetchUploadsByIds: vi.fn(),
     setWorkspaceTab: vi.fn(),
+    confirmAction: vi.fn(),
+    getImage: vi.fn(),
   }
 })
 
@@ -26,12 +31,22 @@ vi.mock('@/lib/api/generations', () => {
   return { fetchUploadsByIds: mocks.fetchUploadsByIds }
 })
 
+vi.mock('@/lib/api/images', async (importOriginal) => {
+  const original = await importOriginal<typeof ImagesApi>()
+
+  return { ...original, getImage: mocks.getImage }
+})
+
 vi.mock('@/features/shared/use-workspace-tab', () => {
   return { setWorkspaceTab: mocks.setWorkspaceTab }
 })
 
 vi.mock('@/features/generator/media-actions', () => {
   return { applyImageOutputReference: vi.fn() }
+})
+
+vi.mock('@/ui/confirm', () => {
+  return { confirmAction: mocks.confirmAction }
 })
 
 vi.mock('sonner', () => {
@@ -101,6 +116,9 @@ beforeEach(() => {
   mocks.loadMaskFiles.mockReset()
   mocks.fetchUploadsByIds.mockReset()
   mocks.setWorkspaceTab.mockReset()
+  mocks.confirmAction.mockReset()
+  mocks.confirmAction.mockResolvedValue(true)
+  mocks.getImage.mockReset()
   mocks.loadMaskFiles.mockResolvedValue([PNG])
 
   useImageGeneratorStore.setState({
@@ -117,17 +135,16 @@ beforeEach(() => {
   })
 })
 
-describe('reuse a selected mask version', () => {
+describe('edit a mask version', () => {
   it('reopens mask mode on the source record at its parent version', async () => {
     const primary = upload('mask-primary', 'image')
     const ref = upload('mask-ref', 'image')
+    const record = generationRecord(primary.id, ref.id)
 
     mocks.fetchUploadsByIds.mockResolvedValue([primary, ref])
+    mocks.getImage.mockResolvedValue(record)
 
-    await reuseMaskVersion({
-      record: generationRecord(primary.id, ref.id),
-      parentVersionId: 'parent-version',
-    })
+    await editMaskVersion({ generationId: record.id, parentVersionId: 'parent-version' })
 
     const state = useImageGeneratorStore.getState()
 
@@ -143,5 +160,43 @@ describe('reuse a selected mask version', () => {
 
     expect(state.prompt).toBe('mask prompt')
     expect(mocks.setWorkspaceTab).toHaveBeenCalledWith('image')
+  })
+})
+
+describe('reuse a record with a mask version selected', () => {
+  it('loads the record like any other reuse and leaves no mask state', async () => {
+    const oldPrimary = upload('old-mask-primary', 'image')
+    const oldRef = upload('old-mask-ref', 'image')
+
+    useImageGeneratorStore.setState({
+      prompt: 'old mask prompt',
+      maskPrimaryImageId: oldPrimary.id,
+      maskDoc: maskDoc(oldPrimary.id, oldRef.id),
+      maskSavedPrompt: 'old mask prompt',
+    })
+
+    mocks.fetchUploadsByIds.mockResolvedValue([])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+    const source = {
+      ...base.source,
+      input: {
+        ...base.source.input,
+        references: [],
+        maskPrimaryImageId: null,
+        maskDoc: null,
+        maskSourceRecordId: null,
+      },
+    }
+
+    await reuseImagePrompt({ ...base, source })
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(mocks.getImage).not.toHaveBeenCalled()
+    expect(state.maskPrimaryImageId).toBeNull()
+    expect(state.maskDoc).toBeNull()
+    expect(state.prompt).toBe('a cat')
   })
 })
