@@ -1,5 +1,5 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { installBuiltinModel, seedImage } from '../lib/server.mjs'
+import { installBuiltinModel, seedImage, seedVideo } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
 const POLL_MS = 250
@@ -45,6 +45,14 @@ function parseSize(text) {
 
 function sameSize(left, right) {
   return left.width === right.width && left.height === right.height
+}
+
+function assertShown(shown, expected, label) {
+  if (!sameSize(shown, expected)) {
+    throw new Error(
+      `${label}: menu said ${shown.width}×${shown.height} but expected ${expected.width}×${expected.height}`,
+    )
+  }
 }
 
 async function chooseUpscale(driver) {
@@ -240,6 +248,54 @@ async function resultSizeFollowsVersion(context) {
   }
 }
 
+/**
+ * The video menu Result must equal the scaled saved version at one scale.
+ * A fresh record starts from the source so the saved size is source * scale.
+ */
+async function videoUpscaleAt(context, scale, label) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e video ${label} result size ${String(Date.now())}`)
+  const source = { width: record.output?.width, height: record.output?.height }
+
+  if (source.width === undefined || source.height === undefined) {
+    throw new Error('The seeded video has no saved size')
+  }
+
+  try {
+    await installBuiltinModel(server, 'realesr-x4v3')
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await setView(driver, 'Grid')
+    await openRecord(driver, `#history-item-${record.id}`)
+
+    await chooseUpscale(driver)
+    const before = await versionIds(server, record.id)
+    const shown = parseSize((await runAt(driver, `${scale}x`)).text)
+    assertShown(
+      shown,
+      { width: source.width * scale, height: source.height * scale },
+      `video ${label}`,
+    )
+    await assertRunSize({ server, recordId: record.id, before, shown, label: `video ${label}` })
+
+    console.log(
+      `video ${label} upscale result size: ${String(shown.width)}×${String(shown.height)}`,
+    )
+  } finally {
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => {
+      return null
+    })
+  }
+}
+
+async function videoResultSize2x(context) {
+  await videoUpscaleAt(context, 2, '2x')
+}
+
+async function videoResultSize4x(context) {
+  await videoUpscaleAt(context, 4, '4x')
+}
+
 async function waitForSeedTiles(driver, prompts) {
   await driver.waitFor(
     `(() => {
@@ -376,6 +432,14 @@ export const upscaleResultSizeCases = [
   {
     name: 'tools/upscale-result-size',
     run: resultSizeFollowsVersion,
+  },
+  {
+    name: 'tools/upscale-result-size-video-2x',
+    run: videoResultSize2x,
+  },
+  {
+    name: 'tools/upscale-result-size-video-4x',
+    run: videoResultSize4x,
   },
   {
     name: 'selection/upscale-result-size-mixed',
