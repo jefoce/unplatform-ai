@@ -525,7 +525,7 @@ export function summarizeFrames(frames, vsync) {
   }
 }
 
-function mainThreadLimitOf(caseKey, isCi) {
+export function mainThreadLimitOf(caseKey, isCi) {
   const limit = (isCi ? CI_LIMITS.mainThreadP95[caseKey] : undefined) ?? MAIN_THREAD_P95_MS[caseKey]
 
   if (limit === undefined) {

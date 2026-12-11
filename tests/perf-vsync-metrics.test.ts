@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { frameFailure, summarizeLayout, summarizeMainThread } from './e2e/lib/perf-vsync.mjs'
+import {
+  frameFailure,
+  mainThreadLimitOf,
+  summarizeLayout,
+  summarizeMainThread,
+} from './e2e/lib/perf-vsync.mjs'
+import { CI_LIMITS } from './e2e/perf-limits.mjs'
 
 interface TraceEvent {
   name: string
@@ -155,7 +161,7 @@ describe('frameFailure policy', () => {
       vsync: VSYNC_60,
       mainThread: { p95: 7, max: 7 },
       caseKey: 'idle',
-      isCi: true,
+      isCi: false,
     })
 
     const sameForToolRun = frameFailure({
@@ -163,11 +169,23 @@ describe('frameFailure policy', () => {
       vsync: VSYNC_60,
       mainThread: { p95: 7, max: 7 },
       caseKey: 'tool-run',
-      isCi: true,
+      isCi: false,
     })
 
     expect(overIdle).toContain('over 6 ms')
     expect(sameForToolRun).toBeNull()
+  })
+
+  it('uses an explicit CI limit for a case key', () => {
+    const original = CI_LIMITS.mainThreadP95
+
+    CI_LIMITS.mainThreadP95 = { idle: 3 }
+
+    try {
+      expect(mainThreadLimitOf('idle', true)).toBe(3)
+    } finally {
+      CI_LIMITS.mainThreadP95 = original
+    }
   })
 
   it('fails a 40 ms per-frame spike for every case key', () => {
