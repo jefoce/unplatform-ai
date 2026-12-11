@@ -119,7 +119,7 @@ function uncertainOutcome(): CallOutcome {
 }
 
 describe('image cost warning', () => {
-  it('logs once when the actual cost is above 1.5 times the estimate', async () => {
+  it('logs once when the actual cost is outside ten percent of the estimate', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const saved = await repo.saveImage(record(1))
 
@@ -130,21 +130,21 @@ describe('image cost warning', () => {
     expect(warn).toHaveBeenCalledTimes(1)
 
     expect(warn).toHaveBeenCalledWith(
-      '[pricing] image actual 2.0x estimate: gemini-3.1-flash-image est 1 actual 2',
+      `[pricing] image ${saved.id} actual 2.00x estimate: gemini-3.1-flash-image est 1 actual 2`,
     )
   })
 
-  it('stays quiet at exactly 1.5 times the estimate', async () => {
+  it('stays quiet at exactly ten percent above the estimate', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    const saved = await repo.saveImage(record(2))
+    const saved = await repo.saveImage(record(10))
 
-    await outputs.saveOutcome({ record: saved, outcome: outcome(3), resolved: [outcome(3)] })
-    await outputs.finishImage({ id: saved.id, resolved: [outcome(3)] })
+    await outputs.saveOutcome({ record: saved, outcome: outcome(11), resolved: [outcome(11)] })
+    await outputs.finishImage({ id: saved.id, resolved: [outcome(11)] })
 
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it('stays quiet in production', async () => {
+  it('logs in production too', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const saved = await repo.saveImage(record(1))
@@ -153,7 +153,11 @@ describe('image cost warning', () => {
     await outputs.finishImage({ id: saved.id, resolved: [outcome(2)] })
     await outputs.finishImage({ id: saved.id, resolved: [outcome(2)] })
 
-    expect(warn).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledTimes(1)
+
+    expect(warn).toHaveBeenCalledWith(
+      `[pricing] image ${saved.id} actual 2.00x estimate: gemini-3.1-flash-image est 1 actual 2`,
+    )
   })
 })
 

@@ -130,7 +130,7 @@ describe('image mask state', () => {
     expect(state.maskDoc).toBeNull()
   })
 
-  it('trims mask refs when the next preset has a smaller cap', () => {
+  it('keeps the mask refs when the next preset has a smaller cap', () => {
     const items = Array.from({ length: 5 }, (_, index) => {
       return upload(`ref-${String(index)}`)
     })
@@ -147,7 +147,8 @@ describe('image mask state', () => {
       }),
     )
 
-    expect(refIds.size).toBe(1)
+    // A switch keeps the whole doc, it never trims refs to the new cap.
+    expect(refIds.size).toBe(5)
   })
 
   it('drops the primary and extra refs when the primary upload is missing', () => {
@@ -184,7 +185,7 @@ describe('image mask submit', () => {
     expect(body.maskDoc).toEqual(maskDoc('primary', ['extra']))
   })
 
-  it('leaves mask ids out for an unknown model', () => {
+  it('keeps the mask ids for an unknown model so the submit blocks', () => {
     const body = imageInputFromState({
       presetId: 'custom.unknown',
       prompt: 'a fox',
@@ -199,7 +200,8 @@ describe('image mask submit', () => {
       seed: null,
     })
 
-    expect(body.maskPrimaryImageId).toBeUndefined()
-    expect(body.maskRefIds).toBeUndefined()
+    // The draft must reach the transport check so it never downgrades to a plain generation.
+    expect(body.maskPrimaryImageId).toBe('primary')
+    expect(body.maskRefIds).toEqual(['extra'])
   })
 })

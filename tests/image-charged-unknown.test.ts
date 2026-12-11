@@ -179,7 +179,19 @@ describe('charged image responses', () => {
 
     const result = await createOpenRouterImageProvider().generate(params())
 
-    expect(result).toEqual({ items: [{ b64: 'x', mediaType: 'image/png' }], costUsd: null })
+    // A reported usage is always mapped, even when every token count stays null.
+    expect(result).toEqual({
+      items: [{ b64: 'x', mediaType: 'image/png' }],
+      costUsd: null,
+      usage: {
+        generationId: null,
+        inputTextTokens: null,
+        inputImageTokens: null,
+        outputImageTokens: null,
+        reasoningTokens: null,
+        reportedCostUsd: null,
+      },
+    })
   })
 
   it('rejects an oversized declared body without reading it', async () => {

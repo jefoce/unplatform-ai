@@ -176,7 +176,7 @@ describe('local price visibility', () => {
 })
 
 describe('mask chip', () => {
-  it('shows Mask with no area count', () => {
+  it('shows the mask area count', () => {
     render(
       <DetailsPanel
         item={imageItem({
@@ -191,8 +191,9 @@ describe('mask chip', () => {
       />,
     )
 
-    expect(screen.getByText('Mask')).not.toBeNull()
-    expect(screen.queryByText(/^Mask \d+$/)).toBeNull()
+    // The chip carries the area count added with the mask version reuse work.
+    expect(screen.getByText('Mask 2 areas')).not.toBeNull()
+    expect(screen.queryByText('Mask')).toBeNull()
   })
 })
 
