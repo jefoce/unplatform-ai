@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { IMAGE_COUNT_MAX } from '@/core/constants'
 import { isRecord } from '@/core/guards'
 import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
+import { canTakeMask, imageMaskRefMax } from '@/core/mask/images'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import type {
@@ -18,7 +19,7 @@ import { resolveImageReuse } from '@/core/presets/reuse-input'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { docTrimmedToRefs } from './mask-doc'
-import { canTakeMask, currentImagePreset, imageMaskRefMax, imageReferenceMax } from './preset'
+import { currentImagePreset, imageReferenceMax } from './preset'
 
 export interface ImageDefaults {
   count: number

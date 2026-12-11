@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { imageMaskRefMax, maskTransportForPreset } from '@/core/mask/images'
 import { MASK_TRANSPORTS, maskTransportFor } from '@/core/mask/transport'
 import { GEMINI_31_FLASH_IMAGE } from '@/core/presets/image/gemini/gemini-3.1-flash-image'
-import {
-  DISABLED_MASK_WARNING,
-  imageMaskRefMax,
-  maskCardWarning,
-  maskTransportForPreset,
-} from '@/features/image-generator/preset'
+import { DISABLED_MASK_WARNING, maskCardWarning } from '@/features/image-generator/preset'
 
 describe('mask transport contract', () => {
   it('lists the three transports', () => {

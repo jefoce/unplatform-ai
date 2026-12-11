@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
+import { imageMaskRefMax } from '@/core/mask/images'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import {
@@ -13,7 +14,6 @@ import { maskRefIdsOf } from './mask-doc'
 import {
   currentImagePreset,
   defaultMaskPreset,
-  imageMaskRefMax,
   maskModelSwitch,
   maskPresetForRecord,
 } from './preset'

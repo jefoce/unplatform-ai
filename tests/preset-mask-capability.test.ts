@@ -1,17 +1,16 @@
 import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
-import type { MaskTransport } from '@/core/mask/transport'
-import { DEFAULT_IMAGE_PRESET_ID, IMAGE_PRESETS } from '@/core/presets/image'
-import type { ImagePreset } from '@/core/presets/image/types'
 import {
   canTakeAreaRefs,
   canTakeMask,
   imageMaskRefMax,
-  maskModelSwitch,
-  maskPresetForRecord,
   maskTransportForPreset,
-} from '@/features/image-generator/preset'
+} from '@/core/mask/images'
+import type { MaskTransport } from '@/core/mask/transport'
+import { DEFAULT_IMAGE_PRESET_ID, IMAGE_PRESETS } from '@/core/presets/image'
+import type { ImagePreset } from '@/core/presets/image/types'
+import { maskModelSwitch, maskPresetForRecord } from '@/features/image-generator/preset'
 
 import { imagePreset } from './helpers/image-presets'
 import { packPreset } from './helpers/pack-mask-presets'

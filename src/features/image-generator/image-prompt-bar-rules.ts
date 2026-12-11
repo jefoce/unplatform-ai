@@ -1,12 +1,13 @@
 import { isNil } from 'lodash-es'
 
 import type { MaskDoc } from '@/core/mask/areas'
+import { maskTransportForPreset } from '@/core/mask/images'
 import { MASK_AREA_PLACEHOLDER } from '@/core/mask/prompt'
 import type { MaskTransport } from '@/core/mask/transport'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { issueText, type ValidationIssue } from '@/core/validation/common'
 
-import { imageCountBlockReason, maskTransportForPreset } from './preset'
+import { imageCountBlockReason } from './preset'
 
 interface PromptErrorParams {
   providerReason: string | null

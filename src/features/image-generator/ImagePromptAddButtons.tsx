@@ -3,6 +3,7 @@
 import { isNil } from 'lodash-es'
 import { ImagePlus, Paintbrush } from 'lucide-react'
 
+import { canTakeMask } from '@/core/mask/images'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { cn } from '@/lib/cn'
 import { BAR_ICON_CLASSES } from '@/ui/Chip'
@@ -10,7 +11,6 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import { openReferencePicker } from './image-picker'
 import { openMaskPrimaryPicker } from './mask-picker'
-import { canTakeMask } from './preset'
 import { useImageGeneratorStore } from './store'
 
 interface ImagePromptAddButtonsProps {

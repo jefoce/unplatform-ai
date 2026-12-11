@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
+import { canTakeMask, imageMaskRefMax } from '@/core/mask/images'
 import { maskReferenceIdsOf } from '@/core/mask/input-images'
 import {
   DEFAULT_IMAGE_PRESET_ID,
@@ -12,9 +13,7 @@ import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { referenceBlockReason } from '@/features/generator/reference-rules'
 import {
-  canTakeMask,
   imageCountBlockReason,
-  imageMaskRefMax,
   maskModelSwitch,
   maskPresetForRecord,
 } from '@/features/image-generator/preset'

@@ -12,6 +12,7 @@ import {
   type MaskAreaShape,
   type MaskDoc,
 } from '@/core/mask/areas'
+import { imageMaskRefMax } from '@/core/mask/images'
 import type { MaskRegion } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
@@ -19,7 +20,7 @@ import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask
 import { discardMaskFiles, docRemovingRef, docWithFiles, maskRefIdsOf } from './mask-doc'
 import { dropMissingMaskReferences } from './mask-drop-missing'
 import { refreshMaskPrompt, resetMaskPromptLines, startMaskPrompt } from './mask-prompt'
-import { currentImagePreset, imageMaskRefMax } from './preset'
+import { currentImagePreset } from './preset'
 import { clampReferences } from './store-references'
 
 export interface MaskActions {

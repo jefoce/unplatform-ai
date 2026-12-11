@@ -1,7 +1,9 @@
 'use client'
 
+import { imageMaskRefMax } from '@/core/mask/images'
+
 import { maskRefIdsOf } from './mask-doc'
-import { currentImagePreset, imageMaskRefMax } from './preset'
+import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
 
 /**

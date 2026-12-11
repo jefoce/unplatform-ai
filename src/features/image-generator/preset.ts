@@ -1,10 +1,15 @@
 import { isNil } from 'lodash-es'
 
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
-import { maskFreeReferenceSlots, maskImageCount, maskReservedSlots } from '@/core/mask/images'
-import { type MaskTransport, maskTransportFor } from '@/core/mask/transport'
+import {
+  canTakeAreaRefs,
+  canTakeMask,
+  maskImageCount,
+  maskTransportForPreset,
+} from '@/core/mask/images'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
+import { MASK_DISABLED_REASON } from '@/core/validation/mask'
 import type { MaskModelSwitch } from '@/features/shared/mask-editor-request'
 import { referenceLimitText } from '@/features/shared/reference-text'
 
@@ -20,56 +25,6 @@ export function currentImagePreset(id: string): ImagePreset {
  */
 export function imageReferenceMax(preset: ImagePreset): number {
   return Math.min(preset.referenceMax, IMAGE_REFERENCE_MAX)
-}
-
-/**
- * A model takes a mask through a native mask, the API mask, or the guide
- * image, which needs the source and the guide slots.
- */
-export function canTakeMask(preset: ImagePreset): boolean {
-  const transport = maskTransportForPreset(preset, 0)
-
-  if (transport !== 'guide') {
-    return true
-  }
-
-  return imageReferenceMax(preset) >= maskReservedSlots('guide')
-}
-
-/**
- * The one place that reads a preset's mask fields.
- * A native mask needs no reference slots, so it wins over the guide fallback.
- */
-export function maskTransportForPreset(preset: ImagePreset, areaCount: number): MaskTransport {
-  return maskTransportFor({
-    maskMax: preset.maskMax,
-    maskPrompts: preset.maskPrompts,
-    apiTransport: preset.maskTransport,
-    areaCount,
-    hasMasksV2Feature: preset.maskPrompts,
-  })
-}
-
-/**
- * Extra mask refs sit next to the primary image inside the same cap. A guide
- * image takes one more slot.
- */
-export function imageMaskRefMax(preset: ImagePreset): number {
-  if (!canTakeMask(preset)) {
-    return 0
-  }
-
-  return maskFreeReferenceSlots({
-    referenceMax: preset.referenceMax,
-    transport: maskTransportForPreset(preset, 0),
-  })
-}
-
-/**
- * Whether the ref picker inside the mask editor has a free area-ref slot.
- */
-export function canTakeAreaRefs(preset: ImagePreset): boolean {
-  return imageMaskRefMax(preset) > 0
 }
 
 /**
@@ -178,7 +133,7 @@ export function imageCountBlockReason(params: ImageCountBlockParams): string | n
   return `${referenceLimitText(limit)} Remove a reference or an area.`
 }
 
-export const DISABLED_MASK_WARNING = "This model can't use masks"
+export const DISABLED_MASK_WARNING = MASK_DISABLED_REASON
 
 export const GUIDE_MASK_WARNING =
   'This model has no mask support. The app guides it with a marked copy of the image and pastes the result back into your areas.'
