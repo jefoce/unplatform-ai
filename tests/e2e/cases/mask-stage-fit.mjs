@@ -299,18 +299,31 @@ async function waitRingGone(driver) {
 }
 
 /**
- * Proves the ring paints pixels on screen by hiding it and diffing the same clip.
+ * Proves the ring paints pixels on screen by diffing the same clip with the
+ * ring shown and hidden. A capture can race the compositor, so repeat the
+ * pair until it shows the ring or the wait runs out.
  */
 async function assertRing(driver, point, label) {
-  await moveTo(driver, point)
-  await waitRingAt(driver, point)
-  const ring = await rectOf(driver, RING)
-  const withRing = await captureClip(driver, point, 80)
+  const deadline = Date.now() + WAIT_MS
+  let ring = null
+  let count = 0
 
-  await moveTo(driver, { x: 5, y: 5 })
-  await waitRingGone(driver)
-  const withoutRing = await captureClip(driver, point, 80)
-  const count = changedCount(withRing, withoutRing)
+  for (;;) {
+    await moveTo(driver, point)
+    await waitRingAt(driver, point)
+    ring = await rectOf(driver, RING)
+    const withRing = await captureClip(driver, point, 80)
+
+    await moveTo(driver, { x: 5, y: 5 })
+    await waitRingGone(driver)
+    const withoutRing = await captureClip(driver, point, 80)
+    count = changedCount(withRing, withoutRing)
+
+    if (count >= 6 || Date.now() >= deadline) {
+      break
+    }
+  }
+
   await moveTo(driver, point)
   await waitRingAt(driver, point)
   await driver.captureScreenshot(`D8-${label}-ring`)
