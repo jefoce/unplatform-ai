@@ -101,8 +101,8 @@ describe('raw video pipeline frame files', () => {
       outPath,
       width: 320,
       height: 240,
-      outWidth: 320,
-      outHeight: 240,
+      outWidth: 640,
+      outHeight: 480,
       fps: 24,
       audioCodec: 'aac',
       mode: MOCK_UPSCALE,
@@ -118,8 +118,8 @@ describe('raw video pipeline frame files', () => {
     const info = await probeVideo(outPath)
     const files = await listFiles(root)
 
-    expect(info.width).toBe(320)
-    expect(await countFrames({ file: outPath, width: 320, height: 240 })).toBe(24)
+    expect(info.width).toBe(640)
+    expect(await countFrames({ file: outPath, width: 640, height: 480 })).toBe(24)
     expect(files.filter(isFrameFile)).toEqual([])
     await expect(fs.access(spillDir)).rejects.toThrow()
   })
