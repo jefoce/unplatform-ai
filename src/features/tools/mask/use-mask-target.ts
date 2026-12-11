@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { isNil } from 'lodash-es'
 import useSWR from 'swr'
 
@@ -14,11 +15,6 @@ import { editStackKey } from '@/lib/api/swr-keys'
 import type { MaskEditorRequest } from './mask-editor-store'
 import type { MaskEditorMode } from './mask-editor-types'
 import type { MaskHistorySize } from './use-mask-history'
-
-interface MaskSize {
-  width: number
-  height: number
-}
 
 export interface MaskEditorTarget {
   recordId: string | null
@@ -229,14 +225,29 @@ export function useMaskTarget(request: MaskEditorRequest | null): MaskTargetStat
     shouldRetryOnError: false,
   })
 
-  const parsed = EditStackSchema.safeParse(data)
-  const stack = parsed.success ? parsed.data : null
-  const target = resolveTarget({ request, stack })
-  let size: MaskSize | null = null
+  // The area loader cancels its in-flight image loads when its target changes,
+  // so a new identity on every render would drop the restored areas.
+  const stack = useMemo(() => {
+    const parsed = EditStackSchema.safeParse(data)
 
-  if (!isNil(target)) {
-    size = { width: target.width, height: target.height }
-  }
+    if (!parsed.success) {
+      return null
+    }
+
+    return parsed.data
+  }, [data])
+
+  const target = useMemo(() => {
+    return resolveTarget({ request, stack })
+  }, [request, stack])
+
+  const size = useMemo(() => {
+    if (isNil(target)) {
+      return null
+    }
+
+    return { width: target.width, height: target.height }
+  }, [target])
 
   return {
     target,
