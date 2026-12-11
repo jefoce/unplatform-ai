@@ -147,20 +147,6 @@ function focusSlotInEditor(params: FocusSlotParams): void {
 }
 
 /**
- * True while focus sits on the editor or inside it.
- */
-function isEditorFocused(editor: LexicalEditor): boolean {
-  const root = editor.getRootElement()
-  const active = document.activeElement
-
-  if (isNil(root) || isNil(active)) {
-    return false
-  }
-
-  return active === root || root.contains(active)
-}
-
-/**
  * Editor side effects: draft sync, chip conversion, insertion and shortcuts.
  */
 export function PromptEditorBridge(props: PromptEditorBridgeProps) {
@@ -199,11 +185,6 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
     // Apply after the commit, so an input that lands now can supersede this prompt.
     const frame = requestAnimationFrame(() => {
       if (latestPrompt.current !== target) {
-        return
-      }
-
-      // A focused editor has a newer edit in flight, so the rebuild would drop it.
-      if (isEditorFocused(editor)) {
         return
       }
 
