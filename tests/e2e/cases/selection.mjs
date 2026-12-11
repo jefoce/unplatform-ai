@@ -1,5 +1,11 @@
 import { gotoTab, openApp, setView } from '../lib/dom.mjs'
-import { createImageRecord, installBuiltinModel, seedImage, seedVideo } from '../lib/server.mjs'
+import {
+  createImageRecord,
+  installBuiltinModel,
+  seedImage,
+  seedVideo,
+  waitRecord,
+} from '../lib/server.mjs'
 
 async function selectRecords(driver, prompts) {
   const clicked = await driver.evaluate(`(() => {
@@ -64,28 +70,84 @@ async function recordToasts(driver) {
 }
 
 async function mixedSelection(context) {
-  const { driver, server, fixture } = context
+  const { driver, server } = context
 
-  const selectedImage = await fixture('selectionSavedImage')
-  const selectedFailed = await fixture('selectionFailedImage')
+  // Both records wait the same submit grace, so create the selectable pair
+  // together and give the later pending record its own fresh window.
+  // Prompts stay under 40 chars so the checkbox label keeps the full text.
+  const suffix = String(Date.now())
+  const [savedCreated, failedCreated] = await Promise.all([
+    createImageRecord(server, `e2e saved ${suffix}`),
+    createImageRecord(server, `[fail] e2e failed ${suffix}`),
+  ])
+  const [selectedImage, selectedFailed] = await Promise.all([
+    waitRecord(
+      server,
+      '/api/images',
+      savedCreated.id,
+      (record) => record.status === 'completed' && record.outputs.length > 0,
+      'saved image',
+    ),
+    waitRecord(
+      server,
+      '/api/images',
+      failedCreated.id,
+      (record) => record.outputs.some((output) => output.status === 'failed'),
+      'failed image',
+    ),
+  ])
   const pending = await createImageRecord(server, `e2e pending ${String(Date.now())}`)
 
+  // The record id pins the tile, so another finished tile cannot answer the read.
+  // The observer records an illegal checkbox from the first render until the end.
+  const observerScript = await driver.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      const recordId = ${JSON.stringify(pending.id)}
+      window.__e2ePendingCheckbox = false
+      const scan = () => {
+        for (const tile of document.querySelectorAll('[data-demo-record]')) {
+          if (tile.getAttribute('data-demo-record') !== recordId) continue
+          if (tile.querySelector('[data-status-pill]') === null) continue
+          if (tile.querySelector('[role="checkbox"]') !== null) {
+            window.__e2ePendingCheckbox = true
+          }
+        }
+      }
+      window.__e2ePendingObserver = new MutationObserver(scan)
+      window.__e2ePendingObserver.observe(document, { childList: true, subtree: true })
+    })()`,
+  })
+
   await openApp(context)
+  await driver
+    .send('Page.removeScriptToEvaluateOnNewDocument', { identifier: observerScript.identifier })
+    .catch(() => null)
   await gotoTab(driver, 'Image')
   await setView(driver, 'Grid')
-  await driver.waitFor(
-    `window.__e2e.exists('[data-status-pill]')`,
-    30_000,
-    'the pending image tile',
-  )
 
-  const pendingHasCheckbox = await driver.evaluate(`(() => {
-    const tile = window.__e2e.all('[role="button"]').find((node) => node.querySelector('[data-status-pill]') !== null)
-    if (tile === undefined) return true
-    return tile.querySelector('[role="checkbox"]') !== null
-  })()`)
+  let pendingState
 
-  if (pendingHasCheckbox) {
+  try {
+    pendingState = await driver.waitFor(
+      `(() => {
+        const tile = window.__e2e
+          .all('[data-demo-record]')
+          .find((node) => node.getAttribute('data-demo-record') === ${JSON.stringify(pending.id)})
+        if (tile === undefined) return null
+        return { found: true, hasCheckbox: tile.querySelector('[role="checkbox"]') !== null }
+      })()`,
+      30_000,
+      'the pending image tile',
+    )
+  } catch (error) {
+    throw new Error('The pending image tile was not found', { cause: error })
+  }
+
+  if (!pendingState.found) {
+    throw new Error('The pending image tile was not found')
+  }
+
+  if (pendingState.hasCheckbox) {
     throw new Error('Pending image tile is selectable')
   }
 
@@ -181,6 +243,16 @@ async function mixedSelection(context) {
 
   if (pendingAfter.items.length === 0) {
     throw new Error('Download or delete removed the pending image')
+  }
+
+  const didShowCheckbox = await driver.evaluate(`(() => {
+    const seen = window.__e2ePendingCheckbox === true
+    window.__e2ePendingObserver?.disconnect()
+    return seen
+  })()`)
+
+  if (didShowCheckbox) {
+    throw new Error('The pending image tile showed a selection checkbox')
   }
 }
 
@@ -511,6 +583,9 @@ export const selectionCases = [
   {
     name: 'selection/mixed-download-delete',
     run: mixedSelection,
+    // Image records wait in the submit grace stage, so this holds the tile pending.
+    needsSeed: false,
+    serverEnv: { E2E_SUBMIT_GRACE_MS: '20000' },
   },
   {
     name: 'selection/batch-upscale',
