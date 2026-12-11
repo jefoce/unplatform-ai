@@ -196,7 +196,12 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
   const now = useNow(isActive)
   const { tool } = item
-  const maskView = useMaskVersionGeneration(item.recordId, !isVideoItem(item))
+
+  const maskView = useMaskVersionGeneration(
+    item.recordId,
+    !isVideoItem(item) && item.versionCount > 0,
+  )
+
   const displayItem = maskDisplayItemOf(maskView)
 
   return (
