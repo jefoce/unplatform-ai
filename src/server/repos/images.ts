@@ -4,7 +4,12 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { type ImageOutput, type ImageRecord, ImageRecordSchema } from '@/core/schemas/image-record'
+import {
+  type ImageOutput,
+  type ImageRecord,
+  ImageRecordSchema,
+  isAttachedImage,
+} from '@/core/schemas/image-record'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
 import { writeJsonAtomic } from '../fs/json-file'
@@ -28,6 +33,17 @@ export function onImageChange(listener: (change: JsonDirChange) => void): () => 
 
 export async function listImages(): Promise<ImageRecord[]> {
   return store.list()
+}
+
+/**
+ * History cards only. Attached mask runs stay in their source record.
+ */
+export async function listVisibleImages(): Promise<ImageRecord[]> {
+  const records = await listImages()
+
+  return records.filter((record) => {
+    return !isAttachedImage(record)
+  })
 }
 
 export async function getImage(id: string): Promise<ImageRecord | null> {

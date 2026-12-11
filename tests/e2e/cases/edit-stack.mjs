@@ -394,6 +394,43 @@ async function editStack(context) {
       throw new Error(`V1 must have no delete button: ${JSON.stringify(deleteButtons)}`)
     }
 
+    const editSlots = await driver.evaluate(`(() => {
+      const slots = (id) => {
+        return window.__e2e.all(
+          '[role="dialog"] [data-edit-version="' + id + '"] [data-edit-slot]',
+        )
+      }
+      const empty = (id) => {
+        return window.__e2e.all(
+          '[role="dialog"] [data-edit-version="' + id + '"] [data-edit-empty]',
+        )
+      }
+      const third = slots('${seeded.thirdId}')
+
+      return {
+        root: slots('${seeded.rootId}').length,
+        second: slots('${seeded.secondId}').length,
+        third: third.length,
+        thirdDisabled: third[0]?.disabled === true,
+        thirdTitle: third[0]?.getAttribute('title') ?? '',
+        secondEmpty: empty('${seeded.secondId}').length,
+      }
+    })()`)
+
+    if (editSlots.root !== 1 || editSlots.second !== 1 || editSlots.third !== 1) {
+      throw new Error(`Every row needs one edit slot: ${JSON.stringify(editSlots)}`)
+    }
+
+    if (editSlots.secondEmpty !== 1) {
+      throw new Error(`A non-mask row needs an empty edit slot: ${JSON.stringify(editSlots)}`)
+    }
+
+    if (editSlots.thirdDisabled !== true || editSlots.thirdTitle === '') {
+      throw new Error(
+        `The legacy mask edit button must be disabled with a reason: ${JSON.stringify(editSlots)}`,
+      )
+    }
+
     const thumbSources = await driver.evaluate(`(() => {
       const node = (id) => {
         return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-version-thumb] img')

@@ -51,6 +51,13 @@ export function editStackKey(recordId: string): string {
 }
 
 /**
+ * SWR key for one image record.
+ */
+export function imageRecordKey(recordId: string): string {
+  return `${IMAGES_KEY}/${encodeURIComponent(recordId)}`
+}
+
+/**
  * SWR key for the available tools.
  * The query narrows by role and kind.
  */

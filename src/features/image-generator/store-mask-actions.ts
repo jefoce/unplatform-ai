@@ -12,6 +12,7 @@ import {
   type MaskAreaShape,
   type MaskDoc,
 } from '@/core/mask/areas'
+import { imageMaskRefMax } from '@/core/mask/images'
 import type { MaskRegion } from '@/core/mask/regions'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask-regions-store'
@@ -19,7 +20,7 @@ import { syncMaskRegionCount, useMaskRegionsStore } from '@/features/shared/mask
 import { discardMaskFiles, docRemovingRef, docWithFiles, maskRefIdsOf } from './mask-doc'
 import { dropMissingMaskReferences } from './mask-drop-missing'
 import { refreshMaskPrompt, resetMaskPromptLines, startMaskPrompt } from './mask-prompt'
-import { currentImagePreset, imageMaskRefMax } from './preset'
+import { currentImagePreset } from './preset'
 import { clampReferences } from './store-references'
 
 export interface MaskActions {
@@ -69,11 +70,11 @@ export type MaskGetState = StoreApi<MaskState>['getState']
 /**
  * Empty document that starts a mask session.
  */
-function emptyMaskDoc(primaryImageId: string): MaskDoc {
+function emptyMaskDoc(primaryImageId: string, primaryVersionId: string | null = null): MaskDoc {
   return {
     schemaVersion: MASK_DRAFT_SCHEMA_VERSION,
     primaryImageId,
-    primaryVersionId: null,
+    primaryVersionId,
     areas: [],
   }
 }
@@ -121,7 +122,7 @@ function createMaskDraftActions(
 
       const preset = currentImagePreset(previous.presetId)
       const uploads = { ...previous.uploadsById, [item.id]: item }
-      const doc = emptyMaskDoc(item.id)
+      const doc = emptyMaskDoc(item.id, item.refVersionId ?? null)
       const userText = previous.maskSavedPrompt ?? previous.prompt
 
       syncMaskRegionCount(1)

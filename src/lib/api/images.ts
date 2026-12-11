@@ -6,7 +6,7 @@ import type { BatchResult } from '@/core/api/video'
 import type { PriceQuote } from '@/core/pricing/types'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import type { ImageEstimateKey } from '@/lib/api/swr-keys'
+import { type ImageEstimateKey, imageRecordKey } from '@/lib/api/swr-keys'
 import { apiDelete, apiPatch, apiPost, apiPostWithHeaders, fetcher } from '@/lib/fetcher'
 
 import { idempotencyHeaders } from './idempotency'
@@ -46,6 +46,10 @@ export function imagePageKey(params: ImagePageParams): string {
 
 export function fetchImagePage(key: string): Promise<ImageListResult> {
   return fetcher<ImageListResult>(key)
+}
+
+export function getImage(recordId: string): Promise<ImageRecord> {
+  return fetcher<ImageRecord>(imageRecordKey(recordId))
 }
 
 export function fetchActiveImages(key: string): Promise<ImageListResult> {

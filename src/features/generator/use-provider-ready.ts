@@ -160,18 +160,21 @@ function isSelectedEndpointChecking(
   return endpointById(endpoints, entry.source.instanceId)?.status === 'checking'
 }
 
-/**
- * Ready gate: an OpenRouter key or one healthy custom endpoint for the tab kind.
- */
-export function useProviderReady(
-  presetId?: string,
-  kind: HistoryFacetKind = 'video',
-): ProviderReady {
-  const { status } = useSecrets()
-  const { credits } = useCredits()
-  const { endpoints } = useEndpointsSnapshot()
-  const { catalog, isLoading } = useCatalog()
+export interface PresetReadyParams {
+  presetId: string
+  status: SecretStatus | undefined
+  credits: CreditsInfo | undefined
+  endpoints: readonly EndpointOverviewEntry[]
+  catalog: ModelCatalog | null | undefined
+  isLoading: boolean
+  kind: HistoryFacetKind
+}
 
+/**
+ * Ready gate for one preset: provider key, catalog entry and endpoint health.
+ */
+export function presetReady(params: PresetReadyParams): ProviderReady {
+  const { presetId, status, credits, endpoints, catalog, isLoading, kind } = params
   const entry = entryOf({ catalog, presetId })
   const isKeyMissing = isKeyMissingNow({ status, credits })
   const isCustomReady = hasReadyEndpoint(endpoints, kind)
@@ -191,4 +194,23 @@ export function useProviderReady(
   const reason = providerReason(readyMessage, status)
 
   return { isEndpointChecking, isKeyMissing, isReady: isReady && isNil(reason), reason }
+}
+
+/**
+ * Ready gate: an OpenRouter key or one healthy custom endpoint for the tab kind.
+ */
+export function useProviderReady(
+  presetId?: string,
+  kind: HistoryFacetKind = 'video',
+): ProviderReady {
+  const { status } = useSecrets()
+  const { credits } = useCredits()
+  const { endpoints } = useEndpointsSnapshot()
+  const { catalog, isLoading } = useCatalog()
+
+  if (isNil(presetId)) {
+    return { isEndpointChecking: false, isKeyMissing: false, isReady: true, reason: null }
+  }
+
+  return presetReady({ presetId, status, credits, endpoints, catalog, isLoading, kind })
 }

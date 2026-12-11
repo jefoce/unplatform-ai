@@ -34,6 +34,11 @@ import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { ToolDetails } from './ToolDetails'
+import {
+  maskDisplayItemOf,
+  shownImageItem,
+  useMaskVersionGeneration,
+} from './use-mask-version-generation'
 import { VersionList } from './VersionList'
 
 interface DetailsPanelProps {
@@ -180,10 +185,11 @@ function videoBody(params: VideoBodyParams) {
  * Prompt, supported settings and actions for one image output.
  */
 function imageBody(params: ImageBodyParams) {
-  const { item, isCompact } = params
-  const { tool } = item
-  const { counts, slots } = imageRecordSlots(item.source)
-  const plain = canonicalizePrompt(item.source.input.prompt, counts)
+  const { item, isCompact, displayItem = null } = params
+  const shown = shownImageItem(item, displayItem)
+  const { tool } = shown
+  const { counts, slots } = imageRecordSlots(shown.source)
+  const plain = canonicalizePrompt(shown.source.input.prompt, counts)
 
   return (
     <>
@@ -193,12 +199,12 @@ function imageBody(params: ImageBodyParams) {
             plain={plain}
             counts={counts}
             slots={slots}
-            snapshot={item.source.inputsSnapshot ?? {}}
+            snapshot={shown.source.inputsSnapshot ?? {}}
           />
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
-        {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(item.source)} />}
-        {isNil(tool) && <ImageSettings item={item} />}
+        {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(shown.source)} />}
+        {isNil(tool) && <ImageSettings item={shown} />}
       </div>
       <VersionList
         recordId={item.recordId}
@@ -217,6 +223,7 @@ function imageBody(params: ImageBodyParams) {
 
 interface ImageBodyParams {
   item: ImageGridItem
+  displayItem?: ImageGridItem | null
   onDeleted?: () => void
   isCompact?: boolean
 }
@@ -225,6 +232,7 @@ interface BodyParams {
   item: HistoryItem
   isActive: boolean
   now: number
+  displayItem?: ImageGridItem | null
   onDeleted?: () => void
   isCompact?: boolean
 }
@@ -244,6 +252,7 @@ function body(params: BodyParams) {
 
   return imageBody({
     item: params.item,
+    displayItem: params.displayItem,
     onDeleted: params.onDeleted,
     isCompact: params.isCompact,
   })
@@ -257,7 +266,9 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
   const now = useNow(isActive)
   const { tool } = item
-  const header = panelHeader(item)
+  const maskView = useMaskVersionGeneration(item.recordId, !isVideoItem(item))
+  const displayItem = maskDisplayItemOf(maskView)
+  const header = panelHeader(displayItem ?? item)
   const generationId = generationIdOf(item)
 
   return (
@@ -288,7 +299,14 @@ export function DetailsPanel(props: DetailsPanelProps) {
 
       {isNil(tool) && <DetailsSource record={item.source} />}
 
-      {body({ item, isActive, now, onDeleted: props.onDeleted, isCompact })}
+      {body({
+        item,
+        isActive,
+        now,
+        displayItem,
+        onDeleted: props.onDeleted,
+        isCompact,
+      })}
     </div>
   )
 }

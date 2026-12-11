@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
+import { SEEDREAM_5_FLASH } from '@/core/presets/image/seedream/seedream-5-0-flash'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import { compositeFor } from '@/server/jobs/image-mask-composite'
 
 function guideRecord(): ImageRecord {
   return {
-    input: { maskMode: { transport: 'guide', regions: [] } },
+    input: {
+      presetId: SEEDREAM_5_FLASH.id,
+      maskMode: { transport: 'guide', regions: [] },
+    },
   } as unknown as ImageRecord
 }
 

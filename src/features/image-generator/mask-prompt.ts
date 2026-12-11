@@ -4,6 +4,7 @@ import { flatMap, isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { maskAreaNumber, type MaskDoc, maskRefUsages } from '@/core/mask/areas'
+import { maskTransportForPreset } from '@/core/mask/images'
 import {
   areaBodiesOf,
   buildMaskPrompt,
@@ -12,8 +13,6 @@ import {
   type MaskPromptResult,
 } from '@/core/mask/prompt'
 import type { ImagePreset } from '@/core/presets/image/types'
-
-import { maskTransportForPreset } from './preset'
 
 interface MaskPromptSource {
   preset: ImagePreset

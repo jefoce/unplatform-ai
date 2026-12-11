@@ -4,13 +4,14 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { CATALOG_MISSING_REASON } from '@/core/catalog'
-import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
+import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 import { findImagePreset } from '@/core/presets/image'
 import { type ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
+import { validateMaskInput } from '@/core/validation/mask'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
@@ -24,6 +25,7 @@ import { imageDraftForPreset } from './image-draft'
 import { imageInputFromState } from './image-submit-input'
 import { discardMaskFiles } from './mask-doc'
 import { masksForSubmit } from './mask-draft'
+import { maskModelSwitch } from './preset'
 import { useImageGeneratorStore } from './store'
 
 /**
@@ -74,6 +76,126 @@ async function readyPreset(id: string): Promise<ImagePreset | null> {
   return preset ?? null
 }
 
+interface MaskSubmitState extends ImageGenerationInput {
+  maskDoc?: MaskDoc | null
+}
+
+interface MaskSubmitBlockParams {
+  preset: ImagePreset
+  state: MaskSubmitState
+}
+
+/**
+ * Why the current mask draft cannot submit on this preset.
+ * A mask draft never falls back to a plain paid generation.
+ */
+function maskSubmitBlock(params: MaskSubmitBlockParams): string | null {
+  const { preset, state } = params
+  const reason = validateMaskInput({ preset, input: imageInputFromState(state) })
+
+  if (isNil(reason)) {
+    return null
+  }
+
+  return maskModelSwitch(preset)?.reason ?? reason
+}
+
+interface PresetForDraftParams {
+  preset: ImagePreset
+  state: MaskSubmitState
+}
+
+/**
+ * Preset for the live store id, rechecked when a swap raced the click.
+ */
+async function presetForDraft(params: PresetForDraftParams): Promise<ImagePreset | null> {
+  const { preset, state } = params
+
+  if (state.presetId === preset.id) {
+    return preset
+  }
+
+  return readyPreset(state.presetId)
+}
+
+interface SubmitPresetResult {
+  preset: ImagePreset
+  block: string | null
+}
+
+/**
+ * Preset for the live draft and any mask block before the paid request.
+ */
+async function prepareSubmitPreset(presetId: string): Promise<SubmitPresetResult | null> {
+  let preset = await readyPreset(presetId)
+
+  if (isNil(preset)) {
+    return null
+  }
+
+  preset = await presetForDraft({ preset, state: useImageGeneratorStore.getState() })
+
+  if (isNil(preset)) {
+    return null
+  }
+
+  const block = maskSubmitBlock({ preset, state: useImageGeneratorStore.getState() })
+
+  return { preset, block }
+}
+
+/**
+ * Preset and mask block after the mask files were restored.
+ * A model swap can land while the restore runs.
+ */
+async function recheckSubmitPreset(preset: ImagePreset): Promise<SubmitPresetResult | null> {
+  const state = useImageGeneratorStore.getState()
+  const next = await presetForDraft({ preset, state })
+
+  if (isNil(next)) {
+    return null
+  }
+
+  return { preset: next, block: maskSubmitBlock({ preset: next, state }) }
+}
+
+/**
+ * Toasts the fields a preset changed, if any.
+ */
+function notifyDraftNotes(notes: string[]): void {
+  if (notes.length === 0) {
+    return
+  }
+
+  toast(notes.join(' \u00b7 '))
+}
+
+/**
+ * First validation problem of the submit body, null when it can run.
+ */
+function submitInputProblem(preset: ImagePreset, input: ImageGenerationInput): string | null {
+  const problems = validateImageInput(preset, input)
+
+  if (problems.length === 0) {
+    return null
+  }
+
+  const [message = 'Invalid input'] = problems.map(issueText)
+
+  return message
+}
+
+/**
+ * Toast for the run the user just started.
+ */
+function imageRunMessage(count: number): string {
+  if (count > 1) {
+    return `Generating ${count} images`
+  }
+
+  return 'Generating image'
+}
+
 /**
  * Validates the current image draft, then submits it through the image API.
  */
@@ -81,22 +203,39 @@ export async function submitImageDraft(): Promise<void> {
   const state = useImageGeneratorStore.getState()
 
   try {
-    const preset = await readyPreset(state.presetId)
+    const prepared = await prepareSubmitPreset(state.presetId)
 
-    if (isNil(preset)) {
+    if (isNil(prepared)) {
+      return
+    }
+
+    if (!isNil(prepared.block)) {
+      toast.error(prepared.block)
+
       return
     }
 
     await masksForSubmit()
 
+    const rechecked = await recheckSubmitPreset(prepared.preset)
+
+    if (isNil(rechecked)) {
+      return
+    }
+
+    if (!isNil(rechecked.block)) {
+      toast.error(rechecked.block)
+
+      return
+    }
+
+    const preset = rechecked.preset
     const current = useImageGeneratorStore.getState()
     const before = imageInputFromState(current)
     const input = imageDraftForPreset({ ...before, maskDoc: current.maskDoc }, preset)
     const notes = draftNotes(before, input)
 
-    if (notes.length > 0) {
-      toast(notes.join(' \u00b7 '))
-    }
+    notifyDraftNotes(notes)
 
     useImageGeneratorStore.setState({
       ...input,
@@ -107,12 +246,10 @@ export async function submitImageDraft(): Promise<void> {
 
     // The submit body carries the stored area doc so Reuse can restore it.
     const submit = imageInputFromState(useImageGeneratorStore.getState())
-    const problems = validateImageInput(preset, submit)
+    const problem = submitInputProblem(preset, submit)
 
-    if (problems.length > 0) {
-      const [message = 'Invalid input'] = problems.map(issueText)
-
-      toast.error(message)
+    if (!isNil(problem)) {
+      toast.error(problem)
 
       return
     }
@@ -120,9 +257,8 @@ export async function submitImageDraft(): Promise<void> {
     requestNotifications()
 
     await createImage(submit, newIdempotencyKey())
-    const message = input.count > 1 ? `Generating ${input.count} images` : 'Generating image'
 
-    toast.success(message)
+    toast.success(imageRunMessage(input.count))
     await Promise.all([refreshImages(), refreshCredits(true)])
   } catch (error) {
     toastError(error)

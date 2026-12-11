@@ -3,6 +3,7 @@
 import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
+import type { MaskDoc } from '@/core/mask/areas'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
@@ -147,12 +148,18 @@ async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> 
   return fetchUploadsByIds(ids)
 }
 
-function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
-  const maskDoc = input.maskDoc ?? null
+interface RestoreMaskStateParams {
+  input: ImageGenerationInput
+  uploads: UploadItem[]
+  doc: MaskDoc | null
+}
+
+function restoreMaskState(params: RestoreMaskStateParams): void {
+  const { input, uploads, doc } = params
   const primaryImageId = input.maskPrimaryImageId ?? null
   const store = useImageGeneratorStore.getState()
 
-  if (isNil(maskDoc) || isNil(primaryImageId)) {
+  if (isNil(doc) || isNil(primaryImageId)) {
     // A stale mask must not keep the bar in mask mode when the record has none.
     // clearMask can restore the old mask prompt, so the reused prompt wins after it.
     store.clearMask()
@@ -162,7 +169,7 @@ function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): v
   }
 
   store.restoreMask({
-    doc: maskDoc,
+    doc,
     primaryImageId,
     sourceRecordId: input.maskSourceRecordId ?? null,
     prompt: input.prompt,
@@ -170,11 +177,85 @@ function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): v
   })
 }
 
+function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
+  restoreMaskState({ input, uploads, doc: input.maskDoc ?? null })
+}
+
+interface RestoreEditMaskParams {
+  input: ImageGenerationInput
+  uploads: UploadItem[]
+  parentVersionId: string
+}
+
+function restoreEditMask(params: RestoreEditMaskParams): void {
+  const { input, uploads, parentVersionId } = params
+  const maskDoc = input.maskDoc ?? null
+
+  if (isNil(maskDoc)) {
+    restoreMaskState({ input, uploads, doc: null })
+
+    return
+  }
+
+  restoreMaskState({ input, uploads, doc: { ...maskDoc, primaryVersionId: parentVersionId } })
+}
+
+export interface ReuseSwapNotice {
+  message: string
+  undoPresetId: string
+}
+
+interface ApplyNoticeParams {
+  input: ImageGenerationInput
+  notice: string | null
+  swap?: ReuseSwapNotice
+}
+
 /**
- * Loads the record settings, references and seed into the image generator.
+ * Swap notice first, then the plain prompt toast.
  */
-export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
-  const input = item.source.input
+function showApplyNotice(params: ApplyNoticeParams): void {
+  const { input, notice, swap } = params
+
+  if (!isNil(swap)) {
+    showReuseSwap({
+      draftKey: 'mask-model',
+      message: swap.message,
+      onUndo: () => {
+        useImageGeneratorStore.getState().setPreset(swap.undoPresetId)
+      },
+    })
+
+    return
+  }
+
+  if (isNil(notice)) {
+    toast.success('Prompt loaded')
+
+    return
+  }
+
+  showReuseSwap({
+    draftKey: 'image',
+    message: notice,
+    onUndo: () => {
+      useImageGeneratorStore.getState().setPreset(input.presetId)
+    },
+  })
+}
+
+interface ApplyReuseParams {
+  input: ImageGenerationInput
+  title: string
+  maskVersionId?: string | null
+  swap?: ReuseSwapNotice
+}
+
+/**
+ * Loads one generation input into the image generator.
+ */
+export async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
+  const { input, title, maskVersionId = null } = params
   const store = useImageGeneratorStore.getState()
 
   const resolved = reuseInputFor(input).result
@@ -183,60 +264,64 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
 
   const isMaskInput = !isNil(input.maskDoc) && !isNil(input.maskPrimaryImageId)
 
-  try {
-    if (
-      isCustomPresetId(input.presetId) &&
-      (await openToolForModel({ presetId: input.presetId, kind: 'image' }))
-    ) {
-      setWorkspaceTab('image')
-      closeViewers()
-
-      return
-    }
-
-    if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
-      const isReplaced = await confirmMaskReplacedByReference()
-
-      if (!isReplaced) {
-        return
-      }
-    }
-
-    const uploads = await reuseUploads(input)
-
-    rememberPresetTitle(input.presetId, snapshotTitle(item.source))
-    store.setPreset(resolved.presetId)
-    store.setPrompt(input.prompt)
-    store.setCount(input.count)
-    store.setAspectRatio(resolved.options.aspectRatio)
-    store.setResolution(resolved.options.resolution)
-    store.setQuality(resolved.options.quality)
-    store.setBackground(resolved.options.background)
-    store.setComplexity(resolved.options.complexity)
-    store.setSeed(input.seed)
-
-    store.replaceReferences(
-      uploads.filter((upload) => {
-        return input.references.includes(upload.id)
-      }),
-    )
-
-    restoreReuseMask(input, uploads)
-
+  if (
+    isCustomPresetId(input.presetId) &&
+    (await openToolForModel({ presetId: input.presetId, kind: 'image' }))
+  ) {
     setWorkspaceTab('image')
     closeViewers()
 
-    if (isNil(notice)) {
-      toast.success('Prompt loaded')
-    } else {
-      showReuseSwap({
-        draftKey: 'image',
-        message: notice,
-        onUndo: () => {
-          useImageGeneratorStore.getState().setPreset(input.presetId)
-        },
-      })
+    return
+  }
+
+  if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
+    const isReplaced = await confirmMaskReplacedByReference()
+
+    if (!isReplaced) {
+      return
     }
+  }
+
+  const uploads = await reuseUploads(input)
+
+  rememberPresetTitle(input.presetId, title)
+  store.setPreset(resolved.presetId)
+  store.setPrompt(input.prompt)
+  store.setCount(input.count)
+  store.setAspectRatio(resolved.options.aspectRatio)
+  store.setResolution(resolved.options.resolution)
+  store.setQuality(resolved.options.quality)
+  store.setBackground(resolved.options.background)
+  store.setComplexity(resolved.options.complexity)
+  store.setSeed(input.seed)
+
+  store.replaceReferences(
+    uploads.filter((upload) => {
+      return input.references.includes(upload.id)
+    }),
+  )
+
+  if (isNil(maskVersionId)) {
+    restoreReuseMask(input, uploads)
+  } else {
+    restoreEditMask({ input, uploads, parentVersionId: maskVersionId })
+  }
+
+  setWorkspaceTab('image')
+  closeViewers()
+
+  showApplyNotice({ input, notice, swap: params.swap })
+}
+
+/**
+ * Loads the record settings, references and seed into the image generator.
+ */
+export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
+  try {
+    await applyReuseImageInput({
+      input: item.source.input,
+      title: snapshotTitle(item.source),
+    })
   } catch (error) {
     toastError(error)
   }

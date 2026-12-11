@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { IMAGE_REFERENCE_MAX } from '@/core/constants'
+import { canTakeMask, imageMaskRefMax } from '@/core/mask/images'
 import { maskReferenceIdsOf } from '@/core/mask/input-images'
 import {
   DEFAULT_IMAGE_PRESET_ID,
@@ -12,9 +13,7 @@ import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import { referenceBlockReason } from '@/features/generator/reference-rules'
 import {
-  canTakeMask,
   imageCountBlockReason,
-  imageMaskRefMax,
   maskModelSwitch,
   maskPresetForRecord,
 } from '@/features/image-generator/preset'
@@ -99,15 +98,17 @@ describe('mask preset from a record', () => {
   it('prefers the record model when it has free area references', () => {
     const preset = maskPresetForRecord('flux-3-image-klein', DEFAULT_IMAGE_PRESET_ID)
 
-    expect(preset.id).toBe('flux-3-image-klein')
+    expect(preset?.id).toBe('flux-3-image-klein')
   })
 
   it('falls back to the bar model when the record model has no free slots', () => {
-    expect(maskPresetForRecord('missing-model', 'flux-3-image-klein').id).toBe('flux-3-image-klein')
+    expect(maskPresetForRecord('missing-model', 'flux-3-image-klein')?.id).toBe(
+      'flux-3-image-klein',
+    )
   })
 
   it('falls back to the default when the bar model cannot take references either', () => {
-    expect(maskPresetForRecord(undefined, 'missing-model').id).toBe(DEFAULT_IMAGE_PRESET_ID)
+    expect(maskPresetForRecord(undefined, 'missing-model')?.id).toBe(DEFAULT_IMAGE_PRESET_ID)
   })
 
   it('keeps a native record model with no free area references and no switch', () => {
@@ -115,7 +116,7 @@ describe('mask preset from a record', () => {
 
     setRuntimeImagePresets([native])
 
-    expect(maskPresetForRecord(native.id, DEFAULT_IMAGE_PRESET_ID).id).toBe(native.id)
+    expect(maskPresetForRecord(native.id, DEFAULT_IMAGE_PRESET_ID)?.id).toBe(native.id)
     expect(maskModelSwitch(native)).toBeNull()
   })
 })

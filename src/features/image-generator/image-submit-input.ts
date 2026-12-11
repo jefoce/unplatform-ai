@@ -3,13 +3,13 @@ import { isNil } from 'lodash-es'
 import type { ImageSubmitBody } from '@/core/api/image'
 import { MASK_COMPOSITE_FEATHER_PX } from '@/core/constants'
 import type { MaskDoc } from '@/core/mask/areas'
+import { maskTransportForPreset } from '@/core/mask/images'
 import type { MaskRegion } from '@/core/mask/regions'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
 import { maskRefIdsOf } from './mask-doc'
-import { canTakeMask, maskTransportForPreset } from './preset'
 
 interface MaskInputState extends ImageGenerationInput {
   maskDoc?: MaskDoc | null
@@ -70,7 +70,7 @@ function maskModeOf(params: MaskModeParams): ImageMaskMode | null {
  */
 export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
   const preset = findImagePreset(state.presetId)
-  const hasMask = !isNil(preset) && canTakeMask(preset)
+  const hasMask = hasMaskDraft(state)
 
   const body: ImageSubmitBody = {
     presetId: state.presetId,
@@ -92,8 +92,14 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
     body.maskSourceRecordId = state.maskSourceRecordId ?? undefined
     body.maskDoc = state.maskDoc ?? undefined
 
-    body.maskMode = maskModeOf({ state, preset }) ?? undefined
+    if (!isNil(preset)) {
+      body.maskMode = maskModeOf({ state, preset }) ?? undefined
+    }
   }
 
   return body
+}
+
+function hasMaskDraft(state: MaskInputState): boolean {
+  return !isNil(state.maskPrimaryImageId)
 }

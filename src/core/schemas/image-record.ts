@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { IMAGE_COUNT_MAX, MASK_LIMIT, SEED_MAX } from '../constants'
@@ -142,7 +143,20 @@ const ImageCostSchema = z.object({
 
 export type ImageCost = z.infer<typeof ImageCostSchema>
 
-/** One image generation stored in `images/<uuid>.json`. */
+/**
+ * Source record and version a mask run wrote its result into.
+ * The record stays for billing but never becomes a History card.
+ */
+const AttachedToSchema = z.object({
+  recordId: z.string().min(1),
+  versionId: z.string().min(1),
+})
+
+export type AttachedTo = z.infer<typeof AttachedToSchema>
+
+/**
+ * One image generation stored in `images/<uuid>.json`.
+ */
 export const ImageRecordSchema = z.object({
   id: z.uuid(),
   createdAt: z.string(),
@@ -173,6 +187,11 @@ export const ImageRecordSchema = z.object({
    * Source record id when this card was saved from one of its versions.
    */
   derivedFrom: z.string().optional(),
+
+  /**
+   * Set when a mask run wrote its result into another record's versions.
+   */
+  attachedTo: AttachedToSchema.optional(),
   origin: ToolOriginSchema.optional(),
   tool: ToolItemMetaSchema.optional(),
   cost: ImageCostSchema,
@@ -199,4 +218,12 @@ export function isImageActiveStatus(status: ImageRecordStatus): boolean {
  */
 export function isImageActive(record: ImageRecord): boolean {
   return isImageActiveStatus(record.status)
+}
+
+/**
+ * True when the record only feeds another record's versions.
+ * It never becomes a History card.
+ */
+export function isAttachedImage(record: ImageRecord): boolean {
+  return !isNil(record.attachedTo)
 }

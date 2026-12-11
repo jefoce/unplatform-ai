@@ -2,6 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
+import { canTakeMask } from '@/core/mask/images'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { REFERENCE_ONLY_IMAGES } from '@/features/generator/reference-rules'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
@@ -15,7 +16,7 @@ import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 import { confirmAction } from '@/ui/confirm'
 
-import { canTakeMask, currentImagePreset } from './preset'
+import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
 
 /**

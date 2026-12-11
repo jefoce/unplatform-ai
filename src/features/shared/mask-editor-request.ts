@@ -24,7 +24,8 @@ export interface MaskRefsBridge {
   getModelReason: () => string | null
   getModelSwitchLabel: () => string
   onSwitchModel: () => void
-  resolveForRecord: (recordPresetId: string) => string
+  resolveForRecord: (recordPresetId: string) => string | null
+  getRecordOpenReason: (recordPresetId: string) => string
   subscribe: (listener: () => void) => () => void
   getIds: () => string[]
   getUploads: () => UploadsById

@@ -3,8 +3,8 @@
 import { isNil } from 'lodash-es'
 import { Brush } from 'lucide-react'
 
+import { maskTransportForPreset } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
-import { maskTransportForPreset } from '@/features/image-generator/preset'
 import { cn } from '@/lib/cn'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'

@@ -2,6 +2,8 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import { editDeleteRules, removeEditVersion } from '@/core/edits/version-tree'
+import { isNonEmptyString } from '@/core/guards'
+import type { EditVersion } from '@/core/schemas/edit-stack'
 import { removeEditVersionFiles } from '@/server/edits/edit-files'
 import { syncRecordEditSummary } from '@/server/edits/record-summary'
 import { HttpError } from '@/server/errors'
@@ -9,6 +11,7 @@ import { errorResponse, zodError } from '@/server/http'
 import { cancelToolsForSource } from '@/server/jobs/tool-queue'
 import { readEditStack, updateEditStack } from '@/server/repos/edit-stacks'
 import { assertLocalRequest } from '@/server/request-guard'
+import { discardAttachedImage } from '@/server/services/image-actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +31,14 @@ interface EditVersionRouteParams {
 
 interface EditVersionRouteContext {
   params: Promise<EditVersionRouteParams>
+}
+
+async function discardGenerationOf(version: EditVersion): Promise<void> {
+  if (!isNonEmptyString(version.generationId)) {
+    return
+  }
+
+  await discardAttachedImage(version.generationId)
 }
 
 export async function DELETE(request: Request, context: EditVersionRouteContext) {
@@ -80,6 +91,7 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
 
     await cancelToolsForSource({ recordId, versionId })
     await removeEditVersionFiles(recordId, version)
+    await discardGenerationOf(version)
     await syncRecordEditSummary(recordId)
 
     return new Response(null, { status: 204 })

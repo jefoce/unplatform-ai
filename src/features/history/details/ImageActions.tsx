@@ -15,7 +15,9 @@ interface ImageActionsProps {
   onDeleted?: () => void
 }
 
-/** Date, reuse and the shared per-kind image actions in a details footer. */
+/**
+ * Date, reuse and the shared per-kind image actions in a details footer.
+ */
 export function ImageActions(props: ImageActionsProps) {
   const { item } = props
   const actions = imageCardActions(item)

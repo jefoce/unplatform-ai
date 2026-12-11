@@ -18,6 +18,7 @@ import {
 } from '../../edits/edit-files'
 import { writeFileAtomic } from '../../fs/atomic-file'
 import { readEditStack } from '../../repos/edit-stacks'
+import { getUpload } from '../../repos/uploads'
 import { resolveUploadSource, rootVersion } from '../source'
 
 interface WriteVersionFileParams {
@@ -56,6 +57,8 @@ async function writeVersionFiles(params: WriteVersionFileParams): Promise<Writte
 export interface AppendMaskResultParams {
   recordId: string
   uploadId: string
+  generationId: string
+  sourceVersionId: string | null
   composite: Buffer
   full: Buffer
   masks: readonly Buffer[]
@@ -73,9 +76,11 @@ export interface AppendedMaskResult {
 export async function appendMaskResultVersion(
   params: AppendMaskResultParams,
 ): Promise<AppendedMaskResult> {
-  const { recordId, uploadId, composite, full, masks } = params
+  const { recordId, uploadId, generationId, composite, full, masks } = params
   const upload = await resolveUploadSource(uploadId)
   const stack = await readEditStack(recordId)
+  const uploaded = await getUpload(uploadId)
+  const sourceVersionId = params.sourceVersionId ?? uploaded?.refVersionId ?? null
 
   let root: EditVersion | null = null
 
@@ -109,14 +114,16 @@ export async function appendMaskResultVersion(
   await appendEditVersion({
     recordId,
     root,
+    parentId: sourceVersionId,
     version: {
       id: hidden.id,
-      parentId: null,
+      parentId: sourceVersionId,
       toolId: 'mask',
       file: hidden.file,
       width: upload.width,
       height: upload.height,
       hasAlpha: upload.hasAlpha,
+      generationId,
       label: 'Full model output',
       createdAt: new Date().toISOString(),
       status: 'completed',
@@ -127,15 +134,17 @@ export async function appendMaskResultVersion(
   await appendEditVersion({
     recordId,
     root: null,
+    parentId: sourceVersionId,
     version: {
       id: visible.id,
-      parentId: null,
+      parentId: sourceVersionId,
       toolId: 'mask',
       file: visible.file,
       width: upload.width,
       height: upload.height,
       hasAlpha: true,
       masks: visible.maskRefs,
+      generationId,
       label: TOOL_CATALOG.mask.label,
       createdAt: new Date().toISOString(),
       status: 'completed',

@@ -4,7 +4,9 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
+import { isMaskEditVersion } from '@/lib/mask-version-edit'
 import { AlphaChecker } from '@/ui/AlphaChecker'
+import { MaskVersionEditButton } from '@/ui/MaskVersionEditButton'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { type RefVersionRow, refVersionSize, refVersionThumb } from './reference-versions'
@@ -51,28 +53,42 @@ export function ReferenceVersionRow(props: ReferenceVersionRowProps) {
     )
   }
 
+  let editSlot = (
+    <span data-edit-slot="" data-edit-empty="" aria-hidden className="size-7 shrink-0" />
+  )
+
+  if (isMaskEditVersion(row.version)) {
+    editSlot = <MaskVersionEditButton version={row.version} />
+  }
+
   return (
-    <button
-      type="button"
+    <div
       data-selected={selectedAttr}
-      aria-current={selectedAttr}
       onMouseEnter={handleHover}
       onMouseLeave={props.onHoverEnd}
-      onFocus={handleHover}
-      onClick={handleSelect}
       className={cn(
-        'flex w-full items-center gap-2 rounded-chip px-1 py-1.5 text-left transition-colors hover:bg-hover',
+        'flex w-full items-center gap-1 rounded-chip px-1 py-1.5 transition-colors hover:bg-hover',
         isUsed && 'bg-hover',
       )}
     >
-      <span className="relative size-8 shrink-0 overflow-hidden rounded-chip bg-vignette-mid">
-        {thumb}
-      </span>
+      <button
+        type="button"
+        aria-current={selectedAttr}
+        onFocus={handleHover}
+        onClick={handleSelect}
+        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+      >
+        <span className="relative size-8 shrink-0 overflow-hidden rounded-chip bg-vignette-mid">
+          {thumb}
+        </span>
 
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-xs font-medium text-fg">{row.label}</span>
-        {!isNil(size) && <span className="text-xxs text-fg-2 tabular-nums">{size}</span>}
-      </span>
-    </button>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-xs font-medium text-fg">{row.label}</span>
+          {!isNil(size) && <span className="text-xxs text-fg-2 tabular-nums">{size}</span>}
+        </span>
+      </button>
+
+      {editSlot}
+    </div>
   )
 }

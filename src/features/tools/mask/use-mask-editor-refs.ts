@@ -97,7 +97,7 @@ function addRefItem(params: AddMaskRefItemParams): MaskRefItem | null {
 }
 
 function modelSwitchOf(reason: string | null, label: string): MaskModelSwitch | null {
-  if (isNil(reason)) {
+  if (isNil(reason) || label === '') {
     return null
   }
 

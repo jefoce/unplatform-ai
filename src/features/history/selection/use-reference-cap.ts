@@ -2,16 +2,13 @@
 
 import { isNil } from 'lodash-es'
 
+import { imageMaskRefMax } from '@/core/mask/images'
 import type { MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import { referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
-import {
-  currentImagePreset,
-  imageMaskRefMax,
-  imageReferenceMax,
-} from '@/features/image-generator/preset'
+import { currentImagePreset, imageReferenceMax } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 

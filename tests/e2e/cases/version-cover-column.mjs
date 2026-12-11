@@ -128,10 +128,16 @@ async function coverColumn(context) {
       return window.__e2e.all('[role="dialog"] [data-edit-version]').map((row) => {
         const cover = row.querySelector('button[aria-label^="Set "][aria-label$=" as cover"]')
         const remove = row.querySelector('button[aria-label^="Delete "]')
+        const edit = row.querySelector('[data-edit-slot]')
         return {
           label: row.innerText.trim(),
           isOriginal: row.getAttribute('data-edit-version') === rootId,
           hasDelete: remove !== null,
+          hasEditSlot: edit !== null,
+          editDisabled: edit?.disabled === true,
+          editTitle: edit?.getAttribute('title') ?? '',
+          editLeft: edit === null ? null : Math.round(edit.getBoundingClientRect().left),
+          deleteLeft: remove === null ? null : Math.round(remove.getBoundingClientRect().left),
           coverLeft: cover === null ? null : Math.round(cover.getBoundingClientRect().left),
           coverIsLast: row.lastElementChild === cover,
         }
@@ -157,6 +163,20 @@ async function coverColumn(context) {
 
       if (!row.isOriginal && !row.hasDelete) {
         throw new Error(`A child version has no delete button: ${row.label}`)
+      }
+
+      if (!row.hasEditSlot) {
+        throw new Error(`No edit slot in ${row.label}`)
+      }
+
+      if (!row.isOriginal && row.editLeft !== null && row.deleteLeft !== null) {
+        if (row.editLeft >= row.deleteLeft) {
+          throw new Error(`The edit slot must sit left of delete in ${row.label}`)
+        }
+      }
+
+      if (row.label.includes('Mask edit') && (row.editDisabled !== true || row.editTitle === '')) {
+        throw new Error(`A legacy mask row needs a disabled edit button: ${row.label}`)
       }
     }
 
