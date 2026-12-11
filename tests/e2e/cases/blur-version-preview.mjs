@@ -312,5 +312,6 @@ export const blurVersionPreviewCases = [
   {
     name: 'blur/preview-version-switch',
     run: blurVersionPreview,
+    serverEnv: { E2E_BLUR_PREVIEW_DELAY_MS: '800' },
   },
 ]

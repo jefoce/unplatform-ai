@@ -342,6 +342,13 @@ export async function startServer(options = {}) {
     await setEditStackDelay(server, Number(process.env.E2E_EDIT_DELAY_MS))
   }
 
+  const blurPreviewDelayMs =
+    serverEnv.E2E_BLUR_PREVIEW_DELAY_MS ?? process.env.E2E_BLUR_PREVIEW_DELAY_MS
+
+  if (blurPreviewDelayMs) {
+    await setBlurPreviewDelay(server, Number(blurPreviewDelayMs))
+  }
+
   return server
 }
 
@@ -567,5 +574,20 @@ export async function setEditStackDelay(server, ms) {
 
   if (response.status !== 204) {
     throw new Error(`Edit stack delay answered ${String(response.status)}`)
+  }
+}
+
+/**
+ * Sets the blur preview response delay for the version-switch case.
+ */
+export async function setBlurPreviewDelay(server, ms) {
+  const response = await fetch(`${server.baseUrl}/api/dev/blur-preview-delay`, {
+    method: 'POST',
+    headers: { cookie: `upai_session=${server.token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ ms }),
+  })
+
+  if (response.status !== 204) {
+    throw new Error(`Blur preview delay answered ${String(response.status)}`)
   }
 }

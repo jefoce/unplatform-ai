@@ -1,6 +1,7 @@
 import { BlurPreviewRequestSchema } from '@/core/tools/blur-background'
 import { cancelledResponse, jsonResponse, zodError } from '@/server/http'
 import { assertLocalRequest, readJsonBody } from '@/server/request-guard'
+import { delayBlurPreview } from '@/server/services/blur-preview-delay'
 import { runBlurPreview } from '@/server/tools/blur-background/run'
 import { toolErrorResponse } from '@/server/tools/common'
 
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
     if (!body.success) {
       return zodError(body.error)
     }
+
+    await delayBlurPreview()
 
     const result = await runBlurPreview({ request: body.data, signal: request.signal })
 

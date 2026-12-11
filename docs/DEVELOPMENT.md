@@ -333,6 +333,7 @@ Rejected candidates:
 | `E2E_RESET_TIMING`          | `1` prints the time each case spends in the page reset                                                                                 |
 | `E2E_CPU_THROTTLE`          | CPU throttling rate for every e2e case through CDP, default `1`, `4` mimics a slow CI machine                                          |
 | `E2E_EDIT_DELAY_MS`         | Delays `GET /api/edits` by N ms at e2e server boot, to reproduce one race                                                              |
+| `E2E_BLUR_PREVIEW_DELAY_MS` | Delays `POST /api/tools/blur-preview` by N ms at e2e server boot, to reproduce the version-switch race                                  |
 | `GITHUB_STEP_SUMMARY`       | GitHub Actions summary file. When set, the perf e2e appends its metric table here                                                      |
 | `TMPDIR`                    | Temp root for scratch files, including the `pnpm engines:smoke` output                                                                 |
 | `UNPLATFORM_ENGINE_DEVICE`  | Device setting the server passes to the engine child, JSON like `{"device":"coreml"}`                                                  |
