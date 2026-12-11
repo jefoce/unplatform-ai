@@ -104,6 +104,21 @@ export const ImageInputSchema = z.object({
 
 export type ImageGenerationInput = z.infer<typeof ImageInputSchema>
 
+/**
+ * Token usage a provider reports for one paid image call.
+ * Every field is optional so an older record still parses.
+ */
+const ImageCostUsageSchema = z.object({
+  generationId: z.string().nullish(),
+  inputTextTokens: z.number().int().nonnegative().nullish(),
+  inputImageTokens: z.number().int().nonnegative().nullish(),
+  outputImageTokens: z.number().int().nonnegative().nullish(),
+  reasoningTokens: z.number().int().nonnegative().nullish(),
+  reportedCostUsd: z.number().nullish(),
+})
+
+export type ImageCostUsage = z.infer<typeof ImageCostUsageSchema>
+
 const ImageCostSchema = z.object({
   currency: z.literal('USD'),
   unit: z.enum(PRICE_UNITS),
@@ -118,6 +133,11 @@ const ImageCostSchema = z.object({
    * True when an uncertain call may have reached the provider.
    */
   mayHaveBeenCharged: z.boolean().optional(),
+
+  /**
+   * Provider token usage, written when the actual cost finalizes.
+   */
+  usage: ImageCostUsageSchema.optional(),
 })
 
 export type ImageCost = z.infer<typeof ImageCostSchema>

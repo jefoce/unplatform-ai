@@ -52,26 +52,57 @@ interface MaskInputImageCountParams {
 }
 
 /**
- * Images the built request carries: references, the guide or mask images,
- * and the area refs. The price of input images is read from this count.
+ * One image the built request carries, in body order.
  */
-export function maskInputImageCount(params: MaskInputImageCountParams): number {
-  const { preset, input } = params
-  const referenceCount = maskReferenceIdsOf(input, preset).length
+export interface MaskSentImage {
+  role: 'source' | 'guide' | 'mask' | 'reference'
+  refId: string | null
+}
 
-  if (isNil(input.maskPrimaryImageId)) {
-    return referenceCount
+/**
+ * Images the built request carries: the prefilled source, the guide or mask
+ * images, then the extra refs. The request builder and the price both read this.
+ */
+export function maskSentImages(params: MaskInputImageCountParams): MaskSentImage[] {
+  const { preset, input } = params
+  const primaryId = input.maskPrimaryImageId
+  const referenceIds = maskReferenceIdsOf(input, preset)
+
+  if (isNil(primaryId)) {
+    return referenceIds.map((refId) => {
+      return { role: 'reference', refId }
+    })
   }
 
+  const references = referenceIds
+    .filter((refId) => {
+      return refId !== primaryId
+    })
+    .map((refId): MaskSentImage => {
+      return { role: 'reference', refId }
+    })
+
+  const source: MaskSentImage = { role: 'source', refId: primaryId }
   const transport = maskTransportOf({ preset, input })
 
   if (transport === 'guide') {
-    return referenceCount + 1
+    return [source, { role: 'guide', refId: null }, ...references]
   }
 
   if (transport === 'native-union') {
-    return referenceCount + 1
+    return [source, { role: 'mask', refId: null }, ...references]
   }
 
-  return referenceCount + (input.maskMode?.regions.length ?? 0)
+  const masks = (input.maskMode?.regions ?? []).map((): MaskSentImage => {
+    return { role: 'mask', refId: null }
+  })
+
+  return [source, ...masks, ...references]
+}
+
+/**
+ * Count of images the built request carries. The price of input images uses this.
+ */
+export function maskInputImageCount(params: MaskInputImageCountParams): number {
+  return maskSentImages(params).length
 }

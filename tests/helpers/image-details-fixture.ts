@@ -40,6 +40,7 @@ interface ImageRecordOverrides {
   estimatedUsd?: number
   actualUsd?: number | null
   priceSource?: ImageRecord['cost']['priceSource']
+  usage?: ImageRecord['cost']['usage']
   source?: RecordSource
 }
 
@@ -107,6 +108,7 @@ function imageRecord(overrides: ImageRecordOverrides = {}): ImageRecord {
       actualUsd: actualUsdOf(overrides),
       priceSource: overrides.priceSource ?? 'mock',
       billed: true,
+      usage: overrides.usage,
     },
   }
 }
