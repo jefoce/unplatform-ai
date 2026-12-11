@@ -7,7 +7,7 @@ import type { PricingInfo } from '@/core/pricing/types'
 import type { UpaiWaitingOn } from '@/core/protocol/upai'
 import type { ProviderKindId } from '@/core/providers/types'
 import type { GenerationInput, JobStatus } from '@/core/schemas/generation-record'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import type { ImageCostUsage, ImageGenerationInput } from '@/core/schemas/image-record'
 import type { AccountSource, TestResult } from '@/core/types'
 import type { Dict } from '@/core/utility-types'
 
@@ -183,6 +183,7 @@ export type ImageResultItem = ImageResultData | ImageResultError
 export interface ImageResult {
   items: readonly ImageResultItem[]
   costUsd: number | null
+  usage?: ImageCostUsage | null
   job?: JobRef
 }
 

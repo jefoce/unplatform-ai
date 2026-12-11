@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
@@ -10,7 +11,7 @@ import { aspectSize, type PixelSize } from '@/core/media/geometry'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImageParam, ImagePreset, ImageResolution } from '@/core/presets/image/types'
-import type { ImageGenerationInput } from '@/core/schemas/image-record'
+import type { ImageCostUsage, ImageGenerationInput } from '@/core/schemas/image-record'
 import type { TestResult } from '@/core/types'
 
 import { demoFilePath, matchGeneration } from '../../demo/fixtures'
@@ -186,6 +187,22 @@ async function e2eFixtureItem(): Promise<FixtureItem | null> {
   }
 }
 
+/**
+ * Realistic usage block so the mock exercises the same storage path as a paid run.
+ */
+function mockUsage(input: ImageGenerationInput, params: ImageGenerateParams): ImageCostUsage {
+  const maskCount = params.masks?.length ?? 0
+
+  return {
+    generationId: randomUUID(),
+    inputTextTokens: Math.ceil(input.prompt.length / 4),
+    inputImageTokens: (params.references.length + maskCount) * 1024,
+    outputImageTokens: 1024 * input.count,
+    reasoningTokens: null,
+    reportedCostUsd: 0,
+  }
+}
+
 async function generate(params: ImageGenerateParams): Promise<ImageResult> {
   const { input } = params
   const start = params.start ?? 0
@@ -246,7 +263,7 @@ async function generate(params: ImageGenerateParams): Promise<ImageResult> {
     items.push({ b64: png.toString('base64'), mediaType: 'image/png' })
   }
 
-  return { items, costUsd: 0 }
+  return { items, costUsd: 0, usage: mockUsage(input, params) }
 }
 
 interface FixtureItem {

@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 import { SEED_MAX } from '@/core/constants'
 import { planImageCalls } from '@/core/plan-image-calls'
 import type { ImagePreset } from '@/core/presets/image/types'
-import type { ImageRecord } from '@/core/schemas/image-record'
+import type { ImageCostUsage, ImageRecord } from '@/core/schemas/image-record'
 
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { endpointRemovedError } from '../providers/custom/errors'
@@ -28,6 +28,7 @@ export interface PlannedCall {
 export interface CallOutcome extends PlannedCall {
   items: readonly ImageResultItem[]
   costUsd: number | null
+  usage?: ImageCostUsage | null
   error: string | null
   errorStatus?: number
   isUncertain: boolean
@@ -135,6 +136,7 @@ export async function submitCall(params: SubmitCallParams): Promise<CallOutcome>
       ...call,
       items: result.items,
       costUsd: result.costUsd,
+      usage: result.usage,
       error: null,
       isUncertain: false,
       job: result.job,

@@ -14,6 +14,7 @@ import {
   type HistoryItem,
   type ImageGridItem,
   imageRecordSlots,
+  isImageItem,
   isVideoItem,
   recordSlots,
 } from '@/lib/feed/output-items'
@@ -24,6 +25,7 @@ import { Tooltip } from '@/ui/Tooltip'
 
 import { type CostInfo, costInfo, imageCostInfo } from './details-info'
 import { DetailsActions } from './DetailsActions'
+import { DetailsGenerationId } from './DetailsGenerationId'
 import { DetailsPrompt } from './DetailsPrompt'
 import { DetailsSettings } from './DetailsSettings'
 import { DetailsSource } from './DetailsSource'
@@ -108,6 +110,17 @@ function panelHeader(item: HistoryItem): PanelHeader {
     costText: costTextFor(item.source, cost.text),
     costNote: cost.note,
   }
+}
+
+/**
+ * Provider generation id, images only. Video keeps it on the job instead.
+ */
+function generationIdOf(item: HistoryItem): string | null {
+  if (!isImageItem(item)) {
+    return null
+  }
+
+  return item.source.cost.usage?.generationId ?? null
 }
 
 interface VideoBodyParams {
@@ -245,6 +258,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const now = useNow(isActive)
   const { tool } = item
   const header = panelHeader(item)
+  const generationId = generationIdOf(item)
 
   return (
     <div data-details-panel="" className={panelClasses(isCompact)}>
@@ -269,6 +283,8 @@ export function DetailsPanel(props: DetailsPanelProps) {
           </Tooltip>
         )}
       </div>
+
+      {!isNil(generationId) && <DetailsGenerationId generationId={generationId} />}
 
       {isNil(tool) && <DetailsSource record={item.source} />}
 
