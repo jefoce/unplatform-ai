@@ -859,6 +859,13 @@ async function runCase(params) {
   let ms = 0
   let retries = 0
   let error
+  const probeThrottle = Number(process.env.E2E_CPU_THROTTLE ?? '0')
+  const isProbeThrottled = Number.isInteger(probeThrottle) && probeThrottle > 0
+
+  // The CPU rate is the only local stand-in for the slower CI runner.
+  if (isProbeThrottled) {
+    await driver.setCpuThrottling(probeThrottle)
+  }
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const attemptStarted = Date.now()
@@ -924,6 +931,10 @@ async function runCase(params) {
   }
 
   const slowWaits = driver.slowWaits
+
+  if (isProbeThrottled) {
+    await driver.setCpuThrottling(1)
+  }
 
   // The next reset must not attribute its waits to this case.
   driver.caseId = undefined
