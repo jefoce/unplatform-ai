@@ -65,8 +65,21 @@ function sunburstMaskInput(transport: 'guide' | 'native-areas'): ImageGeneration
   }
 }
 
+// Audited live records from 2026-12-11: gemini 284e203f, flux 99aad76a at 1K
+// and flux f0db6fc0 at 2K.
 describe('image price calibration', () => {
-  it('prices a no-input flux image at the flat run price', () => {
+  it('prices a 1K flux image at the audited run price', () => {
+    const input: ImageGenerationInput = {
+      ...baseInput('flux-3-image-klein'),
+      prompt: 'x'.repeat(76),
+      aspectRatio: '21:9',
+      resolution: '1K',
+    }
+
+    expect(estimateUsd(input)).toBeCloseTo(0.009, 4)
+  })
+
+  it('prices a 2K flux image at the flat run price', () => {
     const input: ImageGenerationInput = {
       ...baseInput('flux-3-image-klein'),
       prompt: 'x'.repeat(76),
