@@ -6,6 +6,7 @@ interface EndpointPollProbe {
   probes: number
   stamps: number[]
   delays: number[]
+  scheduled: number[]
   nextAt: number | null
   lastScheduledProbes: number
 }
@@ -25,6 +26,7 @@ function probe(): EndpointPollProbe | null {
     probes: 0,
     stamps: [],
     delays: [],
+    scheduled: [],
     nextAt: null,
     lastScheduledProbes: -1,
   }
@@ -59,12 +61,14 @@ export function recordEndpointSchedule(delayMs: number): void {
     return
   }
 
-  stats.nextAt = Date.now() + delayMs
-
   if (stats.probes === stats.lastScheduledProbes) {
     return
   }
 
+  const now = Date.now()
+
+  stats.nextAt = now + delayMs
   stats.delays.push(delayMs)
+  stats.scheduled.push(now)
   stats.lastScheduledProbes = stats.probes
 }
