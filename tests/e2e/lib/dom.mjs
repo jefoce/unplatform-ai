@@ -99,6 +99,20 @@ async function focusPrompt(driver) {
 }
 
 /**
+ * Waits two frames so a prompt the editor got while focusing has settled.
+ * Typing into a half-applied editor drops the input.
+ */
+async function settlePromptEditor(driver) {
+  await driver.evaluate(`new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        resolve(true)
+      })
+    })
+  })`)
+}
+
+/**
  * Types into the prompt editor, surviving the rebuild that follows reference
  * uploads. The first attempt is a plain focus and insert. Retries select all
  * first so they replace instead of appending.
@@ -174,6 +188,7 @@ export async function replacePrompt(driver, text) {
       continue
     }
 
+    await settlePromptEditor(driver)
     await driver.type(text)
 
     try {

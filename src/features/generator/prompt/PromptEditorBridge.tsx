@@ -146,7 +146,23 @@ function focusSlotInEditor(params: FocusSlotParams): void {
   )
 }
 
-/** Editor side effects: draft sync, chip conversion, insertion and shortcuts. */
+/**
+ * True while focus sits on the editor or inside it.
+ */
+function isEditorFocused(editor: LexicalEditor): boolean {
+  const root = editor.getRootElement()
+  const active = document.activeElement
+
+  if (isNil(root) || isNil(active)) {
+    return false
+  }
+
+  return active === root || root.contains(active)
+}
+
+/**
+ * Editor side effects: draft sync, chip conversion, insertion and shortcuts.
+ */
 export function PromptEditorBridge(props: PromptEditorBridgeProps) {
   const { prompt, isReferences, mentions, onRegisterInserter, onRegisterFocuser } = props
   const [editor] = useLexicalComposerContext()
@@ -159,6 +175,11 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
   const isActive = isReferences && !isNil(mentions)
 
   const appliedPrompt = useRef<string | null>(null)
+  const latestPrompt = useRef(prompt)
+
+  useEffect(() => {
+    latestPrompt.current = prompt
+  })
 
   useEffect(() => {
     const serialized = serializeEditor(editor.getEditorState())
@@ -173,11 +194,29 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
       return
     }
 
-    appliedPrompt.current = prompt
+    const target = prompt
 
-    editor.update(() => {
-      buildEditor({ prompt, isReferences, counts: layout.counts })
+    // Apply after the commit, so an input that lands now can supersede this prompt.
+    const frame = requestAnimationFrame(() => {
+      if (latestPrompt.current !== target) {
+        return
+      }
+
+      // A focused editor has a newer edit in flight, so the rebuild would drop it.
+      if (isEditorFocused(editor)) {
+        return
+      }
+
+      appliedPrompt.current = target
+
+      editor.update(() => {
+        buildEditor({ prompt: target, isReferences, counts: layout.counts })
+      })
     })
+
+    return () => {
+      cancelAnimationFrame(frame)
+    }
   }, [editor, prompt, isReferences, layout])
 
   useEffect(() => {
