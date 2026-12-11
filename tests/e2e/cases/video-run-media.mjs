@@ -113,7 +113,7 @@ async function assertVersionVideo(driver, versionId) {
   )
 
   const stageCount = await driver.evaluate(
-    `document.querySelectorAll('[data-version-stage]').length`,
+    `document.querySelectorAll('[role="dialog"] [data-version-stage]').length`,
   )
 
   if (stageCount !== 1) {

@@ -243,7 +243,7 @@ async function closeTool(driver) {
 async function selectVersion(driver, versionId) {
   await driver.click(`[data-edit-version="${versionId}"] [data-version-open]`)
   await driver.waitFor(
-    `window.__e2e.exists('[data-version-stage="${versionId}"]')`,
+    `window.__e2e.exists('[role="dialog"] [data-version-stage="${versionId}"]')`,
     WAIT_MS,
     `version ${versionId} on stage`,
   )
@@ -383,7 +383,12 @@ async function checkerSurfacesCase(context) {
   )
 
   await selectVersion(driver, alpha.rootId)
-  await assertSurface(driver, 'viewer opaque', `[data-version-stage="${alpha.rootId}"]`, false)
+  await assertSurface(
+    driver,
+    'viewer opaque',
+    `[role="dialog"] [data-version-stage="${alpha.rootId}"]`,
+    false,
+  )
 
   await selectVersion(driver, alpha.editedId)
   await openTool(driver, 'Mask')
