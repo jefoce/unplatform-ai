@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
+import { isNonEmptyString } from '@/core/guards'
 import { planImageCalls } from '@/core/plan-image-calls'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
@@ -14,7 +15,12 @@ import { imagePriceContext } from '@/core/pricing/image-context'
 import { imageUnitOf, quoteWithFallback } from '@/core/pricing/quote'
 import type { PriceQuote, SkuTable } from '@/core/pricing/types'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type { ImageCost, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
+import type {
+  AttachedTo,
+  ImageCost,
+  ImageGenerationInput,
+  ImageRecord,
+} from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
@@ -179,7 +185,40 @@ function seedUsed(preset: ImagePreset, seed: number | null): number | null {
   return randomInt(0, SEED_MAX)
 }
 
-/** Writes a grace record, then queues reference encoding and the calls. */
+/**
+ * Source record version a mask run writes into.
+ * Undefined when the primary is an upload or not a record version.
+ */
+export async function attachedToOf(input: ImageGenerationInput): Promise<AttachedTo | undefined> {
+  const recordId = input.maskSourceRecordId
+
+  if (!isNonEmptyString(recordId)) {
+    return undefined
+  }
+
+  const docVersionId = input.maskDoc?.primaryVersionId
+
+  if (isNonEmptyString(docVersionId)) {
+    return { recordId, versionId: docVersionId }
+  }
+
+  if (!isNonEmptyString(input.maskPrimaryImageId)) {
+    return undefined
+  }
+
+  const upload = await getUpload(input.maskPrimaryImageId)
+  const uploadVersionId = upload?.refVersionId
+
+  if (!isNonEmptyString(uploadVersionId)) {
+    return undefined
+  }
+
+  return { recordId, versionId: uploadVersionId }
+}
+
+/**
+ * Writes a grace record, then queues reference encoding and the calls.
+ */
 export async function createImage(params: CreateImageParams): Promise<ImageRecord> {
   const { preset, input, price } = params
 
@@ -190,6 +229,7 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     throw new HttpError(400, endpointBlockReason(endpoint.id) ?? CATALOG_UNREACHABLE_REASON)
   }
 
+  const attachedTo = await attachedToOf(input)
   const binding = primaryBinding(preset)
   const now = new Date().toISOString()
   const isSeedLocked = preset.seed && !isNil(input.seed)
@@ -231,6 +271,7 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
     status: 'submitting',
     provider: binding.provider,
     preset: { id: preset.id, title: preset.title, slug: binding.modelId },
+    attachedTo,
     input: { ...input, references: [...input.references], seed: keptSeed },
     inputsSnapshot: uploadsSnapshot(uploads),
     submit: {

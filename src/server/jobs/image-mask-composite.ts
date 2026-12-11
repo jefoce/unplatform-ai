@@ -21,6 +21,17 @@ export interface MaskCompositeResult {
   mediaType: 'image/png'
 }
 
+/**
+ * Source version the mask was applied to, null for an unversioned primary.
+ */
+function sourceVersionIdOf(record: ImageRecord): string | null {
+  if (isNonEmptyString(record.attachedTo?.versionId)) {
+    return record.attachedTo.versionId
+  }
+
+  return record.input.maskDoc?.primaryVersionId ?? null
+}
+
 interface MaskPng {
   png: Buffer
 }
@@ -50,7 +61,7 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
 export async function maskComposite(
   params: MaskCompositeParams,
 ): Promise<MaskCompositeResult | null> {
-  const { record, index, bytes } = params
+  const { record, bytes } = params
   const maskMode = record.input.maskMode
   const primaryId = record.input.maskPrimaryImageId
   const maskUrls = record.input.masks ?? []
@@ -73,10 +84,12 @@ export async function maskComposite(
     featherPx: maskMode.feather ?? 0,
   })
 
-  if (index === 0 && isNonEmptyString(record.input.maskSourceRecordId)) {
+  if (isNonEmptyString(record.input.maskSourceRecordId)) {
     await appendMaskResultVersion({
       recordId: record.input.maskSourceRecordId,
       uploadId: primaryId,
+      generationId: record.id,
+      sourceVersionId: sourceVersionIdOf(record),
       composite,
       full: bytes,
       masks: masks.map((mask) => {

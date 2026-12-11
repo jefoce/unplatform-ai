@@ -13,6 +13,11 @@ const EditVersionSchema = z.object({
   durationSec: z.number().min(0).optional(),
   masks: z.array(z.string().min(1)).optional(),
   epUsed: z.string().optional(),
+
+  /**
+   * Generation record behind a mask version, its details and its cost.
+   */
+  generationId: z.string().min(1).optional(),
   label: z.string().min(1),
   createdAt: z.string(),
   status: z.enum(EDIT_VERSION_STATUSES),
