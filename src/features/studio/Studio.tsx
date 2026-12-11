@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { SWRConfig } from 'swr'
 
+import { useMaskModelAvailability } from '@/features/generator/model/use-mask-availability'
 import { GeneratorPanel } from '@/features/generator/panel/GeneratorPanel'
 import { HistorySection } from '@/features/history/list/HistorySection'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
@@ -52,6 +53,7 @@ export function Studio() {
   const imageWorkspace = useImageWorkspaceItems()
 
   usePointerBlur()
+  useMaskModelAvailability()
   useGlassLevel()
   useGlassProbe({ hasActiveToolRun })
   useUpdateCheck()
