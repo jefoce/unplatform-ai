@@ -27,14 +27,13 @@ import { DetailsActions } from './DetailsActions'
 import { DetailsPrompt } from './DetailsPrompt'
 import { DetailsSettings } from './DetailsSettings'
 import { DetailsSource } from './DetailsSource'
-import { ImageActions, type MaskVersionAction } from './ImageActions'
+import { ImageActions } from './ImageActions'
 import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { ToolDetails } from './ToolDetails'
 import {
   maskDisplayItemOf,
-  maskVersionActionOf,
   shownImageItem,
   useMaskVersionGeneration,
 } from './use-mask-version-generation'
@@ -173,7 +172,7 @@ function videoBody(params: VideoBodyParams) {
  * Prompt, supported settings and actions for one image output.
  */
 function imageBody(params: ImageBodyParams) {
-  const { item, isCompact, displayItem = null, maskVersion = null } = params
+  const { item, isCompact, displayItem = null } = params
   const shown = shownImageItem(item, displayItem)
   const { tool } = shown
   const { counts, slots } = imageRecordSlots(shown.source)
@@ -202,7 +201,7 @@ function imageBody(params: ImageBodyParams) {
       />
       {isNil(item.toolRunId) && (
         <div data-details-footer="" className="mt-auto shrink-0">
-          <ImageActions item={item} maskVersion={maskVersion} onDeleted={params.onDeleted} />
+          <ImageActions item={item} onDeleted={params.onDeleted} />
         </div>
       )}
     </>
@@ -212,7 +211,6 @@ function imageBody(params: ImageBodyParams) {
 interface ImageBodyParams {
   item: ImageGridItem
   displayItem?: ImageGridItem | null
-  maskVersion?: MaskVersionAction | null
   onDeleted?: () => void
   isCompact?: boolean
 }
@@ -222,7 +220,6 @@ interface BodyParams {
   isActive: boolean
   now: number
   displayItem?: ImageGridItem | null
-  maskVersion?: MaskVersionAction | null
   onDeleted?: () => void
   isCompact?: boolean
 }
@@ -243,7 +240,6 @@ function body(params: BodyParams) {
   return imageBody({
     item: params.item,
     displayItem: params.displayItem,
-    maskVersion: params.maskVersion,
     onDeleted: params.onDeleted,
     isCompact: params.isCompact,
   })
@@ -260,7 +256,6 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const maskView = useMaskVersionGeneration(item.recordId, !isVideoItem(item))
   const displayItem = maskDisplayItemOf(maskView)
   const header = panelHeader(displayItem ?? item)
-  const maskVersion = maskVersionActionOf(maskView)
 
   return (
     <div data-details-panel="" className={panelClasses(isCompact)}>
@@ -293,7 +288,6 @@ export function DetailsPanel(props: DetailsPanelProps) {
         isActive,
         now,
         displayItem,
-        maskVersion,
         onDeleted: props.onDeleted,
         isCompact,
       })}

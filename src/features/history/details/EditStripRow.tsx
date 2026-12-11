@@ -6,7 +6,9 @@ import { Image as ImageIcon, Trash2 } from 'lucide-react'
 import type { EditTreeRow } from '@/core/edits/version-tree'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { cn } from '@/lib/cn'
+import { isMaskEditVersion } from '@/lib/mask-version-edit'
 import { Button } from '@/ui/Button'
+import { MaskVersionEditButton } from '@/ui/MaskVersionEditButton'
 
 import { EditStripOpenButton } from './EditStripOpenButton'
 
@@ -39,6 +41,12 @@ export function EditStripRow(props: EditStripRowProps) {
     props.onDelete(version)
   }
 
+  let editSlot = <span data-edit-slot="" data-edit-empty="" aria-hidden className="size-7" />
+
+  if (isMaskEditVersion(version)) {
+    editSlot = <MaskVersionEditButton version={version} />
+  }
+
   return (
     <li
       data-edit-version={version.id}
@@ -58,6 +66,7 @@ export function EditStripRow(props: EditStripRowProps) {
         onPreview={props.onPreview}
       />
       {!isCompact && isCover && <span className="text-xxs text-fg-2">Cover</span>}
+      {editSlot}
       {isOriginal && <span aria-hidden className="size-7" />}
       {!isOriginal && (
         <Button

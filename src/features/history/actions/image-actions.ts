@@ -3,11 +3,12 @@
 import { isNil, uniq } from 'lodash-es'
 import { toast } from 'sonner'
 
+import type { MaskDoc } from '@/core/mask/areas'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { snapshotTitle } from '@/core/record-source'
-import type { ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
+import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
@@ -22,6 +23,7 @@ import {
   cancelImageRequest,
   deleteImageOutput as deleteOutput,
   deleteImageRecord,
+  getImage,
   revealImageOutput,
   setOutputFavorite,
 } from '@/lib/api/images'
@@ -147,31 +149,24 @@ async function reuseUploads(input: ImageGenerationInput): Promise<UploadItem[]> 
   return fetchUploadsByIds(ids)
 }
 
-interface RestoreReuseMaskParams {
+interface RestoreMaskStateParams {
   input: ImageGenerationInput
   uploads: UploadItem[]
-  maskVersionId: string | null
+  doc: MaskDoc | null
 }
 
-function restoreReuseMask(params: RestoreReuseMaskParams): void {
-  const { input, uploads, maskVersionId } = params
-  const maskDoc = input.maskDoc ?? null
+function restoreMaskState(params: RestoreMaskStateParams): void {
+  const { input, uploads, doc } = params
   const primaryImageId = input.maskPrimaryImageId ?? null
   const store = useImageGeneratorStore.getState()
 
-  if (isNil(maskDoc) || isNil(primaryImageId)) {
+  if (isNil(doc) || isNil(primaryImageId)) {
     // A stale mask must not keep the bar in mask mode when the record has none.
     // clearMask can restore the old mask prompt, so the reused prompt wins after it.
     store.clearMask()
     store.setPrompt(input.prompt)
 
     return
-  }
-
-  let doc = maskDoc
-
-  if (!isNil(maskVersionId)) {
-    doc = { ...maskDoc, primaryVersionId: maskVersionId }
   }
 
   store.restoreMask({
@@ -181,6 +176,29 @@ function restoreReuseMask(params: RestoreReuseMaskParams): void {
     prompt: input.prompt,
     uploads,
   })
+}
+
+function restoreReuseMask(input: ImageGenerationInput, uploads: UploadItem[]): void {
+  restoreMaskState({ input, uploads, doc: input.maskDoc ?? null })
+}
+
+interface RestoreEditMaskParams {
+  input: ImageGenerationInput
+  uploads: UploadItem[]
+  parentVersionId: string
+}
+
+function restoreEditMask(params: RestoreEditMaskParams): void {
+  const { input, uploads, parentVersionId } = params
+  const maskDoc = input.maskDoc ?? null
+
+  if (isNil(maskDoc)) {
+    restoreMaskState({ input, uploads, doc: null })
+
+    return
+  }
+
+  restoreMaskState({ input, uploads, doc: { ...maskDoc, primaryVersionId: parentVersionId } })
 }
 
 interface ApplyReuseParams {
@@ -239,7 +257,11 @@ async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
     }),
   )
 
-  restoreReuseMask({ input, uploads, maskVersionId })
+  if (isNil(maskVersionId)) {
+    restoreReuseMask(input, uploads)
+  } else {
+    restoreEditMask({ input, uploads, parentVersionId: maskVersionId })
+  }
 
   setWorkspaceTab('image')
   closeViewers()
@@ -271,18 +293,20 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
   }
 }
 
-export interface ReuseMaskVersionParams {
-  record: ImageRecord
+export interface EditMaskVersionParams {
+  generationId: string
   parentVersionId: string
 }
 
 /**
- * Reopens mask mode on the version a mask was applied to.
+ * Reopens mask mode at the version a mask edit was applied to.
  */
-export async function reuseMaskVersion(params: ReuseMaskVersionParams): Promise<void> {
-  const { record, parentVersionId } = params
+export async function editMaskVersion(params: EditMaskVersionParams): Promise<void> {
+  const { generationId, parentVersionId } = params
 
   try {
+    const record = await getImage(generationId)
+
     await applyReuseImageInput({
       input: record.input,
       title: snapshotTitle(record),

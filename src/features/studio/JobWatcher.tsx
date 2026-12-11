@@ -9,6 +9,8 @@ import { useJobNotifications } from '@/features/history/status/use-job-notificat
 import { useActiveImageWatch } from '@/features/workspace/use-active-image-watch'
 import { useCreditsFocusRefresh } from '@/lib/api/credits'
 
+import { useMaskVersionEditRequest } from './use-mask-version-edit-request'
+
 export interface JobWatcherProps {
   imageRecords: ImageRecord[]
   children: ReactNode
@@ -21,6 +23,7 @@ export function JobWatcher(props: JobWatcherProps) {
   const watch = useActiveImageWatch(imageRecords, history.records)
 
   useCreditsFocusRefresh()
+  useMaskVersionEditRequest()
 
   const watchedImages = useMemo(() => {
     return uniqBy([...watch.records, ...imageRecords], 'id')

@@ -10,7 +10,6 @@ import { getImage } from '@/lib/api/images'
 import { imageRecordKey } from '@/lib/api/swr-keys'
 import { type ImageGridItem, imageItems } from '@/lib/feed/output-items'
 
-import type { MaskVersionAction } from './ImageActions'
 import { useEditStack } from './use-edit-stack'
 
 export interface MaskVersionGeneration {
@@ -49,24 +48,6 @@ export function maskDisplayItemOf(view: MaskVersionGeneration | null): ImageGrid
   }
 
   return imageItems(view.generation)[0] ?? null
-}
-
-/**
- * Reuse target of a selected mask version, null when it has no parent.
- */
-export function maskVersionActionOf(view: MaskVersionGeneration | null): MaskVersionAction | null {
-  if (isNil(view)) {
-    return null
-  }
-
-  const parentVersionId =
-    view.version.parentId ?? view.generation.input.maskDoc?.primaryVersionId ?? null
-
-  if (isNil(parentVersionId)) {
-    return null
-  }
-
-  return { record: view.generation, parentVersionId }
 }
 
 /**
