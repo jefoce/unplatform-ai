@@ -8,6 +8,7 @@ import { primaryBinding } from '@/core/presets/common/bindings'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
 import { issueText } from '@/core/validation/common'
 import { validateImageInput } from '@/core/validation/image'
+import { validateMaskInput } from '@/core/validation/mask'
 import { isMockMode } from '@/server/config/mock-mode'
 import { HttpError } from '@/server/errors'
 import { errorResponse, jsonError, jsonResponse, zodError } from '@/server/http'
@@ -135,6 +136,12 @@ export async function POST(request: Request) {
       const messages = problems.map(issueText)
 
       return jsonError({ status: 400, error: messages[0] ?? 'Invalid input', details: messages })
+    }
+
+    const maskProblem = validateMaskInput({ preset, input: body.data })
+
+    if (!isNil(maskProblem)) {
+      return jsonError({ status: 400, error: maskProblem })
     }
 
     await secretsReady()
