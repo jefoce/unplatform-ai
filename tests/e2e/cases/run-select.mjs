@@ -242,16 +242,21 @@ async function runSelectCase(context, kind) {
   console.log(`# screenshot ${await driver.captureScreenshot(`run-select-${kind}-running`)}`)
 
   await driver.waitFor(`!${viewerExists('[data-edit-run]')}`, WAIT_MS, 'the finished run row')
-  await driver.waitFor(
-    viewerExists('[data-edit-version][data-edit-current="true"]'),
-    WAIT_MS,
-    'the new version selected',
-  )
 
-  const currentLabel = await driver.evaluate(`(() => {
-    const row = document.querySelector('[role="dialog"] [data-edit-version][data-edit-current="true"]')
-    return row === null ? '' : row.innerText
-  })()`)
+  let currentLabel
+
+  try {
+    currentLabel = await driver.waitFor(
+      `(() => {
+        const row = document.querySelector('[role="dialog"] [data-edit-version][data-edit-current="true"]')
+        return row === null ? null : row.innerText
+      })()`,
+      WAIT_MS,
+      'the new version selected',
+    )
+  } catch (error) {
+    throw new Error('The new version row was not found', { cause: error })
+  }
 
   if (!currentLabel.includes('Upscale')) {
     throw new Error(`The selected version is ${currentLabel}`)

@@ -178,12 +178,20 @@ async function videoRunMediaCase(context) {
     WAIT_MS,
     'the finished run',
   )
-  await driver.waitFor(viewerExists('[data-edit-version]'), WAIT_MS, 'the root version row')
+  let rootVersion
 
-  const rootVersion = await driver.evaluate(`(() => {
-    const row = document.querySelector('[role="dialog"] [data-edit-version]')
-    return row === null ? null : row.getAttribute('data-edit-version')
-  })()`)
+  try {
+    rootVersion = await driver.waitFor(
+      `(() => {
+        const row = document.querySelector('[role="dialog"] [data-edit-version]')
+        return row === null ? null : row.getAttribute('data-edit-version')
+      })()`,
+      WAIT_MS,
+      'the root version row',
+    )
+  } catch (error) {
+    throw new Error('The viewer has no root version row', { cause: error })
+  }
 
   if (rootVersion === null) {
     throw new Error('The viewer has no root version row')

@@ -79,9 +79,12 @@ async function chooseUpscale(driver) {
 
 async function readResult(driver, target) {
   await driver.waitFor(pickTargetScript(target), WAIT_MS, `the ${target} target`)
-  await driver.waitFor(resultLineScript() + ' !== null', WAIT_MS, 'the Result line')
 
-  return driver.evaluate(resultLineScript())
+  try {
+    return await driver.waitFor(resultLineScript(), WAIT_MS, 'the Result line')
+  } catch (error) {
+    throw new Error('The Result line was not found', { cause: error })
+  }
 }
 
 async function runAt(driver, target) {
