@@ -69,7 +69,7 @@ export async function buildApp() {
 }
 
 /**
- * Fails when a skipped build has no fast record or a different E2E_FAST.
+ * Fails when a skipped build has no fast record or a different E2E_FAST or time scale.
  */
 async function assertBuiltFast() {
   let record = null
@@ -80,7 +80,7 @@ async function assertBuiltFast() {
     record = null
   }
 
-  assertFastBuildMatches(record, process.env.E2E_FAST === '1')
+  assertFastBuildMatches(record, process.env.E2E_FAST === '1', e2eTimeScale())
 }
 
 const SESSION_URL_PATTERN =

@@ -78,10 +78,11 @@ describe('e2e release guard', () => {
 
 describe('fast build record', () => {
   it('records a fast build as client fast', () => {
-    const record = fastRecord({ ...BUILD_E2E, E2E_FAST: '1' })
+    const record = fastRecord({ ...BUILD_E2E, E2E_FAST: '1', NEXT_PUBLIC_E2E_TIME_SCALE: '6' })
 
     expect(record.clientFast).toBe(true)
     expect(record.serverFast).toBe(true)
+    expect(record.timeScale).toBe('6')
   })
 
   it('records a release build as not client fast', () => {
@@ -93,19 +94,25 @@ describe('fast build record', () => {
 
   it('accepts a matching record', () => {
     expect(() => {
-      assertFastBuildMatches({ clientFast: true }, true)
+      assertFastBuildMatches({ clientFast: true, timeScale: '6' }, true, 6)
     }).not.toThrow()
   })
 
   it('fails when the built client differs from the run setting', () => {
     expect(() => {
-      assertFastBuildMatches({ clientFast: false }, true)
+      assertFastBuildMatches({ clientFast: false, timeScale: '6' }, true, 6)
     }).toThrow('E2E_FAST')
+  })
+
+  it('fails when the build time scale differs from the run', () => {
+    expect(() => {
+      assertFastBuildMatches({ clientFast: true, timeScale: '6' }, true, 10)
+    }).toThrow('time scale')
   })
 
   it('fails when the record is missing', () => {
     expect(() => {
-      assertFastBuildMatches(null, false)
+      assertFastBuildMatches(null, false, 1)
     }).toThrow('.next/e2e-fast.json')
   })
 })
