@@ -547,6 +547,9 @@ export class PageDriver {
     }
 
     if (typeof fallback === 'function') {
+      // A documented fallback with a real alternative: open a fresh target at
+      // the app URL. recreateTargetAt throws if the new document never commits.
+      console.warn(`[e2e] navigation commit timeout ${url}, using the target fallback`)
       await fallback()
 
       return
@@ -642,6 +645,11 @@ export class PageDriver {
 
     const outcome = await Promise.race(attempts)
     isAbandoned = true
+
+    // Not a swallowed wait: the caller decides, and a missing fallback throws.
+    if (outcome !== 'committed') {
+      console.warn(`[e2e] navigation commit ${outcome} for ${origin}`)
+    }
 
     return outcome
   }
@@ -794,7 +802,9 @@ export class PageDriver {
 
   /**
    * Waits out the load budget and records the pending requests when it stalls.
-   * The record feeds the FAIL line and the failure dump.
+   * The record feeds the FAIL line and the failure dump. Diagnostic only: the
+   * waits that gate a case reject a stalled document themselves, so this never
+   * turns a timeout into a pass.
    */
   async watchDocumentLoad(url, timeoutMs) {
     if (timeoutMs <= 0) {

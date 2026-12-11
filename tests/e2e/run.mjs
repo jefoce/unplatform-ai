@@ -374,6 +374,12 @@ async function closeOverlays(driver) {
       .waitFor(`!(${OVERLAY_PRESENT})`, ESCAPE_WAIT_MS, 'overlays to close')
       .catch(() => null)
   }
+
+  // Best-effort cleanup. resetPage reloads whenever an overlay was present on
+  // entry, so a leftover here is destroyed by that navigation, not ignored.
+  if (await driver.evaluate(OVERLAY_PRESENT)) {
+    console.warn('[e2e] overlay survived Escape, the reset navigation reloads it')
+  }
 }
 
 async function clearResetKeys(driver) {

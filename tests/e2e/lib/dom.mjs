@@ -27,20 +27,20 @@ export async function gotoTab(driver, label) {
 }
 
 export async function setView(driver, label) {
-  const isReady = await driver
-    .waitFor(
+  try {
+    await driver.waitFor(
       `window.__e2e.all('[data-history-controls] [role="tab"]').some((node) => {
         return node.getClientRects().length > 0 && node.innerText.trim() === ${JSON.stringify(label)}
       })`,
       15_000,
       `the ${label} view control`,
     )
-    .then(() => true)
-    .catch(() => false)
+  } catch (error) {
+    const timeout = error instanceof Error ? error.message : String(error)
 
-  if (!isReady) {
     throw new Error(
-      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab. | ${await describeBootState(driver)}`,
+      `No visible ${label} view control. The history or workspace toolbar has not mounted on this tab. ${timeout}`,
+      { cause: error },
     )
   }
 
@@ -105,6 +105,7 @@ async function focusPrompt(driver) {
  */
 export async function setPrompt(driver, text) {
   const hasText = `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(text)})`
+  let lastTimeout
 
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
@@ -125,12 +126,11 @@ export async function setPrompt(driver, text) {
       await driver.type(text)
     }
 
-    const hasAppeared = await driver
-      .waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
-      .then(() => true)
-      .catch(() => false)
-
-    if (!hasAppeared) {
+    try {
+      await driver.waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
+    } catch (error) {
+      // Deliberate retry: a reference upload rebuilds the editor and drops the text.
+      lastTimeout = error instanceof Error ? error.message : String(error)
       continue
     }
 
@@ -147,7 +147,7 @@ export async function setPrompt(driver, text) {
   })`)
 
   throw new Error(
-    `The prompt text never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)}`,
+    `The prompt text never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)} lastTimeout=${JSON.stringify(lastTimeout ?? 'none')}`,
   )
 }
 
@@ -159,6 +159,7 @@ export async function setPrompt(driver, text) {
 export async function replacePrompt(driver, text) {
   const flat = text.replace(/\s+/g, ' ').trim()
   const hasText = `(window.__e2e.promptText(${JSON.stringify(PROMPT_SELECTOR)}) ?? '').includes(${JSON.stringify(flat)})`
+  let lastTimeout
 
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(PROMPT_SELECTOR)})`,
@@ -175,12 +176,11 @@ export async function replacePrompt(driver, text) {
 
     await driver.type(text)
 
-    const hasAppeared = await driver
-      .waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
-      .then(() => true)
-      .catch(() => false)
-
-    if (!hasAppeared) {
+    try {
+      await driver.waitFor(hasText, PROMPT_POLL_MS, 'the prompt text')
+    } catch (error) {
+      // Deliberate retry: the editor can rebuild under a slow first insert.
+      lastTimeout = error instanceof Error ? error.message : String(error)
       continue
     }
 
@@ -197,7 +197,7 @@ export async function replacePrompt(driver, text) {
   })`)
 
   throw new Error(
-    `The prompt replacement never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)}`,
+    `The prompt replacement never stuck. expected=${JSON.stringify(text)} promptText=${JSON.stringify(observed.promptText)} innerText=${JSON.stringify(observed.innerText)} lastTimeout=${JSON.stringify(lastTimeout ?? 'none')}`,
   )
 }
 
