@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 
-import { dropFile, gotoTab, openApp, setPrompt, setView } from '../lib/dom.mjs'
+import { dropFile, gotoTab, openApp, setView } from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { assertChecker, assertNoChecker, seedAlpha } from './alpha-checker.mjs'
 
@@ -11,8 +11,9 @@ const TOOL_FOOTER = '[data-tool-panel-footer]'
 const VIEWER = '[role="dialog"]'
 const BLUR_PREVIEW = '[data-blur-preview]'
 const BLUR_SURFACE = '[role="dialog"] div:has(> [data-blur-preview])'
-const PROMPT_CHIP =
-  'main[data-landmark="studio-main"]:not([hidden]) [data-prompt-editor] [data-beautiful-mention]'
+const STUDIO = 'main[data-landmark="studio-main"]:not([hidden])'
+const PROMPT_EDITOR = `${STUDIO} [data-prompt-editor]`
+const PROMPT_CHIP = `${PROMPT_EDITOR} [data-beautiful-mention]`
 
 const TRANSPARENT_PREVIEW = await sharp({
   create: { width: 64, height: 64, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
@@ -304,6 +305,33 @@ function chipSelector(fileName) {
   return `${PROMPT_CHIP}[title*="${fileName}"]`
 }
 
+/**
+ * Waits for the dropped upload to land as a reference.
+ * The mention menu lists references, so typing before that offers nothing to pick.
+ */
+async function waitImageReferences(driver, count) {
+  await driver.waitFor(
+    `window.__e2e.all('[data-image-references] [data-reference-id]').length >= ${String(count)}`,
+    WAIT_MS,
+    `${String(count)} image references`,
+  )
+}
+
+/**
+ * Inserts a reference chip through the mention menu.
+ * The query stops at a space, so only the trigger is typed and the row is clicked.
+ */
+async function pickMention(driver, label) {
+  await driver.focus(`${PROMPT_EDITOR} [aria-label="Prompt"]`)
+  await driver.type('@')
+  await driver.waitFor(
+    `window.__e2e.exists('[role="menuitem"][aria-label="Choose ${label}"]')`,
+    WAIT_MS,
+    `the ${label} mention option`,
+  )
+  await driver.clickLabel(`Choose ${label}`)
+}
+
 async function assertChip(driver, fileName, shouldHaveChecker) {
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(chipSelector(fileName))})`,
@@ -449,7 +477,8 @@ async function checkerSurfacesCase(context) {
   }
 
   await dropFile(driver, 'checker-alpha.png', 'image/png', alphaUploadBytes.toString('base64'))
-  await setPrompt(driver, '@Image 1')
+  await waitImageReferences(driver, 1)
+  await pickMention(driver, 'Image 1')
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(chipSelector('checker-alpha.png'))})`,
     WAIT_MS,
@@ -458,7 +487,8 @@ async function checkerSurfacesCase(context) {
   await assertChip(driver, 'checker-alpha.png', true)
 
   await dropFile(driver, 'checker-opaque.jpg', 'image/jpeg', opaqueUploadBytes.toString('base64'))
-  await setPrompt(driver, '@Image 2')
+  await waitImageReferences(driver, 2)
+  await pickMention(driver, 'Image 2')
   await driver.waitFor(
     `window.__e2e.exists(${JSON.stringify(chipSelector('checker-opaque.jpg'))})`,
     WAIT_MS,
