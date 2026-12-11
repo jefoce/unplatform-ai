@@ -273,6 +273,18 @@ function longTaskMsOf(longTasks) {
   })
 }
 
+/**
+ * Long Tasks reports wall time, so a CPU throttle multiplies every task by its
+ * rate. Dividing back gives the real CPU time the 50 ms budget measures.
+ */
+function cpuLongTaskMsOf(longTasks) {
+  const rate = perfThrottleRate()
+
+  return longTaskMsOf(longTasks).map((ms) => {
+    return ms / rate
+  })
+}
+
 function rounded(value) {
   return Number(value.toFixed(2))
 }
@@ -558,12 +570,12 @@ export function frameFailure(params) {
     return `The idle vsync interval is ${String(stats.vsync)} ms`
   }
 
-  const slow = longTaskMsOf(longTasks).filter((ms) => {
+  const slow = cpuLongTaskMsOf(longTasks).filter((ms) => {
     return ms > LONG_TASK_MS
   })
 
   if (slow.length > 0) {
-    return `The run recorded ${String(slow.length)} long task(s) over ${String(LONG_TASK_MS)} ms, worst ${String(Math.max(...slow))} ms`
+    return `The run recorded ${String(slow.length)} long task(s) over ${String(LONG_TASK_MS)} ms, worst ${String(Math.round(Math.max(...slow)))} ms`
   }
 
   if (mainThread !== null) {
@@ -587,12 +599,12 @@ export function frameFailure(params) {
 export function formatFrameReport(label, params) {
   const { frames, vsync, longTasks = [], mainThread = null } = params
   const stats = summarizeFrames(frames, vsync)
-  const tasks = longTaskMsOf(longTasks)
+  const tasks = cpuLongTaskMsOf(longTasks)
   const dropGate = process.env.CI ? 'report' : 'block'
   const mainThreadText =
     mainThread === null
       ? 'mainThreadP95=n/a'
       : `mainThreadP95=${String(mainThread.p95)}ms mainThreadMax=${String(mainThread.max)}ms`
 
-  return `${label}: vsync=${String(stats.vsync)}ms drop=${String(stats.dropMs)}ms p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms dropped=${String(stats.dropped)}/${String(stats.count)} dropGate=${dropGate} longTasks=${String(tasks.length)} worstLongTask=${String(tasks.length > 0 ? Math.max(...tasks) : 0)}ms ${mainThreadText}`
+  return `${label}: vsync=${String(stats.vsync)}ms drop=${String(stats.dropMs)}ms p50=${String(stats.p50)}ms p95=${String(stats.p95)}ms max=${String(stats.max)}ms dropped=${String(stats.dropped)}/${String(stats.count)} dropGate=${dropGate} longTasks=${String(tasks.length)} worstLongTask=${String(tasks.length > 0 ? Math.round(Math.max(...tasks)) : 0)}ms ${mainThreadText}`
 }

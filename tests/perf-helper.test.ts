@@ -73,6 +73,34 @@ describe('frameFailure', () => {
   })
 })
 
+describe('frameFailure under a CPU throttle', () => {
+  const savedThrottle = process.env.E2E_CPU_THROTTLE
+
+  afterEach(() => {
+    if (savedThrottle === undefined) {
+      delete process.env.E2E_CPU_THROTTLE
+    } else {
+      process.env.E2E_CPU_THROTTLE = savedThrottle
+    }
+  })
+
+  it('passes a 52 ms wall task that is 13 ms of CPU at 4x', () => {
+    process.env.E2E_CPU_THROTTLE = '4'
+
+    expect(
+      frameFailure({ frames: series(120, VSYNC_60), vsync: VSYNC_60, longTasks: [{ ms: 52 }] }),
+    ).toBeNull()
+  })
+
+  it('fails a real 60 ms task measured at 4x', () => {
+    process.env.E2E_CPU_THROTTLE = '4'
+
+    expect(
+      frameFailure({ frames: series(120, VSYNC_60), vsync: VSYNC_60, longTasks: [{ ms: 240 }] }),
+    ).toContain('long task')
+  })
+})
+
 describe('summarizeFrames', () => {
   it('counts a delta over 1.5 times the vsync interval as dropped', () => {
     const frames = series(100, VSYNC_60)
