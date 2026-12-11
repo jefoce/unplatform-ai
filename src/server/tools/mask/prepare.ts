@@ -2,7 +2,7 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { maskTransportOf } from '@/core/mask/input-images'
+import { maskSentImages, maskTransportOf } from '@/core/mask/input-images'
 import {
   buildMaskPrompt,
   type MaskPromptArea,
@@ -170,16 +170,21 @@ export async function prepareMaskImages(
   }
 
   const transport = maskTransportOf({ preset, input })
+  const plan = maskSentImages({ preset, input })
+
+  const hasGuide = plan.some((image) => {
+    return image.role === 'guide'
+  })
 
   const sources = await maskAreaSources({
     input,
     referenceIds,
-    isRefFileNeeded: transport === 'guide',
+    isRefFileNeeded: hasGuide,
   })
 
   const promptResult = maskPromptFor({ input, preset, transport, referenceIds, sources })
 
-  if (transport === 'guide' && !isNil(primaryId) && sources.length > 0) {
+  if (hasGuide && sources.length > 0) {
     await applyGuideImages({ references, primaryId, sources })
   }
 
