@@ -251,6 +251,7 @@ jobs:
           path: |
             ${{ runner.temp }}/e2e-${{ matrix.width }}
             ${{ runner.temp }}/e2e-${{ matrix.width }}.log
+            tests/e2e/.timings.json
           if-no-files-found: ignore
       - name: Upload e2e failure dumps
         if: always()
