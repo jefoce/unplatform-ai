@@ -23,7 +23,6 @@ import {
   cancelImageRequest,
   deleteImageOutput as deleteOutput,
   deleteImageRecord,
-  getImage,
   revealImageOutput,
   setOutputFavorite,
 } from '@/lib/api/images'
@@ -201,16 +200,61 @@ function restoreEditMask(params: RestoreEditMaskParams): void {
   restoreMaskState({ input, uploads, doc: { ...maskDoc, primaryVersionId: parentVersionId } })
 }
 
+export interface ReuseSwapNotice {
+  message: string
+  undoPresetId: string
+}
+
+interface ApplyNoticeParams {
+  input: ImageGenerationInput
+  notice: string | null
+  swap?: ReuseSwapNotice
+}
+
+/**
+ * Swap notice first, then the plain prompt toast.
+ */
+function showApplyNotice(params: ApplyNoticeParams): void {
+  const { input, notice, swap } = params
+
+  if (!isNil(swap)) {
+    showReuseSwap({
+      draftKey: 'mask-model',
+      message: swap.message,
+      onUndo: () => {
+        useImageGeneratorStore.getState().setPreset(swap.undoPresetId)
+      },
+    })
+
+    return
+  }
+
+  if (isNil(notice)) {
+    toast.success('Prompt loaded')
+
+    return
+  }
+
+  showReuseSwap({
+    draftKey: 'image',
+    message: notice,
+    onUndo: () => {
+      useImageGeneratorStore.getState().setPreset(input.presetId)
+    },
+  })
+}
+
 interface ApplyReuseParams {
   input: ImageGenerationInput
   title: string
   maskVersionId?: string | null
+  swap?: ReuseSwapNotice
 }
 
 /**
  * Loads one generation input into the image generator.
  */
-async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
+export async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
   const { input, title, maskVersionId = null } = params
   const store = useImageGeneratorStore.getState()
 
@@ -266,17 +310,7 @@ async function applyReuseImageInput(params: ApplyReuseParams): Promise<void> {
   setWorkspaceTab('image')
   closeViewers()
 
-  if (isNil(notice)) {
-    toast.success('Prompt loaded')
-  } else {
-    showReuseSwap({
-      draftKey: 'image',
-      message: notice,
-      onUndo: () => {
-        useImageGeneratorStore.getState().setPreset(input.presetId)
-      },
-    })
-  }
+  showApplyNotice({ input, notice, swap: params.swap })
 }
 
 /**
@@ -287,30 +321,6 @@ export async function reuseImagePrompt(item: ImageGridItem): Promise<void> {
     await applyReuseImageInput({
       input: item.source.input,
       title: snapshotTitle(item.source),
-    })
-  } catch (error) {
-    toastError(error)
-  }
-}
-
-export interface EditMaskVersionParams {
-  generationId: string
-  parentVersionId: string
-}
-
-/**
- * Reopens mask mode at the version a mask edit was applied to.
- */
-export async function editMaskVersion(params: EditMaskVersionParams): Promise<void> {
-  const { generationId, parentVersionId } = params
-
-  try {
-    const record = await getImage(generationId)
-
-    await applyReuseImageInput({
-      input: record.input,
-      title: snapshotTitle(record),
-      maskVersionId: parentVersionId,
     })
   } catch (error) {
     toastError(error)

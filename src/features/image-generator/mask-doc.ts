@@ -117,24 +117,6 @@ export function docWithFiles(params: DocWithFilesParams): MaskDoc {
 }
 
 /**
- * Drops ref links past the cap, keeping every area.
- */
-export function docTrimmedToRefs(doc: MaskDoc, max: number): MaskDoc {
-  const keep = new Set(maskRefIdsOf(doc).slice(0, Math.max(0, max)))
-
-  return {
-    ...doc,
-    areas: doc.areas.map((area) => {
-      if (isNil(area.refId) || keep.has(area.refId)) {
-        return area
-      }
-
-      return { ...area, refId: null, refVersionId: null }
-    }),
-  }
-}
-
-/**
  * Deletes the stored brush PNGs of a document, best effort.
  */
 export function discardMaskFiles(doc: MaskDoc | null): void {

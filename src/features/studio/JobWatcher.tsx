@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from 'react'
 import { uniqBy } from 'lodash-es'
 
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
+import { useMaskModelAvailability } from '@/features/generator/model/use-mask-availability'
 import { HistoryContext, useHistory } from '@/features/history/list/use-history'
 import { useJobNotifications } from '@/features/history/status/use-job-notifications'
 import { useActiveImageWatch } from '@/features/workspace/use-active-image-watch'
@@ -23,6 +24,7 @@ export function JobWatcher(props: JobWatcherProps) {
   const watch = useActiveImageWatch(imageRecords, history.records)
 
   useCreditsFocusRefresh()
+  useMaskModelAvailability()
   useMaskVersionEditRequest()
 
   const watchedImages = useMemo(() => {

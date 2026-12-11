@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { imageMaskRefMax } from '@/core/mask/images'
+import { findImagePreset } from '@/core/presets/image'
 import { modelSwitchNotice } from '@/core/presets/reuse-notice'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import {
@@ -16,6 +17,8 @@ import {
   defaultMaskPreset,
   maskModelSwitch,
   maskPresetForRecord,
+  NO_MASK_MODEL_HINT,
+  noMaskModelReason,
 } from './preset'
 import { useImageGeneratorStore } from './store'
 
@@ -79,10 +82,14 @@ function switchMaskModel(): void {
   })
 }
 
-function resolveForRecord(recordPresetId: string): string {
+function resolveForRecord(recordPresetId: string): string | null {
   const state = useImageGeneratorStore.getState()
   const previousId = state.presetId
   const target = maskPresetForRecord(recordPresetId, previousId)
+
+  if (isNil(target)) {
+    return null
+  }
 
   if (target.id === previousId) {
     return previousId
@@ -101,6 +108,16 @@ function resolveForRecord(recordPresetId: string): string {
   return target.id
 }
 
+function getRecordOpenReason(recordPresetId: string): string {
+  const record = findImagePreset(recordPresetId)
+
+  if (isNil(record)) {
+    return NO_MASK_MODEL_HINT
+  }
+
+  return noMaskModelReason(record)
+}
+
 /**
  * Live view of the image generator refs for the open mask editor.
  */
@@ -111,6 +128,7 @@ export function maskRefsBridge(): MaskRefsBridge {
     getModelSwitchLabel: maskModelSwitchLabel,
     onSwitchModel: switchMaskModel,
     resolveForRecord,
+    getRecordOpenReason,
     subscribe: maskRefsSubscribe,
     getIds: maskRefIds,
     getUploads: maskRefUploads,

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { IMAGE_COUNT_MAX } from '@/core/constants'
 import { isRecord } from '@/core/guards'
 import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
-import { canTakeMask, imageMaskRefMax } from '@/core/mask/images'
+import { canTakeMask } from '@/core/mask/images'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import type {
@@ -18,7 +18,6 @@ import type {
 import { resolveImageReuse } from '@/core/presets/reuse-input'
 import type { ImageGenerationInput, ImageMaskMode } from '@/core/schemas/image-record'
 
-import { docTrimmedToRefs } from './mask-doc'
 import { currentImagePreset, imageReferenceMax } from './preset'
 
 export interface ImageDefaults {
@@ -91,17 +90,6 @@ function maskModeOf(
   return maskMode
 }
 
-function maskSourceRecordIdOf(
-  isCapable: boolean,
-  recordId: string | null | undefined,
-): string | null | undefined {
-  if (!isCapable) {
-    return undefined
-  }
-
-  return recordId
-}
-
 /**
  * Reapplies the preset rules to a restored draft and follows a deprecated id.
  */
@@ -129,30 +117,55 @@ export function normalizedImageDraft(state: ImageDraftValues): Partial<ImageDraf
   return next
 }
 
+interface MaskFields {
+  maskPrimaryImageId: string | null
+  maskDoc: MaskDoc | null
+  maskMode: ImageMaskMode | undefined
+  maskSourceRecordId: string | undefined
+}
+
+interface MaskFieldsParams {
+  draft: ImageDraftValues
+  preset: ImagePreset
+}
+
+/**
+ * Keeps an active mask on every model, so a switch never drops the doc.
+ */
+function maskFieldsOf(params: MaskFieldsParams): MaskFields {
+  const { draft, preset } = params
+  const isCapable = canTakeMask(preset)
+
+  const fields: MaskFields = {
+    maskPrimaryImageId: null,
+    maskDoc: null,
+    maskMode: maskModeOf(isCapable, draft.maskMode),
+    maskSourceRecordId: undefined,
+  }
+
+  if (!isCapable && isNil(draft.maskPrimaryImageId)) {
+    return fields
+  }
+
+  fields.maskPrimaryImageId = draft.maskPrimaryImageId ?? null
+  fields.maskDoc = draft.maskDoc ?? null
+  fields.maskSourceRecordId = draft.maskSourceRecordId ?? undefined
+
+  return fields
+}
+
 export function imageDraftForPreset(
   draft: ImageDraftValues,
   preset: ImagePreset,
 ): ImageDraftValues {
   const hasAspectRatio = preset.aspectRatios.includes(draft.aspectRatio)
   const aspectRatio = hasAspectRatio ? draft.aspectRatio : preset.defaultAspectRatio
-  const isMaskCapable = canTakeMask(preset)
-
   const seed = preset.seed ? draft.seed : null
-
-  let maskPrimaryImageId: string | null = null
-  let maskDoc: MaskDoc | null = null
-
-  if (isMaskCapable) {
-    maskPrimaryImageId = draft.maskPrimaryImageId ?? null
-
-    if (!isNil(draft.maskDoc)) {
-      maskDoc = docTrimmedToRefs(draft.maskDoc, imageMaskRefMax(preset))
-    }
-  }
+  const maskFields = maskFieldsOf({ draft, preset })
 
   let references: string[] = []
 
-  if (isNil(maskPrimaryImageId)) {
+  if (isNil(maskFields.maskPrimaryImageId)) {
     references = draft.references.slice(0, imageReferenceMax(preset))
   }
 
@@ -182,12 +195,12 @@ export function imageDraftForPreset(
       fallback: null,
     }),
     references,
-    maskPrimaryImageId,
+    maskPrimaryImageId: maskFields.maskPrimaryImageId,
     maskRefIds: draft.maskRefIds,
-    maskDoc,
+    maskDoc: maskFields.maskDoc,
     masks: [...(draft.masks ?? [])],
-    maskMode: maskModeOf(isMaskCapable, draft.maskMode),
-    maskSourceRecordId: maskSourceRecordIdOf(isMaskCapable, draft.maskSourceRecordId),
+    maskMode: maskFields.maskMode,
+    maskSourceRecordId: maskFields.maskSourceRecordId,
     seed,
   }
 }

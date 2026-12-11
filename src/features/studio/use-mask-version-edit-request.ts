@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { isNil } from 'lodash-es'
 
-import { editMaskVersion } from '@/features/history/actions/image-actions'
+import { editMaskVersion } from '@/features/history/actions/edit-mask-version'
 import { closeMediaPicker } from '@/features/media-picker/picker/store'
 import {
   clearMaskVersionEditRequest,

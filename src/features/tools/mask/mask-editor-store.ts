@@ -1,6 +1,7 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 import { create } from 'zustand'
 
 import type { MaskArea } from '@/core/mask/areas'
@@ -80,7 +81,15 @@ function maskTargetOf(item: ImageGridItem, versionId?: string): MaskEditorReques
 export function openMaskEditor(item: ImageGridItem, versionId?: string): void {
   const bridge = providedMaskRefsBridge()
   const recordPresetId = item.source.input.presetId
-  const presetId = bridge?.resolveForRecord(recordPresetId) ?? recordPresetId
+  const resolved = bridge?.resolveForRecord(recordPresetId)
+
+  if (!isNil(bridge) && isNil(resolved)) {
+    toast.error(bridge.getRecordOpenReason(recordPresetId))
+
+    return
+  }
+
+  const presetId = resolved ?? recordPresetId
 
   useMaskEditorStore.getState().open({
     ...maskTargetOf(item, versionId),

@@ -132,6 +132,10 @@ function issueMessage(issue?: ValidationIssue): string | undefined {
 export function promptError(params: PromptErrorParams): string | undefined {
   const { providerReason, issue, isAtLimit, limitMessage, countBlock } = params
 
+  if (!isNil(providerReason)) {
+    return providerReason
+  }
+
   if (!isNil(countBlock)) {
     return countBlock
   }
@@ -140,7 +144,7 @@ export function promptError(params: PromptErrorParams): string | undefined {
     return limitMessage
   }
 
-  return providerReason ?? issueMessage(issue)
+  return issueMessage(issue)
 }
 
 interface MaskReferenceIdsParams {

@@ -9,9 +9,10 @@ import {
 } from '@/core/mask/images'
 import { DEFAULT_IMAGE_PRESET_ID, findImagePreset, IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
-import { MASK_DISABLED_REASON } from '@/core/validation/mask'
 import type { MaskModelSwitch } from '@/features/shared/mask-editor-request'
 import { referenceLimitText } from '@/features/shared/reference-text'
+
+import { isMaskPresetAvailable, useMaskAvailabilityStore } from './mask-availability'
 
 /**
  * Preset for a stored id, falling back to the default for display only.
@@ -28,20 +29,34 @@ export function imageReferenceMax(preset: ImagePreset): number {
 }
 
 /**
- * The default model a mask flow switches to, the first that takes references.
+ * The default model a mask flow switches to, the first available one.
  */
 export function defaultMaskPreset(): ImagePreset | null {
-  const preferred = currentImagePreset(DEFAULT_IMAGE_PRESET_ID)
+  const { isLoaded, ready } = useMaskAvailabilityStore.getState()
+  const candidates = isLoaded ? ready : IMAGE_PRESETS
 
-  if (canTakeAreaRefs(preferred)) {
+  const preferred = candidates.find((preset) => {
+    return preset.id === DEFAULT_IMAGE_PRESET_ID
+  })
+
+  if (!isNil(preferred) && canTakeAreaRefs(preferred)) {
     return preferred
   }
 
   return (
-    IMAGE_PRESETS.find((preset) => {
+    candidates.find((preset) => {
       return canTakeAreaRefs(preset)
     }) ?? null
   )
+}
+
+export const NO_MASK_MODEL_HINT = 'Enable a model that supports masks in Settings.'
+
+/**
+ * Reason when no ready model can take a mask reference.
+ */
+export function noMaskModelReason(preset: ImagePreset): string {
+  return `${preset.title} can't use reference images for masks. ${NO_MASK_MODEL_HINT}`
 }
 
 /**
@@ -74,31 +89,39 @@ export function maskModelSwitch(preset: ImagePreset): MaskModelSwitch | null {
  * the record model when its transport is native, the record or bar model with
  * free area refs, then the default mask model.
  */
+function canEditMask(preset: ImagePreset): boolean {
+  if (maskTransportForPreset(preset, 0) !== 'guide') {
+    return true
+  }
+
+  return canTakeAreaRefs(preset)
+}
+
+/**
+ * Model an editor opened for a record uses: record, bar, then default.
+ * Null when no ready model can edit a mask.
+ */
 export function maskPresetForRecord(
   recordPresetId: string | undefined,
   barPresetId: string,
-): ImagePreset {
+): ImagePreset | null {
   let record: ImagePreset | null = null
 
   if (!isNil(recordPresetId)) {
     record = findImagePreset(recordPresetId)
   }
 
-  if (!isNil(record) && maskTransportForPreset(record, 0) !== 'guide') {
-    return record
-  }
-
-  if (!isNil(record) && canTakeAreaRefs(record)) {
+  if (!isNil(record) && canEditMask(record) && isMaskPresetAvailable(record.id)) {
     return record
   }
 
   const bar = findImagePreset(barPresetId)
 
-  if (!isNil(bar) && canTakeAreaRefs(bar)) {
+  if (!isNil(bar) && canEditMask(bar) && isMaskPresetAvailable(bar.id)) {
     return bar
   }
 
-  return defaultMaskPreset() ?? currentImagePreset(barPresetId)
+  return defaultMaskPreset()
 }
 
 interface ImageCountBlockParams {
@@ -115,7 +138,7 @@ export function imageCountBlockReason(params: ImageCountBlockParams): string | n
   const { preset, refCount, areaCount } = params
 
   if (!canTakeMask(preset)) {
-    return maskModelSwitch(preset)?.reason ?? DISABLED_MASK_WARNING
+    return maskModelSwitch(preset)?.reason ?? noMaskModelReason(preset)
   }
 
   const limit = imageReferenceMax(preset)
@@ -133,8 +156,6 @@ export function imageCountBlockReason(params: ImageCountBlockParams): string | n
   return `${referenceLimitText(limit)} Remove a reference or an area.`
 }
 
-export const DISABLED_MASK_WARNING = MASK_DISABLED_REASON
-
 export const GUIDE_MASK_WARNING =
   'This model has no mask support. The app guides it with a marked copy of the image and pastes the result back into your areas.'
 
@@ -145,7 +166,7 @@ const UNION_MASK_WARNING = 'This model takes one mask. Your areas are merged int
  */
 export function maskCardWarning(preset: ImagePreset, areaCount: number): string | null {
   if (!canTakeMask(preset)) {
-    return DISABLED_MASK_WARNING
+    return maskModelSwitch(preset)?.reason ?? noMaskModelReason(preset)
   }
 
   const transport = maskTransportForPreset(preset, areaCount)
