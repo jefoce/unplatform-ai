@@ -165,7 +165,7 @@ async function blurBarPreviewCase(context) {
       'the Blur tool mode',
     )
 
-    await pickGenerationSource(driver, firstOutput.title)
+    await pickGenerationSource(driver, first.preset.title)
 
     await startRequestLog(driver)
     await driver.hover('[data-image-prompt-bar] [aria-label^="Blur "]')
@@ -229,8 +229,8 @@ async function blurBarPreviewCase(context) {
     await driver.clickText('Replace')
     await waitPicker(driver)
     await pickerTab(driver, 'Generations')
-    await waitForLabel(driver, `Use ${secondOutput.title} generation`, WAIT_MS)
-    await driver.clickLabel(`Use ${secondOutput.title} generation`)
+    await waitForLabel(driver, `Use ${second.preset.title} generation`, WAIT_MS)
+    await driver.clickLabel(`Use ${second.preset.title} generation`)
 
     await resetRequests(driver)
     await driver.hover('[data-image-prompt-bar] [aria-label^="Blur "]')
