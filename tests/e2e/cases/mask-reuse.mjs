@@ -3,38 +3,14 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { clickGenerate, gotoTab, openApp, pickerTab, replacePrompt, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { readImagePage, seedImage } from '../lib/server.mjs'
 
 import { closeMaskEditor, deleteRecord, openMaskOnGeneration, realDragTo } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
-const READ_ATTEMPTS = 3
-const READ_RETRY_MS = 250
 const SET_AREA_ATTEMPTS = 4
 const SET_AREA_SETTLE_MS = 400
-
-function isTransientFetchError(error) {
-  return error instanceof Error && error.message === 'fetch failed'
-}
-
-/**
- * Reads the image page, retrying a transient socket failure under shard load.
- * A real HTTP error is thrown at once.
- */
-async function readImagePage(server) {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await server.api('/api/images?limit=50')
-    } catch (error) {
-      if (!isTransientFetchError(error) || attempt >= READ_ATTEMPTS) {
-        throw error
-      }
-
-      await sleep(READ_RETRY_MS)
-    }
-  }
-}
 
 async function visibleCardCount(server) {
   const page = await readImagePage(server)

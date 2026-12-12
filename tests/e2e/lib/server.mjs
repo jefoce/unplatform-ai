@@ -591,3 +591,10 @@ export async function setBlurPreviewDelay(server, ms) {
     throw new Error(`Blur preview delay answered ${String(response.status)}`)
   }
 }
+
+/**
+ * One page of image records. A transient failure is a real failure here.
+ */
+export async function readImagePage(server, query = '') {
+  return server.api(`/api/images?limit=50${query}`)
+}

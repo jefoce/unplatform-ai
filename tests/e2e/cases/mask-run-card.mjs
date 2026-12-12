@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 import { clickGenerate, gotoTab, openApp, replacePrompt, setView } from '../lib/dom.mjs'
-import { seedImage } from '../lib/server.mjs'
+import { readImagePage, seedImage } from '../lib/server.mjs'
 
 import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
 
@@ -14,24 +14,6 @@ const CANVAS = '[data-mask-canvas]'
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-function isTransientFetchError(error) {
-  return error instanceof Error && error.message === 'fetch failed'
-}
-
-async function readImagePage(server, query = '') {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await server.api(`/api/images?limit=50${query}`)
-    } catch (error) {
-      if (!isTransientFetchError(error) || attempt >= 3) {
-        throw error
-      }
-
-      await sleep(250)
-    }
-  }
 }
 
 async function visibleCardCount(server) {
