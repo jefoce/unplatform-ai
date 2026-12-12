@@ -10,7 +10,7 @@ import type { RgbaPixels } from './pixels'
 const CHANGE_DIFF_THRESHOLD = 16
 const CHANGE_DILATE_RATIO = 0.25
 
-export interface AreaRadiusParams {
+interface AreaRadiusParams {
   area: Uint8Array
   width: number
   height: number
@@ -188,7 +188,7 @@ function changeCandidate(params: CandidateParams): Uint8Array {
 /**
  * Dilation the change blobs use, a quarter of the area's longest side.
  */
-export function areaDilationPx(params: AreaRadiusParams): number {
+function areaDilationPx(params: AreaRadiusParams): number {
   const { area, width, height } = params
   const bounds = maskBounds({ mask: area, width, height })
 

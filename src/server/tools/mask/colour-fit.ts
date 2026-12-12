@@ -19,7 +19,7 @@ const MIN_MODEL_VARIANCE = 1e-3
 const MIN_GAIN = 0.25
 const MAX_GAIN = 4
 
-export interface ChannelFit {
+interface ChannelFit {
   gain: number
   bias: number
 }
