@@ -25,7 +25,7 @@ export type AspectRatio = (typeof ASPECT_RATIOS)[number]
 /** Any aspect string a custom endpoint offers, plus the static list. */
 export type AspectChoice = string
 
-export const VIDEO_FAMILIES = ['wan', 'seedance', 'custom'] as const
+export const VIDEO_FAMILIES = ['wan', 'seedance', 'flux', 'gemini', 'minimax', 'custom'] as const
 
 export type VideoFamily = (typeof VIDEO_FAMILIES)[number]
 
@@ -49,7 +49,7 @@ interface PresetFrames {
   endRequired?: boolean
 }
 
-interface PresetReferences extends MediaKindCounts {
+export interface PresetReferences extends MediaKindCounts {
   videoTotalSec: number
   audioTotalSec: number
   videoMinSec?: number

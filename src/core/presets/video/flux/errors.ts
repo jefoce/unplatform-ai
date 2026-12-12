@@ -1,0 +1,31 @@
+import type { Rule } from '../../../provider-errors/types'
+
+export const FLUX_VIDEO_ERRORS: readonly Rule[] = [
+  {
+    match: /safety_tolerance|moderation|flagged/i,
+    title: 'FLUX moderation blocked this request.',
+    hint: 'Change the prompt or references.',
+    kind: 'content',
+  },
+  {
+    match:
+      /(?:duration|resolution|size).*(?:invalid|not supported|unsupported)|(?:invalid|not supported|unsupported).*(?:duration|resolution|size)/i,
+    title: 'FLUX does not accept this duration or resolution.',
+    hint: 'Pick another duration or resolution.',
+    kind: 'input',
+  },
+  {
+    match: /rate limit|too many requests/i,
+    title: 'Too many requests to OpenRouter.',
+    hint: 'Wait a minute and try again.',
+    kind: 'busy',
+    retry: true,
+  },
+  {
+    match: /provider (?:is )?(?:down|unavailable)|no provider|502|503|504/i,
+    title: 'The model is down right now.',
+    hint: 'Try again later.',
+    kind: 'provider',
+    retry: true,
+  },
+]

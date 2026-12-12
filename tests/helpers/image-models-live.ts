@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- live model fixtures share one registry */
+
 import { isNil } from 'lodash-es'
 import { vi } from 'vitest'
 
@@ -157,6 +159,38 @@ const MODELS: LiveSpec[] = [
     maxN: 1,
     referenceMax: 14,
     seed: true,
+  },
+  {
+    id: 'google/gemini-nano-banana-3',
+    resolutions: ['1K', '2K', '4K'],
+    aspectRatios: GEMINI_WIDE,
+    maxN: 1,
+    referenceMax: 14,
+    seed: false,
+  },
+  {
+    id: 'minimax/minimax-h3-image',
+    resolutions: ['1K', '2K'],
+    aspectRatios: GEMINI_WIDE,
+    maxN: 1,
+    referenceMax: 9,
+    seed: false,
+  },
+  {
+    id: 'bytedance-seed/seedream-5-5',
+    resolutions: ['1K', '2K'],
+    aspectRatios: SEEDREAM_RATIOS,
+    maxN: 1,
+    referenceMax: 14,
+    seed: true,
+  },
+  {
+    id: 'black-forest-labs/flux-3-1-image',
+    resolutions: ['768', '1K', '1.5K', '2K', '4K'],
+    aspectRatios: FLUX_RATIOS,
+    maxN: 1,
+    referenceMax: 10,
+    seed: false,
   },
   { ...GPT_COMPLEXITY_LIVE, id: 'openai/gpt-image-2.6-sunburst' },
   { ...GPT_COMPLEXITY_LIVE, id: 'openai/gpt-image-2.6-flare' },

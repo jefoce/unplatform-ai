@@ -4,16 +4,26 @@ import type { Dict } from '../../src/core/utility-types'
 export const PRESET_FAMILIES: Dict<string> = {
   'Wan 3.0': 'Wan',
   'Wan 3.0 Prime': 'Wan',
+  HappyWan: 'HappyWan',
   'Seedance 2.0': 'Seedance',
+  'Seedance 2.0 Mini': 'Seedance',
   'Seedance 2.5': 'Seedance',
+  'Seedance 2.5 Flash': 'Seedance',
+  'FLUX 3.1 Video': 'FLUX 3.1 Video',
+  'FLUX 3.1 Image': 'FLUX 3.1 Image',
+  'Gemini Omni 1.2 Flash': 'Gemini Omni',
+  'MiniMax H3': 'MiniMax H3',
+  'MiniMax H3 Image': 'MiniMax H3 Image',
   'Nano Banana': 'Nano Banana',
   'Nano Banana Pro': 'Nano Banana',
   'Nano Banana 2': 'Nano Banana',
   'Nano Banana 2 Lite': 'Nano Banana',
   'Nano Banana 2.1': 'Nano Banana',
+  'Nano Banana 3': 'Nano Banana',
   'Seedream 5 Flash': 'Seedream',
   'Seedream 5 Lite': 'Seedream',
   'Seedream 5 Pro': 'Seedream',
+  'Seedream 5.5': 'Seedream',
   'GPT Image 2.6 Flare': 'GPT Image',
   'GPT Image 2.6 Sunburst': 'GPT Image',
   'GPT Image 2.5 Flare': 'GPT Image',
@@ -22,7 +32,16 @@ export const PRESET_FAMILIES: Dict<string> = {
   'FLUX 3 Klein': 'FLUX',
 }
 
-const MODEL_QUALIFIERS = new Set(['Pro', 'Prime', 'Flash', 'Lite', 'Klein', 'Flare', 'Sunburst'])
+const MODEL_QUALIFIERS = new Set([
+  'Pro',
+  'Prime',
+  'Flash',
+  'Lite',
+  'Klein',
+  'Flare',
+  'Sunburst',
+  'Mini',
+])
 
 /** Family name from a model title, without trailing version or variant words. */
 export function modelFamily(title: string): string {

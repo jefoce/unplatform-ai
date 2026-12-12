@@ -67,12 +67,14 @@ describe('image live prices', () => {
     expect(live.output_image_base_token).toBe(0.000066)
   })
 
-  it('maps high_resolution to 2K only on seedream-5-0-pro', () => {
+  it('maps high_resolution to 2K only on the Seedream Pro models', () => {
     for (const preset of IMAGE_PRESETS) {
       const hasHighResolution =
         'output_image_high_resolution_image' in preset.bindings[0].pricing.fallback
 
-      expect(hasHighResolution, preset.id).toBe(preset.id === 'seedream-5-0-pro')
+      expect(hasHighResolution, preset.id).toBe(
+        preset.id === 'seedream-5-0-pro' || preset.id === 'seedream-5-5',
+      )
     }
   })
 })

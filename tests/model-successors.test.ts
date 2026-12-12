@@ -1,3 +1,5 @@
+/* eslint-disable max-lines -- lineup and successor cases share one preset set */
+
 import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
@@ -34,6 +36,80 @@ const deprecatedImageResult = (): ReuseImageResult => {
     options: imageOptions(),
   })
 }
+
+const NEW_IMAGE_IDS = [
+  'flux-3-1-image',
+  'gemini-nano-banana-3',
+  'seedream-5-5',
+  'minimax-h3-image',
+] as const
+
+const NEW_VIDEO_IDS = [
+  'flux-3-1-video',
+  'happywan',
+  'seedance-2.5-flash',
+  'seedance-2.0-mini',
+  'gemini-omni-1.2-flash',
+  'minimax-h3',
+] as const
+
+const IMAGE_SUCCESSORS: Record<string, string> = {
+  'flux-3-image-klein': 'flux-3-1-image',
+  'gemini-2.5-flash-image': 'gemini-nano-banana-2.1',
+  'gemini-3.1-flash-image': 'gemini-nano-banana-2.1',
+  'gemini-3.1-flash-lite-image': 'gemini-nano-banana-2.1',
+  'gemini-3-pro-image': 'gemini-nano-banana-2.1',
+  'gpt-image-2': 'gpt-image-2.6-sunburst',
+}
+
+const VIDEO_SUCCESSORS: Record<string, string> = {
+  'wan-3.0-prime': 'wan-3.0',
+}
+
+describe('model lineup', () => {
+  it('registers every new image preset', () => {
+    for (const id of NEW_IMAGE_IDS) {
+      expect(findImagePreset(id)?.id, id).toBe(id)
+    }
+  })
+
+  it('registers every new video preset', () => {
+    for (const id of NEW_VIDEO_IDS) {
+      expect(
+        VIDEO_PRESETS.some((preset) => {
+          return preset.id === id
+        }),
+        id,
+      ).toBe(true)
+    }
+  })
+
+  it('maps each deprecated image preset to its live successor', () => {
+    for (const [id, successor] of Object.entries(IMAGE_SUCCESSORS)) {
+      const preset = findImagePreset(id)
+
+      expect(preset?.deprecated, id).toBe(true)
+      expect(preset?.replacedBy, id).toBe(successor)
+      expect(findImagePreset(successor)?.deprecated, successor).not.toBe(true)
+    }
+  })
+
+  it('maps Wan 3.0 Prime to Wan 3.0', () => {
+    for (const [id, successor] of Object.entries(VIDEO_SUCCESSORS)) {
+      const preset = VIDEO_PRESETS.find((item) => {
+        return item.id === id
+      })
+
+      const target = VIDEO_PRESETS.find((item) => {
+        return item.id === successor
+      })
+
+      expect(preset?.deprecated, id).toBe(true)
+      expect(preset?.replacedBy, id).toBe(successor)
+      expect(target?.deprecated, successor).not.toBe(true)
+    }
+  })
+})
 
 describe('deprecated presets', () => {
   it('gives every deprecated image preset a live same-kind successor', () => {

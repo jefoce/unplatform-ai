@@ -246,12 +246,18 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 
 `src/core/presets/` is the only model registry. Each model has one file under its family folder, shared family files hold everything that does not differ. A preset controls duration, resolutions, aspect ratios, frames, audio, reference counts and per-kind limits, transport, prompt length, seed support, output sizes, labels, pricing keys, content policy and picker hints.
 
-| Model         | Duration | Resolutions           | References (images / videos / audio) | Needs R2 for |
-| ------------- | -------- | --------------------- | ------------------------------------ | ------------ |
-| Wan 3.0       | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
-| Wan 3.0 Prime | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
-| Seedance 2.0  | 4-15 s   | 480p, 720p, 1080p, 4K | 9 / 3 / 3                            | video        |
-| Seedance 2.5  | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
+| Model                 | Duration | Resolutions           | References (images / videos / audio) | Needs R2 for |
+| --------------------- | -------- | --------------------- | ------------------------------------ | ------------ |
+| Wan 3.0               | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| Wan 3.0 Prime         | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| HappyWan              | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| Seedance 2.0          | 4-15 s   | 480p, 720p, 1080p, 4K | 9 / 3 / 3                            | video        |
+| Seedance 2.0 Mini     | 4-15 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
+| Seedance 2.5          | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
+| Seedance 2.5 Flash    | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
+| FLUX 3.1 Video        | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| Gemini Omni 1.2 Flash | 2-30 s   | 720p, 1080p           | 10 / 5 / 5                           | video, audio |
+| MiniMax H3            | 2-30 s   | 720p, 1080p           | 10 / 5 / 5                           | video, audio |
 
 Image presets live under `src/core/presets/image`, one file per family and one file per model. They define resolutions or a fixed size, aspect ratios, quality and background controls, reference limits, seed support and pricing. `IMAGE_PRESETS` in `image/index.ts` is the picker order and the source of the image model table in the README.
 

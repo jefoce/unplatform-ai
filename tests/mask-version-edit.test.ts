@@ -11,7 +11,7 @@ import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import type * as ImagesApi from '@/lib/api/images'
 
-import { GEMINI_31_FLASH_IMAGE } from '../src/core/presets/image/gemini/gemini-3.1-flash-image'
+import { GEMINI_NANO_BANANA_21 } from '../src/core/presets/image/gemini/gemini-nano-banana-2.1'
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'
@@ -172,14 +172,14 @@ describe('edit a mask version', () => {
     const ref = upload('mask-ref', 'image')
     const record = generationRecord(primary.id, ref.id)
 
-    useMaskAvailabilityStore.setState({ isLoaded: true, ready: [GEMINI_31_FLASH_IMAGE] })
-    useImageGeneratorStore.setState({ presetId: GEMINI_31_FLASH_IMAGE.id })
+    useMaskAvailabilityStore.setState({ isLoaded: true, ready: [GEMINI_NANO_BANANA_21] })
+    useImageGeneratorStore.setState({ presetId: GEMINI_NANO_BANANA_21.id })
     mocks.fetchUploadsByIds.mockResolvedValue([primary, ref])
     mocks.getImage.mockResolvedValue(record)
 
     await editMaskVersion({ generationId: record.id, parentVersionId: 'parent-version' })
 
-    expect(useImageGeneratorStore.getState().presetId).toBe(GEMINI_31_FLASH_IMAGE.id)
+    expect(useImageGeneratorStore.getState().presetId).toBe(GEMINI_NANO_BANANA_21.id)
     expect(toast.info).toHaveBeenCalled()
   })
 
@@ -189,7 +189,7 @@ describe('edit a mask version', () => {
     const record = generationRecord(primary.id, ref.id)
 
     useMaskAvailabilityStore.setState({ isLoaded: true, ready: [] })
-    useImageGeneratorStore.setState({ presetId: GEMINI_31_FLASH_IMAGE.id })
+    useImageGeneratorStore.setState({ presetId: GEMINI_NANO_BANANA_21.id })
     mocks.getImage.mockResolvedValue(record)
 
     await editMaskVersion({ generationId: record.id, parentVersionId: 'parent-version' })
