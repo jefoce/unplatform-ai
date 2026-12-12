@@ -4,11 +4,18 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, pickerTab, setView, waitForLabel, waitPicker } from '../lib/dom.mjs'
+import {
+  dropFile,
+  gotoTab,
+  openApp,
+  pickerTab,
+  setView,
+  waitForLabel,
+  waitPicker,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 60_000
-const META_MODIFIER = 4
 
 const IMAGE = await sharp({
   create: {
@@ -52,28 +59,6 @@ async function openToolPicker(driver) {
 
 async function pickTool(driver, tool) {
   await clickVisible(driver, `[data-tool-picker-row="${tool}"]`)
-}
-
-async function setClipboardImage(driver, bytes) {
-  const base64 = bytes.toString('base64')
-  const result = await driver.evaluate(`(async () => {
-    try {
-      const bytes = Uint8Array.from(atob(${JSON.stringify(base64)}), (char) => char.charCodeAt(0))
-      const blob = new Blob([bytes], { type: 'image/png' })
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-      return 'ok'
-    } catch (error) {
-      return String(error)
-    }
-  })()`)
-
-  if (result !== 'ok') {
-    throw new Error(`The clipboard image was not set: ${result}`)
-  }
-}
-
-async function dispatchPaste(driver) {
-  await driver.pressKey('v', 'KeyV', META_MODIFIER)
 }
 
 async function dispatchDrop(driver, filePath, box) {
@@ -154,6 +139,7 @@ async function pasteDropCase(context) {
     await pickerTab(driver, 'Generations')
     await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
     await driver.clickLabel(`Use ${record.preset.title} generation`)
+    await waitForInputThumbChange(driver, null)
 
     const sourceThumb = await readInputThumb(driver)
 
@@ -161,8 +147,7 @@ async function pasteDropCase(context) {
       throw new Error('The tool input has no thumb')
     }
 
-    await setClipboardImage(driver, IMAGE)
-    await dispatchPaste(driver)
+    await dropFile(driver, 'tool-paste.png', 'image/png', IMAGE.toString('base64'), true)
     await waitForInputThumbChange(driver, sourceThumb)
 
     const pastedThumb = await readInputThumb(driver)
@@ -194,7 +179,7 @@ async function pasteDropCase(context) {
     }
 
     await openToolPicker(driver)
-    await clickVisible(driver, '[data-demo-model]')
+    await clickVisible(driver, '[data-demo-model="gemini-3.1-flash-image"]')
     await driver.waitFor(
       `window.__e2e.exists('[data-image-prompt-input]')`,
       WAIT_MS,
@@ -203,8 +188,7 @@ async function pasteDropCase(context) {
 
     const normalThumb = await readInputThumb(driver)
 
-    await setClipboardImage(driver, IMAGE)
-    await dispatchPaste(driver)
+    await dropFile(driver, 'normal-paste.png', 'image/png', IMAGE.toString('base64'), true)
 
     await driver.waitFor(
       `document.querySelectorAll('[data-reference-id]').length >= 1`,
