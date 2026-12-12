@@ -15,8 +15,6 @@ describe('video panel price marker', () => {
         isBlocked: false,
         price: 1.5,
         isPriceVisible: true,
-        listPrice: null,
-        discount: 0,
         isApproximate: true,
         label: undefined,
       }),

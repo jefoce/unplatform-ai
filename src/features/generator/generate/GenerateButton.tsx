@@ -36,8 +36,6 @@ interface GenerateButtonProps {
   error?: string
   price: number | null
   isPriceVisible?: boolean
-  listPrice?: number | null
-  discount?: number
   isApproximate?: boolean
 }
 
@@ -169,8 +167,6 @@ function contentOf(params: ContentParams) {
     isBlocked,
     price: buttonProps.price,
     isPriceVisible,
-    listPrice: buttonProps.listPrice ?? null,
-    discount: buttonProps.discount ?? 0,
     isApproximate: buttonProps.isApproximate ?? false,
     label: toolLabel(tool),
   })

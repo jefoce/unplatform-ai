@@ -25,8 +25,6 @@ function disabledButton(params: DisabledParams) {
       disabled
       error="Prompt is required"
       price={null}
-      listPrice={null}
-      discount={0}
       isApproximate={params.variant === 'compact'}
     />
   )
@@ -122,8 +120,6 @@ describe('variant sizes', () => {
         isPriceLoading={false}
         disabled={false}
         price={1.5}
-        listPrice={2}
-        discount={0.25}
       />,
     )
 
@@ -162,8 +158,6 @@ describe('panel GenerateButton', () => {
         isPriceLoading
         disabled={false}
         price={1.5}
-        listPrice={2}
-        discount={0.25}
       />,
     )
 
@@ -187,8 +181,6 @@ describe('panel GenerateButton', () => {
         disabled
         error="Prompt is required"
         price={1.5}
-        listPrice={2}
-        discount={0.25}
       />,
     )
 
@@ -205,8 +197,8 @@ describe('panel GenerateButton', () => {
     expect((await screen.findByRole('tooltip')).textContent).toBe('Prompt is required')
   })
 
-  it('shows the price when idle', () => {
-    render(
+  it('shows the final estimate without the discount marker when idle', () => {
+    const { container } = render(
       <GenerateButton
         variant="panel"
         onGenerate={handleNoop}
@@ -214,13 +206,13 @@ describe('panel GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={1.5}
-        listPrice={2}
-        discount={0.25}
       />,
     )
 
     expect(screen.getByText('$1.50')).toBeTruthy()
-    expect(screen.queryByText('25% off')).toBeNull()
+    expect(screen.queryByText('$2.00')).toBeNull()
+    expect(screen.queryByText(/% off/)).toBeNull()
+    expect(container.querySelector('.line-through')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
 
@@ -233,8 +225,6 @@ describe('panel GenerateButton', () => {
         isPriceLoading={false}
         disabled={false}
         price={1.5}
-        listPrice={2}
-        discount={0.25}
       />,
     )
 

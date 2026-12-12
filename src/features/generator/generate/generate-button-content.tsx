@@ -59,8 +59,6 @@ interface PanelContentParams {
   isBlocked: boolean
   price: number | null
   isPriceVisible: boolean
-  listPrice: number | null
-  discount: number
   isApproximate: boolean
   label: string | undefined
 }
@@ -69,16 +67,7 @@ interface PanelContentParams {
  * Full-width action for the generator panel.
  */
 function panelContent(params: PanelContentParams) {
-  const {
-    isBusy: isWorking,
-    isBlocked,
-    price,
-    isPriceVisible,
-    listPrice,
-    discount,
-    isApproximate,
-    label,
-  } = params
+  const { isBusy: isWorking, isBlocked, price, isPriceVisible, isApproximate, label } = params
 
   const tone = isBlocked ? 'disabled' : 'onAccent'
   const isTool = !isNil(label)
@@ -95,16 +84,7 @@ function panelContent(params: PanelContentParams) {
           spinnerTone={tone}
         />
       )}
-      {isPriceShown && (
-        <Price
-          current={price}
-          list={listPrice}
-          discount={discount}
-          format={format}
-          tone="onAccent"
-          showDiscountLabel
-        />
-      )}
+      {isPriceShown && <Price current={price} format={format} tone="onAccent" />}
     </>
   )
 }
@@ -154,24 +134,12 @@ interface ButtonContentParams {
   isBlocked: boolean
   price: number | null
   isPriceVisible: boolean
-  listPrice: number | null
-  discount: number
   isApproximate: boolean
   label: string | undefined
 }
 
 export function buttonContent(params: ButtonContentParams) {
-  const {
-    isCompact,
-    isBusy,
-    isBlocked,
-    price,
-    isPriceVisible,
-    listPrice,
-    discount,
-    isApproximate,
-    label,
-  } = params
+  const { isCompact, isBusy, isBlocked, price, isPriceVisible, isApproximate, label } = params
 
   if (isCompact) {
     return compactContent({
@@ -189,8 +157,6 @@ export function buttonContent(params: ButtonContentParams) {
     isBlocked,
     price,
     isPriceVisible,
-    listPrice,
-    discount,
     isApproximate,
     label,
   })

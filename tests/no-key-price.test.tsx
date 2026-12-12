@@ -231,7 +231,7 @@ describe('ModelRow without a key', () => {
 
     expect(within(row).getByText('$0.043/s').className).toContain('text-accent')
     expect(within(row).getByText('$0.05/s').className).toContain('line-through')
-    expect(within(row).queryByText('15% off')).toBeNull()
+    expect(within(row).getByText('15% off').className).toContain('text-accent')
     expect(within(row).getByText('Add your OpenRouter key in Settings.')).toBeTruthy()
 
     fireEvent.click(row)
