@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import { routeFiles } from '@/features/media-input/route-files'
 import { closeMediaPicker } from '@/features/media-picker/picker/store'
 import { uploadFiles } from '@/lib/api/uploads'
@@ -37,11 +39,15 @@ beforeEach(() => {
   })
 
   useImageGeneratorStore.setState({ references: [], uploadsById: {} })
+  useToolModeStore.getState().exit()
+  useVideoToolModeStore.getState().exit()
 })
 
 afterEach(() => {
   closeMediaPicker()
   window.history.replaceState(null, '', '/')
+  useToolModeStore.getState().exit()
+  useVideoToolModeStore.getState().exit()
 })
 
 describe('routeFiles by workspace', () => {
@@ -106,5 +112,27 @@ describe('routeFiles by workspace', () => {
 
     expect(uploadFiles).not.toHaveBeenCalled()
     expect(toast.skipped).toHaveBeenCalledWith('Skipped 1 unsupported file')
+  })
+
+  it('rejects an image file while a video tool is active', async () => {
+    useVideoToolModeStore.getState().enter('smooth_motion')
+
+    await routeFiles([png])
+
+    expect(uploadFiles).not.toHaveBeenCalled()
+    expect(toast.skipped).toHaveBeenCalledWith('Skipped 1 unsupported file')
+  })
+
+  it('accepts a video the model reference filter leaves out while a video tool is active', async () => {
+    const webm = new File(['webm'], 'a.webm', { type: 'video/webm' })
+    const first = upload('video-1', 'video')
+
+    useGeneratorStore.setState({ presetId: 'wan-3.0' })
+    useVideoToolModeStore.getState().enter('smooth_motion')
+    vi.mocked(uploadFiles).mockResolvedValue([first])
+
+    await routeFiles([webm])
+
+    expect(uploadFiles).toHaveBeenCalledWith([webm])
   })
 })

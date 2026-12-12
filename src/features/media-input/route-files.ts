@@ -273,25 +273,36 @@ interface IngestTarget {
   extensions: KindExtensions | undefined
 }
 
-/** Format filters of the open picker, else of the active tab. */
+/**
+ * Format filters of the open picker, else of the active tab.
+ */
 function ingestTarget(): IngestTarget {
   const request = useMediaPickerStore.getState().request
 
-  if (isNil(request)) {
-    if (currentWorkspaceTab() === 'image') {
-      const preset = currentImagePreset(useImageGeneratorStore.getState().presetId)
-
-      return {
-        isPicker: false,
-        kinds: ['image'],
-        extensions: extensionsFromLimits(preset.referenceLimits),
-      }
-    }
-
-    return { isPicker: false, kinds: allowedKinds(), extensions: allowedExtensions() }
+  if (!isNil(request)) {
+    return { isPicker: true, kinds: request.kinds, extensions: request.extensions }
   }
 
-  return { isPicker: true, kinds: request.kinds, extensions: request.extensions }
+  const tab = currentWorkspaceTab()
+  const toolStore = tab === 'image' ? useToolModeStore : useVideoToolModeStore
+
+  if (!isNil(toolStore.getState().toolKind)) {
+    // Replace accepts any file of the tab's media kind. The model's reference
+    // formats belong to model references, not to a tool source.
+    return { isPicker: false, kinds: [tab === 'image' ? 'image' : 'video'], extensions: undefined }
+  }
+
+  if (tab === 'image') {
+    const preset = currentImagePreset(useImageGeneratorStore.getState().presetId)
+
+    return {
+      isPicker: false,
+      kinds: ['image'],
+      extensions: extensionsFromLimits(preset.referenceLimits),
+    }
+  }
+
+  return { isPicker: false, kinds: allowedKinds(), extensions: allowedExtensions() }
 }
 
 /** Filters by the open picker or active tab, uploads the accepted files and routes the result. */
