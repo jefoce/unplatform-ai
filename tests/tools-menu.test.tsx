@@ -12,6 +12,8 @@ import { TOOL_PANELS } from '@/features/tools/panels/registry'
 import { ALL_ENABLED_TOOLS, toolMenuItems } from '@/features/tools/tool-menu-items'
 import { ToolsMenu } from '@/features/tools/tools-menu'
 
+import { IMAGE_MENU_LABELS, VIDEO_MENU_LABELS } from './helpers/tool-menu-labels'
+
 function actions(): MenuActions {
   return {
     onRegenerate: vi.fn(),
@@ -46,10 +48,11 @@ describe('tool menu source list', () => {
       'clean_up',
       'restore',
       'blur_background',
+      'depth_map',
       'mask',
     ])
 
-    expect(videoKinds).toEqual(['upscale', 'remove_background', 'smooth_motion'])
+    expect(videoKinds).toEqual(['upscale', 'remove_background', 'smooth_motion', 'depth_map'])
   })
 })
 
@@ -132,31 +135,24 @@ describe('tool panel registry', () => {
 })
 
 describe('ToolsMenu', () => {
-  it('offers only upscale, background removal and smooth motion for video', () => {
+  it('offers upscale, background removal, smooth motion and depth for video', () => {
     render(<ToolsMenu isVideo availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
+    expect(labels).toEqual(VIDEO_MENU_LABELS)
   })
 
-  it('lists the six image tools plus mask', () => {
+  it('lists the seven image tools', () => {
     render(<ToolsMenu isVideo={false} availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
     })
 
-    expect(labels).toEqual([
-      'Upscale',
-      'Remove background',
-      'Clean up',
-      'Restore',
-      'Blur background',
-      'Mask',
-    ])
+    expect(labels).toEqual(IMAGE_MENU_LABELS)
   })
 
   it('reports the chosen tool', () => {
@@ -209,13 +205,13 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(6)
+    expect(tools.entries).toHaveLength(7)
 
     expect(
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove background', 'Clean up', 'Restore', 'Blur background', 'Mask'])
+    ).toEqual(IMAGE_MENU_LABELS)
   })
 })
 
@@ -236,6 +232,7 @@ describe('video menuEntries', () => {
         restore: { enabled: false, reason: 'Restore is for images' },
         blur_background: { enabled: false, reason: 'Blur is for images' },
         smooth_motion: { enabled: true, reason: null },
+        depth_map: { enabled: true, reason: null },
         mask: { enabled: false, reason: 'Mask needs an image' },
       },
     })
@@ -252,7 +249,7 @@ describe('video menuEntries', () => {
       tools.entries.map((entry) => {
         return entry.label
       }),
-    ).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
+    ).toEqual(VIDEO_MENU_LABELS)
 
     expect(
       tools.entries.some((entry) => {

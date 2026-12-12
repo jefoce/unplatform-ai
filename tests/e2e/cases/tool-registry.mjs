@@ -20,6 +20,8 @@ const ROLE_LABELS = {
   restore: 'Restore',
   blur_background: 'Blur background',
   smooth_motion: 'Smooth motion',
+  depth_map: 'Depth map',
+  depth_map_video: 'Depth map',
   segment: 'Mask',
   mask_apply: 'Mask',
   inpaint: 'Mask',

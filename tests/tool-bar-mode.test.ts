@@ -36,6 +36,7 @@ describe('tool picker rows', () => {
       'clean_up',
       'restore',
       'blur_background',
+      'depth_map',
     ])
   })
 
@@ -44,7 +45,7 @@ describe('tool picker rows', () => {
       return row.toolKind
     })
 
-    expect(kinds).toEqual(['upscale', 'remove_background', 'smooth_motion'])
+    expect(kinds).toEqual(['upscale', 'remove_background', 'smooth_motion', 'depth_map'])
   })
 
   it('reads a tool kind from a row id and ignores model ids', () => {
@@ -69,6 +70,7 @@ describe('tool picker rows', () => {
 describe('tool bar run body', () => {
   it('defaults image tool inputs and leaves editor tools empty', () => {
     expect(defaultToolInputs('upscale')).toEqual({ scale: 2 })
+    expect(defaultToolInputs('depth_map')).toEqual({ invert: false, detail: 'standard' })
     expect(defaultToolInputs('clean_up')).toBeNull()
     expect(defaultToolInputs('mask')).toBeNull()
   })

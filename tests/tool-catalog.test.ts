@@ -7,6 +7,7 @@ import {
   toolKindsForMedia,
 } from '@/core/tools/tool-catalog'
 import { isVideoToolRole } from '@/core/tools/tool-types'
+import { LOCAL_TOOL_RUNNERS } from '@/server/jobs/tool-registry'
 
 describe('tool catalog', () => {
   it('lists the menu kinds in catalog order', () => {
@@ -16,10 +17,16 @@ describe('tool catalog', () => {
       'clean_up',
       'restore',
       'blur_background',
+      'depth_map',
       'mask',
     ])
 
-    expect(toolKindsForMedia('video')).toEqual(['upscale', 'remove_background', 'smooth_motion'])
+    expect(toolKindsForMedia('video')).toEqual([
+      'upscale',
+      'remove_background',
+      'smooth_motion',
+      'depth_map',
+    ])
   })
 
   it('reads video support from the video roles', () => {
@@ -38,5 +45,20 @@ describe('tool catalog', () => {
   it('keeps the mask menu verb short', () => {
     expect(TOOL_CATALOG.mask.verb).toBe('Mask')
     expect(TOOL_CATALOG.mask.label).toBe('Mask edit')
+  })
+
+  it('gives Depth map an image and a video role', () => {
+    expect(TOOL_CATALOG.depth_map.label).toBe('Depth map')
+    expect(TOOL_CATALOG.depth_map.roles).toEqual(['depth_map', 'depth_map_video'])
+    expect(toolKindForRole('depth_map_video')).toBe('depth_map')
+    expect(isVideoToolRole('depth_map_video')).toBe(true)
+  })
+
+  it('registers a runner for every catalog role', () => {
+    for (const entry of Object.values(TOOL_CATALOG)) {
+      for (const role of entry.roles) {
+        expect(typeof LOCAL_TOOL_RUNNERS[role], role).toBe('function')
+      }
+    }
   })
 })

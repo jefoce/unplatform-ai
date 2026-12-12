@@ -202,7 +202,7 @@ async function videoToolsCase(context) {
       return entry.label
     })
 
-    if (names.join(',') !== 'Upscale,Remove background,Smooth motion') {
+    if (names.join(',') !== 'Upscale,Remove background,Smooth motion,Depth map') {
       throw new Error(`Video Tools menu is ${names.join(',')}`)
     }
 

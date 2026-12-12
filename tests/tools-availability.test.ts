@@ -129,6 +129,8 @@ describe('tool availability', () => {
         })
         .sort(),
     ).toEqual([
+      'depth_map',
+      'depth_map_video',
       'remove_background',
       'remove_background',
       'remove_background',
