@@ -19,10 +19,10 @@ const area: MaskPromptArea = {
 const refs: MaskPromptRef[] = [{ id: 'ref-1', label: 'Image 2', versionId: null }]
 
 const GUIDE_HEADER =
-  'Image 1 is the photo to edit. Image 2 marks the numbered areas. Keep everything outside the areas unchanged.'
+  'Image 1 is the photo to edit. Image 2 marks each area with a red outline, a red tint and a number. Change only inside the red-outlined area N. Fit the change fully inside its outline. Keep everything outside the areas unchanged.'
 
 const UNION_HEADER = 'Image 1 is the photo to edit. Keep everything outside the areas unchanged.'
-const FOOTER = 'Do not draw the outlines or numbers.'
+const FOOTER = 'Do not draw the red outline, the red tint or the numbers.'
 
 function lineParams(overrides: Partial<AreaPromptLineParams> = {}): AreaPromptLineParams {
   return {
