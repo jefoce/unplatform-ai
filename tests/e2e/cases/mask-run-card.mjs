@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clickGenerate, gotoTab, openApp, replacePrompt, setView } from '../lib/dom.mjs'
+import {
+  clickGenerate,
+  fillMaskAreaText,
+  gotoTab,
+  openApp,
+  replacePrompt,
+  setView,
+} from '../lib/dom.mjs'
 import { readImagePage, seedImage } from '../lib/server.mjs'
 
 import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
@@ -200,6 +207,10 @@ async function maskRunCardCase(context) {
     await applyMask(driver)
 
     const cardsBefore = await visibleCardCount(server)
+
+    // The painted area has no reference, so it needs a description first.
+    await fillMaskAreaText(driver, 'make it natural')
+
     await clickGenerate(driver)
 
     const firstRun = await waitForMaskRun(server, record.id, knownRuns)
