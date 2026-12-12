@@ -90,11 +90,9 @@ async function promptContains(driver, text) {
 }
 
 /**
- * Replaces the body of the first area line, so the record keeps custom text.
- * The applied mask refresh can land after the first edit, so re-read and re-apply
- * until the custom body sticks.
+ * Waits for the applied mask prompt. The store patch lands with the files.
  */
-async function setAreaPromptText(driver, text) {
+async function waitForAreaLine(driver) {
   await driver.waitFor(
     `(() => {
       const nodes = Array.from(document.querySelectorAll('[aria-label="Prompt"]'))
@@ -104,6 +102,15 @@ async function setAreaPromptText(driver, text) {
     WAIT_MS,
     'the mask area line',
   )
+}
+
+/**
+ * Replaces the body of the first area line, so the record keeps custom text.
+ * The applied mask refresh can land after the first edit, so re-read and re-apply
+ * until the custom body sticks.
+ */
+async function setAreaPromptText(driver, text) {
+  await waitForAreaLine(driver)
 
   for (let attempt = 1; attempt <= SET_AREA_ATTEMPTS; attempt += 1) {
     const current = await readVisiblePrompt(driver)
@@ -805,6 +812,9 @@ async function reuseCardAndWait(context, recordId, prompt) {
 async function maskReuseRecordCase(context) {
   const { driver, server } = context
   const plain = await seedImageWithVersion(server, 'e2e reuse plain record')
+  const layerOne = await seedImageWithVersion(server, 'e2e reuse layer one')
+  const layerTwo = await seedImageWithVersion(server, 'e2e reuse layer two')
+  let maskSource = null
   let masked = null
 
   try {
@@ -814,7 +824,8 @@ async function maskReuseRecordCase(context) {
       throw new Error('Reuse on a plain record with an empty bar asked to replace a mask')
     }
 
-    const maskSource = await seedImageWithVersion(server, 'e2e reuse mask source')
+    const maskSourceRecord = await seedImageWithVersion(server, 'e2e reuse mask source')
+    maskSource = maskSourceRecord
     await openMaskOnGeneration(context, 'e2e reuse mask source')
     await addTwoAreaRefs(driver)
     await driver.clickText('Apply')
@@ -823,6 +834,9 @@ async function maskReuseRecordCase(context) {
       WAIT_MS,
       'the mask editor to close after apply',
     )
+
+    // The applied masks reach the store only after the mask files POST returns.
+    await waitForAreaLine(driver)
     await clickGenerate(driver)
 
     const version = await waitForNewMaskVersion(server, maskSource.id, new Set())
@@ -839,8 +853,8 @@ async function maskReuseRecordCase(context) {
       references: input.references,
       seed: input.seed,
       maskPrimaryImageId: input.maskPrimaryImageId,
-      maskSourceRecordId: input.maskSourceRecordId,
       maskDoc: input.maskDoc,
+      masks: input.masks,
       maskMode: input.maskMode,
     })
 
@@ -858,13 +872,17 @@ async function maskReuseRecordCase(context) {
     )
 
     console.log(`mask reuse record ${String(context.width)}: plain asked nothing, mask restored`)
-
-    await deleteRecord(server, maskSource.id)
   } finally {
-    await deleteRecord(server, plain.id)
+    await deleteRecord(server, plain.id).catch(() => null)
+    await deleteRecord(server, layerOne.id).catch(() => null)
+    await deleteRecord(server, layerTwo.id).catch(() => null)
+
+    if (maskSource !== null) {
+      await deleteRecord(server, maskSource.id).catch(() => null)
+    }
 
     if (masked !== null) {
-      await deleteRecord(server, masked.id)
+      await deleteRecord(server, masked.id).catch(() => null)
     }
   }
 }

@@ -162,6 +162,7 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
 
   const appliedPrompt = useRef<string | null>(null)
   const latestPrompt = useRef(prompt)
+  const isPromptPending = useRef(false)
 
   useEffect(() => {
     latestPrompt.current = prompt
@@ -182,8 +183,12 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
 
     const target = prompt
 
+    isPromptPending.current = true
+
     // Apply after the commit, so an input that lands now can supersede this prompt.
     const frame = requestAnimationFrame(() => {
+      isPromptPending.current = false
+
       if (latestPrompt.current !== target) {
         return
       }
@@ -192,15 +197,24 @@ export function PromptEditorBridge(props: PromptEditorBridgeProps) {
 
       editor.update(() => {
         buildEditor({ prompt: target, isReferences, counts: layout.counts })
+        $convertLiteralMentions(layout.counts, isReferences)
       })
     })
 
     return () => {
+      isPromptPending.current = false
+
       cancelAnimationFrame(frame)
     }
   }, [editor, prompt, isReferences, layout])
 
   useEffect(() => {
+    // The pending prompt update converts the new content itself, so the old
+    // editor text never echoes back as a newer draft.
+    if (isPromptPending.current) {
+      return
+    }
+
     editor.update(() => {
       $convertLiteralMentions(layout.counts, isReferences)
     })

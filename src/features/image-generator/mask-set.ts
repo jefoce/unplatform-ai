@@ -1,4 +1,4 @@
-import { isNil, keyBy } from 'lodash-es'
+import { keyBy } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import type { MaskAreaRect, MaskAreaShape, MaskDoc } from '@/core/mask/areas'
@@ -32,7 +32,6 @@ export interface MaskSetPatch {
   maskDoc: MaskDoc
   masks: string[]
   uploadsById: UploadsById
-  references?: string[]
   prompt: string
 }
 
@@ -55,18 +54,10 @@ export function maskSetPatch(source: MaskSetSource, params: ApplyMaskSetParams):
 
   const uploads = { ...source.uploadsById, ...refUploads }
 
-  const patch: MaskSetPatch = {
+  return {
     maskDoc: doc,
     masks: [...masks],
     uploadsById: uploads,
     prompt: refreshMaskPrompt({ preset, doc, uploads, currentPrompt: source.prompt }),
   }
-
-  if (!isNil(refs)) {
-    patch.references = refs.map((ref) => {
-      return ref.id
-    })
-  }
-
-  return patch
 }

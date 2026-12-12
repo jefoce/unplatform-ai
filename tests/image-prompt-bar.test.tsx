@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { PromptField } from '@/features/generator/prompt/PromptField'
+import type { PromptMentions } from '@/features/generator/prompt/prompt-convert'
 import { ImageCountStepper } from '@/features/image-generator/ImageCountStepper'
 import { ImagePromptBar } from '@/features/image-generator/ImagePromptBar'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
@@ -90,6 +92,46 @@ function StepperHarness(props: StepperHarnessProps) {
   const [count, setCount] = useState(props.initial)
 
   return <ImageCountStepper count={count} onChange={setCount} />
+}
+
+interface PromptSyncHarnessProps {
+  onSubmit: () => void
+}
+
+const APPLIED_REFERENCE: UploadItem = {
+  id: 'ref-1',
+  source: 'file',
+  kind: 'image',
+  mime: 'image/png',
+  ext: 'png',
+  originalName: 'ref.png',
+  sizeBytes: 1,
+  createdAt: '2026-01-01T00:00:00.000Z',
+}
+
+function PromptSyncHarness(props: PromptSyncHarnessProps) {
+  const [value, setValue] = useState('Image 1 is the photo to edit.')
+  const [mentions, setMentions] = useState<PromptMentions>({ references: [], uploadsById: {} })
+
+  const handleApply = () => {
+    setMentions({ references: ['ref-1'], uploadsById: { 'ref-1': APPLIED_REFERENCE } })
+    setValue('Image 1 is the photo to edit.\nArea 1 (center): applied prompt')
+  }
+
+  return (
+    <div>
+      <button type="button" onClick={handleApply}>
+        Apply external prompt
+      </button>
+      <PromptField
+        value={value}
+        onChange={setValue}
+        onSubmit={props.onSubmit}
+        isReferences
+        mentions={mentions}
+      />
+    </div>
+  )
 }
 
 beforeEach(() => {
@@ -331,5 +373,30 @@ describe('prompt submit key', () => {
     fireEvent.keyDown(editor, { key: 'Enter' })
 
     expect(handleSubmit).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('external prompt sync', () => {
+  it('commits an external prompt that lands during a stale onChange echo', async () => {
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      return window.setTimeout(() => {
+        callback(0)
+      }, 0)
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+      window.clearTimeout(id)
+    })
+
+    render(<PromptSyncHarness onSubmit={vi.fn()} />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Prompt' }).textContent).toContain('Image 1')
+    })
+
+    fireEvent.click(screen.getByText('Apply external prompt'))
+
+    await waitFor(() => {
+      expect(screen.getByRole('textbox', { name: 'Prompt' }).textContent).toContain('Area 1')
+    })
   })
 })
