@@ -150,6 +150,20 @@ export function flattenVersionTree(versions: readonly EditVersion[]): EditTreeRo
 }
 
 /**
+ * Strip number of one version, or null when it is not in the list.
+ */
+export function versionNumberFor(
+  versions: readonly EditVersion[],
+  versionId: string,
+): number | null {
+  const row = flattenVersionTree(versions).find((candidate) => {
+    return candidate.version.id === versionId
+  })
+
+  return row?.number ?? null
+}
+
+/**
  * True when a version may become the cover. Failed and running runs may not.
  */
 function isCoverable(version: EditVersion): boolean {

@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import { versionNumberFor } from '@/core/edits/version-tree'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
 
@@ -94,6 +95,7 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
       kind,
       sourceRecordId,
       parent: parent ?? null,
+      parentNumber: isNil(parent) ? null : versionNumberFor(stack.versions, parent.id),
       result,
     }
   })
@@ -141,11 +143,19 @@ async function remoteVersion(params: RemoteVersionParams): Promise<SourceVersion
   }
 
   const downloaded = await downloadToolOutput({ record, output })
+  const sourceStack = await readEditStack(sourceRecordId)
+  const sourceVersionId = source.parentVersionId
+  let parentNumber = 1
+
+  if (!isNil(sourceStack) && !isNil(sourceVersionId)) {
+    parentNumber = versionNumberFor(sourceStack.versions, sourceVersionId) ?? 1
+  }
 
   return {
     kind: sourceKind,
     sourceRecordId,
     parent: originalVersion({ source }),
+    parentNumber,
     resultPath: downloaded.file,
     result: {
       id: randomUUID(),

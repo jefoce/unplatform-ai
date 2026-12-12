@@ -1,5 +1,6 @@
 import { isNil } from 'lodash-es'
 
+import { SOURCE_NAME_PROMPT_MAX } from './constants'
 import type { ProviderKindId } from './providers/types'
 import type { RecordSource } from './schemas/record-source'
 
@@ -18,9 +19,45 @@ export interface SnapshotTitleRecord {
   presetSnapshot?: RecordSourcePreset
 }
 
-/** Title the record showed at create time, before its preset could leave the catalog. */
+export interface DisplayNameRecord {
+  id: string
+  preset: RecordSourcePreset
+  input: { prompt: string }
+}
+
+const RAW_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * True for a record id or an id-shaped title stored by an old record.
+ */
+export function isRawId(text: string): boolean {
+  return RAW_ID_PATTERN.test(text)
+}
+
+/**
+ * Title the record showed at create time, before its preset could leave the catalog.
+ */
 export function snapshotTitle(record: SnapshotTitleRecord): string {
   return record.presetSnapshot?.title ?? record.preset.title
+}
+
+/**
+ * Name a history card shows, with a prompt excerpt when the title is an id.
+ */
+export function displayNameOf(record: DisplayNameRecord): string {
+  const title = record.preset.title.trim()
+
+  if (title !== '' && !isRawId(title)) {
+    return title
+  }
+
+  const prompt = record.input.prompt.trim().replace(/\s+/g, ' ')
+
+  if (prompt !== '') {
+    return prompt.slice(0, SOURCE_NAME_PROMPT_MAX)
+  }
+
+  return 'the source'
 }
 
 export function recordSource(record: RecordSourceRecord): RecordSource {

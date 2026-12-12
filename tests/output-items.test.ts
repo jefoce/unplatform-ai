@@ -7,6 +7,7 @@ import {
   isVideoItem,
   itemAspect,
   posterForWidth,
+  sourceLabelOf,
   videoItem,
 } from '../src/lib/feed/output-items'
 import { record } from './helpers/history'
@@ -100,5 +101,23 @@ describe('image items', () => {
     expect(items).toHaveLength(2)
     expect(items[0]?.output).toBeNull()
     expect(items[0]?.canSelect).toBe(false)
+  })
+})
+
+describe('tool source label', () => {
+  it('names the source record and adds its version unless it is the original', () => {
+    expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: 3 })).toBe(
+      'from Qwen 2.1 Head Swap · V3',
+    )
+    expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: 1 })).toBe(
+      'from Qwen 2.1 Head Swap',
+    )
+    expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: null })).toBe(
+      'from Qwen 2.1 Head Swap',
+    )
+  })
+
+  it('never prints a missing title as an id', () => {
+    expect(sourceLabelOf({ sourceTitle: null, sourceVersionNumber: null })).toBe('from the source')
   })
 })

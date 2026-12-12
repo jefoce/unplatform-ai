@@ -323,12 +323,21 @@ function sourceThumbOf(tool: ToolItemMeta): string {
   return uploadThumbUrl(tool.sourceUploadId)
 }
 
-function sourceLabelOf(tool: ToolItemMeta): string {
+/**
+ * Source name for a tool card, with the source version unless it is the original.
+ */
+export function sourceLabelOf(
+  tool: Pick<ToolItemMeta, 'sourceTitle' | 'sourceVersionNumber'>,
+): string {
   if (isNil(tool.sourceTitle)) {
     return 'from the source'
   }
 
-  return `from ${tool.sourceTitle}`
+  if (isNil(tool.sourceVersionNumber) || tool.sourceVersionNumber <= 1) {
+    return `from ${tool.sourceTitle}`
+  }
+
+  return `from ${tool.sourceTitle} · V${tool.sourceVersionNumber}`
 }
 
 function toolViewOf(

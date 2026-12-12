@@ -127,7 +127,7 @@ export async function buildGeneration(params: BuildItemParams): Promise<NewItem>
     updatedAt: now,
     status: 'completed',
     origin: record.origin,
-    tool: toolItemMeta({ record, source, upload }),
+    tool: toolItemMeta({ record, source, upload, sourceVersionNumber: versions.parentNumber }),
     input: { ...base.input, tab: originTab(record) ?? base.input.tab },
     cost: ZERO_GENERATION_COST,
     progress: { percent: 100, queuePosition: null, waitingOn: null },

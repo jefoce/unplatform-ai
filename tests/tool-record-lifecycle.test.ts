@@ -171,6 +171,7 @@ describe('finished tool meta', () => {
       record: { ...uploadRecord('completed'), inputs: { scale: 2, modelId: 'upscale-quality' } },
       source: null,
       upload: undefined,
+      sourceVersionNumber: null,
     })
 
     expect(meta.modelId).toBe('upscale-quality')
