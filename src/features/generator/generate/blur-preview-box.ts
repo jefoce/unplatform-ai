@@ -2,7 +2,7 @@ import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
 
-export const BLUR_PREVIEW_LONG_SIDE_PX = 240
+const BLUR_PREVIEW_LONG_SIDE_PX = 240
 
 export interface PreviewBox {
   width: number

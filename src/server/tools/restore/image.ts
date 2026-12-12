@@ -16,7 +16,7 @@ export interface EncodedImage {
   hasAlpha: boolean
 }
 
-export interface AbPlane {
+interface AbPlane {
   width: number
   height: number
   data: Uint8Array

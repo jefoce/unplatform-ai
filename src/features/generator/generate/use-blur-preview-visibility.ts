@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isNil } from 'lodash-es'
 
-export const BLUR_BAR_PREVIEW_HIDE_DELAY_MS = 300
+const BLUR_BAR_PREVIEW_HIDE_DELAY_MS = 300
 
 type TimeoutId = ReturnType<typeof setTimeout>
 

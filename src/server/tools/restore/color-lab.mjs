@@ -125,7 +125,7 @@ function delinearize(value) {
  * @param {LabImage} image
  * @returns {RgbaImage}
  */
-export function labToRgba(image) {
+function labToRgba(image) {
   const data = new Uint8ClampedArray(image.width * image.height * 4)
 
   for (let index = 0; index < image.width * image.height; index += 1) {
