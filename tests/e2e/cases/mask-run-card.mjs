@@ -21,7 +21,6 @@ import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
-const CANVAS = '[data-mask-canvas]'
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))

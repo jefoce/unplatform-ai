@@ -87,6 +87,7 @@ describe('mask full output rows', () => {
         return row.version.id
       }),
     ).toEqual(['v1', 'v2', 'out'])
+
     expect(rowIds([root, masked, newOutput])).toEqual([1, 2, null])
     expect(rows[2]?.isChild).toBe(true)
     expect(rows[2]?.label).toBe('Full output')
@@ -100,6 +101,7 @@ describe('mask full output rows', () => {
         return row.version.id
       }),
     ).toEqual(['v1', 'v2', 'out'])
+
     expect(rowIds([root, legacyOutput, legacyMask])).toEqual([1, 2, null])
     expect(rows[1]?.fromNumber).toBeNull()
   })
@@ -112,6 +114,7 @@ describe('mask full output rows', () => {
         return row.version.id
       }),
     ).toEqual(['v1', 'v2', 'out'])
+
     expect(rows[2]?.isChild).toBe(true)
   })
 
@@ -182,6 +185,7 @@ describe('mask full output delete', () => {
         return entry.id
       }),
     ).toEqual(['v1', 'v2'])
+
     expect(next?.coverId).toBe('v1')
   })
 
@@ -194,6 +198,7 @@ describe('mask full output delete', () => {
         return entry.id
       }),
     ).toEqual(['v1', 'v2'])
+
     expect(
       next?.versions.find((entry) => {
         return entry.id === 'v2'
