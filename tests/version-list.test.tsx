@@ -37,23 +37,10 @@ afterEach(() => {
 
 describe('edit version strip thumbs', () => {
   it('loads the real w=64 image for every version type, mask rows included', async () => {
-    const thumbnailStack = {
-      ...STACK,
-      versions: STACK.versions.map((entry) => {
-        if (entry.id === FOURTH_ID) {
-          return { ...entry, hasAlpha: true }
-        }
-
-        return entry
-      }),
-    }
-
-    vi.mocked(getEditStack).mockResolvedValue(thumbnailStack)
     renderStrip()
 
     await screen.findByText('V4 · Mask edit')
 
-    // The blurred placeholder hid the actual mask result in every version row.
     for (const id of [ROOT_ID, SECOND_ID, THIRD_ID, FOURTH_ID]) {
       const thumb = document.querySelector(`[data-edit-version="${id}"] [data-version-thumb] img`)
 

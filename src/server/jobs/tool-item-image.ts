@@ -83,6 +83,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
     bytes,
     sourceVersionNumber,
   } = params
+
   const preset = source?.preset ?? toolItemPreset(record)
 
   return {

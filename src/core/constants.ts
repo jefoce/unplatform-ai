@@ -318,12 +318,6 @@ export const PREVIEW_GRACE_MS = 30_000
 export const HIDDEN_POLL_MS = 15_000
 export const HISTORY_SCROLL_DELAY_MS = 300
 export const HISTORY_BATCH_MAX = 200
-
-/**
- * Longest prompt excerpt used as a record name when its title is a raw id.
- */
-export const SOURCE_NAME_PROMPT_MAX = 60
-
 export const DOWNLOAD_STAGGER_MS = 300
 export const CREDITS_POLL_MS = 60000
 

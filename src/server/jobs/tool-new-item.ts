@@ -6,8 +6,8 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { versionNumberFor } from '@/core/edits/version-tree'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { isRecordSource, type ToolRecord, type ToolRecordOutput } from '@/core/schemas/tool-record'
 import { toolRunLabel } from '@/core/tools/tool-catalog'
 
@@ -90,12 +90,17 @@ async function sourceVersion(params: SourceVersionParams): Promise<SourceVersion
     })
 
     await removeVersion({ recordId: sourceRecordId, stack, version: result })
+    let parentNumber: number | null = null
+
+    if (!isNil(parent)) {
+      parentNumber = versionNumberFor(stack.versions, parent.id)
+    }
 
     return {
       kind,
       sourceRecordId,
       parent: parent ?? null,
-      parentNumber: isNil(parent) ? null : versionNumberFor(stack.versions, parent.id),
+      parentNumber,
       result,
     }
   })

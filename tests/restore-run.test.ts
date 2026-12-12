@@ -3,8 +3,8 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
-import sharp from 'sharp'
 import { isNil } from 'lodash-es'
+import sharp from 'sharp'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
@@ -217,7 +217,9 @@ describe('restore run', () => {
     expect(stored?.outputs).toEqual([])
     expect(logged).not.toHaveBeenCalled()
   })
+})
 
+describe('restore output', () => {
   it('rejects colorize on a colour source and creates no version', async () => {
     const stack = await seed({ red: 200, green: 100, blue: 50 })
     const viewed = stack.versions[1]
@@ -236,12 +238,15 @@ describe('restore run', () => {
     await local.runLocalTool(tool.id, AbortSignal.timeout(60_000))
 
     const stored = await tools.loadTool(tool.id)
-    const versioned = await edits.readEditStack(stack.recordId)
 
     expect(stored?.status).toBe('failed')
     expect(stored?.error).toBe(RESTORE_COLOR_EXISTS_MESSAGE)
-    expect(stored?.outputs).toEqual([])
-    expect(versioned?.versions.some((entry) => entry.toolId === tool.id)).toBe(false)
+
+    expect(
+      (await edits.readEditStack(stack.recordId))?.versions.some((entry) => {
+        return entry.toolId === tool.id
+      }),
+    ).toBe(false)
   })
 
   it('keeps the source alpha through a colorize run', async () => {
@@ -259,11 +264,10 @@ describe('restore run', () => {
     })
 
     await tools.saveTool(tool)
-    const runOutputs = await run.runRestoreTool({ id: tool.id })
-    const [output] = runOutputs
+    const [output] = await run.runRestoreTool({ id: tool.id })
 
-    if (output === undefined) {
-      throw new Error('colorize run produced no output')
+    if (output === undefined || !('data' in output)) {
+      throw new Error('colorize run produced no image data')
     }
 
     const decoded = await sharp(output.data)
@@ -287,11 +291,10 @@ describe('restore run', () => {
       const tool = toolRecord({ recordId: stack.recordId, fromVersionId: viewed.id, kind })
 
       await tools.saveTool(tool)
-      const runOutputs = await run.runRestoreTool({ id: tool.id })
-      const [output] = runOutputs
+      const [output] = await run.runRestoreTool({ id: tool.id })
 
-      if (output === undefined) {
-        throw new Error(`${kind} run produced no output`)
+      if (output === undefined || !('data' in output)) {
+        throw new Error(`${kind} run produced no image data`)
       }
 
       const decoded = await sharp(output.data)

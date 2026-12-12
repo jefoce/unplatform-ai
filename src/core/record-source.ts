@@ -1,6 +1,5 @@
 import { isNil } from 'lodash-es'
 
-import { SOURCE_NAME_PROMPT_MAX } from './constants'
 import type { ProviderKindId } from './providers/types'
 import type { RecordSource } from './schemas/record-source'
 
@@ -19,13 +18,22 @@ export interface SnapshotTitleRecord {
   presetSnapshot?: RecordSourcePreset
 }
 
+interface DisplayNameInput {
+  prompt: string
+}
+
 export interface DisplayNameRecord {
   id: string
   preset: RecordSourcePreset
-  input: { prompt: string }
+  input: DisplayNameInput
 }
 
 const RAW_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Longest prompt excerpt used as a record name when its title is a raw id.
+ */
+const SOURCE_NAME_PROMPT_MAX = 60
 
 /**
  * True for a record id or an id-shaped title stored by an old record.
@@ -51,7 +59,7 @@ export function displayNameOf(record: DisplayNameRecord): string {
     return title
   }
 
-  const prompt = record.input.prompt.trim().replace(/\s+/g, ' ')
+  const prompt = record.input.prompt.trim().replaceAll(/\s+/g, ' ')
 
   if (prompt !== '') {
     return prompt.slice(0, SOURCE_NAME_PROMPT_MAX)

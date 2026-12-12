@@ -109,9 +109,11 @@ describe('tool source label', () => {
     expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: 3 })).toBe(
       'from Qwen 2.1 Head Swap · V3',
     )
+
     expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: 1 })).toBe(
       'from Qwen 2.1 Head Swap',
     )
+
     expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: null })).toBe(
       'from Qwen 2.1 Head Swap',
     )

@@ -94,7 +94,14 @@ function sourceRecord(overrides: Partial<ImageRecord> = {}): ImageRecord {
     },
     outputs: [],
     seedUsed: null,
-    cost: { currency: 'USD', unit: 'image', estimatedUsd: 0, actualUsd: 0, priceSource: 'mock', billed: true },
+    cost: {
+      currency: 'USD',
+      unit: 'image',
+      estimatedUsd: 0,
+      actualUsd: 0,
+      priceSource: 'mock',
+      billed: true,
+    },
     ...overrides,
   }
 }
