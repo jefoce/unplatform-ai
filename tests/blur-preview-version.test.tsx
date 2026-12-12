@@ -7,6 +7,7 @@ import { clearBlurPreviewCache, useBlurPreview } from '@/features/tools/use-blur
 
 interface PreviewResponse {
   image: string
+  band?: string
 }
 
 interface PendingRequest {
@@ -227,5 +228,43 @@ describe('blur preview slow switch', () => {
 
     expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,final')
     expect(useBlurPreviewStore.getState().versionId).toBe(THIRD_VERSION)
+  })
+
+  it('keeps the cached focus band when a preview is revisited', async () => {
+    const first = Promise.withResolvers<PreviewResponse>()
+    const second = Promise.withResolvers<PreviewResponse>()
+    const band = 'data:image/png;base64,band'
+
+    previewBlur.mockReturnValueOnce(first.promise)
+    previewBlur.mockReturnValueOnce(second.promise)
+
+    const { rerender } = renderPreview(FIRST_VERSION)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
+
+    await act(async () => {
+      first.resolve({ image: 'data:image/png;base64,cached', band })
+      await first.promise
+    })
+
+    expect(useBlurPreviewStore.getState().band).toBe(band)
+
+    rerender({ versionId: SECOND_VERSION })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+    })
+
+    await act(async () => {
+      second.resolve({ image: 'data:image/png;base64,other' })
+      await second.promise
+    })
+
+    rerender({ versionId: FIRST_VERSION })
+
+    expect(useBlurPreviewStore.getState().image).toBe('data:image/png;base64,cached')
+    expect(useBlurPreviewStore.getState().band).toBe(band)
   })
 })

@@ -21,7 +21,12 @@ const PREVIEW_CACHE_LIMIT = 8
 
 const EMPTY_PREVIEW: BlurPreviewState = { image: null, isRunning: false, error: null }
 
-const previewCache = new Map<string, string>()
+interface CachedPreview {
+  image: string
+  band: string | null
+}
+
+const previewCache = new Map<string, CachedPreview>()
 
 interface BlurPreviewCacheKeyParams {
   recordId: string
@@ -48,8 +53,8 @@ export function clearBlurPreviewCache(): void {
   previewCache.clear()
 }
 
-function rememberPreview(key: string, image: string): void {
-  previewCache.set(key, image)
+function rememberPreview(key: string, preview: CachedPreview): void {
+  previewCache.set(key, preview)
 
   if (previewCache.size <= PREVIEW_CACHE_LIMIT) {
     return
@@ -122,7 +127,7 @@ async function loadPreview(params: LoadPreviewParams): Promise<void> {
       return
     }
 
-    rememberPreview(cacheKey, result.image)
+    rememberPreview(cacheKey, { image: result.image, band: result.band ?? null })
     onDone(result.image)
 
     if (!isPublish) {
@@ -227,7 +232,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
     cacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus })
   }
 
-  let cached: string | undefined
+  let cached: CachedPreview | undefined
 
   if (!isNil(cacheKey)) {
     cached = previewCache.get(cacheKey)
@@ -246,8 +251,8 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
       useBlurPreviewStore.getState().show({
         recordId,
         versionId,
-        image: cached,
-        band: null,
+        image: cached.image,
+        band: cached.band,
       })
     }
   }, [cached, recordId, versionId, isKeepPrevious, isPublish])
@@ -255,19 +260,25 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   useEffect(() => {
     generation.current += 1
 
-    if (isKeepPrevious !== true) {
-      // The viewer drops the shown preview before the next one loads.
-      useBlurPreviewStore.getState().resetTarget()
-    }
-
     if (!canPreview || isNil(versionId)) {
+      if (isKeepPrevious !== true) {
+        useBlurPreviewStore.getState().resetTarget()
+      }
+
       return
     }
 
     const effectCacheKey = blurPreviewCacheKey({ recordId, versionId, strength, focus })
 
     if (previewCache.has(effectCacheKey)) {
+      // A cached preview is published by the effect above. Clearing here would
+      // drop it, including the focus band.
       return
+    }
+
+    if (isKeepPrevious !== true) {
+      // The viewer drops the shown preview before the next one loads.
+      useBlurPreviewStore.getState().resetTarget()
     }
 
     return schedulePreview({
@@ -287,7 +298,7 @@ export function useBlurPreview(params: UseBlurPreviewParams): BlurPreviewState {
   }
 
   if (!isNil(cached)) {
-    return { image: cached, isRunning: false, error: null }
+    return { image: cached.image, isRunning: false, error: null }
   }
 
   return state
