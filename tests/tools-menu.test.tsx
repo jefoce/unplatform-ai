@@ -78,11 +78,16 @@ describe('tool registry surfaces', () => {
         }),
       ).toEqual(expected)
 
+      // Mask edit has its own entry point, so the prompt bar picker leaves it out.
       expect(
         toolRows(media).map((row) => {
           return row.toolKind
         }),
-      ).toEqual(expected)
+      ).toEqual(
+        expected.filter((kind) => {
+          return kind !== 'mask'
+        }),
+      )
 
       const entries = menuEntries({
         isVideo,

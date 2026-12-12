@@ -25,4 +25,4 @@ export interface SegmentedControlProps<T extends string> {
  * only, so the item never changes size.
  */
 export const SEGMENTED_ITEM_CLASSES =
-  'inline-flex items-center justify-center rounded-[calc(var(--radius-control)-2px)] transition disabled:pointer-events-none disabled:opacity-40'
+  'inline-flex items-center justify-center rounded-control-inner transition disabled:pointer-events-none disabled:opacity-40'

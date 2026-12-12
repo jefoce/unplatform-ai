@@ -10,6 +10,7 @@ import { MENU_SURFACE_CLASSES } from './menu-surface'
 import { usePointerCloseFocus } from './use-pointer-close-focus'
 
 export const Popover = PopoverPrimitive.Root
+export const PopoverAnchor = PopoverPrimitive.Anchor
 export const PopoverClose = PopoverPrimitive.Close
 export const PopoverTrigger = PopoverPrimitive.Trigger
 

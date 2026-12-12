@@ -700,6 +700,236 @@ export const globs = [
   'src/server/jobs/tool-**',
 ]
 
+const GEOMETRY_TOLERANCE_PX = 0.5
+
+function assertClose(left, right, label) {
+  if (Math.abs(left - right) > GEOMETRY_TOLERANCE_PX) {
+    throw new Error(`${label}: ${String(left)} is not ${String(right)}`)
+  }
+}
+
+async function readBarGeometry(driver) {
+  return driver.evaluate(`(() => {
+    const bar = document.querySelector('[data-image-prompt-bar]')
+    const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
+    const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
+    const shape = bar?.querySelector('[data-liquid-shape]') ?? null
+    const panel = bar?.querySelector('[data-tool-bar-input], [data-image-prompt-input]') ?? null
+    if (bar === null || surface === null || button === null || shape === null || panel === null) {
+      return null
+    }
+    const surfaceBox = surface.getBoundingClientRect()
+    const buttonBox = button.getBoundingClientRect()
+    const panelStyle = getComputedStyle(panel)
+    const buttonStyle = getComputedStyle(button)
+    return {
+      surface: {
+        right: surfaceBox.right,
+        bottom: surfaceBox.bottom,
+        radius: Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius),
+      },
+      button: {
+        right: buttonBox.right,
+        bottom: buttonBox.bottom,
+        radius: Number.parseFloat(buttonStyle.borderTopLeftRadius),
+        text: button.innerText.trim(),
+      },
+      panel: { radius: Number.parseFloat(panelStyle.borderTopLeftRadius) },
+      shape: {
+        inset: Number.parseFloat(shape.dataset.liquidInset ?? 'NaN'),
+        panelRadius: Number.parseFloat(shape.dataset.liquidPanelRadius ?? 'NaN'),
+        buttonRadius: Number.parseFloat(shape.dataset.liquidButtonRadius ?? 'NaN'),
+      },
+    }
+  })()`)
+}
+
+function assertConcentricGeometry(view, label) {
+  const rightInset = view.surface.right - view.button.right
+  const bottomInset = view.surface.bottom - view.button.bottom
+
+  assertClose(rightInset, bottomInset, `${label} right and bottom insets`)
+  assertClose(
+    view.button.radius,
+    view.surface.radius - rightInset,
+    `${label} concentric button radius`,
+  )
+  assertClose(
+    view.shape.panelRadius,
+    view.panel.radius + view.shape.inset,
+    `${label} rim panel radius`,
+  )
+  assertClose(
+    view.shape.buttonRadius,
+    view.button.radius + view.shape.inset,
+    `${label} rim button radius`,
+  )
+  assertClose(view.shape.inset, 1, `${label} rim inset`)
+
+  return { rightInset, bottomInset, buttonRadius: view.button.radius }
+}
+
+async function pickGenerationSource(driver, title) {
+  await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await waitForLabel(driver, `Use ${title} generation`, WAIT_MS)
+  await driver.clickLabel(`Use ${title} generation`)
+}
+
+/**
+ * The selected image and version survive every tool switch, and the run uses it.
+ */
+async function sourceKeepsCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e tool source ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  await appendVersion({
+    server,
+    role: 'upscale',
+    tool: 'upscale',
+    inputs: { scale: 2 },
+    source: { recordKind: 'image', recordId: record.id },
+  })
+
+  const stack = await server.api(`/api/edits/${record.id}`)
+  const selectedVersionId = stack.coverId
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await pickTool(driver, 'restore')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="restore"]')`,
+      WAIT_MS,
+      'the restore tool mode',
+    )
+
+    await pickGenerationSource(driver, output.title)
+    await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
+
+    for (const tool of ['upscale', 'blur_background', 'remove_background', 'restore']) {
+      await openToolPicker(driver, '[data-image-prompt-bar]')
+      await pickTool(driver, tool)
+      await driver.waitFor(
+        `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="${tool}"]')`,
+        WAIT_MS,
+        `the ${tool} tool mode`,
+      )
+      await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
+    }
+
+    await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-primary]')
+
+    const versions = await waitForVersionCount(server, record.id, 3)
+    const created = versions.find((entry) => {
+      return entry.parentId === selectedVersionId
+    })
+
+    if (created === undefined) {
+      throw new Error('The run did not append a version under the selected source version')
+    }
+
+    console.log(
+      `# kept source ${selectedVersionId} across four tools, new version ${created.id} descends from it`,
+    )
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+/**
+ * The action button sits concentric with the bar in tool mode, like Generate.
+ */
+async function actionGeometryCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e tool geometry ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  const upload = await uploadFile({
+    server,
+    name: 'tool-geometry.png',
+    type: 'image/png',
+    bytes: IMAGE,
+  })
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await pickTool(driver, 'restore')
+    await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
+    await waitPicker(driver)
+    await pickerTab(driver, 'Uploads')
+    await waitForLabel(driver, upload.originalName, WAIT_MS)
+    await driver.clickLabel(upload.originalName)
+
+    const toolView = await readBarGeometry(driver)
+
+    if (toolView === null) {
+      throw new Error('The tool bar geometry is missing')
+    }
+
+    const toolNumbers = assertConcentricGeometry(toolView, 'tool action')
+
+    for (const [tool, label] of [
+      ['upscale', 'Upscale'],
+      ['remove_background', 'Remove background'],
+      ['blur_background', 'Blur background'],
+      ['clean_up', 'Clean up'],
+    ]) {
+      await openToolPicker(driver, '[data-image-prompt-bar]')
+      await pickTool(driver, tool)
+      await assertPrimaryText(driver, label)
+    }
+
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await clickVisible(driver, '[data-demo-model]')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-input]')`,
+      WAIT_MS,
+      'the normal prompt bar',
+    )
+
+    const normalView = await readBarGeometry(driver)
+
+    if (normalView === null) {
+      throw new Error('The normal bar geometry is missing')
+    }
+
+    const normalNumbers = assertConcentricGeometry(normalView, 'generate action')
+
+    assertClose(toolNumbers.rightInset, normalNumbers.rightInset, 'tool and Generate right inset')
+    assertClose(
+      toolNumbers.buttonRadius,
+      normalNumbers.buttonRadius,
+      'tool and Generate button radius',
+    )
+
+    console.log(
+      `# geometry ${JSON.stringify({ tool: toolNumbers, generate: normalNumbers })}`,
+    )
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const toolModeBarCases = [
   {
     name: 'tools/tool-mode-bar-image',
@@ -710,5 +940,13 @@ export const toolModeBarCases = [
     name: 'tools/tool-mode-bar-video',
     run: videoBarCase,
     serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
+  },
+  {
+    name: 'tools/tool-mode-source-keeps',
+    run: sourceKeepsCase,
+  },
+  {
+    name: 'tools/tool-mode-action-geometry',
+    run: actionGeometryCase,
   },
 ]

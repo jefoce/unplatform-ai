@@ -138,7 +138,12 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
             <ToolRunFailure message={run.message} />
 
             <div className="flex min-w-0 items-end gap-3" data-landmark="prompt-row">
-              <ToolBarControls toolKind={toolKind} sourceSize={imageItemSize(display.imageItem)} />
+              <ToolBarControls
+                toolKind={toolKind}
+                sourceSize={imageItemSize(display.imageItem)}
+                input={tool.input}
+                hasAlpha={display.imageItem?.hasAlpha ?? false}
+              />
 
               <GenerateButton
                 variant="compact"

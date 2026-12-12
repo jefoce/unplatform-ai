@@ -8,11 +8,14 @@ import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import { referenceSlots } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addImageReferences } from '@/features/image-generator/mask-replace'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
+import { toolInputFromUpload } from '@/features/image-generator/tool-input-picker'
+import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import {
   closeMediaPicker,
   extensionsFromLimits,
@@ -69,7 +72,32 @@ function addToImageReferences(items: UploadItem[]): void {
 }
 
 /** Attaches uploads to the active tab. */
+/**
+ * A paste or drop in tool mode replaces the tool input, like Replace.
+ * Returns false when tool mode is off so the tab routes as usual.
+ */
+function routeToActiveTool(items: UploadItem[]): boolean {
+  const store = currentWorkspaceTab() === 'image' ? useToolModeStore : useVideoToolModeStore
+  const { toolKind, setInput } = store.getState()
+
+  if (isNil(toolKind)) {
+    return false
+  }
+
+  const [first] = items
+
+  if (!isNil(first)) {
+    void toolInputFromUpload(first, first.kind).then(setInput).catch(toastError)
+  }
+
+  return true
+}
+
 function route(items: UploadItem[]): void {
+  if (routeToActiveTool(items)) {
+    return
+  }
+
   if (currentWorkspaceTab() === 'image') {
     addToImageReferences(items)
 

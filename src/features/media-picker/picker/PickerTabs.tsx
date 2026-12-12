@@ -58,7 +58,7 @@ export function PickerTabs(props: PickerTabsProps) {
           <button
             type="button"
             onClick={props.onAddFolder}
-            className="flex h-9 shrink-0 items-center gap-1 rounded-[calc(var(--radius-control)-2px)] px-3 text-xs text-fg-2 transition hover:bg-hover hover:text-fg"
+            className="flex h-9 shrink-0 items-center gap-1 rounded-control-inner px-3 text-xs text-fg-2 transition hover:bg-hover hover:text-fg"
           >
             <Plus className="size-4" aria-hidden />
             Add folder

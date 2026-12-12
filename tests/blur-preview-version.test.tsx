@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useBlurPreviewStore } from '@/features/tools/blur-preview-store'
-import { useBlurPreview } from '@/features/tools/use-blur-preview'
+import { clearBlurPreviewCache, useBlurPreview } from '@/features/tools/use-blur-preview'
 
 interface PreviewResponse {
   image: string
@@ -50,6 +50,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   previewBlur.mockReset()
   useBlurPreviewStore.getState().clear()
+  // The resolved preview cache is module scoped, so a test starts cold.
+  clearBlurPreviewCache()
 })
 
 afterEach(() => {
