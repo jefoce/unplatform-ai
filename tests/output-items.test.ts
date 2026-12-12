@@ -7,6 +7,7 @@ import {
   isVideoItem,
   itemAspect,
   posterForWidth,
+  sourceLabelOf,
   videoItem,
 } from '../src/lib/feed/output-items'
 import { record } from './helpers/history'
@@ -128,5 +129,34 @@ describe('image items', () => {
     expect(items[0]?.status).toBe('failed')
     expect(items[0]?.modelTitle).toBe('Mask edit')
     expect(items[0]?.thumbSrc).toContain('3f2504e0-4f89-41d3-9a0c-0305e82c3309')
+  })
+})
+
+describe('tool source label', () => {
+  it('names the source record and adds its version unless it is the original', () => {
+    expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: 3 })).toBe(
+      'from Qwen 2.1 Head Swap · V3',
+    )
+
+    expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: 1 })).toBe(
+      'from Qwen 2.1 Head Swap',
+    )
+
+    expect(sourceLabelOf({ sourceTitle: 'Qwen 2.1 Head Swap', sourceVersionNumber: null })).toBe(
+      'from Qwen 2.1 Head Swap',
+    )
+  })
+
+  it('never prints a missing title as an id', () => {
+    expect(sourceLabelOf({ sourceTitle: null, sourceVersionNumber: null })).toBe('from the source')
+  })
+
+  it('hides an id-shaped title kept by an old record', () => {
+    expect(
+      sourceLabelOf({
+        sourceTitle: '0525d557-19ba-447e-952b-4deb9312b478',
+        sourceVersionNumber: null,
+      }),
+    ).toBe('from the source')
   })
 })

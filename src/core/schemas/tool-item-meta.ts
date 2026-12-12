@@ -15,6 +15,7 @@ export const ToolItemMetaSchema = z.object({
   endpointId: z.string().nullable().optional(),
   inputs: ToolInputsSchema,
   sourceTitle: z.string().nullable().optional(),
+  sourceVersionNumber: z.number().int().min(1).nullable().optional(),
   sourceUploadId: z.string().nullable().optional(),
   fps: z.number().nullable().optional(),
 })

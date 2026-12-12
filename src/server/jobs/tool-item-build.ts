@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import { isNil } from 'lodash-es'
 
-import { recordSource, sourceTitle } from '@/core/record-source'
+import { displayNameOf, isRawId } from '@/core/record-source'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageOutputMediaType, ImageRecord } from '@/core/schemas/image-record'
@@ -60,6 +60,7 @@ export interface SourceVersionResult {
   sourceRecordId: string | null
   upload?: UploadItem
   parent: EditVersion | null
+  parentNumber: number | null
   result: EditVersion
   resultPath?: string
 }
@@ -192,6 +193,7 @@ interface ToolItemMetaParams {
   record: ToolRecord
   source: ImageRecord | GenerationRecord | null
   upload: UploadItem | undefined
+  sourceVersionNumber: number | null
 }
 
 function sourceUploadIdOf(record: ToolRecord): string | null {
@@ -202,22 +204,32 @@ function sourceUploadIdOf(record: ToolRecord): string | null {
   return record.source.uploadId
 }
 
+function uploadNameOf(upload: UploadItem | undefined): string | null {
+  const name = upload?.originalName ?? null
+
+  if (isNil(name) || isRawId(name.replace(/\.[^.]+$/, ''))) {
+    return null
+  }
+
+  return name
+}
+
 function sourceTitleOf(
   source: ImageRecord | GenerationRecord | null,
   upload: UploadItem | undefined,
 ): string | null {
   if (isNil(source)) {
-    return upload?.originalName ?? null
+    return uploadNameOf(upload)
   }
 
-  return sourceTitle(recordSource(source))
+  return displayNameOf(source)
 }
 
 /**
  * Tool settings the finished record keeps, copied off the live tool record.
  */
 export function toolItemMeta(params: ToolItemMetaParams): ToolItemMeta {
-  const { record, source, upload } = params
+  const { record, source, upload, sourceVersionNumber } = params
 
   return {
     role: record.role,
@@ -227,6 +239,7 @@ export function toolItemMeta(params: ToolItemMetaParams): ToolItemMeta {
     endpointId: record.binding?.endpointId ?? null,
     inputs: record.inputs,
     sourceTitle: sourceTitleOf(source, upload),
+    sourceVersionNumber,
     sourceUploadId: sourceUploadIdOf(record),
     fps: record.outputs[0]?.fps ?? null,
   }

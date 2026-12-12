@@ -67,10 +67,23 @@ interface ImageRecordParams {
   file: string
   mediaType: ImageOutputMediaType
   bytes: number
+  sourceVersionNumber: number | null
 }
 
 function imageRecord(params: ImageRecordParams): ImageRecord {
-  const { record, source, upload, result, recordId, now, file, mediaType, bytes } = params
+  const {
+    record,
+    source,
+    upload,
+    result,
+    recordId,
+    now,
+    file,
+    mediaType,
+    bytes,
+    sourceVersionNumber,
+  } = params
+
   const preset = source?.preset ?? toolItemPreset(record)
 
   return {
@@ -100,7 +113,7 @@ function imageRecord(params: ImageRecordParams): ImageRecord {
     seedUsed: null,
     derivedFrom: source?.id,
     origin: record.origin,
-    tool: toolItemMeta({ record, source, upload }),
+    tool: toolItemMeta({ record, source, upload, sourceVersionNumber }),
     cost: ZERO_IMAGE_COST,
   }
 }
@@ -144,6 +157,7 @@ export async function buildImage(params: BuildItemParams): Promise<NewItem> {
     file,
     mediaType,
     bytes: stats.size,
+    sourceVersionNumber: versions.parentNumber,
   })
 
   await saveImage(image)

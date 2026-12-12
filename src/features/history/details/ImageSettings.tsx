@@ -3,14 +3,7 @@
 import { isNil } from 'lodash-es'
 import { Brush, Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
-import { reuseInputFor } from '@/core/presets/reuse-input'
-import { reuseModelNotice } from '@/core/presets/reuse-notice'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
-import { currentImagePreset } from '@/features/image-generator/preset'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
-import { showReuseSwap } from '@/features/shared/reuse-swap'
-import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { cn } from '@/lib/cn'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
@@ -56,39 +49,6 @@ export function ImageSettings(props: ImageSettingsProps) {
   const maskAreaCount = item.source.input.maskMode?.regions.length ?? 0
   const maskRefCount = maskRefIdsOf(item.source.input.maskDoc ?? null).length
 
-  const handleUseSeed = () => {
-    if (isNil(seed)) {
-      return
-    }
-
-    const store = useImageGeneratorStore.getState()
-    const input = item.source.input
-
-    const resolved = reuseInputFor(input).result
-
-    store.setPreset(resolved.presetId)
-
-    const notice = reuseModelNotice(resolved, input.presetId)
-
-    const handleUndo = () => {
-      useImageGeneratorStore.getState().setPreset(input.presetId)
-    }
-
-    if (!isNil(notice)) {
-      showReuseSwap({
-        draftKey: 'image',
-        message: notice,
-        onUndo: handleUndo,
-      })
-    }
-
-    const nextPreset = currentImagePreset(useImageGeneratorStore.getState().presetId)
-    const nextSeed = nextPreset.seed ? seed : null
-
-    store.setSeed(nextSeed)
-    setWorkspaceTab('image')
-  }
-
   return (
     <div data-image-settings className="flex flex-wrap gap-2">
       {chips.map((chip) => {
@@ -115,15 +75,6 @@ export function ImageSettings(props: ImageSettingsProps) {
           <Lock size={14} className="text-fg-2" aria-hidden />
           Seed {seed}
         </span>
-      )}
-      {!isNil(seed) && (
-        <button
-          type="button"
-          onClick={handleUseSeed}
-          className={cn(SETTING_BADGE_CLASSES, 'transition hover:bg-hover focus-visible:bg-hover')}
-        >
-          Use seed
-        </button>
       )}
     </div>
   )

@@ -36,21 +36,17 @@ afterEach(() => {
 })
 
 describe('edit version strip thumbs', () => {
-  it('blurs the thumb of a mask version', async () => {
+  it('loads the real w=64 image for every version type, mask rows included', async () => {
     renderStrip()
 
     await screen.findByText('V4 · Mask edit')
 
-    const maskThumb = document.querySelector(
-      `[data-edit-version="${FOURTH_ID}"] [data-version-thumb] img`,
-    )
+    for (const id of [ROOT_ID, SECOND_ID, THIRD_ID, FOURTH_ID]) {
+      const thumb = document.querySelector(`[data-edit-version="${id}"] [data-version-thumb] img`)
 
-    const sharpThumb = document.querySelector(
-      `[data-edit-version="${SECOND_ID}"] [data-version-thumb] img`,
-    )
-
-    expect(maskThumb?.getAttribute('src')).toContain('blur=1')
-    expect(sharpThumb?.getAttribute('src')).not.toContain('blur=1')
+      expect(thumb?.getAttribute('src')).toContain('w=64')
+      expect(thumb?.getAttribute('src')).not.toContain('blur=1')
+    }
   })
 })
 

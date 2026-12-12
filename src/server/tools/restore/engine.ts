@@ -25,6 +25,7 @@ import {
   type EncodedImage,
   encodeRgba,
   resizeRaw,
+  type RgbaImage,
 } from './image'
 import type { RestoreModels } from './models'
 import { grayRgb, lChannel } from './restore-buffers.mjs'
@@ -85,6 +86,23 @@ async function restoreDenoiseImage(params: RestoreImageParams): Promise<RestoreR
   return { ...encoded, isNoFaces: false }
 }
 
+interface KeepAlphaParams {
+  restored: RgbaImage
+  source: RgbaImage
+}
+
+/**
+ * Colorize predicts colour only, so the source keeps its own transparency.
+ */
+function keepSourceAlpha(params: KeepAlphaParams): void {
+  const { restored, source } = params
+  const length = Math.min(restored.data.length, source.data.length)
+
+  for (let index = 3; index < length; index += 4) {
+    restored.data[index] = source.data[index] ?? 255
+  }
+}
+
 async function restoreColorizeImage(params: RestoreImageParams): Promise<RestoreResult> {
   const { sourceFile, engines, hasAlpha, signal } = params
 
@@ -93,6 +111,7 @@ async function restoreColorizeImage(params: RestoreImageParams): Promise<Restore
   }
 
   const image = await decodeRgba(sourceFile)
+
   const l = lChannel(image)
 
   const gray = await resizeRaw({
@@ -119,6 +138,10 @@ async function restoreColorizeImage(params: RestoreImageParams): Promise<Restore
     l,
     ab: predicted,
   })
+
+  if (hasAlpha) {
+    keepSourceAlpha({ restored, source: image })
+  }
 
   const encoded = await encodeRgba({ ...restored, hasAlpha })
 

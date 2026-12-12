@@ -43,6 +43,7 @@ function uploadVersion(params: UploadVersionParams): SourceVersionResult {
     sourceRecordId: null,
     upload,
     parent: originalVersion({ source }),
+    parentNumber: null,
     resultPath: file,
     result: {
       id: randomUUID(),

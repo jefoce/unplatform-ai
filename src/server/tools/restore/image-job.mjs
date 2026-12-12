@@ -325,6 +325,15 @@ export async function runRestoreImageJob(core, job, runInfer) {
     epUsed = reply.epUsed
   }
 
+  // Colorize predicts colour only, so the source keeps its transparency.
+  if (job.kind === 'colorize' && job.hasAlpha) {
+    const length = Math.min(restored.data.length, image.data.length)
+
+    for (let index = 3; index < length; index += 4) {
+      restored.data[index] = image.data[index] ?? 255
+    }
+  }
+
   // A restored face is an opaque edit, so it never keeps a source alpha channel.
   const hasAlpha = job.kind === 'faces' ? false : job.hasAlpha
   const encoded = await encodeRaw(

@@ -67,4 +67,13 @@ describe('handleToolPanelKey', () => {
 
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  it('never runs the primary on Escape', () => {
+    const onPrimary = vi.fn()
+
+    render(<Harness onPrimary={onPrimary} />)
+    fireEvent.keyDown(screen.getByTestId('body'), { key: 'Escape' })
+
+    expect(onPrimary).not.toHaveBeenCalled()
+  })
 })
