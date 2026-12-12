@@ -3,11 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
-import {
-  type ImageRecord,
-  ImageRecordSchema,
-  isAttachedImage,
-} from '@/core/schemas/image-record'
+import { type ImageRecord, ImageRecordSchema, isAttachedImage } from '@/core/schemas/image-record'
 import { readEditStack } from '@/server/repos/edit-stacks'
 import { listImages, listVisibleImages, saveImage } from '@/server/repos/images'
 import { saveFileUpload } from '@/server/repos/uploads'

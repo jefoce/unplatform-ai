@@ -82,7 +82,11 @@ describe('mask full output rows', () => {
   it('shows a new full output under its Mask edit without a number', () => {
     const rows = flattenVersionTree([root, masked, newOutput])
 
-    expect(rows.map((row) => {return row.version.id})).toEqual(['v1', 'v2', 'out'])
+    expect(
+      rows.map((row) => {
+        return row.version.id
+      }),
+    ).toEqual(['v1', 'v2', 'out'])
     expect(rowIds([root, masked, newOutput])).toEqual([1, 2, null])
     expect(rows[2]?.isChild).toBe(true)
     expect(rows[2]?.label).toBe('Full output')
@@ -91,7 +95,11 @@ describe('mask full output rows', () => {
   it('maps a legacy parent full output to the same child row', () => {
     const rows = flattenVersionTree([root, legacyOutput, legacyMask])
 
-    expect(rows.map((row) => {return row.version.id})).toEqual(['v1', 'v2', 'out'])
+    expect(
+      rows.map((row) => {
+        return row.version.id
+      }),
+    ).toEqual(['v1', 'v2', 'out'])
     expect(rowIds([root, legacyOutput, legacyMask])).toEqual([1, 2, null])
     expect(rows[1]?.fromNumber).toBeNull()
   })
@@ -99,7 +107,11 @@ describe('mask full output rows', () => {
   it('maps a legacy sibling full output to the same child row', () => {
     const rows = flattenVersionTree([root, legacyOutput, masked])
 
-    expect(rows.map((row) => {return row.version.id})).toEqual(['v1', 'v2', 'out'])
+    expect(
+      rows.map((row) => {
+        return row.version.id
+      }),
+    ).toEqual(['v1', 'v2', 'out'])
     expect(rows[2]?.isChild).toBe(true)
   })
 
@@ -154,14 +166,22 @@ describe('mask full output delete', () => {
     const stack = stackWith([root, masked, newOutput])
     const next = removeEditVersion(stack, 'v2')
 
-    expect(next?.versions.map((entry) => {return entry.id})).toEqual(['v1'])
+    expect(
+      next?.versions.map((entry) => {
+        return entry.id
+      }),
+    ).toEqual(['v1'])
   })
 
   it('removes only the child with the full output delete', () => {
     const stack = stackWith([root, masked, newOutput])
     const next = removeEditVersion(stack, 'out')
 
-    expect(next?.versions.map((entry) => {return entry.id})).toEqual(['v1', 'v2'])
+    expect(
+      next?.versions.map((entry) => {
+        return entry.id
+      }),
+    ).toEqual(['v1', 'v2'])
     expect(next?.coverId).toBe('v1')
   })
 
@@ -169,7 +189,15 @@ describe('mask full output delete', () => {
     const stack = stackWith([root, legacyOutput, legacyMask])
     const next = removeEditVersion(stack, 'out')
 
-    expect(next?.versions.map((entry) => {return entry.id})).toEqual(['v1', 'v2'])
-    expect(next?.versions.find((entry) => {return entry.id === 'v2'})?.parentId).toBe('v1')
+    expect(
+      next?.versions.map((entry) => {
+        return entry.id
+      }),
+    ).toEqual(['v1', 'v2'])
+    expect(
+      next?.versions.find((entry) => {
+        return entry.id === 'v2'
+      })?.parentId,
+    ).toBe('v1')
   })
 })
