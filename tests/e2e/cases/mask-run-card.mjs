@@ -319,7 +319,7 @@ async function maskRunCardCase(context) {
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-run-card-running-1440',
+      name: `mask-run-card-running-${String(context.width)}`,
     })
 
     // Cancel from the run row in the viewer, then confirm the card returns to normal.
@@ -399,7 +399,7 @@ async function maskRunCardCase(context) {
       driver,
       width: context.width,
       height: context.height,
-      name: 'mask-run-card-done-1440',
+      name: `mask-run-card-done-${String(context.width)}`,
     })
 
     await openSourceTile(driver, record.id)
@@ -563,7 +563,7 @@ async function uploadMaskRunCase(context) {
   }
 }
 
-export const widths = [1440]
+export const widths = [1440, 2560]
 
 export const globs = [
   'src/server/repos/images.ts',
