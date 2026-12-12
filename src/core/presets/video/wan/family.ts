@@ -3,7 +3,7 @@ import { isNil } from 'lodash-es'
 import type { Dict } from '../../../utility-types'
 import { perSecondPricing } from '../../common/pricing'
 import type { PresetReferenceLimits } from '../../common/reference-limits'
-import type { PresetReferences, VideoPreset } from '../types'
+import type { PresetDuration, PresetReferences, VideoPreset } from '../types'
 import { WAN_ERRORS } from './errors'
 
 const REFERENCES = {
@@ -70,6 +70,7 @@ interface WanPresetParams {
   replacedBy?: string
   references?: PresetReferences
   referenceLimits?: PresetReferenceLimits
+  duration?: PresetDuration
 }
 
 export function wanPreset(params: WanPresetParams): VideoPreset {
@@ -111,6 +112,10 @@ function wanPresetBody(params: WanPresetParams): VideoPreset {
 
   if (!isNil(params.referenceLimits)) {
     preset.referenceLimits = params.referenceLimits
+  }
+
+  if (!isNil(params.duration)) {
+    preset.duration = params.duration
   }
 
   return preset

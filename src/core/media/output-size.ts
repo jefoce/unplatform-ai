@@ -5,6 +5,7 @@ import type { VideoPreset } from '../presets/video/types'
 import { parseAspect, type PixelSize } from './geometry'
 
 export const SHORT_SIDE = {
+  '360p': 360,
   '480p': 480,
   '720p': 720,
   '768p': 768,
