@@ -24,10 +24,15 @@ export function isVideoToolMockMode(): boolean {
   return isDemoMode() || process.env.VIDEO_TOOL_MOCK === '1'
 }
 
-interface MockUpscaleClipParams extends PixelSize {
+interface MockClipParams extends PixelSize {
   durationSec: number
   fps: number
   container: string
+}
+
+interface EncodeMockClipParams extends MockClipParams {
+  prefix: string
+  source: string
 }
 
 function mockClipDir(): string {
@@ -40,14 +45,23 @@ function mockClipDir(): string {
   return path.join(os.tmpdir(), 'unplatform-ai-video-mock')
 }
 
+function greenScreenLavfiColor(): string {
+  const hex = GREEN_SCREEN_RGB.map((value) => {
+    return value.toString(16).padStart(2, '0')
+  }).join('')
+
+  return `0x${hex}`
+}
+
 /**
- * Encodes one synthetic clip at the upscale target size and caches it per
- * size, duration, fps and container. A mock run must not resize every frame.
+ * Encodes one synthetic clip and caches it per prefix, size, duration, fps and
+ * container. A mock run must not process every source frame.
  */
-export async function mockUpscaleClip(params: MockUpscaleClipParams): Promise<string> {
-  const { width, height, durationSec, fps, container } = params
+async function encodeMockClip(params: EncodeMockClipParams): Promise<string> {
+  const { prefix, source, width, height, durationSec, fps, container } = params
   const dir = mockClipDir()
-  const file = path.join(dir, `upscale-${width}x${height}-${durationSec}-${fps}fps.${container}`)
+  const name = `${prefix}-${width}x${height}-${durationSec}-${fps}fps.${container}`
+  const file = path.join(dir, name)
 
   const stats = await fs.stat(file).catch(() => {
     return null
@@ -65,7 +79,7 @@ export async function mockUpscaleClip(params: MockUpscaleClipParams): Promise<st
       '-f',
       'lavfi',
       '-i',
-      `testsrc2=size=${width}x${height}:rate=${fps}`,
+      source,
       '-f',
       'lavfi',
       '-i',
@@ -86,6 +100,40 @@ export async function mockUpscaleClip(params: MockUpscaleClipParams): Promise<st
   await renameOrKeepExisting(temp, file)
 
   return file
+}
+
+/**
+ * Encodes one synthetic clip at the upscale target size.
+ */
+export async function mockUpscaleClip(params: MockClipParams): Promise<string> {
+  const { width, height, durationSec, fps, container } = params
+
+  return encodeMockClip({
+    prefix: 'upscale',
+    source: `testsrc2=size=${width}x${height}:rate=${fps}`,
+    width,
+    height,
+    durationSec,
+    fps,
+    container,
+  })
+}
+
+/**
+ * Encodes one green clip at the source size.
+ */
+export async function mockMattingClip(params: MockClipParams): Promise<string> {
+  const { width, height, durationSec, fps, container } = params
+
+  return encodeMockClip({
+    prefix: 'matting',
+    source: `color=c=${greenScreenLavfiColor()}:size=${width}x${height}:rate=${fps}`,
+    width,
+    height,
+    durationSec,
+    fps,
+    container,
+  })
 }
 
 export interface CopyFrameParams {

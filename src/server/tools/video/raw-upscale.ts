@@ -149,7 +149,7 @@ function mockFrameHoldMs(): number {
   return value
 }
 
-interface MockUpscaleProgressParams {
+interface MockClipProgressParams {
   totalFrames: number
   signal: AbortSignal
   onProgress: FrameProgress
@@ -159,7 +159,7 @@ interface MockUpscaleProgressParams {
  * Emits the same percent sequence a real frame loop would.
  * No frame work runs, so the E2E frame hold bounds the pacing.
  */
-export async function emitMockUpscaleProgress(params: MockUpscaleProgressParams): Promise<void> {
+export async function emitMockClipProgress(params: MockClipProgressParams): Promise<void> {
   const { totalFrames, signal, onProgress } = params
   const frameHoldMs = mockFrameHoldMs()
   const stepMs = frameHoldMs > 0 ? frameHoldMs : MOCK_PROGRESS_STEP_MS
