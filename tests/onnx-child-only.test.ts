@@ -10,9 +10,13 @@ const TOOLS_DIR = path.join(process.cwd(), 'src/server/tools')
 // Engine modules the main server may import. Every other .mjs runs in the child.
 const PARENT_SHARED = new Set([
   'onnx/image-bytes.mjs',
+  'onnx/image-decode.mjs',
   'onnx/tiling.mjs',
   'onnx/upscale-pixels.mjs',
+  'restore/color-lab.mjs',
   'restore/face-detect-layout.mjs',
+  'restore/face-geometry.mjs',
+  'restore/restore-buffers.mjs',
 ])
 
 const SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]/gu

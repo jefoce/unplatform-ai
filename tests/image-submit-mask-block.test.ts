@@ -105,6 +105,7 @@ function baseState(presetId: string): void {
 
 beforeEach(() => {
   mocks.createImage.mockReset()
+  mocks.createImage.mockResolvedValue({ id: 'created-image' })
   mocks.loadMaskFiles.mockReset()
   mocks.toast.mockReset()
   mocks.toast.success.mockReset()

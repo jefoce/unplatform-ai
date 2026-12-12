@@ -107,11 +107,15 @@ describe('tool input picker', () => {
     expect(getEditStack).not.toHaveBeenCalled()
   })
 
-  it('turns a linked upload into a version of its source record', () => {
+  it('turns a linked upload into a version of its source record', async () => {
     const onPick = vi.fn()
 
     openToolInputPicker({ mediaKind: 'image', anchorKey: 'references', onPick })
     lastPick()({ ...UPLOAD, sourceRecordId: 'record-1', refVersionId: 'version-4' })
+
+    await vi.waitFor(() => {
+      expect(onPick).toHaveBeenCalled()
+    })
 
     expect(onPick.mock.calls[0]?.[0]).toEqual({
       source: { recordKind: 'image', recordId: 'record-1', outputId: 'version-4' },
@@ -122,11 +126,15 @@ describe('tool input picker', () => {
     })
   })
 
-  it('keeps a plain upload as a new item', () => {
+  it('keeps a plain upload as a new item', async () => {
     const onPick = vi.fn()
 
     openToolInputPicker({ mediaKind: 'image', anchorKey: 'references', onPick })
     lastPick()(UPLOAD)
+
+    await vi.waitFor(() => {
+      expect(onPick).toHaveBeenCalled()
+    })
 
     expect(onPick.mock.calls[0]?.[0]).toEqual({
       source: { uploadId: 'upload-1' },
