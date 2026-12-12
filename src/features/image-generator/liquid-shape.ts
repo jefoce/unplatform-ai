@@ -1,15 +1,10 @@
 const HALF = 2
 
 /**
- * Distance between the liquid rim and the edge it follows.
+ * Distance between the liquid rim and the edge it follows. The cut-out clears
+ * the button by the same gap, so one line wraps it at the same distance.
  */
 export const RIM_INSET = 1
-
-/**
- * Clearance between the button and the cut-out edge. It matches the rim inset,
- * so one line wraps the button at the same distance on every side.
- */
-export const CUTOUT_GAP = RIM_INSET
 
 export function half(value: number): number {
   return Math.round(value * HALF) / HALF

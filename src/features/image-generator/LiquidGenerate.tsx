@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { CUTOUT_GAP, half, radiusOf, RIM_INSET, shapePaths } from './liquid-shape'
+import { half, radiusOf, RIM_INSET, shapePaths } from './liquid-shape'
 
 const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
 const BUTTON_SELECTOR = '[data-landmark="generate-action"] button'
@@ -92,7 +92,7 @@ function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
 }
 
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
-  const paths = shapePaths({ ...geometry, gap: CUTOUT_GAP, inset: RIM_INSET })
+  const paths = shapePaths({ ...geometry, gap: RIM_INSET, inset: RIM_INSET })
   const { shape } = paint
   const bounds = paths.bounds
   const left = half(geometry.panelLeft + bounds.left)
@@ -107,7 +107,7 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   shape.dataset.liquidPanelRadius = String(paths.radii.panelTopLeft)
   shape.dataset.liquidButtonRadius = String(paths.radii.buttonBottomRight)
   shape.dataset.liquidInset = String(RIM_INSET)
-  shape.dataset.liquidGap = String(CUTOUT_GAP)
+  shape.dataset.liquidGap = String(RIM_INSET)
   shape.dataset.liquidCutoutRadius = String(paths.cutout.radius)
 
   paint.fill.setAttribute('d', paths.fill)
