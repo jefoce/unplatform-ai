@@ -19,7 +19,7 @@ export interface EncodedImage {
 interface AbPlane {
   width: number
   height: number
-  data: Uint8Array
+  data: Float32Array
 }
 
 export interface ColorizeExecutor {

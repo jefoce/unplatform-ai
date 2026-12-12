@@ -235,6 +235,7 @@ async function colorizeImage(params) {
       modelPath: models.colorizerPath,
       width: gray.width,
       height: gray.height,
+      dtype: 'f32',
       data: rgbBuffer(gray),
       size: tunables.modelSide,
     })
@@ -244,7 +245,7 @@ async function colorizeImage(params) {
     return {
       width: reply.result.width,
       height: reply.result.height,
-      data: new Uint8Array(reply.result.data),
+      data: new Float32Array(reply.result.data),
     }
   })
 
