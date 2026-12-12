@@ -769,6 +769,187 @@ function assertConcentricGeometry(view, label) {
   return { rightInset, bottomInset, buttonRadius: view.button.radius }
 }
 
+const CUTOUT_GAP_TOLERANCE_PX = 0.5
+const CUTOUT_RADIUS_TOLERANCE_PX = 1
+const CUTOUT_SCAN_PX = 4
+
+function assertCutoutClose(actual, expected, tolerance, label) {
+  if (!Number.isFinite(actual) || Math.abs(actual - expected) > tolerance) {
+    throw new Error(
+      `${label}: ${String(actual)} is not ${String(expected)} plus or minus ${String(tolerance)}`,
+    )
+  }
+}
+
+async function readCutoutGeometry(driver) {
+  return driver.evaluate(`(() => {
+    const bar = document.querySelector('[data-image-prompt-bar]')
+    const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
+    const shape = bar?.querySelector('[data-liquid-shape]') ?? null
+    if (button === null || shape === null) {
+      return null
+    }
+    const box = button.getBoundingClientRect()
+    const style = getComputedStyle(button)
+    return {
+      dpr: window.devicePixelRatio,
+      gap: Number.parseFloat(shape.dataset.liquidGap ?? 'NaN'),
+      cutoutRadius: Number.parseFloat(shape.dataset.liquidCutoutRadius ?? 'NaN'),
+      text: button.innerText.trim(),
+      button: {
+        left: box.left,
+        top: box.top,
+        right: box.right,
+        bottom: box.bottom,
+        radius: Number.parseFloat(style.borderTopLeftRadius),
+      },
+    }
+  })()`)
+}
+
+function luminanceAt(data, width, channels, x, y) {
+  const offset = (y * width + x) * channels
+
+  return (data[offset] + data[offset + 1] + data[offset + 2]) / 3
+}
+
+function brightestEdge(params) {
+  const { data, width, height, channels, fromX, fromY, toX, toY } = params
+  const steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
+  let best = null
+
+  for (let index = 0; index <= steps; index += 1) {
+    const ratio = steps === 0 ? 0 : index / steps
+    const x = Math.round(fromX + (toX - fromX) * ratio)
+    const y = Math.round(fromY + (toY - fromY) * ratio)
+
+    if (x < 0 || y < 0 || x >= width || y >= height) {
+      continue
+    }
+
+    const value = luminanceAt(data, width, channels, x, y)
+
+    if (best === null || value > best.value) {
+      best = { ratio, value }
+    }
+  }
+
+  return best
+}
+
+async function measureCutout(file, view) {
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true })
+  const dpr = view.dpr
+  const button = view.button
+  const scan = CUTOUT_SCAN_PX * dpr
+  const centerX = Math.round(((button.left + button.right) / 2) * dpr)
+  const centerY = Math.round(((button.top + button.bottom) / 2) * dpr)
+  const leftEdge = Math.round(button.left * dpr)
+  const topEdge = Math.round(button.top * dpr)
+  const left = brightestEdge({
+    data,
+    width: info.width,
+    height: info.height,
+    channels: info.channels,
+    fromX: Math.max(0, leftEdge - 1),
+    fromY: centerY,
+    toX: Math.max(0, leftEdge - scan),
+    toY: centerY,
+  })
+  const top = brightestEdge({
+    data,
+    width: info.width,
+    height: info.height,
+    channels: info.channels,
+    fromX: centerX,
+    fromY: Math.max(0, topEdge - 1),
+    toX: centerX,
+    toY: Math.max(0, topEdge - scan),
+  })
+
+  if (left === null || top === null) {
+    throw new Error(`The ${view.text} cut-out edge is missing`)
+  }
+
+  const leftX = leftEdge - 1 + (leftEdge - scan - (leftEdge - 1)) * left.ratio
+  const topY = topEdge - 1 + (topEdge - scan - (topEdge - 1)) * top.ratio
+  const cornerX = (button.left + button.radius) * dpr
+  const cornerY = (button.top + button.radius) * dpr
+  const distances = []
+
+  for (let step = 0; step <= 4; step += 1) {
+    const angle = Math.PI + (Math.PI / 2) * (step / 4)
+    const dirX = Math.cos(angle)
+    const dirY = Math.sin(angle)
+    let best = null
+
+    for (
+      let distance = (button.radius + 0.5) * dpr;
+      distance <= (button.radius + view.gap + 3) * dpr;
+      distance += 0.5
+    ) {
+      const x = Math.round(cornerX + dirX * distance)
+      const y = Math.round(cornerY + dirY * distance)
+
+      if (x < 0 || y < 0 || x >= info.width || y >= info.height) {
+        continue
+      }
+
+      const value = luminanceAt(data, info.width, info.channels, x, y)
+
+      if (best === null || value > best.value) {
+        best = { value, distance }
+      }
+    }
+
+    if (best !== null) {
+      distances.push(best.distance / dpr)
+    }
+  }
+
+  return {
+    leftGap: (leftEdge - leftX) / dpr,
+    topGap: (topEdge - topY) / dpr,
+    radius: distances.reduce((sum, value) => sum + value, 0) / distances.length,
+  }
+}
+
+async function assertActionCutout(context, label) {
+  const { driver } = context
+
+  await driver.setViewport(context.width, context.height, 2)
+  await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
+
+  const view = await readCutoutGeometry(driver)
+
+  if (view === null) {
+    throw new Error(`The ${label} cut-out geometry is missing`)
+  }
+
+  const file = await driver.captureScreenshot(`tool-mode-cutout-${label}-${String(context.width)}`)
+  const measured = await measureCutout(file, view)
+
+  console.log(`# cutout ${label} ${String(context.width)} ${JSON.stringify(measured)}`)
+  assertCutoutClose(
+    measured.leftGap,
+    measured.topGap,
+    CUTOUT_GAP_TOLERANCE_PX,
+    `${label} left and top gap`,
+  )
+  assertCutoutClose(measured.leftGap, view.gap, CUTOUT_GAP_TOLERANCE_PX, `${label} left gap`)
+  assertCutoutClose(measured.topGap, view.gap, CUTOUT_GAP_TOLERANCE_PX, `${label} top gap`)
+  assertCutoutClose(
+    measured.radius,
+    view.cutoutRadius,
+    CUTOUT_RADIUS_TOLERANCE_PX,
+    `${label} cut-out radius`,
+  )
+
+  await driver.setViewport(context.width, context.height)
+
+  return measured
+}
+
 async function pickGenerationSource(driver, title) {
   await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
   await waitPicker(driver)
@@ -888,12 +1069,7 @@ async function actionGeometryCase(context) {
 
     const toolNumbers = assertConcentricGeometry(toolView, 'tool action')
 
-    await driver.setViewport(context.width, context.height, 2)
-    await driver.waitFor('window.devicePixelRatio === 2', WAIT_MS, 'the DPR 2 viewport')
-    console.log(
-      `# screenshot ${await driver.captureScreenshot(`tool-mode-action-geometry-${String(context.width)}`)}`,
-    )
-    await driver.setViewport(context.width, context.height)
+    await assertActionCutout(context, 'restore')
 
     for (const [tool, label] of [
       ['upscale', 'Upscale'],
@@ -904,6 +1080,10 @@ async function actionGeometryCase(context) {
       await openToolPicker(driver, '[data-image-prompt-bar]')
       await pickTool(driver, tool)
       await assertPrimaryText(driver, label)
+
+      if (tool === 'upscale' || tool === 'remove_background') {
+        await assertActionCutout(context, tool)
+      }
     }
 
     await openToolPicker(driver, '[data-image-prompt-bar]')
@@ -921,6 +1101,8 @@ async function actionGeometryCase(context) {
     }
 
     const normalNumbers = assertConcentricGeometry(normalView, 'generate action')
+
+    await assertActionCutout(context, 'generate')
 
     assertClose(toolNumbers.rightInset, normalNumbers.rightInset, 'tool and Generate right inset')
     assertClose(

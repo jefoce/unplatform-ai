@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { half, radiusOf, RIM_INSET, shapePaths } from './liquid-shape'
+import { CUTOUT_GAP, half, radiusOf, RIM_INSET, shapePaths } from './liquid-shape'
 
 const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
 const BUTTON_SELECTOR = '[data-landmark="generate-action"] button'
@@ -16,6 +16,7 @@ interface LiquidGeometry {
   panelHeight: number
   buttonLeft: number
   buttonRight: number
+  buttonTop: number
   buttonBottom: number
   panelRadius: number
   buttonRadius: number
@@ -26,6 +27,7 @@ interface LiquidPaint {
   fill: SVGPathElement
   rim: SVGPathElement
   surfaceEnd: SVGStopElement
+  panel: HTMLElement
 }
 
 interface LiquidRefs {
@@ -34,13 +36,12 @@ interface LiquidRefs {
   fill: SVGPathElement | null
   rim: SVGPathElement | null
   surfaceEnd: SVGStopElement | null
-  panel: Element | null | undefined
+  panel: HTMLElement | null | undefined
   button: Element | null | undefined
 }
 
 interface LiquidReady extends LiquidPaint {
   frame: HTMLDivElement
-  panel: Element
   button: Element
 }
 
@@ -69,6 +70,7 @@ function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
   const buttonBox = button.getBoundingClientRect()
   const panelWidth = half(panelBox.width)
   const panelHeight = half(panelBox.height)
+  const buttonTop = half(buttonBox.top - panelBox.top)
   const buttonBottom = half(buttonBox.bottom - panelBox.top)
 
   if (panelWidth <= 0 || panelHeight <= 0 || buttonBottom <= 0) {
@@ -82,6 +84,7 @@ function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
     panelHeight,
     buttonLeft: half(buttonBox.left - panelBox.left),
     buttonRight: half(buttonBox.right - panelBox.left),
+    buttonTop,
     buttonBottom,
     panelRadius: half(radiusOf(getComputedStyle(panel).borderTopLeftRadius)),
     buttonRadius: half(radiusOf(getComputedStyle(button).borderTopLeftRadius)),
@@ -89,7 +92,7 @@ function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
 }
 
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
-  const paths = shapePaths({ ...geometry, inset: RIM_INSET })
+  const paths = shapePaths({ ...geometry, gap: CUTOUT_GAP, inset: RIM_INSET })
   const { shape } = paint
   const bounds = paths.bounds
   const left = half(geometry.panelLeft + bounds.left)
@@ -104,10 +107,13 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   shape.dataset.liquidPanelRadius = String(paths.radii.panelTopLeft)
   shape.dataset.liquidButtonRadius = String(paths.radii.buttonBottomRight)
   shape.dataset.liquidInset = String(RIM_INSET)
+  shape.dataset.liquidGap = String(CUTOUT_GAP)
+  shape.dataset.liquidCutoutRadius = String(paths.cutout.radius)
 
   paint.fill.setAttribute('d', paths.fill)
   paint.rim.setAttribute('d', paths.fill)
   paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
+  paint.panel.style.clipPath = `path("${paths.panelClip}")`
 }
 
 /**
@@ -129,7 +135,7 @@ function useLiquidDraw() {
       fill: fillRef.current,
       rim: rimRef.current,
       surfaceEnd: surfaceEndRef.current,
-      panel: container?.querySelector(PANEL_SELECTOR),
+      panel: container?.querySelector<HTMLElement>(PANEL_SELECTOR),
       button: container?.querySelector(BUTTON_SELECTOR),
     }
 
@@ -141,7 +147,7 @@ function useLiquidDraw() {
 
     frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
 
-    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd }
+    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd, panel }
     let lastKey = ''
 
     // Draw in the resize callback, not a rAF, so a throttled frame does not leave the rim stale.
