@@ -5,7 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 
 import { deltaE76, rgbToLab } from '@/server/tools/mask/color-lab'
-import { matchModelColour } from '@/server/tools/mask/colour-fit'
+import { fitModelColour } from '@/server/tools/mask/colour-fit'
 import { compositeMaskResult } from '@/server/tools/mask/composite'
 import { readMaskRaw, readRgba } from '@/server/tools/mask/pixels'
 import { buildFinalMask } from '@/server/tools/mask/post-process'
@@ -177,7 +177,7 @@ export async function countOutsideMismatch(root: string): Promise<number> {
     areaMask[index] = value
   }
 
-  matchModelColour({ source, model, area: areaMask })
+  fitModelColour({ source, model, area: areaMask, isFullFrame: true })
 
   const final = buildFinalMask({ source, model, area: areaMask, isFullFrame: true })
   let differing = 0
