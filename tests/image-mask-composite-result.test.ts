@@ -151,7 +151,7 @@ async function writeFile(name: string, bytes: Buffer): Promise<string> {
 }
 
 describe('guide mask composite', () => {
-  it('pastes the guide result inside the mask and keeps the base outside', async () => {
+  it('colour-matches the guide result to the base and keeps outside pixels', async () => {
     const base = await solid({ width: 64, height: 64, rgb: [100, 150, 200] })
     const sourceFile = await writeFile('guide-base.png', base)
     const result = await solid({ width: 64, height: 64, rgb: [240, 20, 30] })
@@ -175,10 +175,11 @@ describe('guide mask composite', () => {
     expect(image.width).toBe(64)
     expect(image.height).toBe(64)
     expect(pixel(image, 0, 0)).toEqual([100, 150, 200, 255])
-    expect(pixel(image, 10, 10)).toEqual([240, 20, 30, 255])
+    // A flat result is one colour, so the affine fit lands it on the base.
+    expectNear(pixel(image, 10, 10), [100, 150, 200], 4)
   })
 
-  it('keeps outside pixels when the guide result is lossy', async () => {
+  it('removes a lossy tint and keeps outside pixels', async () => {
     const base = await solid({ width: 64, height: 64, rgb: [20, 40, 60] })
     const sourceFile = await writeFile('guide-lossy-base.png', base)
     const result = await solidJpeg({ width: 64, height: 64, rgb: [250, 10, 20] })
@@ -200,7 +201,7 @@ describe('guide mask composite', () => {
     const image = await rgba(out)
 
     expect(pixel(image, 0, 0)).toEqual([20, 40, 60, 255])
-    expectNear(pixel(image, 10, 10), [250, 10, 20])
+    expectNear(pixel(image, 10, 10), [20, 40, 60], 8)
   })
 })
 

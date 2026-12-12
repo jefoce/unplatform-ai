@@ -85,7 +85,7 @@ interface ApplyGuideParams {
 }
 
 /**
- * Image 1 becomes the prefilled source, image 2 the guide, then the refs.
+ * Image 1 is the clean source, image 2 the guide, then the refs.
  */
 async function applyGuideImages(params: ApplyGuideParams): Promise<void> {
   const { references, primaryId, sources } = params
@@ -103,7 +103,7 @@ async function applyGuideImages(params: ApplyGuideParams): Promise<void> {
   const rendered = await renderMaskGuide({
     sourceFile: source.file,
     areas: sources.map((area) => {
-      return { png: area.png, color: area.color, refFile: area.refFile }
+      return { png: area.png, color: area.color }
     }),
   })
 
@@ -113,7 +113,7 @@ async function applyGuideImages(params: ApplyGuideParams): Promise<void> {
     return
   }
 
-  primary.dataUrl = dataUrlOf(rendered.prefilled)
+  primary.dataUrl = dataUrlOf(rendered.source)
   references.splice(index + 1, 0, { id: 'mask-guide', dataUrl: dataUrlOf(rendered.guide) })
 }
 
