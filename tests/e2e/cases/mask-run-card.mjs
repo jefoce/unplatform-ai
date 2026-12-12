@@ -547,7 +547,8 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card',
     run: maskRunCardCase,
-    serverEnv: { OPENROUTER_MOCK: '1' },
+    // The queued submit must outlast the DPR2 capture so Cancel is still there.
+    serverEnv: { OPENROUTER_MOCK: '1', E2E_SUBMIT_GRACE_MS: '5000' },
   },
   {
     name: 'mask/run-card-upload',
