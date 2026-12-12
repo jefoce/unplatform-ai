@@ -1,21 +1,13 @@
-import { isNil, sortBy } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import { fullOutputsByVisibleId, removalIds, treeParentId } from '@/core/edits/full-output'
-import { rootVersion, versionById } from '@/core/edits/version-tree'
+import { byCreatedAt, isCoverable, rootVersion, versionById } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
 interface EditDeleteRules {
   canDelete: boolean
   requiresConfirm: boolean
   childCount: number
-}
-
-function isCoverable(version: EditVersion): boolean {
-  return version.status === 'completed'
-}
-
-function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
-  return sortBy(versions, ['createdAt', 'id'])
 }
 
 /**

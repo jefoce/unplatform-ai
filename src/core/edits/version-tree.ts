@@ -17,7 +17,7 @@ interface TreeEntry {
   isChild: boolean
 }
 
-function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
+export function byCreatedAt(versions: readonly EditVersion[]): EditVersion[] {
   return sortBy(versions, ['createdAt', 'id'])
 }
 
@@ -194,7 +194,7 @@ export function versionNumberFor(
 /**
  * True when a version may become the cover. Failed and running runs may not.
  */
-function isCoverable(version: EditVersion): boolean {
+export function isCoverable(version: EditVersion): boolean {
   return version.status === 'completed'
 }
 
