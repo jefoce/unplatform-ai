@@ -114,6 +114,20 @@ describe('stage version', () => {
     expect(stageVersionIdOf({ item })).toBe(VIEWED_VERSION)
   })
 
+  it('keeps the numbered Full output as the run source', () => {
+    const item = multiOutputItem(0)
+    const full = { ...editVersion('version-full'), generationId: 'generation-1', hidden: true }
+
+    useHistoryVersionStore.getState().openVersion({
+      recordId: item.recordId,
+      versionId: 'version-full',
+    })
+
+    expect(stageVersionIdOf({ item, versions: [editVersion(COVER_VERSION), full] })).toBe(
+      'version-full',
+    )
+  })
+
   it('ignores a viewed version from another record', () => {
     const item = multiOutputItem(0)
 

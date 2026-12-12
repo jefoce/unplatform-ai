@@ -1,3 +1,4 @@
+import { isNil } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
@@ -64,6 +65,30 @@ describe('refVersionRows', () => {
 
     expect(rows[0]?.label).toBe('V3 · Blur')
     expect(rows[0]?.number).toBe(3)
+  })
+
+  it('keeps the numbered Full output pickable', () => {
+    const stack = makeStack()
+
+    const maskEdit = stack.versions[2]
+
+    if (!isNil(maskEdit)) {
+      maskEdit.generationId = 'generation-1'
+    }
+
+    stack.versions.push({
+      ...version('v4', 'v3', 'Full output', '2026-01-04T00:00:00.000Z'),
+      generationId: 'generation-1',
+      hidden: true,
+    })
+
+    const row = refVersionRows(stack, null).find((entry) => {
+      return entry.version.id === 'v4'
+    })
+
+    expect(row?.number).toBe(4)
+    expect(row?.label).toBe('V4 · Full output')
+    expect(row?.version.hidden).toBe(true)
   })
 })
 

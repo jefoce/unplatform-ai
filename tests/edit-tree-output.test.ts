@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { editDeleteRules, removeEditVersion } from '../src/core/edits/version-delete'
-import { flattenVersionTree, versionNumberFor } from '../src/core/edits/version-tree'
+import {
+  editStackSummary,
+  flattenVersionTree,
+  versionNumberFor,
+} from '../src/core/edits/version-tree'
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 
 interface VersionParams {
@@ -79,7 +83,7 @@ const legacyOutput = version({
 const legacyMask = { ...masked, parentId: 'out' }
 
 describe('mask full output rows', () => {
-  it('shows a new full output under its Mask edit without a number', () => {
+  it('numbers a new full output right after its Mask edit', () => {
     const rows = flattenVersionTree([root, masked, newOutput])
 
     expect(
@@ -88,12 +92,14 @@ describe('mask full output rows', () => {
       }),
     ).toEqual(['v1', 'v2', 'out'])
 
-    expect(rowIds([root, masked, newOutput])).toEqual([1, 2, null])
+    expect(rowIds([root, masked, newOutput])).toEqual([1, 2, 3])
     expect(rows[2]?.isChild).toBe(true)
-    expect(rows[2]?.label).toBe('Full output')
+    expect(rows[2]?.label).toBe('V3 · Full output')
+    expect(rows[1]?.label).toBe('V2 · Edit mask')
+    expect(editStackSummary(stackWith([root, masked, newOutput])).count).toBe(3)
   })
 
-  it('maps a legacy parent full output to the same child row', () => {
+  it('maps a legacy parent full output to the same numbered child row', () => {
     const rows = flattenVersionTree([root, legacyOutput, legacyMask])
 
     expect(
@@ -102,11 +108,12 @@ describe('mask full output rows', () => {
       }),
     ).toEqual(['v1', 'v2', 'out'])
 
-    expect(rowIds([root, legacyOutput, legacyMask])).toEqual([1, 2, null])
+    expect(rowIds([root, legacyOutput, legacyMask])).toEqual([1, 2, 3])
     expect(rows[1]?.fromNumber).toBeNull()
+    expect(rows[2]?.label).toBe('V3 · Full output')
   })
 
-  it('maps a legacy sibling full output to the same child row', () => {
+  it('maps a legacy sibling full output to the same numbered child row', () => {
     const rows = flattenVersionTree([root, legacyOutput, masked])
 
     expect(
@@ -116,11 +123,24 @@ describe('mask full output rows', () => {
     ).toEqual(['v1', 'v2', 'out'])
 
     expect(rows[2]?.isChild).toBe(true)
+    expect(rows[2]?.number).toBe(3)
   })
 
-  it('counts only the top level when numbering', () => {
-    expect(versionNumberFor([root, masked, newOutput], 'out')).toBeNull()
+  it('numbers the full output in sequence', () => {
+    expect(versionNumberFor([root, masked, newOutput], 'out')).toBe(3)
     expect(versionNumberFor([root, masked, newOutput], 'v2')).toBe(2)
+  })
+
+  it('names the Full output as the parent of a run from it', () => {
+    const run = version({ id: 'v3', parentId: 'out', createdAt: '2026-01-03' })
+    const rows = flattenVersionTree([root, masked, newOutput, run])
+
+    const runRow = rows.find((row) => {
+      return row.version.id === 'v3'
+    })
+
+    expect(runRow?.number).toBe(4)
+    expect(runRow?.fromNumber).toBe(3)
   })
 
   it('keeps from V2 on a Mask edit masked after a later version', () => {

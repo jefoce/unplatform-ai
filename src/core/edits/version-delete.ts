@@ -1,6 +1,6 @@
 import { isNil, sortBy } from 'lodash-es'
 
-import { displayParentId, fullOutputsByVisibleId, removalIds } from '@/core/edits/full-output'
+import { fullOutputsByVisibleId, removalIds, treeParentId } from '@/core/edits/full-output'
 import { rootVersion, versionById } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
@@ -77,7 +77,11 @@ export function removeEditVersion(stack: EditStack, versionId: string): EditStac
     }),
   )
 
-  const parentId = displayParentId(removed, byId)
+  const parentId = treeParentId({
+    version: removed,
+    byId,
+    outputs: fullOutputsByVisibleId(stack.versions),
+  })
 
   const versions = stack.versions
     .filter((entry) => {

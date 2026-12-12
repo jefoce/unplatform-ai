@@ -11,9 +11,9 @@ import type { HistoryItem } from '@/lib/feed/output-items'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { RegenerateDialog } from '../actions/RegenerateDialog'
+import { ActiveRunPill } from '../status/ActiveRunPill'
 import { toolPlaceholderStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
-import { StatusPill } from '../status/StatusPill'
 
 interface ToolRunSourceStatusProps {
   item: HistoryItem
@@ -73,14 +73,7 @@ export function ToolRunSourceStatus(props: ToolRunSourceStatusProps): ReactNode 
             />
             {isRunActive(run.status) && (
               <div className="absolute bottom-2 left-2 z-20">
-                <StatusPill
-                  label={view.label}
-                  help={view.help}
-                  tone={view.tone}
-                  isLabelVisible
-                  progress={view.progressPercent}
-                  progressPhase={view.progressPhase}
-                />
+                <ActiveRunPill view={view} isLabelVisible />
               </div>
             )}
           </>

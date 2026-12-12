@@ -2,6 +2,12 @@ import { isNil } from 'lodash-es'
 
 import type { EditVersion } from '@/core/schemas/edit-stack'
 
+export interface TreeParentParams {
+  version: EditVersion
+  byId: ReadonlyMap<string, EditVersion>
+  outputs: ReadonlyMap<string, EditVersion>
+}
+
 /**
  * A hidden version is the raw model output of a Mask edit.
  */
@@ -49,20 +55,26 @@ export function fullOutputsByVisibleId(versions: readonly EditVersion[]): Map<st
 }
 
 /**
- * Parent the row actually descends from. A legacy hidden parent is the child
- * of the Mask edit, so the version masked is the hidden output's parent.
+ * Parent the row descends from. Legacy stacks store the hidden output as the
+ * Mask edit's parent, so the visible edit descends from the hidden's parent.
+ * A later run whose parent is a real Full output keeps that output.
  */
-export function displayParentId(
-  version: EditVersion,
-  byId: ReadonlyMap<string, EditVersion>,
-): string | null {
-  let parent: EditVersion | null = null
+export function treeParentId(params: TreeParentParams): string | null {
+  const { version, byId, outputs } = params
 
-  if (!isNil(version.parentId)) {
-    parent = byId.get(version.parentId) ?? null
+  if (isNil(version.parentId)) {
+    return null
   }
 
-  if (!isNil(parent) && isFullOutput(parent)) {
+  const parent = byId.get(version.parentId) ?? null
+
+  if (isNil(parent) || !isFullOutput(parent)) {
+    return version.parentId
+  }
+
+  const paired = outputs.get(version.id)
+
+  if (!isNil(paired) && paired.id === parent.id) {
     return parent.parentId
   }
 

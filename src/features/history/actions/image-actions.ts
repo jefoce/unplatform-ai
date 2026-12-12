@@ -12,7 +12,7 @@ import type { ImageGenerationInput } from '@/core/schemas/image-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { rememberPresetTitle } from '@/features/generator/model/preset-title'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
-import { confirmMaskReplacedByReference } from '@/features/image-generator/mask-replace'
+import { confirmMaskReplacedByReuse } from '@/features/image-generator/mask-replace'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { cancelGrace } from '@/features/shared/cancel-grace'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
@@ -231,7 +231,7 @@ export async function applyReuseImageInput(params: ApplyReuseParams): Promise<vo
   }
 
   if (!isNil(store.maskPrimaryImageId) && !isMaskInput) {
-    const isReplaced = await confirmMaskReplacedByReference()
+    const isReplaced = await confirmMaskReplacedByReuse()
 
     if (!isReplaced) {
       return

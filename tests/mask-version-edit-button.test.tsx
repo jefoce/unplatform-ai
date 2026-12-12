@@ -81,14 +81,18 @@ function version(overrides: Partial<EditVersion>): EditVersion {
   }
 }
 
-function rowOf(entry: EditVersion): EditTreeRow {
+function rowOf(entry: EditVersion, isChild = false): EditTreeRow {
+  if (isChild) {
+    return { version: entry, number: 3, fromNumber: null, label: entry.label, isChild: true }
+  }
+
   return { version: entry, number: 2, fromNumber: 1, label: entry.label, isChild: false }
 }
 
-function renderRow(entry: EditVersion): void {
+function renderRow(entry: EditVersion, isChild = false): void {
   render(
     <EditStripRow
-      row={rowOf(entry)}
+      row={rowOf(entry, isChild)}
       isCover={false}
       isCurrent={false}
       isCompact={false}
@@ -160,5 +164,23 @@ describe('mask version edit button', () => {
 
     expect(button.getAttribute('disabled')).not.toBeNull()
     expect(button.parentElement?.getAttribute('aria-disabled')).toBe('true')
+  })
+})
+
+describe('mask version row price', () => {
+  it('shows the generation cost on the mask row', async () => {
+    mocks.getImage.mockResolvedValue(generation(maskDoc()))
+    renderRow(version({ generationId: 'gen-price' }))
+
+    const chip = await screen.findByText('$0.04')
+
+    expect(chip.getAttribute('data-price-pill')).not.toBeNull()
+  })
+
+  it('shows no price on the Full output child', () => {
+    mocks.getImage.mockResolvedValue(generation(maskDoc()))
+    renderRow(version({ id: 'full-output', generationId: 'gen-price', hidden: true }), true)
+
+    expect(document.querySelector('[data-price-pill]')).toBeNull()
   })
 })

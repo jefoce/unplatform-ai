@@ -137,6 +137,64 @@ describe('patchImagePages', () => {
   })
 })
 
+describe('patchImagePages attached runs', () => {
+  it('drops an attached run that finished and left the polled page', () => {
+    const source = record('source', [output('source-out', false)], 'completed')
+
+    const run: ImageRecord = {
+      ...record('run', [], 'saving'),
+      attachedTo: { recordId: 'source', versionId: 'base-version' },
+    }
+
+    const pages: ImageListResult[] = [{ items: [run, source], nextCursor: null, activeCount: 1 }]
+    const polled: ImageListResult = { items: [source], nextCursor: null, activeCount: 0 }
+
+    const patched = patchImagePages({ pages, polled, epoch: currentFavoriteEpoch() })
+
+    expect(
+      patched[0]?.items.map((item) => {
+        return item.id
+      }),
+    ).toEqual(['source'])
+  })
+
+  it('keeps a plain record that is on a page the poll did not cover', () => {
+    const first = record('first', [output('first-out', false)], 'completed')
+    const second = record('second', [output('second-out', false)], 'completed')
+
+    const pages: ImageListResult[] = [
+      { items: [first], nextCursor: 'page-two', activeCount: 0 },
+      { items: [second], nextCursor: null, activeCount: 0 },
+    ]
+
+    const patched = patchImagePages({
+      pages,
+      polled: { items: [first], nextCursor: null, activeCount: 0 },
+      epoch: currentFavoriteEpoch(),
+    })
+
+    expect(patched[1]?.items).toEqual([second])
+  })
+
+  it('keeps an attached run while other work still polls', () => {
+    const source = record('source', [output('source-out', false)], 'completed')
+
+    const run: ImageRecord = {
+      ...record('run', [], 'saving'),
+      attachedTo: { recordId: 'source', versionId: 'base-version' },
+    }
+
+    const other = record('other', [], 'saving')
+
+    const pages: ImageListResult[] = [{ items: [run, source], nextCursor: null, activeCount: 1 }]
+    const polled: ImageListResult = { items: [source, other], nextCursor: null, activeCount: 1 }
+
+    const patched = patchImagePages({ pages, polled, epoch: currentFavoriteEpoch() })
+
+    expect(patched[0]?.items).toHaveLength(2)
+  })
+})
+
 describe('patchImagePages counts and no-op merges', () => {
   it('patches the first page activeCount from the poll', () => {
     const first = record('first', [output('first-out', false)], 'submitting')

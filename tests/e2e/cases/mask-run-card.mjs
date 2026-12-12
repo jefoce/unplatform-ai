@@ -395,6 +395,14 @@ async function maskRunCardCase(context) {
       throw new Error('The finished mask run left a History card')
     }
 
+    const badge = await driver.evaluate(
+      `document.querySelector(${JSON.stringify(tileSelector(record.id))})?.querySelector('[data-edit-badge]')?.innerText.trim() ?? ''`,
+    )
+
+    if (badge !== String(stack.versions.length)) {
+      throw new Error(`The versions badge is ${badge}, wanted ${String(stack.versions.length)}`)
+    }
+
     await captureDpr2({
       driver,
       width: context.width,
@@ -472,6 +480,47 @@ async function maskRunCardCase(context) {
       })()`,
       WAIT_MS,
       'the source card after dismissing the failure',
+    )
+
+    // The Full output is a real numbered version right after its Mask edit.
+    await openSourceTile(driver, record.id)
+
+    const labels = await driver.evaluate(`(() => {
+      const mask = document.querySelector(${JSON.stringify(`[data-edit-version="${version.id}"]`)})?.innerText ?? ''
+      const fullRow = document.querySelector(${JSON.stringify(`[data-edit-version="${fullOutput.id}"]`)})
+      const full = fullRow?.innerText ?? ''
+      return { mask, full, isChild: fullRow?.getAttribute('data-edit-child') }
+    })()`)
+
+    const maskNumber = Number((labels.mask.match(/V(\d+)/) ?? [])[1])
+    const fullNumber = Number((labels.full.match(/V(\d+)/) ?? [])[1])
+
+    if (fullNumber !== maskNumber + 1) {
+      throw new Error(`Full output is V${String(fullNumber)}, wanted V${String(maskNumber + 1)}`)
+    }
+
+    if (labels.isChild !== 'true') {
+      throw new Error('The Full output is not an indented child row')
+    }
+
+    await driver.click(
+      `[data-edit-version="${fullOutput.id}"] button[aria-label^="Set "][aria-label$=" as cover"]`,
+    )
+    await driver.waitFor(
+      `document.querySelector('[data-edit-version="${fullOutput.id}"][data-edit-cover="true"]') !== null`,
+      WAIT_MS,
+      'the Full output as cover',
+    )
+
+    if ((await readStack(server, record.id)).coverId !== fullOutput.id) {
+      throw new Error('The Full output cover did not reach the stack')
+    }
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(
+      `!window.__e2e.exists('[data-edit-strip]')`,
+      WAIT_MS,
+      'the closed viewer after the cover change',
     )
   } finally {
     await deleteRecord(server, record.id)
@@ -563,6 +612,101 @@ async function uploadMaskRunCase(context) {
   }
 }
 
+async function openRecordCase(context) {
+  const { driver, server } = context
+  const first = await seedImageWithVersion(server, 'e2e previous viewer A')
+  const second = await seedImageWithVersion(server, 'e2e previous viewer B [slow]')
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await openSourceTile(driver, first.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-version="${first.versionId}"]`)})`,
+      WAIT_MS,
+      'the first record version row',
+    )
+
+    await driver.pressKey('Escape')
+    await driver.waitFor(`!window.__e2e.exists('[data-edit-strip]')`, WAIT_MS, 'the closed viewer')
+
+    await openMaskOnGeneration(context, 'e2e previous viewer B [slow]')
+    await paintStroke(driver)
+    await applyMask(driver)
+
+    await waitForSourceStatus(driver, second.id, 'Generating')
+
+    const run = await waitForMaskRun(server, second.id, new Set())
+
+    await openSourceTile(driver, second.id)
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-run="${run.id}"]`)})`,
+      WAIT_MS,
+      'the running row on the clicked record',
+    )
+
+    const showsFirst = await driver.evaluate(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-version="${first.versionId}"]`)})`,
+    )
+
+    if (showsFirst) {
+      throw new Error('Clicking the running card opened the previous viewer')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists(${JSON.stringify(`[data-edit-version="${second.versionId}"]`)})`,
+      WAIT_MS,
+      'the clicked record version row',
+    )
+
+    await clickRunControl(driver, run.id, 'Cancel')
+    await driver.pressKey('Escape')
+  } finally {
+    await deleteRecord(server, first.id).catch(() => null)
+    await deleteRecord(server, second.id).catch(() => null)
+  }
+}
+
+async function reloadStaleCase(context) {
+  const { driver, server } = context
+  const record = await seedImageWithVersion(server, 'e2e mask reload')
+
+  try {
+    await openMaskOnGeneration(context, '[slow] mask reload')
+    await paintStroke(driver)
+    await applyMask(driver)
+    await fillMaskAreaText(driver, 'make it natural')
+    await clickGenerate(driver)
+
+    await waitForMaskRun(server, record.id, new Set())
+    await waitForSourceStatus(driver, record.id, 'Generating')
+
+    await driver.reload()
+    await driver.waitFor(
+      `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
+      WAIT_MS,
+      'the app after reload',
+    )
+    await gotoTab(driver, 'Image')
+    await waitForSourceStatus(driver, record.id, 'Generating')
+
+    // The session watch is gone after the reload, so the feed poll alone has to
+    // drop the finished attached run from the card.
+    await driver.waitFor(
+      `(() => {
+        const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
+        return tile?.querySelector('[data-status-label]') === null
+      })()`,
+      WAIT_MS,
+      'the source card to clear after the run finishes',
+    )
+  } finally {
+    await deleteRecord(server, record.id).catch(() => null)
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -585,6 +729,16 @@ export const maskRunCardCases = [
   {
     name: 'mask/run-card-upload',
     run: uploadMaskRunCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'mask/run-card-open-record',
+    run: openRecordCase,
+    serverEnv: { OPENROUTER_MOCK: '1' },
+  },
+  {
+    name: 'mask/run-card-reload',
+    run: reloadStaleCase,
     serverEnv: { OPENROUTER_MOCK: '1' },
   },
 ]

@@ -120,6 +120,7 @@ describe('reuseImagePrompt with a mask', () => {
     expect(state.maskDoc?.areas).toHaveLength(1)
     expect(state.references).toEqual([])
     expect(state.uploadsById[ref.id]).toEqual(ref)
+    expect(mocks.confirmAction).not.toHaveBeenCalled()
   })
 
   it('clears a stale mask when the reused record has none', async () => {
@@ -144,6 +145,15 @@ describe('reuseImagePrompt with a mask', () => {
     const state = useImageGeneratorStore.getState()
 
     expect(mocks.confirmAction).toHaveBeenCalledTimes(1)
+
+    expect(mocks.confirmAction).toHaveBeenCalledWith({
+      title: 'Replace your mask edit?',
+      message: 'Reuse replaces the prompt bar, including the mask and its areas.',
+      confirmLabel: 'Replace',
+      cancelLabel: 'Keep editing',
+      tone: 'danger',
+    })
+
     expect(state.maskPrimaryImageId).toBeNull()
     expect(state.maskDoc).toBeNull()
     expect(state.prompt).toBe('a cat')

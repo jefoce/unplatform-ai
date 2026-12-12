@@ -18,6 +18,7 @@ import { toastError } from '@/lib/notify'
 import { Button } from '@/ui/Button'
 import { ProgressMark } from '@/ui/ProgressMark'
 
+import { EditStripRunPrice } from './EditStripRunPrice'
 import { EditStripRunSettings } from './EditStripRunSettings'
 
 interface EditStripRunRowProps {
@@ -234,6 +235,8 @@ export function EditStripRunRow(props: EditStripRunRowProps) {
           <EditStripRunSettings run={run} />
         </div>
       </button>
+
+      <EditStripRunPrice run={run} />
 
       {isRerunnable && (
         <Button

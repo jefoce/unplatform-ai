@@ -2,10 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
-import { showPrice } from '@/core/pricing/visibility'
 import { recordSource } from '@/core/record-source'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
-import type { ImageRecord } from '@/core/schemas/image-record'
 import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 import {
@@ -18,7 +15,7 @@ import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { type CostInfo, costInfo, imageCostInfo } from './details-info'
+import { type CostInfo, costInfo, imageCostInfo, visibleCostText } from './details-info'
 import { DetailsGenerationId } from './DetailsGenerationId'
 
 interface PanelHeader {
@@ -26,20 +23,6 @@ interface PanelHeader {
   title: string
   costText: string
   costNote: string
-}
-
-function isLocalFree(record: GenerationRecord | ImageRecord, usd: number | null): boolean {
-  return !showPrice(recordSource(record), usd)
-}
-
-function costTextFor(record: GenerationRecord | ImageRecord, text: string): string {
-  const usd = record.cost.actualUsd ?? record.cost.estimatedUsd
-
-  if (isLocalFree(record, usd)) {
-    return ''
-  }
-
-  return text
 }
 
 /**
@@ -68,7 +51,7 @@ function panelHeader(item: HistoryItem): PanelHeader {
   return {
     badge: source.badge,
     title: source.presetTitle,
-    costText: costTextFor(item.source, cost.text),
+    costText: visibleCostText(item.source, cost.text),
     costNote: cost.note,
   }
 }

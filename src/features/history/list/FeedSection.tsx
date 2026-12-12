@@ -126,6 +126,7 @@ function openFeedItem(item: HistoryItem, placeholderSrc: string): void {
       recordId: item.recordId,
       versionId: item.maskRun.id,
       kind: 'image',
+      selectedId: item.id,
     })
 
     return
@@ -148,6 +149,7 @@ function openFeedItem(item: HistoryItem, placeholderSrc: string): void {
       recordId: attached.recordId,
       versionId,
       kind: 'image',
+      selectedId: item.id,
     })
 
     return
