@@ -6,6 +6,7 @@ import {
   seedVideo,
   waitRecord,
 } from '../lib/server.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
 async function selectRecords(driver, prompts) {
   const clicked = await driver.evaluate(`(() => {
@@ -404,9 +405,13 @@ async function batchUpscale(context) {
 async function batchReference(context) {
   const { driver, server } = context
   const stamp = String(Date.now())
-  const prompts = ['a', 'b', 'c', 'd'].map((suffix) => {
-    return `e2e batch reference ${stamp} ${suffix}`
-  })
+  // The live model takes 14 references. Two fill the bar, eleven leave one free
+  // slot, and the last two prove the batch stops at the cap.
+  const prompts = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'].map(
+    (suffix) => {
+      return `e2e batch reference ${stamp} ${suffix}`
+    },
+  )
   const records = []
 
   try {
@@ -415,6 +420,17 @@ async function batchReference(context) {
     }
 
     await openApp(context)
+    // The windowed grid mounts only the visible rows and two more, so zoom out
+    // to fit all fifteen tiles before selecting them.
+    await driver.evaluate(
+      `localStorage.setItem(${JSON.stringify(STORAGE_KEYS.imageView)}, ${JSON.stringify(JSON.stringify({ state: { view: 'grid', zoom: 0, filters: {} }, version: 1 }))})`,
+    )
+    await driver.reload()
+    await driver.waitFor(
+      `window.__e2e.exists('[data-island]') || window.__e2e.exists('[data-generator-panel]')`,
+      30_000,
+      'the app after the view reset',
+    )
     await gotoTab(driver, 'Image')
     await setView(driver, 'Grid')
     await waitForSeededRecords(driver, prompts)
@@ -428,7 +444,7 @@ async function batchReference(context) {
     const picked = await driver.evaluate(`(() => {
       const row = window.__e2e.all('button').find((node) => {
         if (node.closest('[data-model-chip]') !== null) return false
-        return node.innerText.trim().split('\\n')[0].trim() === 'Nano Banana'
+        return node.innerText.trim().split('\\n')[0].trim() === 'Nano Banana 2.1'
       })
       if (row === undefined) return false
       row.click()
@@ -436,7 +452,7 @@ async function batchReference(context) {
     })()`)
 
     if (!picked) {
-      throw new Error('No Nano Banana model row')
+      throw new Error('No Nano Banana 2.1 model row')
     }
 
     await driver.waitFor(
@@ -455,17 +471,25 @@ async function batchReference(context) {
       )
     }
 
-    await selectRecords(driver, prompts.slice(2))
+    await selectRecords(driver, prompts.slice(2, 13))
     await clickToolbarButton(driver, 'Reference')
     await driver.waitFor(
-      `document.body.innerText.includes('Added 1 of 2. Nano Banana takes up to 3 references.')`,
+      `window.__e2e.all('[data-image-references] [data-reference-id]').length === 13`,
+      BATCH_WAIT_MS,
+      'the thirteenth reference tile',
+    )
+
+    await selectRecords(driver, prompts.slice(13))
+    await clickToolbarButton(driver, 'Reference')
+    await driver.waitFor(
+      `document.body.innerText.includes('Added 1 of 2. Nano Banana 2.1 takes up to 14 references.')`,
       BATCH_WAIT_MS,
       'the reference cap toast',
     )
     await driver.waitFor(
-      `window.__e2e.all('[data-image-references] [data-reference-id]').length === 3`,
+      `window.__e2e.all('[data-image-references] [data-reference-id]').length === 14`,
       BATCH_WAIT_MS,
-      'the third reference tile',
+      'the fourteenth reference tile',
     )
   } finally {
     for (const record of records) {
