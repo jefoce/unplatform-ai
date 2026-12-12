@@ -13,7 +13,7 @@ import {
   setPrompt,
   waitPicker,
 } from '../lib/dom.mjs'
-import { clickFirstGeneration, openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
+import { openMaskPicker, selectLocalImageModel } from '../lib/mask.mjs'
 import { readImagePage, seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -21,6 +21,7 @@ import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
 
 const WAIT_MS = 30_000
 const MASK_EDITOR = '[data-mask-editor]'
+const CANVAS = '[data-mask-canvas]'
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -78,6 +79,78 @@ async function waitForMaskRun(server, sourceId, known) {
   }
 
   throw new Error('No new mask run appeared')
+}
+
+async function paintStroke(driver) {
+  await driver.clickText('Brush')
+
+  const rect = await driver.evaluate(`window.__e2e.rect(${JSON.stringify(CANVAS)})`)
+
+  if (rect === null || rect.width < 50 || rect.height < 50) {
+    throw new Error(`The mask canvas rect is ${JSON.stringify(rect)}`)
+  }
+
+  const before = await driver.evaluate(
+    `document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''`,
+  )
+
+  const startX = rect.x + rect.width * 0.3
+  const startY = rect.y + rect.height * 0.3
+  const endX = startX + rect.width * 0.2
+
+  await driver.send('Page.bringToFront')
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: startX, y: startY })
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: startX,
+    y: startY,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1,
+  })
+
+  for (let step = 1; step <= 20; step += 1) {
+    await driver.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: startX + ((endX - startX) * step) / 20,
+      y: startY,
+      button: 'left',
+      buttons: 1,
+    })
+    await sleep(20)
+  }
+
+  await driver.send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: endX,
+    y: startY,
+    button: 'left',
+    buttons: 0,
+    clickCount: 1,
+  })
+
+  await driver.waitFor(
+    `(() => {
+      const value = document.querySelector(${JSON.stringify(CANVAS)})?.dataset.maskSignature ?? ''
+      return value !== 'empty' && value !== ${JSON.stringify(before)}
+    })()`,
+    WAIT_MS,
+    'the committed mask stroke',
+  )
+}
+
+async function applyMask(driver) {
+  await driver.clickText('Apply')
+  await driver.waitFor(
+    `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+    WAIT_MS,
+    'the mask editor to close after Apply',
+  )
+  await driver.waitForIdle()
+}
+
+function tileSelector(id) {
+  return `[data-demo-record="${id}"]`
 }
 
 async function readStack(server, recordId) {
@@ -360,10 +433,6 @@ async function maskRunCardCase(context) {
       'the closed viewer after dismiss',
     )
 
-    await waitForSourceStatus(driver, record.id, 'Generating').catch(() => {
-      return undefined
-    })
-
     await driver.waitFor(
       `(() => {
         const tile = document.querySelector(${JSON.stringify(tileSelector(record.id))})
@@ -399,12 +468,13 @@ async function seedMaskUpload(server) {
 
   const [item] = await response.json()
 
-  return item.id
+  return item
 }
 
 async function uploadMaskRunCase(context) {
   const { driver, server } = context
-  const uploadId = await seedMaskUpload(server)
+  const upload = await seedMaskUpload(server)
+  const uploadTile = `[data-upload-id="${upload.id}"]`
   const prompt = 'upload mask run card'
 
   try {
@@ -417,11 +487,11 @@ async function uploadMaskRunCase(context) {
     await waitPicker(driver)
     await pickerTab(driver, 'Uploads')
     await driver.waitFor(
-      `window.__e2e.all('button[aria-label^="Use "]').length > 0`,
+      `window.__e2e.exists(${JSON.stringify(uploadTile)})`,
       15_000,
-      'an upload tile for the mask primary',
+      'the seeded upload tile for the mask primary',
     )
-    await clickFirstGeneration(driver)
+    await driver.click(`${uploadTile} button[aria-pressed]`)
     await driver.waitFor(
       `window.__e2e.exists('[data-mask-reference-card]')`,
       10_000,
@@ -457,7 +527,7 @@ async function uploadMaskRunCase(context) {
       }
     }
 
-    await server.api(`/api/uploads/${uploadId}`, { method: 'DELETE' }).catch(() => null)
+    await server.api(`/api/uploads/${upload.id}`, { method: 'DELETE' }).catch(() => null)
   }
 }
 
