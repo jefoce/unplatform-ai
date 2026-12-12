@@ -900,7 +900,7 @@ async function actionGeometryCase(context) {
     }
 
     await openToolPicker(driver, '[data-image-prompt-bar]')
-    await clickVisible(driver, '[data-demo-model]')
+    await clickVisible(driver, '[data-demo-model]:not([data-tool-picker-row])')
     await driver.waitFor(
       `window.__e2e.exists('[data-image-prompt-input]')`,
       WAIT_MS,
