@@ -8,7 +8,7 @@ export function LiquidBackdrop() {
     <div
       aria-hidden
       data-liquid-backdrop
-      className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] glass-control"
+      className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] glass-control [--glass-control-edge:0_0_transparent] [--glass-control-rim:0_0_transparent]"
     />
   )
 }
