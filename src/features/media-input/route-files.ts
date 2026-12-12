@@ -25,7 +25,17 @@ import { toastError } from '@/lib/notify'
 import { ingestTarget } from './ingest-target'
 import { linkDroppedPaths } from './link-dropped'
 
-let toolInputRequest = 0
+// Each tool store keeps its own ordinal, so a drop in one tab never cancels
+// a pending drop in the other.
+const toolInputRequests = new WeakMap<object, number>()
+
+function nextToolInputRequest(store: object): number {
+  const request = (toolInputRequests.get(store) ?? 0) + 1
+
+  toolInputRequests.set(store, request)
+
+  return request
+}
 
 /** Adds the references that fit, reporting every new upload that did not. */
 function addToReferences(items: UploadItem[]): void {
@@ -85,14 +95,18 @@ function routeToActiveTool(items: UploadItem[]): boolean {
   const [first] = items
 
   if (!isNil(first)) {
-    const request = ++toolInputRequest
+    const request = nextToolInputRequest(store)
     const startInput = store.getState().input
 
     void toolInputFromUpload(first, first.kind)
       .then((input) => {
         const now = store.getState()
 
-        if (request !== toolInputRequest || now.toolKind !== toolKind || now.input !== startInput) {
+        if (
+          request !== toolInputRequests.get(store) ||
+          now.toolKind !== toolKind ||
+          now.input !== startInput
+        ) {
           return
         }
 

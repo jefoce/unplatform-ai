@@ -168,3 +168,44 @@ describe('routeFiles by workspace', () => {
     expect(useToolModeStore.getState().input).toBeNull()
   })
 })
+
+describe('routeUploads across tabs', () => {
+  it('settles a pending drop in each tab at once', async () => {
+    const imageEdits = Promise.withResolvers<{ coverId: string }>()
+    const videoEdits = Promise.withResolvers<{ coverId: string }>()
+
+    const image = upload('image-1', 'image', {
+      sourceRecordId: '11111111-1111-4111-8111-111111111111',
+    })
+
+    const video = upload('video-1', 'video', {
+      sourceRecordId: '33333333-3333-4333-8333-333333333333',
+    })
+
+    getEditStack.mockReturnValueOnce(imageEdits.promise).mockReturnValueOnce(videoEdits.promise)
+
+    useToolModeStore.getState().enter('upscale')
+    useVideoToolModeStore.getState().enter('smooth_motion')
+
+    window.history.replaceState(null, '', '/?tab=image')
+    routeUploads([image])
+
+    window.history.replaceState(null, '', '/')
+    routeUploads([video])
+
+    imageEdits.resolve({ coverId: '22222222-2222-4222-8222-222222222222' })
+    videoEdits.resolve({ coverId: '44444444-4444-4444-8444-444444444444' })
+
+    await Promise.all([imageEdits.promise, videoEdits.promise])
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
+
+    expect(useToolModeStore.getState().input?.recordId).toBe('11111111-1111-4111-8111-111111111111')
+
+    expect(useVideoToolModeStore.getState().input?.recordId).toBe(
+      '33333333-3333-4333-8333-333333333333',
+    )
+  })
+})
