@@ -23,10 +23,12 @@ interface MaskAreaLayerProps {
   activeId: string | null
   width: number
   height: number
+  promptMaxChars: number | null
   onSelect: (id: string) => void
   onUpdateRect: (id: string, rect: MaskAreaRect) => void
   onMoveArea: (id: string, shift: MaskPoint) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetPrompt: (id: string, prompt: string) => void
   onSetVersion: (id: string, versionId: string) => void
   onDelete: (id: string) => void
 }
@@ -163,6 +165,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
     versions: VERSIONS,
     onSetShape: props.onSetShape,
     onSetVersion: props.onSetVersion,
+    onSetPrompt: props.onSetPrompt,
     onDelete: props.onDelete,
   }
 
@@ -178,6 +181,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
             refLabel={view.ref?.label ?? null}
             isSelected={view.isSelected}
             size={size}
+            promptMaxChars={props.promptMaxChars}
             actions={actions}
             onSelect={props.onSelect}
             onUpdateRect={props.onUpdateRect}
@@ -201,6 +205,7 @@ export function MaskAreaLayer(props: MaskAreaLayerProps) {
             centroid={view.centroid}
             isSelected={view.isSelected}
             size={size}
+            promptMaxChars={props.promptMaxChars}
             actions={actions}
             onSelect={props.onSelect}
             onMoveArea={props.onMoveArea}

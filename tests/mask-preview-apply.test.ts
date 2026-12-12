@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { type MaskPoint, strokeMask } from '@/core/tools/mask/mask-stroke'
-
 import { createLiveStroke } from '@/features/tools/mask/mask-display-stroke'
 import type { Renderer } from '@/features/tools/mask/mask-renderer'
 
@@ -134,7 +133,11 @@ function coversChanges(
     const x = index % SIZE
     const y = Math.floor(index / SIZE)
 
-    if (!painted.some((rect) => isWithin(rect, x, y))) {
+    if (
+      !painted.some((rect) => {
+        return isWithin(rect, x, y)
+      })
+    ) {
       return false
     }
   }
@@ -145,6 +148,7 @@ function coversChanges(
 function previewAt(zoomScale: number, isErase: boolean) {
   const fake = fakeRenderer()
   const mask = baseMask()
+
   const live = createLiveStroke({
     renderer: fake.renderer,
     mask,
@@ -169,6 +173,7 @@ function previewAt(zoomScale: number, isErase: boolean) {
   }
 
   const finished = live.finish()
+
   const applied = strokeMask({
     mask,
     width: SIZE,
@@ -194,6 +199,7 @@ describe('mask preview matches the applied stroke', () => {
 
         const previewCentroid = centroid(coverage(preview))
         const appliedCentroid = centroid(coverage(applied))
+
         const offset = Math.hypot(
           previewCentroid.x - appliedCentroid.x,
           previewCentroid.y - appliedCentroid.y,
@@ -206,6 +212,7 @@ describe('mask preview matches the applied stroke', () => {
 
   it('restores the committed mask when the stroke is dropped', () => {
     const fake = fakeRenderer()
+
     const live = createLiveStroke({
       renderer: fake.renderer,
       mask: baseMask(),
@@ -231,6 +238,7 @@ describe('mask preview matches the applied stroke', () => {
     const fake = fakeRenderer()
     const mask = baseMask()
     const copy = mask.slice()
+
     const live = createLiveStroke({
       renderer: fake.renderer,
       mask,

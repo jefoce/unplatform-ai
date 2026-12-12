@@ -22,6 +22,7 @@ export interface MaskArea {
   refId: string | null
   refVersionId: string | null
   createdAt: string
+  prompt?: string
 }
 
 export interface MaskDoc {
@@ -59,6 +60,7 @@ export const MaskAreaSchema = z
     refId: z.string().min(1).nullable(),
     refVersionId: z.string().min(1).nullable(),
     createdAt: z.string().min(1),
+    prompt: z.string().optional(),
   })
   .loose()
 

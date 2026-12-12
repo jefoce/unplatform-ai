@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
+import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { confirmAction } from '@/ui/confirm'
 
 import { isSameDoc, type MaskDocSnapshot, snapshotDoc } from './mask-doc'
@@ -22,6 +23,12 @@ export interface MaskCancelGuardState {
   onCancel: () => void
 }
 
+function refIds(): string[] {
+  return useMaskRefsStore.getState().items.map((item) => {
+    return item.id
+  })
+}
+
 /**
  * Asks before dropping painted mask changes on cancel or Escape.
  */
@@ -36,6 +43,7 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
       masks: areas.masks,
       activeMask,
       activeId: areas.activeId,
+      refs: refIds(),
     }
   })
 
@@ -75,6 +83,7 @@ export function useMaskCancelGuard(params: UseMaskCancelGuardParams): MaskCancel
       masks: areas.masks,
       activeMask,
       activeId: areas.activeId,
+      refs: refIds(),
     })
 
     if (isNil(snapshot) || isSameDoc(snapshot, current)) {

@@ -8,6 +8,7 @@ import type { MaskAreaRect, MaskAreaShape } from '@/core/mask/areas'
 import type { MaskRegion } from '@/core/mask/regions'
 import { maskBounds, maskHasContent } from '@/core/tools/mask/masks'
 import { requestMaskApply } from '@/features/shared/mask-apply-request'
+import { useMaskRefsStore } from '@/features/shared/mask-refs-store'
 import { editStackKey } from '@/lib/api/swr-keys'
 import { refreshHistoryFeeds } from '@/lib/history-feed-refresh'
 import { refreshImages } from '@/lib/image-feed-refresh'
@@ -37,6 +38,7 @@ interface ApplyParts {
   keptMasks: Uint8Array[]
   rects: (MaskAreaRect | null)[]
   shapes: MaskAreaShape[]
+  prompts: string[]
   regions: MaskRegion[]
 }
 
@@ -73,6 +75,9 @@ function applyPartsOf(params: ApplyPartsParams): ApplyParts {
     }),
     shapes: kept.map((entry) => {
       return entry.area?.shape ?? 'brush'
+    }),
+    prompts: kept.map((entry) => {
+      return entry.area?.prompt ?? ''
     }),
     regions: kept.map((entry, index) => {
       const refIds: string[] = []
@@ -124,11 +129,15 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
 
     const recordId = target.recordId
 
-    const { keptMasks, rects, shapes, regions } = applyPartsOf({
+    const { keptMasks, rects, shapes, prompts, regions } = applyPartsOf({
       masks,
       areas: areas.areas,
       width: target.width,
       height: target.height,
+    })
+
+    const refs = useMaskRefsStore.getState().items.map((item) => {
+      return { id: item.id, label: item.label, src: item.src, upload: item.upload }
     })
 
     void save(controller.signal)
@@ -153,7 +162,7 @@ export function useMaskApply(params: UseMaskApplyParams): MaskApplyState {
           return
         }
 
-        requestMaskApply({ masks: pngs, rects, shapes, regions })
+        requestMaskApply({ masks: pngs, rects, shapes, prompts, regions, refs })
         closeMaskEditor()
       })
       .catch((error: unknown) => {

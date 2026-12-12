@@ -26,6 +26,7 @@ const AREA: MaskAreaItem = {
   mask: paintedMask(),
   refId: null,
   refVersionId: null,
+  prompt: '',
 }
 
 interface FakeSurface {

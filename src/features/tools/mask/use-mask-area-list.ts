@@ -29,6 +29,7 @@ export interface MaskAreaListActions {
   onMoveArea: (id: string, shift: MaskPoint) => void
   onDeleteArea: (id: string) => void
   onSetShape: (id: string, shape: MaskAreaShape) => void
+  onSetPrompt: (id: string, prompt: string) => void
 }
 
 /**
@@ -66,13 +67,24 @@ export function useMaskAreaList(params: UseMaskAreaListParams): MaskAreaListActi
   const onCreateBrush = () => {
     const mask = blankMask(width, height)
 
-    appendArea(areaOf({ shape: 'brush', rect: null, mask, refId: null, refVersionId: null }), mask)
+    appendArea(
+      areaOf({ shape: 'brush', rect: null, mask, refId: null, refVersionId: null, prompt: '' }),
+      mask,
+    )
   }
 
   const onCreateRect = (rect: MaskAreaRect, refId: string | null) => {
     const next = clampRect(rect)
     const mask = rectMask({ rect: next, width, height })
-    const area = areaOf({ shape: 'rect', rect: next, mask, refId, refVersionId: refId })
+
+    const area = areaOf({
+      shape: 'rect',
+      rect: next,
+      mask,
+      refId,
+      refVersionId: refId,
+      prompt: '',
+    })
 
     appendArea(area, mask)
   }

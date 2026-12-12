@@ -24,6 +24,7 @@ describe('mask area buffers', () => {
       mask: rectMask,
       refId: null,
       refVersionId: null,
+      prompt: '',
     })
 
     const second = areaOf({
@@ -32,6 +33,7 @@ describe('mask area buffers', () => {
       mask: maskWith(9),
       refId: null,
       refVersionId: null,
+      prompt: '',
     })
 
     rectMask[0] = 7
@@ -55,6 +57,7 @@ describe('mask area buffers', () => {
       mask: null,
       refId: null,
       refVersionId: null,
+      prompt: '',
     })
 
     const mask = maskOfArea({ area, width: WIDTH, height: HEIGHT })
