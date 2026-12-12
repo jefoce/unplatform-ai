@@ -45,6 +45,35 @@ function stackWith(versions: EditVersion[]): EditStack {
 const root = version({ id: 'v1', parentId: null, createdAt: '2026-01-01', label: 'Original' })
 
 describe('edit version tree', () => {
+  it('numbers visible versions only when hidden ones sit between', () => {
+    const hidden = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
+    const visible = version({ id: 'v3', parentId: 'v1', createdAt: '2026-01-03' })
+
+    hidden.hidden = true
+
+    const rows = flattenVersionTree([root, hidden, visible])
+
+    expect(
+      rows.map((row) => {
+        return row.version.id
+      }),
+    ).toEqual(['v1', 'v3'])
+
+    expect(
+      rows.map((row) => {
+        return row.number
+      }),
+    ).toEqual([1, 2])
+
+    expect(
+      editStackSummary({
+        recordId: 'record-1',
+        coverId: visible.id,
+        versions: [root, hidden, visible],
+      }).count,
+    ).toBe(2)
+  })
+
   it('pins the original first and numbers the flat strip in order', () => {
     const second = version({ id: 'v2', parentId: 'v1', createdAt: '2026-01-02' })
     const third = version({ id: 'v3', parentId: 'v2', createdAt: '2026-01-03' })

@@ -189,7 +189,6 @@ describe('mask versions written into the source record', () => {
       generationId,
       sourceVersionId: upscaled.id,
       composite: bytes,
-      full: bytes,
       masks: [bytes],
     })
 
@@ -199,7 +198,6 @@ describe('mask versions written into the source record', () => {
       generationId,
       sourceVersionId: upscaled.id,
       composite: bytes,
-      full: bytes,
       masks: [bytes],
     })
 
@@ -229,17 +227,12 @@ describe('mask versions written into the source record', () => {
 
     expect(stack.coverId).toBe(second.versionId)
 
-    const hidden = stack.versions.filter((version) => {
-      return version.id === first.hiddenVersionId || version.id === second.hiddenVersionId
-    })
-
-    expect(hidden).toHaveLength(2)
-
+    // A mask run writes one visible version and no hidden full output.
     expect(
-      hidden.every((version) => {
+      stack.versions.some((version) => {
         return version.hidden === true
       }),
-    ).toBe(true)
+    ).toBe(false)
   })
 })
 
