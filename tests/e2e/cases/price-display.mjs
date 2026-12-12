@@ -5,7 +5,7 @@ const WAIT_MS = 30_000
 const TOOL_WAIT_MS = 60_000
 const POLL_MS = 250
 
-async function selectKlein(driver) {
+async function selectFlux31(driver) {
   await driver.click('[data-image-prompt-bar] [data-model-chip]')
   await driver.waitFor(
     `window.__e2e.exists('[aria-label="Search models"]')`,
@@ -13,20 +13,20 @@ async function selectKlein(driver) {
     'the image model picker',
   )
   await driver.waitFor(
-    `window.__e2e.all('button').some((node) => node.innerText.includes('Klein'))`,
+    `window.__e2e.all('button').some((node) => node.innerText.includes('FLUX 3.1 Image'))`,
     WAIT_MS,
-    'the Klein model row',
+    'the FLUX 3.1 Image model row',
   )
 
   const selected = await driver.evaluate(`(() => {
-    const button = window.__e2e.all('button').find((node) => node.innerText.includes('Klein'))
+    const button = window.__e2e.all('button').find((node) => node.innerText.includes('FLUX 3.1 Image'))
     if (button === undefined) return false
     button.click()
     return true
   })()`)
 
   if (!selected) {
-    throw new Error('No Klein model row')
+    throw new Error('No FLUX 3.1 Image model row')
   }
 
   await driver.waitFor(
@@ -141,12 +141,12 @@ async function sunburstSubCentCase(context) {
   }
 }
 
-async function kleinSubCentCase(context) {
+async function flux31SubCentCase(context) {
   const { driver } = context
 
   await openApp(context)
   await gotoTab(driver, 'Image')
-  await selectKlein(driver)
+  await selectFlux31(driver)
   await select768(driver)
 
   await driver.waitFor(
@@ -273,7 +273,7 @@ async function localUpscaleCardCase(context) {
 export const priceDisplayCases = [
   {
     name: 'pricing/klein-768-sub-cent',
-    run: kleinSubCentCase,
+    run: flux31SubCentCase,
     needsSeed: false,
   },
   {
