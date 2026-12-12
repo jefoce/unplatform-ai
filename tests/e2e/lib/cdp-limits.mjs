@@ -1,4 +1,6 @@
-export const BASE_CDP_TIMEOUT_MS = 30_000
+// A page-side wait can legally run 30 s inside one Runtime.evaluate, so the
+// per-command deadline needs room to pass that before it calls a command slow.
+export const BASE_CDP_TIMEOUT_MS = 60_000
 
 /**
  * Scales a harness deadline by the active CPU throttle rate.

@@ -182,8 +182,7 @@ async function resizeStillOnThumbs(context) {
       `window.__e2eReload.nextResize(${String(width)}, ${String(height - 160)})`,
       WAIT_MS,
     )
-    await driver.setViewport(width, height - 160)
-    await settledDown
+    await Promise.all([settledDown, driver.setViewport(width, height - 160)])
     const flipsDown = await flipCount(driver)
     const requestsDown = newRequests()
 
@@ -194,8 +193,7 @@ async function resizeStillOnThumbs(context) {
       `window.__e2eReload.nextResize(${String(width - 200)}, ${String(height - 160)})`,
       WAIT_MS,
     )
-    await driver.setViewport(width - 200, height - 160)
-    await settledNarrower
+    await Promise.all([settledNarrower, driver.setViewport(width - 200, height - 160)])
 
     thumbRequests.clear()
     cachedRequests.clear()
@@ -204,8 +202,7 @@ async function resizeStillOnThumbs(context) {
       `window.__e2eReload.nextResize(${String(width)}, ${String(height)})`,
       WAIT_MS,
     )
-    await driver.setViewport(width, height)
-    await settledBack
+    await Promise.all([settledBack, driver.setViewport(width, height)])
     const flipsBack = await flipCount(driver)
     const requestsBack = newRequests()
 

@@ -143,7 +143,7 @@ export async function assertHoverMedia(driver) {
   }
 }
 
-class CdpSocket {
+export class CdpSocket {
   constructor(socket, sessionId = null) {
     this.socket = socket
     this.sessionId = sessionId
@@ -151,7 +151,6 @@ class CdpSocket {
     this.pending = new Map()
     this.listeners = new Map()
     this.throttleRate = cpuThrottleRate()
-    this.queue = Promise.resolve()
 
     socket.addEventListener('message', (event) => {
       this.handle(JSON.parse(event.data))
@@ -196,39 +195,36 @@ class CdpSocket {
       timeoutMs,
     })
 
-    const run = () => {
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          this.pending.delete(id)
-          reject(new Error(`CDP timeout: ${method}`))
-        }, effectiveTimeoutMs)
+    const result = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new Error(`CDP timeout: ${method}`))
+      }, effectiveTimeoutMs)
 
-        this.pending.set(id, {
-          timer,
-          settle: (message) => {
-            if (message.error !== undefined) {
-              reject(new Error(`${method}: ${message.error.message}`))
-              return
-            }
+      this.pending.set(id, {
+        timer,
+        settle: (message) => {
+          if (message.error !== undefined) {
+            reject(new Error(`${method}: ${message.error.message}`))
+            return
+          }
 
-            resolve(message.result)
-          },
-        })
-
-        const message = { id, method, params }
-
-        if (sessionId !== null) {
-          message.sessionId = sessionId
-        }
-
-        this.socket.send(JSON.stringify(message))
+          resolve(message.result)
+        },
       })
-    }
 
-    // A throttled renderer starves when a diagnostic watcher and a case share
-    // the session, so commands go out one at a time.
-    const result = this.queue.then(run, run)
-    this.queue = result.catch(() => undefined)
+      const message = { id, method, params }
+
+      if (sessionId !== null) {
+        message.sessionId = sessionId
+      }
+
+      this.socket.send(JSON.stringify(message))
+    })
+
+    // A case can start a command and await it later, so commands go out at once.
+    // The catch keeps a timeout on such an unobserved promise from exiting Node.
+    result.catch(() => undefined)
 
     return result
   }
