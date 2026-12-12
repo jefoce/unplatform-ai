@@ -372,7 +372,7 @@ export async function waitRecord(server, route, id, predicate, label) {
 
 function imageBody(prompt, extra = {}) {
   return {
-    presetId: 'gemini-3.1-flash-image',
+    presetId: 'gemini-nano-banana-2.1',
     prompt,
     count: 1,
     aspectRatio: '1:1',

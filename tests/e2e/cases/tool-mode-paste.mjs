@@ -179,7 +179,7 @@ async function pasteDropCase(context) {
     }
 
     await openToolPicker(driver)
-    await clickVisible(driver, '[data-demo-model="gemini-3.1-flash-image"]')
+    await clickVisible(driver, '[data-demo-model="gemini-nano-banana-2.1"]')
     await driver.waitFor(
       `window.__e2e.exists('[data-image-prompt-input]')`,
       WAIT_MS,
