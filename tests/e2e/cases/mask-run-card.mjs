@@ -2,14 +2,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import {
-  clickGenerate,
-  fillMaskAreaText,
-  gotoTab,
-  openApp,
-  replacePrompt,
-  setView,
-} from '../lib/dom.mjs'
+import { clickGenerate, confirmDialog, fillMaskAreaText, replacePrompt } from '../lib/dom.mjs'
 import { readImagePage, seedImage } from '../lib/server.mjs'
 
 import { deleteRecord, openMaskOnGeneration } from './mask-mode.mjs'
@@ -29,8 +22,9 @@ async function visibleCardCount(server) {
   return (page.items ?? []).length
 }
 
-async function activeMaskRun(server, sourceId, known) {
-  const page = await readImagePage(server, '&active=1')
+async function newMaskRun(server, sourceId, known) {
+  // A fast failing run may leave the active list before the first poll.
+  const page = await readImagePage(server)
 
   return (page.items ?? []).find((record) => {
     return record.attachedTo?.recordId === sourceId && !known.has(record.id)
@@ -41,7 +35,7 @@ async function waitForMaskRun(server, sourceId, known) {
   const deadline = Date.now() + WAIT_MS
 
   while (Date.now() < deadline) {
-    const run = await activeMaskRun(server, sourceId, known)
+    const run = await newMaskRun(server, sourceId, known)
 
     if (run !== undefined) {
       return run
@@ -50,7 +44,7 @@ async function waitForMaskRun(server, sourceId, known) {
     await sleep(250)
   }
 
-  throw new Error('No active mask run appeared')
+  throw new Error('No new mask run appeared')
 }
 
 async function readStack(server, recordId) {
@@ -306,9 +300,6 @@ async function maskRunCardCase(context) {
       throw new Error('The finished mask run left a History card')
     }
 
-    await openApp(context)
-    await gotoTab(driver, 'Image')
-    await setView(driver, 'Grid')
     await driver.waitFor(
       `window.__e2e.exists(${JSON.stringify(tileSelector(record.id))})`,
       WAIT_MS,
@@ -347,7 +338,8 @@ async function maskRunCardCase(context) {
     await driver.waitFor(
       `(() => {
         const tile = document.querySelector(${JSON.stringify(tileSelector(failedRun.id))})
-        return tile !== null && tile.querySelector('[data-status-label]') !== null
+        const label = tile?.querySelector('[data-status-label]')
+        return label !== undefined && label !== null && label.textContent.trim() === 'Failed'
       })()`,
       WAIT_MS,
       'the failed mask card',
@@ -362,25 +354,16 @@ async function maskRunCardCase(context) {
     }
 
     await driver.hover(tileSelector(failedRun.id))
-    await driver.click(`${tileSelector(failedRun.id)} [aria-label="More actions"]`)
     await driver.waitFor(
-      `window.__e2e.all('[role="menuitem"]').some((node) => node.innerText.trim() === 'Regenerate')`,
+      `window.__e2e.exists(${JSON.stringify(`${tileSelector(failedRun.id)} [aria-label="Regenerate"]`)})`,
       10_000,
       'the failed mask card Regenerate action',
     )
 
-    const menu = await driver.evaluate(
-      `window.__e2e.all('[role="menuitem"]').map((node) => node.innerText.trim())`,
-    )
-
-    if (!menu.includes('Delete')) {
-      throw new Error(`The failed mask card menu is ${JSON.stringify(menu)}`)
-    }
-
     const dismissed = await driver.evaluate(`(() => {
-      const item = window.__e2e.all('[role="menuitem"]').find((node) => node.innerText.trim() === 'Delete')
-      if (item === undefined) return false
-      item.click()
+      const button = document.querySelector(${JSON.stringify(`${tileSelector(failedRun.id)} [aria-label="Delete"]`)})
+      if (button === null) return false
+      button.click()
       return true
     })()`)
 
@@ -388,12 +371,7 @@ async function maskRunCardCase(context) {
       throw new Error('The failed mask card has no Delete action')
     }
 
-    await driver.waitFor(
-      `window.__e2e.all('[role="dialog"]').some((node) => node.innerText.includes('Delete image?'))`,
-      10_000,
-      'the delete confirm',
-    )
-    await driver.clickText('Delete image')
+    await confirmDialog(driver, 'Delete image?', 'Delete')
     await driver.waitFor(
       `!window.__e2e.exists(${JSON.stringify(tileSelector(failedRun.id))})`,
       WAIT_MS,
