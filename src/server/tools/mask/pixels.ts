@@ -1,6 +1,5 @@
 import 'server-only'
 
-import { MASK_GUIDE_FEATHER_MIN_PX } from '@/core/constants'
 import type { MaskAreaRect } from '@/core/mask/areas'
 import { featherMask } from '@/core/tools/mask/mask-ops'
 import { maskBounds, maskHasContent } from '@/core/tools/mask/masks'
@@ -81,13 +80,6 @@ export async function readMaskAlpha(params: MaskAlphaParams): Promise<Uint8Array
 }
 
 /**
- * Feather for a guide area: 4 px or 1% of the short side, whichever is larger.
- */
-export function areaFeatherPx(width: number, height: number): number {
-  return Math.max(MASK_GUIDE_FEATHER_MIN_PX, Math.round(Math.min(width, height) * 0.01))
-}
-
-/**
  * Bounding rect of a mask, or null when the layer painted nothing.
  */
 export async function maskAreaRect(png: Buffer): Promise<MaskAreaRect | null> {
@@ -100,33 +92,4 @@ export async function maskAreaRect(png: Buffer): Promise<MaskAreaRect | null> {
   }
 
   return maskBounds({ mask: data, width: info.width, height: info.height })
-}
-
-/**
- * Source-into-layer blend with an alpha mask.
- */
-export interface BlendIntoParams {
-  out: Buffer
-  layer: Buffer
-  alpha: Uint8Array
-}
-
-export function blendInto(params: BlendIntoParams): void {
-  const { out, layer, alpha } = params
-
-  for (const [index, coverage] of alpha.entries()) {
-    if (coverage === 0) {
-      continue
-    }
-
-    const offset = index * 4
-    const weight = coverage / 255
-
-    for (let channel = 0; channel < 4; channel += 1) {
-      const under = out[offset + channel] ?? 0
-      const over = layer[offset + channel] ?? 0
-
-      out[offset + channel] = Math.round(over * weight + under * (1 - weight))
-    }
-  }
 }

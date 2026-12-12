@@ -61,8 +61,16 @@ export function EditStripOpenButton(props: EditStripOpenButtonProps) {
       onClick={handleOpen}
       onMouseEnter={handlePreview}
       onKeyDown={handleOpenKeyDown}
-      className="flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-default"
+      className={cn(
+        'flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-default',
+        row.isChild && 'pl-4',
+      )}
     >
+      {row.isChild && (
+        <span aria-hidden data-edit-connector className="shrink-0 text-xxs text-fg-3">
+          └
+        </span>
+      )}
       {isCompleted && <EditStripThumb version={version} />}
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotClass)} />
       <span className="flex min-w-0 flex-1 flex-col">

@@ -37,7 +37,9 @@ function appendToStack(params: AppendToStackParams): EditStack {
   const parent = isKnownParent ? parentId : stack.coverId
   const next: EditVersion = { ...version, parentId: parent }
 
-  return { recordId: stack.recordId, coverId: next.id, versions: [...stack.versions, next] }
+  const coverId = next.hidden === true ? stack.coverId : next.id
+
+  return { recordId: stack.recordId, coverId, versions: [...stack.versions, next] }
 }
 
 async function createStack(params: AppendEditVersionParams): Promise<void> {
@@ -69,9 +71,11 @@ async function createStack(params: AppendEditVersionParams): Promise<void> {
 
     const next: EditVersion = { ...version, parentId: parentId ?? root.id }
 
+    const coverId = next.hidden === true ? root.id : next.id
+
     await saveEditStack({
       recordId,
-      coverId: next.id,
+      coverId,
       versions: [root, next],
     })
   })

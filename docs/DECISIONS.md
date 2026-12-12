@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-12 - Only a proven native mask input becomes the API transport
+
+Decision: `MaskTransport` adds `api` for a preset whose provider takes a real mask or edit input the app can send. No shipped family is switched to it. OpenAI, Gemini, Flux and Seedream presets stay on `guide` because their recorded docs (read 2026-11-02) list no native mask field, the checked-in catalog fixture shows no mask parameter, and the live catalog read `GET https://openrouter.ai/api/v1/images/models` was blocked in the sandbox with HTTP 403. A preset gets `maskTransport: 'api'` only with a provider doc link or a real-key run in the commit.
+
+Why: guessing a mask field sends a request the provider rejects. The `api` value exists so the research has somewhere to land once it is proven. The custom pack keeps its `native-areas` and `native-union` transports.
+
+Rejected: switching a family on the model card name alone, which is not evidence of a mask input.
+
 ## 2026-12-07 - Clean up caps the source at the measured 5152x2880
 
 Decision: `CLEAN_UP_MAX_SIZE` is `5152x2880`, the size the user verified, and Clean up caps the source at its product, `14837760` pixels. A larger source disables Clean up with `Clean up works up to 5152×2880. Use a smaller version.`
@@ -748,19 +756,19 @@ Rejected: repainting the full mask on every move, which stutters and leaves the 
 
 ## 2026-11-22 - Models without native masks get a guide image and a composite
 
-Decision: a preset that cannot take a mask field gets a guide image. The server dims the source outside the painted regions to 30%, outlines each region in its chip color with a 2 px edge and numbers it, then sends the guide as one reference. The model edits the numbered areas and the server composites the result back through the mask with `MASK_COMPOSITE_FEATHER_PX` = 3.
+Decision: a preset that cannot take a mask field gets two reference images. Image 1 is the clean source. Image 2 is the source at full brightness with each area outlined in red (0.5% of the short side, at least 3 px), tinted red at 15% inside and numbered. The prompt says to change only inside the red-outlined area N, fit the change fully inside the outline, keep everything outside unchanged and never draw the outline, tint or numbers. After the model returns, the server colour-matches its output to the base using pixels outside the dilated areas, keeps the connected difference blobs that touch the dilated area, unions them with the area and feathers the result by 2% of the short side (at least 8 px) before the paste.
 
-Why: most chat-style image models have no mask input. The guide plus composite gives the same change-only-here control with one extra reference slot and keeps the source pixels outside the mask. Native models still receive the masks directly.
+Why: most chat-style image models have no mask input. The guide plus composite gives the same change-only-here control with one extra reference slot. The guide keeps the source colours, so the model does not paint a dimmed or prefilled image. The change-aware region keeps an object the model drew across the box edge whole. Pixels outside the final composite mask equal the base exactly.
 
-Rejected: sending the bare mask, which the model ignores, and letting the model return the whole image redrawn.
+Rejected: dimming the source and prefilling the areas, which the measured runs did not need. Sending the bare mask, which the model ignores, and letting the model return the whole image redrawn.
 
 ## 2026-11-22 - A mask-guided result lands on the stack, not on a copied card
 
-Decision: the composite is saved once. The generation card shows the composite output, and the source card gets the same composite as a stack version plus the unblended model output as a hidden version behind Show full model output. No extra card or file is made for the source.
+Decision: the composite is saved once. The generation card shows the composite output, and the source card gets the same composite as a stack version plus the unblended model output as a hidden child shown under that version. The child reads "Full output", has no V number and no toggle, can be viewed, set as cover and downloaded, and deletes alone. Deleting the Mask edit removes both after a confirm. New runs store the output as the edit's child, legacy stacks that stored it as the edit's parent are mapped to the same child for display. No extra card or file is made for the source.
 
-Why: the version stack already holds every edit of a record. A copied card would split the chain and show the same image twice. The hidden version keeps the raw output reachable without cluttering the strip.
+Why: the version stack already holds every edit of a record. A copied card would split the chain and show the same image twice. The raw output stays reachable without a second control.
 
-Rejected: a copied card that points at the same file, and a stack version that hides the raw output for good.
+Rejected: a copied card that points at the same file, and a hidden row behind a "Show full model output" toggle.
 
 ## 2026-11-22 - Glass tints stay at 88% Light and 80% Full
 
@@ -796,7 +804,7 @@ Rejected: colored chip slots kept for muscle memory, and a single reference list
 
 ## 2026-11-24 - Each transport gives its best quality and every result composites back
 
-Decision: `maskTransportFor` picks `native-areas` when the preset takes masks with prompts and has a mask slot per area, `native-union` when it takes masks without per-area prompts or has fewer slots than areas, and `guide` when it takes no mask. Every transport composites the model output back through the mask, so pixels outside the areas stay the source. Native runs paste onto the source with the requested feather. The guide run dims the outside to 40%, outlines and numbers each area, and pastes onto the prefilled source with a 4 px or 1% feather.
+Decision: `maskTransportFor` picks `native-areas` when the preset takes masks with prompts and has a mask slot per area, `native-union` when it takes masks without per-area prompts or has fewer slots than areas, and `guide` when it takes no mask. Every transport composites the model output back through the final mask, so pixels outside it equal the source. Native runs paste onto the source with the requested feather. The guide run sends the clean source and a full-brightness guide with red outlines, red tint and numbers, then colour-matches the output, grows the region to any change blob touching the area and feathers the final mask by 2% of the short side (at least 8 px) before the paste.
 
 Why: the highest-fidelity route the model supports costs nothing extra in the job, so the app never falls back to the guide when native masks exist. Compositing back on every path is what makes the promise true: the model can redraw a whole image and only the areas change, and a native model that ignores its mask still leaves the outside untouched.
 

@@ -64,17 +64,24 @@ function currentIdsOf(params: CurrentIdsParams): CurrentIds {
  * Pending version row for a running mask run, keyed by its mask record id.
  */
 function maskRunView(run: MaskRun): ToolRunView {
+  const status = run.isFailed ? 'failed' : 'running'
+  let error: Error | null = null
+
+  if (run.isFailed) {
+    error = new Error(run.error ?? 'Mask edit failed')
+  }
+
   return {
     id: run.id,
     recordId: run.attachedTo.recordId,
     itemId: run.id,
     kind: 'mask',
     label: TOOL_CATALOG.mask.label,
-    status: 'running',
+    status,
     progress: null,
     etaSeconds: null,
     waitingFor: null,
-    error: null,
+    error,
     outcome: null,
     role: 'mask_apply',
     engine: 'builtin',
@@ -85,13 +92,13 @@ function maskRunView(run: MaskRun): ToolRunView {
     },
     inputs: { maskIds: [run.id], invert: false, grow: 0, feather: 0 },
     binding: null,
-    estimatedUsd: null,
+    estimatedUsd: run.estimatedUsd,
     isDone: false,
-    isFailed: false,
+    isFailed: run.isFailed,
     isCancelled: false,
     isWaiting: false,
     isInterrupted: false,
-    canCancel: true,
+    canCancel: !run.isFailed,
   }
 }
 
@@ -201,7 +208,11 @@ export function VersionList(props: VersionListProps) {
 
   const rows = flattenVersionTree(stack.versions)
 
-  if (rows.length < 2 && runs.length === 0) {
+  const topLevelCount = rows.filter((row) => {
+    return !row.isChild
+  }).length
+
+  if (topLevelCount < 2 && runs.length === 0) {
     return null
   }
 
@@ -230,7 +241,7 @@ export function VersionList(props: VersionListProps) {
         onOpenChange={actions.handleDeleteOpenChange}
         label="Delete version"
         title="Delete version?"
-        description="This version has branches. Deleting it moves them to its parent."
+        description={actions.deleteDescription}
         successMessage={null}
         onConfirm={actions.handleConfirmDelete}
       />

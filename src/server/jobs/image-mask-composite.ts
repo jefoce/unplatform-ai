@@ -59,7 +59,13 @@ export async function compositeFor(params: CompositeForParams): Promise<Buffer> 
   }
 
   // Guide and native both paste only inside the mask, so the frame never moves.
-  return compositeMaskResult({ sourceFile, result: bytes, masks, featherPx })
+  return compositeMaskResult({
+    sourceFile,
+    result: bytes,
+    masks,
+    featherPx,
+    isGuide: record.input.maskMode?.transport === 'guide',
+  })
 }
 
 interface MaskSource {
@@ -143,6 +149,7 @@ export async function maskComposite(
       generationId: record.id,
       sourceVersionId: sourceVersionIdOf(record),
       composite,
+      fullOutput: bytes,
       masks: masks.map((mask) => {
         return mask.png
       }),

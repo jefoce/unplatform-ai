@@ -63,10 +63,10 @@ describe('mask guide prompt', () => {
 
     expect(buildMaskGuidePrompt({ preset, regions: linked, slots, transport: 'guide' })).toBe(
       [
-        'Edit only the numbered areas marked in the guide image. Keep everything else unchanged.',
+        'Image 1 is the photo to edit. Image 2 marks each area with a red outline, a red tint and a number. Change only inside the red-outlined area N. Fit the change fully inside its outline. Keep everything outside the areas unchanged.',
         'Area 1: <use image 2>',
         'Area 2: <use image 3>',
-        'Do not draw the outlines or numbers.',
+        'Do not draw the red outline, the red tint or the numbers.',
       ].join('\n'),
     )
   })
@@ -79,10 +79,10 @@ describe('mask guide prompt', () => {
       buildMaskGuidePrompt({ preset: custom, regions: linked, slots, transport: 'guide' }),
     ).toBe(
       [
-        'Edit only the numbered areas marked in the guide image. Keep everything else unchanged.',
+        'Image 1 is the photo to edit. Image 2 marks each area with a red outline, a red tint and a number. Change only inside the red-outlined area N. Fit the change fully inside its outline. Keep everything outside the areas unchanged.',
         'Area 1: <use <image_2>>',
         'Area 2: <describe the change>',
-        'Do not draw the outlines or numbers.',
+        'Do not draw the red outline, the red tint or the numbers.',
       ].join('\n'),
     )
   })

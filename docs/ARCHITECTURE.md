@@ -362,7 +362,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `DOCKED_PANEL_EDGE_GAP`           | 16                                                   | Gap between a docked panel and the viewport edges                              |
 | `DOCKED_PANEL_WIDTH`              | 560                                                  | Default docked panel width, the video picker size                              |
 | `DOWNLOAD_STAGGER_MS`             | 300                                                  | Delay between batch download starts                                            |
-| `ENCODER_MAX_SIDE_PX`             | 65535                                                | Largest output side the image and video encoders store                        |
+| `ENCODER_MAX_SIDE_PX`             | 65535                                                | Largest output side the image and video encoders store                         |
 | `ENDPOINT_FAILURE_THRESHOLD`      | 2                                                    | Consecutive failures before an idle endpoint is reported offline               |
 | `ENDPOINT_HEALTH_MAX_AGE_MS`      | 30000                                                | A health state older than this is refreshed on the next use                    |
 | `ENDPOINT_JOB_FAILURE_THRESHOLD`  | 3                                                    | Consecutive failures before an endpoint with a running job is reported offline |
@@ -434,7 +434,6 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MASK_STAMP_CACHE_LIMIT`          | 24                                                   | Brush stamps kept in the raster cache                                          |
 | `MASK_FEATHER_MAX_PX`             | 32                                                   | Largest feather radius                                                         |
 | `MASK_GROW_MAX_PX`                | 32                                                   | Largest grow or shrink radius                                                  |
-| `MASK_GUIDE_FEATHER_MIN_PX`       | 4                                                    | Smallest soft edge for a prefilled area                                        |
 | `MASK_RUN_POLL_MS`                | 800                                                  | Poll interval while a mask run waits                                           |
 | `MASK_SAVE_DEBOUNCE_MS`           | 600                                                  | Delay before the mask set is written back                                      |
 | `MASK_SET_CACHE_LIMIT`            | 4                                                    | Version mask sets kept in memory                                               |
@@ -632,7 +631,7 @@ In the desktop shell, file drops arrive through the webview and never reach the 
 | `native-union` | The preset takes masks without per-area prompts, or there are more areas than mask slots | Areas merged by the per-pixel maximum                                              | Edits the union |
 | `guide`        | The preset has no mask field                                                             | A guide image in one reference slot right after the source, plus a numbered prompt | Edits the guide |
 
-Every result is composited back through the mask, so every pixel outside an area stays the source pixel. A native run pastes the model onto the source with the requested feather. A guide run builds the guide by dimming the outside to 40%, outlining each area in its chip color with a 2 px edge and numbering it at 8% of the short side, color-matches each area to the source, then pastes onto the prefilled source with a 4 px or 1% feather, whichever is larger. The source card gets the composited version plus a hidden full model output behind Show full model output, and the generated card shows the composited image.
+Every result is composited back through the final mask, so every pixel outside it equals the source pixel. A native run pastes the model onto the source with the requested feather. A guide run sends the clean source as image 1 and the full-brightness source as image 2 with each area outlined in red (0.5% of the short side, at least 3 px), tinted red at 15% inside and numbered at 8% of the short side. After the model returns, the server colour-matches its output to the base from pixels outside the dilated areas, keeps the connected difference blobs that touch the dilated area, unions them with the area and feathers the result by 2% of the short side (at least 8 px) before the paste. The source card gets the composited version plus the full model output as an indented, always-visible child row under it. The generated card shows the composited image.
 
 A mask run resolves the exact source version stored on the tool record, so the result branches from the version the editor opened, never the record cover. `attach` writes the mask refs to that version, falling back to its parent and then the root.
 

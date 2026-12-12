@@ -6,57 +6,52 @@ import { toast } from 'sonner'
 
 import { HISTORY_POLL_MS } from '@/core/constants'
 import { type AttachedTo, type ImageRecord, isImageActive } from '@/core/schemas/image-record'
-import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { refreshCredits } from '@/lib/api/credits'
 import { getImage } from '@/lib/api/images'
 import { ApiError } from '@/lib/fetcher'
 import { refreshImages } from '@/lib/image-feed-refresh'
+import { openRecordAtVersion } from '@/lib/open-record-at-version'
 
-import { type MaskRun, useMaskRunStore } from './mask-runs'
+import { type MaskRun, type MaskRunFailParams, useMaskRunStore } from './mask-runs'
 
 function openMaskSource(attached: AttachedTo): void {
   setWorkspaceTab('image')
-  useHistoryViewerStore.getState().openRecord({ id: attached.recordId, kind: 'image' })
+
+  openRecordAtVersion({
+    recordId: attached.recordId,
+    versionId: attached.versionId,
+    kind: 'image',
+  })
 }
 
 interface CheckMaskRunParams {
   run: MaskRun
   remove: (id: string) => void
+  fail: (params: MaskRunFailParams) => void
+}
+
+interface LoadedRun {
+  shouldKeep: boolean
+  record: ImageRecord | null
 }
 
 /**
- * Reads one run, drops a deleted one and toasts a finished one.
+ * Reads one run. A deleted run is a cancelled one and keeps polling.
  */
-async function checkMaskRun(params: CheckMaskRunParams): Promise<void> {
-  const { run, remove } = params
-  let record: ImageRecord | null = null
-
+async function loadRun(id: string): Promise<LoadedRun> {
   try {
-    record = await getImage(run.id)
+    return { shouldKeep: true, record: await getImage(id) }
   } catch (error) {
-    // A cancelled run is deleted. Any other failure retries next tick.
-    if (!(error instanceof ApiError) || error.status !== 404) {
-      return
+    if (error instanceof ApiError && error.status === 404) {
+      return { shouldKeep: true, record: null }
     }
+
+    return { shouldKeep: false, record: null }
   }
+}
 
-  if (!isNil(record) && isImageActive(record)) {
-    return
-  }
-
-  remove(run.id)
-
-  if (isNil(record)) {
-    return
-  }
-
-  const isReady = record.status === 'completed' || record.status === 'partial'
-
-  if (!isReady) {
-    return
-  }
-
+function announceReady(run: MaskRun): void {
   toast.success('Mask edit ready', {
     action: {
       label: 'Open',
@@ -65,7 +60,45 @@ async function checkMaskRun(params: CheckMaskRunParams): Promise<void> {
       },
     },
   })
+}
 
+/**
+ * Reads one run, drops a deleted one and toasts a finished one.
+ */
+async function checkMaskRun(params: CheckMaskRunParams): Promise<void> {
+  const { run, remove, fail } = params
+
+  if (run.isFailed) {
+    return
+  }
+
+  const loaded = await loadRun(run.id)
+
+  if (!loaded.shouldKeep) {
+    return
+  }
+
+  const { record } = loaded
+
+  if (isNil(record)) {
+    remove(run.id)
+
+    return
+  }
+
+  if (isImageActive(record)) {
+    return
+  }
+
+  if (record.status !== 'completed' && record.status !== 'partial') {
+    fail({ id: run.id, error: record.error ?? null })
+    await refreshImages()
+
+    return
+  }
+
+  remove(run.id)
+  announceReady(run)
   void refreshCredits(true)
   await refreshImages()
 }
@@ -82,6 +115,10 @@ export function useMaskRunWatch(): void {
     return state.remove
   })
 
+  const fail = useMaskRunStore((state) => {
+    return state.fail
+  })
+
   useEffect(() => {
     if (runs.length === 0) {
       return
@@ -89,7 +126,7 @@ export function useMaskRunWatch(): void {
 
     const check = async (): Promise<void> => {
       for (const run of runs) {
-        await checkMaskRun({ run, remove })
+        await checkMaskRun({ run, remove, fail })
       }
     }
 
@@ -102,5 +139,5 @@ export function useMaskRunWatch(): void {
     return () => {
       clearInterval(timer)
     }
-  }, [runs, remove])
+  }, [runs, remove, fail])
 }

@@ -1,5 +1,10 @@
 export const EDIT_STACK_FILE_NAME = 'stack.json'
 
+/**
+ * Row label of the hidden full model output under a Mask edit.
+ */
+export const FULL_OUTPUT_LABEL = 'Full output'
+
 export const EDIT_VERSION_STATUSES = [
   'pending',
   'running',

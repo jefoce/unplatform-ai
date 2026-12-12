@@ -146,9 +146,9 @@ function regionLine(params: RegionLineParams): string {
 }
 
 const GUIDE_HEADER =
-  'Edit only the numbered areas marked in the guide image. Keep everything else unchanged.'
+  'Image 1 is the photo to edit. Image 2 marks each area with a red outline, a red tint and a number. Change only inside the red-outlined area N. Fit the change fully inside its outline. Keep everything outside the areas unchanged.'
 
-const GUIDE_FOOTER = 'Do not draw the outlines or numbers.'
+const GUIDE_FOOTER = 'Do not draw the red outline, the red tint or the numbers.'
 
 export interface BuildMaskGuidePromptParams {
   preset: ImagePreset

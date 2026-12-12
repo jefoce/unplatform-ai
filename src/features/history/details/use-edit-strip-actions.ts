@@ -3,11 +3,12 @@
 import { useState } from 'react'
 import { isNil } from 'lodash-es'
 
-import { editDeleteRules, removeEditVersion } from '@/core/edits/version-tree'
+import { editDeleteRules, removeEditVersion } from '@/core/edits/version-delete'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { isNonEmptyString } from '@/core/guards'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import { useHistoryVersionStore, viewedVersionIdOf } from '@/features/shared/history-version-store'
+import { isMaskEditVersion } from '@/lib/mask-version-edit'
 
 import { deleteVersion, detachVersion, setCover } from '../actions/edit-version-actions'
 
@@ -20,12 +21,29 @@ interface EditStripActionsParams {
 
 interface EditStripActions {
   pendingDelete: EditVersion | null
+  deleteDescription: string
   handleOpen: (versionId: string) => void
   handleSetCover: (version: EditVersion) => Promise<void>
   handleDelete: (version: EditVersion) => void
   handleDetach: (version: EditVersion) => Promise<void>
   handleConfirmDelete: () => Promise<void>
   handleDeleteOpenChange: (isOpen: boolean) => void
+}
+
+function deleteDescriptionOf(stack: EditStack | null, version: EditVersion | null): string {
+  if (isNil(stack) || isNil(version)) {
+    return 'This version has branches. Deleting it moves them to its parent.'
+  }
+
+  if (version.hidden === true) {
+    return 'This removes only the full model output.'
+  }
+
+  if (isMaskEditVersion(version) && editDeleteRules(stack, version.id).childCount > 0) {
+    return 'This Mask edit and its full model output are removed together.'
+  }
+
+  return 'This version has branches. Deleting it moves them to its parent.'
 }
 
 /**
@@ -116,8 +134,11 @@ export function useEditStripActions(params: EditStripActionsParams): EditStripAc
     }
   }
 
+  const deleteDescription = deleteDescriptionOf(stack, pendingDelete)
+
   return {
     pendingDelete,
+    deleteDescription,
     handleOpen,
     handleSetCover,
     handleDelete,

@@ -8,6 +8,7 @@ import { selectedToolRunFor, useToolRunTick } from '@/features/tools/tool-run-st
 import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
 
 import { ImageTileMedia } from './ImageTileMedia'
+import { MaskRunSourceStatus } from './MaskRunSourceStatus'
 import { ToolRunSourceStatus } from './ToolRunSourceStatus'
 import { VideoTileMedia } from './VideoTileMedia'
 
@@ -35,6 +36,10 @@ export function HistoryTileMedia(props: HistoryTileMediaProps) {
 
   if (!isNil(item.toolRunId)) {
     return <ToolRunSourceStatus item={item} toolRunId={item.toolRunId} radius={radius} />
+  }
+
+  if (!isVideoItem(item) && !isNil(item.maskRun)) {
+    return <MaskRunSourceStatus item={item} poster={poster} radius={radius} />
   }
 
   const selectedRun = selectedToolRunFor(item.recordId, viewed)

@@ -6,7 +6,9 @@ import type { MaskAreaRect } from '@/core/mask/areas'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { readMaskAlpha, readRgba, type RgbaPixels } from './pixels'
+import { matchModelColour } from './colour-fit'
+import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
+import { buildFinalMask } from './post-process'
 
 interface ImageSize {
   width: number
@@ -22,6 +24,11 @@ export interface CompositeMaskResultParams {
   result: Buffer
   masks: readonly CompositeMask[]
   featherPx: number
+
+  /**
+   * A guide run needs the colour match and the change-aware region.
+   */
+  isGuide?: boolean
 }
 
 /**
@@ -179,14 +186,52 @@ async function readModelLayer(params: ModelLayerParams): Promise<RgbaPixels> {
   return readRgba(placed)
 }
 
+interface HardAlphaParams {
+  masks: readonly CompositeMask[]
+  width: number
+  height: number
+}
+
 /**
- * Pastes the model result only where a mask is set, so every outside pixel
- * stays exactly as it was in the source.
+ * Hard one-byte alpha of every mask, before any feather.
+ */
+async function hardAlpha(params: HardAlphaParams): Promise<Uint8Array> {
+  const { masks, width, height } = params
+
+  const raws = await Promise.all(
+    masks.map((mask) => {
+      return readMaskRaw({ png: mask.png, width, height })
+    }),
+  )
+
+  return unionAlpha(raws)
+}
+
+/**
+ * Pastes the model result only where the final mask is set, so every pixel
+ * outside it stays exactly as it was in the source.
  */
 export async function compositeMaskResult(params: CompositeMaskResultParams): Promise<Buffer> {
-  const { sourceFile, result, masks, featherPx } = params
+  const { sourceFile, result, masks, featherPx, isGuide } = params
   const source = await readRgba(sourceFile)
   const { width, height } = source
+  const area = await hardAlpha({ masks, width, height })
+  const bounds = maskBounds({ mask: area, width, height })
+  let box: PixelBox | null = null
+
+  if (!isNil(bounds)) {
+    box = pixelBox({ rect: bounds, width, height })
+  }
+
+  const model = await readModelLayer({ result, box, size: { width, height } })
+
+  if (isGuide === true) {
+    matchModelColour({ source, model, area })
+
+    const alpha = buildFinalMask({ source, model, area })
+
+    return encode(paste({ source, model, alpha }), { width, height })
+  }
 
   const alphas = await Promise.all(
     masks.map((mask) => {
@@ -195,14 +240,6 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
   )
 
   const alpha = unionAlpha(alphas)
-  const bounds = maskBounds({ mask: alpha, width, height })
-  let box: PixelBox | null = null
-
-  if (!isNil(bounds)) {
-    box = pixelBox({ rect: bounds, width, height })
-  }
-
-  const model = await readModelLayer({ result, box, size: { width, height } })
 
   return encode(paste({ source, model, alpha }), { width, height })
 }

@@ -10,6 +10,7 @@ export const SECOND_ID = '22222222-2222-4222-8222-222222222222'
 export const THIRD_ID = '33333333-3333-4333-8333-333333333333'
 export const FOURTH_ID = '44444444-4444-4444-8444-444444444444'
 export const FAILED_ID = '55555555-5555-4555-8555-555555555555'
+export const FULL_OUTPUT_ID = '66666666-6666-4666-8666-666666666666'
 
 interface VersionParams {
   id: string
@@ -20,16 +21,19 @@ interface VersionParams {
   height?: number
   durationSec?: number
   epUsed?: string
+  generationId?: string
+  hidden?: boolean
+  toolId?: string
 }
 
 export function version(params: VersionParams): EditVersion {
   const { id, parentId, label, status = 'completed', width = 64, height = 64, durationSec } = params
   const { epUsed } = params
 
-  return {
+  const entry: EditVersion = {
     id,
     parentId,
-    toolId: 'upscale',
+    toolId: params.toolId ?? 'upscale',
     file: `edits/record-1/${id}.png`,
     width,
     height,
@@ -40,6 +44,16 @@ export function version(params: VersionParams): EditVersion {
     durationSec,
     epUsed,
   }
+
+  if (params.generationId !== undefined) {
+    entry.generationId = params.generationId
+  }
+
+  if (params.hidden === true) {
+    entry.hidden = true
+  }
+
+  return entry
 }
 
 export const STACK: EditStack = {
@@ -59,6 +73,31 @@ export const STACK: EditStack = {
     version({ id: THIRD_ID, parentId: SECOND_ID, label: 'Remove background' }),
     version({ id: FOURTH_ID, parentId: THIRD_ID, label: 'Mask edit' }),
     version({ id: FAILED_ID, parentId: SECOND_ID, label: 'Failed run', status: 'failed' }),
+  ],
+}
+
+export const STACK_WITH_OUTPUT: EditStack = {
+  recordId: 'record-1',
+  coverId: FOURTH_ID,
+  versions: [
+    ...STACK.versions.filter((entry) => {
+      return entry.id !== FOURTH_ID
+    }),
+    version({
+      id: FOURTH_ID,
+      parentId: THIRD_ID,
+      label: 'Mask edit',
+      toolId: 'mask',
+      generationId: 'gen-mask-1',
+    }),
+    version({
+      id: FULL_OUTPUT_ID,
+      parentId: FOURTH_ID,
+      label: 'Full output',
+      toolId: 'mask',
+      generationId: 'gen-mask-1',
+      hidden: true,
+    }),
   ],
 }
 

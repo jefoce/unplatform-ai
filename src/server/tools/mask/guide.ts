@@ -1,20 +1,18 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
-
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { type NumberLabel, numberOverlay } from './guide-number'
 import { readMaskRaw } from './pixels'
-import { prefillSource } from './prefill'
 
-const DIM_FACTOR = 0.4
-const OUTLINE_PX = 2
+const OUTLINE_RATIO = 0.005
+const OUTLINE_MIN_PX = 3
+const TINT_ALPHA = 0.15
 const NUMBER_SIZE_RATIO = 0.08
+const RED = { red: 255, green: 0, blue: 0 }
 
 interface GuideArea {
   png: Buffer
   color: string
-  refFile: string | null
 }
 
 export interface RenderMaskGuideParams {
@@ -23,7 +21,7 @@ export interface RenderMaskGuideParams {
 }
 
 export interface MaskGuideImages {
-  prefilled: Buffer
+  source: Buffer
   guide: Buffer
 }
 
@@ -32,20 +30,42 @@ interface ImageSize {
   height: number
 }
 
-interface Rgb {
-  red: number
-  green: number
-  blue: number
+interface Point {
+  x: number
+  y: number
 }
 
-function hexToRgb(hex: string): Rgb {
-  const value = hex.replace('#', '')
+interface CentroidParams {
+  mask: Uint8Array
+  size: ImageSize
+}
 
-  return {
-    red: Number.parseInt(value.slice(0, 2), 16),
-    green: Number.parseInt(value.slice(2, 4), 16),
-    blue: Number.parseInt(value.slice(4, 6), 16),
-  }
+interface RegionEdgeParams {
+  inside: Uint8Array
+  size: ImageSize
+  x: number
+  y: number
+  outlinePx: number
+}
+
+interface TintRegionParams {
+  out: Buffer
+  inside: Uint8Array
+  size: ImageSize
+}
+
+interface OutlineRegionParams {
+  out: Buffer
+  inside: Uint8Array
+  size: ImageSize
+  outlinePx: number
+}
+
+/**
+ * Width of the red outline, about half a percent of the short side.
+ */
+function outlinePxOf(size: ImageSize): number {
+  return Math.max(OUTLINE_MIN_PX, Math.round(Math.min(size.width, size.height) * OUTLINE_RATIO))
 }
 
 /**
@@ -61,16 +81,6 @@ function thresholdMask(mask: Uint8Array): Uint8Array {
   }
 
   return inside
-}
-
-interface CentroidParams {
-  mask: Uint8Array
-  size: ImageSize
-}
-
-interface Point {
-  x: number
-  y: number
 }
 
 function centroidOf(params: CentroidParams): Point {
@@ -96,31 +106,11 @@ function centroidOf(params: CentroidParams): Point {
   return { x: Math.round(sumX / count), y: Math.round(sumY / count) }
 }
 
-interface MaskedAtParams {
-  masksInside: readonly Uint8Array[]
-  index: number
-}
-
-function isMaskedAt(params: MaskedAtParams): boolean {
-  const { masksInside, index } = params
-
-  return masksInside.some((inside) => {
-    return inside[index] === 1
-  })
-}
-
-interface RegionEdgeParams {
-  inside: Uint8Array
-  size: ImageSize
-  x: number
-  y: number
-}
-
 function isRegionEdge(params: RegionEdgeParams): boolean {
-  const { inside, size, x, y } = params
+  const { inside, size, x, y, outlinePx } = params
 
-  for (let dy = -OUTLINE_PX; dy <= OUTLINE_PX; dy += 1) {
-    for (let dx = -OUTLINE_PX; dx <= OUTLINE_PX; dx += 1) {
+  for (let dy = -outlinePx; dy <= outlinePx; dy += 1) {
+    for (let dx = -outlinePx; dx <= outlinePx; dx += 1) {
       const ny = y + dy
       const nx = x + dx
 
@@ -137,37 +127,30 @@ function isRegionEdge(params: RegionEdgeParams): boolean {
   return false
 }
 
-interface DimOutsideParams {
-  out: Buffer
-  masksInside: readonly Uint8Array[]
-  size: ImageSize
-}
-
-function dimOutside(params: DimOutsideParams): void {
-  const { out, masksInside, size } = params
+/**
+ * Lays a light red tint inside one area, leaving the rest of the source as is.
+ */
+function tintRegion(params: TintRegionParams): void {
+  const { out, inside, size } = params
 
   for (let index = 0; index < size.width * size.height; index += 1) {
-    if (isMaskedAt({ masksInside, index })) {
+    if (inside[index] !== 1) {
       continue
     }
 
     const offset = index * 3
 
-    out[offset] = Math.round((out[offset] ?? 0) * DIM_FACTOR)
-    out[offset + 1] = Math.round((out[offset + 1] ?? 0) * DIM_FACTOR)
-    out[offset + 2] = Math.round((out[offset + 2] ?? 0) * DIM_FACTOR)
+    out[offset] = Math.round((out[offset] ?? 0) * (1 - TINT_ALPHA) + RED.red * TINT_ALPHA)
+    out[offset + 1] = Math.round((out[offset + 1] ?? 0) * (1 - TINT_ALPHA) + RED.green * TINT_ALPHA)
+    out[offset + 2] = Math.round((out[offset + 2] ?? 0) * (1 - TINT_ALPHA) + RED.blue * TINT_ALPHA)
   }
 }
 
-interface OutlineRegionParams {
-  out: Buffer
-  inside: Uint8Array
-  rgb: Rgb
-  size: ImageSize
-}
-
+/**
+ * Draws the red outline just outside one area.
+ */
 function outlineRegion(params: OutlineRegionParams): void {
-  const { out, inside, rgb, size } = params
+  const { out, inside, size, outlinePx } = params
 
   for (let y = 0; y < size.height; y += 1) {
     for (let x = 0; x < size.width; x += 1) {
@@ -175,22 +158,22 @@ function outlineRegion(params: OutlineRegionParams): void {
         continue
       }
 
-      if (!isRegionEdge({ inside, size, x, y })) {
+      if (!isRegionEdge({ inside, size, x, y, outlinePx })) {
         continue
       }
 
       const offset = (y * size.width + x) * 3
 
-      out[offset] = rgb.red
-      out[offset + 1] = rgb.green
-      out[offset + 2] = rgb.blue
+      out[offset] = RED.red
+      out[offset + 1] = RED.green
+      out[offset + 2] = RED.blue
     }
   }
 }
 
 /**
- * Prefilled source plus a map of the areas: dimmed outside, outlined and
- * numbered in each area color.
+ * Clean source plus a full-brightness map of the areas, each tinted and
+ * outlined in red and numbered.
  */
 export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<MaskGuideImages> {
   const { sourceFile, areas } = params
@@ -228,19 +211,14 @@ export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<Ma
     }
   })
 
-  dimOutside({ out, masksInside: masks, size })
+  const outlinePx = outlinePxOf(size)
 
-  for (const [offset, area] of areas.entries()) {
-    const inside = masks[offset]
-
-    if (isNil(inside)) {
-      continue
-    }
-
-    outlineRegion({ out, inside, rgb: hexToRgb(area.color), size })
+  for (const inside of masks) {
+    tintRegion({ out, inside, size })
+    outlineRegion({ out, inside, size, outlinePx })
   }
 
-  const base = await sharpQueue.run(() => {
+  const guideBase = await sharpQueue.run(() => {
     return sharp(out, { raw: { width: size.width, height: size.height, channels: 3 } })
       .png()
       .toBuffer()
@@ -249,13 +227,17 @@ export async function renderMaskGuide(params: RenderMaskGuideParams): Promise<Ma
   const overlay = numberOverlay(labels, size)
 
   const guide = await sharpQueue.run(() => {
-    return sharp(base)
+    return sharp(guideBase)
       .composite([{ input: overlay, top: 0, left: 0 }])
       .png()
       .toBuffer()
   })
 
-  const prefilled = await prefillSource({ sourceFile, areas })
+  const source = await sharpQueue.run(() => {
+    return sharp(rgb, { raw: { width: size.width, height: size.height, channels: 3 } })
+      .png()
+      .toBuffer()
+  })
 
-  return { prefilled, guide }
+  return { source, guide }
 }

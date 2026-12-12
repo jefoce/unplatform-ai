@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { deleteVersion, setCover } from '../src/features/history/actions/edit-version-actions'
+import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
+import { getEditStack } from '../src/lib/api/edits'
+import {
+  FULL_OUTPUT_ID,
+  renderStrip,
+  STACK,
+  STACK_WITH_OUTPUT,
+} from './helpers/version-list-fixtures'
+
+vi.mock('../src/lib/api/edits')
+vi.mock('../src/features/history/actions/edit-version-actions')
+
+beforeEach(() => {
+  vi.mocked(getEditStack).mockResolvedValue(STACK)
+  vi.mocked(setCover).mockResolvedValue(true)
+  vi.mocked(deleteVersion).mockResolvedValue(true)
+})
+
+afterEach(() => {
+  cleanup()
+  useHistoryVersionStore.getState().clear()
+  vi.clearAllMocks()
+})
+
+describe('mask full output child row', () => {
+  it('shows it under the Mask edit with no number and no toggle', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
+    renderStrip()
+
+    expect(await screen.findByText('Full output')).toBeDefined()
+
+    const child = document.querySelector(`[data-edit-version="${FULL_OUTPUT_ID}"]`)
+
+    expect(child?.getAttribute('data-edit-child')).toBe('true')
+    expect(child?.textContent).not.toContain('V6')
+    expect(child?.querySelector('[data-mask-version-edit]')).toBeNull()
+    expect(screen.queryByText('Show full model output')).toBeNull()
+    expect(screen.getByText('V4 · Mask edit')).toBeDefined()
+  })
+
+  it('opens the Full output and sets it as cover', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
+    renderStrip()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'View Full output' }))
+
+    expect(useHistoryVersionStore.getState().viewed).toEqual({
+      recordId: 'record-1',
+      versionId: FULL_OUTPUT_ID,
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Set Full output as cover' }))
+
+    await waitFor(() => {
+      expect(setCover).toHaveBeenCalledWith({
+        recordId: 'record-1',
+        versionId: FULL_OUTPUT_ID,
+        recordKind: 'image',
+      })
+    })
+  })
+
+  it('asks to delete only the Full output child', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
+    renderStrip()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Full output' }))
+
+    expect(await screen.findByText('This removes only the full model output.')).toBeDefined()
+    expect(deleteVersion).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await waitFor(() => {
+      expect(deleteVersion).toHaveBeenCalledWith(
+        expect.objectContaining({ versionId: FULL_OUTPUT_ID, hasChildren: false }),
+      )
+    })
+  })
+})

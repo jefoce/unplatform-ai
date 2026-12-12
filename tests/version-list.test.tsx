@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { removeEditVersion } from '../src/core/edits/version-tree'
+import { removeEditVersion } from '../src/core/edits/version-delete'
 import { deleteVersion, setCover } from '../src/features/history/actions/edit-version-actions'
 import {
   VERSION_STRIP_MIN_HEIGHT,

@@ -6,8 +6,8 @@ import { GEMINI_31_FLASH_IMAGE } from '@/core/presets/image/gemini/gemini-3.1-fl
 import { maskCardWarning } from '@/features/image-generator/preset'
 
 describe('mask transport contract', () => {
-  it('lists the three transports', () => {
-    expect(MASK_TRANSPORTS).toEqual(['native-areas', 'native-union', 'guide'])
+  it('lists every transport, including a native API mask', () => {
+    expect(MASK_TRANSPORTS).toEqual(['native-areas', 'native-union', 'api', 'guide'])
   })
 
   it('chooses native-areas when the model supports per-area masks', () => {
@@ -33,6 +33,10 @@ describe('mask transport contract', () => {
   it('keeps the API preset transport', () => {
     expect(maskTransportFor({ apiTransport: 'native-union', areaCount: 2 })).toBe('native-union')
     expect(maskTransportFor({ apiTransport: 'native-areas', areaCount: 2 })).toBe('native-areas')
+  })
+
+  it('keeps a native API mask transport the preset declares', () => {
+    expect(maskTransportFor({ apiTransport: 'api', maskMax: 4, areaCount: 2 })).toBe('api')
   })
 
   it('keeps the guide transport when the preset asks for it', () => {

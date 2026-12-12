@@ -38,7 +38,14 @@ const DELETED_ID = '11111111-1111-4111-8111-111111111111'
 const FINISHED_ID = '22222222-2222-4222-8222-222222222222'
 
 function runOf(id: string) {
-  return { id, attachedTo: ATTACHED }
+  return {
+    id,
+    attachedTo: ATTACHED,
+    input: imageRecord().input,
+    estimatedUsd: 0.02,
+    isFailed: false,
+    error: null,
+  }
 }
 
 beforeEach(() => {
@@ -70,6 +77,25 @@ describe('mask run watch', () => {
       expect(useMaskRunStore.getState().runs).toEqual([])
     })
 
+    expect(mocks.refreshImages).toHaveBeenCalled()
+  })
+
+  it('keeps a failed run on its source card instead of dropping it', async () => {
+    useMaskRunStore.getState().add(runOf(FINISHED_ID))
+
+    mocks.getImage.mockResolvedValue(
+      imageRecord({ id: FINISHED_ID, status: 'failed', error: 'Provider rejected the mask' }),
+    )
+
+    renderHook(() => {
+      useMaskRunWatch()
+    })
+
+    await vi.waitFor(() => {
+      expect(useMaskRunStore.getState().runs[0]?.isFailed).toBe(true)
+    })
+
+    expect(useMaskRunStore.getState().runs[0]?.error).toBe('Provider rejected the mask')
     expect(mocks.refreshImages).toHaveBeenCalled()
   })
 })
