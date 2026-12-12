@@ -700,6 +700,84 @@ export const globs = [
   'src/server/jobs/tool-**',
 ]
 
+async function pickGenerationSource(driver, title) {
+  await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-input]')
+  await waitPicker(driver)
+  await pickerTab(driver, 'Generations')
+  await waitForLabel(driver, `Use ${title} generation`, WAIT_MS)
+  await driver.clickLabel(`Use ${title} generation`)
+}
+
+/**
+ * The selected image and version survive every tool switch, and the run uses it.
+ */
+async function sourceKeepsCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e tool source ${String(Date.now())}`)
+  const output = record.outputs.find((entry) => {
+    return entry.status === 'saved'
+  })
+
+  if (output === undefined) {
+    throw new Error('The seeded image has no saved output')
+  }
+
+  await appendVersion({
+    server,
+    role: 'upscale',
+    tool: 'upscale',
+    inputs: { scale: 2 },
+    source: { recordKind: 'image', recordId: record.id },
+  })
+
+  const stack = await server.api(`/api/edits/${record.id}`)
+  const selectedVersionId = stack.coverId
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await setView(driver, 'Grid')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await pickTool(driver, 'restore')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="restore"]')`,
+      WAIT_MS,
+      'the restore tool mode',
+    )
+
+    await pickGenerationSource(driver, output.title)
+    await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
+
+    for (const tool of ['upscale', 'blur_background', 'remove_background', 'restore']) {
+      await openToolPicker(driver, '[data-image-prompt-bar]')
+      await pickTool(driver, tool)
+      await driver.waitFor(
+        `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="${tool}"]')`,
+        WAIT_MS,
+        `the ${tool} tool mode`,
+      )
+      await assertVersionChip(driver, '[data-image-prompt-bar]', 2)
+    }
+
+    await clickVisible(driver, '[data-image-prompt-bar] [data-tool-bar-primary]')
+
+    const versions = await waitForVersionCount(server, record.id, 3)
+    const created = versions.find((entry) => {
+      return entry.parentId === selectedVersionId
+    })
+
+    if (created === undefined) {
+      throw new Error('The run did not append a version under the selected source version')
+    }
+
+    console.log(
+      `# kept source ${selectedVersionId} across four tools, new version ${created.id} descends from it`,
+    )
+  } finally {
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
 export const toolModeBarCases = [
   {
     name: 'tools/tool-mode-bar-image',
@@ -710,5 +788,9 @@ export const toolModeBarCases = [
     name: 'tools/tool-mode-bar-video',
     run: videoBarCase,
     serverEnv: { E2E_TOOL_RUN_HOLD_MS: '4000' },
+  },
+  {
+    name: 'tools/tool-mode-source-keeps',
+    run: sourceKeepsCase,
   },
 ]

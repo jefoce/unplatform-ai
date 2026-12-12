@@ -45,10 +45,10 @@ export function createToolModeStore() {
       source: null,
       sourceByTool: {},
       enter: (tool) => {
+        // The picked input is per tab, so a tool switch keeps it.
         set((state) => {
           return {
             toolKind: tool,
-            input: null,
             inputs: defaultToolInputs(tool),
             source: state.sourceByTool[tool] ?? null,
           }

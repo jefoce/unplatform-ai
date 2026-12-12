@@ -129,7 +129,7 @@ describe('tool bar run body', () => {
 })
 
 describe('tool mode state', () => {
-  it('keeps the prompt out of the mode and drops the input on switch', () => {
+  it('keeps the prompt and the input across a tool switch', () => {
     useToolModeStore.getState().enter('upscale')
     useToolModeStore.getState().setInput(toolInput('record-1'))
 
@@ -139,7 +139,7 @@ describe('tool mode state', () => {
     useToolModeStore.getState().enter('restore')
 
     expect(useToolModeStore.getState().toolKind).toBe('restore')
-    expect(useToolModeStore.getState().input).toBeNull()
+    expect(useToolModeStore.getState().input?.recordId).toBe('record-1')
 
     useToolModeStore.getState().exit()
 
