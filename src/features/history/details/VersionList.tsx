@@ -169,7 +169,13 @@ export function VersionList(props: VersionListProps) {
   const handlePreview = useVersionPreview(recordId, recordKind)
 
   const maskRuns = useActiveMaskRuns(recordId)
-  const runs = [...activeToolRunsFor(recordId), ...maskRuns.map((run) => maskRunView(run))]
+
+  const runs = [
+    ...activeToolRunsFor(recordId),
+    ...maskRuns.map((run) => {
+      return maskRunView(run)
+    }),
+  ]
 
   const handleCancelRun = (id: string) => {
     const maskRun = maskRuns.find((run) => {

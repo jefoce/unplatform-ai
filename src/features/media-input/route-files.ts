@@ -3,22 +3,17 @@ import { toast } from 'sonner'
 import { mutate } from 'swr'
 
 import { isNonEmptyString } from '@/core/guards'
-import { acceptFiles, type KindExtensions } from '@/core/media/media-kinds'
-import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
+import { acceptFiles } from '@/core/media/media-kinds'
 import { getPreset } from '@/core/presets'
-import { referenceSlots } from '@/core/prompt-tokens'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addImageReferences } from '@/features/image-generator/mask-replace'
-import { currentImagePreset } from '@/features/image-generator/preset'
-import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { toolInputFromUpload } from '@/features/image-generator/tool-input-picker'
 import { useToolModeStore } from '@/features/image-generator/tool-mode-store'
 import {
   closeMediaPicker,
-  extensionsFromLimits,
   type PickerRequest,
   type PickerToggleMode,
   useMediaPickerStore,
@@ -27,6 +22,7 @@ import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { uploadFiles } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
 
+import { ingestTarget } from './ingest-target'
 import { linkDroppedPaths } from './link-dropped'
 
 let toolInputRequest = 0
@@ -150,30 +146,6 @@ function route(items: UploadItem[]): void {
   state.setFrame(slot, image)
 }
 
-/** Kinds the active tab can still take. */
-function allowedKinds(): MediaKind[] {
-  const state = useGeneratorStore.getState()
-
-  if (state.tab !== 'references') {
-    return ['image']
-  }
-
-  const preset = getPreset(state.presetId)
-
-  const { counts } = referenceSlots(state.references, (id) => {
-    return state.uploadsById[id]?.kind
-  })
-
-  return MEDIA_KINDS.filter((kind) => {
-    return counts[kind] < preset.references[kind]
-  })
-}
-
-/** Preset formats for the active model. */
-function allowedExtensions(): KindExtensions | undefined {
-  return extensionsFromLimits(getPreset(useGeneratorStore.getState().presetId).referenceLimits)
-}
-
 interface SkipReport {
   count: number
   reason: string
@@ -282,45 +254,9 @@ export function routeUploads(items: UploadItem[]): void {
   }
 }
 
-interface IngestTarget {
-  isPicker: boolean
-  kinds: readonly MediaKind[]
-  extensions: KindExtensions | undefined
-}
-
 /**
- * Format filters of the open picker, else of the active tab.
+ * Filters by the open picker or active tab, uploads the accepted files and routes the result.
  */
-function ingestTarget(): IngestTarget {
-  const request = useMediaPickerStore.getState().request
-
-  if (!isNil(request)) {
-    return { isPicker: true, kinds: request.kinds, extensions: request.extensions }
-  }
-
-  const tab = currentWorkspaceTab()
-  const toolStore = tab === 'image' ? useToolModeStore : useVideoToolModeStore
-
-  if (!isNil(toolStore.getState().toolKind)) {
-    // Replace accepts any file of the tab's media kind. The model's reference
-    // formats belong to model references, not to a tool source.
-    return { isPicker: false, kinds: [tab === 'image' ? 'image' : 'video'], extensions: undefined }
-  }
-
-  if (tab === 'image') {
-    const preset = currentImagePreset(useImageGeneratorStore.getState().presetId)
-
-    return {
-      isPicker: false,
-      kinds: ['image'],
-      extensions: extensionsFromLimits(preset.referenceLimits),
-    }
-  }
-
-  return { isPicker: false, kinds: allowedKinds(), extensions: allowedExtensions() }
-}
-
-/** Filters by the open picker or active tab, uploads the accepted files and routes the result. */
 export async function routeFiles(files: File[]): Promise<void> {
   if (isNil(useMediaPickerStore.getState().request) && isDialogOpen()) {
     return

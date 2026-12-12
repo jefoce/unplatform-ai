@@ -146,6 +146,7 @@ describe('routeFiles by workspace', () => {
 
   it('drops a late tool input once the tool left', async () => {
     const edits = Promise.withResolvers<{ coverId: string }>()
+
     const first = upload('image-1', 'image', {
       sourceRecordId: '11111111-1111-4111-8111-111111111111',
     })
@@ -159,6 +160,7 @@ describe('routeFiles by workspace', () => {
 
     edits.resolve({ coverId: '22222222-2222-4222-8222-222222222222' })
     await edits.promise
+
     await new Promise((resolve) => {
       setTimeout(resolve, 0)
     })

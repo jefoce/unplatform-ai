@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 
-import type { EditStack } from '@/core/schemas/edit-stack'
 import {
   defaultToolInputs,
   sourceBinding,
@@ -11,6 +10,8 @@ import { pickerGroups, toolKindOfId, toolRows } from '@/features/generator/model
 import { withToolEngine } from '@/features/image-generator/tool-engines'
 import { uploadDisplayOf } from '@/features/image-generator/tool-input-display-values'
 import { type ToolModeInput, useToolModeStore } from '@/features/image-generator/tool-mode-store'
+
+import { TOOL_INPUT_STACK } from './helpers/tool-input-stack'
 
 function toolInput(recordId: string): ToolModeInput {
   return {
@@ -218,50 +219,6 @@ describe('tool bar options', () => {
   })
 })
 
-const UPLOAD_STACK: EditStack = {
-  recordId: 'record-1',
-  coverId: 'v1',
-  versions: [
-    {
-      id: 'v1',
-      parentId: null,
-      toolId: 'upscale',
-      file: 'edits/record-1/v1.png',
-      width: 64,
-      height: 64,
-      hasAlpha: false,
-      label: 'Original',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      status: 'completed',
-    },
-    {
-      id: 'v2',
-      parentId: 'v1',
-      toolId: 'upscale',
-      file: 'edits/record-1/v2.png',
-      width: 64,
-      height: 64,
-      hasAlpha: false,
-      label: 'Upscale',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      status: 'completed',
-    },
-    {
-      id: 'v3',
-      parentId: 'v1',
-      toolId: 'mask_apply',
-      file: 'edits/record-1/v3.png',
-      width: 64,
-      height: 64,
-      hasAlpha: false,
-      label: 'Mask edit',
-      createdAt: '2026-01-02T00:00:00.000Z',
-      status: 'completed',
-      hidden: true,
-    },
-  ],
-}
-
 describe('tool input display', () => {
   it('names an upload by its readable media kind, never its file name', () => {
     const display = uploadDisplayOf({
@@ -290,7 +247,7 @@ describe('tool input display', () => {
         versionId: 'v2',
       },
       source: { uploadId: 'upload-1' },
-      stack: UPLOAD_STACK,
+      stack: TOOL_INPUT_STACK,
     })
 
     expect(display.versionCount).toBe(2)

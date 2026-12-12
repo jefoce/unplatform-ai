@@ -1,4 +1,4 @@
-import { ImageRecordSchema, type ImageRecord } from '../../src/core/schemas/image-record'
+import { type ImageRecord, ImageRecordSchema } from '../../src/core/schemas/image-record'
 
 type ImageRecordOverrides = Partial<Omit<ImageRecord, 'input'>> & {
   input?: Partial<ImageRecord['input']>
