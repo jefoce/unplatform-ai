@@ -43,7 +43,7 @@ interface GenerateButtonProps {
 
 const WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
   panel: 'block w-full',
-  compact: 'block shrink-0',
+  compact: 'block shrink-0 self-end',
 }
 
 const TOOL_WRAPPER_CLASSES: Record<GenerateButtonVariant, string> = {
