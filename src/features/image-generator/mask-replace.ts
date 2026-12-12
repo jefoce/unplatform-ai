@@ -34,6 +34,34 @@ export async function confirmMaskReplacedByReference(): Promise<boolean> {
 }
 
 /**
+ * Asks to replace the active mask when a prompt is reused.
+ * The reuse load clears or restores the mask, so the answer only gates it.
+ */
+export async function confirmMaskReplacedByReuse(): Promise<boolean> {
+  const state = useImageGeneratorStore.getState()
+
+  if (isNil(state.maskPrimaryImageId)) {
+    return true
+  }
+
+  const isReplaced = await confirmAction({
+    title: 'Replace your mask edit?',
+    message: 'Reuse replaces the prompt bar, including the mask and its areas.',
+    confirmLabel: 'Replace',
+    cancelLabel: 'Keep editing',
+    tone: 'danger',
+  })
+
+  if (!isReplaced) {
+    return false
+  }
+
+  state.detachMask()
+
+  return true
+}
+
+/**
  * Adds regular image references, replacing an active mask after confirmation.
  */
 export function addImageReferences(items: UploadItem[]): void {

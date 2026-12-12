@@ -2,7 +2,16 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { clickGenerate, gotoTab, openApp, pickerTab, replacePrompt, setView } from '../lib/dom.mjs'
+import {
+  clickGenerate,
+  gotoTab,
+  openApp,
+  pickerTab,
+  replacePrompt,
+  resetLocal,
+  setView,
+} from '../lib/dom.mjs'
+import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 import { readImagePage, seedImage } from '../lib/server.mjs'
 
 import { closeMaskEditor, deleteRecord, openMaskOnGeneration, realDragTo } from './mask-mode.mjs'
@@ -222,6 +231,10 @@ async function waitForEditSlotEnabled(driver, versionId) {
   )
 }
 
+async function dialogText(driver) {
+  return driver.evaluate(`document.body.innerText`)
+}
+
 async function maskReuseCase(context) {
   const { driver, server } = context
   const record = await seedImageWithVersion(server, 'e2e mask reuse')
@@ -387,10 +400,19 @@ async function maskReuseCase(context) {
     await openVersionRow(driver, secondMask.id)
     await driver.clickText('Reuse')
     await driver.waitFor(
-      `window.__e2e.all('button').some((node) => node.innerText.trim() === 'Replace')`,
+      `window.__e2e.exists('[role="dialog"]') && document.body.innerText.includes('Replace your mask edit?')`,
       WAIT_MS,
-      'the mask replace confirm',
+      'the reuse mask confirm title',
     )
+
+    if (
+      !(await dialogText(driver)).includes(
+        'Reuse replaces the prompt bar, including the mask and its areas.',
+      )
+    ) {
+      throw new Error('The reuse confirm lost its message')
+    }
+
     await driver.clickText('Replace')
     await driver.waitFor(
       `!window.__e2e.exists('[role="dialog"]')`,
@@ -752,6 +774,101 @@ async function maskRefBoxCase(context) {
   }
 }
 
+async function reuseCardAndWait(context, recordId, prompt) {
+  const { driver } = context
+
+  await openApp(context)
+  await gotoTab(driver, 'Image')
+  await setView(driver, 'Grid')
+  const tile = `[data-demo-record="${recordId}"]`
+
+  await driver.waitFor(
+    `(() => { const node = document.querySelector(${JSON.stringify(tile)}); return node !== null && node.getAttribute('aria-disabled') !== 'true' })()`,
+    WAIT_MS,
+    'the card to reuse',
+  )
+  await driver.click(tile)
+  await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
+  await driver.clickText('Reuse')
+
+  await driver.waitFor(
+    `document.body.innerText.includes(${JSON.stringify(prompt)})`,
+    WAIT_MS,
+    'the reused prompt in the bar',
+  )
+}
+
+/**
+ * Reuse on a plain record with an empty bar asks nothing, and reuse on a
+ * legacy mask record restores its own mask without a confirm.
+ */
+async function maskReuseRecordCase(context) {
+  const { driver, server } = context
+  const plain = await seedImageWithVersion(server, 'e2e reuse plain record')
+  let masked = null
+
+  try {
+    await reuseCardAndWait(context, plain.id, 'e2e reuse plain record')
+
+    if (await driver.evaluate(`document.body.innerText.includes('Replace your mask edit?')`)) {
+      throw new Error('Reuse on a plain record with an empty bar asked to replace a mask')
+    }
+
+    const maskSource = await seedImageWithVersion(server, 'e2e reuse mask source')
+    await openMaskOnGeneration(context, 'e2e reuse mask source')
+    await addTwoAreaRefs(driver)
+    await driver.clickText('Apply')
+    await driver.waitFor(
+      `!window.__e2e.exists(${JSON.stringify(MASK_EDITOR)})`,
+      WAIT_MS,
+      'the mask editor to close after apply',
+    )
+    await clickGenerate(driver)
+
+    const version = await waitForNewMaskVersion(server, maskSource.id, new Set())
+    const generation = await server.api(`/api/images/${version.generationId}`)
+    const input = generation.input
+
+    masked = await seedImage(server, 'e2e reuse mask record', {
+      presetId: input.presetId,
+      count: input.count,
+      aspectRatio: input.aspectRatio,
+      resolution: input.resolution,
+      quality: input.quality,
+      background: input.background,
+      references: input.references,
+      seed: input.seed,
+      maskPrimaryImageId: input.maskPrimaryImageId,
+      maskSourceRecordId: input.maskSourceRecordId,
+      maskDoc: input.maskDoc,
+      maskMode: input.maskMode,
+    })
+
+    await resetLocal(driver, [STORAGE_KEYS.imageDraft])
+    await reuseCardAndWait(context, masked.id, 'e2e reuse mask record')
+
+    if (await driver.evaluate(`document.body.innerText.includes('Replace your mask edit?')`)) {
+      throw new Error('Reuse on a mask record asked to replace a mask')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[data-mask-reference-card]')`,
+      15_000,
+      'the reused mask',
+    )
+
+    console.log(`mask reuse record ${String(context.width)}: plain asked nothing, mask restored`)
+
+    await deleteRecord(server, maskSource.id)
+  } finally {
+    await deleteRecord(server, plain.id)
+
+    if (masked !== null) {
+      await deleteRecord(server, masked.id)
+    }
+  }
+}
+
 export const widths = [1440, 2560]
 
 export const globs = [
@@ -768,5 +885,9 @@ export const maskReuseCases = [
   {
     name: 'mask-reuse/restores-ref-boxes',
     run: maskRefBoxCase,
+  },
+  {
+    name: 'mask-reuse/restores-own-input',
+    run: maskReuseRecordCase,
   },
 ]
