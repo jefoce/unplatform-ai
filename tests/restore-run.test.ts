@@ -4,12 +4,16 @@ import os from 'node:os'
 import path from 'node:path'
 
 import sharp from 'sharp'
+import { isNil } from 'lodash-es'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
-import { RESTORE_NO_FACES_MESSAGE } from '../src/core/tools/restore-gate'
+import {
+  RESTORE_COLOR_EXISTS_MESSAGE,
+  RESTORE_NO_FACES_MESSAGE,
+} from '../src/core/tools/restore-gate'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-restore-run-'))
 
@@ -71,8 +75,9 @@ function version(params: {
   recordId: string
   parentId: string | null
   label: string
+  hasAlpha?: boolean
 }): EditVersion {
-  const { id, recordId, parentId, label } = params
+  const { id, recordId, parentId, label, hasAlpha = false } = params
 
   return {
     id,
@@ -81,23 +86,34 @@ function version(params: {
     file: `edits/${recordId}/${id}.png`,
     width: 96,
     height: 96,
-    hasAlpha: false,
+    hasAlpha,
     label,
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
   }
 }
 
-async function seed(): Promise<EditStack> {
+interface SeedParams {
+  red?: number
+  green?: number
+  blue?: number
+  alpha?: number
+}
+
+async function seed(params: SeedParams = {}): Promise<EditStack> {
+  const { red = 120, green = 120, blue = 120, alpha } = params
   const recordId = randomUUID()
   const rootId = randomUUID()
   const viewedId = randomUUID()
   const dir = path.join(root, 'edits', recordId)
+  const hasAlpha = !isNil(alpha)
 
   await fs.mkdir(dir, { recursive: true })
 
+  const background = hasAlpha ? { r: red, g: green, b: blue, alpha } : { r: red, g: green, b: blue }
+
   const png = await sharp({
-    create: { width: 96, height: 96, channels: 3, background: { r: 120, g: 120, b: 120 } },
+    create: { width: 96, height: 96, channels: hasAlpha ? 4 : 3, background },
   })
     .png()
     .toBuffer()
@@ -110,8 +126,8 @@ async function seed(): Promise<EditStack> {
     recordId,
     coverId: viewedId,
     versions: [
-      version({ id: rootId, recordId, parentId: null, label: 'Original' }),
-      version({ id: viewedId, recordId, parentId: rootId, label: 'Upscale 2x' }),
+      version({ id: rootId, recordId, parentId: null, label: 'Original', hasAlpha }),
+      version({ id: viewedId, recordId, parentId: rootId, label: 'Upscale 2x', hasAlpha }),
     ],
   }
 
@@ -120,7 +136,11 @@ async function seed(): Promise<EditStack> {
   return stack
 }
 
-function toolRecord(params: { recordId: string; fromVersionId: string }): ToolRecord {
+function toolRecord(params: {
+  recordId: string
+  fromVersionId: string
+  kind?: 'faces' | 'denoise' | 'colorize'
+}): ToolRecord {
   const now = '2026-01-01T00:00:00.000Z'
 
   return {
@@ -131,7 +151,7 @@ function toolRecord(params: { recordId: string; fromVersionId: string }): ToolRe
     engine: 'builtin',
     source: { recordKind: 'image', recordId: params.recordId },
     fromVersionId: params.fromVersionId,
-    inputs: { kind: 'faces' },
+    inputs: { kind: params.kind ?? 'faces' },
     status: 'running',
     cost: { currency: 'USD', estimatedUsd: 0, actualUsd: null, priceSource: 'unknown' },
     outputs: [],
@@ -196,5 +216,91 @@ describe('restore run', () => {
     expect(stored?.error).toBeUndefined()
     expect(stored?.outputs).toEqual([])
     expect(logged).not.toHaveBeenCalled()
+  })
+
+  it('rejects colorize on a colour source and creates no version', async () => {
+    const stack = await seed({ red: 200, green: 100, blue: 50 })
+    const viewed = stack.versions[1]
+
+    if (viewed === undefined) {
+      throw new Error('seed stack has no viewed version')
+    }
+
+    const tool = toolRecord({
+      recordId: stack.recordId,
+      fromVersionId: viewed.id,
+      kind: 'colorize',
+    })
+
+    await tools.saveTool(tool)
+    await local.runLocalTool(tool.id, AbortSignal.timeout(60_000))
+
+    const stored = await tools.loadTool(tool.id)
+    const versioned = await edits.readEditStack(stack.recordId)
+
+    expect(stored?.status).toBe('failed')
+    expect(stored?.error).toBe(RESTORE_COLOR_EXISTS_MESSAGE)
+    expect(stored?.outputs).toEqual([])
+    expect(versioned?.versions.some((entry) => entry.toolId === tool.id)).toBe(false)
+  })
+
+  it('keeps the source alpha through a colorize run', async () => {
+    const stack = await seed({ alpha: 0.5 })
+    const viewed = stack.versions[1]
+
+    if (viewed === undefined) {
+      throw new Error('seed stack has no viewed version')
+    }
+
+    const tool = toolRecord({
+      recordId: stack.recordId,
+      fromVersionId: viewed.id,
+      kind: 'colorize',
+    })
+
+    await tools.saveTool(tool)
+    const runOutputs = await run.runRestoreTool({ id: tool.id })
+    const [output] = runOutputs
+
+    if (output === undefined) {
+      throw new Error('colorize run produced no output')
+    }
+
+    const decoded = await sharp(output.data)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+
+    expect(output.hasAlpha).toBe(true)
+    expect(decoded.data[3]).toBe(128)
+  })
+
+  it('leaves an opaque source opaque for every restore kind', async () => {
+    for (const kind of ['faces', 'denoise', 'colorize'] as const) {
+      const stack = await seed()
+      const viewed = stack.versions[1]
+
+      if (viewed === undefined) {
+        throw new Error('seed stack has no viewed version')
+      }
+
+      const tool = toolRecord({ recordId: stack.recordId, fromVersionId: viewed.id, kind })
+
+      await tools.saveTool(tool)
+      const runOutputs = await run.runRestoreTool({ id: tool.id })
+      const [output] = runOutputs
+
+      if (output === undefined) {
+        throw new Error(`${kind} run produced no output`)
+      }
+
+      const decoded = await sharp(output.data)
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+
+      expect(output.hasAlpha).toBe(false)
+      expect(decoded.data[3]).toBe(255)
+    }
   })
 })
