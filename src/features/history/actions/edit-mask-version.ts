@@ -15,7 +15,8 @@ import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { getImage } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
-import { applyReuseImageInput, type ReuseSwapNotice } from './image-actions'
+import { type ReuseSwapNotice } from './apply-notice'
+import { applyReuseImageInput } from './image-actions'
 
 export interface EditMaskVersionParams {
   generationId: string

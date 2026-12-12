@@ -12,7 +12,7 @@ import {
   videoResolutionChoices,
 } from '@/core/presets/common/display'
 import type { VideoPreset } from '@/core/presets/video/types'
-import { pricePerSec } from '@/core/pricing/quote'
+import { pricePerSecWithFallback } from '@/core/pricing/quote'
 import type { PricingInfo } from '@/core/pricing/types'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
 import type { Dict } from '@/core/utility-types'
@@ -43,11 +43,11 @@ interface ChoiceRate {
 function choiceRate(params: ChoiceRateParams): ChoiceRate {
   const { preset, resolution, aspect, isAudio, hasVideoInput, skus, listSkus, discount } = params
   const ctx = { resolution, aspect, audio: isAudio, hasVideoInput }
-  const rate = pricePerSec({ preset, ctx, skus })
+  const rate = pricePerSecWithFallback({ preset, ctx, skus })
   let listRate: number | null = null
 
   if (discount > 0) {
-    listRate = pricePerSec({ preset, ctx, skus: listSkus })
+    listRate = pricePerSecWithFallback({ preset, ctx, skus: listSkus })
   }
 
   return { rate, listRate }

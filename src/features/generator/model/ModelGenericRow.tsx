@@ -5,12 +5,14 @@ import { Brush } from 'lucide-react'
 
 import { maskTransportForPreset } from '@/core/mask/images'
 import { findImagePreset } from '@/core/presets/image'
+import { ModelIcon } from '@/features/shared/ModelIcon'
 import { cn } from '@/lib/cn'
 
 import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
+import { ModelImagePrice } from './ModelImagePrice'
 import { ModelRowCheck } from './ModelRowCheck'
 import { ModelRowIcon } from './ModelRowIcon'
 import { PRESET_ICONS } from './preset-icon'
@@ -49,6 +51,7 @@ function hasNativeMask(id: string): boolean {
 export function ModelGenericRow(props: ModelRowProps) {
   const { model, entry = null, selected: isSelected } = props
   const Icon = PRESET_ICONS[model.icon]
+  const imagePreset = findImagePreset(model.id)
   const isBlocked = isBlockedEntry(entry)
   const note = noteOf(props, isBlocked)
 
@@ -70,18 +73,24 @@ export function ModelGenericRow(props: ModelRowProps) {
       className={cn(MODEL_ROW_CLASSES, modelRowStateClasses(isSelected, isBlocked))}
     >
       <ModelRowIcon>
-        <Icon size={18} />
+        <ModelIcon
+          family={imagePreset?.family ?? null}
+          modelId={model.id}
+          title={model.title}
+          size={18}
+          fallback={<Icon size={18} />}
+        />
       </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
+          <span
+            data-model-title
+            title={model.title}
+            className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap"
+          >
             {model.title}
           </span>
-          {model.priceText !== '' && (
-            <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2">
-              {model.priceText}
-            </span>
-          )}
+          <ModelImagePrice id={model.id} entry={entry} fallbackText={model.priceText} />
         </span>
         {!isNil(note) && note !== '' && <ModelDescription description={note} />}
         {hasNativeMask(model.id) && (

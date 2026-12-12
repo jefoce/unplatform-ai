@@ -5,7 +5,7 @@ import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 
-export const RESOLUTIONS = ['480p', '720p', '768p', '1080p', '2K', '4K'] as const
+export const RESOLUTIONS = ['360p', '480p', '720p', '768p', '1080p', '2K', '4K'] as const
 export type Resolution = (typeof RESOLUTIONS)[number]
 
 export const ASPECT_RATIOS = [
@@ -29,7 +29,7 @@ export const VIDEO_FAMILIES = ['wan', 'seedance', 'flux', 'gemini', 'minimax', '
 
 export type VideoFamily = (typeof VIDEO_FAMILIES)[number]
 
-interface PresetDuration {
+export interface PresetDuration {
   min: number
   max: number
   default: number

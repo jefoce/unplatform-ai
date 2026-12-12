@@ -4,7 +4,7 @@ import type { Dict } from '../../src/core/utility-types'
 export const PRESET_FAMILIES: Dict<string> = {
   'Wan 3.0': 'Wan',
   'Wan 3.0 Prime': 'Wan',
-  HappyWan: 'HappyWan',
+  'Happy Wan': 'Happy Wan',
   'Seedance 2.0': 'Seedance',
   'Seedance 2.0 Mini': 'Seedance',
   'Seedance 2.5': 'Seedance',

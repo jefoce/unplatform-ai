@@ -22,7 +22,7 @@ Built-in models download once and then run on your machine, with no cost per run
 ## Models
 
 - Wan 3.0 / Prime
-- HappyWan
+- Happy Wan
 - Seedance 2.0 / 2.0 Mini / 2.5 / 2.5 Flash
 - FLUX 3.1 Video
 - FLUX 3.1 Image

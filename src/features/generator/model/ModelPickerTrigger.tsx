@@ -2,6 +2,7 @@ import { isNil } from 'lodash-es'
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { ModelIcon } from '@/features/shared/ModelIcon'
 import { Chip } from '@/ui/Chip'
 import { PopoverTrigger } from '@/ui/Popover'
 import { discountLabel } from '@/ui/Price'
@@ -23,6 +24,38 @@ function isWarning(model: PickerRow): boolean {
   return model.isCustom === true && !isNil(model.status) && model.status !== 'available'
 }
 
+interface TriggerIconParams {
+  model: PickerRow
+  title: string
+  isCustom: boolean
+  size: number
+}
+
+function triggerIcon(params: TriggerIconParams): ReactNode {
+  const { model, title, isCustom, size } = params
+
+  if (!isNil(model.toolIcon)) {
+    return (
+      <ModelIcon isTool modelId={model.id} title={title} size={size} fallback={model.toolIcon} />
+    )
+  }
+
+  if (isCustom) {
+    return null
+  }
+
+  const Icon = PRESET_ICONS[model.icon]
+
+  return (
+    <ModelIcon
+      modelId={model.id}
+      title={title}
+      size={size}
+      fallback={<Icon size={size} className="shrink-0 text-fg-2" aria-hidden />}
+    />
+  )
+}
+
 /** Button that opens the model picker, with the custom endpoint badge. */
 export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
   const { model, title, discount, kind, variant = 'panel' } = props
@@ -30,18 +63,8 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
   const hasWarning = isWarning(model)
 
   if (variant === 'bar') {
-    const Icon = PRESET_ICONS[model.icon]
     const isCustom = model.isCustom === true
-
-    let icon: ReactNode = null
-
-    if (!isCustom) {
-      icon = <Icon size={16} className="shrink-0 text-fg-2" aria-hidden />
-    }
-
-    if (!isNil(model.toolIcon)) {
-      icon = model.toolIcon
-    }
+    const icon = triggerIcon({ model, title, isCustom, size: 16 })
 
     return (
       <PopoverTrigger asChild>
@@ -77,7 +100,7 @@ export function ModelPickerTrigger(props: ModelPickerTriggerProps) {
             {!isNil(label) && <span className="text-xxs text-accent">{label}</span>}
           </span>
           <span className="flex items-center gap-1.5 text-sm font-medium">
-            {model.toolIcon}
+            {triggerIcon({ model, title, isCustom: model.isCustom === true, size: 14 })}
             {title}
             {hasWarning && <TriangleAlert size={12} className="shrink-0 text-amber" aria-hidden />}
           </span>

@@ -6,7 +6,7 @@ Built-in image tools, a version stack for every edit, and a glass setting.
 
 ### Added
 
-- Video models Flux 3.1 Video, HappyWan, Seedance 2.5 Flash, Seedance 2.0 Mini, Gemini Omni 1.2 Flash and MiniMax H3.
+- Video models Flux 3.1 Video, Happy Wan, Seedance 2.5 Flash, Seedance 2.0 Mini, Gemini Omni 1.2 Flash and MiniMax H3.
 - Image models Flux 3.1 Image, Nano Banana 3, Seedream 5.5 and MiniMax H3 Image.
 - GPT Image 2.6 Flare and Sunburst.
 - Upscale an image 2x or 4x with Real-ESRGAN. Open it from the stage, the card menu or a multi-image selection. Large images run in 512 px tiles with a 32 px overlap.

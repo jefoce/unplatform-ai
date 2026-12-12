@@ -2,9 +2,10 @@ import { videoTokenPricing } from '../../common/pricing'
 import type { VideoPreset } from '../types'
 import { SEEDANCE_FAMILY, SEEDANCE_UNKNOWN_LIMITS, seedanceImageLimits } from './family'
 
-// Smallest Seedance 2.0 tier. Pricing, durations and ratios use the values a
-// reviewer recorded at https://openrouter.ai/bytedance/seedance-2.0-mini on
-// 2026-12-12. Live SKU data replaces the fallback once the catalog reads.
+// Smallest Seedance 2.0 tier. The model page lists "from $0.03363/second"
+// (https://openrouter.ai/bytedance/seedance-2.0-mini, read 2026-12-12). At
+// 480p and 24 fps that is 0.03363 / 9607.5 tokens = 0.0000035 per token. Live
+// SKU data replaces the fallback once the catalog reads.
 const PRICING = videoTokenPricing({
   skuRules: [
     { when: { hasVideoInput: true }, key: 'video_tokens_with_video_input' },
@@ -12,9 +13,9 @@ const PRICING = videoTokenPricing({
     { when: {}, key: 'video_tokens_without_audio' },
   ],
   fallback: {
-    video_tokens: 0.000008,
-    video_tokens_without_audio: 0.000008,
-    video_tokens_with_video_input: 0.0000048,
+    video_tokens: 0.0000035,
+    video_tokens_without_audio: 0.0000035,
+    video_tokens_with_video_input: 0.0000021,
   },
   referenceVideoFactor: 1,
 })

@@ -102,6 +102,7 @@ function panelContent(params: PanelContentParams) {
           discount={discount}
           format={format}
           tone="onAccent"
+          showDiscountLabel
         />
       )}
     </>
