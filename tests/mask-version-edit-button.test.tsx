@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EditTreeRow } from '@/core/edits/version-tree'
@@ -129,13 +129,23 @@ describe('mask version edit button', () => {
     expect(document.querySelector('[data-edit-empty]')).not.toBeNull()
   })
 
-  it('disables a legacy mask version without a generation link', () => {
+  it('disables a legacy mask version without a generation link and shows the reason', async () => {
     renderRow(version({ id: 'version-legacy', generationId: undefined }))
 
     const button = screen.getByRole('button', { name: 'Edit mask' })
+    const trigger = document.querySelector('[data-mask-edit-trigger]')
+
+    if (trigger === null) {
+      throw new Error('mask edit trigger missing')
+    }
 
     expect(button.getAttribute('disabled')).not.toBeNull()
-    expect(button.getAttribute('title')).toBe(MASK_EDIT_UNAVAILABLE)
+    expect(trigger.getAttribute('tabindex')).toBe('0')
+    expect(trigger.getAttribute('aria-disabled')).toBe('true')
+
+    fireEvent.focus(trigger)
+
+    expect((await screen.findByRole('tooltip')).textContent).toBe(MASK_EDIT_UNAVAILABLE)
   })
 
   it('disables a mask version whose generation lost its mask doc', async () => {
@@ -149,6 +159,6 @@ describe('mask version edit button', () => {
     })
 
     expect(button.getAttribute('disabled')).not.toBeNull()
-    expect(button.getAttribute('title')).toBe(MASK_EDIT_UNAVAILABLE)
+    expect(button.parentElement?.getAttribute('aria-disabled')).toBe('true')
   })
 })

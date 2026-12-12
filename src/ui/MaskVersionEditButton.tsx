@@ -24,7 +24,8 @@ export function MaskVersionEditButton(props: MaskVersionEditButtonProps) {
   const { version } = props
   const target = useMaskVersionTarget(version)
   const isUnavailable = isNil(target)
-  const buttonTitle = isUnavailable ? MASK_EDIT_UNAVAILABLE : undefined
+  const tooltipContent = isUnavailable ? MASK_EDIT_UNAVAILABLE : MASK_EDIT_LABEL
+  const triggerTabIndex = isUnavailable ? 0 : undefined
 
   const handleEdit = () => {
     if (isNil(target)) {
@@ -35,19 +36,25 @@ export function MaskVersionEditButton(props: MaskVersionEditButtonProps) {
   }
 
   return (
-    <Tooltip content={MASK_EDIT_LABEL}>
-      <Button
-        data-edit-slot=""
-        size="sm"
-        variant="ghost"
-        className="size-7 shrink-0 px-0"
-        aria-label={MASK_EDIT_LABEL}
-        disabled={isUnavailable}
-        title={buttonTitle}
-        onClick={handleEdit}
+    <Tooltip content={tooltipContent}>
+      <span
+        data-mask-edit-trigger
+        tabIndex={triggerTabIndex}
+        aria-disabled={isUnavailable}
+        className="inline-flex"
       >
-        <Paintbrush size={14} aria-hidden />
-      </Button>
+        <Button
+          data-edit-slot=""
+          size="sm"
+          variant="ghost"
+          className="size-7 shrink-0 px-0"
+          aria-label={MASK_EDIT_LABEL}
+          disabled={isUnavailable}
+          onClick={handleEdit}
+        >
+          <Paintbrush size={14} aria-hidden />
+        </Button>
+      </span>
     </Tooltip>
   )
 }
