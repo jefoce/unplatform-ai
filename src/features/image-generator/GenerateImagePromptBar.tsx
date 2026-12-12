@@ -173,7 +173,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
     >
       <div ref={barRef} className="w-full max-w-220" data-landmark="prompt-bar-shell">
         <div
-          className="rounded-panel glass p-1 shadow-prompt [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
+          className="rounded-panel glass p-1 shadow-prompt [--glass-edge:0_0_transparent] [--glass-rim:0_0_transparent] [--inset:0.25rem] [--r-outer:var(--radius-panel)]"
           data-landmark="prompt-bar-surface"
           data-glass-refract
         >

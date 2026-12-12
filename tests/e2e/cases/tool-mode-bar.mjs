@@ -775,6 +775,7 @@ const CUTOUT_GAP_TOLERANCE_PX = 0.5
 const CUTOUT_RADIUS_TOLERANCE_PX = 1
 const CUTOUT_GAP_PX = 4
 const CUTOUT_SCAN_EXTRA_PX = 3
+const CUTOUT_RIM_PEAK_PROMINENCE = 8
 
 function assertCutoutClose(actual, expected, tolerance, label) {
   if (!Number.isFinite(actual) || Math.abs(actual - expected) > tolerance) {
@@ -860,6 +861,52 @@ function brightestDistance(params) {
   return bestDistance
 }
 
+/**
+ * Counts bright local maxima along a straight device-pixel scan.
+ */
+function countRimPeaks(params) {
+  const { data, width, height, channels, fromX, fromY, toX, toY } = params
+  const steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
+  const values = []
+
+  for (let index = 0; index <= steps; index += 1) {
+    const ratio = steps === 0 ? 0 : index / steps
+    const x = Math.round(fromX + (toX - fromX) * ratio)
+    const y = Math.round(fromY + (toY - fromY) * ratio)
+
+    if (x < 0 || y < 0 || x >= width || y >= height) {
+      values.push(null)
+      continue
+    }
+
+    values.push(luminanceAt(data, width, channels, x, y))
+  }
+
+  let peaks = 0
+  let lastPeak = -10
+
+  for (let index = 2; index < values.length - 2; index += 1) {
+    const value = values[index]
+    const before = values[index - 2]
+    const after = values[index + 2]
+
+    if (value === null || before === null || after === null) {
+      continue
+    }
+
+    if (
+      value - before >= CUTOUT_RIM_PEAK_PROMINENCE &&
+      value - after >= CUTOUT_RIM_PEAK_PROMINENCE &&
+      index - lastPeak > 2
+    ) {
+      peaks += 1
+      lastPeak = index
+    }
+  }
+
+  return peaks
+}
+
 async function measureCutout(file, view) {
   const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true })
   const dpr = view.dpr
@@ -928,10 +975,33 @@ async function measureCutout(file, view) {
     throw new Error(`The ${view.text} cut-out arc is missing`)
   }
 
+  const rightPeaks = countRimPeaks({
+    data,
+    width: info.width,
+    height: info.height,
+    channels: info.channels,
+    fromX: Math.round((view.body.right - 2) * dpr),
+    fromY: centerY,
+    toX: Math.round((view.surface.right + 2) * dpr),
+    toY: centerY,
+  })
+  const bottomPeaks = countRimPeaks({
+    data,
+    width: info.width,
+    height: info.height,
+    channels: info.channels,
+    fromX: centerX,
+    fromY: Math.round((view.body.bottom - 2) * dpr),
+    toX: centerX,
+    toY: Math.round((view.surface.bottom + 2) * dpr),
+  })
+
   return {
     leftGap: left,
     topGap: top,
     radius: distances.reduce((sum, value) => sum + value, 0) / distances.length,
+    rightPeaks,
+    bottomPeaks,
   }
 }
 
@@ -965,6 +1035,8 @@ async function assertActionCutout(context, label) {
     CUTOUT_RADIUS_TOLERANCE_PX,
     `${label} cut-out radius`,
   )
+  assertCutoutClose(measured.rightPeaks, 1, 0, `${label} right rim count`)
+  assertCutoutClose(measured.bottomPeaks, 1, 0, `${label} bottom rim count`)
 
   await driver.setViewport(context.width, context.height)
 
