@@ -1,5 +1,5 @@
 // @ts-check
-import { rgbBytes } from '../onnx/image-bytes.mjs'
+import { rgbBuffer, rgbBytes } from '../onnx/image-bytes.mjs'
 import { decodeRgba, encodeRaw, resizeRaw } from '../onnx/image-decode.mjs'
 import { axisWeights, blendTiles, planTiles } from '../onnx/tiling.mjs'
 import { colorizeRgba } from './color-lab.mjs'
@@ -235,7 +235,7 @@ async function colorizeImage(params) {
       modelPath: models.colorizerPath,
       width: gray.width,
       height: gray.height,
-      data: rgbBytes(gray).buffer,
+      data: rgbBuffer(gray),
       size: tunables.modelSide,
     })
 

@@ -25,6 +25,16 @@ export function rgbBytes(image) {
 }
 
 /**
+ * Packs a three channel RGB image into its interleaved ArrayBuffer.
+ * rgbBytes expects four bytes per pixel, so it must not touch this frame.
+ * @param {RgbaBytes} image
+ * @returns {ArrayBuffer}
+ */
+export function rgbBuffer(image) {
+  return new Uint8Array(image.data).buffer
+}
+
+/**
  * Rounds a 0..255 value into a byte.
  * @param {number} value
  * @returns {number}
