@@ -394,8 +394,9 @@ async function imageBarCase(context) {
     seedImage(server, `e2e tool bar B ${String(Date.now())}`, {
       presetId: 'gemini-3.1-flash-lite-image',
     }),
+    // A title distinct from the default record keeps the picker label unique.
     seedImage(server, `e2e tool bar C ${String(Date.now())}`, {
-      presetId: 'gemini-nano-banana-2.1',
+      presetId: 'gemini-nano-banana-3',
     }),
     seedImage(server, `e2e tool bar D ${String(Date.now())}`, {
       presetId: 'gemini-3-pro-image',
