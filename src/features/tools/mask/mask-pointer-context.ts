@@ -4,17 +4,19 @@ import type { MaskPoint } from '@/core/tools/mask/mask-stroke'
 import type { ToolBox, ToolPoint } from '@/core/tools/tool-inputs'
 
 import type { LiveStrokeSession } from './mask-display-stroke'
+import type { Renderer } from './mask-renderer'
 import type { MaskShapeKind, MaskShapePreview } from './mask-shape'
 
 export interface PointerContext {
   canvasRef: RefObject<HTMLCanvasElement | null>
-  liveRef: RefObject<HTMLCanvasElement | null>
+  rendererRef: RefObject<Renderer | null>
   mask: Uint8Array | null
   width: number
   height: number
   radius: number
   hardness: number
   zoomScale: number
+  tint: readonly [number, number, number, number]
   isErase: boolean
   isSegment: boolean
   shape: MaskShapeKind | null

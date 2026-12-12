@@ -60,8 +60,8 @@ interface MaskCanvasProps {
 }
 
 /**
- * Full-resolution mask canvas plus a display-size canvas for the live stroke.
- * The live canvas takes the pointer, so pointermove never rasterizes the full mask.
+ * Full-resolution mask canvas plus a transparent input canvas for the pointer.
+ * A stroke paints the preview into the mask canvas from an image-pixel copy.
  */
 export function MaskCanvas(props: MaskCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -82,7 +82,6 @@ export function MaskCanvas(props: MaskCanvasProps) {
 
   const handlers = useMaskPointer({
     canvasRef,
-    liveRef,
     rendererRef,
     mask: props.mask,
     width: props.width,
@@ -90,6 +89,7 @@ export function MaskCanvas(props: MaskCanvasProps) {
     radius: props.radius,
     hardness: props.hardness,
     zoomScale: viewScale,
+    tint: props.tint ?? TINT,
     tool: props.tool,
     isSegmentAllowed: props.isSegmentAllowed,
     isPanMode: props.isPanMode,

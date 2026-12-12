@@ -51,14 +51,16 @@ function recordPaint(started: number): void {
 }
 
 function openLiveStroke(context: PointerContext): LiveStrokeSession | null {
-  const canvas = context.liveRef.current
+  const renderer = context.rendererRef.current
+  const mask = context.mask
 
-  if (isNil(canvas)) {
+  if (isNil(renderer) || isNil(mask)) {
     return null
   }
 
   return createLiveStroke({
-    canvas,
+    renderer,
+    mask,
     width: context.width,
     height: context.height,
     radius: context.radius,
@@ -231,7 +233,6 @@ function commitStroke(context: PointerContext, live: LiveStrokeSession): void {
   })
     .then((next) => {
       context.onStrokeMask(next)
-      live.clear()
     })
     .catch((error: unknown) => {
       live.clear()

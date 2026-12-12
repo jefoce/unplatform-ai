@@ -5,46 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MaskBrushCursor } from '@/features/tools/mask/mask-brush-cursor'
 import { MaskBrushPreview } from '@/features/tools/mask/mask-brush-preview'
 import { createLiveStroke } from '@/features/tools/mask/mask-display-stroke'
+import type { Renderer } from '@/features/tools/mask/mask-renderer'
 import { stageDisplayScale } from '@/features/tools/mask/mask-stage-box'
 
-interface DrawCall {
-  operation: string
-}
+function fakeRenderer(): { renderer: Renderer } {
+  const renderer = {
+    paintMaskRegion: () => {},
+  } as unknown as Renderer
 
-interface FakeContext {
-  globalCompositeOperation: string
-  globalAlpha: number
-  clearRect: () => void
-  createImageData: (width: number, height: number) => ImageData
-  putImageData: () => void
-  drawImage: () => void
-}
-
-function fakeContext(calls: DrawCall[]): FakeContext {
-  const context: FakeContext = {
-    globalCompositeOperation: 'source-over',
-    globalAlpha: 1,
-    clearRect: () => {},
-    createImageData: (width, height) => {
-      return { data: new Uint8ClampedArray(width * height * 4) } as ImageData
-    },
-    putImageData: () => {},
-    drawImage: () => {
-      calls.push({ operation: context.globalCompositeOperation })
-    },
-  }
-
-  return context
-}
-
-function installCanvas(): DrawCall[] {
-  const calls: DrawCall[] = []
-
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
-    return fakeContext(calls) as unknown as CanvasRenderingContext2D
-  })
-
-  return calls
+  return { renderer }
 }
 
 afterEach(() => {
@@ -101,14 +70,14 @@ describe('mask brush preview', () => {
 
 describe('mask live eraser', () => {
   it('erases pixels live during the drag', () => {
-    const calls = installCanvas()
-    const canvas = document.createElement('canvas')
+    const { renderer } = fakeRenderer()
+    const mask = new Uint8Array(100 * 100)
 
-    canvas.width = 100
-    canvas.height = 100
+    mask.fill(255)
 
     const session = createLiveStroke({
-      canvas,
+      renderer,
+      mask,
       width: 100,
       height: 100,
       radius: 10,
@@ -122,10 +91,8 @@ describe('mask live eraser', () => {
     session?.dab({ x: 40, y: 50 })
     session?.extend({ x: 60, y: 50 })
 
-    expect(
-      calls.some((call) => {
-        return call.operation === 'destination-out'
-      }),
-    ).toBe(true)
+    const preview = session?.previewMask() ?? new Uint8Array(0)
+
+    expect(preview[50 * 100 + 45]).toBe(0)
   })
 })

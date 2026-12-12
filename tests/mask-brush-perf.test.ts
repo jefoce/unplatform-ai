@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { clipMaskRect } from '@/core/tools/mask/mask-region'
+import { clipMaskRect, type MaskRect } from '@/core/tools/mask/mask-region'
 import { createMaskStrokeSession } from '@/core/tools/mask/mask-stroke'
 import { createLiveStroke } from '@/features/tools/mask/mask-display-stroke'
 import { buildTintPixels } from '@/features/tools/mask/mask-raster'
+import type { Renderer } from '@/features/tools/mask/mask-renderer'
 
 const IMAGE = 4096
 const FULL_RADIUS = 400
@@ -12,43 +13,20 @@ const SAMPLES = 400
 const BASELINE_SAMPLES = 120
 
 interface FakeMetrics {
-  drawImage: number
-  putImageData: number
+  paints: number
   bytes: number
 }
 
-function fakeContext(metrics: FakeMetrics): CanvasRenderingContext2D {
-  const context = {
-    globalAlpha: 1,
-    globalCompositeOperation: 'source-over',
-    clearRect: () => {},
-    drawImage: () => {
-      metrics.drawImage += 1
+function fakeRenderer(metrics: FakeMetrics): Renderer {
+  const renderer = {
+    paintMaskRegion: ({ mask, rect }: { mask: Uint8Array; rect: MaskRect }) => {
+      metrics.paints += 1
+      metrics.bytes += buildTintPixels({ mask, maskWidth: IMAGE, rect }).length
     },
-    createImageData: (width: number, height: number) => {
-      return { data: new Uint8ClampedArray(width * height * 4) }
-    },
-    getImageData: (x: number, y: number, width: number, height: number) => {
-      return { data: new Uint8ClampedArray(width * height * 4) }
-    },
-    putImageData: () => {
-      metrics.putImageData += 1
-    },
+    paintRegion: () => {},
   }
 
-  return context as unknown as CanvasRenderingContext2D
-}
-
-function fakeCanvas(width: number, height: number, metrics: FakeMetrics): HTMLCanvasElement {
-  const canvas = {
-    width,
-    height,
-    getContext: () => {
-      return fakeContext(metrics)
-    },
-  }
-
-  return canvas as unknown as HTMLCanvasElement
+  return renderer as unknown as Renderer
 }
 
 function nowMs(): number {
@@ -75,17 +53,12 @@ function nextPoint(index: number): { x: number; y: number } {
 }
 
 function liveDurations(): number[] {
-  const metrics: FakeMetrics = { drawImage: 0, putImageData: 0, bytes: 0 }
-  const canvas = fakeCanvas(Math.round(IMAGE * ZOOM), Math.round(IMAGE * ZOOM), metrics)
-
-  vi.stubGlobal('document', {
-    createElement: () => {
-      return fakeCanvas(1, 1, metrics)
-    },
-  })
+  const metrics: FakeMetrics = { paints: 0, bytes: 0 }
+  const mask = new Uint8Array(IMAGE * IMAGE)
 
   const session = createLiveStroke({
-    canvas,
+    renderer: fakeRenderer(metrics),
+    mask,
     width: IMAGE,
     height: IMAGE,
     radius: FULL_RADIUS,
@@ -95,7 +68,7 @@ function liveDurations(): number[] {
   })
 
   if (session === null) {
-    throw new Error('Live stroke needs a 2D context')
+    throw new Error('Live stroke needs a renderer')
   }
 
   session.dab(nextPoint(0))
@@ -110,7 +83,7 @@ function liveDurations(): number[] {
     durations.push(nowMs() - started)
   }
 
-  expect(metrics.drawImage).toBeGreaterThan(0)
+  expect(metrics.paints).toBeGreaterThan(0)
 
   return durations
 }
@@ -154,10 +127,6 @@ function baselineDurations(): number[] {
 }
 
 describe('mask brush frame time', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('keeps the display stroke under one frame at a 400 px brush', () => {
     const live = liveDurations()
     const baseline = baselineDurations()
