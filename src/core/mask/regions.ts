@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { MASK_LIMIT } from '../constants'
 import type { ImagePreset } from '../presets/image/types'
 import { type RefSlot, renderPromptForApi } from '../prompt-tokens'
+import { GUIDE_FOOTER, GUIDE_HEADER } from './guide-text'
 import type { MaskTransport } from './transport'
 
 /**
@@ -144,11 +145,6 @@ function regionLine(params: RegionLineParams): string {
 
   return `Area ${String(region.index)}: ${body}`
 }
-
-const GUIDE_HEADER =
-  'Image 1 is the photo to edit. Image 2 marks each area with a red outline, a red tint and a number. Change only inside the red-outlined area N. Fit the change fully inside its outline. Keep everything outside the areas unchanged.'
-
-const GUIDE_FOOTER = 'Do not draw the red outline, the red tint or the numbers.'
 
 export interface BuildMaskGuidePromptParams {
   preset: ImagePreset

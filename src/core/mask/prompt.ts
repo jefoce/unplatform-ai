@@ -3,6 +3,7 @@ import { clamp, isEmpty, isNil } from 'lodash-es'
 import { isNonEmptyString } from '../guards'
 import { renderRefLabel } from '../prompt-tokens'
 import type { MaskAreaRect } from './areas'
+import { GUIDE_FOOTER, GUIDE_HEADER } from './guide-text'
 import type { MaskTransport } from './transport'
 
 export interface MaskPromptRef {
@@ -46,11 +47,7 @@ export interface MaskPromptResult {
   areaLines: string[]
 }
 
-const GUIDE_HEADER =
-  'Image 1 is the photo to edit. Image 2 marks each area with a red outline, a red tint and a number. Change only inside the red-outlined area N. Fit the change fully inside its outline. Keep everything outside the areas unchanged.'
-
 const UNION_HEADER = 'Image 1 is the photo to edit. Keep everything outside the areas unchanged.'
-const FOOTER = 'Do not draw the red outline, the red tint or the numbers.'
 
 const PREVIOUS_GUIDE_HEADER =
   'Image 1 is the photo to edit. Image 2 marks the numbered areas. Keep everything outside the areas unchanged.'
@@ -226,7 +223,7 @@ function isGeneratedLine(line: string): boolean {
     plain === PREVIOUS_GUIDE_HEADER ||
     plain === UNION_HEADER ||
     plain === LEGACY_HEADER ||
-    trimmed === FOOTER ||
+    trimmed === GUIDE_FOOTER ||
     trimmed === PREVIOUS_FOOTER ||
     AREA_LINE_PATTERN.test(trimmed) ||
     LEGACY_AREA_LINE_PATTERN.test(trimmed)
@@ -294,7 +291,7 @@ export function buildMaskPrompt(params: MaskPromptParams): MaskPromptResult {
   }
 
   return {
-    prompt: rewritePrompt({ userText, header, areaLines, footer: FOOTER }),
+    prompt: rewritePrompt({ userText, header, areaLines, footer: GUIDE_FOOTER }),
     areaLines,
   }
 }
