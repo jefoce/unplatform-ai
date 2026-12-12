@@ -246,6 +246,19 @@ const UPLOAD_STACK: EditStack = {
       createdAt: '2026-01-01T00:00:00.000Z',
       status: 'completed',
     },
+    {
+      id: 'v3',
+      parentId: 'v1',
+      toolId: 'mask_apply',
+      file: 'edits/record-1/v3.png',
+      width: 64,
+      height: 64,
+      hasAlpha: false,
+      label: 'Mask edit',
+      createdAt: '2026-01-02T00:00:00.000Z',
+      status: 'completed',
+      hidden: true,
+    },
   ],
 }
 

@@ -53,7 +53,7 @@ export function ReferenceVersionChip(props: ReferenceVersionChipProps) {
     columnHeight = refVersionPreviewSize(used.version).height
   }
 
-  if (versionCount < 2 || isNil(stack) || stack.versions.length < 2 || isNil(used)) {
+  if (versionCount < 2 || rows.length < 2 || isNil(used)) {
     return null
   }
 

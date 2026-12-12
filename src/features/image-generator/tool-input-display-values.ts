@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
-import { versionNumberFor } from '@/core/edits/version-tree'
+import { flattenVersionTree, versionNumberFor } from '@/core/edits/version-tree'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
@@ -146,7 +146,7 @@ function versionCountOf(stack: EditStack | null | undefined): number {
     return 0
   }
 
-  return stack.versions.length
+  return flattenVersionTree(stack.versions).length
 }
 
 interface RecordDisplayParams {
