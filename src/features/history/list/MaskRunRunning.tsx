@@ -44,7 +44,7 @@ export function MaskRunRunning(props: MaskRunRunningProps) {
           progress={null}
         />
         {!isNil(price) && (
-          <span className="rounded-md bg-surface px-1.5 py-0.5 text-xxs font-medium text-fg-2">
+          <span className="rounded-chip bg-surface px-1.5 py-0.5 text-xxs font-medium text-fg-2">
             {price}
           </span>
         )}
