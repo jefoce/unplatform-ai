@@ -22,6 +22,8 @@ import {
 } from './image-prompt-bar-rules'
 import { ImagePromptControls } from './ImagePromptControls'
 import { ImageReferences } from './ImageReferences'
+import { LiquidBackdrop } from './LiquidBackdrop'
+import { LiquidGenerate } from './LiquidGenerate'
 import { maskRefIdsOf } from './mask-doc'
 import { currentImagePreset } from './preset'
 import { useImageGeneratorStore } from './store'
@@ -176,9 +178,12 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
           data-glass-refract
         >
           <div
-            className="flex flex-col gap-3 concentric glass-control p-3"
+            className="relative isolate flex flex-col gap-3 concentric p-3"
             data-landmark="prompt-bar-body"
           >
+            <LiquidBackdrop />
+            <LiquidGenerate />
+
             <ImageReferences isUploadsLoading={isUploadsLoading} />
 
             <ImagePromptControls

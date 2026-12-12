@@ -713,15 +713,15 @@ async function readBarGeometry(driver) {
   return driver.evaluate(`(() => {
     const bar = document.querySelector('[data-image-prompt-bar]')
     const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
+    const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
     const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
     const shape = bar?.querySelector('[data-liquid-shape]') ?? null
-    const panel = bar?.querySelector('[data-tool-bar-input], [data-image-prompt-input]') ?? null
-    if (bar === null || surface === null || button === null || shape === null || panel === null) {
+    if (bar === null || surface === null || body === null || button === null || shape === null) {
       return null
     }
     const surfaceBox = surface.getBoundingClientRect()
+    const bodyBox = body.getBoundingClientRect()
     const buttonBox = button.getBoundingClientRect()
-    const panelStyle = getComputedStyle(panel)
     const buttonStyle = getComputedStyle(button)
     return {
       surface: {
@@ -729,15 +729,21 @@ async function readBarGeometry(driver) {
         bottom: surfaceBox.bottom,
         radius: Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius),
       },
+      body: {
+        right: bodyBox.right,
+        bottom: bodyBox.bottom,
+        radius: Number.parseFloat(getComputedStyle(body).borderTopLeftRadius),
+      },
       button: {
         right: buttonBox.right,
         bottom: buttonBox.bottom,
         radius: Number.parseFloat(buttonStyle.borderTopLeftRadius),
         text: button.innerText.trim(),
       },
-      panel: { radius: Number.parseFloat(panelStyle.borderTopLeftRadius) },
       shape: {
         inset: Number.parseFloat(shape.dataset.liquidInset ?? 'NaN'),
+        gap: Number.parseFloat(shape.dataset.liquidGap ?? 'NaN'),
+        outerRadius: Number.parseFloat(shape.dataset.liquidOuterRadius ?? 'NaN'),
         panelRadius: Number.parseFloat(shape.dataset.liquidPanelRadius ?? 'NaN'),
         buttonRadius: Number.parseFloat(shape.dataset.liquidButtonRadius ?? 'NaN'),
       },
@@ -746,33 +752,29 @@ async function readBarGeometry(driver) {
 }
 
 function assertConcentricGeometry(view, label) {
-  const rightInset = view.surface.right - view.button.right
-  const bottomInset = view.surface.bottom - view.button.bottom
+  const barInset = view.body.right - view.button.right
+  const barBottomInset = view.body.bottom - view.button.bottom
+  const surfaceInset = view.surface.right - view.button.right
 
-  assertClose(rightInset, bottomInset, `${label} right and bottom insets`)
+  assertClose(barInset, barBottomInset, `${label} bar right and bottom insets`)
+  assertClose(view.button.radius, view.body.radius - barInset, `${label} outer bar corner radius`)
   assertClose(
     view.button.radius,
-    view.surface.radius - rightInset,
+    view.surface.radius - surfaceInset,
     `${label} concentric button radius`,
   )
-  assertClose(
-    view.shape.panelRadius,
-    view.panel.radius + view.shape.inset,
-    `${label} rim panel radius`,
-  )
-  assertClose(
-    view.shape.buttonRadius,
-    view.button.radius + view.shape.inset,
-    `${label} rim button radius`,
-  )
-  assertClose(view.shape.inset, 1, `${label} rim inset`)
+  assertClose(view.shape.inset, barInset, `${label} measured bar inset`)
+  assertClose(view.shape.panelRadius, view.body.radius, `${label} panel radius`)
+  assertClose(view.shape.buttonRadius, view.button.radius, `${label} button radius`)
+  assertClose(view.shape.outerRadius, view.button.radius + barInset, `${label} outer radius`)
 
-  return { rightInset, bottomInset, buttonRadius: view.button.radius }
+  return { rightInset: barInset, bottomInset: barBottomInset, buttonRadius: view.button.radius }
 }
 
 const CUTOUT_GAP_TOLERANCE_PX = 0.5
 const CUTOUT_RADIUS_TOLERANCE_PX = 1
-const CUTOUT_SCAN_PX = 4
+const CUTOUT_GAP_PX = 4
+const CUTOUT_SCAN_EXTRA_PX = 3
 
 function assertCutoutClose(actual, expected, tolerance, label) {
   if (!Number.isFinite(actual) || Math.abs(actual - expected) > tolerance) {
@@ -785,17 +787,21 @@ function assertCutoutClose(actual, expected, tolerance, label) {
 async function readCutoutGeometry(driver) {
   return driver.evaluate(`(() => {
     const bar = document.querySelector('[data-image-prompt-bar]')
+    const surface = bar?.querySelector('[data-landmark="prompt-bar-surface"]') ?? null
+    const body = bar?.querySelector('[data-landmark="prompt-bar-body"]') ?? null
     const button = bar?.querySelector('[data-landmark="generate-action"] button') ?? null
-    const shape = bar?.querySelector('[data-liquid-shape]') ?? null
-    if (button === null || shape === null) {
+    if (bar === null || surface === null || body === null || button === null) {
       return null
     }
+    const gap = ${CUTOUT_GAP_PX}
     const box = button.getBoundingClientRect()
     const style = getComputedStyle(button)
+    const bodyBox = body.getBoundingClientRect()
+    const surfaceBox = surface.getBoundingClientRect()
     return {
       dpr: window.devicePixelRatio,
-      gap: Number.parseFloat(shape.dataset.liquidGap ?? 'NaN'),
-      cutoutRadius: Number.parseFloat(shape.dataset.liquidCutoutRadius ?? 'NaN'),
+      gap,
+      cutoutRadius: Number.parseFloat(style.borderTopLeftRadius) + gap,
       text: button.innerText.trim(),
       button: {
         left: box.left,
@@ -803,6 +809,16 @@ async function readCutoutGeometry(driver) {
         right: box.right,
         bottom: box.bottom,
         radius: Number.parseFloat(style.borderTopLeftRadius),
+      },
+      body: {
+        right: bodyBox.right,
+        bottom: bodyBox.bottom,
+        radius: Number.parseFloat(getComputedStyle(body).borderTopLeftRadius),
+      },
+      surface: {
+        right: surfaceBox.right,
+        bottom: surfaceBox.bottom,
+        radius: Number.parseFloat(getComputedStyle(surface).borderTopLeftRadius),
       },
     }
   })()`)
@@ -814,10 +830,14 @@ function luminanceAt(data, width, channels, x, y) {
   return (data[offset] + data[offset + 1] + data[offset + 2]) / 3
 }
 
-function brightestEdge(params) {
-  const { data, width, height, channels, fromX, fromY, toX, toY } = params
+/**
+ * Distance in CSS px of the brightest rim between two device px points.
+ */
+function brightestDistance(params) {
+  const { data, width, height, channels, fromX, fromY, toX, toY, start, end } = params
   const steps = Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY))
   let best = null
+  let bestDistance = null
 
   for (let index = 0; index <= steps; index += 1) {
     const ratio = steps === 0 ? 0 : index / steps
@@ -829,51 +849,53 @@ function brightestEdge(params) {
     }
 
     const value = luminanceAt(data, width, channels, x, y)
+    const distance = start + (end - start) * ratio
 
-    if (best === null || value > best.value) {
-      best = { ratio, value }
+    if (best === null || value > best || (value === best && distance > bestDistance)) {
+      best = value
+      bestDistance = distance
     }
   }
 
-  return best
+  return bestDistance
 }
 
 async function measureCutout(file, view) {
   const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true })
   const dpr = view.dpr
   const button = view.button
-  const scan = CUTOUT_SCAN_PX * dpr
+  const scan = view.gap + CUTOUT_SCAN_EXTRA_PX
   const centerX = Math.round(((button.left + button.right) / 2) * dpr)
   const centerY = Math.round(((button.top + button.bottom) / 2) * dpr)
-  const leftEdge = Math.round(button.left * dpr)
-  const topEdge = Math.round(button.top * dpr)
-  const left = brightestEdge({
+  const left = brightestDistance({
     data,
     width: info.width,
     height: info.height,
     channels: info.channels,
-    fromX: Math.max(0, leftEdge - 1),
+    fromX: Math.round((button.left - 1) * dpr),
     fromY: centerY,
-    toX: Math.max(0, leftEdge - scan),
+    toX: Math.max(0, Math.round((button.left - scan) * dpr)),
     toY: centerY,
+    start: 1,
+    end: scan,
   })
-  const top = brightestEdge({
+  const top = brightestDistance({
     data,
     width: info.width,
     height: info.height,
     channels: info.channels,
     fromX: centerX,
-    fromY: Math.max(0, topEdge - 1),
+    fromY: Math.round((button.top - 1) * dpr),
     toX: centerX,
-    toY: Math.max(0, topEdge - scan),
+    toY: Math.max(0, Math.round((button.top - scan) * dpr)),
+    start: 1,
+    end: scan,
   })
 
   if (left === null || top === null) {
     throw new Error(`The ${view.text} cut-out edge is missing`)
   }
 
-  const leftX = leftEdge - 1 + (leftEdge - scan - (leftEdge - 1)) * left.ratio
-  const topY = topEdge - 1 + (topEdge - scan - (topEdge - 1)) * top.ratio
   const cornerX = (button.left + button.radius) * dpr
   const cornerY = (button.top + button.radius) * dpr
   const distances = []
@@ -882,35 +904,33 @@ async function measureCutout(file, view) {
     const angle = Math.PI + (Math.PI / 2) * (step / 4)
     const dirX = Math.cos(angle)
     const dirY = Math.sin(angle)
-    let best = null
+    const from = button.radius + 1
+    const to = button.radius + scan
+    const distance = brightestDistance({
+      data,
+      width: info.width,
+      height: info.height,
+      channels: info.channels,
+      fromX: Math.round(cornerX + dirX * from * dpr),
+      fromY: Math.round(cornerY + dirY * from * dpr),
+      toX: Math.round(cornerX + dirX * to * dpr),
+      toY: Math.round(cornerY + dirY * to * dpr),
+      start: from,
+      end: to,
+    })
 
-    for (
-      let distance = (button.radius + 0.5) * dpr;
-      distance <= (button.radius + view.gap + 3) * dpr;
-      distance += 0.5
-    ) {
-      const x = Math.round(cornerX + dirX * distance)
-      const y = Math.round(cornerY + dirY * distance)
-
-      if (x < 0 || y < 0 || x >= info.width || y >= info.height) {
-        continue
-      }
-
-      const value = luminanceAt(data, info.width, info.channels, x, y)
-
-      if (best === null || value > best.value) {
-        best = { value, distance }
-      }
-    }
-
-    if (best !== null) {
-      distances.push(best.distance / dpr)
+    if (distance !== null) {
+      distances.push(distance)
     }
   }
 
+  if (distances.length < 3) {
+    throw new Error(`The ${view.text} cut-out arc is missing`)
+  }
+
   return {
-    leftGap: (leftEdge - leftX) / dpr,
-    topGap: (topEdge - topY) / dpr,
+    leftGap: left,
+    topGap: top,
     radius: distances.reduce((sum, value) => sum + value, 0) / distances.length,
   }
 }
@@ -1068,9 +1088,9 @@ async function actionGeometryCase(context) {
       throw new Error('The tool bar geometry is missing')
     }
 
-    const toolNumbers = assertConcentricGeometry(toolView, 'tool action')
-
     await assertActionCutout(context, 'restore')
+
+    const toolNumbers = assertConcentricGeometry(toolView, 'tool action')
 
     for (const [tool, label] of [
       ['upscale', 'Upscale'],

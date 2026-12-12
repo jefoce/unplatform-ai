@@ -3,15 +3,15 @@
 import { useEffect, useRef } from 'react'
 import { isNil } from 'lodash-es'
 
-import { half, radiusOf, RIM_INSET, shapePaths } from './liquid-shape'
+import { half, radiusOf, shapePaths } from './liquid-shape'
 
-const PANEL_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
+const PANEL_SELECTOR = '[data-landmark="prompt-bar-body"]'
+const FIELD_SELECTOR = '[data-image-prompt-input], [data-tool-bar-input]'
 const BUTTON_SELECTOR = '[data-landmark="generate-action"] button'
+const BACKDROP_SELECTOR = '[data-liquid-backdrop]'
 const LIQUID_GRADIENT_ID = 'liquid-fill-gradient'
 
-interface LiquidGeometry {
-  panelLeft: number
-  panelTop: number
+interface PanelGeometry {
   panelWidth: number
   panelHeight: number
   buttonLeft: number
@@ -20,6 +20,15 @@ interface LiquidGeometry {
   buttonBottom: number
   panelRadius: number
   buttonRadius: number
+  gap: number
+  inset: number
+}
+
+interface LiquidGeometry {
+  panelLeft: number
+  panelTop: number
+  body: PanelGeometry
+  field: PanelGeometry | null
 }
 
 interface LiquidPaint {
@@ -27,7 +36,8 @@ interface LiquidPaint {
   fill: SVGPathElement
   rim: SVGPathElement
   surfaceEnd: SVGStopElement
-  panel: HTMLElement
+  backdrop: HTMLElement
+  field: HTMLElement | null
 }
 
 interface LiquidRefs {
@@ -37,11 +47,14 @@ interface LiquidRefs {
   rim: SVGPathElement | null
   surfaceEnd: SVGStopElement | null
   panel: HTMLElement | null | undefined
+  backdrop: HTMLElement | null | undefined
+  field: HTMLElement | null | undefined
   button: Element | null | undefined
 }
 
 interface LiquidReady extends LiquidPaint {
   frame: HTMLDivElement
+  panel: HTMLElement
   button: Element
 }
 
@@ -53,46 +66,95 @@ function hasLiquidRefs(refs: LiquidRefs): refs is LiquidReady {
     !isNil(refs.rim) &&
     !isNil(refs.surfaceEnd) &&
     !isNil(refs.panel) &&
+    !isNil(refs.backdrop) &&
     !isNil(refs.button)
   )
 }
 
+function tokenNumber(style: CSSStyleDeclaration, name: string): number {
+  return half(radiusOf(style.getPropertyValue(name)))
+}
+
+interface PanelParams {
+  panelBox: DOMRect
+  buttonBox: DOMRect
+  panelRadius: number
+  buttonRadius: number
+  gap: number
+}
+
+function panelGeometry(params: PanelParams): PanelGeometry {
+  const { panelBox, buttonBox, panelRadius, buttonRadius, gap } = params
+  const rightGap = panelBox.right - buttonBox.right
+  const bottomGap = panelBox.bottom - buttonBox.bottom
+
+  return {
+    panelWidth: half(panelBox.width),
+    panelHeight: half(panelBox.height),
+    buttonLeft: half(buttonBox.left - panelBox.left),
+    buttonRight: half(buttonBox.right - panelBox.left),
+    buttonTop: half(buttonBox.top - panelBox.top),
+    buttonBottom: half(buttonBox.bottom - panelBox.top),
+    panelRadius: half(panelRadius),
+    buttonRadius: half(buttonRadius),
+    gap,
+    inset: half(Math.max(0, Math.min(rightGap, bottomGap))),
+  }
+}
+
 interface MeasureLiquidParams {
   frame: HTMLElement
-  panel: Element
+  panel: HTMLElement
+  field: HTMLElement | null
   button: Element
 }
 
 function measureLiquid(params: MeasureLiquidParams): LiquidGeometry | null {
-  const { frame, panel, button } = params
+  const { frame, panel, field, button } = params
   const frameBox = frame.getBoundingClientRect()
   const panelBox = panel.getBoundingClientRect()
   const buttonBox = button.getBoundingClientRect()
-  const panelWidth = half(panelBox.width)
-  const panelHeight = half(panelBox.height)
-  const buttonTop = half(buttonBox.top - panelBox.top)
-  const buttonBottom = half(buttonBox.bottom - panelBox.top)
 
-  if (panelWidth <= 0 || panelHeight <= 0 || buttonBottom <= 0) {
+  if (panelBox.width <= 0 || panelBox.height <= 0) {
     return null
+  }
+
+  const bodyStyle = getComputedStyle(panel)
+  const buttonRadius = half(radiusOf(getComputedStyle(button).borderTopLeftRadius))
+  const gap = tokenNumber(bodyStyle, '--liquid-cutout-gap')
+
+  const body = panelGeometry({
+    panelBox,
+    buttonBox,
+    panelRadius: half(radiusOf(bodyStyle.borderTopLeftRadius)),
+    buttonRadius,
+    gap,
+  })
+
+  let fieldGeometry: PanelGeometry | null = null
+
+  if (!isNil(field)) {
+    const fieldBox = field.getBoundingClientRect()
+
+    fieldGeometry = panelGeometry({
+      panelBox: fieldBox,
+      buttonBox,
+      panelRadius: half(radiusOf(getComputedStyle(field).borderTopLeftRadius)),
+      buttonRadius,
+      gap,
+    })
   }
 
   return {
     panelLeft: half(panelBox.left - frameBox.left),
     panelTop: half(panelBox.top - frameBox.top),
-    panelWidth,
-    panelHeight,
-    buttonLeft: half(buttonBox.left - panelBox.left),
-    buttonRight: half(buttonBox.right - panelBox.left),
-    buttonTop,
-    buttonBottom,
-    panelRadius: half(radiusOf(getComputedStyle(panel).borderTopLeftRadius)),
-    buttonRadius: half(radiusOf(getComputedStyle(button).borderTopLeftRadius)),
+    body,
+    field: fieldGeometry,
   }
 }
 
 function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
-  const paths = shapePaths({ ...geometry, gap: RIM_INSET, inset: RIM_INSET })
+  const paths = shapePaths(geometry.body)
   const { shape } = paint
   const bounds = paths.bounds
   const left = half(geometry.panelLeft + bounds.left)
@@ -105,15 +167,27 @@ function paintLiquid(paint: LiquidPaint, geometry: LiquidGeometry): void {
   shape.setAttribute('viewBox', `0 0 ${String(bounds.width)} ${String(bounds.height)}`)
   shape.dataset.liquidRadius = String(paths.radii.panelTopLeft)
   shape.dataset.liquidPanelRadius = String(paths.radii.panelTopLeft)
-  shape.dataset.liquidButtonRadius = String(paths.radii.buttonBottomRight)
-  shape.dataset.liquidInset = String(RIM_INSET)
-  shape.dataset.liquidGap = String(RIM_INSET)
+  shape.dataset.liquidButtonRadius = String(geometry.body.buttonRadius)
+  shape.dataset.liquidInset = String(geometry.body.inset)
+  shape.dataset.liquidGap = String(geometry.body.gap)
   shape.dataset.liquidCutoutRadius = String(paths.cutout.radius)
+  shape.dataset.liquidOuterRadius = String(paths.radii.buttonBottomRight)
 
   paint.fill.setAttribute('d', paths.fill)
   paint.rim.setAttribute('d', paths.fill)
   paint.surfaceEnd.setAttribute('offset', `${String(paths.surfaceEnd * 100)}%`)
-  paint.panel.style.clipPath = `path("${paths.panelClip}")`
+  paint.backdrop.style.clipPath = `path("${paths.panelClip}")`
+
+  if (!isNil(paint.field)) {
+    if (isNil(geometry.field)) {
+      paint.field.style.clipPath = ''
+    } else {
+      const fieldPaths = shapePaths(geometry.field)
+      const clip = fieldPaths.hasCutout ? `path("${fieldPaths.panelClip}")` : ''
+
+      paint.field.style.clipPath = clip
+    }
+  }
 }
 
 /**
@@ -135,7 +209,9 @@ function useLiquidDraw() {
       fill: fillRef.current,
       rim: rimRef.current,
       surfaceEnd: surfaceEndRef.current,
-      panel: container?.querySelector<HTMLElement>(PANEL_SELECTOR),
+      panel: container?.closest<HTMLElement>(PANEL_SELECTOR),
+      backdrop: container?.querySelector<HTMLElement>(BACKDROP_SELECTOR),
+      field: container?.querySelector<HTMLElement>(FIELD_SELECTOR),
       button: container?.querySelector(BUTTON_SELECTOR),
     }
 
@@ -143,16 +219,16 @@ function useLiquidDraw() {
       return
     }
 
-    const { frame, shape, fill, rim, surfaceEnd, panel, button } = refs
+    const { frame, shape, fill, rim, surfaceEnd, panel, backdrop, field, button } = refs
 
     frame.style.setProperty('--liquid-rim', 'var(--color-line-strong)')
 
-    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd, panel }
+    const paint: LiquidPaint = { shape, fill, rim, surfaceEnd, backdrop, field }
     let lastKey = ''
 
     // Draw in the resize callback, not a rAF, so a throttled frame does not leave the rim stale.
     const draw = (): void => {
-      const geometry = measureLiquid({ frame, panel, button })
+      const geometry = measureLiquid({ frame, panel, field, button })
 
       if (isNil(geometry)) {
         return
@@ -174,6 +250,10 @@ function useLiquidDraw() {
 
     observer.observe(panel)
     observer.observe(button)
+
+    if (!isNil(field)) {
+      observer.observe(field)
+    }
 
     return () => {
       observer.disconnect()

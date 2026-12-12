@@ -4,39 +4,27 @@ import { shapePaths } from '@/features/image-generator/liquid-shape'
 
 const BASE = {
   panelWidth: 848,
-  panelHeight: 56,
+  panelHeight: 200,
   buttonLeft: 700,
-  buttonRight: 848,
-  buttonTop: 44,
-  buttonBottom: 94,
-  panelRadius: 8,
-  buttonRadius: 12,
-  gap: 1,
-  inset: 1,
+  buttonRight: 836,
+  buttonTop: 150,
+  buttonBottom: 188,
+  panelRadius: 20,
+  buttonRadius: 8,
+  gap: 4,
+  inset: 12,
 }
 
-describe('liquid rim geometry', () => {
-  it('wraps the button in one rim inset from every measured side', () => {
+describe('liquid cut-out geometry', () => {
+  it('keeps the outer bar corner concentric with the button', () => {
     const paths = shapePaths(BASE)
-    const right = paths.bounds.left + paths.bounds.width
-    const bottom = paths.bounds.top + paths.bounds.height
 
-    expect(paths.bounds.left).toBe(-BASE.inset)
-    expect(paths.bounds.top).toBe(-BASE.inset)
-    expect(right - BASE.buttonRight).toBe(BASE.inset)
-    expect(bottom - BASE.buttonBottom).toBe(BASE.inset)
     expect(paths.radii.buttonBottomRight).toBe(BASE.buttonRadius + BASE.inset)
-    expect(paths.radii.buttonBottomLeft).toBe(BASE.buttonRadius + BASE.inset)
-  })
-
-  it('keeps every field corner concentric inside the rim', () => {
-    const paths = shapePaths(BASE)
-    const outer = BASE.panelRadius + BASE.inset
-
-    expect(paths.radii.panelTopLeft).toBe(outer)
-    expect(paths.radii.panelTopRight).toBe(outer)
-    expect(paths.radii.panelBottomLeft).toBe(outer)
-    expect(paths.radii.panelTopLeft - BASE.inset).toBe(BASE.panelRadius)
+    expect(paths.radii.buttonBottomRight).toBe(BASE.panelRadius)
+    expect(paths.bounds.left).toBe(0)
+    expect(paths.bounds.top).toBe(0)
+    expect(paths.bounds.width).toBe(BASE.panelWidth)
+    expect(paths.bounds.height).toBe(BASE.panelHeight)
   })
 
   it('leaves the same gap between the button and the cut-out on the left and the top', () => {
@@ -50,27 +38,27 @@ describe('liquid rim geometry', () => {
     const paths = shapePaths(BASE)
 
     expect(paths.cutout.radius).toBe(BASE.buttonRadius + BASE.gap)
-    expect(paths.cutout.radius).toBe(paths.radii.buttonBottomRight)
   })
 
-  it('draws the cut-out arc through the button corner', () => {
+  it('draws the panel and a separate cut-out subpath', () => {
     const paths = shapePaths(BASE)
-    const left = BASE.buttonLeft + BASE.inset - BASE.gap
-    const top = BASE.buttonTop + BASE.inset - BASE.gap
+    const left = BASE.buttonLeft - BASE.gap
+    const top = BASE.buttonTop - BASE.gap
     const radius = BASE.buttonRadius + BASE.gap
 
-    expect(paths.fill).toContain(`${String(left + radius)} ${String(top)}`)
-    expect(paths.fill).toContain(`${String(left)} ${String(top + radius)}`)
+    expect(paths.panelClip.split('M ').length).toBe(3)
+    expect(paths.panelClip).toContain(`${String(left + radius)} ${String(top)}`)
+    expect(paths.panelClip).toContain(`${String(left)} ${String(top + radius)}`)
   })
 
-  it('draws one closed path with the button bottom-left curve', () => {
-    const paths = shapePaths(BASE)
+  it('leaves a panel without a cut-out when the button sits outside it', () => {
+    const paths = shapePaths({
+      ...BASE,
+      buttonTop: 260,
+      buttonBottom: 300,
+    })
 
-    expect(paths.fill.startsWith('M ')).toBe(true)
-    expect(paths.fill.endsWith('Z')).toBe(true)
-
-    expect(paths.fill).toContain(
-      `${String(BASE.buttonLeft)} ${String(BASE.buttonBottom + BASE.inset * 2)}`,
-    )
+    expect(paths.hasCutout).toBe(false)
+    expect(paths.panelClip.split('M ').length).toBe(2)
   })
 })

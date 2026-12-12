@@ -44,6 +44,7 @@ function generateReadExpression(panelSelector) {
     probe.remove()
     const box = button.getBoundingClientRect()
     const panelBox = panel.getBoundingClientRect()
+    const bodyBox = body === null ? null : body.getBoundingClientRect()
     const shapeBox = shape.getBoundingClientRect()
     const chipBox = chip?.getBoundingClientRect() ?? null
     const path = shape.querySelector('.liquid-fill')?.getAttribute('d') ?? ''
@@ -63,7 +64,7 @@ function generateReadExpression(panelSelector) {
     }
     const inset = shape.dataset.liquidInset
     const panelDatasetRadius = shape.dataset.liquidPanelRadius
-    const buttonDatasetRadius = shape.dataset.liquidButtonRadius
+    const buttonDatasetRadius = shape.dataset.liquidOuterRadius
     return {
       dpr: window.devicePixelRatio,
       height: box.height,
@@ -103,6 +104,13 @@ function generateReadExpression(panelSelector) {
       glowTransition: getComputedStyle(button, '::before').transitionProperty,
       bodyBackground: bodyStyle === null ? null : bodyStyle.backgroundColor,
       bodyBackdrop: bodyStyle === null ? null : bodyStyle.backdropFilter,
+      bodyLeft: bodyBox === null ? null : bodyBox.left,
+      bodyTop: bodyBox === null ? null : bodyBox.top,
+      bodyRight: bodyBox === null ? null : bodyBox.right,
+      bodyBottom: bodyBox === null ? null : bodyBox.bottom,
+      bodyWidth: bodyBox === null ? null : bodyBox.width,
+      bodyHeight: bodyBox === null ? null : bodyBox.height,
+      bodyRadius: bodyStyle === null ? null : Number.parseFloat(bodyStyle.borderTopLeftRadius),
       glassBackground: glassStyle.background,
       glassBackdrop: glassStyle.backdrop,
       shapeTop: shapeBox.top,
@@ -262,36 +270,36 @@ function contrastRatio(foreground, background) {
 }
 
 /**
- * One rim outside the field and the button, both at rim + inset.
+ * The rim follows the bar body, and the outer bottom-right corner wraps the button
+ * at the body inset.
  */
 function assertRimShape(view, label) {
   const inset = view.inset
 
   assert(inset !== null && inset > 0, `${label} has no rim inset`)
   assert(
-    Math.abs(view.shapeLeft - (view.panelLeft - inset)) <= 1,
-    `${label} rim left ${view.shapeLeft} is not the field left ${view.panelLeft} minus ${inset}`,
+    Math.abs(view.shapeLeft - view.bodyLeft) <= 1,
+    `${label} rim left ${view.shapeLeft} is not the body left ${view.bodyLeft}`,
   )
   assert(
-    Math.abs(view.shapeTop - (view.panelTop - inset)) <= 1,
-    `${label} rim top ${view.shapeTop} is not the field top ${view.panelTop} minus ${inset}`,
+    Math.abs(view.shapeTop - view.bodyTop) <= 1,
+    `${label} rim top ${view.shapeTop} is not the body top ${view.bodyTop}`,
   )
   assert(
-    Math.abs(view.shapeRight - (view.right + inset)) <= 1,
-    `${label} rim right ${view.shapeRight} is not the button right ${view.right} plus ${inset}`,
+    Math.abs(view.shapeRight - view.bodyRight) <= 1,
+    `${label} rim right ${view.shapeRight} is not the body right ${view.bodyRight}`,
   )
   assert(
-    Math.abs(view.shapeBottom - (view.bottom + inset)) <= 1,
-    `${label} rim bottom ${view.shapeBottom} is not the button bottom ${view.bottom} plus ${inset}`,
+    Math.abs(view.shapeBottom - view.bodyBottom) <= 1,
+    `${label} rim bottom ${view.shapeBottom} is not the body bottom ${view.bodyBottom}`,
   )
   assert(
-    Math.abs(view.shapeWidth - (view.panelWidth + inset * 2)) <= 1,
-    `${label} rim width ${view.shapeWidth} is not the field width plus ${inset * 2}`,
+    Math.abs(view.shapeWidth - view.bodyWidth) <= 1,
+    `${label} rim width ${view.shapeWidth} is not the body width ${view.bodyWidth}`,
   )
   assert(
-    view.panelDatasetRadius !== null &&
-      Math.abs(view.panelDatasetRadius - (view.panelRadius + inset)) <= 0.01,
-    `${label} field radius ${String(view.panelDatasetRadius)} is not ${view.panelRadius + inset}`,
+    view.panelDatasetRadius !== null && Math.abs(view.panelDatasetRadius - view.bodyRadius) <= 0.01,
+    `${label} body radius ${String(view.panelDatasetRadius)} is not ${String(view.bodyRadius)}`,
   )
   assert(
     view.buttonDatasetRadius !== null &&
@@ -414,14 +422,14 @@ async function readFieldGlass(file, view) {
 async function flattenBackdrop(driver) {
   await driver.evaluate(`(() => {
     const surfaces = document.querySelectorAll(
-      '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"]',
+      '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"], [data-liquid-backdrop]',
     )
     for (const surface of surfaces) surface.style.backgroundImage = 'none'
   })()`)
 }
 
 const BACKDROP_NODES =
-  '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"], [data-image-prompt-input], [data-tool-bar-input]'
+  '[data-landmark="prompt-bar-surface"], [data-landmark="prompt-bar-body"], [data-liquid-backdrop], [data-image-prompt-input], [data-tool-bar-input]'
 
 async function paintBackdrop(driver, value) {
   await driver.evaluate(`(() => {

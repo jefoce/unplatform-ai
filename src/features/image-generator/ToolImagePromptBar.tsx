@@ -14,6 +14,7 @@ import { registerPickerAnchor } from '@/features/media-picker/picker/anchors'
 import { ToolRunFailure } from '@/features/shared/ToolRunFailure'
 import type { ImageGridItem } from '@/lib/feed/output-items'
 
+import { LiquidBackdrop } from './LiquidBackdrop'
 import { LiquidGenerate } from './LiquidGenerate'
 import { ToolBarControls } from './ToolBarControls'
 import { ToolBarInput } from './ToolBarInput'
@@ -119,9 +120,10 @@ export function ToolImagePromptBar(props: ToolImagePromptBarProps) {
           data-glass-refract
         >
           <div
-            className="relative isolate flex flex-col gap-3 concentric glass-control p-3"
+            className="relative isolate flex flex-col gap-3 concentric p-3"
             data-landmark="prompt-bar-body"
           >
+            <LiquidBackdrop />
             <LiquidGenerate />
 
             <ToolBarInput

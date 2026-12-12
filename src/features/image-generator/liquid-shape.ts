@@ -1,11 +1,5 @@
 const HALF = 2
 
-/**
- * Distance between the liquid rim and the edge it follows. The cut-out clears
- * the button by the same gap, so one line wraps it at the same distance.
- */
-export const RIM_INSET = 1
-
 export function half(value: number): number {
   return Math.round(value * HALF) / HALF
 }
@@ -18,10 +12,6 @@ export function radiusOf(value: string): number {
   }
 
   return 0
-}
-
-function clamp01(value: number): number {
-  return Math.max(0, Math.min(1, value))
 }
 
 export interface ShapeParams {
@@ -37,11 +27,17 @@ export interface ShapeParams {
   inset: number
 }
 
+interface CornerRadii {
+  topLeft: number
+  topRight: number
+  bottomRight: number
+  bottomLeft: number
+}
+
 interface ShapeRadii {
   panelTopLeft: number
   panelTopRight: number
   panelBottomLeft: number
-  buttonBottomLeft: number
   buttonBottomRight: number
 }
 
@@ -62,162 +58,204 @@ export interface ShapePaths {
   fill: string
   panelClip: string
   surfaceEnd: number
+  hasCutout: boolean
   cutout: ShapeCutout
   radii: ShapeRadii
   bounds: ShapeBounds
 }
 
-interface FieldOutlineParams {
-  panelOuter: number
-  width: number
-  cutoutLeft: number
-  cutoutTop: number
-  cutoutRadius: number
-  fieldBottom: number
-  hasBite: boolean
-  shift: number
-}
-
-function fieldOutline(params: FieldOutlineParams): string {
-  const { panelOuter, width, cutoutLeft, cutoutTop, cutoutRadius, fieldBottom, hasBite, shift } =
-    params
-
-  const x = (value: number): string => {
-    return String(half(value + shift))
-  }
-
-  const y = (value: number): string => {
-    return String(half(value + shift))
-  }
-
-  if (!hasBite) {
-    return [
-      `M ${x(panelOuter)} ${y(0)}`,
-      `L ${x(width - panelOuter)} ${y(0)}`,
-      `Q ${x(width)} ${y(0)} ${x(width)} ${y(panelOuter)}`,
-      `L ${x(width)} ${y(fieldBottom - panelOuter)}`,
-      `Q ${x(width)} ${y(fieldBottom)} ${x(width - panelOuter)} ${y(fieldBottom)}`,
-      `L ${x(panelOuter)} ${y(fieldBottom)}`,
-      `Q ${x(0)} ${y(fieldBottom)} ${x(0)} ${y(fieldBottom - panelOuter)}`,
-      `L ${x(0)} ${y(panelOuter)}`,
-      `Q ${x(0)} ${y(0)} ${x(panelOuter)} ${y(0)}`,
-      'Z',
-    ].join(' ')
-  }
-
-  return [
-    `M ${x(panelOuter)} ${y(0)}`,
-    `L ${x(width - panelOuter)} ${y(0)}`,
-    `Q ${x(width)} ${y(0)} ${x(width)} ${y(panelOuter)}`,
-    `L ${x(width)} ${y(cutoutTop)}`,
-    `L ${x(cutoutLeft + cutoutRadius)} ${y(cutoutTop)}`,
-    `Q ${x(cutoutLeft)} ${y(cutoutTop)} ${x(cutoutLeft)} ${y(cutoutTop + cutoutRadius)}`,
-    `L ${x(cutoutLeft)} ${y(fieldBottom)}`,
-    `L ${x(panelOuter)} ${y(fieldBottom)}`,
-    `Q ${x(0)} ${y(fieldBottom)} ${x(0)} ${y(fieldBottom - panelOuter)}`,
-    `L ${x(0)} ${y(panelOuter)}`,
-    `Q ${x(0)} ${y(0)} ${x(panelOuter)} ${y(0)}`,
-    'Z',
-  ].join(' ')
-}
-
-interface ButtonOutlineParams {
+interface ClampRadiusParams {
+  value: number
   width: number
   height: number
-  cutoutLeft: number
-  cutoutTop: number
-  cutoutRadius: number
 }
 
-function buttonOutline(params: ButtonOutlineParams): string {
-  const { width, height, cutoutLeft, cutoutTop, cutoutRadius } = params
+function clampRadius(params: ClampRadiusParams): number {
+  const { value, width, height } = params
+
+  return half(Math.max(0, Math.min(value, width / HALF, height / HALF)))
+}
+
+interface RoundedRectParams {
+  width: number
+  height: number
+  radii: CornerRadii
+}
+
+function roundedRect(params: RoundedRectParams): string {
+  const { width, height, radii } = params
+  const { topLeft, topRight, bottomRight, bottomLeft } = radii
 
   return [
-    `M ${String(cutoutLeft + cutoutRadius)} ${String(cutoutTop)}`,
-    `L ${String(width - cutoutRadius)} ${String(cutoutTop)}`,
-    `Q ${String(width)} ${String(cutoutTop)} ${String(width)} ${String(cutoutTop + cutoutRadius)}`,
-    `L ${String(width)} ${String(height - cutoutRadius)}`,
-    `Q ${String(width)} ${String(height)} ${String(width - cutoutRadius)} ${String(height)}`,
-    `L ${String(cutoutLeft + cutoutRadius)} ${String(height)}`,
-    `Q ${String(cutoutLeft)} ${String(height)} ${String(cutoutLeft)} ${String(height - cutoutRadius)}`,
-    `L ${String(cutoutLeft)} ${String(cutoutTop + cutoutRadius)}`,
-    `Q ${String(cutoutLeft)} ${String(cutoutTop)} ${String(cutoutLeft + cutoutRadius)} ${String(cutoutTop)}`,
+    `M ${String(topLeft)} 0`,
+    `L ${String(width - topRight)} 0`,
+    `Q ${String(width)} 0 ${String(width)} ${String(topRight)}`,
+    `L ${String(width)} ${String(height - bottomRight)}`,
+    `Q ${String(width)} ${String(height)} ${String(width - bottomRight)} ${String(height)}`,
+    `L ${String(bottomLeft)} ${String(height)}`,
+    `Q 0 ${String(height)} 0 ${String(height - bottomLeft)}`,
+    `L 0 ${String(topLeft)}`,
+    `Q 0 0 ${String(topLeft)} 0`,
     'Z',
   ].join(' ')
+}
+
+interface CutoutPathParams {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  radius: number
 }
 
 /**
- * One silhouette: the prompt panel cut around the button, and the button rim.
- * The cut-out clears the button by the same gap on the left and the top, and
- * its corner shares the button corner center, so the rim stays concentric.
+ * Counter-clockwise subpath, so the non-zero fill rule removes it from the panel.
  */
-export function shapePaths(params: ShapeParams): ShapePaths {
-  const { panelWidth, panelHeight, buttonLeft, buttonRight, buttonTop, buttonBottom, gap, inset } =
-    params
+function cutoutPath(params: CutoutPathParams): string {
+  const { left, top, right, bottom, radius } = params
 
-  const panelOuter = half(Math.max(0, params.panelRadius + inset))
-  const buttonOuter = half(Math.max(0, params.buttonRadius + inset))
-  const cutoutRadius = half(Math.max(0, params.buttonRadius + gap))
-  const width = half(Math.max(panelWidth, buttonRight) + inset * HALF)
-  const height = half(buttonBottom + inset * HALF)
-  const panelEdge = half(panelHeight + inset * HALF)
-  const cutoutLeft = half(buttonLeft + inset - gap)
-  const cutoutTop = half(buttonTop + inset - gap)
-  const hasBite = cutoutTop < panelEdge
-  const biteBottom = cutoutTop + cutoutRadius
-  let fieldBottom = panelEdge
+  return [
+    `M ${String(right)} ${String(bottom)}`,
+    `L ${String(left)} ${String(bottom)}`,
+    `L ${String(left)} ${String(top + radius)}`,
+    `Q ${String(left)} ${String(top)} ${String(left + radius)} ${String(top)}`,
+    `L ${String(right)} ${String(top)}`,
+    `L ${String(right)} ${String(bottom)}`,
+    'Z',
+  ].join(' ')
+}
 
-  if (hasBite && biteBottom > panelEdge) {
-    fieldBottom = biteBottom
-  }
+interface CutoutFitParams {
+  panelWidth: number
+  panelHeight: number
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
 
-  const radii: ShapeRadii = {
-    panelTopLeft: panelOuter,
-    panelTopRight: panelOuter,
-    panelBottomLeft: panelOuter,
-    buttonBottomLeft: buttonOuter,
-    buttonBottomRight: buttonOuter,
-  }
+function cutoutFits(params: CutoutFitParams): boolean {
+  const { panelWidth, panelHeight, left, top, right, bottom } = params
 
-  const field = fieldOutline({
-    panelOuter,
-    width,
-    cutoutLeft,
-    cutoutTop,
-    cutoutRadius,
-    fieldBottom,
-    hasBite,
-    shift: 0,
-  })
+  return (
+    panelWidth > 0 &&
+    panelHeight > 0 &&
+    right - left > 0 &&
+    bottom - top > 0 &&
+    left < panelWidth &&
+    top < panelHeight
+  )
+}
 
-  const panelClip = fieldOutline({
-    panelOuter,
-    width,
-    cutoutLeft,
-    cutoutTop,
-    cutoutRadius,
-    fieldBottom,
-    hasBite,
-    shift: -inset,
-  })
+interface CutoutGeometry {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  radius: number
+}
 
-  const button = buttonOutline({ width, height, cutoutLeft, cutoutTop, cutoutRadius })
+function cutoutGeometry(params: ShapeParams): CutoutGeometry {
+  const {
+    panelWidth,
+    panelHeight,
+    buttonLeft,
+    buttonRight,
+    buttonTop,
+    buttonBottom,
+    buttonRadius,
+    gap,
+  } = params
+
+  const left = half(buttonLeft - gap)
+  const top = half(buttonTop - gap)
+  const right = half(Math.min(buttonRight, panelWidth))
+  const bottom = half(Math.min(buttonBottom, panelHeight))
 
   return {
-    fill: `${field} ${button}`,
+    left,
+    top,
+    right,
+    bottom,
+    radius: clampRadius({ value: buttonRadius + gap, width: right - left, height: bottom - top }),
+  }
+}
+
+/**
+ * One outline: the panel with the action button cut out of its bottom-right corner.
+ * The cut-out clears the button by the same gap on the left and the top. Its corner
+ * and the panel's outer corner stay concentric with the button corners.
+ */
+export function shapePaths(params: ShapeParams): ShapePaths {
+  const { panelWidth, panelHeight, buttonRadius, inset } = params
+
+  const panelCorner = clampRadius({
+    value: params.panelRadius,
+    width: panelWidth,
+    height: panelHeight,
+  })
+
+  const outerCorner = clampRadius({
+    value: buttonRadius + inset,
+    width: panelWidth,
+    height: panelHeight,
+  })
+
+  const cutout = cutoutGeometry(params)
+
+  const hasCutout = cutoutFits({
+    panelWidth,
+    panelHeight,
+    left: cutout.left,
+    top: cutout.top,
+    right: cutout.right,
+    bottom: cutout.bottom,
+  })
+
+  const radii: ShapeRadii = {
+    panelTopLeft: panelCorner,
+    panelTopRight: panelCorner,
+    panelBottomLeft: panelCorner,
+    buttonBottomRight: outerCorner,
+  }
+
+  const panel = roundedRect({
+    width: panelWidth,
+    height: panelHeight,
+    radii: {
+      topLeft: panelCorner,
+      topRight: panelCorner,
+      bottomRight: outerCorner,
+      bottomLeft: panelCorner,
+    },
+  })
+
+  const panelClip = hasCutout
+    ? `${panel} ${cutoutPath({
+        left: cutout.left,
+        top: cutout.top,
+        right: cutout.right,
+        bottom: cutout.bottom,
+        radius: cutout.radius,
+      })}`
+    : panel
+
+  return {
+    fill: panelClip,
     panelClip,
-    surfaceEnd: clamp01(panelEdge / height),
+    surfaceEnd: 1,
+    hasCutout,
     cutout: {
-      left: half(buttonLeft - gap),
-      top: half(buttonTop - gap),
-      radius: cutoutRadius,
+      left: cutout.left,
+      top: cutout.top,
+      radius: cutout.radius,
     },
     radii,
     bounds: {
-      left: -inset,
-      top: -inset,
-      width,
-      height,
+      left: 0,
+      top: 0,
+      width: panelWidth,
+      height: panelHeight,
     },
   }
 }

@@ -35,6 +35,12 @@ function probeExpression(selector) {
       if (layer[3] >= 1) break
       node = node.parentElement
     }
+    const backdrop = el.querySelector('[data-liquid-backdrop]')
+    if (backdrop !== null) {
+      const layer = parse(getComputedStyle(backdrop).backgroundColor)
+      const insertAt = self[3] > 0 ? 1 : 0
+      if (layer[3] > 0) layers.splice(insertAt, 0, layer)
+    }
     let painted = [0, 0, 0]
     for (let index = layers.length - 1; index >= 0; index -= 1) {
       const [red, green, blue, alpha] = layers[index]
