@@ -830,7 +830,7 @@ async function runColorizeModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const executor = restoreSession.createRestoreImageExecutor({ modelPath })
   const source = await rgbaOf(GRAY_SCENE)
-  const beforeL = restoreBuffersModule.lChannel(source)
+  const beforeL = restoreLabModule.lChannel(source)
 
   return measure(async () => {
     // PNG output keeps the L round trip free of JPEG loss.
@@ -844,7 +844,7 @@ async function runColorizeModel(model) {
     const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
     const output = await rgbaOf(file)
     const after = restoreLabModule.rgbaToLab(output)
-    const afterL = restoreBuffersModule.lChannel(output)
+    const afterL = restoreLabModule.lChannel(output)
     const metrics = colorizeMetrics({
       beforeL,
       afterL,
