@@ -255,7 +255,7 @@ async function trackCreatedIds(driver) {
 }
 
 async function submitVideoUntilDone(context) {
-  const { driver } = context
+  const { driver, server } = context
   const prompt = `e2e submit video ${String(Date.now())}`
 
   await openApp(context)
@@ -268,10 +268,13 @@ async function submitVideoUntilDone(context) {
   await driver.waitFor(`window.__e2eCreatedIds.length > 0`, 30_000, 'the created video record id')
   const id = await driver.evaluate(`window.__e2eCreatedIds[0]`)
 
-  await driver.waitFor(
-    `document.title === ${JSON.stringify(titleWithCount(1))}`,
-    30_000,
-    'the generating count in the title',
+  // The title count is a transient the throttled page can skip. Wait on the record itself.
+  await waitRecord(
+    server,
+    '/api/generations',
+    id,
+    (entry) => entry.status === 'completed',
+    'completed video',
   )
   await driver.waitFor(
     `window.__e2e.all('[role="button"]').some((node) => node.getAttribute('aria-label') === 'Open video details')`,
