@@ -1,5 +1,4 @@
 // @ts-check
-import { rgbaToLab } from './color-lab.mjs'
 
 /**
  * @typedef {import('./face-geometry.mjs').RgbaImage} RgbaImage
@@ -65,39 +64,6 @@ export function cropPadded(params) {
   }
 
   return { width: side, height: side, data }
-}
-
-/**
- * @param {RgbaImage} image
- * @returns {Uint8Array}
- */
-export function lChannel(image) {
-  const lab = rgbaToLab(image)
-  const l = new Uint8Array(image.width * image.height)
-
-  for (let index = 0; index < l.length; index += 1) {
-    l[index] = lab.data[index * 3] ?? 0
-  }
-
-  return l
-}
-
-/**
- * @param {Uint8Array} l
- * @returns {Uint8Array}
- */
-export function grayRgb(l) {
-  const data = new Uint8Array(l.length * 3)
-
-  for (const [index, element] of l.entries()) {
-    const value = element ?? 0
-
-    data[index * 3] = value
-    data[index * 3 + 1] = value
-    data[index * 3 + 2] = value
-  }
-
-  return data
 }
 
 /**

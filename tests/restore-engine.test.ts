@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { isGrayThumbnail, RESTORE_COLOR_LEVELS } from '../src/core/tools/restore-gate'
-import { colorizeFromAb, joinLab } from '../src/server/tools/restore/color-lab.mjs'
+import { colorizeFromAb, joinLab, lChannel } from '../src/server/tools/restore/color-lab.mjs'
 import { denoiseImage } from '../src/server/tools/restore/denoise'
 import { restoreFaces } from '../src/server/tools/restore/faces'
 import {
@@ -10,7 +10,6 @@ import {
   sampleChannel,
   solveSimilarity,
 } from '../src/server/tools/restore/geometry'
-import { lChannel } from '../src/server/tools/restore/restore-buffers.mjs'
 
 const WIDTH = 80
 

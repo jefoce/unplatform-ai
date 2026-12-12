@@ -2,7 +2,7 @@
 import { rgbBytes } from '../onnx/image-bytes.mjs'
 import { decodeRgba, encodeRaw, resizeRaw } from '../onnx/image-decode.mjs'
 import { axisWeights, blendTiles, planTiles } from '../onnx/tiling.mjs'
-import { colorizeFromAb } from './color-lab.mjs'
+import { colorizeRgba } from './color-lab.mjs'
 import {
   detectionInput,
   detectFaces,
@@ -18,14 +18,7 @@ import {
   warpSimilarity,
 } from './face-geometry.mjs'
 import { pasteFace } from './face-paste.mjs'
-import {
-  cropPadded,
-  cropRgba,
-  grayRgb,
-  isGrayThumbnail,
-  lChannel,
-  toRgba,
-} from './restore-buffers.mjs'
+import { cropPadded, cropRgba, isGrayThumbnail, toRgba } from './restore-buffers.mjs'
 
 /**
  * @typedef {import('./face-geometry.mjs').RgbaImage} RgbaImage
@@ -235,36 +228,27 @@ async function colorizeImage(params) {
     return { image, isGray }
   }
 
-  const l = lChannel(image)
-  const gray = await resizeRaw(
-    grayRgb(l),
-    image.width,
-    image.height,
-    3,
-    tunables.modelSide,
-    tunables.modelSide,
-  )
-  const reply = await runInfer({
-    kind: 'ddcolor',
-    modelPath: models.colorizerPath,
-    width: tunables.modelSide,
-    height: tunables.modelSide,
-    data: rgbBytes(gray).buffer,
-    size: tunables.modelSide,
-  })
-  const predicted = {
-    width: reply.result.width,
-    height: reply.result.height,
-    data: new Uint8Array(reply.result.data),
-  }
-  const joined = await colorizeFromAb({
-    width: image.width,
-    height: image.height,
-    l,
-    ab: predicted,
+  let epUsed
+  const joined = await colorizeRgba({ image, modelSide: tunables.modelSide }, async (gray) => {
+    const reply = await runInfer({
+      kind: 'ddcolor',
+      modelPath: models.colorizerPath,
+      width: gray.width,
+      height: gray.height,
+      data: rgbBytes(gray).buffer,
+      size: tunables.modelSide,
+    })
+
+    epUsed = reply.result.epUsed
+
+    return {
+      width: reply.result.width,
+      height: reply.result.height,
+      data: new Uint8Array(reply.result.data),
+    }
   })
 
-  return { image: joined, isGray, epUsed: reply.result.epUsed }
+  return { image: joined, isGray, epUsed }
 }
 
 /**

@@ -16,7 +16,7 @@ import {
 import type { RestoreKind } from '@/core/tools/restore'
 import { RESTORE_COLOR_LEVELS } from '@/core/tools/restore-gate'
 
-import { colorizeFromAb } from './color-lab.mjs'
+import { colorizeRgba } from './color-lab.mjs'
 import { type DenoiseExecutor, denoiseImage } from './denoise'
 import { type FaceDetector, type FaceGenerator, hasNoFaces, restoreFaces } from './faces'
 import {
@@ -24,11 +24,9 @@ import {
   decodeRgba,
   type EncodedImage,
   encodeRgba,
-  resizeRaw,
   type RgbaImage,
 } from './image'
 import type { RestoreModels } from './models'
-import { grayRgb, lChannel } from './restore-buffers.mjs'
 
 export interface RestoreEngineSet {
   detector?: FaceDetector
@@ -105,38 +103,19 @@ function keepSourceAlpha(params: KeepAlphaParams): void {
 
 async function restoreColorizeImage(params: RestoreImageParams): Promise<RestoreResult> {
   const { sourceFile, engines, hasAlpha, signal } = params
+  const colorizer = engines.colorizer
 
-  if (isNil(engines.colorizer)) {
+  if (isNil(colorizer)) {
     throw new Error('The colorize engine needs an executor')
   }
 
   const image = await decodeRgba(sourceFile)
 
-  const l = lChannel(image)
-
-  const gray = await resizeRaw({
-    data: grayRgb(l),
-    width: image.width,
-    height: image.height,
-    channels: 3,
-    outWidth: RESTORE_MODEL_SIDE_PX,
-    outHeight: RESTORE_MODEL_SIDE_PX,
-  })
-
-  const predicted = await engines.colorizer.run(
-    {
-      width: RESTORE_MODEL_SIDE_PX,
-      height: RESTORE_MODEL_SIDE_PX,
-      data: new Uint8ClampedArray(gray),
-    },
-    signal,
-  )
-
-  const restored = await colorizeFromAb({
-    width: image.width,
-    height: image.height,
-    l,
-    ab: predicted,
+  const restored = await colorizeRgba({ image, modelSide: RESTORE_MODEL_SIDE_PX }, (gray) => {
+    return colorizer.run(
+      { width: gray.width, height: gray.height, data: new Uint8ClampedArray(gray.data) },
+      signal,
+    )
   })
 
   if (hasAlpha) {

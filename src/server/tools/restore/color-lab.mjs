@@ -94,6 +94,41 @@ export function rgbaToLab(image) {
 }
 
 /**
+ * L plane of one image in Lab units.
+ * @param {RgbaImage} image
+ * @returns {Uint8Array}
+ */
+export function lChannel(image) {
+  const lab = rgbaToLab(image)
+  const l = new Uint8Array(image.width * image.height)
+
+  for (let index = 0; index < l.length; index += 1) {
+    l[index] = lab.data[index * 3] ?? 0
+  }
+
+  return l
+}
+
+/**
+ * Repeats the L plane into the RGB buffer the model reads as grey.
+ * @param {Uint8Array} l
+ * @returns {Uint8Array}
+ */
+export function grayRgb(l) {
+  const data = new Uint8Array(l.length * 3)
+
+  for (const [index, element] of l.entries()) {
+    const value = element ?? 0
+
+    data[index * 3] = value
+    data[index * 3 + 1] = value
+    data[index * 3 + 2] = value
+  }
+
+  return data
+}
+
+/**
  * @param {number} t
  * @returns {number}
  */
@@ -210,4 +245,19 @@ export async function colorizeFromAb(params) {
   })
 
   return labToRgba(joinLab({ width, height, l, ab: resized }))
+}
+
+/**
+ * Runs the color model over the source L and joins the predicted chroma.
+ * @param {{ image: RgbaImage, modelSide: number }} params
+ * @param {(gray: { width: number, height: number, data: Uint8ClampedArray }) => Promise<{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }>} predict
+ * @returns {Promise<RgbaImage>}
+ */
+export async function colorizeRgba(params, predict) {
+  const { image, modelSide } = params
+  const l = lChannel(image)
+  const gray = await resizeRaw(grayRgb(l), image.width, image.height, 3, modelSide, modelSide)
+  const predicted = await predict(gray)
+
+  return colorizeFromAb({ width: image.width, height: image.height, l, ab: predicted })
 }
