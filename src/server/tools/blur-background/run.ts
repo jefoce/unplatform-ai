@@ -12,7 +12,7 @@ import { runLocalToolPreview } from '../../jobs/tool-local-task'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'
 import { resolveToolSource, type SourceImage } from '../source'
-import { resolveDepth } from './depth'
+import { createDepthSetup } from './depth'
 import {
   blurPixels,
   type DepthMap,
@@ -22,9 +22,8 @@ import {
   type RgbaImage,
 } from './engine'
 import { runBlurToolJob } from './job'
-import { isBlurMockMode, mockDepthExecutor } from './mock'
 import { readSource, resized, type RgbaSource } from './read'
-import { type BlurDepthConfig, createDepthExecutor, type DepthExecutor } from './session'
+import type { DepthExecutor } from './session'
 import { createSubjectReader, loadSubjectMask } from './subject'
 
 interface ReadDepthParams {
@@ -32,13 +31,6 @@ interface ReadDepthParams {
   executor: DepthExecutor
   depthMode: DepthMode
   signal?: AbortSignal
-}
-
-interface DepthSetup {
-  executor: DepthExecutor
-  modelId: string
-  depthMode: DepthMode
-  config: BlurDepthConfig | null
 }
 
 interface RunBlurParams {
@@ -101,39 +93,10 @@ async function loadDepth(params: ReadDepthParams): Promise<DepthMap> {
   }
 }
 
-async function createDepth(): Promise<DepthSetup> {
-  if (isBlurMockMode()) {
-    return {
-      executor: mockDepthExecutor,
-      modelId: 'mock',
-      depthMode: 'inverse',
-      config: null,
-    }
-  }
-
-  const depth = await resolveDepth()
-
-  const config: BlurDepthConfig = {
-    modelPath: depth.modelPath,
-    size: depth.preprocessor.size,
-    multipleOf: depth.preprocessor.multipleOf,
-    resample: depth.preprocessor.resample,
-    mean: depth.preprocessor.mean,
-    std: depth.preprocessor.std,
-  }
-
-  return {
-    executor: createDepthExecutor(config),
-    modelId: depth.model.id,
-    depthMode: depth.model.depthMode ?? 'inverse',
-    config,
-  }
-}
-
 export async function runBlurBackground(params: RunBlurParams): Promise<ToolOutput> {
   const { request, source, signal } = params
 
-  const depthSetup = await createDepth()
+  const depthSetup = await createDepthSetup()
 
   if (!isNil(depthSetup.config) && !isNil(depthSetup.executor.runImageJob)) {
     return runBlurToolJob({
@@ -226,7 +189,7 @@ async function renderBlurPreview(params: RunPreviewParams): Promise<BlurPreviewR
     })
 
     const image = await readSource(source.file)
-    const depthSetup = await createDepth()
+    const depthSetup = await createDepthSetup()
     const subjectReader = await createSubjectReader()
 
     const depth = await loadDepth({

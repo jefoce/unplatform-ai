@@ -215,6 +215,9 @@ const depthModule = await load('src/server/tools/blur-background/depth.ts')
 const blurEngine = await load('src/server/tools/blur-background/engine.ts')
 const blurSession = await load('src/server/tools/blur-background/session.ts')
 const blurSubject = await load('src/server/tools/blur-background/subject.ts')
+const depthToolImage = await load('src/server/tools/depth/image.ts')
+const depthToolVideo = await load('src/server/tools/depth/video.ts')
+const videoRawFrames = await load('src/server/tools/video/raw-frames.ts')
 const smoothFramesModule = await load('src/server/tools/smooth-motion/smooth-frames.ts')
 const smoothSession = await load('src/server/tools/smooth-motion/session.ts')
 const smoothModels = await load('src/server/tools/smooth-motion/models.ts')
@@ -957,6 +960,155 @@ async function runDepthModel(model) {
           : { pass: false, detail: `near ${near.toFixed(3)} far ${far.toFixed(3)}` },
     }
   })
+}
+
+async function makeDepthStaticClip() {
+  const file = path.join(OUT_ROOT, 'depth-static.mp4')
+
+  await fs.mkdir(OUT_ROOT, { recursive: true })
+  await runFile(FFMPEG, [
+    '-y',
+    '-loop',
+    '1',
+    '-i',
+    PHOTO,
+    '-t',
+    '1',
+    '-r',
+    '12',
+    '-vf',
+    'scale=640:-2',
+    '-pix_fmt',
+    'yuv420p',
+    file,
+  ])
+
+  return file
+}
+
+async function depthFlicker(file, info) {
+  const controller = new AbortController()
+  const width = info.width
+  const height = info.height
+  const x0 = Math.floor(width * 0.25)
+  const x1 = Math.floor(width * 0.75)
+  const y0 = Math.floor(height * 0.25)
+  const y1 = Math.floor(height * 0.75)
+  let previous = null
+  let total = 0
+  let count = 0
+  let gray = 0
+
+  for await (const frame of videoRawFrames.readRawFrames({
+    sourcePath: file,
+    width,
+    height,
+    signal: controller.signal,
+  })) {
+    const current = new Float32Array(width * height)
+
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const index = (y * width + x) * 3
+        const red = frame[index] ?? 0
+        const green = frame[index + 1] ?? 0
+        const blue = frame[index + 2] ?? 0
+
+        gray = Math.max(gray, Math.abs(red - green), Math.abs(green - blue))
+        current[y * width + x] = (red + green + blue) / 3
+      }
+    }
+
+    if (previous !== null) {
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          const index = y * width + x
+
+          total += Math.abs((current[index] ?? 0) - (previous[index] ?? 0))
+          count += 1
+        }
+      }
+    }
+
+    previous = current
+  }
+
+  return { mean: count === 0 ? 0 : total / count, gray }
+}
+
+async function runDepthToolProbe() {
+  const source = await rgbaOf(PHOTO)
+  const started = await peakRss(async () => {
+    const image = await depthToolImage.runDepthImage({
+      source: {
+        recordId: 'smoke-depth',
+        file: PHOTO,
+        ref: '',
+        width: source.width,
+        height: source.height,
+        hasAlpha: false,
+        parentVersionId: null,
+      },
+      inputs: { invert: false, detail: 'standard' },
+    })
+
+    if (!('data' in image)) {
+      throw new Error('The depth image runner returned a file')
+    }
+
+    const imageMeta = await sharp(Buffer.from(image.data)).metadata()
+    const clip = await makeDepthStaticClip()
+    const clipInfo = await videoFrames.probeVideo(clip)
+    const video = await depthToolVideo.runDepthVideo({
+      id: `smoke-depth-${String(Date.now())}`,
+      runId: `smoke-depth-${String(Date.now())}`,
+      sourcePath: clip,
+      inputs: { invert: false, detail: 'standard' },
+      signal: new AbortController().signal,
+      tempRoot: path.join(OUT_ROOT, 'depth-tool'),
+    })
+
+    if (!('file' in video)) {
+      throw new Error('The depth video runner returned bytes')
+    }
+
+    const info = await videoFrames.probeVideo(video.file)
+    const flicker = await depthFlicker(video.file, info)
+    const isImage =
+      imageMeta.width === source.width &&
+      imageMeta.height === source.height &&
+      imageMeta.channels === 1
+    const isVideo =
+      info.width === clipInfo.width &&
+      info.height === clipInfo.height &&
+      info.fps === clipInfo.fps &&
+      !info.hasAudio
+    const isStill = flicker.mean <= 3 && flicker.gray <= 3
+
+    return {
+      file: video.file,
+      output: `${info.width}x${info.height}`,
+      bytes: fileBytes(image.data),
+      check:
+        isImage && isVideo && isStill
+          ? {
+              pass: true,
+              detail: `image ${imageMeta.channels}ch, ${info.fps} fps, flicker ${flicker.mean.toFixed(3)}`,
+            }
+          : {
+              pass: false,
+              detail: `image ${imageMeta.channels}ch ${imageMeta.width}x${imageMeta.height}, video ${info.fps} fps audio ${String(info.hasAudio)}, flicker ${flicker.mean.toFixed(3)} gray ${flicker.gray}`,
+            },
+    }
+  })
+
+  return {
+    firstMs: Math.round(started.ms),
+    warmMs: Math.round(started.ms),
+    peakMb: Math.round(started.peak / MB),
+    peakChildrenMb: started.peakChildren,
+    first: started.value,
+  }
 }
 
 function pixelOf(image, x, y) {
@@ -2070,6 +2222,52 @@ async function main() {
       rows.push({
         model: model.id,
         tool: model.role,
+        'first ms': 0,
+        'warm ms': 0,
+        'main MB': 0,
+        'child MB': 0,
+        output: 'error',
+        bytes: 0,
+        check: `FAIL ${error instanceof Error ? error.message : String(error)}`,
+      })
+    }
+  }
+
+  const depthToolModel = models.find((model) => {
+    return model.id === 'depth-anything-3-small'
+  })
+  const isDepthToolOnly =
+    isNil(only) ||
+    only === 'depth' ||
+    only === 'depth_map' ||
+    (!isNil(depthToolModel) && only === depthToolModel.id)
+
+  if (!isNil(depthToolModel) && isDepthToolOnly && (await store.isModelInstalled(depthToolModel))) {
+    try {
+      const result = await runDepthToolProbe()
+
+      rows.push({
+        model: 'depth-map',
+        tool: 'depth_map',
+        'first ms': result.firstMs,
+        'warm ms': result.warmMs,
+        'main MB': result.peakMb,
+        'child MB': result.peakChildrenMb,
+        output: result.first.output,
+        bytes: result.first.bytes,
+        check: checkRow(result.first.check),
+      })
+
+      if (!result.first.check.pass) {
+        failed += 1
+      }
+
+      logMemory('depth-map')
+    } catch (error) {
+      failed += 1
+      rows.push({
+        model: 'depth-map',
+        tool: 'depth_map',
         'first ms': 0,
         'warm ms': 0,
         'main MB': 0,

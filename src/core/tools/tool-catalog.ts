@@ -138,6 +138,13 @@ export const TOOL_CATALOG = {
     media: 'video',
     roles: ['smooth_motion'],
   },
+  depth_map: {
+    label: 'Depth map',
+    description: 'Turn the subject distance into a grayscale map.',
+    verb: 'Depth map',
+    media: 'image',
+    roles: ['depth_map', 'depth_map_video'],
+  },
   mask: {
     label: 'Mask edit',
     description: 'Edit one masked region with a prompt.',

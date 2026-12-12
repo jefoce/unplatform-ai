@@ -27,6 +27,10 @@ async function uploadFile(params) {
   if (!response.ok) {
     throw new Error(`Upload ${name}: ${String(response.status)} ${await response.text()}`)
   }
+
+  const items = await response.json()
+
+  return items[0]
 }
 
 async function clickVisible(driver, selector) {
@@ -213,6 +217,26 @@ async function videoToolCase(context) {
   } finally {
     await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
   }
+}
+
+async function waitToolDone(server, id) {
+  const deadline = Date.now() + WAIT_MS
+
+  while (Date.now() < deadline) {
+    const record = await server.api(`/api/tools/${id}`)
+
+    if (record.status === 'completed') {
+      return record
+    }
+
+    if (record.status === 'failed' || record.status === 'cancelled') {
+      throw new Error(`The tool run ${id} ended ${record.status}`)
+    }
+
+    await sleep(POLL_MS)
+  }
+
+  throw new Error(`The tool run ${id} timed out`)
 }
 
 async function waitToolRecord(server, recordId, role) {
@@ -409,12 +433,196 @@ async function cleanUpChipCase(context) {
   }
 }
 
+async function pickRecordInput(driver, record, tab) {
+  await clickVisible(driver, '[data-tool-bar-input]')
+  await waitPicker(driver)
+  await pickerTab(driver, tab)
+  await waitForLabel(driver, `Use ${record.preset.title} generation`, WAIT_MS)
+  await driver.clickLabel(`Use ${record.preset.title} generation`)
+  await driver.waitFor(
+    `(() => {
+      const title = document.querySelector('[data-tool-bar-input-title]')
+      return title !== null && title.innerText.includes(${JSON.stringify(record.preset.title)})
+    })()`,
+    WAIT_MS,
+    'the record input name',
+  )
+}
+
+function assertDepthInputs(tool) {
+  if (tool.inputs?.detail !== 'standard' || tool.inputs?.invert !== false) {
+    throw new Error(`The depth record inputs are ${JSON.stringify(tool.inputs)}`)
+  }
+}
+
+async function depthImageCase(context) {
+  const { driver, server } = context
+  const record = await seedImage(server, `e2e depth image ${String(Date.now())}`)
+  const before = await countOf(server, '/api/images?limit=100')
+  const beforeVersions = await versionCount(server, record.id)
+  let tool = null
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await openToolPicker(driver, '[data-image-prompt-bar]')
+    await pickTool(driver, 'depth_map')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-image-prompt-bar][data-tool-mode="depth_map"]')`,
+      WAIT_MS,
+      'the image depth mode',
+    )
+
+    await pickRecordInput(driver, record, 'Generations')
+    await clickVisible(driver, '[data-tool-bar-primary]')
+
+    tool = await waitToolRecord(server, record.id, 'depth_map')
+    assertDepthInputs(tool)
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await countOf(server, '/api/images?limit=100')
+
+    if (after !== before) {
+      throw new Error('The depth run created a new item')
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-depth-image')}`)
+  } finally {
+    if (tool !== null) {
+      await server.api(`/api/tools/${tool.id}/cancel`, { method: 'POST' }).catch(() => null)
+    }
+
+    await server.api(`/api/images/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function depthVideoCase(context) {
+  const { driver, server } = context
+  const record = await seedVideo(server, `e2e depth video ${String(Date.now())}`, {
+    duration: 5,
+    resolution: '480p',
+  })
+  const before = await countOf(server, '/api/generations?limit=100')
+  const beforeVersions = await versionCount(server, record.id)
+  let tool = null
+
+  try {
+    await openApp(context)
+    await gotoTab(driver, 'Video')
+    await openToolPicker(driver, '[data-generator-panel]')
+    await pickTool(driver, 'depth_map')
+    await driver.waitFor(
+      `window.__e2e.exists('[data-video-tool-mode]')`,
+      WAIT_MS,
+      'the video depth mode',
+    )
+
+    await pickRecordInput(driver, record, 'Video generations')
+    await clickVisible(driver, '[data-video-tool-mode] [data-tool-bar-primary]')
+
+    tool = await waitToolRecord(server, record.id, 'depth_map_video')
+    assertDepthInputs(tool)
+    await waitForAppendedVersion(server, record.id, beforeVersions)
+
+    const after = await countOf(server, '/api/generations?limit=100')
+
+    if (after !== before) {
+      throw new Error('The depth video run created a new item')
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-depth-video')}`)
+  } finally {
+    if (tool !== null) {
+      await server.api(`/api/tools/${tool.id}/cancel`, { method: 'POST' }).catch(() => null)
+    }
+
+    await server.api(`/api/generations/${record.id}`, { method: 'DELETE' }).catch(() => null)
+  }
+}
+
+async function depthDetailsCase(context) {
+  const { driver, server } = context
+  const upload = await uploadFile({
+    server,
+    name: 'depth-details.png',
+    type: 'image/png',
+    bytes: IMAGE,
+  })
+  const run = await server.api('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify({
+      role: 'depth_map',
+      engine: 'builtin',
+      source: { uploadId: upload.id },
+      fromVersionId: null,
+      inputs: { invert: false, detail: 'standard' },
+      origin: { kind: 'tool', tool: 'depth_map', options: {} },
+      destination: 'new-item',
+    }),
+  })
+  let savedId = null
+
+  try {
+    const finished = await waitToolDone(server, run.id)
+    const saved = await server.api(`/api/images/${finished.savedAs}`)
+    const outputId = saved.outputs[0]?.id
+
+    if (typeof outputId !== 'string') {
+      throw new Error('The depth run saved no output')
+    }
+
+    savedId = finished.savedAs
+
+    await openApp(context)
+    await gotoTab(driver, 'Image')
+    await driver.waitFor(
+      `window.__e2e.exists('#history-item-${outputId}')`,
+      WAIT_MS,
+      'the saved depth tile',
+    )
+
+    const opened = await driver.evaluate(`(() => {
+      const row = document.querySelector('#history-item-${outputId}')
+      const button = row?.querySelector('[role="button"][aria-label="Open image details"]')
+      if (button === undefined || button === null) return false
+      button.click()
+      return true
+    })()`)
+
+    if (!opened) {
+      throw new Error('The saved depth tile has no open details control')
+    }
+
+    await driver.waitFor(
+      `window.__e2e.exists('[role="dialog"] [data-details-panel] [data-tool-details]')`,
+      WAIT_MS,
+      'the depth tool details panel',
+    )
+
+    const badges = await driver.evaluate(
+      `[...document.querySelectorAll('[role="dialog"] [data-details-panel] [data-tool-setting]')].map((node) => node.textContent.trim())`,
+    )
+
+    if (!badges.includes('Standard') || !badges.includes('Near bright')) {
+      throw new Error(`The depth details badges are ${badges.join(', ')}`)
+    }
+
+    console.log(`# screenshot ${await driver.captureScreenshot('tool-mode-depth-details')}`)
+  } finally {
+    if (savedId !== null) {
+      await server.api(`/api/images/${savedId}`, { method: 'DELETE' }).catch(() => null)
+    }
+  }
+}
+
 export const widths = [1440]
 
 export const globs = [
   'src/features/tools/**',
   'src/features/image-generator/**',
   'src/features/generator/**',
+  'src/core/tools/**',
+  'src/server/tools/**',
 ]
 
 export const toolModePromptCases = [
@@ -437,5 +645,17 @@ export const toolModePromptCases = [
   {
     name: 'tools/tool-mode-clean-up-chip',
     run: cleanUpChipCase,
+  },
+  {
+    name: 'tools/tool-mode-depth-image',
+    run: depthImageCase,
+  },
+  {
+    name: 'tools/tool-mode-depth-video',
+    run: depthVideoCase,
+  },
+  {
+    name: 'tools/depth-details',
+    run: depthDetailsCase,
   },
 ]

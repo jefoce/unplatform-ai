@@ -177,14 +177,14 @@ afterEach(() => {
 })
 
 describe('video tools', () => {
-  it('shows only upscale, background removal and smooth motion in the video menu', () => {
+  it('shows the video tools and Depth map in the video menu', () => {
     render(<ToolsMenu isVideo availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
       return item.textContent
     })
 
-    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion'])
+    expect(labels).toEqual(['Upscale', 'Remove background', 'Smooth motion', 'Depth map'])
   })
 })
 

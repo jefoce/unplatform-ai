@@ -33,6 +33,7 @@ interface MockClipParams extends PixelSize {
 interface EncodeMockClipParams extends MockClipParams {
   prefix: string
   source: string
+  hasAudio?: boolean
 }
 
 function mockClipDir(): string {
@@ -59,8 +60,10 @@ function greenScreenLavfiColor(): string {
  */
 async function encodeMockClip(params: EncodeMockClipParams): Promise<string> {
   const { prefix, source, width, height, durationSec, fps, container } = params
+  const { hasAudio = true } = params
   const dir = mockClipDir()
-  const name = `${prefix}-${width}x${height}-${durationSec}-${fps}fps.${container}`
+  const audioSuffix = hasAudio ? '' : '-noaudio'
+  const name = `${prefix}-${width}x${height}-${durationSec}-${fps}fps${audioSuffix}.${container}`
   const file = path.join(dir, name)
 
   const stats = await fs.stat(file).catch(() => {
@@ -74,28 +77,15 @@ async function encodeMockClip(params: EncodeMockClipParams): Promise<string> {
   await fs.mkdir(dir, { recursive: true })
   const temp = `${file}.${randomUUID()}.tmp.${container}`
 
-  await runFfmpeg({
-    args: [
-      '-f',
-      'lavfi',
-      '-i',
-      source,
-      '-f',
-      'lavfi',
-      '-i',
-      'sine=frequency=440',
-      '-t',
-      String(durationSec),
-      '-shortest',
-      '-pix_fmt',
-      'yuv420p',
-      '-preset',
-      'ultrafast',
-      '-y',
-      temp,
-    ],
-    timeoutMs: FFMPEG_TIMEOUTS.mock,
-  })
+  const args = ['-f', 'lavfi', '-i', source]
+
+  if (hasAudio) {
+    args.push('-f', 'lavfi', '-i', 'sine=frequency=440', '-shortest')
+  }
+
+  args.push('-t', String(durationSec), '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-y', temp)
+
+  await runFfmpeg({ args, timeoutMs: FFMPEG_TIMEOUTS.mock })
 
   await renameOrKeepExisting(temp, file)
 
@@ -133,6 +123,24 @@ export async function mockMattingClip(params: MockClipParams): Promise<string> {
     durationSec,
     fps,
     container,
+  })
+}
+
+/**
+ * Encodes one flat gray clip at the source size.
+ */
+export async function mockDepthClip(params: MockClipParams): Promise<string> {
+  const { width, height, durationSec, fps, container } = params
+
+  return encodeMockClip({
+    prefix: 'depth',
+    source: `color=c=gray:size=${width}x${height}:rate=${fps}`,
+    width,
+    height,
+    durationSec,
+    fps,
+    container,
+    hasAudio: false,
   })
 }
 

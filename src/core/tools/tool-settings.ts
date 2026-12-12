@@ -4,6 +4,7 @@ import type { PixelSize } from '../media/geometry'
 import { builtinModelName, builtinModelTier } from '../models/model-names'
 import { defaultModelIdForToolRole, modelTierLabel } from '../models/model-types'
 import type { CleanUpEngine } from './clean-up'
+import { DEPTH_MAP_DETAIL_LABELS, type DepthMapDetail } from './depth-map'
 import { restoreKindLabel } from './restore'
 import type { SmoothMotionMode } from './smooth-motion'
 import { toolLabelForRole } from './tool-catalog'
@@ -201,6 +202,21 @@ function smoothMotionChips(params: ToolSettingsParams): ToolSettingChip[] {
   return smoothChips(params.inputs.mode, params.fps)
 }
 
+function depthMapChips(params: ToolSettingsParams): ToolSettingChip[] {
+  if (!('detail' in params.inputs) || !('invert' in params.inputs)) {
+    return []
+  }
+
+  const detail: DepthMapDetail = params.inputs.detail
+  const isNearDark = params.inputs.invert
+  const invertLabel = isNearDark ? 'Near dark' : 'Near bright'
+
+  return [
+    { key: 'detail', label: DEPTH_MAP_DETAIL_LABELS[detail] },
+    { key: 'invert', label: invertLabel },
+  ]
+}
+
 function maskChips(params: ToolSettingsParams): ToolSettingChip[] {
   if (!('feather' in params.inputs) || !('grow' in params.inputs)) {
     return []
@@ -223,6 +239,8 @@ const CHIP_BUILDERS: Record<ToolRole, ChipBuilder> = {
   restore: modelChips,
   blur_background: blurChips,
   smooth_motion: smoothMotionChips,
+  depth_map: depthMapChips,
+  depth_map_video: depthMapChips,
   segment: modelChips,
   mask_apply: maskChips,
   inpaint: engineChips,

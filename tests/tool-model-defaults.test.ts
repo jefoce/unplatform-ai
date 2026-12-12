@@ -13,11 +13,13 @@ describe('tool model fallback', () => {
     expect(findBuiltinModelForRole({ role: 'upscale' })?.id).toBe('realesr-x4v3')
     expect(findBuiltinModelForRole({ role: 'matting' })?.id).toBe('u2net')
     expect(findBuiltinModelForRole({ role: 'segment' })?.id).toBe('sam2-tiny')
+    expect(findBuiltinModelForRole({ role: 'depth' })?.id).toBe('depth-anything-3-small')
 
     expect(DEFAULT_MODEL_ID_BY_ROLE).toEqual({
       upscale: 'realesr-x4v3',
       matting: 'u2net',
       segment: 'sam2-tiny',
+      depth: 'depth-anything-3-small',
     })
   })
 

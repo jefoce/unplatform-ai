@@ -21,6 +21,7 @@ import type { ToolSources } from '@/features/tools/use-tool-sources'
 import { OptionPopover } from '@/ui/OptionPopover'
 
 import { BlurBarPreview } from './BlurBarPreview'
+import { depthChip } from './tool-bar-depth-chip'
 import { UPSCALE_LABELS, UPSCALE_VALUES, upscaleTargetOf } from './upscale-target-states'
 
 export function isModelShown(toolKind: ToolKind, count: number): boolean {
@@ -90,6 +91,10 @@ export function sourcesForTool(sources: ToolSources, toolKind: ToolKind): ToolAv
     return sources.smoothSources
   }
 
+  if (toolKind === 'depth_map') {
+    return sources.depthSources
+  }
+
   if (toolKind === 'clean_up') {
     return sources.cleanUpSources
   }
@@ -105,6 +110,8 @@ export interface ChipSelectors {
   onStrength: (value: number) => void
   onFocus: (value: number) => void
   onAutoFocus: () => void
+  onDetail: (value: string) => void
+  onDepthInvert: (value: string) => void
 }
 
 interface UpscaleChipParams {
@@ -264,6 +271,10 @@ export function parameterChipFor(params: ParameterChipParams): ReactNode {
 
   if (toolKind === 'remove_background') {
     return mattingChip(inputs, selectors)
+  }
+
+  if (toolKind === 'depth_map') {
+    return depthChip(inputs, selectors)
   }
 
   return null

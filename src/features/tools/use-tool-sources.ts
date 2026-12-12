@@ -17,20 +17,26 @@ export interface ToolSources {
   restoreSources: ToolAvailabilityEntry[]
   blurSources: ToolAvailabilityEntry[]
   smoothSources: ToolAvailabilityEntry[]
+  depthSources: ToolAvailabilityEntry[]
   cleanUpSources: ToolAvailabilityEntry[]
 }
 
 interface ToolRoles {
   upscale: ToolRole
   matting: ToolRole
+  depth: ToolRole
 }
 
 function rolesFor(kind: RecordKind): ToolRoles {
   if (kind === 'video') {
-    return { upscale: 'upscale_video', matting: 'remove_background_video' }
+    return {
+      upscale: 'upscale_video',
+      matting: 'remove_background_video',
+      depth: 'depth_map_video',
+    }
   }
 
-  return { upscale: 'upscale', matting: 'remove_background' }
+  return { upscale: 'upscale', matting: 'remove_background', depth: 'depth_map' }
 }
 
 function sourcesForRole(entries: ToolAvailabilityEntry[], role: ToolRole): ToolAvailabilityEntry[] {
@@ -63,6 +69,7 @@ export function useToolSources(kind: RecordKind): ToolSources {
     restoreSources: sourcesForRole(entries, 'restore'),
     blurSources: sourcesForRole(entries, 'blur_background'),
     smoothSources: sourcesForRole(entries, 'smooth_motion'),
+    depthSources: sourcesForRole(entries, roles.depth),
     cleanUpSources: sortToolSources(cleanUpData ?? []),
   }
 }

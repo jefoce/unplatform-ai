@@ -37,6 +37,7 @@ function sourcesWithCleanUp(entry: ToolAvailabilityEntry): ToolSources {
     restoreSources: [],
     blurSources: [],
     smoothSources: [],
+    depthSources: [],
     cleanUpSources: [entry],
   }
 }
@@ -51,6 +52,7 @@ const { listSources } = vi.hoisted((): { listSources: ToolSources } => {
       restoreSources: [],
       blurSources: [],
       smoothSources: [],
+      depthSources: [],
       cleanUpSources: [],
     },
   }

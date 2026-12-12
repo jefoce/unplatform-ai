@@ -43,6 +43,7 @@ vi.mock('@/features/tools/use-tool-sources', () => {
         restoreSources: [],
         blurSources: [],
         smoothSources: [],
+        depthSources: [],
         cleanUpSources: [],
       }
     },

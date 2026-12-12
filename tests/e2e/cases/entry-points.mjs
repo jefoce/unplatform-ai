@@ -13,6 +13,7 @@ const PANEL_OF = {
   'Smooth motion': '[data-smooth-panel]',
   Restore: '[data-restore-panel]',
   'Blur background': '[data-blur-panel]',
+  'Depth map': '[data-depth-panel]',
 }
 
 const IMAGE_TOOLS = [
@@ -21,10 +22,11 @@ const IMAGE_TOOLS = [
   'Clean up',
   'Restore',
   'Blur background',
+  'Depth map',
   'Mask',
 ]
 
-const VIDEO_TOOLS = ['Upscale', 'Remove background', 'Smooth motion']
+const VIDEO_TOOLS = ['Upscale', 'Remove background', 'Smooth motion', 'Depth map']
 
 function tileOf(id) {
   return `#history-item-${id}`

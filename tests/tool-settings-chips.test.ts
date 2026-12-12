@@ -161,6 +161,8 @@ const ROLE_INPUTS: Record<ToolRole, ToolInputs> = {
   restore: { kind: 'faces' },
   blur_background: { strength: 50 },
   smooth_motion: { mode: 'slow' },
+  depth_map: { invert: false, detail: 'standard' },
+  depth_map_video: { invert: false, detail: 'standard' },
 }
 
 describe('tool chip coverage', () => {

@@ -28,6 +28,10 @@ Each model downloads on first use. Before a download starts, the app shows its s
 
 Blur background keeps the subject sharp and blurs the rest. A **Strength** slider sets how quickly focus falls away. Press **Preview** to render a small version, then **Run** for the full image. The depth model downloads on first use, and the app shows its size before the download starts.
 
+## Depth map
+
+Depth map turns the subject distance into grayscale. Near stays bright and far stays dark. **Invert** swaps them. **Detail** Standard is quick, and High runs the model at a larger input side for finer depth. Images keep their size, and videos keep their frame rate, duration and size without audio. The depth model downloads on first use, and the app shows its size before the download starts.
+
 ## Smooth motion
 
 Smooth motion adds frames between the existing ones:

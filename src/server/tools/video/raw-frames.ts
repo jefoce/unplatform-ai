@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process'
 import { isNil } from 'lodash-es'
 
 import { VIDEO_FRAME_WINDOW } from '@/core/constants'
+import type { PixelSize } from '@/core/media/geometry'
 
 import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 
@@ -155,6 +156,7 @@ export interface RawEncoderParams {
   fps: number
   audioCodec: string | null
   shouldKeepAudio?: boolean
+  scaleTo?: PixelSize
   signal: AbortSignal
 }
 
@@ -195,7 +197,8 @@ function spawnRawFfmpeg(args: string[], signal: AbortSignal) {
 }
 
 function encoderArgs(params: RawEncoderParams): string[] {
-  const { outPath, sourcePath, width, height, fps, audioCodec, shouldKeepAudio = true } = params
+  const { outPath, sourcePath, width, height, fps, audioCodec, scaleTo } = params
+  const { shouldKeepAudio = true } = params
 
   const args = [
     '-f',
@@ -214,15 +217,13 @@ function encoderArgs(params: RawEncoderParams): string[] {
     '0:v:0',
     '-map',
     '1:a:0?',
-    '-c:v',
-    'libx264',
-    '-pix_fmt',
-    'yuv420p',
-    '-crf',
-    '18',
-    '-preset',
-    'medium',
   ]
+
+  if (!isNil(scaleTo)) {
+    args.push('-vf', `scale=${String(scaleTo.width)}:${String(scaleTo.height)}`)
+  }
+
+  args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium')
 
   if (!shouldKeepAudio) {
     args.push('-an')

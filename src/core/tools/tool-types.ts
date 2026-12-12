@@ -22,6 +22,8 @@ export const TOOL_ROLES = [
   'restore',
   'blur_background',
   'smooth_motion',
+  'depth_map',
+  'depth_map_video',
 ] as const
 
 export type ToolRole = (typeof TOOL_ROLES)[number]
@@ -318,6 +320,7 @@ const PROTOCOL_TOOL_ROLES: Record<string, ToolRole> = {
 const VIDEO_ROLE_OF: Partial<Record<ToolRole, ToolRole>> = {
   upscale: 'upscale_video',
   remove_background: 'remove_background_video',
+  depth_map: 'depth_map_video',
 }
 
 /**

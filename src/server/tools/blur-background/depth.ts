@@ -6,15 +6,19 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { DEPTH_MAP_HIGH_INPUT_SCALE } from '@/core/constants'
+import type { DepthMode } from '@/core/models/model-constants'
 import type { BuiltinModel, DepthInput } from '@/core/models/model-schema'
+import { DEPTH_MODEL_ID, type DepthMapDetail } from '@/core/tools/depth-map'
 import { ModelMissingError } from '@/core/tools/tool-errors'
 
 import { HttpError } from '../../errors'
 import { listBuiltinModels } from '../../models/manifest'
 import { findModelFilePath, isModelInstalled, modelDir } from '../../models/store'
-import { isBlurMockMode } from './mock'
+import { isBlurMockMode, mockDepthExecutor } from './mock'
+import { type BlurDepthConfig, createDepthExecutor, type DepthExecutor } from './session'
 
-export const PREFERRED_DEPTH_MODEL_ID = 'depth-anything-3-small'
+export const PREFERRED_DEPTH_MODEL_ID = DEPTH_MODEL_ID
 
 const NOT_AVAILABLE = 'The depth model is not available yet'
 const NOT_INSTALLED = 'Depth Anything V3 Small is not installed'
@@ -76,6 +80,10 @@ export interface DepthAvailability {
   reason: string | null
 }
 
+/**
+ * Depth pack, its ONNX path and the preprocessor it needs.
+ * @internal
+ */
 export interface ResolvedDepth {
   model: BuiltinModel
   modelPath: string
@@ -153,6 +161,10 @@ export async function depthAvailability(): Promise<DepthAvailability> {
   return { enabled: true, reason: null }
 }
 
+/**
+ * Resolves the installed depth pack for the blur and depth tools.
+ * @internal
+ */
 export async function resolveDepth(): Promise<ResolvedDepth> {
   const model = pickDepthModel(listBuiltinModels())
 
@@ -168,5 +180,75 @@ export async function resolveDepth(): Promise<ResolvedDepth> {
     model,
     modelPath: await findModelFilePath({ model, suffix: '.onnx' }),
     preprocessor: await readPreprocessor(model),
+  }
+}
+
+export interface DepthSetup {
+  executor: DepthExecutor
+  modelId: string
+  depthMode: DepthMode
+  config: BlurDepthConfig | null
+}
+
+interface DetailSideParams {
+  base: number
+  multipleOf: number
+  detail: DepthMapDetail
+}
+
+function detailSide(params: DetailSideParams): number {
+  const { base, multipleOf, detail } = params
+
+  if (detail === 'standard') {
+    return base
+  }
+
+  const scaled = base * DEPTH_MAP_HIGH_INPUT_SCALE
+
+  if (multipleOf <= 0) {
+    return scaled
+  }
+
+  return Math.max(base, Math.round(scaled / multipleOf) * multipleOf)
+}
+
+export interface CreateDepthSetupParams {
+  detail?: DepthMapDetail
+}
+
+/**
+ * Depth executor and config, at the standard or High Detail input side.
+ */
+export async function createDepthSetup(params?: CreateDepthSetupParams): Promise<DepthSetup> {
+  if (isBlurMockMode()) {
+    return {
+      executor: mockDepthExecutor,
+      modelId: 'mock',
+      depthMode: 'inverse',
+      config: null,
+    }
+  }
+
+  const depth = await resolveDepth()
+  const detail = params?.detail ?? 'standard'
+
+  const config: BlurDepthConfig = {
+    modelPath: depth.modelPath,
+    size: detailSide({
+      base: depth.preprocessor.size,
+      multipleOf: depth.preprocessor.multipleOf,
+      detail,
+    }),
+    multipleOf: depth.preprocessor.multipleOf,
+    resample: depth.preprocessor.resample,
+    mean: depth.preprocessor.mean,
+    std: depth.preprocessor.std,
+  }
+
+  return {
+    executor: createDepthExecutor(config),
+    modelId: depth.model.id,
+    depthMode: depth.model.depthMode ?? 'inverse',
+    config,
   }
 }

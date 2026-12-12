@@ -5,6 +5,7 @@ export const TOOL_KINDS = [
   'restore',
   'blur_background',
   'smooth_motion',
+  'depth_map',
   'mask',
 ] as const
 
