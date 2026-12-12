@@ -330,6 +330,16 @@ async function editStack(context) {
   const { driver, server, width } = context
   const seeded = await seedStack(server)
   const tile = `#history-item-${seeded.output.id}`
+  const downloadDir = path.join(server.storageRoot, 'e2e-downloads')
+
+  // An unsolicited save prompt blocks the page while the three export
+  // downloads run, so the toast wait never sees its own evaluate.
+  await fs.mkdir(downloadDir, { recursive: true })
+  await driver.send('Browser.setDownloadBehavior', {
+    behavior: 'allow',
+    downloadPath: downloadDir,
+    eventsEnabled: false,
+  })
 
   try {
     await openApp(context)
@@ -449,19 +459,32 @@ async function editStack(context) {
       const node = (id) => {
         return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-version-thumb] img')
       }
+      const hasChecker = (id) => {
+        return document.querySelector('[role="dialog"] [data-edit-version="' + id + '"] [data-alpha-checker]') !== null
+      }
 
       return {
         cutout: node('${seeded.thirdId}')?.getAttribute('src') ?? '',
         sharp: node('${seeded.secondId}')?.getAttribute('src') ?? '',
+        cutoutHasChecker: hasChecker('${seeded.thirdId}'),
+        sharpHasChecker: hasChecker('${seeded.secondId}'),
       }
     })()`)
 
-    if (!thumbSources.cutout.includes('blur=1')) {
-      throw new Error(`The mask thumb is not blurred: ${JSON.stringify(thumbSources)}`)
+    if (!thumbSources.cutout.includes(`/${seeded.thirdId}.png`)) {
+      throw new Error(
+        `The mask thumb does not show its version file: ${JSON.stringify(thumbSources)}`,
+      )
     }
 
-    if (thumbSources.sharp.includes('blur=1')) {
-      throw new Error(`The Upscale thumb must stay sharp: ${JSON.stringify(thumbSources)}`)
+    if (!thumbSources.cutoutHasChecker) {
+      throw new Error(`The mask thumb has no alpha checker: ${JSON.stringify(thumbSources)}`)
+    }
+
+    if (thumbSources.sharp.includes('blur=1') || thumbSources.sharpHasChecker) {
+      throw new Error(
+        `The Upscale thumb must stay sharp and opaque: ${JSON.stringify(thumbSources)}`,
+      )
     }
 
     const coverBeforeClick = (await server.api(`/api/edits/${seeded.record.id}`)).coverId
@@ -527,18 +550,35 @@ async function editStack(context) {
       throw new Error('The more menu has no export all versions item')
     }
 
-    try {
-      await driver.waitFor(
-        `window.__e2eToasts.some((text) => text.includes('Exporting 3 versions'))`,
-        EXPORT_WAIT_MS,
-        'the export count toast',
-      )
-    } catch (error) {
+    const sawExportToast = await driver.evaluate(
+      `new Promise((resolve) => {
+      const hasToast = () => {
+        return (window.__e2eToasts ?? []).some((text) => text.includes('Exporting 3 versions'))
+      }
+      if (hasToast()) {
+        resolve(true)
+        return
+      }
+      const observer = new MutationObserver(() => {
+        if (hasToast()) {
+          observer.disconnect()
+          clearTimeout(timer)
+          resolve(true)
+        }
+      })
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+      const timer = setTimeout(() => {
+        observer.disconnect()
+        resolve(false)
+      }, ${EXPORT_WAIT_MS})
+    })`,
+      EXPORT_WAIT_MS + 5_000,
+    )
+
+    if (!sawExportToast) {
       const toasts = await driver.evaluate(`window.__e2eToasts ?? []`)
 
-      throw new Error(`The export count toast is missing. Toasts: ${JSON.stringify(toasts)}`, {
-        cause: error,
-      })
+      throw new Error(`The export count toast is missing. Toasts: ${JSON.stringify(toasts)}`)
     }
 
     await driver.mouseClick(`${tile} [role="button"]`)
