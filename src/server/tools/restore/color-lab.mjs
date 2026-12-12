@@ -1,27 +1,10 @@
 // @ts-check
 import { clampByte } from '../onnx/image-bytes.mjs'
-import { resizeRaw } from '../onnx/image-decode.mjs'
 
 /**
  * D65 reference white in the 0..100 XYZ scale linearize returns.
  */
 const WHITE = { x: 95.047, y: 100, z: 108.883 }
-
-/**
- * DDColor returns ab in Lab units, about -128 to 127, per the
- * edgetools/ddcolor export at 4755ae9. A stored byte is value + 128,
- * the same offset rgbaToLab and labToRgba already use.
- */
-const LAB_AB_OFFSET = 128
-
-/**
- * Decodes one raw ab value to the byte joinLab expects.
- * @param {number} raw
- * @returns {number}
- */
-export function abByte(raw) {
-  return clampByte(raw + LAB_AB_OFFSET)
-}
 
 /**
  * @typedef {object} RgbaImage
@@ -35,6 +18,14 @@ export function abByte(raw) {
  * @property {number} width
  * @property {number} height
  * @property {Uint8ClampedArray} data
+ */
+
+/**
+ * L stays a byte, ab keeps the model's Lab units until the final RGB step.
+ * @typedef {object} LabFloatImage
+ * @property {number} width
+ * @property {number} height
+ * @property {Float32Array} data
  */
 
 /**
@@ -113,19 +104,27 @@ export function lChannel(image) {
 }
 
 /**
- * Repeats the L plane into the RGB buffer the model reads as grey.
- * @param {Uint8Array} l
- * @returns {Uint8Array}
+ * Neutral gray the model sees: the source luminance under a=b=0, the same
+ * frame the reference path rebuilds from (L, 0, 0). It stays float so the
+ * model input is not quantized before the tensor.
+ * @param {RgbaImage} image
+ * @returns {Float32Array}
  */
-function grayRgb(l) {
-  const data = new Uint8Array(l.length * 3)
+function neutralGray(image) {
+  const data = new Float32Array(image.width * image.height * 3)
 
-  for (const [index, element] of l.entries()) {
-    const value = element ?? 0
+  for (let index = 0; index < image.width * image.height; index += 1) {
+    const source = index * 4
+    const r = linearize(image.data[source] ?? 0)
+    const g = linearize(image.data[source + 1] ?? 0)
+    const b = linearize(image.data[source + 2] ?? 0)
+    const y = r * 0.2126729 + g * 0.7151522 + b * 0.072175
+    const value = delinearizeUnit(y)
+    const target = index * 3
 
-    data[index * 3] = value
-    data[index * 3 + 1] = value
-    data[index * 3 + 2] = value
+    data[target] = value
+    data[target + 1] = value
+    data[target + 2] = value
   }
 
   return data
@@ -149,18 +148,26 @@ function inverseF(t) {
  * @param {number} value
  * @returns {number}
  */
-function delinearize(value) {
+function delinearizeUnit(value) {
   const channel = value / 100
 
   if (channel <= 0.0031308) {
-    return clampByte(channel * 12.92 * 255)
+    return channel * 12.92
   }
 
-  return clampByte((1.055 * channel ** (1 / 2.4) - 0.055) * 255)
+  return 1.055 * channel ** (1 / 2.4) - 0.055
 }
 
 /**
- * @param {LabImage} image
+ * @param {number} value
+ * @returns {number}
+ */
+function delinearize(value) {
+  return clampByte(delinearizeUnit(value) * 255)
+}
+
+/**
+ * @param {LabFloatImage} image
  * @returns {RgbaImage}
  */
 function labToRgba(image) {
@@ -169,8 +176,8 @@ function labToRgba(image) {
   for (let index = 0; index < image.width * image.height; index += 1) {
     const source = index * 3
     const fy = (((image.data[source] ?? 0) / 255) * 100 + 16) / 116
-    const fx = fy + ((image.data[source + 1] ?? 0) - 128) / 500
-    const fz = fy - ((image.data[source + 2] ?? 0) - 128) / 200
+    const fx = fy + (image.data[source + 1] ?? 0) / 500
+    const fz = fy - (image.data[source + 2] ?? 0) / 200
     const xyz = {
       x: WHITE.x * inverseF(fx),
       y: WHITE.y * inverseF(fy),
@@ -188,59 +195,166 @@ function labToRgba(image) {
 }
 
 /**
- * @param {{ width: number, height: number, l: Uint8Array | Uint8ClampedArray, ab: Uint8Array | Uint8ClampedArray }} params
- * @returns {LabImage}
+ * @param {{ width: number, height: number, l: Uint8Array | Uint8ClampedArray, ab: Float32Array }} params
+ * @returns {LabFloatImage}
  */
 export function joinLab(params) {
   const { width, height, l, ab } = params
-  const data = new Uint8ClampedArray(width * height * 3)
+  const data = new Float32Array(width * height * 3)
 
   for (let index = 0; index < width * height; index += 1) {
     data[index * 3] = l[index] ?? 0
-    data[index * 3 + 1] = ab[index * 2] ?? 128
-    data[index * 3 + 2] = ab[index * 2 + 1] ?? 128
+    data[index * 3 + 1] = ab[index * 2] ?? 0
+    data[index * 3 + 2] = ab[index * 2 + 1] ?? 0
   }
 
   return { width, height, data }
 }
 
 /**
- * Resizes the two ab planes on their own. sharp reads a 2-channel raw
- * buffer as grey plus alpha, so b would be premultiplied and ring.
- * @param {{ data: Uint8Array | Uint8ClampedArray, width: number, height: number, outWidth: number, outHeight: number }} params
- * @returns {Promise<Uint8Array>}
+ * Bilinear resize of one float plane, mapping pixel centers the same way
+ * for both planes so neither borrows the other plane's dimensions.
+ * @param {Float32Array} src
+ * @param {number} width
+ * @param {number} height
+ * @param {number} outWidth
+ * @param {number} outHeight
+ * @returns {Float32Array}
  */
-export async function resizeAb(params) {
-  const { data, width, height, outWidth, outHeight } = params
-  const plane = width * height
-  const [a, b] = await Promise.all([
-    resizeRaw(data.subarray(0, plane), width, height, 1, outWidth, outHeight, 'linear'),
-    resizeRaw(data.subarray(plane, plane * 2), width, height, 1, outWidth, outHeight, 'linear'),
-  ])
-  const outPlane = outWidth * outHeight
-  const out = new Uint8Array(outPlane * 2)
-  // sharp returns three channels for a one channel raw input, so step by plane.
-  const aStride = a.data.length / outPlane
-  const bStride = b.data.length / outPlane
+function resizePlane(src, width, height, outWidth, outHeight) {
+  const out = new Float32Array(outWidth * outHeight)
+  const scaleX = width / outWidth
+  const scaleY = height / outHeight
 
-  for (let index = 0; index < outPlane; index += 1) {
-    out[index] = a.data[index * aStride] ?? 128
-    out[outPlane + index] = b.data[index * bStride] ?? 128
+  for (let y = 0; y < outHeight; y += 1) {
+    const sourceY = Math.min(Math.max((y + 0.5) * scaleY - 0.5, 0), height - 1)
+    const y0 = Math.floor(sourceY)
+    const y1 = Math.min(y0 + 1, height - 1)
+    const fy = sourceY - y0
+
+    for (let x = 0; x < outWidth; x += 1) {
+      const sourceX = Math.min(Math.max((x + 0.5) * scaleX - 0.5, 0), width - 1)
+      const x0 = Math.floor(sourceX)
+      const x1 = Math.min(x0 + 1, width - 1)
+      const fx = sourceX - x0
+      const top = (src[y0 * width + x0] ?? 0) * (1 - fx) + (src[y0 * width + x1] ?? 0) * fx
+      const bottom = (src[y1 * width + x0] ?? 0) * (1 - fx) + (src[y1 * width + x1] ?? 0) * fx
+
+      out[y * outWidth + x] = top * (1 - fy) + bottom * fy
+    }
   }
 
   return out
 }
 
 /**
+ * Resamples the neutral gray to the model side with the same bilinear
+ * mapping the reference path uses. sharp resamples in bytes with its own
+ * kernel and the chroma drifts from the reference at every edge.
+ * @param {Float32Array} data
+ * @param {number} width
+ * @param {number} height
+ * @param {number} outWidth
+ * @param {number} outHeight
+ * @returns {Float32Array}
+ */
+function resizeGray(data, width, height, outWidth, outHeight) {
+  const plane = width * height
+  const out = new Float32Array(outWidth * outHeight * 3)
+
+  for (let channel = 0; channel < 3; channel += 1) {
+    const source = new Float32Array(plane)
+
+    for (let index = 0; index < plane; index += 1) {
+      source[index] = data[index * 3 + channel] ?? 0
+    }
+
+    const resized = resizePlane(source, width, height, outWidth, outHeight)
+
+    for (let index = 0; index < resized.length; index += 1) {
+      out[index * 3 + channel] = resized[index] ?? 0
+    }
+  }
+
+  return out
+}
+
+/**
+ * Resizes the interleaved ab planes in float. Bytes would quantize and
+ * clamp the model's negative chroma before the Lab to RGB step.
+ * @param {{ data: Float32Array, width: number, height: number, outWidth: number, outHeight: number }} params
+ * @returns {Float32Array}
+ */
+export function resizeAb(params) {
+  const { data, width, height, outWidth, outHeight } = params
+  const plane = width * height
+  const a = new Float32Array(plane)
+  const b = new Float32Array(plane)
+
+  for (let index = 0; index < plane; index += 1) {
+    a[index] = data[index * 2] ?? 0
+    b[index] = data[index * 2 + 1] ?? 0
+  }
+
+  const resizedA = resizePlane(a, width, height, outWidth, outHeight)
+  const resizedB = resizePlane(b, width, height, outWidth, outHeight)
+  const out = new Float32Array(outWidth * outHeight * 2)
+
+  for (let index = 0; index < outWidth * outHeight; index += 1) {
+    out[index * 2] = resizedA[index] ?? 0
+    out[index * 2 + 1] = resizedB[index] ?? 0
+  }
+
+  return out
+}
+
+/**
+ * Row-to-row over column-to-column change of one plane. A horizontal
+ * stripe artifact raises the row change while the columns stay put.
+ * @param {ArrayLike<number>} data
+ * @param {number} width
+ * @param {number} height
+ * @returns {number}
+ */
+export function stripeRatio(data, width, height) {
+  if (width < 2 || height < 2) {
+    return 1
+  }
+
+  let row = 0
+  let column = 0
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const value = data[y * width + x] ?? 0
+
+      if (x > 0) {
+        column += Math.abs(value - (data[y * width + x - 1] ?? 0))
+      }
+
+      if (y > 0) {
+        row += Math.abs(value - (data[(y - 1) * width + x] ?? 0))
+      }
+    }
+  }
+
+  if (column === 0) {
+    return row === 0 ? 1 : Infinity
+  }
+
+  return row / column
+}
+
+/**
  * Joins the source L with a predicted ab plane resized to the source size.
  * The source Lab L byte is preserved. Recomputed luma may drift, mean dL 1.20
  * and mean L 1.65 percent in the engines smoke, when strong chroma clips.
- * @param {{ width: number, height: number, l: Uint8Array | Uint8ClampedArray, ab: { width: number, height: number, data: Uint8Array | Uint8ClampedArray } }} params
- * @returns {Promise<LabImage>}
+ * @param {{ width: number, height: number, l: Uint8Array | Uint8ClampedArray, ab: { width: number, height: number, data: Float32Array } }} params
+ * @returns {Promise<RgbaImage>}
  */
 export async function colorizeFromAb(params) {
   const { width, height, l, ab } = params
-  const resized = await resizeAb({
+  const resized = resizeAb({
     data: ab.data,
     width: ab.width,
     height: ab.height,
@@ -252,15 +366,20 @@ export async function colorizeFromAb(params) {
 }
 
 /**
- * Runs the color model over the source L and joins the predicted chroma.
+ * Runs the color model over the neutral gray the source L describes and
+ * joins the predicted chroma.
  * @param {{ image: RgbaImage, modelSide: number }} params
- * @param {(gray: { width: number, height: number, data: Uint8ClampedArray }) => Promise<{ width: number, height: number, data: Uint8Array | Uint8ClampedArray }>} predict
+ * @param {(gray: { width: number, height: number, data: Float32Array }) => Promise<{ width: number, height: number, data: Float32Array }>} predict
  * @returns {Promise<RgbaImage>}
  */
 export async function colorizeRgba(params, predict) {
   const { image, modelSide } = params
   const l = lChannel(image)
-  const gray = await resizeRaw(grayRgb(l), image.width, image.height, 3, modelSide, modelSide)
+  const gray = {
+    width: modelSide,
+    height: modelSide,
+    data: resizeGray(neutralGray(image), image.width, image.height, modelSide, modelSide),
+  }
   const predicted = await predict(gray)
 
   return colorizeFromAb({ width: image.width, height: image.height, l, ab: predicted })

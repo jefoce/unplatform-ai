@@ -5,7 +5,7 @@
  * DDColor a 512 gray RGB frame and returns ab, YuNet returns cls/loc/kps
  * decoded the way opencv_zoo does.
  */
-import { abByte } from './color-lab.mjs'
+import * as ort from 'onnxruntime-node'
 
 /**
  * @typedef {object} RestoreRequest
@@ -16,11 +16,10 @@ import { abByte } from './color-lab.mjs'
  * @property {number} width
  * @property {number} height
  * @property {ArrayBuffer} data
+ * @property {string} [dtype]
  * @property {number} [size]
  * @property {number} [multipleOf]
  */
-
-import * as ort from 'onnxruntime-node'
 
 /**
  * @param {import('onnxruntime-node').Tensor} output
@@ -45,20 +44,21 @@ function spatialSize(output) {
 }
 
 /**
- * @param {Uint8Array} pixels
+ * @param {Uint8Array | Float32Array} pixels
  * @param {number} width
  * @param {number} height
  * @param {number} mean
  * @param {number} scale
+ * @param {number} divisor
  * @returns {Float32Array}
  */
-function toChw(pixels, width, height, mean, scale) {
+function toChw(pixels, width, height, mean, scale, divisor) {
   const plane = width * height
   const out = new Float32Array(plane * 3)
 
   for (let index = 0; index < plane; index += 1) {
     for (let channel = 0; channel < 3; channel += 1) {
-      out[channel * plane + index] = ((pixels[index * 3 + channel] ?? 0) / 255 - mean) * scale
+      out[channel * plane + index] = ((pixels[index * 3 + channel] ?? 0) / divisor - mean) * scale
     }
   }
 
@@ -119,7 +119,9 @@ function yunetChw(pixels, width, height) {
  */
 async function runCrop(core, request, tool) {
   const size = request.size ?? 512
-  const pixels = new Uint8Array(request.data)
+  const isFloatInput = request.dtype === 'f32'
+  const pixels = isFloatInput ? new Float32Array(request.data) : new Uint8Array(request.data)
+  const divider = isFloatInput ? 1 : 255
   const signed = tool === 'gfpgan'
   const mean = signed ? 0.5 : 0
   const scale = signed ? 2 : 1
@@ -136,7 +138,7 @@ async function runCrop(core, request, tool) {
         throw new Error('Restore model has no input or output')
       }
 
-      const tensor = new ort.Tensor('float32', toChw(pixels, size, size, mean, scale), [
+      const tensor = new ort.Tensor('float32', toChw(pixels, size, size, mean, scale, divider), [
         1,
         3,
         size,
@@ -162,11 +164,11 @@ async function runCrop(core, request, tool) {
 
   if (channels === 2) {
     const plane = width * height
-    const out = new Uint8Array(plane * 2)
+    const out = new Float32Array(plane * 2)
 
     for (let index = 0; index < plane; index += 1) {
       for (let channel = 0; channel < 2; channel += 1) {
-        out[index * 2 + channel] = abByte(data[channel * plane + index] ?? 0)
+        out[index * 2 + channel] = data[channel * plane + index] ?? 0
       }
     }
 
@@ -179,7 +181,7 @@ async function runCrop(core, request, tool) {
         width,
         height,
         channels: 2,
-        dtype: 'u8',
+        dtype: 'f32',
         data: buffer,
         epUsed,
       },

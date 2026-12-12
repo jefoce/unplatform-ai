@@ -12,7 +12,7 @@ import { createJiti } from 'jiti'
 import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
-import { lChannel, rgbaToLab } from '../src/server/tools/restore/color-lab.mjs'
+import { lChannel, rgbaToLab, stripeRatio } from '../src/server/tools/restore/color-lab.mjs'
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
 import {
@@ -776,10 +776,14 @@ const COLORIZE_CLAMP_MAX = 0.01
 const COLORIZE_L_MEAN_TOLERANCE = 0.02
 // Lab L round trips through 8-bit RGB, so a few levels are lost even with PNG.
 const COLORIZE_L_LEVEL_TOLERANCE = 4
+// Row change over column change. A horizontal stripe artifact pushes it up.
+const COLORIZE_STRIPE_MAX = 1.5
 
 function colorizeMetrics(params) {
   const { beforeL, afterL, after, width, height } = params
   const count = width * height
+  const aPlane = new Float32Array(count)
+  const bPlane = new Float32Array(count)
   let sumA = 0
   let sumB = 0
   let clamped = 0
@@ -792,6 +796,8 @@ function colorizeMetrics(params) {
     const b = after.data[index * 3 + 2] ?? 128
     const deltaL = Math.abs((afterL[index] ?? 0) - (beforeL[index] ?? 0))
 
+    aPlane[index] = a
+    bPlane[index] = b
     sumA += Math.abs(a - 128)
     sumB += Math.abs(b - 128)
     sumDeltaL += deltaL
@@ -810,6 +816,9 @@ function colorizeMetrics(params) {
   const meanBeforeL = sumBeforeL / count
   const meanAfterL = sumAfterL / count
   const lDrift = meanBeforeL === 0 ? 1 : Math.abs(meanAfterL - meanBeforeL) / meanBeforeL
+  const stripeA = stripeRatio(aPlane, width, height)
+  const stripeB = stripeRatio(bPlane, width, height)
+  const isStripe = stripeA <= COLORIZE_STRIPE_MAX && stripeB <= COLORIZE_STRIPE_MAX
   const isPlausible =
     meanA >= COLORIZE_CHROMA_MIN &&
     meanA <= COLORIZE_CHROMA_MAX &&
@@ -817,11 +826,12 @@ function colorizeMetrics(params) {
     meanB <= COLORIZE_CHROMA_MAX &&
     clampShare <= COLORIZE_CLAMP_MAX &&
     meanDeltaL <= COLORIZE_L_LEVEL_TOLERANCE &&
-    lDrift <= COLORIZE_L_MEAN_TOLERANCE
+    lDrift <= COLORIZE_L_MEAN_TOLERANCE &&
+    isStripe
 
   return {
     isPlausible,
-    detail: `chroma a ${meanA.toFixed(2)} b ${meanB.toFixed(2)} clamp ${(clampShare * 100).toFixed(2)}% dL ${meanDeltaL.toFixed(2)} lmean ${(lDrift * 100).toFixed(2)}%`,
+    detail: `chroma a ${meanA.toFixed(2)} b ${meanB.toFixed(2)} clamp ${(clampShare * 100).toFixed(2)}% dL ${meanDeltaL.toFixed(2)} lmean ${(lDrift * 100).toFixed(2)}% stripe a ${stripeA.toFixed(2)} b ${stripeB.toFixed(2)}`,
   }
 }
 

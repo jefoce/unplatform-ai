@@ -256,7 +256,7 @@ describe('restore colorize L channel', () => {
       width: WIDTH,
       height: HEIGHT,
       l,
-      ab: new Uint8Array(WIDTH * HEIGHT * 2).fill(200),
+      ab: new Float32Array(WIDTH * HEIGHT * 2),
     })
 
     for (const [index, element] of l.entries()) {
@@ -274,7 +274,7 @@ describe('restore colorize L channel', () => {
       ab: {
         width: WIDTH,
         height: HEIGHT,
-        data: new Uint8Array(WIDTH * HEIGHT * 2).fill(128),
+        data: new Float32Array(WIDTH * HEIGHT * 2),
       },
     })
 

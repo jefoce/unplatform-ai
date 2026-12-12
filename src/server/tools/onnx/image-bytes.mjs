@@ -25,13 +25,21 @@ export function rgbBytes(image) {
 }
 
 /**
- * Packs a three channel RGB image into its interleaved ArrayBuffer.
- * rgbBytes expects four bytes per pixel, so it must not touch this frame.
- * @param {RgbaBytes} image
+ * @typedef {object} PixelFrame
+ * @property {number} width
+ * @property {number} height
+ * @property {Uint8Array | Uint8ClampedArray | Float32Array} data
+ */
+
+/**
+ * Copies the exact bytes of a three channel frame. A float frame keeps its
+ * float bytes, so the worker must read it with the matching dtype.
+ * @param {PixelFrame} image
  * @returns {ArrayBuffer}
  */
 export function rgbBuffer(image) {
-  return new Uint8Array(image.data).buffer
+  return new Uint8Array(image.data.buffer, image.data.byteOffset, image.data.byteLength).slice()
+    .buffer
 }
 
 /**

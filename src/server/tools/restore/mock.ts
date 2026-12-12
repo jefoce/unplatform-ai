@@ -48,13 +48,13 @@ export const mockDenoiseExecutor: DenoiseExecutor = {
   },
 }
 
-// Neutral ab bytes, so a mock colorize keeps the gray image unchanged.
+// Neutral ab in Lab units, so a mock colorize keeps the gray image unchanged.
 export const mockColorizeExecutor: ColorizeExecutor = {
   async run(gray) {
     return {
       width: gray.width,
       height: gray.height,
-      data: new Uint8Array(gray.width * gray.height * 2).fill(128),
+      data: new Float32Array(gray.width * gray.height * 2),
     }
   },
 }
