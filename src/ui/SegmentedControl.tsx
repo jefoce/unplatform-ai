@@ -56,7 +56,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
           >
             {isActive && (
               <span
-                className="absolute inset-0.5 rounded-[calc(var(--radius-control)-2px)] bg-hover-strong shadow-pill"
+                className="absolute inset-0.5 rounded-control-inner bg-hover-strong shadow-pill"
                 aria-hidden
               />
             )}

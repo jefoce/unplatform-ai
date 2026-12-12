@@ -71,6 +71,10 @@
   --radius-chip: 0.5rem;
   --radius-control: 0.75rem;
   --radius-popover: 0.875rem;
+  /* Action button concentric with the bar: panel radius minus the 1rem inset. */
+  --radius-action: calc(var(--radius-panel) - 1rem);
+  /* Inner face of a control: control radius minus its 2px inset. */
+  --radius-control-inner: calc(var(--radius-control) - 2px);
   --control-sm: 28px;
   --control-md: 36px;
   --control-lg: 44px;
