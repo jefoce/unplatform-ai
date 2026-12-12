@@ -12,6 +12,7 @@ import { createJiti } from 'jiti'
 import { isNil, isString } from 'lodash-es'
 import sharp from 'sharp'
 
+import { lChannel, rgbaToLab } from '../src/server/tools/restore/color-lab.mjs'
 import { isMainRssWithinLimit, MAIN_RSS_LIMIT_MB } from './engines-smoke-memory.mjs'
 import { slimModels } from './engines-smoke-select.mjs'
 import {
@@ -201,7 +202,6 @@ const cleanUp = await load('src/server/tools/clean-up/engine.ts')
 const cleanUpSession = await load('src/server/tools/clean-up/session.ts')
 const restoreSession = await load('src/server/tools/restore/session.ts')
 const restoreModels = await load('src/server/tools/restore/models.ts')
-const restoreLabModule = await load('src/server/tools/restore/color-lab.mjs')
 const restoreImageModule = await load('src/server/tools/restore/image.ts')
 const restoreEngineModule = await load('src/server/tools/restore/engine.ts')
 const coreConstants = await load('src/core/constants.ts')
@@ -829,7 +829,7 @@ async function runColorizeModel(model) {
   const modelPath = await store.findModelFilePath({ model, suffix: '.onnx' })
   const executor = restoreSession.createRestoreImageExecutor({ modelPath })
   const source = await rgbaOf(GRAY_SCENE)
-  const beforeL = restoreLabModule.lChannel(source)
+  const beforeL = lChannel(source)
 
   return measure(async () => {
     // PNG output keeps the L round trip free of JPEG loss.
@@ -842,8 +842,8 @@ async function runColorizeModel(model) {
     })
     const file = await writeOutput(`${model.id}.${result.ext}`, result.data)
     const output = await rgbaOf(file)
-    const after = restoreLabModule.rgbaToLab(output)
-    const afterL = restoreLabModule.lChannel(output)
+    const after = rgbaToLab(output)
+    const afterL = lChannel(output)
     const metrics = colorizeMetrics({
       beforeL,
       afterL,

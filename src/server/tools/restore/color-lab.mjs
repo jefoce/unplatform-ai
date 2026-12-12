@@ -117,7 +117,7 @@ export function lChannel(image) {
  * @param {Uint8Array} l
  * @returns {Uint8Array}
  */
-export function grayRgb(l) {
+function grayRgb(l) {
   const data = new Uint8Array(l.length * 3)
 
   for (const [index, element] of l.entries()) {
