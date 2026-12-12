@@ -18,6 +18,7 @@ import {
   editVersionRef,
 } from '../../edits/edit-files'
 import { writeFileAtomic } from '../../fs/atomic-file'
+import sharp, { sharpQueue } from '../../media/sharp'
 import { readEditStack } from '../../repos/edit-stacks'
 import { getUpload } from '../../repos/uploads'
 import { resolveUploadSource, rootVersion } from '../source'
@@ -86,6 +87,12 @@ export async function appendMaskResultVersion(
   const width = params.width ?? upload.width
   const height = params.height ?? upload.height
 
+  const fullOutputMeta = await sharpQueue.run(() => {
+    return sharp(fullOutput).metadata()
+  })
+  const fullOutputWidth = fullOutputMeta.width ?? width
+  const fullOutputHeight = fullOutputMeta.height ?? height
+
   let root: EditVersion | null = null
 
   if (isNil(stack)) {
@@ -143,8 +150,8 @@ export async function appendMaskResultVersion(
       parentId: visible.id,
       toolId: 'mask',
       file: hidden.file,
-      width,
-      height,
+      width: fullOutputWidth,
+      height: fullOutputHeight,
       hasAlpha: false,
       generationId,
       label: FULL_OUTPUT_LABEL,

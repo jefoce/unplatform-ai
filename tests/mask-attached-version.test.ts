@@ -147,6 +147,50 @@ describe('the attached mask record', () => {
 })
 
 describe('mask versions written into the source record', () => {
+  it('sizes the full output from the model result, not the source', async () => {
+    const root = process.env.STORAGE_ROOT ?? ''
+    const { card, upscaled } = await createThreeVersionStack(root)
+    const sourceBytes = await pngBytes(8, 8)
+    const modelBytes = await pngBytes(4, 4)
+
+    const upload = await saveFileUpload({
+      bytes: sourceBytes,
+      originalName: 'mask.png',
+      sha256: createHash('sha256').update(sourceBytes).digest('hex'),
+      width: 8,
+      height: 8,
+    })
+
+    const appended = await appendMaskResultVersion({
+      recordId: card.recordId,
+      uploadId: upload.id,
+      generationId: randomUUID(),
+      sourceVersionId: upscaled.id,
+      composite: sourceBytes,
+      fullOutput: modelBytes,
+      masks: [],
+    })
+
+    const stack = await readEditStack(card.recordId)
+
+    if (isNil(stack)) {
+      throw new Error('Expected the source stack')
+    }
+
+    const visible = stack.versions.find((version) => {
+      return version.id === appended.versionId
+    })
+
+    const hidden = stack.versions.find((version) => {
+      return version.parentId === appended.versionId && version.hidden === true
+    })
+
+    expect(visible?.width).toBe(8)
+    expect(visible?.height).toBe(8)
+    expect(hidden?.width).toBe(4)
+    expect(hidden?.height).toBe(4)
+  })
+
   it('stores the generation and parent on every mask version', async () => {
     const root = process.env.STORAGE_ROOT ?? ''
     const { card, upscaled } = await createThreeVersionStack(root)

@@ -20,11 +20,11 @@ export function savedOutput(recordId: string): ImageSavedOutput {
   }
 }
 
-export async function pngBytes(): Promise<Buffer> {
+export async function pngBytes(width = 8, height = 8): Promise<Buffer> {
   return sharp({
     create: {
-      width: 8,
-      height: 8,
+      width,
+      height,
       channels: 4,
       background: { r: 220, g: 40, b: 60, alpha: 1 },
     },
