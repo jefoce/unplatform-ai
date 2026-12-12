@@ -6,9 +6,10 @@ import type { MaskAreaRect } from '@/core/mask/areas'
 import { maskBounds } from '@/core/tools/mask/masks'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
-import { matchModelColour } from './colour-fit'
+import { fitModelColour } from './colour-fit'
 import { readMaskAlpha, readMaskRaw, readRgba, type RgbaPixels } from './pixels'
-import { buildFinalMask } from './post-process'
+import { buildFinalMask, finalFeatherPx } from './post-process'
+import { blendPyramid } from './pyramid-blend'
 
 interface ImageSize {
   width: number
@@ -41,39 +42,6 @@ function unionAlpha(masks: readonly Uint8Array[]): Uint8Array {
   for (const mask of masks) {
     for (const [index, value] of mask.entries()) {
       out[index] = Math.max(out[index] ?? 0, value)
-    }
-  }
-
-  return out
-}
-
-interface PasteParams {
-  source: RgbaPixels
-  model: RgbaPixels
-  alpha: Uint8Array
-}
-
-function paste(params: PasteParams): Buffer {
-  const { source, model, alpha } = params
-
-  const out = Buffer.from(source.data)
-
-  for (const [pixel, value] of alpha.entries()) {
-    if (value === 0) {
-      continue
-    }
-
-    const offset = pixel * 4
-    const modelAlpha = model.data[offset + 3] ?? 255
-    // A contained model layer is transparent outside the area box, so skip it.
-    const ratio = (value / 255) * (modelAlpha / 255)
-
-    for (let channel = 0; channel < 4; channel += 1) {
-      const index = offset + channel
-      const modelValue = model.data[index] ?? 0
-      const sourceValue = source.data[index] ?? 0
-
-      out[index] = Math.round(modelValue * ratio + sourceValue * (1 - ratio))
     }
   }
 
@@ -233,20 +201,22 @@ export async function compositeMaskResult(params: CompositeMaskResultParams): Pr
   const model = layer.pixels
 
   if (isGuide === true) {
-    matchModelColour({ source, model, area })
+    fitModelColour({ source, model, area, isFullFrame: layer.isFullFrame })
 
     const alpha = buildFinalMask({ source, model, area, isFullFrame: layer.isFullFrame })
 
-    return encode(paste({ source, model, alpha }), { width, height })
+    return encode(blendPyramid({ source, model, alpha }), { width, height })
   }
+
+  const edgeFeatherPx = Math.max(featherPx, finalFeatherPx(width, height))
 
   const alphas = await Promise.all(
     masks.map((mask) => {
-      return readMaskAlpha({ png: mask.png, width, height, featherPx })
+      return readMaskAlpha({ png: mask.png, width, height, featherPx: edgeFeatherPx })
     }),
   )
 
   const alpha = unionAlpha(alphas)
 
-  return encode(paste({ source, model, alpha }), { width, height })
+  return encode(blendPyramid({ source, model, alpha }), { width, height })
 }
