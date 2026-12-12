@@ -36,6 +36,7 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
   }
 
   const preview = mask.slice()
+
   const session = createMaskStrokeSession({
     mask: preview,
     width,
@@ -44,7 +45,10 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
     hardness,
     isErase,
   })
+
   const points: MaskPoint[] = []
+  const pending: MaskPoint[] = []
+  let timer: ReturnType<typeof setTimeout> | null = null
   let dirty: MaskRect | null = null
 
   const paint = (rect: MaskRect | null): void => {
@@ -58,8 +62,37 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
       return
     }
 
-    dirty = isNil(dirty) ? clipped : unionMaskRects(dirty, clipped)
+    if (isNil(dirty)) {
+      dirty = clipped
+    } else {
+      dirty = unionMaskRects(dirty, clipped)
+    }
+
     renderer.paintMaskRegion({ mask: preview, rect: clipped })
+  }
+
+  const flush = (): void => {
+    if (!isNil(timer)) {
+      clearTimeout(timer)
+      timer = null
+    }
+
+    const batch = pending.splice(0, pending.length)
+
+    for (const point of batch) {
+      paint(session.extend(point))
+    }
+  }
+
+  const schedule = (): void => {
+    if (!isNil(timer)) {
+      return
+    }
+
+    timer = setTimeout(() => {
+      timer = null
+      flush()
+    }, 0)
   }
 
   return {
@@ -69,16 +102,26 @@ export function createLiveStroke(params: CreateLiveStrokeParams): LiveStrokeSess
     },
     extend(point) {
       points.push(point)
-      paint(session.extend(point))
+      pending.push(point)
+      schedule()
     },
     finish() {
+      flush()
+
       if (points.length > 0) {
-        session.finish()
+        paint(session.finish())
       }
 
       return points.slice()
     },
     clear() {
+      if (!isNil(timer)) {
+        clearTimeout(timer)
+        timer = null
+      }
+
+      pending.length = 0
+
       if (!isNil(dirty)) {
         renderer.paintRegion({ rect: dirty })
       }

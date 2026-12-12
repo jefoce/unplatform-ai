@@ -34,7 +34,7 @@ export function MaskAreaHandles(props: MaskAreaHandlesProps) {
         data-handle={handle}
         onPointerDown={props.onPointerDown}
         className={cn(
-          'pointer-events-auto absolute z-20 size-2 -translate-x-1/2 -translate-y-1/2 rounded-none border border-accent bg-fg',
+          'pointer-events-auto absolute z-20 size-2 -translate-1/2 rounded-none border border-accent bg-fg',
           HANDLE_CURSORS[handle],
         )}
         style={{ left: `${String(anchor.x * 100)}%`, top: `${String(anchor.y * 100)}%` }}

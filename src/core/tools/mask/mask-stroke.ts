@@ -73,12 +73,12 @@ function unionInto(current: MaskRect | null, next: MaskRect | null): MaskRect | 
  * Paints the first point, then one dab every spacing pixels.
  * The remainder carries across pushes so slow moves stay evenly spaced.
  */
-export interface StrokeSpacer {
+interface StrokeSpacer {
   reset(point: MaskPoint): MaskPoint[]
   push(point: MaskPoint): MaskPoint[]
 }
 
-export function createStrokeSpacer(spacing: number): StrokeSpacer {
+function createStrokeSpacer(spacing: number): StrokeSpacer {
   const step = Math.max(1, spacing)
   let last: MaskPoint | null = null
   let carried = 0
