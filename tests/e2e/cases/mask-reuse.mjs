@@ -229,6 +229,23 @@ async function openVersionRow(driver, versionId) {
   }
 }
 
+/**
+ * Waits for the version's mask settings to load, so its edit button is usable.
+ * The button stays disabled until the generation fetch resolves.
+ */
+async function waitForEditSlotEnabled(driver, versionId) {
+  const selector = `[role="dialog"] [data-edit-version="${versionId}"] [data-edit-slot]`
+
+  await driver.waitFor(
+    `(() => {
+      const edit = document.querySelector(${JSON.stringify(selector)})
+      return edit !== null && edit.disabled !== true
+    })()`,
+    WAIT_MS,
+    `the edit button of ${versionId}`,
+  )
+}
+
 async function maskReuseCase(context) {
   const { driver, server } = context
   const record = await seedImageWithVersion(server, 'e2e mask reuse')
@@ -288,6 +305,7 @@ async function maskReuseCase(context) {
     await driver.click(tile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
     await openVersionRow(driver, firstVersion.id)
+    await waitForEditSlotEnabled(driver, firstVersion.id)
 
     const rowGeometry = await driver.evaluate(`(() => {
       const row = document.querySelector('[role="dialog"] [data-edit-version="${firstVersion.id}"]')
@@ -684,6 +702,7 @@ async function maskRefBoxCase(context) {
     await driver.click(sourceTile)
     await driver.waitFor(`window.__e2e.exists('[role="dialog"]')`, WAIT_MS, 'the image viewer')
     await openVersionRow(driver, found.version.id)
+    await waitForEditSlotEnabled(driver, found.version.id)
     await driver.click(
       `[role="dialog"] [data-edit-version="${found.version.id}"] [aria-label="Edit mask"]`,
     )
