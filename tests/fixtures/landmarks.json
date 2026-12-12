@@ -291,7 +291,7 @@
     "name": "image-model-chip",
     "x": 329,
     "y": 836,
-    "width": 162.01,
+    "width": 171.15,
     "height": 32,
     "pageWidth": 1280
   },
@@ -299,7 +299,7 @@
     "name": "image-model-chip",
     "x": 409,
     "y": 836,
-    "width": 162.01,
+    "width": 171.15,
     "height": 32,
     "pageWidth": 1440
   },
@@ -307,7 +307,7 @@
     "name": "image-model-chip",
     "x": 553,
     "y": 836,
-    "width": 162.01,
+    "width": 171.15,
     "height": 32,
     "pageWidth": 1728
   },
@@ -315,7 +315,7 @@
     "name": "image-model-chip",
     "x": 969,
     "y": 836,
-    "width": 162.01,
+    "width": 171.15,
     "height": 32,
     "pageWidth": 2560
   },
