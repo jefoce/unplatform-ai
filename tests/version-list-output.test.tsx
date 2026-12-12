@@ -3,11 +3,14 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { deleteVersion, setCover } from '../src/features/history/actions/edit-version-actions'
+import { useMaskRunStore } from '../src/features/image-generator/mask-runs'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
+import { imageRecord } from './helpers/image-record'
 import {
   FULL_OUTPUT_ID,
   renderStrip,
+  ROOT_ID,
   STACK,
   STACK_WITH_OUTPUT,
 } from './helpers/version-list-fixtures'
@@ -24,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   useHistoryVersionStore.getState().clear()
+  useMaskRunStore.setState({ runs: [] })
   vi.clearAllMocks()
 })
 
@@ -63,6 +67,24 @@ describe('mask full output child row', () => {
         recordKind: 'image',
       })
     })
+  })
+
+  it('numbers a pending run after the top-level versions only', async () => {
+    vi.mocked(getEditStack).mockResolvedValue(STACK_WITH_OUTPUT)
+
+    useMaskRunStore.getState().add({
+      id: 'mask-run-1',
+      attachedTo: { recordId: 'record-1', versionId: ROOT_ID },
+      input: imageRecord().input,
+      estimatedUsd: null,
+      isFailed: false,
+      error: null,
+    })
+
+    renderStrip()
+
+    expect(await screen.findByText('from V6')).toBeDefined()
+    expect(screen.queryByText('from V7')).toBeNull()
   })
 
   it('asks to delete only the Full output child', async () => {

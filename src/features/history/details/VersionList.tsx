@@ -226,7 +226,7 @@ export function VersionList(props: VersionListProps) {
       <EditStripList
         rows={rows}
         runs={runs}
-        fromNumber={rows.length + 1}
+        fromNumber={topLevelCount + 1}
         coverId={stack.coverId}
         currentIds={currentIds}
         isCompact={isCompact}
