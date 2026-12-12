@@ -100,7 +100,7 @@ async function seedStack(server) {
     body: JSON.stringify({ coverId: secondId }),
   })
 
-  return { record, output, rootId }
+  return { record, output, rootId, thirdId }
 }
 
 async function captureDpr2(driver, width, height) {
