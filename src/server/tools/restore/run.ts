@@ -2,9 +2,14 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { RESTORE_COLOR_THUMB_PX } from '@/core/constants'
 import { isRecordSource } from '@/core/schemas/tool-record'
 import { type RestoreKind, type RestoreRequest } from '@/core/tools/restore'
-import { RESTORE_COLOR_EXISTS_MESSAGE, RESTORE_NO_FACES_MESSAGE } from '@/core/tools/restore-gate'
+import {
+  isGrayThumbnail,
+  RESTORE_COLOR_EXISTS_MESSAGE,
+  RESTORE_NO_FACES_MESSAGE,
+} from '@/core/tools/restore-gate'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import { RestoreToolInputSchema } from '@/core/tools/tool-inputs'
 import type { ToolOutput } from '@/core/tools/tool-output'
@@ -14,9 +19,8 @@ import { loadTool, updateTool } from '../../repos/tools'
 import { setProgress } from '../common'
 import { probeSourceMeta } from '../onnx/source-meta'
 import { resolveToolSource, type SourceImage } from '../source'
-import { isGrayImage } from './colorize'
 import { type RestoreEngineSet, restoreImage, restoreImageJob, type RestoreResult } from './engine'
-import { decodeRgba } from './image'
+import { decodeRgba, resizeRaw, type RgbaImage } from './image'
 import {
   isRestoreMockMode,
   mockColorizeExecutor,
@@ -112,9 +116,28 @@ async function runRealRestore(params: RealRestoreParams): Promise<RestoreResult>
   return result
 }
 
+/**
+ * True when a small thumbnail shows no channel spread worth colorizing.
+ * The panel uses the same check to disable the Colorize row.
+ */
+async function isGrayImage(image: RgbaImage): Promise<boolean> {
+  const pixels = Buffer.from(image.data.buffer, image.data.byteOffset, image.data.byteLength)
+
+  const thumb = await resizeRaw({
+    data: pixels,
+    width: image.width,
+    height: image.height,
+    channels: 4,
+    outWidth: RESTORE_COLOR_THUMB_PX,
+    outHeight: RESTORE_COLOR_THUMB_PX,
+  })
+
+  return isGrayThumbnail({ data: thumb, channels: 4 })
+}
+
 async function assertColorizable(sourceFile: string): Promise<void> {
   const image = await decodeRgba(sourceFile)
-  const isGray = await isGrayImage({ image })
+  const isGray = await isGrayImage(image)
 
   if (!isGray) {
     throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)

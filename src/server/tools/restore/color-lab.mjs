@@ -1,7 +1,24 @@
 // @ts-check
 import { clampByte } from '../onnx/image-bytes.mjs'
+import { resizeRaw } from '../onnx/image-decode.mjs'
 
 const WHITE = { x: 0.95047, y: 1, z: 1.08883 }
+
+/**
+ * DDColor returns ab in Lab units, about -128 to 127, per the
+ * edgetools/ddcolor export at 4755ae9. A stored byte is value + 128,
+ * the same offset rgbaToLab and labToRgba already use.
+ */
+const LAB_AB_OFFSET = 128
+
+/**
+ * Decodes one raw ab value to the byte joinLab expects.
+ * @param {number} raw
+ * @returns {number}
+ */
+export function abByte(raw) {
+  return clampByte(raw + LAB_AB_OFFSET)
+}
 
 /**
  * @typedef {object} RgbaImage
@@ -147,4 +164,50 @@ export function joinLab(params) {
   }
 
   return { width, height, data }
+}
+
+/**
+ * Resizes the two ab planes on their own. sharp reads a 2-channel raw
+ * buffer as grey plus alpha, so b would be premultiplied and ring.
+ * @param {{ data: Uint8Array | Uint8ClampedArray, width: number, height: number, outWidth: number, outHeight: number }} params
+ * @returns {Promise<Uint8Array>}
+ */
+export async function resizeAb(params) {
+  const { data, width, height, outWidth, outHeight } = params
+  const plane = width * height
+  const [a, b] = await Promise.all([
+    resizeRaw(data.subarray(0, plane), width, height, 1, outWidth, outHeight, 'linear'),
+    resizeRaw(data.subarray(plane, plane * 2), width, height, 1, outWidth, outHeight, 'linear'),
+  ])
+  const outPlane = outWidth * outHeight
+  const out = new Uint8Array(outPlane * 2)
+  // sharp returns three channels for a one channel raw input, so step by plane.
+  const aStride = a.data.length / outPlane
+  const bStride = b.data.length / outPlane
+
+  for (let index = 0; index < outPlane; index += 1) {
+    out[index] = a.data[index * aStride] ?? 128
+    out[outPlane + index] = b.data[index * bStride] ?? 128
+  }
+
+  return out
+}
+
+/**
+ * Joins the source L with a predicted ab plane resized to the source size.
+ * L stays byte identical, only the chroma comes from the model.
+ * @param {{ width: number, height: number, l: Uint8Array | Uint8ClampedArray, ab: { width: number, height: number, data: Uint8Array | Uint8ClampedArray } }} params
+ * @returns {Promise<LabImage>}
+ */
+export async function colorizeFromAb(params) {
+  const { width, height, l, ab } = params
+  const resized = await resizeAb({
+    data: ab.data,
+    width: ab.width,
+    height: ab.height,
+    outWidth: width,
+    outHeight: height,
+  })
+
+  return labToRgba(joinLab({ width, height, l, ab: resized }))
 }

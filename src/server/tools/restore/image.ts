@@ -16,6 +16,16 @@ export interface EncodedImage {
   hasAlpha: boolean
 }
 
+export interface AbPlane {
+  width: number
+  height: number
+  data: Uint8Array
+}
+
+export interface ColorizeExecutor {
+  run: (gray: RgbaImage, signal?: AbortSignal) => Promise<AbPlane>
+}
+
 export interface EncodeRgbaParams extends RgbaImage {
   hasAlpha: boolean
 }
