@@ -250,7 +250,7 @@ Custom video and audio references use `upload`: the app hashes the file, asks th
 | --------------------- | -------- | --------------------- | ------------------------------------ | ------------ |
 | Wan 3.0               | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
 | Wan 3.0 Prime         | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
-| HappyWan              | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
+| Happy Wan             | 2-30 s   | 480p, 720p, 1080p     | 10 / 5 / 5                           | video, audio |
 | Seedance 2.0          | 4-15 s   | 480p, 720p, 1080p, 4K | 9 / 3 / 3                            | video        |
 | Seedance 2.0 Mini     | 4-15 s   | 480p, 720p            | 30 / 10 / 10                         | video        |
 | Seedance 2.5          | 4-30 s   | 480p, 720p            | 30 / 10 / 10                         | video        |

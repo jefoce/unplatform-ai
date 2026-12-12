@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/* eslint-disable max-lines -- picker cases share one trigger setup */
+
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -247,7 +247,8 @@ describe('ModelVideoRow', () => {
     expect(screen.getByText('$0.05/s')).toBeTruthy()
   })
 
-  it('keeps the discounted price green without the discount label', () => {
+  // A3: the row now shows the discount chip next to the green price.
+  it('shows the green price and the discount chip in the row', () => {
     render(
       <ModelVideoRow
         model={LONG_ROW}
@@ -261,24 +262,7 @@ describe('ModelVideoRow', () => {
     const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
 
     expect(screen.getByText('$0.05/s').className).toContain('text-accent')
-    expect(row.textContent).not.toMatch(/% off/)
-  })
-
-  it('omits the discount label from the row', () => {
-    render(
-      <ModelVideoRow
-        model={LONG_ROW}
-        preset={WAN}
-        entry={DISCOUNTED_ENTRY}
-        selected={false}
-        onSelect={vi.fn()}
-      />,
-    )
-
-    const row = screen.getByRole('button', { name: new RegExp(LONG_TITLE) })
-
-    expect(row.textContent).not.toMatch(/% off/)
-    expect(row.textContent).not.toMatch(/\boff\b/)
+    expect(row.textContent).toMatch(/15% off/)
   })
 })
 

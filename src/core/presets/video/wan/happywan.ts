@@ -1,10 +1,10 @@
 import { wanPreset } from './family'
 
-// HappyWan joins the Wan family and shares its durations and limits.
+// Happy Wan joins the Wan family and shares its durations and limits.
 // Source: https://openrouter.ai/alibaba/happywan (read 2026-12-12).
 export const HAPPYWAN = wanPreset({
   id: 'happywan',
-  title: 'HappyWan',
+  title: 'Happy Wan',
   modelId: 'alibaba/happywan',
   fallback: {
     duration_seconds_480p: 0.06,

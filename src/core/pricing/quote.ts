@@ -226,7 +226,23 @@ export function pricePerSec(params: PricePerSecParams): number | null {
   return videoTokenRate(base)
 }
 
-/** Seconds the provider bills, honoring the preset floor. */
+/**
+ * Live per-second rate, then the preset fallback when the live SKU cannot price it.
+ * A live table that lacks the key leaves the label blank, so the fallback wins.
+ */
+export function pricePerSecWithFallback(params: PricePerSecParams): number | null {
+  const live = pricePerSec(params)
+
+  if (!isNil(live) || isNil(params.skus)) {
+    return live
+  }
+
+  return pricePerSec({ ...params, skus: undefined })
+}
+
+/**
+ * Seconds the provider bills, honoring the preset floor.
+ */
 export function billableSeconds(preset: VideoPreset, duration: number): number {
   return Math.max(primaryBinding(preset).pricing.minBillableSec ?? 0, duration)
 }

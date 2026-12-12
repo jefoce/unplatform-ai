@@ -103,7 +103,7 @@ describe('ModelPicker duration badge', () => {
 
     const cases = [
       ['Wan 3.0', '5-30s'],
-      ['HappyWan', '5-30s'],
+      ['Happy Wan', '5-30s'],
       ['Seedance 2.0', '4-15s'],
       ['Seedance 2.5', '4-30s'],
     ] as const

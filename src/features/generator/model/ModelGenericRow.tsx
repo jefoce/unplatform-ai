@@ -11,6 +11,7 @@ import { MODEL_ROW_CLASSES, modelRowStateClasses } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
 import { ModelBadge } from './ModelBadge'
 import { ModelDescription } from './ModelDescription'
+import { ModelImagePrice } from './ModelImagePrice'
 import { ModelRowCheck } from './ModelRowCheck'
 import { ModelRowIcon } from './ModelRowIcon'
 import { PRESET_ICONS } from './preset-icon'
@@ -74,14 +75,14 @@ export function ModelGenericRow(props: ModelRowProps) {
       </ModelRowIcon>
       <span className="min-w-0 flex-1">
         <span className="flex w-full items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap">
+          <span
+            data-model-title
+            title={model.title}
+            className="min-w-0 flex-1 truncate text-sm font-medium whitespace-nowrap"
+          >
             {model.title}
           </span>
-          {model.priceText !== '' && (
-            <span className="ml-auto shrink-0 text-xs whitespace-nowrap text-fg-2">
-              {model.priceText}
-            </span>
-          )}
+          <ModelImagePrice id={model.id} entry={entry} fallbackText={model.priceText} />
         </span>
         {!isNil(note) && note !== '' && <ModelDescription description={note} />}
         {hasNativeMask(model.id) && (
