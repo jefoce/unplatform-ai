@@ -122,4 +122,13 @@ describe('tool source label', () => {
   it('never prints a missing title as an id', () => {
     expect(sourceLabelOf({ sourceTitle: null, sourceVersionNumber: null })).toBe('from the source')
   })
+
+  it('hides an id-shaped title kept by an old record', () => {
+    expect(
+      sourceLabelOf({
+        sourceTitle: '0525d557-19ba-447e-952b-4deb9312b478',
+        sourceVersionNumber: null,
+      }),
+    ).toBe('from the source')
+  })
 })

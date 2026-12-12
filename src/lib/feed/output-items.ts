@@ -8,6 +8,7 @@ import { videoRecordAspect } from '@/core/media/aspect'
 import { aspectSize, parseAspect, type PixelSize } from '@/core/media/geometry'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { canonicalizePrompt, referenceSlots, type RefSlot } from '@/core/prompt-tokens'
+import { isRawId } from '@/core/record-source'
 import type { GenerationRecord, RecordOutput } from '@/core/schemas/generation-record'
 import {
   type ImageOutput,
@@ -329,7 +330,7 @@ function sourceThumbOf(tool: ToolItemMeta): string {
 export function sourceLabelOf(
   tool: Pick<ToolItemMeta, 'sourceTitle' | 'sourceVersionNumber'>,
 ): string {
-  if (isNil(tool.sourceTitle)) {
+  if (isNil(tool.sourceTitle) || isRawId(tool.sourceTitle)) {
     return 'from the source'
   }
 
