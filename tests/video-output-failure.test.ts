@@ -74,7 +74,8 @@ function newTool(fields: Pick<ToolRecord, 'role' | 'fromVersionId' | 'inputs'>):
 }
 
 beforeAll(async () => {
-  process.env.VIDEO_TOOL_MOCK = '1'
+  process.env.UPSCALE_MOCK = '1'
+  process.env.MATTING_MOCK = '1'
 
   const target = downloadPaths(RECORD_ID).video
   const info = await probeVideo(FIXTURE)
@@ -98,7 +99,8 @@ beforeAll(async () => {
 })
 
 afterAll(() => {
-  delete process.env.VIDEO_TOOL_MOCK
+  delete process.env.UPSCALE_MOCK
+  delete process.env.MATTING_MOCK
 })
 
 describe('video output check', () => {
