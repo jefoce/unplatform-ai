@@ -28,13 +28,13 @@ describe('tool picker rows', () => {
       return row.toolKind
     })
 
+    // Mask edit has its own entry point, so the prompt bar list leaves it out.
     expect(kinds).toEqual([
       'upscale',
       'remove_background',
       'clean_up',
       'restore',
       'blur_background',
-      'mask',
     ])
   })
 

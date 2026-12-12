@@ -88,12 +88,21 @@ export function toolRow(tool: ToolKind, kind: PickerKind): PickerRow {
 }
 
 /**
+ * Mask edit has its own entry point, so the prompt bar tool list leaves it out.
+ */
+const PICKER_HIDDEN_TOOLS: readonly ToolKind[] = ['mask']
+
+/**
  * Tools for one media, in catalog order.
  */
 export function toolRows(kind: PickerKind): PickerRow[] {
-  return toolKindsForMedia(kind).map((tool) => {
-    return toolRow(tool, kind)
-  })
+  return toolKindsForMedia(kind)
+    .filter((tool) => {
+      return !PICKER_HIDDEN_TOOLS.includes(tool)
+    })
+    .map((tool) => {
+      return toolRow(tool, kind)
+    })
 }
 
 function staticRow(model: PickerModel, kind: PickerKind): PickerRow {
