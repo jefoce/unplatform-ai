@@ -2,7 +2,10 @@
 import { clampByte } from '../onnx/image-bytes.mjs'
 import { resizeRaw } from '../onnx/image-decode.mjs'
 
-const WHITE = { x: 0.95047, y: 1, z: 1.08883 }
+/**
+ * D65 reference white in the 0..100 XYZ scale linearize returns.
+ */
+const WHITE = { x: 95.047, y: 100, z: 108.883 }
 
 /**
  * DDColor returns ab in Lab units, about -128 to 127, per the
