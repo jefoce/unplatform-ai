@@ -260,7 +260,12 @@ describe('image prompt warnings', () => {
     expect(chip.className).toContain('pointer-events-auto')
     expect(wrapper.className).toContain('relative')
     expect(wrapper.contains(screen.getByRole('textbox', { name: 'Prompt' }))).toBe(true)
-    expect(controls.children).toHaveLength(3)
+    expect(controls.children).toHaveLength(2)
+    expect(controls.children[0]).toBe(wrapper)
+
+    expect(controls.children[1]).toBe(
+      required(controls.querySelector('[data-landmark="prompt-row"]'), 'prompt row'),
+    )
   })
 })
 
