@@ -4,7 +4,16 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { doubleClick, gotoTab, openApp, readSelection, resetLocal, setView } from '../lib/dom.mjs'
+import {
+  assertReasonOnHoverAndFocus,
+  doubleClick,
+  gotoTab,
+  MASK_EDIT_REASON,
+  openApp,
+  readSelection,
+  resetLocal,
+  setView,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 import { STORAGE_KEYS } from '../lib/storage-keys.mjs'
 
@@ -412,7 +421,6 @@ async function editStack(context) {
         second: slots('${seeded.secondId}').length,
         third: third.length,
         thirdDisabled: third[0]?.disabled === true,
-        thirdTitle: third[0]?.getAttribute('title') ?? '',
         secondEmpty: empty('${seeded.secondId}').length,
       }
     })()`)
@@ -425,11 +433,17 @@ async function editStack(context) {
       throw new Error(`A non-mask row needs an empty edit slot: ${JSON.stringify(editSlots)}`)
     }
 
-    if (editSlots.thirdDisabled !== true || editSlots.thirdTitle === '') {
+    if (editSlots.thirdDisabled !== true) {
       throw new Error(
         `The legacy mask edit button must be disabled with a reason: ${JSON.stringify(editSlots)}`,
       )
     }
+
+    await assertReasonOnHoverAndFocus(
+      driver,
+      `[role="dialog"] [data-edit-version="${seeded.thirdId}"] [data-mask-edit-trigger]`,
+      MASK_EDIT_REASON,
+    )
 
     const thumbSources = await driver.evaluate(`(() => {
       const node = (id) => {

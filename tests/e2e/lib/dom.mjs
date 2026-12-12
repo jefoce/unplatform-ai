@@ -568,3 +568,29 @@ export async function clickButtonStart(driver, prefix) {
     throw new Error(`No button starting with ${prefix}`)
   }
 }
+
+export const MASK_EDIT_REASON = 'The mask settings for this version are not available'
+
+/**
+ * Proves a disabled control explains why on hover and on keyboard focus.
+ */
+export async function assertReasonOnHoverAndFocus(driver, selector, reason, timeoutMs = 5_000) {
+  const isVisible = `window.__e2e.all('[role="tooltip"]').some((node) => node.textContent.includes(${JSON.stringify(reason)}))`
+
+  await driver.hover(selector)
+  await driver.waitFor(isVisible, timeoutMs, `the reason tooltip on hover: ${reason}`)
+
+  await driver.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+  await driver.waitFor(
+    `window.__e2e.all('[role="tooltip"]').length === 0`,
+    timeoutMs,
+    'the hover reason tooltip to close',
+  )
+
+  await driver.focus(selector)
+  await driver.waitFor(isVisible, timeoutMs, `the reason tooltip on focus: ${reason}`)
+
+  await driver.evaluate(
+    `document.activeElement instanceof HTMLElement && document.activeElement.blur()`,
+  )
+}

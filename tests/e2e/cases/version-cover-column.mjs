@@ -4,7 +4,13 @@ import { randomUUID } from 'node:crypto'
 
 import sharp from 'sharp'
 
-import { gotoTab, openApp, setView } from '../lib/dom.mjs'
+import {
+  assertReasonOnHoverAndFocus,
+  gotoTab,
+  MASK_EDIT_REASON,
+  openApp,
+  setView,
+} from '../lib/dom.mjs'
 import { seedImage } from '../lib/server.mjs'
 
 const WAIT_MS = 30_000
@@ -135,7 +141,6 @@ async function coverColumn(context) {
           hasDelete: remove !== null,
           hasEditSlot: edit !== null,
           editDisabled: edit?.disabled === true,
-          editTitle: edit?.getAttribute('title') ?? '',
           editLeft: edit === null ? null : Math.round(edit.getBoundingClientRect().left),
           deleteLeft: remove === null ? null : Math.round(remove.getBoundingClientRect().left),
           coverLeft: cover === null ? null : Math.round(cover.getBoundingClientRect().left),
@@ -175,10 +180,16 @@ async function coverColumn(context) {
         }
       }
 
-      if (row.label.includes('Mask edit') && (row.editDisabled !== true || row.editTitle === '')) {
+      if (row.label.includes('Mask edit') && row.editDisabled !== true) {
         throw new Error(`A legacy mask row needs a disabled edit button: ${row.label}`)
       }
     }
+
+    await assertReasonOnHoverAndFocus(
+      driver,
+      `[role="dialog"] [data-edit-version="${seeded.thirdId}"] [data-mask-edit-trigger]`,
+      MASK_EDIT_REASON,
+    )
 
     const lefts = new Set(
       order.map((row) => {
