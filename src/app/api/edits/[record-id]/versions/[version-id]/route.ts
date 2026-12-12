@@ -65,14 +65,23 @@ function assertDeletable(params: DeletableParams, stack: EditStack): void {
 interface ClearRemovedParams {
   recordId: string
   removed: EditVersion[]
+  remaining: EditStack
 }
 
 async function clearRemovedVersions(params: ClearRemovedParams): Promise<void> {
-  const { recordId, removed } = params
+  const { recordId, removed, remaining } = params
 
   for (const version of removed) {
     await removeEditVersionFiles(recordId, version)
   }
+
+  const keptGenerationIds = new Set(
+    remaining.versions
+      .map((entry) => {
+        return entry.generationId
+      })
+      .filter(isNonEmptyString),
+  )
 
   const generationIds = uniq(
     removed
@@ -80,7 +89,9 @@ async function clearRemovedVersions(params: ClearRemovedParams): Promise<void> {
         return entry.generationId
       })
       .filter(isNonEmptyString),
-  )
+  ).filter((generationId) => {
+    return !keptGenerationIds.has(generationId)
+  })
 
   for (const generationId of generationIds) {
     await discardAttachedImage(generationId)
@@ -122,7 +133,7 @@ export async function DELETE(request: Request, context: EditVersionRouteContext)
     }
 
     await cancelToolsForSource({ recordId, versionId })
-    await clearRemovedVersions({ recordId, removed })
+    await clearRemovedVersions({ recordId, removed, remaining: next })
     await syncRecordEditSummary(recordId)
 
     return new Response(null, { status: 204 })

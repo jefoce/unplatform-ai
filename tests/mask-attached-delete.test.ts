@@ -2,14 +2,52 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import { DELETE } from '@/app/api/edits/[record-id]/versions/[version-id]/route'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageRecord } from '@/core/schemas/image-record'
+import { readEditStack, saveEditStack } from '@/server/repos/edit-stacks'
 import { getImage, saveImage } from '@/server/repos/images'
 import { deleteImage, discardAttachedImage } from '@/server/services/image-actions'
 
 import { imageRecord } from './helpers/image-record'
 import { exists, savedOutput } from './helpers/mask-attached'
+
+vi.mock('@/server/session', () => {
+  return {
+    hasSession: () => {
+      return true
+    },
+  }
+})
+
+interface StackVersionParams {
+  id: string
+  parentId: string | null
+  label: string
+  generationId?: string
+  hidden?: boolean
+}
+
+function stackVersion(params: StackVersionParams): EditVersion {
+  const { id, parentId, label, generationId, hidden } = params
+
+  return {
+    id,
+    parentId,
+    toolId: 'mask',
+    file: `edits/record/${id}.png`,
+    width: 64,
+    height: 64,
+    hasAlpha: false,
+    label,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    status: 'completed',
+    generationId,
+    hidden,
+  }
+}
 
 interface RecordParams {
   id?: string
@@ -55,6 +93,63 @@ describe('deleting attached mask data', () => {
     expect(saved?.cost.actualUsd).toBe(0.5)
     expect(saved?.outputs).toEqual([])
     expect(await exists(file)).toBe(false)
+  })
+
+  it('keeps a generation a remaining version still references', async () => {
+    const recordId = randomUUID()
+    const rootId = randomUUID()
+    const visibleId = randomUUID()
+    const hiddenId = randomUUID()
+    const generationId = randomUUID()
+    const output = savedOutput(generationId)
+    const file = path.join(process.env.STORAGE_ROOT ?? '', 'images', output.file)
+
+    const stack: EditStack = {
+      recordId,
+      coverId: visibleId,
+      versions: [
+        stackVersion({ id: rootId, parentId: null, label: 'Original' }),
+        stackVersion({ id: visibleId, parentId: rootId, label: 'Mask edit', generationId }),
+        stackVersion({
+          id: hiddenId,
+          parentId: visibleId,
+          label: 'Full output',
+          generationId,
+          hidden: true,
+        }),
+      ],
+    }
+
+    await saveEditStack(stack)
+
+    await fs.mkdir(path.dirname(file), { recursive: true })
+    await fs.writeFile(file, 'png')
+    await saveImage(
+      completedRecord({
+        id: generationId,
+        attachedTo: { recordId, versionId: visibleId },
+        outputs: [output],
+      }),
+    )
+
+    const response = await DELETE(
+      new Request(`http://127.0.0.1:3000/api/edits/${recordId}/versions/${hiddenId}`, {
+        method: 'DELETE',
+        headers: {
+          host: '127.0.0.1:3000',
+          'sec-fetch-site': 'same-origin',
+        },
+      }),
+      { params: Promise.resolve({ 'record-id': recordId, 'version-id': hiddenId }) },
+    )
+
+    expect(response.status).toBe(204)
+
+    const saved = await getImage(generationId)
+
+    expect(saved?.status).toBe('completed')
+    expect(saved?.outputs).toEqual([output])
+    expect(await exists(file)).toBe(true)
   })
 
   it('deletes attached records with their source record', async () => {
