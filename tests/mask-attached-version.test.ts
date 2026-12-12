@@ -146,7 +146,7 @@ describe('the attached mask record', () => {
   })
 })
 
-describe('mask versions written into the source record', () => {
+describe('mask full output size', () => {
   it('sizes the full output from the model result, not the source', async () => {
     const root = process.env.STORAGE_ROOT ?? ''
     const { card, upscaled } = await createThreeVersionStack(root)
@@ -190,7 +190,9 @@ describe('mask versions written into the source record', () => {
     expect(hidden?.width).toBe(4)
     expect(hidden?.height).toBe(4)
   })
+})
 
+describe('mask versions written into the source record', () => {
   it('stores the generation and parent on every mask version', async () => {
     const root = process.env.STORAGE_ROOT ?? ''
     const { card, upscaled } = await createThreeVersionStack(root)

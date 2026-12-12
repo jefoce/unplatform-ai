@@ -24,6 +24,7 @@ async function maskVersionIdOf(run: MaskRun): Promise<string> {
   const stack = await getEditStack(run.attachedTo.recordId).catch(() => {
     return null
   })
+
   const version = stack?.versions.find((entry) => {
     return entry.generationId === run.id && entry.hidden !== true
   })

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DELETE } from '@/app/api/edits/[record-id]/versions/[version-id]/route'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import { readEditStack, saveEditStack } from '@/server/repos/edit-stacks'
+import { saveEditStack } from '@/server/repos/edit-stacks'
 import { getImage, saveImage } from '@/server/repos/images'
 import { deleteImage, discardAttachedImage } from '@/server/services/image-actions'
 
@@ -27,11 +27,11 @@ interface StackVersionParams {
   parentId: string | null
   label: string
   generationId?: string
-  hidden?: boolean
+  isHidden?: boolean
 }
 
 function stackVersion(params: StackVersionParams): EditVersion {
-  const { id, parentId, label, generationId, hidden } = params
+  const { id, parentId, label, generationId, isHidden } = params
 
   return {
     id,
@@ -45,7 +45,7 @@ function stackVersion(params: StackVersionParams): EditVersion {
     createdAt: '2026-01-01T00:00:00.000Z',
     status: 'completed',
     generationId,
-    hidden,
+    hidden: isHidden,
   }
 }
 
@@ -115,7 +115,7 @@ describe('deleting attached mask data', () => {
           parentId: visibleId,
           label: 'Full output',
           generationId,
-          hidden: true,
+          isHidden: true,
         }),
       ],
     }
@@ -124,6 +124,7 @@ describe('deleting attached mask data', () => {
 
     await fs.mkdir(path.dirname(file), { recursive: true })
     await fs.writeFile(file, 'png')
+
     await saveImage(
       completedRecord({
         id: generationId,

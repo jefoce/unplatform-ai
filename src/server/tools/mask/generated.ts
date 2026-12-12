@@ -7,6 +7,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 
 import { FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
+import type { PixelSize } from '@/core/media/geometry'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 
@@ -74,6 +75,18 @@ export interface AppendedMaskResult {
 }
 
 /**
+ * Reads the pixel size of the raw model result.
+ * Falls back to the source size when the bytes carry no size.
+ */
+async function modelOutputSize(bytes: Buffer, fallback: PixelSize): Promise<PixelSize> {
+  const meta = await sharpQueue.run(() => {
+    return sharp(bytes).metadata()
+  })
+
+  return { width: meta.width ?? fallback.width, height: meta.height ?? fallback.height }
+}
+
+/**
  * Appends the composited result to the source stack.
  */
 export async function appendMaskResultVersion(
@@ -87,11 +100,7 @@ export async function appendMaskResultVersion(
   const width = params.width ?? upload.width
   const height = params.height ?? upload.height
 
-  const fullOutputMeta = await sharpQueue.run(() => {
-    return sharp(fullOutput).metadata()
-  })
-  const fullOutputWidth = fullOutputMeta.width ?? width
-  const fullOutputHeight = fullOutputMeta.height ?? height
+  const fullOutputSize = await modelOutputSize(fullOutput, { width, height })
 
   let root: EditVersion | null = null
 
@@ -150,8 +159,8 @@ export async function appendMaskResultVersion(
       parentId: visible.id,
       toolId: 'mask',
       file: hidden.file,
-      width: fullOutputWidth,
-      height: fullOutputHeight,
+      width: fullOutputSize.width,
+      height: fullOutputSize.height,
       hasAlpha: false,
       generationId,
       label: FULL_OUTPUT_LABEL,
